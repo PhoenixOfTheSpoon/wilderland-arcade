@@ -118,7 +118,7 @@ A.snowLit = (S, SG0) => {
         [...BAUF, 'Ravenwatch is Scorched too. Rest, hero. Then we take the fight to Lit.', '']]}]}];
   const LASTCH = CH.length - 1;
   const step = () => L.on && L.ch <= LASTCH ? CH[L.ch].s[L.st] : null;
-  const TOOLN = {pump:1, lantern:1, frost:1, bomb:1, heart:1};
+  const TOOLN = {pump:1, lantern:1, frost:1, bomb:1, heart:1, seed:1};
   const giveTool = k => { if (!TOOLN[k]) return; W.fx = W.fx || {}; W.fx[k] = 1; };
   let fs = null, ks = null, sgt = null, hz = [], hsrc = null, banner = 0;
   const adv = () => { const s = step(); if (!s) return; if (s.tool) giveTool(s.tool); if (s.sc) { L.sc[s.sc] = 1; L.rs[s.sc] = L.rs[s.sc] || 0; } if (s.sight) L.sight = 1;
@@ -213,6 +213,9 @@ A.snowLit = (S, SG0) => {
   Object.assign(LT, {
     update:dt => { B0.update(dt); if (!here()) return; const curF = track(); hzTick(dt); if (banner > 0) banner -= dt;
       if (!L.on) { if (canUnlock() && !S.dlg && !S.boss && !B0.modal()) { L.wt = (L.wt || 0) + dt; if (L.wt > 2.5) unlock(); } return; }
+      // Snowbloom Seeds: everyone in the Lit story gets them; players already past the start get a delivery note
+      if (!(W.fx && W.fx.seed) && !S.dlg && !S.boss && !B0.modal()) { giveTool('seed'); S.save(); const late = L.ch > 1 || L.st > 0;
+        S.talk([[...NAR, (late ? '📦 A delivery has arrived for you! ' : '') + 'The Forest Keepers sent SNOWBLOOM SEEDS 🌱. Press P (or tap 🌱) near burned ground: the ash is cleared and trees grow back where trees used to be.', '']]); }
       stepTick(dt, curF); scorchTick(dt); sightTick(dt); },
     things:Ls => { B0.things(Ls); if (!here() || !L.on) return; const s = step(); if (!s) return;
       if (s.k == 'talk') Ls.push({x:SP[s.at].x, y:SP[s.at].y, n:'⭐ ' + s.n, f:() => S.talk(s.L, adv)});

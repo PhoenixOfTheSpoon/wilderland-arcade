@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15g', items:[
+const WN = {v:'2026-12-15h', items:[
+  ['🌱', 'New tool: Snowbloom Seeds', 'Clean up scorch marks yourself: stand near burned ground and press P (or tap 🌱). The ash disappears and trees grow back where trees used to be. Everyone in the Lit story gets them; if you’re already further along, they arrive as a delivery.'],
   ['🏰', 'No more purple bricks: walls look like who built them', 'Walls and courtyards now have depth, snow, icicles and real stone. Dumpling’s keeps are black-ice slate with spikes and gecko banners in each keep’s colour, Scorched Keeps are charred with glowing cracks, Camp Cocoa is pale stone, Loki’s Shadow Lands have carved dark stone. Keep towers and gates got real roofs and portcullises.'],
   ['🔨', 'Captured keeps rebuild in your colours', 'Take a keep and your garrison rebuilds its walls and gate (with scaffolding). The gate opens for you and your team but shuts enemies out. The Walls upgrade changes the look: wooden palisade → stone → reinforced stone → crystal-ice fortress. Keeps you already own rebuild the first time you visit them.'],
   ['🔧', 'Fixed: doubled keeps and walls', 'Leaving the Kingdom and coming back could stamp keeps and roads onto the map a second time, leaving extra walls everywhere. Every visit now starts from a clean map.'],
