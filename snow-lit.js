@@ -130,7 +130,7 @@ A.snowLit = (S, SG0) => {
   const FX = () => S.fire && S.fire();
   let prevF = new Set(), prevK = new Set();
   const scorched = r => L.sc[r] && !L.rd[r];
-  const heal = (r, n) => { if (!scorched(r)) return; L.rs[r] = (L.rs[r] || 0) + n; if (L.rs[r] >= 30) { L.rd[r] = 1; S.give({frost:200}); S.cheerT = 2; S.say('🌨 ' + RN[r] + ' is HEALED! Clean snow falls again · +200 🔷', 4); } S.save(); };
+  const heal = (r, n) => { if (!scorched(r)) return; L.rs[r] = (L.rs[r] || 0) + n; if (L.rs[r] >= 30) { L.rd[r] = 1; S.give({frost:200}); { const F = FX(); if (F && F.replant) F.replant((tx, ty) => rk((tx + .5)*TS, (ty + .5)*TS) == r); } S.cheerT = 2; S.say('🌨 ' + RN[r] + ' is HEALED! Clean snow falls again · +200 🔷', 4); } S.save(); };
   const track = () => { const F = FX(), cur = new Set(F ? F.fires() : []); for (const f of prevF) if (!cur.has(f) && f.out) heal(rk(f.x, f.y), 1); prevF = cur;
     const kn = new Set(S.foes.filter(f => f.k.slice(0, 2) == 'k_')); for (const f of prevK) if (!kn.has(f) && (f.hp <= 0 || f.dead)) heal(rk(f.x, f.y), 2); prevK = kn; return cur; };
   const near = (P, r) => Math.hypot(p.x - P.x, p.y - P.y) < r;

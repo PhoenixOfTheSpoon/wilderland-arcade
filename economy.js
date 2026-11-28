@@ -169,9 +169,18 @@ E.attach = api => { host = api; ensureCss(); if (critTimer) return;
     if (now() - (window.Arcade && window.Arcade.lastAct || 0) > 15000) { nextCrit = Math.max(nextCrit, now() + 20000); return; }
     if (now() < nextCrit || document.querySelector('.wle-critter')) return;
     nextCrit = now() + (70000 + Math.random()*110000) / E.critterRate(P); spawnCritter(); }, 1000); };
-const CRITTERS = ['🐿️','🦊','🐦','🐇','🦔','🦉'];
+// golden critters: custom art (no emoji), all facing left; colours: gold body, darker gold, cream, dark eyes
+const CG = '#F9BF01', CD = '#c98a00', CL = '#fff3b0', CK = '#3a2600';
+const CRITTERS = [
+  '<path d="M14 6q14 -4 10 -20q-2 -10 -12 -8q8 6 2 18z" fill="'+CD+'"/><ellipse cx="2" cy="8" rx="12" ry="10" fill="'+CG+'"/><circle cx="-10" cy="-2" r="8" fill="'+CG+'"/><path d="M-14 -9l-1 -7 5 5z" fill="'+CD+'"/><circle cx="-13" cy="-3" r="1.6" fill="'+CK+'"/><ellipse cx="-4" cy="12" rx="4" ry="5" fill="'+CL+'"/>',
+  '<path d="M12 8q18 2 16 -12q-6 8 -16 6z" fill="'+CG+'"/><path d="M26 -4q2 -3 3 0q-1 3 -3 4z" fill="'+CL+'"/><ellipse cx="2" cy="8" rx="13" ry="8" fill="'+CG+'"/><path d="M-10 4l-14 -2 10 -10z" fill="'+CG+'"/><path d="M-12 -6l-3 -10 7 6zM-5 -7l1 -10 4 8z" fill="'+CD+'"/><path d="M-24 -2l6 2 -2 3z" fill="'+CK+'"/><circle cx="-13" cy="-2" r="1.5" fill="'+CK+'"/><ellipse cx="-6" cy="10" rx="5" ry="3" fill="'+CL+'"/>',
+  '<ellipse cx="2" cy="4" rx="12" ry="9" fill="'+CG+'"/><circle cx="-8" cy="-4" r="7" fill="'+CG+'"/><path d="M-15 -4l-7 2 7 2z" fill="'+CD+'"/><circle cx="-10" cy="-6" r="1.5" fill="'+CK+'"/><path d="M4 0q10 -10 16 0q-8 2 -16 4z" fill="'+CD+'"/><path d="M14 6l10 4 -10 2z" fill="'+CD+'"/><ellipse cx="-2" cy="8" rx="6" ry="4" fill="'+CL+'"/>',
+  '<ellipse cx="4" cy="8" rx="13" ry="10" fill="'+CG+'"/><circle cx="16" cy="6" r="4" fill="'+CL+'"/><circle cx="-8" cy="0" r="8" fill="'+CG+'"/><ellipse cx="-8" cy="-14" rx="3" ry="9" fill="'+CG+'"/><ellipse cx="-3" cy="-14" rx="3" ry="9" fill="'+CD+'"/><circle cx="-11" cy="-1" r="1.6" fill="'+CK+'"/><circle cx="-15" cy="2" r="1.3" fill="'+CK+'"/>',
+  '<path d="M-6 12q-4 -24 18 -20q12 4 10 20z" fill="'+CD+'"/><path d="M-2 -6l2 -6 3 6zM6 -9l3 -6 2 7zM14 -7l4 -5 1 7zM20 -2l5 -3 -1 6z" fill="'+CD+'"/><ellipse cx="-8" cy="8" rx="9" ry="6" fill="'+CL+'"/><circle cx="-16" cy="8" r="1.8" fill="'+CK+'"/><circle cx="-10" cy="5" r="1.4" fill="'+CK+'"/>',
+  '<ellipse cx="0" cy="4" rx="12" ry="14" fill="'+CG+'"/><path d="M-10 -8l-2 -8 6 5zM10 -8l2 -8 -6 5z" fill="'+CD+'"/><circle cx="-5" cy="-3" r="5" fill="'+CL+'"/><circle cx="5" cy="-3" r="5" fill="'+CL+'"/><circle cx="-5" cy="-3" r="2" fill="'+CK+'"/><circle cx="5" cy="-3" r="2" fill="'+CK+'"/><path d="M-2 1l2 4 2 -4z" fill="'+CD+'"/><path d="M-8 8q8 6 16 0" stroke="'+CD+'" stroke-width="2" fill="none"/>'];
+const critterSvg = i => '<svg width="56" height="56" viewBox="-30 -24 60 52" style="display:block">' + CRITTERS[i] + '</svg>';
 const spawnCritter = () => { const fromLeft = Math.random() < .5, y = 90 + Math.random()*(innerHeight - 220);
-  const c = el('div', {cls:'wle-critter', title:'Golden Critter! Click it!', style:{top:y+'px', left:(fromLeft? -70 : innerWidth+20)+'px', transform: fromLeft ? 'scaleX(-1)' : ''}}, CRITTERS[Math.floor(Math.random()*CRITTERS.length)]);
+  const c = el('div', {cls:'wle-critter', title:'Golden Critter! Click it!', style:{top:y+'px', left:(fromLeft? -70 : innerWidth+20)+'px', transform: fromLeft ? 'scaleX(-1)' : ''}}); c.innerHTML = critterSvg(Math.floor(Math.random()*CRITTERS.length));
   c.onclick = e => { e.stopPropagation(); catchCritter(c, e); };
   document.body.appendChild(c); window.Arcade && window.Arcade.tone && window.Arcade.tone(1320,.1,'sine',.05);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ c.style.left = (fromLeft ? innerWidth + 40 : -90)+'px'; }));

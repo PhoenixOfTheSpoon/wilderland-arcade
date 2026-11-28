@@ -9,7 +9,12 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15e', items:[
+const WN = {v:'2026-12-15f', items:[
+  ['🔧', 'Fixed: doubled keeps and walls', 'Leaving the Kingdom and coming back could stamp keeps and roads onto the map a second time, leaving extra walls everywhere. Every visit now starts from a clean map.'],
+  ['🌱', 'Replant burned trees', 'Burned spots can be cleaned up: at Camp Cocoa’s campfire choose “Replant the burned trees” (trees only grow back where trees really were). Healing a Scorched land replants it too.'],
+  ['🪨', 'Rocks look like rocks', 'Rock fields are now solid cliffs with snowy tops and rounded edges, and lone rocks are real boulders instead of rows of the same stone.'],
+  ['🪂', 'The Snow Cloak works everywhere', 'If you have the Snow Cloak from the Dumpling Saga, you can now glide over water and ice holes in the whole Kingdom (a 4 s glide meter that refills on land).'],
+  ['🧹', 'A calmer screen', 'Boss fights in the open world clear their arena (trees fade and stop blocking) and teammates spread out around the boss. The action bar shows Throw, your ability, Use and Roll with the rest under “More” (Tab), and fades when you’re not using it. Teammate names only show when they’re hurt or busy, and the Heat panel only shows near fire. Golden critters have their own art now.'],
   ['🛤️', 'Roads, trail markers and a bigger minimap', 'Wide roads now link Camp Cocoa, the waystones, villages, keeps and landmarks (roads are faster to walk and ride). Click anywhere on the big map to get a dotted trail there; click the same spot to clear it. The + button under the minimap makes it bigger.'],
   ['🔧', 'Raid fix: rune plates you couldn’t reach', 'Rune plates, braziers, bells and keys could end up inside walls or water when a raid room changed shape. They now always sit on open floor you can walk to.'],
   ['🌲', 'A fresh, easier-to-walk Snow Kingdom (part 1)', 'Trees now grow in natural groves with clearings instead of rows, and every region has its own scenery: dark firs and dead oaks with ravens in Ravenwatch, round pines and stumps in Pinecrest, canes and steam vents in Ember Springs, willows and reeds by the lakes, standing stones on the tundra… Trees only block at their trunk, you slide around corners instead of getting stuck, and each region has 3 big landmarks you can spot on the map.'],

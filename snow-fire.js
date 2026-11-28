@@ -11,7 +11,7 @@
 const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
 A.snowFire = C => {   // C: {W, PERM, TS, N, M, T:{SNOW, TREE, DEAD, HOUSE, DEEP, PATH}, p, foes(), balls(), mates, mau, say, addNum, give, save, regAt, regionAt, safe(reg), low, onScreen, aimW(), keys, g, cam(), hurtMe, mauSay}
   const {W, PERM, TS, N, M, T} = C, F = W.fx = Object.assign({frost:0, lantern:0, bomb:0, pump:0, heart:0, lc:30, water:100, bombCd:0, heartCd:0, heat:0}, W.fx || {});
-  let fires = [], zones = [], spray = null, lanternOn = false, heatNow = 0, puffs = [];
+  let fires = [], zones = [], spray = null, lanternOn = false, heatNow = 0, puffs = [], hudT = 0;
   const ash = new Set((W.ash || '').split(',').filter(Boolean).map(s => parseInt(s, 36)));
   for (const i of ash) if (M[i] == T.TREE || M[i] == T.DEAD) M[i] = T.SNOW;   // burned trees stay burned after a reload
   const saveAsh = () => { const a = [...ash]; W.ash = a.slice(-6000).map(i => i.toString(36)).join(','); };
@@ -22,6 +22,8 @@ A.snowFire = C => {   // C: {W, PERM, TS, N, M, T:{SNOW, TREE, DEAD, HOUSE, DEEP
   const ignite = (tx, ty, o = {}) => { if (fires.length >= MAXF() || tx < 1 || ty < 1 || tx >= N - 1 || ty >= N - 1) return null; const reg = C.regionAt(tx, ty); if (C.safe(reg)) return null;
     if (fires.some(f => f.tx == tx && f.ty == ty)) return null; const v = M[ty*N + tx], f = {tx, ty, x:(tx + .5)*TS, y:(ty + .5)*TS, hp:o.hp || (v == T.HOUSE ? 8 : flam(v) ? 6 : 3), max:o.hp || 6, life:o.life || (flam(v) ? 26 : 12), sp:2 + Math.random()*3, v}; fires.push(f); return f; };
   const putOut = (f, by) => { if (f.out) return; f.out = 1; puffs.push({x:f.x, y:f.y, t:.8}); if (by) { const n = 1 + Math.floor(Math.random()*3); C.give({frost:n}); C.addNum(f.x, f.y - 30, '+' + n + ' 🔷', '#64CDF5'); } };
+  // REPLANT: burned spots heal; trees grow back ONLY where a tree was in the original map (C.M0). pred(tx, ty) limits it to an area
+  const replant = pred => { let n = 0; for (const i of [...ash]) { const tx = i % N, ty = (i - tx)/N; if (pred && !pred(tx, ty)) continue; ash.delete(i); n++; const o = C.M0 ? C.M0[i] : -1; if ((o == T.TREE || o == T.DEAD) && M[i] == T.SNOW && !fires.some(f => f.tx == tx && f.ty == ty)) M[i] = o; } if (n) { saveAsh(); C.save && C.save(); } return n; };
   const burnOut = f => { const i = f.ty*N + f.tx; if (f.v == T.TREE || f.v == T.DEAD) { M[i] = T.SNOW; ash.add(i); } else if (f.v == T.HOUSE) ash.add(i); else ash.add(i); };
   // heat at a point: fires (and extra heat sources from the story: Lit, the Kindled)
   const heatSrc = [];
@@ -74,7 +76,8 @@ A.snowFire = C => {   // C: {W, PERM, TS, N, M, T:{SNOW, TREE, DEAD, HOUSE, DEEP
     for (const q of puffs) { g.fillStyle = 'rgba(220,230,240,' + q.t + ')'; g.beginPath(); g.arc(q.x, q.y - (1 - q.t)*30, 8 + (1 - q.t)*14, 0, TAU); g.fill(); } };
   const drawScreen = (g, t, VW, VH, touch) => { const lo = C.low();
     if (heatNow > .05) { g.fillStyle = 'rgba(255,140,60,' + Math.min(.22, heatNow*.12) + ')'; g.fillRect(0, 0, VW, VH); if (!lo) { g.strokeStyle = 'rgba(255,200,150,' + Math.min(.25, heatNow*.15) + ')'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { const y = (i*97 + t*40) % VH; g.beginPath(); for (let x = 0; x <= VW; x += 30) g.lineTo(x, y + Math.sin(x*.03 + t*6 + i)*4); g.stroke(); } } }
-    const anyTool = ['lantern', 'bomb', 'pump', 'heart'].some(has); if (!anyTool && heatNow <= .05) return;
+    // the Heat / Lantern / Pump panel only shows when heat matters: in heat, near fires, lantern on, spraying (stays 4 s, then hides)
+    const P0 = C.p, hot = heatNow > .05 || lanternOn || spray || fires.some(f => !f.out && Math.hypot(f.x - P0.x, f.y - P0.y) < 700); if (hot) hudT = 4; else hudT = Math.max(0, hudT - 1/60); if (hudT <= 0) return;
     const x = 12, y = VH - (touch ? 190 : 120), w = 170; g.fillStyle = 'rgba(20,32,74,.72)'; g.fillRect(x, y, w, 76); g.fillStyle = '#fff'; g.font = '800 10px sans-serif'; g.textAlign = 'left';
     const bar = (yy, k, col, lab) => { g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(x + 8, yy, w - 16, 6); g.fillStyle = col; g.fillRect(x + 8, yy, (w - 16)*Math.max(0, Math.min(1, k)), 6); g.fillStyle = '#fff'; g.fillText(lab, x + 8, yy - 3); };
     bar(y + 14, heatNow/1.6, heatNow > .8 ? '#ff4539' : '#ff9a3c', '🔥 Heat ' + (heatNow > .05 ? Math.round(heatNow*100) + '%' : 'none') + ((PERM.ffb|0) ? ' · ❄ Frostforged ' + PERM.ffb : ''));
@@ -90,6 +93,6 @@ A.snowFire = C => {   // C: {W, PERM, TS, N, M, T:{SNOW, TREE, DEAD, HOUSE, DEEP
   const touchUp = () => { pumpTouch = false; };
   const adm = {ignite:() => { const P = C.p, tx = Math.floor(P.x/TS), ty = Math.floor(P.y/TS); let n = 0; for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (flam(M[(ty + dy)*N + tx + dx]) && Math.random() < .5 && ignite(tx + dx, ty + dy)) n++; if (!n) ignite(tx + 3, ty); return n; },
     out:() => { for (const f of fires) f.out = 1; fires = []; }, tools:() => { for (const k of ['frost', 'lantern', 'bomb', 'pump', 'heart']) F[k] = 1; }, ash:() => ash.size};
-  return {touchDown, touchUp, drawTouch, update, drawWorld, drawScreen, key, ignite, heatAt, heatSrc, fires:() => fires, zones:() => zones, adm, chilled, F, lantern:() => lanternOn, toggleLantern, blizzardBomb, frozenHeart};
+  return {replant, touchDown, touchUp, drawTouch, update, drawWorld, drawScreen, key, ignite, heatAt, heatSrc, fires:() => fires, zones:() => zones, adm, chilled, F, lantern:() => lanternOn, toggleLantern, blizzardBomb, frozenHeart};
 };
 })();

@@ -68,7 +68,7 @@ const SETS = {
   quarry:R(['fir', 'bareY'], ['stone'], ['pebbles', 'pebbles', 'drift'], {a:'#3a4a40', w:'#5a4a3a', st:'#9a8a78'}, .45)};
 SETS.pinev = SETS.pinecrest; SETS.emberford = SETS.ember; SETS.camp = SETS.meadow; SETS.hall = SETS.shrine;
 const DEF = SETS.meadow;
-let C = null, cache = new Map();
+let C = null, cache = new Map(), arena = null;   // arena {x, y, r}: during an open-world boss fight, scenery inside fades and stops blocking
 const setOf = (tx, ty) => SETS[C.regionAt(tx, ty)] || DEF;
 // one tile's piece: {shown, kind, ox, oy, s, k} (cached; same answer every frame and every visit)
 const piece = (tx, ty, v) => { const key = ty*4096 + tx; let q = cache.get(key); if (q && q.v === v) return q; const S = setOf(tx, ty), h = H(tx, ty, 11), h2 = H(tx, ty, 23), h3 = H(tx, ty, 37);
@@ -76,13 +76,14 @@ const piece = (tx, ty, v) => { const key = ty*4096 + tx; let q = cache.get(key);
   const list = v == C.T.DEAD ? S.odd : S.tall; q = {v, shown, kind:list[Math.floor(h2*list.length)], ox:(h - .5)*26, oy:(h3 - .5)*16, s:.78 + h3*.5, k:h2};
   if (cache.size > 60000) cache.clear(); cache.set(key, q); return q; };
 // trunk circle for collision ({x, y, r} in world pixels) or null when the tile shows no tree
-const trunk = (tx, ty, v) => { const q = piece(tx, ty, v); if (!q.shown) return null; const big = q.kind == 'round' || q.kind == 'willow'; const low = q.kind == 'reeds' || q.kind == 'stump' || q.kind == 'log' || q.kind == 'mush' || q.kind == 'tuft';
+const inArena = (x, y) => arena && Math.hypot(x - arena.x, y - arena.y) < arena.r;
+const trunk = (tx, ty, v) => { const q = piece(tx, ty, v); if (!q.shown) return null; if (inArena((tx + .5)*C.TS, (ty + .5)*C.TS)) return null; const big = q.kind == 'round' || q.kind == 'willow'; const low = q.kind == 'reeds' || q.kind == 'stump' || q.kind == 'log' || q.kind == 'mush' || q.kind == 'tuft';
   return low ? null : {x:(tx + .5)*C.TS + q.ox, y:(ty + .5)*C.TS + q.oy + 12, r:(big ? 11 : q.kind == 'stone' || q.kind == 'warm' || q.kind == 'spire' ? 12 : 8)*q.s}; };
-const drawTree = (g, tx, ty, v, t) => { const q = piece(tx, ty, v); if (!q.shown) return; const S = setOf(tx, ty), x = (tx + .5)*C.TS + q.ox, y = (ty + .5)*C.TS + q.oy + 14, lo = C.low();
-  (P[q.kind] || P.pine)(g, x, y, q.s*(lo ? .95 : 1), q.k, lo ? 0 : t, S.c); };
+const drawTree = (g, tx, ty, v, t) => { const q = piece(tx, ty, v); if (!q.shown) return; const S = setOf(tx, ty), x = (tx + .5)*C.TS + q.ox, y = (ty + .5)*C.TS + q.oy + 14, lo = C.low(), fade = inArena((tx + .5)*C.TS, (ty + .5)*C.TS);
+  if (fade) g.globalAlpha = .14; (P[q.kind] || P.pine)(g, x, y, q.s*(lo ? .95 : 1), q.k, lo ? 0 : t, S.c); if (fade) g.globalAlpha = 1; };
 // open ground: drifts, grass, reeds, pebbles, footprints (decoration only)
-const drawGround = (g, tx, ty, v, t) => { const h = H(tx, ty, 41); if (C.low() && h > .04) return; const S = setOf(tx, ty), x = (tx + .5)*C.TS + (H(tx, ty, 43) - .5)*20, y = (ty + .5)*C.TS + (H(tx, ty, 47) - .5)*14 + 10;
-  if (v == C.T.DEEP) { if (h < .6) P.drift(g, x, y, .8 + h*.5, H(tx, ty, 51), t, S.c); return; }
+const drawGround = (g, tx, ty, v, t) => { const h = H(tx, ty, 41); if (C.low() && h > .04) return; if (inArena((tx + .5)*C.TS, (ty + .5)*C.TS)) return; const S = setOf(tx, ty), x = (tx + .5)*C.TS + (H(tx, ty, 43) - .5)*20, y = (ty + .5)*C.TS + (H(tx, ty, 47) - .5)*14 + 10;
+  if (v == C.T.DEEP) { if (h < .3) P.drift(g, x, y, .8 + h*.5, H(tx, ty, 51), t, S.c); return; }
   if (v == C.T.SNOW) { const n = NZ(tx, ty, 6, 9); if (n > .7 && h < .22) { g.fillStyle = 'rgba(140,165,200,.07)'; g.beginPath(); g.ellipse(x, y - 8, 30 + h*30, 18 + h*14, 0, 0, TAU); g.fill(); }
     if (h < .085) { const d = S.deco[Math.floor(H(tx, ty, 53)*S.deco.length)]; (P[d] || P.tuft)(g, x, y, .7 + H(tx, ty, 59)*.5, H(tx, ty, 61), t, S.c); } } };
 // ---------- landmarks: 3 per region, hand-placed near a target tile and snapped to open ground ----------
@@ -142,10 +143,25 @@ const L = {
   crane:(g, x, y, t) => { g.strokeStyle = '#8a6a3a'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 90); g.lineTo(x + 70, y - 80); g.stroke(); g.strokeStyle = '#3a3a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 64, y - 80); g.lineTo(x + 64 + Math.sin(t)*4, y - 40); g.stroke(); g.fillStyle = '#7a7a84'; g.fillRect(x + 56 + Math.sin(t)*4, y - 42, 16, 12); },
   carts:(g, x, y, t) => { [[-30, 0], [10, -6], [40, 4]].forEach(([ox, oy]) => { g.fillStyle = '#6a5a4a'; g.fillRect(x + ox - 16, y + oy - 18, 32, 16); blob(g, x + ox - 9, y + oy, 5, '#2a2a2a'); blob(g, x + ox + 9, y + oy, 5, '#2a2a2a'); g.fillStyle = '#8a8e94'; g.beginPath(); g.ellipse(x + ox, y + oy - 20, 14, 6, 0, Math.PI, 0); g.fill(); }); }};
 const LCOL = {ring:'#8a90a0', bigtree:'#3a2e28', hill:'#ffffff', giantpine:'#1e4a30', camp:'#c8102e', owlstump:'#8a6a4a', dock:'#8a6a4a', huts:'#F9BF01', stones:'#7a8496', arch:'#8a8e9a', tower:'#7a7480', falls:'#9fe8ff', spire:'#8a7ae0', angel:'#cfe3f5', bones:'#e8e0d0', anchor:'#5a5a64', hand:'#b8d8ec', crown:'#c8b070', throne:'#9ad0ec', prints:'#8a90a0', totem:'#c8102e', sawmill:'#8a5a3a', woodpile:'#c8a47a', eagle:'#7a8090', raven:'#1a1a22', hollow:'#a04a6a', geyser:'#e8f8ff', mammoth:'#6a5040', sign:'#a07a4a', crane:'#8a6a3a', carts:'#6a5a4a'};
+// ROCK: one solid rocky mass with a lit top, a cliff face where it meets open ground and snow on its upper edges (no more boulder spam)
+const RCOL = {caves:['#4a5870', '#3a4658', '#5a6a84'], peak:['#6a7084', '#565c70', '#7e84a0'], ruins:['#8ab0c8', '#6a90a8', '#a8cce0'], ember:['#6a5a52', '#4e403a', '#80706a'], quarry:['#9a8a78', '#7a6a5a', '#b0a08e'], ravenwatch:['#6a6a72', '#4e4e58', '#80808a'], northwatch:['#8a92a2', '#6a7282', '#a2aaba']};
+const drawRock = (g, tx, ty, t) => { const TS = C.TS, sx = tx*TS, sy = ty*TS, R0 = RCOL[C.regionAt(tx, ty)] || ['#8a8e94', '#6e7278', '#a2a6ac'], isR = (x, y) => C.tileAt(x, y) == C.T.ROCK, up = isR(tx, ty - 1), dn = isR(tx, ty + 1), lf = isR(tx - 1, ty), rt = isR(tx + 1, ty), h = H(tx, ty, 71);
+  const nb = up + dn + lf + rt; if (nb <= 1) { const k = .75 + h*.4, cx = sx + TS/2 + (h - .5)*10, cy = sy + TS/2 + 6;   // lone rocks: a real boulder, not a square
+    g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.ellipse(cx, cy + 14*k, 22*k, 6, 0, 0, Math.PI*2); g.fill(); g.fillStyle = R0[1]; g.beginPath(); g.ellipse(cx, cy, 22*k, 17*k, h, 0, Math.PI*2); g.fill(); g.fillStyle = R0[0]; g.beginPath(); g.ellipse(cx - 3*k, cy - 4*k, 17*k, 12*k, h, 0, Math.PI*2); g.fill(); g.fillStyle = '#fbfdff'; g.beginPath(); g.ellipse(cx - 2, cy - 12*k, 13*k, 5*k, (h - .5)*.4, Math.PI, 0); g.fill(); return; }
+  const cr = 16, r4 = [!up && !lf ? cr : 0, !up && !rt ? cr : 0, !dn && !rt ? cr : 0, !dn && !lf ? cr : 0];   // rounded outer corners
+  const rrect = (x, y, w, hh, r) => { g.beginPath(); g.moveTo(x + r[0], y); g.lineTo(x + w - r[1], y); if (r[1]) g.arcTo(x + w, y, x + w, y + r[1], r[1]); else g.lineTo(x + w, y); g.lineTo(x + w, y + hh - r[2]); if (r[2]) g.arcTo(x + w, y + hh, x + w - r[2], y + hh, r[2]); else g.lineTo(x + w, y + hh); g.lineTo(x + r[3], y + hh); if (r[3]) g.arcTo(x, y + hh, x, y + hh - r[3], r[3]); else g.lineTo(x, y + hh); g.lineTo(x, y + r[0]); if (r[0]) g.arcTo(x, y, x + r[0], y, r[0]); else g.lineTo(x, y); g.closePath(); };
+  g.save(); rrect(sx, sy, TS + (rt ? 1 : 0), TS + (dn ? 1 : 0), r4); g.clip(); g.fillStyle = R0[0]; g.fillRect(sx, sy, TS + 1, TS + 1);
+  if (!C.low()) { g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.ellipse(sx + 12 + h*24, sy + 14 + H(tx, ty, 73)*18, 10 + h*8, 6 + h*4, h*2, 0, Math.PI*2); g.fill(); if (h < .3) { g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx + 10 + h*30, sy + 8); g.lineTo(sx + 16 + h*20, sy + 24); g.lineTo(sx + 12 + h*26, sy + 36); g.stroke(); } }
+  if (!dn) { g.fillStyle = R0[1]; g.fillRect(sx, sy + TS - 16, TS + 1, 16); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const x = sx + 8 + i*16 + (h - .5)*6; g.beginPath(); g.moveTo(x, sy + TS - 14); g.lineTo(x + 2, sy + TS - 2); g.stroke(); } }
+  if (!lf) { g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(sx, sy, 4, TS); } if (!rt) { g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(sx + TS - 5, sy, 5, TS); }
+  if (!up) { g.fillStyle = '#fbfdff'; g.beginPath(); g.moveTo(sx, sy + 2); for (let i = 0; i <= 4; i++) g.lineTo(sx + i*TS/4, sy + 6 + ((i + tx) % 2 ? 4 : 0) + H(tx + i, ty, 79)*3); g.lineTo(sx + TS + 1, sy); g.lineTo(sx, sy); g.fill(); g.fillStyle = R0[2]; g.fillRect(sx, sy + 10, TS + 1, 3); }
+  g.restore(); if (!dn) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(sx + r4[3]*.6, sy + TS, TS + 1 - (r4[2] + r4[3])*.6, 6); } };
 const api = {
   init:o => { C = o; cache = new Map(); LMS = null; },
   landmarks:() => LMS || (LMS = C ? placeL() : []),
-  trunk, piece, drawTree, drawGround, SETS,
+  trunk, piece, drawTree, drawGround, drawRock, SETS,
+  setArena:a => { arena = a; }, arena:() => arena,
+  drawArena:(g, t) => { if (!arena) return; g.save(); g.strokeStyle = 'rgba(160,200,240,.55)'; g.lineWidth = 6; g.setLineDash([22, 14]); g.lineDashOffset = -t*20; g.beginPath(); g.arc(arena.x, arena.y, arena.r, 0, Math.PI*2); g.stroke(); g.restore(); },
   drawLandmarks:(g, t, onScreen) => { for (const m of api.landmarks()) if (onScreen(m.x, m.y - 40, 180)) { (L[m.kind] || L.stones)(g, m.x, m.y, C.low() ? 0 : t); } },
   // tiny map markers: diamonds in each landmark's colour (drawn by the minimap and the big map)
   mapMarks:(g, ms, big) => { for (const m of api.landmarks()) { const q = ms({x:m.tx, y:m.ty}); if (!q) continue; const r = big ? 5 : 2.2; g.fillStyle = LCOL[m.kind] || '#fff'; g.strokeStyle = 'rgba(20,32,74,.8)'; g.lineWidth = big ? 1.5 : 1; g.beginPath(); g.moveTo(q.x, q.y - r); g.lineTo(q.x + r, q.y); g.lineTo(q.x, q.y + r); g.lineTo(q.x - r, q.y); g.closePath(); g.fill(); g.stroke(); } },
