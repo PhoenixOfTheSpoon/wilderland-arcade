@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15d', items:[
+const WN = {v:'2026-12-15e', items:[
+  ['🛤️', 'Roads, trail markers and a bigger minimap', 'Wide roads now link Camp Cocoa, the waystones, villages, keeps and landmarks (roads are faster to walk and ride). Click anywhere on the big map to get a dotted trail there; click the same spot to clear it. The + button under the minimap makes it bigger.'],
+  ['🔧', 'Raid fix: rune plates you couldn’t reach', 'Rune plates, braziers, bells and keys could end up inside walls or water when a raid room changed shape. They now always sit on open floor you can walk to.'],
   ['🌲', 'A fresh, easier-to-walk Snow Kingdom (part 1)', 'Trees now grow in natural groves with clearings instead of rows, and every region has its own scenery: dark firs and dead oaks with ravens in Ravenwatch, round pines and stumps in Pinecrest, canes and steam vents in Ember Springs, willows and reeds by the lakes, standing stones on the tundra… Trees only block at their trunk, you slide around corners instead of getting stuck, and each region has 3 big landmarks you can spot on the map.'],
   ['◇', 'New top rarity: PURE', 'Fuse NINE Phoenix +12 pieces of the same slot into one PURE piece. It comes at max level, glows white, and maxes that slot for good: no more forging or fusing needed there.'],
   ['⚔', 'Every boss phase plays differently', 'Charge-and-release no longer works everywhere. Each phase has its own way to stagger the boss, shown under its health bar: weak points, pylons to smash, wind-ups to interrupt, icicles to drop on it, reflected throws, Frostbite combos, parries, treats to lure it and more. From phase 2 the arena changes too (cracking ice, closing walls, darkness, wind, rising water) and most bosses move and attack in new ways. Repeating the same move over and over now does less and less: switch it up!'],

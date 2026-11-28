@@ -113,7 +113,7 @@ A.snowRaids = (S, SG0) => {
   let run = null, F = null, hz = [], kicks = [], fx = [], parts = [], puffs = [], banner = null, callout = null, vic = null, intro = null, wt = 0, lastTreat = W.treats|0, seen = new Set();
   const on = () => !!run, R0 = () => run && run.R, th = () => run ? run.R.th : 'library', D = () => DIFF[run ? run.d : 0];
   const mods = () => run ? run.mods : [], mod = k => mods().find(m => m[k]);
-  const wp = (lx, ly) => ({x:(RX + lx + .5)*TS, y:(ly + .5)*TS}), toL = (x, y) => ({x:Math.floor(x/TS) - RX, y:Math.floor(y/TS)});
+  const wp = (lx, ly) => ({x:(RX + lx + .5)*TS, y:(ly + .5)*TS}), wp0 = wp, toL = (x, y) => ({x:Math.floor(x/TS) - RX, y:Math.floor(y/TS)});
   const rnd = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), say = S.say;
   const solidL = (lx, ly) => lx < 0 || ly < 0 || lx >= FW || ly >= FH || !!S_SOLID(F.M[ly*FW + lx]);
@@ -197,6 +197,9 @@ A.snowRaids = (S, SG0) => {
     RS.run = run.endless ? null : {id:R.id, d:run.d, key:run.key, fi, t:Math.round(run.t), deaths:run.deaths, seed:run.seed}; S.save();
     setupObj(); };
   const setupObj = () => { const o = F.obj, code = F.code, R = run.R, r = rnd(run.seed + F.fi*31);
+    // objects (plates, braziers, bells, keys, tablets) always sit on open floor you can walk to, whatever shape the room got
+    const rch = new Uint8Array(FW*FH); { const s0 = toL(F.spawn.x, F.spawn.y), q = [s0]; rch[s0.y*FW + s0.x] = 1; while (q.length) { const c = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = c.x + dx, y = c.y + dy; if (x < 0 || y < 0 || x >= FW || y >= FH || rch[y*FW + x] || (V(x, y) >= 1 && V(x, y) <= 3)) continue; rch[y*FW + x] = 1; q.push({x, y}); } } }
+    const wp = (x, y) => { const bx = Math.floor(x), by = Math.floor(y), fx = x - bx, fy = y - by; for (let rr = 0; rr < 8; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) != rr) continue; const lx = bx + dx, ly = by + dy; if (lx >= 0 && ly >= 0 && lx < FW && ly < FH && V(lx, ly) == 0 && rch[ly*FW + lx]) return wp0(lx + fx, ly + fy); } return wp0(x, y); };
     if (code == 'c') { o.wave = 0; o.waves = 2 + (run.d >= 2 ? 1 : 0) + (F.elite ? 1 : 0); o.next = 1.6; }
     if (code == 'r') { o.order = [0, 1, 2, 3].sort(() => r() - .5); o.step = 0; o.plates = [[7, 8], [26, 8], [7, 16], [26, 16]].map(([x, y], i) => ({i, ...wp(x, y)})); o.tab = wp(16.5, 3.2); o.seen = 0; }
     if (code == 'b') { o.br = [[5, 5], [28, 5], [5, 19], [28, 19]].map(([x, y]) => ({...wp(x, y), lit:0})); o.puffT = 5; }
@@ -681,7 +684,7 @@ A.snowRaids = (S, SG0) => {
     key, down, warmHeal:() => run ? false : B0.warmHeal(), blockMap:() => { if (run) { say('🗺 This floor is on the mini map (top right). The ⭐ is your goal', 2.2); return true; } return B0.blockMap(); }, save:() => B0.save(),
     respawn, bossReady:k => BOSS[k] && BOSS[k].rd ? false : B0.bossReady(k), bossAI:(B, dt, ph, ang, d) => B.rd ? bossAI(B, dt) : B0.bossAI(B, dt, ph, ang, d), bossDown:B => B.rd ? rbDown(B) : B0.bossDown(B),
     hurtBoss:(B, dmg) => B.rd ? hurtRB(B, dmg) : B0.hurtBoss(B, dmg), drawBoss, drawFoe, drawBar, portrait:(who, x, y, mood) => B0.portrait(who, x, y, mood),
-    raidOn:on, raidMods:() => run ? [...(run.uw ? [{id:'deep', n:'Deep Water: enemies hit 2× harder', dmg:2}] : []), ...run.mods, ...(F && F.tw == 'ice' ? [{id:'twice', n:'Frozen floor', ice:1}] : [])] : null, warTable, raidAdm:adm, mauSpot, mateSpot, RAIDS, RS, startRun, leaveRun, GS, run:() => run, F:() => F, hz:() => hz, kicks:() => kicks, vic:() => vic, closeVic:() => { if (vic) { vic.t = 9; closeVic(); } }, KIT, DIFF});
+    raidOn:on, raidMods:() => run ? [...(run.uw ? [{id:'deep', n:'Deep Water: enemies hit 2× harder', dmg:2}] : []), ...run.mods, ...(F && F.tw == 'ice' ? [{id:'twice', n:'Frozen floor', ice:1}] : [])] : null, warTable, raidAdm:adm, raidFloor:() => F, mauSpot, mateSpot, RAIDS, RS, startRun, leaveRun, GS, run:() => run, F:() => F, hz:() => hz, kicks:() => kicks, vic:() => vic, closeVic:() => { if (vic) { vic.t = 9; closeVic(); } }, KIT, DIFF});
   // resume a raid the page was reloaded in the middle of: you start at the War Table with "Resume"
   return RD; };
 A.RAIDS = {RAIDS, KIT, DIFF, MODS};
