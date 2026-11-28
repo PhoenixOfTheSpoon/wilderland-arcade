@@ -68,6 +68,10 @@ A.snowKeeps = (S, SG0) => {
     if (d.sc) BOSS['ks_' + d.id] = {n:'THE KINDLED LORD OF ' + d.n.toUpperCase(), hp:30000, r:32, phases:4, saga:1, brain:1, draw:1, wake:330, keep:d.id, hot:1, intro:'Kindled Lord: “Lit gave this keep to US. It burns forever!”'};
     LAIR['kl_' + d.id] = {x:-1e6, y:-1e6}; if (d.sc) LAIR['ks_' + d.id] = {x:-1e6, y:-1e6}; });
   const isLord = B => !!(B && BOSS[B.k] && BOSS[B.k].keep);
+  // wall + floor material for snow-build.js: enemy slate (keep colour), Scorched charred, yours by Walls level (palisade → stone → reinforced → crystal)
+  const keepMat = (tx, ty) => { for (const d of KS) { if (Math.abs(tx - d.cx) > 6 || Math.abs(ty - d.cy) > 6) continue; const s = ST(d.id);
+      if (scor(d)) return {k:'charred'}; if (!held(d)) return {k:'slate', col:d.col}; const w = s.up.w | 0, dmg = atk && atk.d === d ? (atk.hp < atk.max*.35 ? 2 : atk.hp < atk.max*.7 ? 1 : 0) : 0;
+      return {k:!s.rb ? 'kingdom' : w >= 5 ? 'crystal' : w >= 3 ? 'reinforced' : w >= 1 ? 'kingdom' : 'palisade', dmg}; } return null; };
   const KDB = id => KS.find(d => d.id == id);
   // ---------- structures take snowball hits (hook from the world's ball/wall check) ----------
   const hitPart = (d, b) => { const s = ST(d.id), R = rt(d), tx = Math.floor(b.x/TS), ty = Math.floor(b.y/TS), dmg = b.dmg || 1;
@@ -85,7 +89,7 @@ A.snowKeeps = (S, SG0) => {
       else { const cur = new Set(F.fires()); if (R.fires.every(f => f.out || !cur.has(f))) { s.fo = 1; R.fires = null; S.say('🔥 The keep’s fires are out', 2); S.save(); } } } };
   // ---------- outposts: your defences ----------
   const COST = [60, 150, 350, 800, 1800], cost = (d, lv) => Math.round(COST[lv]*(1 + .25*(d.tier - 1)));
-  const UPG = [{k:'w', e:'🧱', n:'Walls', d:lv => 'Outpost toughness in counterattacks: ' + (100 + 60*lv)}, {k:'t', e:'🗼', n:'Snow turrets', d:lv => lv ? lv + ' tower turret' + (lv > 1 ? 's' : '') + ' fire at enemies' : 'Turrets on the towers fire at enemies', max:4},
+  const UPG = [{k:'w', e:'🧱', n:'Walls', d:lv => (lv >= 5 ? 'Crystal-ice fortress' : lv >= 3 ? 'Reinforced stone' : lv >= 1 ? 'Stone walls' : 'Wooden palisade') + ' · toughness in counterattacks: ' + (100 + 60*lv)}, {k:'t', e:'🗼', n:'Snow turrets', d:lv => lv ? lv + ' tower turret' + (lv > 1 ? 's' : '') + ' fire at enemies' : 'Turrets on the towers fire at enemies', max:4},
     {k:'c', e:'❄', n:'Frost cannon', d:lv => 'A big freezing blast every ' + (7 - .6*Math.max(1, lv)).toFixed(1) + ' s that slows enemies'}, {k:'g', e:'🧒', n:'Garrison', d:lv => lv ? lv + ' snowball fighter' + (lv > 1 ? 's' : '') + ' guard the gate' : 'Teammates guard the gate'}];
   const hostile = f => !f.dead && f.hp > 0 && S.FOE[f.k] && !S.FOE[f.k].peaceful;
   const defTick = (d, dt) => { const s = ST(d.id), R = rt(d), D = R.def, U = s.up, m = (1 + .3*(d.tier - 1))*S.tm('fhp'), T4 = TOW(d);
@@ -111,6 +115,9 @@ A.snowKeeps = (S, SG0) => {
   const startAtk = d => { const s = ST(d.id), mx = 100 + 60*s.up.w; atk = {d, t:75, hp:mx, max:mx, left:6 + d.tier*2, sp:0, seen:0}; S.say('⚔ COUNTERATTACK! Enemies are storming your outpost at ' + d.n + '! (75 s)', 4); A.sfx && A.sfx('bad'); };
   const endAtk = win => { const d = atk.d, s = ST(d.id); atk = null; S.foes.forEach(f => { if (f.kpa) f.kpa = 0; });
     if (win) { const n = 60 + 20*d.tier; S.give({frost:n}); K.won++; S.say('🛡 ' + d.n + ' held! +' + n + ' 🔷', 3); } else { s.dmg = 1; syncWay(d); S.say('💥 ' + d.n + ' was damaged! Its waystone is out until you clear the attackers there', 4); } S.save(); };
+  const rebuildTick = (d, dt) => { const s = ST(d.id), R = rt(d); if (s.rb || !held(d)) return; if (!near(d, 24)) return; if (R.rbT == null) { R.rbT = 4.5; S.say('🔨 Your garrison is rebuilding ' + d.n + '…', 2.4); } R.rbT -= dt;
+    if (R.rbT <= 0) { s.rb = 1; s.wb = [0, 0]; delete R.rbT; open(d); S.splat(d.x, d.y, 30, '#e8f6ff'); A.sfx && A.sfx('win'); S.say('🏰 ' + d.n + ' is rebuilt in your colours! Its gate opens for you and shuts out enemies', 3); S.save(); } };
+  const gateKeep = d => { const gy = (d.cy + 6.5)*TS; for (const f of S.foes) { if (!hostile(f)) continue; if (Math.abs(f.x - d.x) < 2*TS && f.y > gy - TS*1.2 && f.y < gy + TS*.9) { f.y = gy + TS*.95; f.kby = 200; f.kb = .15; } } };
   const repairTick = d => { const s = ST(d.id), R = rt(d); if (!s.dmg || !near(d, 14)) return; if (!R.rep) { R.rep = 1; const P = pool(d); for (let i = 0; i < 5; i++) { const a = i/5*TAU, x = d.x + Math.cos(a)*3*TS, y = d.y + Math.sin(a)*3*TS; if (!S.solidAt(x, y)) { S.spawnFoe(P[i % P.length], x, y); const f = S.foes[S.foes.length - 1]; if (f) f.kpr = d.id; } } S.say('⚔ Clear the attackers out of ' + d.n, 2.4); return; }
     if (!S.foes.some(f => f.kpr == d.id && hostile(f))) { s.dmg = 0; R.rep = 0; syncWay(d); S.give({frost:30}); S.say('🛠 ' + d.n + ' is repaired! Waystone back on', 3); S.save(); } };
   // ---------- the Keep Lord (Dumpling's army) / the Kindled Lord ----------
@@ -132,9 +139,9 @@ A.snowKeeps = (S, SG0) => {
     for (const h of hz) { if (h.w > 0) { h.w -= dt; if (h.w <= 0) { h.b = .3; if (Math.hypot(p.x - h.x, p.y - h.y) < h.r) S.hurtMe(1); if (h.fire && F) F.ignite(Math.floor(h.x/TS), Math.floor(h.y/TS), {hp:2, life:6}); S.shakeV = Math.max(S.shakeV, 3); } } else h.b -= dt; }
     hz = hz.filter(h => h.w > 0 || h.b > 0); };
   const lordDown = B => { const d = KDB(BOSS[B.k].keep), s = ST(d.id), hot = BOSS[B.k].hot; hz = []; dropHeat(); S.splat(B.x, B.y, 40, hot ? '#ffb04a' : d.col); S.shakeV = 8; S.cheerT = 2.5; A.sfx && A.sfx('win');
-    s.cap = 1; s.dmg = 0; if (hot) s.s = 2; open(d); syncWay(d); const it = S.give({frost:(hot ? 400 : 120) + 40*d.tier, flakes:(hot ? 30000 : 8000)*d.tier, xp:(hot ? 900 : 300)*d.tier, score:5000*d.tier, gear:hot ? 5 : 3});
+    s.cap = 1; s.dmg = 0; s.rb = 0; delete rt(d).rbT; if (hot) s.s = 2; open(d); syncWay(d); const it = S.give({frost:(hot ? 400 : 120) + 40*d.tier, flakes:(hot ? 30000 : 8000)*d.tier, xp:(hot ? 900 : 300)*d.tier, score:5000*d.tier, gear:hot ? 5 : 3});
     S.talk([hot ? [...NAR, 'The Kindled Lord collapses into a heap of cooling cinders. The fires of ' + d.n + ' go out one by one.', ''] : ['Keep Lord ' + d.lord, 'kl:' + d.id, 'Hssss… The Little King would be… disappointed. Take your keep, snowball thrower.', 'sad'],
-      [...NAR, '🏰 ' + d.n + ' is YOUR OUTPOST now: its waystone works for fast travel, you can rest here, and you can buy defences with Frost Crystals.', '']]); S.save(); };
+      [...NAR, '🏰 ' + d.n + ' is YOUR OUTPOST now: your garrison rebuilds its walls and gate in your colours. Its waystone works for fast travel, you can rest here, and you can buy defences with Frost Crystals.', '']]); S.save(); };
   // ---------- art ----------
   const drawGecko = (g, x, y, o) => { const s = o.s || 1, t = o.t || 0, col = o.col, hot = o.hot, dir = o.dir || 1; g.save(); g.translate(x, y); g.scale(dir*s, s);
     g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0, 22, 46, 8, 0, 0, TAU); g.fill();
@@ -152,13 +159,21 @@ A.snowKeeps = (S, SG0) => {
     else { g.fillStyle = col; g.beginPath(); g.ellipse(30, -18, 7, 4, -.6 + Math.sin(t*3)*.1, 0, TAU); g.fill(); }
     g.strokeStyle = '#5a4a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-14, -12); g.lineTo(-16, -44); g.stroke(); g.fillStyle = hot ? '#ff6a1a' : col; g.beginPath(); g.moveTo(-16, -44); g.lineTo(4 + Math.sin(t*4)*3, -40); g.lineTo(-16, -32); g.fill();   // banner
     g.restore(); };
-  const drawKeep = (g, d, t) => { const s = ST(d.id), sz = scor(d), mine = held(d), T4 = TOW(d), lo = S.low();
-    const stone = sz ? '#4a3a36' : mine ? '#a8b4c4' : '#7a7470', top = sz ? '#6a4a40' : mine ? '#cfd8e4' : '#9a948e';
-    for (let i = 0; i < 4; i++) { const q = T4[i]; if (s.t[i] && !mine) { g.fillStyle = '#6a6460'; g.beginPath(); g.ellipse(q.x, q.y + 10, 22, 9, 0, 0, TAU); g.fill(); continue; }
-      g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(q.x - 20, q.y + 14, 44, 10); g.fillStyle = stone; g.fillRect(q.x - 22, q.y - 34, 44, 56); g.fillStyle = top; for (let k = 0; k < 4; k++) g.fillRect(q.x - 22 + k*12, q.y - 42, 8, 9);
-      g.fillStyle = '#20242c'; g.fillRect(q.x - 3, q.y - 22, 6, 12); if (mine) { g.fillStyle = '#64CDF5'; g.beginPath(); g.moveTo(q.x, q.y - 44); g.lineTo(q.x, q.y - 64); g.lineTo(q.x + 16, q.y - 58); g.lineTo(q.x, q.y - 52); g.fill(); } }
-    const gx = d.x, gy = (d.cy + 6 + .5)*TS; if (!s.g && !(mine && !sz)) { g.fillStyle = sz ? '#3a2a24' : '#6a4a2a'; g.fillRect(gx - 1.5*TS, gy - TS/2 - 6, 3*TS, TS + 6); g.strokeStyle = '#2a1a10'; g.lineWidth = 3; for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(gx - 1.5*TS + k*TS/2, gy - TS/2 - 6); g.lineTo(gx - 1.5*TS + k*TS/2, gy + TS/2); g.stroke(); }
-      const R = RT[d.id]; if (R && R.gate.hp < 40*sc(d)) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx - 20, gy - 20); g.lineTo(gx + 4, gy); g.lineTo(gx - 8, gy + 16); g.stroke(); } }
+  const drawKeep = (g, d, t) => { const s = ST(d.id), sz = scor(d), mine = held(d), T4 = TOW(d), lo = S.low(), mk = keepMat(d.cx, d.cy) || {k:'slate'}, MT = (A.snowBuild && A.snowBuild.MAT[mk.k]) || {top:'#9a948e', face:'#7a7470'};
+    // towers: your blue cone roofs, Dumpling's spiked black-ice tops with the keep's banner, or a broken burning stump when Scorched
+    for (let i = 0; i < 4; i++) { const q = T4[i]; if (s.t[i] && !mine) { g.fillStyle = MT.face; g.beginPath(); g.ellipse(q.x, q.y + 10, 24, 9, 0, 0, TAU); g.fill(); g.fillStyle = MT.top; [[-10, 2], [8, 6], [0, -4]].forEach(o => { g.beginPath(); g.arc(q.x + o[0], q.y + o[1], 6, 0, TAU); g.fill(); }); continue; }
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(q.x, q.y + 22, 26, 8, 0, 0, TAU); g.fill(); g.fillStyle = MT.face; g.fillRect(q.x - 22, q.y - 30, 44, 52); g.fillStyle = MT.top; g.fillRect(q.x - 22, q.y - 30, 44, 34); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(q.x + 12, q.y - 30, 10, 52);
+      g.fillStyle = '#20242c'; g.beginPath(); g.moveTo(q.x - 5, q.y - 4); g.lineTo(q.x - 5, q.y - 14); g.arc(q.x, q.y - 14, 5, Math.PI, 0); g.lineTo(q.x + 5, q.y - 4); g.fill(); if (mine && !lo && S.t % 6 < 3) { g.fillStyle = 'rgba(255,210,120,.7)'; g.fillRect(q.x - 3, q.y - 13, 6, 8); }
+      if (mine) { g.fillStyle = mk.k == 'crystal' ? '#8ec8ea' : '#2f5fd0'; g.beginPath(); g.moveTo(q.x - 26, q.y - 30); g.lineTo(q.x, q.y - 66); g.lineTo(q.x + 26, q.y - 30); g.fill(); g.fillStyle = '#F9BF01'; g.beginPath(); g.arc(q.x, q.y - 66, 3.5, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(q.x - 10, q.y - 50); g.lineTo(q.x, q.y - 66); g.lineTo(q.x + 4, q.y - 58); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x, q.y - 66); g.lineTo(q.x, q.y - 84); g.stroke(); g.fillStyle = '#64CDF5'; g.beginPath(); g.moveTo(q.x, q.y - 84); g.lineTo(q.x + 15 + Math.sin(t*4 + i)*3, q.y - 79); g.lineTo(q.x, q.y - 74); g.fill(); }
+      else if (sz) { g.fillStyle = '#241c1a'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(q.x - 22 + k*15, q.y - 30); g.lineTo(q.x - 16 + k*15, q.y - 42 - (k % 2)*8); g.lineTo(q.x - 9 + k*15, q.y - 30); g.fill(); } if (!lo) { g.fillStyle = 'rgba(255,120,40,' + (.5 + .4*Math.sin(t*5 + i)) + ')'; g.beginPath(); g.moveTo(q.x - 6, q.y - 32); g.quadraticCurveTo(q.x, q.y - 52 - 6*Math.sin(t*7 + i), q.x + 6, q.y - 32); g.fill(); } }
+      else { g.fillStyle = '#1e2028'; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(q.x - 22 + k*11, q.y - 30); g.lineTo(q.x - 16.5 + k*11, q.y - 46 - (k % 2)*6); g.lineTo(q.x - 11 + k*11, q.y - 30); g.fill(); } g.fillStyle = d.col; g.beginPath(); g.moveTo(q.x - 7, q.y - 26); g.lineTo(q.x + 7, q.y - 26); g.lineTo(q.x + 7, q.y - 6); g.lineTo(q.x, q.y - 11); g.lineTo(q.x - 7, q.y - 6); g.fill(); } }
+    // the gate: an iron portcullis for the enemy, your raised portcullis with banners once you hold it
+    const gx = d.x, gy = (d.cy + 6 + .5)*TS, open2 = s.g || (mine && !sz);
+    g.fillStyle = MT.face; g.fillRect(gx - 1.7*TS, gy - TS/2 - 26, 3.4*TS, 22); g.fillStyle = MT.top; g.fillRect(gx - 1.7*TS, gy - TS/2 - 30, 3.4*TS, 8);
+    if (!open2) { g.fillStyle = 'rgba(10,10,16,.85)'; g.fillRect(gx - 1.5*TS, gy - TS/2 - 4, 3*TS, TS + 4); g.strokeStyle = sz ? '#5a3a30' : '#6a6e7a'; g.lineWidth = 4; g.beginPath(); for (let k = 1; k < 9; k++) { g.moveTo(gx - 1.5*TS + k*TS/3, gy - TS/2 - 4); g.lineTo(gx - 1.5*TS + k*TS/3, gy + TS/2); } for (let k = 1; k < 3; k++) { g.moveTo(gx - 1.5*TS, gy - TS/2 + k*TS/3); g.lineTo(gx + 1.5*TS, gy - TS/2 + k*TS/3); } g.stroke();
+      const R = RT[d.id]; if (R && R.gate.hp < 40*sc(d)) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx - 20, gy - 20); g.lineTo(gx + 4, gy); g.lineTo(gx - 8, gy + 16); g.stroke(); } }
+    else if (mine) { g.strokeStyle = '#6a6e7a'; g.lineWidth = 4; g.beginPath(); for (let k = 1; k < 9; k++) { g.moveTo(gx - 1.5*TS + k*TS/3, gy - TS/2 - 4); g.lineTo(gx - 1.5*TS + k*TS/3, gy - TS/2 + 6); } g.stroke(); [-1, 1].forEach(sd => { g.fillStyle = '#2f5fd0'; g.fillRect(gx + sd*1.6*TS - 8, gy - TS/2 - 20, 16, 30); g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(gx + sd*1.6*TS - 8, gy + 10); g.lineTo(gx + sd*1.6*TS, gy + 2); g.lineTo(gx + sd*1.6*TS + 8, gy + 10); g.fill(); }); }
+    if (mine && !s.rb && A.snowBuild) { const R = RT[d.id]; A.snowBuild.drawScaffold(g, d.x - 6.5*TS, d.y + 5.5*TS, 13*TS, TS, t); A.snowBuild.drawScaffold(g, d.x - 6.5*TS, d.y - 6.5*TS, 13*TS, TS, t); if (R && R.rbT != null) { g.fillStyle = 'rgba(20,32,74,.8)'; g.fillRect(d.x - 60, d.y - 7.5*TS, 120, 10); g.fillStyle = '#D5F367'; g.fillRect(d.x - 60, d.y - 7.5*TS, 120*Math.max(0, 1 - R.rbT/4.5), 10); } for (let k = 0; k < 3; k++) S.kid(d.x - 4*TS + k*4*TS, d.y + 5.2*TS - Math.abs(Math.sin(t*6 + k))*6, '#2fa8e0', {face:-Math.PI/2}); }
     [0, 1].forEach(i => { if (s.wb[i]) return; const cx = (d.cx + (i ? 6 : -6) + .5)*TS; g.strokeStyle = 'rgba(40,30,20,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 8, d.y - 30); g.lineTo(cx + 6, d.y - 6); g.lineTo(cx - 6, d.y + 10); g.lineTo(cx + 8, d.y + 30); g.stroke(); });
     if (!mine || sz) CAGE(d).forEach((q, i) => { if (s.pr[i]) return; S.kid(q.x, q.y + 6, ['#ff9ad5', '#64CDF5', '#F9BF01'][i], {face:Math.PI/2}); g.strokeStyle = '#3a3a44'; g.lineWidth = 3; g.strokeRect(q.x - 20, q.y - 30, 40, 48); for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(q.x - 20 + k*10, q.y - 30); g.lineTo(q.x - 20 + k*10, q.y + 18); g.stroke(); } });
     const fl = sz ? '#ff6a1a' : mine ? '#64CDF5' : d.col; g.strokeStyle = '#5a4a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(d.x, d.y - 10); g.lineTo(d.x, d.y - 70); g.stroke(); g.fillStyle = fl; g.beginPath(); g.moveTo(d.x, d.y - 70); g.lineTo(d.x + 30 + Math.sin(t*3)*4, d.y - 62); g.lineTo(d.x, d.y - 52); g.fill();
@@ -169,12 +184,12 @@ A.snowKeeps = (S, SG0) => {
   const KP = Object.create(B0), here = () => !B0.cur();
   let curK = null;
   Object.assign(KP, {
-    ballWall,
+    ballWall, keepMat,
     update:dt => { B0.update(dt); if (!here()) return; hzTick(dt); const F = FX(); curK = null;
       for (const d of KS) { const s = ST(d.id), far = !near(d, 30);
         if (d.sc && scorchOn() && !s.s && !near(d, 20)) { seize(d); delete RT[d.id]; open(d); syncWay(d); S.save(); }
         if (far) { if (RT[d.id]) RT[d.id].sp = 0; if (far && !near(d, 40)) continue; }
-        if (!held(d)) { assault(d, dt, F); if (near(d, 12)) curK = d; } else { defTick(d, dt); repairTick(d); } }
+        if (!held(d)) { assault(d, dt, F); if (near(d, 12)) curK = d; } else { defTick(d, dt); repairTick(d); rebuildTick(d, dt); if (ST(d.id).rb) gateKeep(d); } }
       atkTick(dt); },
     things:L => { B0.things(L); if (!here()) return; for (const d of KS) { if (!near(d, 12)) continue; const s = ST(d.id);
         if (!held(d)) CAGE(d).forEach((q, i) => { if (!s.pr[i]) L.push({x:q.x, y:q.y + 30, n:'🔓 Free the prisoner', f:() => { s.pr[i] = 1; S.give({frost:10}); S.splat(q.x, q.y, 14, '#F9BF01'); S.say(['“Thank you! They locked us up for building snowmen on their road!”', '“Free! Go get that Keep Lord!”', '“I knew someone would come!”'][i] + ' (' + s.pr.filter(Boolean).length + '/3)', 2.6); S.save(); }}); });
@@ -201,6 +216,8 @@ A.snowKeeps = (S, SG0) => {
       if (c == 'ready') { const s = ST(d.id); s.g = 1; s.t = [1, 1, 1, 1]; s.pr = [1, 1, 1]; s.fo = 1; open(d); S.save(); return S.say('Admin: ' + d.n + ' ready for its Lord', 2); }
       if (c == 'capture') { const s = ST(d.id); s.cap = 1; s.dmg = 0; if (scor(d)) s.s = 2; open(d); syncWay(d); S.save(); return S.say('Admin: ' + d.n + ' captured', 2); }
       if (c == 'reset') { K.k[d.id] = null; ST(d.id); delete RT[d.id]; open(d); syncWay(d); S.save(); return S.say('Admin: ' + d.n + ' reset', 2); }
+      if (c == 'rebuild') { const s = ST(d.id); s.rb = 1; s.wb = [0, 0]; open(d); S.save(); return S.say('Admin: ' + d.n + ' walls rebuilt', 2); }
+      if (c == 'break') { const s = ST(d.id); s.rb = 0; s.wb = [1, 1]; delete rt(d).rbT; open(d); S.save(); return S.say('Admin: ' + d.n + ' walls broken', 2); }
       if (c == 'attack') { const m = KS.filter(q => held(q) && !ST(q.id).dmg); if (!m.length) return S.say('Admin: capture a keep first', 2); startAtk(m[0]); return; }
       if (c == 'reach') { const seen = new Uint8Array(N*N), q = [], s0 = {x:Math.floor(S.FIRE.x/TS), y:Math.floor(S.FIRE.y/TS) + 2}; q.push(s0.y*N + s0.x); seen[q[0]] = 1;
         while (q.length) { const i = q.pop(), x = i % N, y = (i - x)/N; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 1 || ny < 1 || nx >= N - 1 || ny >= N - 1) continue; const j = ny*N + nx; if (seen[j]) continue; const v = M[j]; if (SOLID[v] && v != T.GATE) continue; seen[j] = 1; q.push(j); } }

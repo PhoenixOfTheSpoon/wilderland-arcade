@@ -191,7 +191,7 @@ A.snowWorld = function(X) {
   const CAMPX = px({x:50, y:88}), FIRE = px({x:50, y:86}), PIP = px({x:46, y:84}), TENT = px({x:54, y:89}), THRONE = px({x:50, y:82});
   const LAIR = {grumble:px(LM.forest), icefang:px(LM.lake), crystal:px(LM.caves), rufus:px(LM.pass), loki:px(LM.castle)};
   const MAUCAGE = {x:LAIR.rufus.x, y:LAIR.rufus.y - 84}, BAUCAGE = {x:LAIR.loki.x, y:LAIR.loki.y - 120};
-  let SG = null, PH = null, SCN = null, RD2 = null; const inRealm = () => !!(SG && SG.cur && SG.cur()); const RMOD = k => { const m = SG && SG.raidMods ? SG.raidMods() : (raid ? raid.mods : null); return m ? m.find(q => q[k]) : null; }, rOn = () => !!(raid || (SG && SG.raidOn && SG.raidOn()));
+  let SG = null, PH = null, SCN = null, RD2 = null, BLD = null; const inRealm = () => !!(SG && SG.cur && SG.cur()); const RMOD = k => { const m = SG && SG.raidMods ? SG.raidMods() : (raid ? raid.mods : null); return m ? m.find(q => q[k]) : null; }, rOn = () => !!(raid || (SG && SG.raidOn && SG.raidOn()));
   const tileAt = (tx, ty) => tx < 0 || ty < 0 || ty >= N ? ROCK : tx >= N ? (tx < N + 40 ? RM[ty*40 + tx - N] : SG ? SG.tile(tx, ty) : ROCK) : M[ty*N + tx];
   const runesN = () => ['forest', 'lake', 'caves'].filter(k => W.runes[k]).length;
   const gateOpen = () => runesN() >= 3 && !!W.mau;
@@ -1455,7 +1455,7 @@ A.snowWorld = function(X) {
     const BLOB = {[PATH]:1, [ICE]:2, [HOLE]:2, [WATER]:3, [DEEP]:4, [CAVE]:5, [CAMP]:6};
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const v = tileAt(tx, ty), sx = tx*TS, sy = ty*TS, cls = BLOB[v];
       if (cls || v == ROCK || v == TREE || v == DEAD) { const r0 = regionAt(tx, ty); g.fillStyle = r0 == 'caves' ? '#5a6a80' : RT[r0] || (r0 == 'castle' ? '#d8dbe9' : r0 == 'camp' ? '#eef5fc' : '#eef5fc'); } else g.fillStyle = tileCol(v, tx, ty);
-      g.fillRect(sx, sy, TS + 1, TS + 1); }
+      g.fillRect(sx, sy, TS + 1, TS + 1); if (v == FLOOR && BLD && tx < N) BLD.drawFloor(g, tx, ty, matAt(tx, ty)); }
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const v = tileAt(tx, ty), cls = BLOB[v]; if (!cls || (cls == 5 && regionAt(tx, ty) == 'caves')) continue; const sx = tx*TS, sy = ty*TS, cx = sx + TS/2, cy = sy + TS/2, r2 = TS*.49;
       if (cls == 4 && SCN) continue;
       if (cls == 4) { const hh = hash(tx, ty, 13); g.fillStyle = 'rgba(160,190,225,.35)'; g.beginPath(); g.ellipse(cx + (hh - .5)*10, cy + 9, TS*.58, TS*.22, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx + (hh - .5)*10, cy + 4, TS*.55, TS*.3, 0, Math.PI, 0); g.fill(); continue; }
@@ -1484,6 +1484,7 @@ A.snowWorld = function(X) {
         g.fillStyle = lite; g.beginPath(); g.ellipse(cx - 5*sz, cy - 6*sz, 10*sz, 6*sz, -.3, 0, TAU); g.fill();
         if (!cv) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx - 2, cy - 13*sz, 15*sz, 6*sz, (h - .5)*.4, Math.PI, 0); g.fill(); } else if (h < .25) { g.fillStyle = '#c9a0ff'; g.beginPath(); g.moveTo(sx + 16, sy + 30); g.lineTo(sx + 22, sy + 10); g.lineTo(sx + 28, sy + 30); g.fill(); } }
       else if (v == HOLE) { g.fillStyle = '#1f4f7a'; g.beginPath(); g.ellipse(sx + 24, sy + 24, 20, 14, 0, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); }
+      else if (v == WALL && BLD && tx < N) BLD.drawWall(g, tx, ty, matAt(tx, ty), isWallT);
       else if (v == WALL) { g.fillStyle = '#3e2c62'; g.fillRect(sx, sy, TS, TS); g.strokeStyle = '#2a1c44'; g.lineWidth = 2; for (let yy = 0; yy < TS; yy += 12) { g.beginPath(); g.moveTo(sx, sy + yy); g.lineTo(sx + TS, sy + yy); g.stroke(); for (let xx = (yy/12) % 2 ? 0 : 12; xx < TS; xx += 24) { g.beginPath(); g.moveTo(sx + xx, sy + yy); g.lineTo(sx + xx, sy + yy + 12); g.stroke(); } } if (tileAt(tx, ty - 1) != WALL) { g.fillStyle = '#fff'; g.fillRect(sx, sy, TS, 4); } }
       else if (v == GATE) { if (gateOpen()) { g.fillStyle = '#3e2c62'; g.fillRect(sx, sy, 6, TS); g.fillRect(sx + TS - 6, sy, 6, TS); } else { g.fillStyle = '#2a1c44'; g.fillRect(sx, sy, TS, TS); g.strokeStyle = '#8a8e94'; g.lineWidth = 3; for (let xx = 6; xx < TS; xx += 10) { g.beginPath(); g.moveTo(sx + xx, sy); g.lineTo(sx + xx, sy + TS); g.stroke(); }
         g.fillStyle = 'rgba(200,120,255,' + (.6 + .3*Math.sin(t*3 + tx)) + ')'; g.beginPath(); g.arc(sx + 24, sy + 24, 8, 0, TAU); g.fill(); } }
@@ -1495,6 +1496,8 @@ A.snowWorld = function(X) {
       else if (v == PATH && regionAt(tx, ty) == 'oldroad' && (ty == 48) && tx % 3 == 0) { g.fillStyle = '#e8d070'; g.fillRect(sx + 8, sy + TS - 3, 22, 4); }
       else if (v == DEAD) { g.strokeStyle = '#3a2a2a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx + 24, sy + 44); g.lineTo(sx + 24, sy + 10); g.moveTo(sx + 24, sy + 24); g.lineTo(sx + 12, sy + 14); g.moveTo(sx + 24, sy + 18); g.lineTo(sx + 36, sy + 8); g.stroke(); } }
     if (SCN && !raid && !inRealm()) SCN.drawLandmarks(g, t, onScreen); };
+  const isWallT = (x, y) => { const v = tileAt(x, y); return v == WALL || v == GATE; };
+  const matAt = (tx, ty) => { const k = SG && SG.keepMat ? SG.keepMat(tx, ty) : null; if (k) return k; const r = regionAt(tx, ty); return {k:r == 'castle' ? 'shadow' : r == 'camp' ? 'kingdom' : r == 'ruins' || r == 'shrine' || r == 'hall' ? 'ruin' : r == 'caves' ? 'ice' : 'stone'}; };
   const onScreen = (x, y, m = 80) => x > cam.x - m && x < cam.x + VW + m && y > cam.y - m && y < cam.y + VH + m;
   const SC = A.snowCast;
   const portrait = (who, x, y, mood) => { if (SG && SG.portrait(who, x, y, mood)) return; if (who.slice(0, 4) == 'kid:') kid(x, y + 12, TEAMCOL[who.slice(4)] || '#2fa8e0', {face:0}); else if (who == 'rac') raccoon(x, y + 8, {s:1.7}); else if (who == 'bard') bardDraw(x, y + 12); else if (who == 'pip') penguin(x, y); else if (who == 'mau') SC.mau(g, x, y + 2, {s:.9, st:'stand', mood:mood || 'happy'}, t); else if (who == 'loki') SC.loki(g, x, y + 4, {s:.85, mood:mood || 'smug', cast:1}, t);
@@ -1674,6 +1677,7 @@ A.snowWorld = function(X) {
     bosses:() => Object.keys(BOSS), saga:() => SG};
   if (W.extraHp) { p.max += W.extraHp; p.hp = p.max; }
   if (A.snowScenery) { try { A.snowScenery.init({regionAt, tileAt, TS, N, SOLID, low, T:{TREE, DEAD, SNOW, DEEP, WATER, HOLE, WALL, ROCK}, avoid:() => [...chests.map(c => ({x:c.tx, y:c.ty})), ...Object.values(WAYS)]}); SCN = A.snowScenery; } catch (e) { console.error('[scenery]', e); SCN = null; } }
+  if (A.snowBuild) { A.snowBuild.init({TS, low, t:() => t}); BLD = A.snowBuild; }   // walls + floors in the material of whoever built them (snow-build.js)
   if (W.ash) fx2();   // burned spots show (and stay burned) from the first frame
   // players saved inside new scenery (or anything solid) wake up on the nearest open spot
   if (SCN && blocked(p.x, p.y, 12)) { let best = null; for (let r = 1; r < 12 && !best; r++) for (let a = 0; a < 16 && !best; a++) { const x = p.x + Math.cos(a/16*TAU)*r*20, y = p.y + Math.sin(a/16*TAU)*r*20; if (!blocked(x, y, 14)) best = {x, y}; } if (best) { p.x = best.x; p.y = best.y; } }
