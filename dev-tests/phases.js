@@ -50,4 +50,6 @@ const L = require('./lib.js');
  // scripted bosses (Keep Lords, Lit…) keep their own attacks but still get stagger methods + arena changes
  const kp = await D(`d.foes().length = 0; const k = SG.keepAdm("state").KS[1]; SG.keepAdm("ready", 2); d.p.x = k.x; d.p.y = k.y; for (let i = 0; i < 40; i++) d.update(.05); const S = wm.adm.phState(); return S ? {stg:S.plan.stg, arena:S.plan.arena, move:S.plan.move.length} : null`);
  ok('scripted bosses: stagger methods + arena changes, own attacks kept', kp && kp.stg.length >= 3 && kp.arena[1] && kp.move == 0, kp);
+ const rl = await D(`d.foes().length = 0; d.spawnBoss('icefang'); let B = d.bossNow(); d.p.x = B.x; d.p.y = B.y + 200; B = d.bossNow(); const np = B.phases; B.stunT = 0; d.hurtBoss(B.hp - B.max*(1 - (np - 1)/np) + 5, {}); for (let i = 0; i < 3; i++) d.update(.05); const phA = B.ph; B.hp = B.max*.6; d.hurtBoss(1, {}); for (let i = 0; i < 2; i++) d.update(.05); d.foes().length = 0; d.spawnBoss('icefang'); B = d.bossNow(); return [np, phA, B.ph, Math.round(B.hp/B.max*100)]`);
+ ok('a reload never puts a boss back a phase (even after it healed)', rl[1] == rl[0] && rl[2] == rl[0], rl);
  console.log(errs.filter(e => !e.includes('Failed to load')).slice(0, 5)); await b.close(); })();

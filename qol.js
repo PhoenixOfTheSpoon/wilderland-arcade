@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15r', items:[
+const WN = {v:'2026-12-15s', items:[
+  ['💾', 'Fixed: bosses going back a phase after a reload', 'Your save now remembers which phase you reached in a boss fight, so reloading (or being knocked out) never sends a boss back a phase, even if it healed.'],
   ['🧛', 'Fixed: Vampire bosses healing past their phase', 'The Vampire modifier (Infinite Threat) could heal a boss back above the phase you already beat. Now it heals a little less, never past the top of the current phase, and shows 🧛 when it heals.'],
   ['🔷', 'Fixed: shield pylons', 'Shield pylons no longer come back after every stagger: break the 3 once and they stay broken for that phase. While they stand the boss now takes half damage (not 30%), each pylon has a health bar, and auto-target aims at the nearest pylon first.'],
   ['💢', 'Fixed: super-high healing beat every boss', 'Bosses now notice when you heal back almost everything they do (big heart pools and full refills too) and get furious. Fury eats your healing (up to −90%), and standing still for a few seconds makes bosses drop aimed strikes on you. Move and dodge! Hot Cocoa can’t be bought during boss fights any more.'],
