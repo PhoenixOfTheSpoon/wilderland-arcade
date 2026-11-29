@@ -200,13 +200,17 @@ A.snowWorld = function(X) {
     return v == 16 ? !(raid && raid.open >= ((ty % 28) >= 18 ? 2 : 1)) : v == GATE ? (regionAt(tx, ty) == 'shrine' ? !((W.sp|0) >= 3 || (W.lan|0) >= 3) : !gateOpen()) : v == VEIL ? !spiritsOpen() : !!SOLID[v] || v == HOLE; };
   const overGap = (x, y) => { const T2 = SG && SG.T; if (!T2) return false; const v = tileAt(Math.floor(x/TS), Math.floor(y/TS)); return v == T2.CHASM || v == T2.CLIFF; };   // snowballs fly over gaps and cliffs
   const blocked = (x, y, r) => solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
-  // THE SNOW CLOAK (from the Dumpling Saga) works in the whole Kingdom too: glide over water and ice holes on a glide meter (4 s, refills on land)
-  const gapAt = (x, y) => { const v = tileAt(Math.floor(x/TS), Math.floor(y/TS)); return v == WATER || v == HOLE; };
-  let glideS = 4, glideSafe = null, glideT = 0; const glideOK = () => !!(W.saga && W.saga.cloak) && !raid && !inRealm() && glideS > 0;
+  // THE SNOW CLOAK (from the Dumpling Saga) works in the whole Kingdom: glide over water, ice holes, walls, rocks, trees and houses on your STAMINA (same meter as the Saga lands; gates and spirit veils still block)
+  const GLIDE_T = {}; [WATER, HOLE, WALL, ROCK, TREE, DEAD, HOUSE].forEach(v => GLIDE_T[v] = 1);
+  const gapAt = (x, y) => { const tx = Math.floor(x/TS), ty = Math.floor(y/TS); if (tx < 2 || ty < 2 || tx > N - 3 || ty > N - 3) return false; return !!GLIDE_T[tileAt(tx, ty)]; };
+  let glideSafe = null, glideT = 0, stamL = 100;
+  const stMax = () => Math.max(100, (W.saga && W.saga.stam) | 0), stGet = () => SG && SG.stam ? SG.stam() : stamL, stSet = v => { v = Math.max(0, Math.min(stMax(), v)); if (SG && SG.setStam) SG.setStam(v); else stamL = v; };
+  const glideOK = () => !!(W.saga && W.saga.cloak) && !raid && !inRealm() && stGet() > 0;
+  const overG = (x, y) => gapAt(x, y) && solidAt(x, y);
   const blockedG = (x, y, r) => { const c = (xx, yy) => !gapAt(xx, yy) && solidAt(xx, yy); return c(x - r, y - r) || c(x + r, y - r) || c(x - r, y + r) || c(x + r, y + r); };
-  const glideTick = dt => { if (!(W.saga && W.saga.cloak) || raid || inRealm()) return; const over = gapAt(p.x, p.y) || gapAt(p.x - 10, p.y + 10) || gapAt(p.x + 10, p.y + 10);
-    if (over) { glideS -= dt; glideT = .4; if (glideS <= 0) { glideS = 0; if (glideSafe) { p.x = glideSafe.x; p.y = glideSafe.y; } p.vx = p.vy = 0; p.inv = Math.max(p.inv, 1); say('💨 Out of breath mid-glide… you drift back to the shore', 2.2); } }
-    else { glideS = Math.min(4, glideS + dt*1.5); if (!blocked(p.x, p.y, 12)) glideSafe = {x:p.x, y:p.y}; glideT = Math.max(0, glideT - dt); } };
+  const glideTick = dt => { if (!(W.saga && W.saga.cloak) || raid || inRealm()) return; const over = overG(p.x, p.y) || overG(p.x - 10, p.y + 10) || overG(p.x + 10, p.y + 10);
+    if (over) { stSet(stGet() - dt*((W.saga.flags || {}).starCloak ? 6.5 : 13)); glideT = .6; if (stGet() <= 0) { if (glideSafe) { p.x = glideSafe.x; p.y = glideSafe.y; } p.vx = p.vy = 0; p.inv = Math.max(p.inv, 1); say('💨 Out of stamina mid-glide… you drift back to where you took off', 2.2); } }
+    else { if (stGet() < stMax()) { stSet(stGet() + dt*40); glideT = Math.max(glideT, .3); } if (!blocked(p.x, p.y, 12)) glideSafe = {x:p.x, y:p.y}; glideT = Math.max(0, glideT - dt); } };
   const regAt = (x, y) => regionAt(Math.floor(x/TS), Math.floor(y/TS));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const low = () => !!A.lowFx;
@@ -216,6 +220,14 @@ A.snowWorld = function(X) {
   const mini = document.createElement('canvas'); mini.width = N; mini.height = N; const mg = mini.getContext('2d');
   const paintBlock = i => { const bx = (i % FB)*2, by = Math.floor(i/FB)*2; for (let y = by; y < by + 2; y++) for (let x = bx; x < bx + 2; x++) { const v = tileAt(x, y); mg.fillStyle = regionAt(x, y) == 'castle' && v == SNOW ? '#cfd2e2' : MINI[v]; mg.fillRect(x, y, 1, 1); } };
   mg.fillStyle = '#1a2440'; mg.fillRect(0, 0, N, N); for (let i = 0; i < fog.length; i++) if (fog[i]) paintBlock(i);
+
+  // unreachable spots (sealed rock, cut-off corners): fill them in on the map so 100% is possible. Walk from camp over open ground, gates, veils, water and ice holes (Snow Cloak); any block more than 5 tiles from where you can stand counts as explored
+  { const D2 = new Int16Array(N*N).fill(-1), q = new Int32Array(N*N); let h = 0, n = 0; const s0 = 92*N + 44; D2[s0] = 0; q[n++] = s0;
+    const pass = v => !SOLID[v] || v == GATE || v == VEIL || v == WATER || v == HOLE || v == 16;
+    while (h < n) { const i = q[h++], x = i % N, y = (i - x)/N; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 1 || yy < 1 || xx >= N - 1 || yy >= N - 1) continue; const j = yy*N + xx; if (D2[j] < 0 && pass(tileAt(xx, yy))) { D2[j] = 0; q[n++] = j; } } }
+    h = 0; while (h < n) { const i = q[h++], x = i % N, y = (i - x)/N; if (D2[i] >= 5) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const j = yy*N + xx; if (D2[j] < 0) { D2[j] = D2[i] + 1; q[n++] = j; } } }
+    let filled = 0; for (let by = 0; by < FB; by++) for (let bx = 0; bx < FB; bx++) { const i = by*FB + bx; if (fog[i]) continue; let near = false; for (let y = by*2; y < by*2 + 2 && !near; y++) for (let x = bx*2; x < bx*2 + 2; x++) if (D2[y*N + x] >= 0) { near = true; break; } if (!near) { fog[i] = 1; paintBlock(i); filled++; } }
+    if (filled) W.unreach = filled; }
   let explored = fog.reduce((a, b) => a + b, 0);
   const reveal = () => { const bx = Math.floor(p.x/TS/2), by = Math.floor(p.y/TS/2), R0 = 4; let ch = 0; for (let y = by - R0; y <= by + R0; y++) for (let x = bx - R0; x <= bx + R0; x++) { if (x < 0 || y < 0 || x >= FB || y >= FB || Math.hypot(x - bx, y - by) > R0 + .3) continue; const i = y*FB + x; if (!fog[i]) { fog[i] = 1; paintBlock(i); ch++; } }
     if (ch) { const before = Math.floor(explored*100/fog.length); explored += ch; const pct = Math.floor(explored*100/fog.length); if (pct > before) X.stat('snowExplore', pct, 'max'); } };
@@ -1540,7 +1552,7 @@ A.snowWorld = function(X) {
     storyEnts(ents); if (SG) SG.ents(ents); if (boss) ents.push({y:boss.y, d:() => drawBoss(boss)}); if (W.mau && !(boss && boss.k == 'sq_mau')) ents.push({y:mau.y, d:() => { SC.mau(g, mau.x, mau.y, {st:mauState(), walk:mau.walk}, t); if (mau.say && mau.sayT > 0) bubble(mau.x, mau.y - 52, mau.say); }}); if (W.mau) tags.push({x:mau.x, y:mau.y + 32, t:'Royal Guard Mau Mau', s:'Mau Mau', col:'#2f5fd0'});
     for (const m of mates) if (onScreen(m.x, m.y)) ents.push({y:m.y, d:() => { if (m.ko > 0) { g.fillStyle = RCOL[m.role]; rr(g, m.x - 16, m.y + 4, 32, 12, 6); g.fill(); g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(m.x + 18, m.y + 8, 7, 0, TAU); g.fill(); g.font = '12px ' + A.font; g.textAlign = 'center'; g.fillText('💫', m.x, m.y - 6); }
       else { kid(m.x, m.y - (cheerT > 0 ? Math.abs(Math.sin(t*10 + m.x))*9 : 0), RCOL[m.role], {walk:m.walk, face:m.face, throwT:m.throwT, outfit:W.mateOut && W.mateOut != 'none' ? 'm_' + W.mateOut : ''}); if (cheerT > 0) { g.font = '14px ' + A.font; g.textAlign = 'center'; g.fillText('🎉', m.x, m.y - 40); } } if (m.hp < m.max || m.ko > 0 || m.throwT > 0 || dist(m, p) < 70) tags.push({x:m.x, y:m.y + 30, t:m.name + ' ' + RE[m.role] + ' ' + m.lv, s:m.name, col:RCOL[m.role]}); }});   /* name tags only when hurt, busy or right next to you */
-    if (glideT > 0) ents.push({y:p.y + 2, d:() => { g.fillStyle = 'rgba(20,32,74,.8)'; rr(g, p.x - 34, p.y + 26, 68, 16, 8); g.fill(); g.fillStyle = '#9fe8ff'; rr(g, p.x - 32, p.y + 36, 64*glideS/4, 4, 2); g.fill(); g.fillStyle = '#fff'; g.font = '800 9px ' + A.font; g.textAlign = 'center'; g.fillText('🪂 Snow Cloak', p.x, p.y + 35); }});
+    if (glideT > 0) ents.push({y:p.y + 2, d:() => { g.fillStyle = 'rgba(20,32,74,.8)'; rr(g, p.x - 34, p.y + 26, 68, 16, 8); g.fill(); g.fillStyle = '#9fe8ff'; rr(g, p.x - 32, p.y + 36, 64*stGet()/stMax(), 4, 2); g.fill(); g.fillStyle = '#fff'; g.font = '800 9px ' + A.font; g.textAlign = 'center'; g.fillText('🪂 Stamina ' + Math.ceil(stGet()), p.x, p.y + 35); }});
     if (dead <= 0) ents.push({y:p.y - 1, d:() => { g.fillStyle = 'rgba(213,243,103,' + (.28 + .12*Math.sin(t*4)) + ')'; g.beginPath(); g.ellipse(p.x, p.y + 16, 24, 8, 0, 0, TAU); g.fill(); g.strokeStyle = '#D5F367'; g.lineWidth = 2; g.stroke(); }});
     if (dead <= 0 && !(p.inv > 0 && p.inv < 2 && Math.sin(t*25) > 0)) ents.push({y:p.y, d:() => { kid(p.x, p.y, X.CL().col, {outfit:W.outfit, hat:X.CL().hat, walk:Math.hypot(p.vx, p.vy) > 30 ? p.walk : 0, face:p.face, throwT:p.throwT, charge:charge ? charge.t : 0, hit:p.hitT > 0});
       if (p.shieldT > 0) { g.strokeStyle = 'rgba(255,233,120,' + (.5 + .4*Math.sin(t*12)) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(p.x, p.y - 6, 32, 0, TAU); g.stroke(); }
