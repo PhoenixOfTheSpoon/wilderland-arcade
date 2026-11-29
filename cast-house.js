@@ -15,7 +15,7 @@ C.kid = (g, x, y, col, o, t) => { o = o || {}; const c0 = H.mute(OUTFIT[o.outfit
     else { H.part(q, g2 => g2.arc(0, -20, 10.8, Math.PI, 0), hat, H.shadeOf(hat), lw); H.part(q, H.ell(0, -31, 3.6, 3.4), o.outfit == 'm_frost' ? '#dff1fb' : P.cream, null, lw); }   // beanie + pompom
     if (o.outfit == 'god') { q.fillStyle = P.gold; q.beginPath(); q.arc(-5, 2, 1.6, 0, TAU); q.arc(5, -2, 1.3, 0, TAU); q.fill(); }
     if (o.outfit == 'raid') { q.strokeStyle = P.gold; q.lineWidth = lw*.7; q.beginPath(); q.moveTo(-10, -2); q.lineTo(10, -2); q.stroke(); } });
-  const lw = 3/(s*H.zoomOf(g)), br = H.breath(t, o.seed || 0)*.6, walk = o.walk || 0, sw = walk ? Math.sin(walk*14) : 0;
+  const lw = H.LW/(s*H.zoomOf(g)), br = H.breath(t, o.seed || 0)*.6, walk = o.walk || 0, sw = walk ? Math.sin(walk*14) : 0;
   g.save(); g.translate(x, y); if (o.hit) g.globalAlpha = .55; if (s != 1) g.scale(s, s);
   if (o.outfit == 'abyss') { g.strokeStyle = 'rgba(110,230,215,' + (.4 + .25*Math.sin(t*3)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 16, 17, 5.5, 0, 0, TAU); g.stroke(); }
   H.shadow(g, 0, 16, 12);
@@ -33,7 +33,7 @@ C.pip = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, box = [-18, -24, 3
   const sp = H.sprite(g, 'pip', box, s, (q, lw) => { H.part(q, H.ell(-5, 18, 5, 2.4), '#d98d3e', null, lw*.8); H.part(q, H.ell(5, 18, 5, 2.4), '#d98d3e', null, lw*.8);
     H.part(q, H.ell(0, 0, 13, 17.5), '#3a3f4a', '#2a2e37', lw); H.part(q, H.ell(1, 4, 8.5, 12), P.snow, P.snowS, lw); H.part(q, H.poly([[-2.5, -6], [3.5, -6], [0.5, -2]]), '#d98d3e', null, lw*.8);
     H.part(q, H.rrect(-11, -2, 22, 4.5, 2), P.red, H.shadeOf(P.red), lw*.9); H.part(q, H.rrect(5, -1, 4, 10, 1.5), P.red, null, lw*.8); });
-  const lw = 3/(s*H.zoomOf(g)), br = H.breath(t, 2); g.save(); g.translate(x, y); if (s != 1) g.scale(s, s); H.shadow(g, 0, 19, 12); H.put(g, sp, box, 0, br, 1, {});
+  const lw = H.LW/(s*H.zoomOf(g)), br = H.breath(t, 2); g.save(); g.translate(x, y); if (s != 1) g.scale(s, s); H.shadow(g, 0, 19, 12); H.put(g, sp, box, 0, br, 1, {});
   g.strokeStyle = INK; g.lineWidth = lw*1.6; g.beginPath(); g.moveTo(16, 18); g.lineTo(16, -9); g.arc(13, -9, 3, 0, Math.PI, true); g.stroke(); g.strokeStyle = P.brown; g.lineWidth = lw*.8; g.stroke();
   H.eyes(g, 0.5, -9 + br, 4, 1.5, lw, t, 11, o.mood || 'content'); g.restore(); };
 // ---------- ROYAL GUARD MAU MAU: extra round orange tabby, Royal Guard helmet with a red plume (his accent), a spear ----------
@@ -45,7 +45,7 @@ const mauHead = (q, lw) => { for (const sx of [-1, 1]) H.part(q, H.poly([[sx*13,
   H.part(q, H.ell(0, -13, 14, 12.5), OR, ORS, lw); q.strokeStyle = INK; q.lineWidth = lw*.5; q.beginPath(); q.moveTo(-4, -23); q.lineTo(-2, -20); q.lineTo(0, -22); q.lineTo(2, -20); q.lineTo(4, -23); q.stroke();   // tabby M
   H.part(q, g2 => g2.arc(0, -18, 12.5, Math.PI, 0), '#a9b2bc', '#8b949f', lw); H.part(q, H.rrect(-13, -19.5, 26, 3.5, 1.5), '#8b949f', null, lw*.8);
   H.part(q, g2 => { g2.moveTo(-1, -30); g2.quadraticCurveTo(-8, -41, 4, -44); g2.quadraticCurveTo(2, -36, 3, -30); g2.closePath(); }, P.red, H.shadeOf(P.red), lw); };   // the red plume
-C.mau = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, st = o.st || 'stand', lw = 3/(s*H.zoomOf(g)), BB = [-22, -8, 44, 32], HB = [-18, -48, 36, 50];
+C.mau = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, st = o.st || 'stand', lw = H.LW/(s*H.zoomOf(g)), BB = [-22, -8, 44, 32], HB = [-18, -48, 36, 50];
   const body = H.sprite(g, 'mau-body', BB, s, mauBody), head = H.sprite(g, 'mau-head', HB, s, mauHead);
   const walk = o.walk || t, wob = st == 'march' ? Math.sin(walk*11) : 0, jig = st == 'march' ? Math.abs(Math.sin(walk*11))*1.4 : st == 'dance' ? Math.abs(Math.sin(t*10))*3 : 0, br = H.breath(t, 3);
   g.save(); g.translate(x, y); if (s != 1) g.scale(s, s); H.shadow(g, 0, 19, st == 'flop' ? 22 : 16);
@@ -64,7 +64,7 @@ C.mau = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, st = o.st || 'stan
   if (st == 'sleep') { g.fillStyle = INK; g.font = '800 ' + (10 + (t*2 % 1)*4) + 'px ' + A.font; g.textAlign = 'center'; g.globalAlpha = 1 - (t*.8 % 1); g.fillText('z', x + 14*s + (t*12 % 10), y - 40*s - (t*16 % 18)); g.globalAlpha = 1; }
   if (st == 'sniff' && !H.low()) { g.strokeStyle = 'rgba(90,70,50,.6)'; g.lineWidth = 1.2; for (let i = 0; i < 3; i++) { const ph = (t*3 + i/3) % 1; g.beginPath(); g.arc(x + (16 + ph*10)*s, y + (6 - ph*8)*s, 2 + ph*3, -1, 1); g.stroke(); } } };
 // ---------- the house cats (Bau Bau, Minccino, Little Mow, Chao Chao, the Hall of Paws statues) ----------
-C.hcat = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, thin = o.thin || 0, sd = o.seed || 0, lw = 3/(s*H.zoomOf(g)), fur = H.mute(o.fur || '#c8a070', .12), furS = H.shadeOf(fur), pose = o.pose || 'sit';
+C.hcat = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, thin = o.thin || 0, sd = o.seed || 0, lw = H.LW/(s*H.zoomOf(g)), fur = H.mute(o.fur || '#c8a070', .12), furS = H.shadeOf(fur), pose = o.pose || 'sit';
   const key = 'cat|' + [fur, o.belly, o.stripe, o.patch, o.socks, thin, o.cape, o.mask, o.crown, o.tag, o.ears].join('|'), BB = [-20, -8, 40, 28], HB = [-16, -36, 32, 38];
   const body = H.sprite(g, key + '|b', BB, s, (q, lw2) => { if (o.cape) { H.part(q, H.poly([[-10, -4], [10, -4], [16, 16], [-16, 16]]), H.mute(o.cape, .2), H.shadeOf(H.mute(o.cape, .2)), lw2); q.fillStyle = P.snow; for (let i = -12; i <= 12; i += 6) { q.beginPath(); q.arc(i, 15, 2, 0, TAU); q.fill(); } }
     H.part(q, H.ell(0, 6, 11 - thin*4, 11), fur, furS, lw2); if (o.patch) H.part(q, H.ell(-4, 4, 5, 6, .4), H.mute(o.patch, .1), null, lw2*.6); H.part(q, H.ell(0, 9, 6 - thin*2, 7), H.mute(o.belly || '#fff', .1), null, lw2*.7);
@@ -87,7 +87,7 @@ C.hcat = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, thin = o.thin || 
   if (o.ghost && !o.noSpark && !H.low()) { g.fillStyle = 'rgba(210,240,255,.85)'; for (let i = 0; i < 4; i++) { const a = t*1.2 + i*1.6 + sd; g.fillRect(Math.cos(a)*18, Math.sin(a*1.3)*14 - 6, 2, 2); } }
   g.restore(); };
 // ---------- LOKI: a round golden retriever with floppy ears, a sorcerer's hat and robe ----------
-C.loki = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, ph = o.ph || 1, rage = ph >= 4, lw = 3/(s*H.zoomOf(g)), GOLD = rage ? '#e5b552' : '#d9a656', GS = H.shadeOf(GOLD), LIGHT = '#f1dcae', ROBE = '#40375e', BB = [-20, -8, 40, 30], HB = [-18, -56, 36, 56];
+C.loki = (g, x, y, o, t) => { o = o || {}; const s = o.s || 1, ph = o.ph || 1, rage = ph >= 4, lw = H.LW/(s*H.zoomOf(g)), GOLD = rage ? '#e5b552' : '#d9a656', GS = H.shadeOf(GOLD), LIGHT = '#f1dcae', ROBE = '#40375e', BB = [-20, -8, 40, 30], HB = [-18, -56, 36, 56];
   const body = H.sprite(g, 'loki-b', BB, s, (q, l2) => { H.part(q, H.poly([[-10, -4], [10, -4], [17, 18], [-17, 18]]), ROBE, H.shadeOf(ROBE), l2); q.fillStyle = P.gold; q.beginPath(); q.arc(-5, 8, 1.4, 0, TAU); q.arc(6, 12, 1.4, 0, TAU); q.fill();
     for (let i = -2; i <= 2; i++) H.part(q, H.ell(i*3.4, -3 + Math.abs(i), 4, 5.5), LIGHT, null, l2*.6); });
   const head = H.sprite(g, 'loki-h|' + rage, HB, s, (q, l2) => { for (const sx of [-1, 1]) H.part(q, H.ell(sx*12, -10, 5, 11, -sx*.35), GS, null, l2);

@@ -1,8 +1,8 @@
-// ART OVERHAUL · the house style toolkit (A.HS). Bold even black outlines (3 screen px at any zoom), flat muted fills, ONE darker
+// ART OVERHAUL · the house style toolkit (A.HS). Even black outlines (LW screen px at any zoom), flat muted fills, ONE darker
 // crescent of shade on the side away from the light (light from the upper left), dot eyes, tiny flat mouths, noodle limbs, deadpan timing.
 // Complex shapes are drawn once into a sprite cache (offscreen canvases) and reused every frame: cheap on Chromebooks and phones.
 (function(){ 'use strict'; const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
-const INK = '#221e1f';
+const INK = '#221e1f', LW = 1.8;   // outline width in screen px (user: 3 px was too thick)
 // the palette: muted and warm. Accents (red scarf, gold crown, lantern glow) are used on ONE important thing per character
 const P = {snow:'#eef0ee', snowS:'#cfd8dc', tan:'#d9c4a2', tanS:'#bda57f', brown:'#8a6446', brownS:'#6e4f37', sage:'#9cad88', sageS:'#7f906c', olive:'#7d8a5a', slate:'#7b8794', slateS:'#626d79',
   skin:'#efd3b4', skinS:'#d6b08e', red:'#c8432f', gold:'#e0b13a', goldS:'#b98c22', cream:'#f2e2c4', creamS:'#d9c4a2', pink:'#e8a3a3'};
@@ -17,7 +17,7 @@ const zoomOf = g => { const m = g.getTransform ? g.getTransform() : null, d = wi
 // draw(g2, lw) paints the sprite in local units inside box [x0, y0, w, h]; lw is the outline width in local units (= 3 screen px)
 const sprite = (g, key, box, s, draw) => { const es = Math.max(.25, Math.round(s*zoomOf(g)*4)/4), k = key + '@' + es; let c = cache.get(k);
   if (!c) { const r = es*(window.devicePixelRatio || 1); c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(box[2]*r)); c.height = Math.max(1, Math.ceil(box[3]*r)); const g2 = c.getContext('2d');
-    g2.scale(r, r); g2.translate(-box[0], -box[1]); g2.lineJoin = 'round'; g2.lineCap = 'round'; draw(g2, 3/es); cache.set(k, c); if (cache.size > 600) cache.delete(cache.keys().next().value); }
+    g2.scale(r, r); g2.translate(-box[0], -box[1]); g2.lineJoin = 'round'; g2.lineCap = 'round'; draw(g2, LW/es); cache.set(k, c); if (cache.size > 600) cache.delete(cache.keys().next().value); }
   return c; };
 const put = (g, c, box, x, y, s, o = {}) => { g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); if (o.flip) g.scale(-1, 1); if (o.sx || o.sy) g.scale(o.sx || 1, o.sy || 1); g.drawImage(c, box[0]*s, box[1]*s, box[2]*s, box[3]*s); g.restore(); };
 // ---------- shapes: fill, crescent shade (the fill shifted toward the light leaves a crescent of shade on the far side), outline ----------
@@ -49,5 +49,5 @@ const breath = (t, seed) => Math.sin(t*Math.PI + (seed || 0))*1;   // a 1 px bod
 const noodle = (g, x0, y0, x1, y1, bend, lw, col) => { g.strokeStyle = col || INK; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1)/2 + bend, (y0 + y1)/2, x1, y1); g.stroke(); };
 const blob = (g, x, y, rx, ry, fill, lw) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = fill; g.fill(); g.strokeStyle = INK; g.lineWidth = lw; g.stroke(); };   // small rounded hands / paws / feet
 const shadow = (g, x, y, rx) => { g.fillStyle = 'rgba(40,34,46,.18)'; g.beginPath(); g.ellipse(x, y, rx, rx*.3, 0, 0, TAU); g.fill(); };
-A.HS = {INK, P, mix, mute, shadeOf, sprite, put, part, ell, poly, rrect, line, eyes, mouth, blinkAt, breath, noodle, blob, shadow, zoomOf, low:() => !!A.lowFx, cacheSize:() => cache.size};
+A.HS = {INK, LW, P, mix, mute, shadeOf, sprite, put, part, ell, poly, rrect, line, eyes, mouth, blinkAt, breath, noodle, blob, shadow, zoomOf, low:() => !!A.lowFx, cacheSize:() => cache.size};
 })();

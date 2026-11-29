@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15x', items:[
+const WN = {v:'2026-12-15y', items:[
+  ['✏️', 'Thinner outlines', 'The new art style’s outlines are now thinner and cleaner.'],
   ['🖌', 'A new art style begins', 'The Snow Kingdom is being redrawn in one clean style: bold even outlines, calm colours, simple round characters with dot eyes. First up: you, your teammates, Mau Mau, Bau Bau and the house cats, Loki and Old Pip. They breathe, blink and keep a straight face. More is coming: Dumpling, enemies, bosses, buildings and the world.'],
   ['⚖️', 'The Great Balance', 'The whole Snow Kingdom was rebalanced. Bosses now fight for a set time at your Threat (region bosses about 3 minutes, raids about 6, the biggest story bosses about 25) instead of dying in seconds or taking an hour. Forging and + levels cost more so gear progress feels earned, and Phoenix gear is rare again.'],
   ['🏦', 'New: the Treasury', 'See how many Frost Crystals and snowflakes came in and went out in the last hour and today. Find it under More (or press Y).'],
