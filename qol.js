@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16b', items:[
+const WN = {v:'2026-12-16c', items:[
+  ['🎲', 'Blessings are rare, curses pile up', 'You can hold at most 3 blessings from the shady stranger, and the same blessing never stacks. Curses DO stack (the same curse again, or similar ones like Heavy Boots + Numb Toes), up to a 50% penalty on each stat. Removing a stacked curse takes off one at a time.'],
   ['☠', 'Only curses come off', 'The shady stranger only removes curses now, and you pick which one. Blessings are yours forever. A blessing and its opposite curse (like Quick Paws and Heavy Boots) are kept separately and don’t cancel each other out: remove the curse and you get the full blessing.'],
   ['🕶', 'A shady stranger', 'Every so often a hooded stranger with glowing eyes turns up somewhere in the Snow Kingdom wilds, but only for 90 seconds. Pay his insane price for a deal: 1 in 4 times you get a permanent blessing (more hearts, speed, damage, stamina or Frost Crystals)… 3 in 4 times a permanent curse. His price doubles every deal, and only he can take one away, for triple what you paid.'],
   ['🟫', 'Boxier hero', 'You and your teammates are drawn with squarer heads, hats and coats, so you look less round and bubbly.'],
