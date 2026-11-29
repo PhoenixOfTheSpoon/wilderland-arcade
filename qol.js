@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15t', items:[
+const WN = {v:'2026-12-15u', items:[
+  ['◇', 'PURE slots keep only the PURE piece', 'Once a slot is PURE, every other piece of that slot is cleared from your gear (any + levels you paid for are refunded). Get all 5 slots PURE and you have just 5 items. New gear for a PURE slot turns into Frost Crystals instead.'],
   ['⏱', 'No more hour-long boss fights', 'At high Threat, boss health could grow way past your damage. Now a boss never has more health than about 650 of your normal hits, so fights stay a few minutes long. Threat still makes bosses hit harder and fight meaner, and story bosses keep their normal health.'],
   ['🚫', 'Vampire is gone', 'The Vampire boss modifier has been removed. Bosses can’t heal by hitting you any more.'],
   ['💾', 'Fixed: bosses going back a phase after a reload', 'Your save now remembers which phase you reached in a boss fight, so reloading (or being knocked out) never sends a boss back a phase, even if it healed.'],

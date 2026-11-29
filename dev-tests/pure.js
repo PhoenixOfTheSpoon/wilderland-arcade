@@ -17,4 +17,11 @@ const L = require('./lib.js');
  ok('Fuse ALL also makes PURE from nine +12s', (await S('return P.gear.filter(x => x.slot == "hat" && x.rar == 21).length')) == 1);
  await p.reload(); await p.waitForTimeout(5000); await p.evaluate(app + '.open("snowball")'); await p.waitForTimeout(1200);
  ok('PURE gear saved after reload', (await S('return P.gear.filter(x => x.rar == 21).length')) == 2);
+ // PURE cleanup: other pieces of a PURE slot are removed (+ levels refunded); all PURE = 5 items
+ const cl = await S('const f0 = P.frost; for (let i = 0; i < 6; i++) P.gear.push({id:P.gid++, slot:"gloves", rar:i % 3 == 0 ? 20 : 2, lv:4, name:"old" + i}); sn.openPanel("loadout"); return [P.gear.filter(x => x.slot == "gloves").length, P.gear.find(x => x.slot == "gloves").rar, P.frost > f0]'); await p.waitForTimeout(200); await pop();
+ ok('a PURE slot keeps only its PURE piece (old ones cleared, + levels refunded)', cl[0] == 1 && cl[1] == 21 && cl[2], cl);
+ const txt2 = await p.evaluate(() => document.body.innerText); ok('the Loadout says what was cleared', /cleared 6 old pieces from PURE slots/.test(txt2));
+ const all = await S('for (const sl of ["boots", "scarf", "pack"]) { P.gear.push({id:P.gid++, slot:sl, rar:21, lv:10, name:"PURE " + sl}); for (let i = 0; i < 3; i++) P.gear.push({id:P.gid++, slot:sl, rar:5, lv:0, name:"x"}); } sn.openPanel("loadout"); return [P.gear.length, Object.keys(P.eq).length, P.gear.every(x => x.rar == 21)]'); await p.waitForTimeout(200); await pop();
+ ok('all 5 slots PURE → exactly 5 items, all equipped', all[0] == 5 && all[1] == 5 && all[2], all);
+ const dr = await S('const n0 = P.gear.length; const it = sn.makeGear(3); return [P.gear.length - n0, !!it.gone]'); ok('new gear drops can’t pile up in PURE slots', dr[0] == 0 && dr[1], dr);
  console.log(errs.filter(e => !e.includes('Failed to load')).slice(0, 5)); await b.close(); })();
