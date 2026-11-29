@@ -1001,6 +1001,9 @@ A.snowWorld = function(X) {
     steps:[{k:'go', g:nm + '’s tale: go to the place from ' + nm + '’s past', at:T2.place, act:'Listen', done:[[...TEAMQ(nm), T2.mid, 'happy']]},
       {k:'items', g:nm + '’s tale: help ' + nm, items:T2.items.map((a, i) => ({at:a, e:T2.e, line:[[...TEAMQ(nm), ['One!', 'Two!', 'Three!'][i], 'happy']]})), done:[[...TEAMQ(nm), T2.end, 'peaceful'], [...NAR, '✨ ' + nm + ' learned ' + T2.ab + ': ' + T2.abD + '.', '']]}],
     finish:() => { W.abil = {...(W.abil || {}), [nm]:1}; give({frost:20, flakes:800, xp:100}); const n = Object.keys(W.abil).length; X.stat('sqTeam', n, 'max'); return '✨ ' + nm + ' learned ' + T2.ab; }}; });
+  // ---------- BURNING WINTER part 7: new side quests + step kinds (snow-sidequests.js) ----------
+  const SQX = A.snowSideQ ? A.snowSideQ({W, X, give, say, addNum, splat, save, talk, spot, p, TS, FOE, PIPF, MAUF, BAUF, canPay, pay, costTxt, dist, spawnFoe, foes:() => foes, fire:() => fx2(), kid:(...a) => kid(...a), g:() => g, t:() => t, onScreen:(x, y, m) => onScreen(x, y, m), sqStep:id => sqStep(id), sqAdvance:(id, L3) => sqAdvance(id, L3)}) : null;
+  if (SQX) Object.assign(SQ, SQX.quests);
   const SQK = Object.keys(SQ);
   // which tracks belong to each bard page
   const BARD_N = () => W.bardAll ? 6 : SQ.bard.steps[0].items.filter((_, i) => W.sqI['bard:0:' + i]).length;
@@ -1036,6 +1039,7 @@ A.snowWorld = function(X) {
           talk(it.line, () => { if (left) say('📗 ' + (s2.items.length - left) + ' / ' + s2.items.length + ' found', 2); }); }}); });
       if (s2.k == 'course' && !course) { const q = spot(s2.pts[0][0], s2.pts[0][1]); L.push({x:q.x, y:q.y, n:'Start the course', f:() => { course = {id, i:1, t:s2.time, pts:s2.pts.map(a => spot(a[0], a[1]))}; A.sfx('blip'); say('🏁 GO! Run through every flag in ' + s2.time + ' seconds!', 2.5); }}); }
       if (s2.k == 'waves' && !waves) { const q = spot(s2.at[0], s2.at[1]); L.push({x:q.x, y:q.y, n:s2.night ? 'Start the night watch' : 'Start the drill', f:() => { waves = {id, i:0, at:q, t:1.5}; if (s2.night) sqNightF = true; talk([[...MAUF, s2.night ? 'Night watch begins. Eyes open. Ears open. Snack bag... closed. For now.' : 'Shield up! Here comes the practice squad!', 'angry']]); }}); }
+      if (SQX) SQX.things(id, s2, L);
       if (s2.k == 'chase' && !chase) { const q = spot(s2.path[0][0], s2.path[0][1]); L.push({x:q.x, y:q.y, n:'Sneak up', f:() => { chase = {id, i:0, x:q.x, y:q.y, pts:s2.path.map(a => spot(a[0], a[1])), wait:0}; say('🦝 The thief bolts! Catch it!', 2.2); A.sfx('blip'); }}); }
     });
     // the memory album and Little Mow's name tag in the Hall of Paws
@@ -1076,7 +1080,7 @@ A.snowWorld = function(X) {
       if (course && course.id == id) return {...course.pts[course.i], n:pre + 'Flag ' + course.i + '/' + (course.pts.length - 1) + ' · ' + Math.ceil(course.t) + ' s'};
       if (s2.k == 'items') { const left = s2.items.map((it, j) => ({...spot(it.at[0], it.at[1]), j})).filter(q => !W.sqI[id + ':' + W.sq[id] + ':' + q.j]); left.sort((a, b) => dist(a, p) - dist(b, p)); if (left.length) return {x:left[0].x, y:left[0].y, n:pre + s2.g + ' (' + (s2.items.length - left.length) + '/' + s2.items.length + ')'}; }
       if (s2.k == 'items') continue; const at = sqAt(s2); if (at) return {x:at.x, y:at.y, n:pre + s2.g}; } return null; };
-  const sqAt = s2 => s2.k == 'boss' ? LAIR[s2.boss] : s2.k == 'chase' ? spot(s2.path[0][0], s2.path[0][1]) : s2.k == 'course' ? spot(s2.pts[0][0], s2.pts[0][1]) : s2.at ? spot(s2.at[0], s2.at[1]) : null;
+  const sqAt = s2 => (SQX && SQX.at(s2)) || (s2.k == 'boss' ? LAIR[s2.boss] : s2.k == 'chase' ? spot(s2.path[0][0], s2.path[0][1]) : s2.k == 'course' ? spot(s2.pts[0][0], s2.pts[0][1]) : s2.k == 'sneak' ? spot(s2.from[0], s2.from[1]) : s2.at ? spot(s2.at[0], s2.at[1]) : null);
   // ---------- drawing ----------
   const raccoon = (x, y, o = {}) => { const s = o.s || 1; g.save(); g.translate(x, y); g.scale(o.flip ? -s : s, s); g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(0, 12, 14, 4, 0, 0, TAU); g.fill();
     g.fillStyle = '#7a7a84'; g.beginPath(); g.ellipse(0, 2, 13, 10, 0, 0, TAU); g.fill(); for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#3a3a42' : '#9a9aa4'; g.beginPath(); g.arc(-14 - i*5, -2 - i*3, 5, 0, TAU); g.fill(); }
@@ -1086,7 +1090,7 @@ A.snowWorld = function(X) {
     if (o.sack) { g.fillStyle = '#c8a070'; g.beginPath(); g.arc(-6, -8, 7, 0, TAU); g.fill(); g.fillStyle = '#8D5B1D'; g.fillRect(-8, -16, 4, 3); } g.restore(); };
   const bardDraw = (x, y) => { kid(x, y, '#a64be0', {hat:'#F9BF01', face:0, walk:0}); g.fillStyle = '#c48a4a'; g.beginPath(); g.ellipse(x + 12, y - 2, 7, 9, .4, 0, TAU); g.fill(); g.strokeStyle = '#8D5B1D'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 14, y - 8); g.lineTo(x + 22, y - 22); g.stroke();
     if (!low()) { g.font = '12px ' + A.font; g.textAlign = 'center'; g.fillText('🎵', x + 18 + Math.sin(t*2)*4, y - 34 - (t*20 % 16)); } };
-  const sqDraw = () => {
+  const sqDraw = () => { if (SQX && !raid && !inRealm()) SQX.draw();
     SQK.forEach(id => { const Q = SQ[id];
       if (!W.sqD[id] && W.sq[id] == null && Q.avail()) { const q = spot(Q.giver[0], Q.giver[1]); if (!onScreen(q.x, q.y)) return; if (Q.tale && dist(q, p) > 900) return;
         g.fillStyle = 'rgba(166,75,224,.9)'; g.beginPath(); g.arc(q.x, q.y - 56 + Math.sin(t*4)*3, 11, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = '900 15px ' + A.font; g.textAlign = 'center'; g.fillText('!', q.x, q.y - 51 + Math.sin(t*4)*3); }
@@ -1229,7 +1233,7 @@ A.snowWorld = function(X) {
     if (!boss) for (const k in LAIR) { if (RAIDS.some(R0 => R0.mini == k || R0.boss == k)) continue;   /* raid bosses only appear through the raid itself (they used to wake up again right after dying) */
       if (BOSS[k] && BOSS[k].saga) { if (!SG || !SG.bossReady(k)) continue; if (!dlg && dist(p, LAIR[k]) < (BOSS[k].wake || 380)) { spawnBoss(k); break; } continue; } if (bossDone(k)) continue; if (k == 'loki' && !gateOpen()) continue; if ((BOSS[k].ai || k == 'chao') && !storyReady(k)) continue; if (dlg) break; if (dist(p, LAIR[k]) < 380) { spawnBoss(k); break; } }
     if (fx2() && !raid && !inRealm()) FX.update(dt, true); if (kn2()) KN.update(dt);
-    if (FU) FU.tick(dt); if (SH) SH.tick(dt); if (PH && boss) PH.tick(dt); if (RD2 && !raid && !inRealm()) RD2.tick(dt);
+    if (FU) FU.tick(dt); if (SH) SH.tick(dt); if (SQX && !raid && !inRealm()) SQX.tick(dt); if (PH && boss) PH.tick(dt); if (RD2 && !raid && !inRealm()) RD2.tick(dt);
     if (SCN) { const ar = boss && !raid && !inRealm() && !isRB(boss) ? {x:boss.hx, y:boss.hy, r:430} : null, cur = SCN.arena(); if (!!ar != !!cur || (ar && cur && (ar.x != cur.x || ar.y != cur.y))) SCN.setArena(ar); }   /* clean boss arena */ thrTick(dt); bossFire(); if (boss) { if (boss.stunT > 0) { boss.stunT -= dt; boss.t += dt; if (dist(p, {x:boss.hx, y:boss.hy}) > 1150) bossAI(boss, 0); } else bossAI(boss, dt*(isRB(boss) ? 1 : tm('spd'))); if (boss) exUpdate(boss, dt); } hazUpdate(dt); if (thrBanner) { thrBanner.t -= dt; if (thrBanner.t <= 0) thrBanner = null; }
     // Loki's minions roam the land (never inside camp)
     spawnT -= dt; const cap = A.D(6, 8, 10); if (spawnT <= 0 && rg != 'camp' && !REG[rg].safe) { spawnT = 1.1; if (foes.length < cap && !boss) for (let k3 = 0; k3 < 6; k3++) { const a = Math.random()*TAU, r2 = 430 + Math.random()*260, sx = p.x + Math.cos(a)*r2, sy = p.y + Math.sin(a)*r2, rr2 = regAt(sx, sy);
