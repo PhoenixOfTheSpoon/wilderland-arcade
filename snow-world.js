@@ -191,7 +191,7 @@ A.snowWorld = function(X) {
   const CAMPX = px({x:50, y:88}), FIRE = px({x:50, y:86}), PIP = px({x:46, y:84}), TENT = px({x:54, y:89}), THRONE = px({x:50, y:82});
   const LAIR = {grumble:px(LM.forest), icefang:px(LM.lake), crystal:px(LM.caves), rufus:px(LM.pass), loki:px(LM.castle)};
   const MAUCAGE = {x:LAIR.rufus.x, y:LAIR.rufus.y - 84}, BAUCAGE = {x:LAIR.loki.x, y:LAIR.loki.y - 120};
-  let SG = null, PH = null, SCN = null, RD2 = null, BLD = null; const inRealm = () => !!(SG && SG.cur && SG.cur()); const RMOD = k => { const m = SG && SG.raidMods ? SG.raidMods() : (raid ? raid.mods : null); return m ? m.find(q => q[k]) : null; }, rOn = () => !!(raid || (SG && SG.raidOn && SG.raidOn()));
+  let SG = null, PH = null, SCN = null, RD2 = null, BLD = null, dbgCol = false, dbgChunk = false; const inRealm = () => !!(SG && SG.cur && SG.cur()); const RMOD = k => { const m = SG && SG.raidMods ? SG.raidMods() : (raid ? raid.mods : null); return m ? m.find(q => q[k]) : null; }, rOn = () => !!(raid || (SG && SG.raidOn && SG.raidOn()));
   const tileAt = (tx, ty) => tx < 0 || ty < 0 || ty >= N ? ROCK : tx >= N ? (tx < N + 40 ? RM[ty*40 + tx - N] : SG ? SG.tile(tx, ty) : ROCK) : M[ty*N + tx];
   const runesN = () => ['forest', 'lake', 'caves'].filter(k => W.runes[k]).length;
   const gateOpen = () => runesN() >= 3 && !!W.mau;
@@ -1527,7 +1527,11 @@ A.snowWorld = function(X) {
     for (const sk of sticks) if (onScreen(sk.x, sk.y)) { g.save(); g.translate(sk.x, sk.y); g.rotate(.4); g.fillStyle = '#8D5B1D'; rr(g, -12, -2.5, 24, 5, 2.5); g.fill(); g.fillRect(2, -7, 2.5, 6); g.restore(); if (!low()) { g.strokeStyle = 'rgba(249,191,1,' + (.4 + .3*Math.sin(t*5)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(sk.x, sk.y, 16, 0, TAU); g.stroke(); } }
     if (W.mau && mau.sniff && !W.snacks[mau.sniff.id] && onScreen(mau.sniff.x, mau.sniff.y)) { const sn = mau.sniff; g.font = '18px ' + A.font; g.textAlign = 'center'; g.fillText(sn.e, sn.x, sn.y + 6); g.fillStyle = '#F9BF01'; g.font = '900 18px ' + A.font; g.fillText('!', sn.x, sn.y - 18 + Math.sin(t*6)*3); }
     if (tornado) SC.tornado(g, tornado.x, tornado.y, tornado.r, t, low());
-    storyDraw(); p3Draw(); sqDraw(); if (SG) SG.drawWorld(); if (PH) PH.drawWorld(); if (RD2 && !raid && !inRealm()) RD2.drawWorld(g, t); if (SCN && boss) SCN.drawArena(g, t); if (FX && !raid && !inRealm()) FX.drawWorld(g, t); if (KN) KN.drawOver(g);
+    storyDraw(); p3Draw(); sqDraw(); if (SG) SG.drawWorld(); if (PH) PH.drawWorld(); if (RD2 && !raid && !inRealm()) RD2.drawWorld(g, t); if (SCN && boss) SCN.drawArena(g, t);
+    if (dbgCol || dbgChunk) { const x0 = Math.floor(cam.x/TS), y0 = Math.floor(cam.y/TS), x1 = x0 + Math.ceil(VW/TS) + 1, y1 = y0 + Math.ceil(VH/TS) + 1;   /* admin overlays */
+      if (dbgCol) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const v = tileAt(tx, ty); if ((v == TREE || v == DEAD) && SCN) { const q = SCN.trunk(tx, ty, v); if (q) { g.strokeStyle = 'rgba(255,40,40,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, q.r, 0, TAU); g.stroke(); } continue; } if (solidAt((tx + .5)*TS, (ty + .5)*TS)) { g.fillStyle = 'rgba(255,40,40,.22)'; g.fillRect(tx*TS, ty*TS, TS, TS); } }
+      if (dbgCol) { g.strokeStyle = '#00ff88'; g.lineWidth = 2; g.strokeRect(p.x - 12, p.y - 12, 24, 24); }
+      if (dbgChunk) { g.strokeStyle = 'rgba(255,0,200,.6)'; g.lineWidth = 2; g.font = '800 11px ' + A.font; g.fillStyle = 'rgba(255,0,200,.9)'; g.textAlign = 'left'; for (let cx = Math.floor(x0/16)*16; cx <= x1; cx += 16) { g.beginPath(); g.moveTo(cx*TS, y0*TS); g.lineTo(cx*TS, (y1 + 1)*TS); g.stroke(); } for (let cy = Math.floor(y0/16)*16; cy <= y1; cy += 16) { g.beginPath(); g.moveTo(x0*TS, cy*TS); g.lineTo((x1 + 1)*TS, cy*TS); g.stroke(); for (let cx = Math.floor(x0/16)*16; cx <= x1; cx += 16) g.fillText('chunk ' + cx/16 + ',' + cy/16, cx*TS + 6, cy*TS + 14); } } } if (FX && !raid && !inRealm()) FX.drawWorld(g, t); if (KN) KN.drawOver(g);
     // characters, back to front (name tags are placed afterwards so they never overlap)
     const tags = [];
     const ents = foes.filter(f => onScreen(f.x, f.y)).map(f => ({y:f.y, d:() => { drawFoe(f); g.globalAlpha = 1; if (f.elite) eliteMark(f); }}));
@@ -1652,6 +1656,9 @@ A.snowWorld = function(X) {
     kindled:() => { const ks = ['k_imp', 'k_hound', 'k_bat', 'k_wraith', 'k_golem', 'k_moth', 'k_cult', 'k_wisp']; ks.forEach((k, i) => { const a = i/ks.length*TAU; spawnFoe(k, p.x + Math.cos(a)*260, p.y + Math.sin(a)*260); }); say('Admin: the Kindled appear (one of each)', 2); },
     wild:() => { ['w_wolf', 'w_eagle', 'w_serpent', 'w_crab', 'w_lurker', 'w_elk'].forEach((k, i) => { const a = i/6*TAU; spawnFoe(k, p.x + Math.cos(a)*280, p.y + Math.sin(a)*280); }); say('Admin: wild creatures appear (one of each)', 2); },
     roads:() => RD2, scenery:() => SCN, btns:() => btnR.map(b => b.id),
+    colShow:() => { dbgCol = !dbgCol; say('Admin: collision ' + (dbgCol ? 'shown (red = blocks, circles = tree trunks, green = you)' : 'hidden'), 2.4); return dbgCol; }, chunkShow:() => { dbgChunk = !dbgChunk; say('Admin: chunk borders ' + (dbgChunk ? 'shown' : 'hidden'), 2); return dbgChunk; },
+    lmList:() => { const L2 = SCN ? SCN.landmarks() : []; say('Landmarks: ' + L2.map((m, i) => (i + 1) + ' ' + m.n).join(' · ').slice(0, 700), 12); return L2.map(m => m.n); },
+    lmTp:n => { const L2 = SCN ? SCN.landmarks() : [], m = L2[Math.max(0, Math.min(L2.length - 1, (n|0) - 1))]; if (!m) return; p.x = m.x; p.y = m.y + 70; p.vx = p.vy = 0; foes = []; boss = null; mateHome(); say('Admin: teleported to ' + m.n, 2); return m.n; },
     bossPhase:n => PH ? PH.adm.phase(n) : 0, phDbg:() => PH ? PH.adm.dbg() : 0, phState:() => PH ? PH.adm.state() : null,
     forgemax:n => { W.base.rooms.forgemax = Math.max(0, Math.min(12, n|0)); save(); X.savePerm && X.savePerm(); say('Admin: 🔥 Forge Max level ' + (n|0), 2); },
     keeps:(c, v) => { if (SG && SG.keepAdm) return SG.keepAdm(c, v); say('Admin: keeps are not loaded', 2); },
