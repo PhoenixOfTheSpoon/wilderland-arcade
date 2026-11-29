@@ -9,7 +9,11 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15z', items:[
+const WN = {v:'2026-12-16a', items:[
+  ['🕶', 'A shady stranger', 'Every so often a hooded stranger with glowing eyes turns up somewhere in the Snow Kingdom wilds, but only for 90 seconds. Pay his insane price for a deal: 1 in 4 times you get a permanent blessing (more hearts, speed, damage, stamina or Frost Crystals)… 3 in 4 times a permanent curse. His price doubles every deal, and only he can take one away, for triple what you paid.'],
+  ['🟫', 'Boxier hero', 'You and your teammates are drawn with squarer heads, hats and coats, so you look less round and bubbly.'],
+  ['👑', 'Bau Bau’s cape fixed', 'The white dots on Bau Bau’s cape looked like floating hands. They’re now a proper fur trim along the edge of the cape.'],
+  ['📜', 'Family story fix', 'Minccino is Mau Mau’s big brother, and Chao Chao was Bau Bau’s brother. The Spirits of the Snow scenes now say so.'],
   ['🎞', 'Characters come alive', 'Your favourite characters keep all their original details, now with life: they breathe, bounce and lean as they walk, and do little things when idle (Mau Mau sniffs for snacks, the cats groom, Loki’s tail goes wild). A soft outline and calmer colours tie it all together.'],
   ['✏️', 'Thinner outlines', 'The new art style’s outlines are now thinner and cleaner.'],
   ['🖌', 'A new art style begins', 'The Snow Kingdom is being redrawn in one clean style: bold even outlines, calm colours, simple round characters with dot eyes. First up: you, your teammates, Mau Mau, Bau Bau and the house cats, Loki and Old Pip. They breathe, blink and keep a straight face. More is coming: Dumpling, enemies, bosses, buildings and the world.'],

@@ -110,7 +110,7 @@ SAGA.postInit = api => {
   // story moments, mid-fight (once each per attempt)
   const moments = (B, layer) => { if (BOSS[B.k].rematch) return; const M2 = gx.moments, at = (n, f) => { if (layer <= n && !M2[n]) { M2[n] = 1; f(); } };
     at(40, () => { gx.shieldT = 8; p.shieldT = Math.max(p.shieldT, 8); S.talk([[...MAUQ, 'NOBODY TOUCHES MY HERO! SHIELD BELLY, MAXIMUM SIZE!', 'happy']]); });
-    at(30, () => { gx.ghosts = ['mincG', 'chaoG', 'mowG'].map((w, i) => ({w, a:i*TAU/3, t:25, cd:.5})); S.talk([[...BAUQ, 'Brothers… you came!', 'surprised'], [...['Chao Chao', 'chaoG'], 'We never stopped watching over you, little brother. Now… let’s fight.', 'peaceful']]); });
+    at(30, () => { gx.ghosts = ['mincG', 'chaoG', 'mowG'].map((w, i) => ({w, a:i*TAU/3, t:25, cd:.5})); S.talk([[...MAUQ, 'Minccino! Big brother, you came!', 'surprised'], [...BAUQ, 'Chao Chao…?', 'surprised'], [...['Minccino', 'mincG'], 'We never stopped watching over you two. Now… let’s fight.', 'peaceful']]); });
     at(20, () => { p.hp = Math.max(p.hp, p.max); gx.buffT = 30; S.talk([[...OSWQ, '*A warm light pours out of the crystal. Oswald is purring. The whole team feels stronger.*', 'happy']]); });
     at(10, () => { gx.team = .6; S.talk([[...LOKQ, 'You taught me what magic is for. Take ALL of mine. Every last sparkle!', 'happy']]); }); };
   const teamAttack = () => { const B = S.boss; if (!B || !BOSS[B.k].gg || !gx.teamReady) return false; gx.teamReady = false; gx.team = 0; S.shakeV = 16; S.cheerT = 3; A2.sfx('win'); B.allowHit = 1; S.hurtBoss(B.max/LAYERS*2.2); B.allowHit = 0; S.say('💥 Mau Mau, Bau Bau, Maya, Leo, Ava, Sam, Loki and Oswald: EVERYTHING AT ONCE!', 3.5); return true; };

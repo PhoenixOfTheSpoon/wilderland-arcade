@@ -191,6 +191,7 @@ A.snowWorld = function(X) {
   const CAMPX = px({x:50, y:88}), FIRE = px({x:50, y:86}), PIP = px({x:46, y:84}), TENT = px({x:54, y:89}), THRONE = px({x:50, y:82});
   const LAIR = {grumble:px(LM.forest), icefang:px(LM.lake), crystal:px(LM.caves), rufus:px(LM.pass), loki:px(LM.castle)};
   const MAUCAGE = {x:LAIR.rufus.x, y:LAIR.rufus.y - 84}, BAUCAGE = {x:LAIR.loki.x, y:LAIR.loki.y - 120};
+  let SDY = null; const SDm = k => SDY ? SDY.m(k) : 1;   /* the Shady Dude (snow-shady.js): blessing/curse multipliers */
   let SG = null, PH = null, FU = null, SCN = null, RD2 = null, BLD = null, dbgCol = false, dbgChunk = false; const inRealm = () => !!(SG && SG.cur && SG.cur()); const RMOD = k => { const m = SG && SG.raidMods ? SG.raidMods() : (raid ? raid.mods : null); return m ? m.find(q => q[k]) : null; }, rOn = () => !!(raid || (SG && SG.raidOn && SG.raidOn()));
   const tileAt = (tx, ty) => tx < 0 || ty < 0 || ty >= N ? ROCK : tx >= N ? (tx < N + 40 ? RM[ty*40 + tx - N] : SG ? SG.tile(tx, ty) : ROCK) : M[ty*N + tx];
   const runesN = () => ['forest', 'lake', 'caves'].filter(k => W.runes[k]).length;
@@ -204,7 +205,7 @@ A.snowWorld = function(X) {
   const GLIDE_T = {}; [WATER, HOLE, WALL, ROCK, TREE, DEAD, HOUSE].forEach(v => GLIDE_T[v] = 1);
   const gapAt = (x, y) => { const tx = Math.floor(x/TS), ty = Math.floor(y/TS); if (tx < 2 || ty < 2 || tx > N - 3 || ty > N - 3) return false; return !!GLIDE_T[tileAt(tx, ty)]; };
   let glideSafe = null, glideT = 0, stamL = 100;
-  const stMax = () => Math.max(100, (W.saga && W.saga.stam) | 0), stGet = () => SG && SG.stam ? SG.stam() : stamL, stSet = v => { v = Math.max(0, Math.min(stMax(), v)); if (SG && SG.setStam) SG.setStam(v); else stamL = v; };
+  const stMax = () => Math.round(Math.max(100, (W.saga && W.saga.stam) | 0)*SDm('stam')), stGet = () => SG && SG.stam ? SG.stam() : stamL, stSet = v => { v = Math.max(0, Math.min(stMax(), v)); if (SG && SG.setStam) SG.setStam(v); else stamL = v; };
   const glideOK = () => !!(W.saga && W.saga.cloak) && !raid && !inRealm() && stGet() > 0;
   const overG = (x, y) => gapAt(x, y) && solidAt(x, y);
   const blockedG = (x, y, r) => { const c = (xx, yy) => !gapAt(xx, yy) && solidAt(xx, yy); return c(x - r, y - r) || c(x + r, y - r) || c(x - r, y + r) || c(x + r, y + r); };
@@ -265,7 +266,7 @@ A.snowWorld = function(X) {
   const nfmt = d => d >= 1000 && A.fmt ? A.fmt(Math.round(d)) : d >= 100 ? Math.round(d) : Math.round(d*10)/10;
   const addNum = (x, y, txt, col) => { if (nums.length < 40) nums.push({x, y, txt, col:col || '#14204a', t:1}); };
   const splat = (x, y, n, col) => { const k = low() ? Math.ceil(n/3) : n; for (let i = 0; i < k; i++) fx.push({x, y, vx:(Math.random() - .5)*170, vy:(Math.random() - .5)*170, t:.35 + Math.random()*.3, col:col || '#ffffff', r:1.5 + Math.random()*2.5}); };
-  const give = o => { const og = X.curM ? X.curM() : 1; if (o.flakes) PERM.bank += Math.round(og * o.flakes * (1 + .1*X.PU('flakes')) * (1 + .1*((W.base && W.base.rooms.trophy)|0))); if (o.frost) PERM.frost += Math.round(og * o.frost*tm('loot')); if (o.xp) { X.addXp(o.xp); W.kxp = (W.kxp||0) + o.xp; } if (o.score) { score += o.score; api.score(score); } let it = null; if (o.gear != null) { it = X.makeGear(o.gear); if (it && it.gone) { const fr = 10*((it.rar | 0) + 1); PERM.frost += fr; it = {...it, name:A.fmt(fr) + ' 🔷 (that slot is PURE)'}; } } return it; };   /* gear for a PURE slot turns into Frost Crystals */
+  const give = o => { const og = X.curM ? X.curM() : 1; if (o.flakes) PERM.bank += Math.round(og * o.flakes * (1 + .1*X.PU('flakes')) * (1 + .1*((W.base && W.base.rooms.trophy)|0))); if (o.frost) PERM.frost += Math.round(og * o.frost*tm('loot')*SDm('frost')); if (o.xp) { X.addXp(o.xp); W.kxp = (W.kxp||0) + o.xp; } if (o.score) { score += o.score; api.score(score); } let it = null; if (o.gear != null) { it = X.makeGear(o.gear); if (it && it.gone) { const fr = 10*((it.rar | 0) + 1); PERM.frost += fr; it = {...it, name:A.fmt(fr) + ' 🔷 (that slot is PURE)'}; } } return it; };   /* gear for a PURE slot turns into Frost Crystals */
   // ---------- talking ----------
   const talk = (lines, done) => { if (!lines || !lines.length || !lines[0]) { console.warn('[snow] empty dialogue', new Error().stack); if (done) done(); return; } dlg = {lines, i:0, done, at:t}; A.sfx('blip'); };
   const nextLine = () => { if (!dlg) return; dlg.i++; dlg.at = t; A.sfx('blip'); if (dlg.i >= dlg.lines.length) { const d = dlg.done; dlg = null; d && d(); } };
@@ -400,7 +401,8 @@ A.snowWorld = function(X) {
   Object.assign(FOE, {tguard:{n:'Frost Guard', hp:9, sp:0, r:17, pts:90, melee:1, guard:1}});
   const throwAt = (wx, wy, pk) => { const k = X.ballK(), cost = k == 'boulder' ? 3 : 1; if (p.ammo < cost) { if (msgT <= 0) say('Out of snowballs! They come back by themselves in a moment', 1.6); A.sfx('bad'); return; }
     const ang = Math.atan2(wy - (p.y - 10), wx - p.x), sn = X.CL().snipe || 1, crit = Math.random() < .05*X.crit() ? 2 + critX() : 1;
-    let dmg = X.armM() * (1 + pk) * (pk > .5 ? sn : 1) * crit * (p.eye > 0 ? 2 : 1) * (buffT > 0 ? 1.25 : 1), r = 5 + pk*4, sp = 520 + (sn > 1 ? 120 : 0);
+    if (SDY && SDY.fizzle()) { p.ammo -= cost; addNum(p.x, p.y - 34, 'fizzle! (Butterfingers)', '#b9a6d6'); A.sfx('bad'); return; }   /* Shady Dude curse */
+    let dmg = SDm('dmg') * X.armM() * (1 + pk) * (pk > .5 ? sn : 1) * crit * (p.eye > 0 ? 2 : 1) * (buffT > 0 ? 1.25 : 1), r = 5 + pk*4, sp = 520 + (sn > 1 ? 120 : 0);
     if (p.stick) { p.stick = 0; balls.push({x:p.x, y:p.y - 10, vx:Math.cos(ang)*430, vy:Math.sin(ang)*430, mine:1, dmg:0, r:9, life:.75, kind:'stick', hits:[], col:'#8D5B1D'}); p.reload = .5; p.face = ang; p.throwT = .2; A.tone(300, .08, 'triangle', .04); say('🪵 Stick!', 1); return; }
     if (k == 'boulder') { dmg *= 3; r = 12; sp = 420; }
     balls.push({x:p.x, y:p.y - 10, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp, mine:1, dmg, r, chg:pk, life:1.6 + (sn > 1 ? .5 : 0) + pk*.6, kind:k, hits:[], pierce:k == 'shard' || p.eye > 0, col:k == 'shard' ? '#9fe8ff' : k == 'slush' ? '#bfe0ff' : k == 'sparkle' ? '#ffe9a0' : '#ffffff'});
@@ -420,7 +422,7 @@ A.snowWorld = function(X) {
     const fl = Math.round((RWD.killFlakes[0] + Math.random()*(RWD.killFlakes[1] - RWD.killFlakes[0])) * f.tier); give({flakes:fl, xp:2, score:F.pts*f.tier}); addNum(f.x, f.y - 44, '+' + fl + ' ❄', '#2f8ad8'); W.kills = (W.kills || 0) + 1; X.stat('snowWorldKills', 1, 'add');
     if (f.elite) { const fr = 1 + thr(); give({frost:fr}); addNum(f.x, f.y - 60, '+' + fr + ' 🔷 elite', '#64CDF5'); if (f.elite == 'split' && !f.mini) for (const sx of [-18, 18]) { spawnFoe(f.k, f.x + sx, f.y); const m2 = foes[foes.length - 1]; if (m2) { m2.mini = 1; m2.elite = ''; m2.hp = m2.max = Math.max(1, Math.ceil(f.max*.3)); } } }
     if (!boss && Math.random() < .09) drops.push({x:f.x, y:f.y, k:'cocoa', life:15}); else if (W.mau && Math.random() < .05) drops.push({x:f.x, y:f.y, k:'fish', life:18}); };
-  const hurtMe = dmg => { if (p.inv > 0 || p.shieldT > 0 || A.immortal || dead > 0 || quiz) return; if (RMOD('dmg')) dmg *= 2; dmg = scaleDmg(dmg, boss && !isRB(boss) ? tm('bdm') : tm('fdm')); if (p.dmgX) dmg *= p.dmgX; if (p.abyss) dmg = Math.max(dmg, p.max*.2);   /* the Abyssal Descent: 15×, and every hit takes at least 20% of your hearts */ if (FU) { const d2 = FU.hurt(dmg, {noCap:!!(p.noCap)}); dmg = d2 > dmg ? scaleDmg(dmg, d2/dmg) : Math.max(1, Math.floor(d2)); }   /* Boss Fury + the 40%-per-hit cap */ shakeV = Math.max(shakeV, 4); if (Math.random() < .06*X.PU('armor')) { p.inv = .4; addNum(p.x, p.y - 40, 'Shrugged off!', '#2f8ad8'); return; }
+  const hurtMe = dmg => { if (p.inv > 0 || p.shieldT > 0 || A.immortal || dead > 0 || quiz) return; if (RMOD('dmg')) dmg *= 2; dmg = scaleDmg(dmg, boss && !isRB(boss) ? tm('bdm') : tm('fdm')); if (p.dmgX) dmg *= p.dmgX; dmg *= SDm('hurt'); if (p.abyss) dmg = Math.max(dmg, p.max*.2);   /* the Abyssal Descent: 15×, and every hit takes at least 20% of your hearts */ if (FU) { const d2 = FU.hurt(dmg, {noCap:!!(p.noCap)}); dmg = d2 > dmg ? scaleDmg(dmg, d2/dmg) : Math.max(1, Math.floor(d2)); }   /* Boss Fury + the 40%-per-hit cap */ shakeV = Math.max(shakeV, 4); if (Math.random() < .06*X.PU('armor')) { p.inv = .4; addNum(p.x, p.y - 40, 'Shrugged off!', '#2f8ad8'); return; }
     const ar = RL('armory'); if (ar && Math.random() < 1 - Math.pow(.97, ar)) { p.inv = .4; addNum(p.x, p.y - 40, 'Ice Armory block!', '#64CDF5'); A.tone(700, .06, 'triangle', .04); return; } if (ar && dmg > 1) dmg = Math.max(1, Math.round(dmg*(1 - .03*ar)));
     if ((p.over|0) > 0) { p.over = Math.max(0, p.over - Math.ceil(dmg)); p.inv = .9; p.hitT = .3; addNum(p.x, p.y - 40, '-💛 gold heart', '#F9BF01'); A.sfx('bad'); return; }
     p.hp -= dmg; p.inv = .9; p.hitT = .3; A.sfx('bad'); splat(p.x, p.y - 10, 8, '#e8f4ff');
@@ -519,7 +521,7 @@ A.snowWorld = function(X) {
     if (d < B.r + 12 && B.k != 'icefang') hurtMe(1);
     if (dist(p, {x:B.hx, y:B.hy}) > 1150) { boss = null; tornado = null; sticks = []; balls = balls.filter(b => b.mine); save(); foes = foes.filter(f => f.k != 'tguard'); haz = []; say('🏳 Leaving the arena counts as a knockout: ' + BOSS[B.k].n.toLowerCase().replace(/\b\w/g, m => m.toUpperCase()) + ' will be back at the top of phase ' + B.ph, 3.4); } };
   // =====================================================================================================
-  // SPIRITS OF THE SNOW — after Loki. Bau Bau's brothers: Minccino (gentle and brave) and Chao Chao (the fallen).
+  // SPIRITS OF THE SNOW — after Loki. Family: Minccino (gentle and brave) is MAU MAU's big brother; Chao Chao (the fallen) was BAU BAU's brother.
   // Little Mow is NOT family: he's a small, shy stray cat that nobody ever really knew. Eerie and sad, never gory. W.sp: 0 not started · 1 Strange Lights · 2 The Driveway Shrine ·
   // 3 Whispers on the Road · 4 The Fallen · 5 The Last Storm · 6 epilogue (Hall of Paws, spirit companions, post-game)
   // =====================================================================================================
@@ -548,7 +550,7 @@ A.snowWorld = function(X) {
   story = () => null;
   const storyTalkBau = () => { const lines = {1:'The lights went east, into Spirit Hollow. Stay close to me.', 2:'North of the Old Road there’s a shrine... a driveway shrine. Something there is calling.', 3:'Somebody is out on the Old Road. Somebody very small and very quiet.', 4:'Chao Chao’s storms are getting worse. We need to understand what happened to him.', 5:'Storm Peak. He’s up there. Whatever happens... thank you for coming with me.', 6:'It’s quiet now. The storms are gone. Let’s visit the Hall of Paws sometimes, okay?'}[W.sp] || 'Purr.';
     talk([[...BAUF, lines, W.sp >= 6 ? 'peaceful' : 'sad']]); };
-  const shrineDone = () => talk([[...MINCQ, '...You came. Little brother. You got so big.', 'peaceful'], [...BAUF, 'Minccino?! Is it really you?', 'surprised'],
+  const shrineDone = () => talk([[...MINCQ, '...You came. Little brother. You got so big.', 'peaceful'], [...MAUF, 'Minccino?! Big brother?! Is it really you?', 'surprised'],
       [...MINCQ, 'Shh. I can’t stay long. Listen. Chao Chao has come back. But he is not himself. He is the storm now.', 'sad'],
       [...MINCQ, 'He can’t be saved, Bau Bau. What’s left of him is only hurting and cold. The only kind thing left is to let the storm end.', 'sad'],
       [...MINCQ, 'Take my blessing. It will keep you warm and mend your hurts. And please... there is a little lost cat on the Old Road. Nobody ever knew him. Someone should.', 'peaceful']],
@@ -560,7 +562,7 @@ A.snowWorld = function(X) {
     () => { W.tag = 1; W.sp = 4; save(); A.sfx('win'); say('🏷️ Little Mow has a name tag now · Chapter 4: The Fallen', 4.5); setTimeout(() => talk([[...MAUF, 'Hero! The storms are getting worse! They’re heading for Camp Cocoa!', 'frightened'], [...MAUF, 'The Royal Guard will hold the kingdom. Come back to camp and help us hold the line! (Then find out what happened to Chao Chao.)', 'angry']]), 300); });
   const endStory = () => { const lines = [[...NAR, '*The storm goes quiet. Chao Chao stops. He looks at Bau Bau for a long moment.*', ''], [...CHAOQ, '...Bau Bau.', 'peaceful'], [...NAR, '*Then he fades away into the falling snow. He does not come back.*', ''],
       [...BAUF, '...', 'sad'], [...NAR, '*The storms clear. For the first time in a long time, the stars come out over the whole kingdom.*', ''],
-      [...MINCQ, 'It’s over, little brother. You did the hardest thing. You stayed.', 'peaceful'], [...MOWQ, '...mow.', 'peaceful'],
+      [...MINCQ, 'It’s over, Bau Bau. You did the hardest thing. You stayed.', 'peaceful'], [...MOWQ, '...mow.', 'peaceful'],
       [...MAUF, 'Royal Guard Mau Mau, back at his post. ...Your Majesty, would you like a snack? It helps. A little.', 'sad'], [...BAUF, 'Yes, Mau Mau. I think it does.', 'peaceful']];
     talk(lines, () => { W.sp = 6; W.party.bau = 0; const it = give({frost:120, flakes:2500, xp:400, score:20000, gear:5}); X.stat('snowSpirits', 1, 'max'); save(); A.sfx('win'); say('🌌 Spirits of the Snow complete · the Hall of Paws is open · +120 Frost Crystals' + (it ? ' · ' + it.name : '') + ' · title: Keeper of Paws', 6); }); };
   const hallScene = () => talk([[...MAUF, 'This is the Hall of Paws. I keep watch here now. Royal Guard’s orders. My own orders.', 'peaceful'], [...BAUF, 'Minccino. Little Mow. Chao Chao. We’ll remember all of you.', 'sad'],
@@ -588,7 +590,7 @@ A.snowWorld = function(X) {
       if (W.hallSeen) { L.push({x:L2('hall').x - 80, y:L2('hall').y - 10, n:W.comp == 'minc' ? 'With you' : 'Choose', f:() => { W.comp = 'minc'; save(); A.sfx('win'); say('💙 Minccino walks with you: he slowly heals you and your team', 3); }});
         L.push({x:L2('hall').x + 80, y:L2('hall').y - 10, n:W.comp == 'mow' ? 'With you' : 'Choose', f:() => { W.comp = 'mow'; save(); A.sfx('win'); say('🔔 Little Mow walks with you: he finds hidden chests, snacks and small treasures', 3); }}); }
       LANTERNS.forEach(l => { if (!W.lanW[l.i]) L.push({x:l.x, y:l.y, n:'Light', f:() => { W.lanW[l.i] = 1; splat(l.x, l.y - 20, 14, '#9fe8ff'); A.sfx('coin'); const n = Object.keys(W.lanW).length; if (n >= LANTERNS.length) { give({frost:60, flakes:1200, xp:120}); say('🏮 Lantern Walk complete! Every spirit lantern glows · +60 Frost Crystals', 4); } else say('🏮 Spirit lantern lit (' + n + '/' + LANTERNS.length + ')', 2.4); save(); }}); }); }
-    if (SH) L.push(...SH.things());
+    if (SH) L.push(...SH.things()); if (SDY) L.push(...SDY.things());
     return L; };
   // bosses of the story (and the new lands)
   Object.assign(BOSS, {
@@ -727,8 +729,8 @@ A.snowWorld = function(X) {
   { const a0 = X.armM, m0 = X.maxAmmo, s0 = X.spd, h0 = X.maxHp, c0 = X.crit, g0 = X.give;
     X.armM = () => a0() * (1 + .08*(W.sk.dmg|0)) * (1 + .08*RL('forge')) * (X.gDmg ? X.gDmg() : 1);
     X.maxAmmo = () => m0() + 2*(W.sk.ammo|0) + 2*RL('yard');
-    X.spd = () => s0() * (1 + spdB(W.sk.spd|0)) * mountMul();
-    X.maxHp = () => h0() + (W.sk.hp|0) + RL('kitchen') + Math.floor((kLv() - 1)/3) + (W.extraHp|0);
+    X.spd = () => s0() * (1 + spdB(W.sk.spd|0)) * mountMul() * SDm('spd');
+    X.maxHp = () => Math.max(1, Math.round((h0() + (W.sk.hp|0) + RL('kitchen') + Math.floor((kLv() - 1)/3) + (W.extraHp|0))*SDm('hp')));
     X.crit = () => c0() + Math.min(5, W.sk.crit|0); }
   // snowball regen: every source multiplies. Standing still (not throwing) for a moment refills three times as fast.
   const regenParts = () => [['Fast Scoop & Snow Machine (arena upgrades)', X.scoop()], ['Snow Factory skill', 1 + .25*(W.sk.regen|0)], ['Snow Well', 1 + .35*RL('well')],
@@ -1208,6 +1210,7 @@ A.snowWorld = function(X) {
     openPanel:openPanelUI, closePanel:() => { panel = null; }, stGet, stSet, stMax, fogInfo:() => ({fog, FB}), blocked, solid:(tx, ty) => !!SOLID[tileAt(tx, ty)], boss:() => boss, offWorld:() => !!raid || inRealm(),
     hardAt:(x, y) => { const tx = Math.floor(x/TS), ty = Math.floor(y/TS); if (tx < 1 || ty < 1 || tx > N - 2 || ty > N - 2) return true; const v = tileAt(tx, ty); return (v == GATE || v == VEIL || v == 16) && solidAt(x, y); },
     foesNear:r => foes.some(f => !f.dead && dist(f, p) < r), onScreen:(x, y, m) => onScreen(x, y, m)}) : null;
+  SDY = A.snowShady ? A.snowShady({W, PERM, p, say, save, splat, canPay, pay, costTxt, openPanel:openPanelUI, blocked, refreshMax:() => refreshMax(), boss:() => boss, offWorld:() => !!raid || inRealm(), inCamp:(x, y) => Math.hypot(x - FIRE.x, y - FIRE.y) < 10*TS, onScreen:(x, y, m) => onScreen(x, y, m)}) : null;
   // ---------- update ----------
   const update = dt => { t += dt; msgT = Math.max(0, msgT - dt);
     for (const f2 of fx) { f2.x += f2.vx*dt; f2.y += f2.vy*dt; f2.t -= dt; } fx = fx.filter(f2 => f2.t > 0);
@@ -1252,7 +1255,7 @@ A.snowWorld = function(X) {
     if (!boss) for (const k in LAIR) { if (RAIDS.some(R0 => R0.mini == k || R0.boss == k)) continue;   /* raid bosses only appear through the raid itself (they used to wake up again right after dying) */
       if (BOSS[k] && BOSS[k].saga) { if (!SG || !SG.bossReady(k)) continue; if (!dlg && dist(p, LAIR[k]) < (BOSS[k].wake || 380)) { spawnBoss(k); break; } continue; } if (bossDone(k)) continue; if (k == 'loki' && !gateOpen()) continue; if ((BOSS[k].ai || k == 'chao') && !storyReady(k)) continue; if (dlg) break; if (dist(p, LAIR[k]) < 380) { spawnBoss(k); break; } }
     if (fx2() && !raid && !inRealm()) FX.update(dt, true); if (kn2()) KN.update(dt);
-    if (FU) FU.tick(dt); if (SH) SH.tick(dt); treTick(dt); if (SQX && !raid && !inRealm()) SQX.tick(dt); if (PH && boss) PH.tick(dt); if (RD2 && !raid && !inRealm()) RD2.tick(dt);
+    if (FU) FU.tick(dt); if (SH) SH.tick(dt); if (SDY) SDY.tick(dt); treTick(dt); if (SQX && !raid && !inRealm()) SQX.tick(dt); if (PH && boss) PH.tick(dt); if (RD2 && !raid && !inRealm()) RD2.tick(dt);
     if (SCN) { const ar = boss && !raid && !inRealm() && !isRB(boss) ? {x:boss.hx, y:boss.hy, r:430} : null, cur = SCN.arena(); if (!!ar != !!cur || (ar && cur && (ar.x != cur.x || ar.y != cur.y))) SCN.setArena(ar); }   /* clean boss arena */ thrTick(dt); bossFire(); if (boss) { if (boss.stunT > 0) { boss.stunT -= dt; boss.t += dt; if (dist(p, {x:boss.hx, y:boss.hy}) > 1150) bossAI(boss, 0); } else bossAI(boss, dt*(isRB(boss) ? 1 : tm('spd'))); if (boss) exUpdate(boss, dt); } hazUpdate(dt); if (thrBanner) { thrBanner.t -= dt; if (thrBanner.t <= 0) thrBanner = null; }
     // Loki's minions roam the land (never inside camp)
     spawnT -= dt; const cap = A.D(6, 8, 10); if (spawnT <= 0 && rg != 'camp' && !REG[rg].safe) { spawnT = 1.1; if (foes.length < cap && !boss) for (let k3 = 0; k3 < 6; k3++) { const a = Math.random()*TAU, r2 = 430 + Math.random()*260, sx = p.x + Math.cos(a)*r2, sy = p.y + Math.sin(a)*r2, rr2 = regAt(sx, sy);
@@ -1343,19 +1346,19 @@ A.snowWorld = function(X) {
   const kidRaw = (g, x, y, col, o = {}) => { if (o.outfit == 'guard') { col = '#2f5fd0'; } else if (o.outfit == 'bau') col = '#e8a050'; else if (o.outfit == 'god') col = '#3a2a8a'; else if (o.outfit == 'raid') col = '#7a1a2a'; else if (o.outfit == 'abyss') col = '#241446'; g.save(); g.translate(x, y); if (o.outfit == 'abyss') { g.strokeStyle = 'rgba(90,240,220,' + (.45 + .25*Math.sin(t*3)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 16, 17, 5.5, 0, 0, TAU); g.stroke(); for (let k = 0; k < 3; k++) { const a = t*1.6 + k*2.1; g.fillStyle = 'rgba(120,255,235,.7)'; g.beginPath(); g.arc(Math.cos(a)*15, -6 + Math.sin(a*1.3)*10, 1.8, 0, TAU); g.fill(); } } if (o.hit) g.globalAlpha = .55; const bob = o.walk ? Math.sin(o.walk*14)*2 : 0;
     g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(0, 16, 13, 4, 0, 0, TAU); g.fill();
     g.fillStyle = '#14204a'; g.fillRect(-8, 6 + bob*.5, 6, 10); g.fillRect(2, 6 - bob*.5, 6, 10);
-    g.fillStyle = col; rr(g, -11, -8, 22, 18, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-11, 1, 22, 3);
+    g.fillStyle = col; rr(g, -11, -8, 22, 18, 2.5); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-11, 1, 22, 3);
     // two arms, always outside the body with an outline and mittens: the throwing arm follows your aim, the other hangs at your side
     const fc = Math.cos(o.face || 0), sd = fc >= 0 ? 1 : -1, act = o.throwT > 0 || o.charge > 0, aa = act ? o.face : Math.PI/2 - sd*.35, sw = o.walk ? Math.sin(o.walk*14)*.25 : 0;
     const arm = (sx, a2) => { const x0 = sx*10, y0 = -5, x1 = x0 + Math.cos(a2)*11, y1 = y0 + Math.sin(a2)*11; g.lineCap = 'round'; g.strokeStyle = 'rgba(20,32,74,.35)'; g.lineWidth = 7; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = col; g.lineWidth = 5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.fillStyle = '#14204a'; g.beginPath(); g.arc(x1, y1, 3, 0, TAU); g.fill(); return [x1, y1]; };
     arm(-sd, Math.PI/2 + sd*.35 - sw); const hnd = arm(sd, act ? aa : aa + sw);
     if (o.charge > 0) { g.fillStyle = '#fff'; g.beginPath(); g.arc(hnd[0] + Math.cos(aa)*3, hnd[1] + Math.sin(aa)*3, 4 + 5*Math.min(1, o.charge), 0, TAU); g.fill(); }
-    g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(0, -16, 9, 0, TAU); g.fill();
-    g.fillStyle = o.hat || col; g.beginPath(); g.arc(0, -19, 9.5, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -29, 3.5, 0, TAU); g.fill();
+    g.fillStyle = '#f2c9a0'; rr(g, -8.5, -24.5, 17, 16, 4); g.fill();
+    g.fillStyle = o.hat || col; rr(g, -9.5, -29, 19, 9.5, 3); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -29, 3.5, 0, TAU); g.fill();
     g.fillStyle = '#14204a'; g.beginPath(); g.arc(-3, -15, 1.6, 0, TAU); g.arc(3, -15, 1.6, 0, TAU); g.fill();
-    if (o.outfit == 'guard') { g.fillStyle = '#F9BF01'; g.fillRect(-11, -8, 22, 3); g.fillRect(-2, -8, 4, 16); g.fillStyle = '#c8d0dc'; g.beginPath(); g.arc(0, -19, 10.5, Math.PI, 0); g.fill(); g.fillStyle = '#9aa4b4'; g.fillRect(-10.5, -20, 21, 3); g.fillStyle = '#c8102e'; g.beginPath(); g.moveTo(-2, -29); g.quadraticCurveTo(6, -38, 12, -30); g.lineTo(2, -27); g.fill(); }
-    else if (o.outfit == 'm_frost') { g.fillStyle = '#bfe9ff'; g.beginPath(); g.arc(0, -19, 10.5, Math.PI, 0); g.fill(); g.fillStyle = '#64CDF5'; g.beginPath(); g.moveTo(-2, -29); g.lineTo(0, -37); g.lineTo(2, -29); g.fill(); g.fillStyle = '#e8f8ff'; rr(g, -14, -9, 8, 6, 3); g.fill(); rr(g, 6, -9, 8, 6, 3); g.fill(); g.strokeStyle = '#64CDF5'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-10.5, -19); g.lineTo(10.5, -19); g.stroke(); }
+    if (o.outfit == 'guard') { g.fillStyle = '#F9BF01'; g.fillRect(-11, -8, 22, 3); g.fillRect(-2, -8, 4, 16); g.fillStyle = '#c8d0dc'; rr(g, -10.5, -29.5, 21, 10.5, 3); g.fill(); g.fillStyle = '#9aa4b4'; g.fillRect(-10.5, -20, 21, 3); g.fillStyle = '#c8102e'; g.beginPath(); g.moveTo(-2, -29); g.quadraticCurveTo(6, -38, 12, -30); g.lineTo(2, -27); g.fill(); }
+    else if (o.outfit == 'm_frost') { g.fillStyle = '#bfe9ff'; rr(g, -10.5, -29.5, 21, 10.5, 3); g.fill(); g.fillStyle = '#64CDF5'; g.beginPath(); g.moveTo(-2, -29); g.lineTo(0, -37); g.lineTo(2, -29); g.fill(); g.fillStyle = '#e8f8ff'; rr(g, -14, -9, 8, 6, 3); g.fill(); rr(g, 6, -9, 8, 6, 3); g.fill(); g.strokeStyle = '#64CDF5'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-10.5, -19); g.lineTo(10.5, -19); g.stroke(); }
     else if (o.outfit == 'm_star') { g.fillStyle = '#2a2a6a'; g.beginPath(); g.moveTo(-9, -6); g.lineTo(9, -6); g.lineTo(13, 10); g.lineTo(-13, 10); g.fill(); g.beginPath(); g.arc(0, -19, 11, Math.PI*.95, Math.PI*.05); g.fill(); g.fillStyle = '#F9BF01'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r2 = i % 2 ? 1.6 : 3.8; g.lineTo(Math.cos(a)*r2, -25 + Math.sin(a)*r2); } g.fill(); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(-7, 2, 1.6, 1.6); g.fillRect(5, 6, 1.6, 1.6); }
-    else if (o.outfit == 'bau') { g.fillStyle = '#e8a050'; g.beginPath(); g.arc(0, -19, 10.5, Math.PI, 0); g.fill(); for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx*9, -22); g.lineTo(sx*7, -33); g.lineTo(sx*2, -26); g.fill(); g.fillStyle = '#ffc0cb'; g.beginPath(); g.moveTo(sx*7.5, -24); g.lineTo(sx*6.6, -30); g.lineTo(sx*4, -26); g.fill(); g.fillStyle = '#e8a050'; } g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(-5, -28); g.lineTo(-5, -33); g.lineTo(-2.5, -30.5); g.lineTo(0, -34); g.lineTo(2.5, -30.5); g.lineTo(5, -33); g.lineTo(5, -28); g.fill(); }
+    else if (o.outfit == 'bau') { g.fillStyle = '#e8a050'; rr(g, -10.5, -29.5, 21, 10.5, 3); g.fill(); for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx*9, -22); g.lineTo(sx*7, -33); g.lineTo(sx*2, -26); g.fill(); g.fillStyle = '#ffc0cb'; g.beginPath(); g.moveTo(sx*7.5, -24); g.lineTo(sx*6.6, -30); g.lineTo(sx*4, -26); g.fill(); g.fillStyle = '#e8a050'; } g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(-5, -28); g.lineTo(-5, -33); g.lineTo(-2.5, -30.5); g.lineTo(0, -34); g.lineTo(2.5, -30.5); g.lineTo(5, -33); g.lineTo(5, -28); g.fill(); }
     g.restore(); };
   const cat = (x, y, o) => { const s = o.s || 1; g.save(); g.translate(x, y); g.scale(s, s);
     g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(0, 17, 13, 4, 0, 0, TAU); g.fill();
@@ -1578,7 +1581,7 @@ A.snowWorld = function(X) {
     for (const sk of sticks) if (onScreen(sk.x, sk.y)) { g.save(); g.translate(sk.x, sk.y); g.rotate(.4); g.fillStyle = '#8D5B1D'; rr(g, -12, -2.5, 24, 5, 2.5); g.fill(); g.fillRect(2, -7, 2.5, 6); g.restore(); if (!low()) { g.strokeStyle = 'rgba(249,191,1,' + (.4 + .3*Math.sin(t*5)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(sk.x, sk.y, 16, 0, TAU); g.stroke(); } }
     if (W.mau && mau.sniff && !W.snacks[mau.sniff.id] && onScreen(mau.sniff.x, mau.sniff.y)) { const sn = mau.sniff; g.font = '18px ' + A.font; g.textAlign = 'center'; g.fillText(sn.e, sn.x, sn.y + 6); g.fillStyle = '#F9BF01'; g.font = '900 18px ' + A.font; g.fillText('!', sn.x, sn.y - 18 + Math.sin(t*6)*3); }
     if (tornado) SC.tornado(g, tornado.x, tornado.y, tornado.r, t, low());
-    storyDraw(); p3Draw(); sqDraw(); if (SG) SG.drawWorld(); if (PH) PH.drawWorld(); if (FU) FU.drawWorld(); if (RD2 && !raid && !inRealm()) RD2.drawWorld(g, t); if (SCN && boss) SCN.drawArena(g, t);
+    storyDraw(); p3Draw(); sqDraw(); if (SG) SG.drawWorld(); if (PH) PH.drawWorld(); if (FU) FU.drawWorld(); if (SDY) SDY.drawWorld(g, t); if (RD2 && !raid && !inRealm()) RD2.drawWorld(g, t); if (SCN && boss) SCN.drawArena(g, t);
     if (dbgCol || dbgChunk) { const x0 = Math.floor(cam.x/TS), y0 = Math.floor(cam.y/TS), x1 = x0 + Math.ceil(VW/TS) + 1, y1 = y0 + Math.ceil(VH/TS) + 1;   /* admin overlays */
       if (dbgCol) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const v = tileAt(tx, ty); if ((v == TREE || v == DEAD) && SCN) { const q = SCN.trunk(tx, ty, v); if (q) { g.strokeStyle = 'rgba(255,40,40,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, q.r, 0, TAU); g.stroke(); } continue; } if (solidAt((tx + .5)*TS, (ty + .5)*TS)) { g.fillStyle = 'rgba(255,40,40,.22)'; g.fillRect(tx*TS, ty*TS, TS, TS); } }
       if (dbgCol) { g.strokeStyle = '#00ff88'; g.lineWidth = 2; g.strokeRect(p.x - 12, p.y - 12, 24, 24); }
@@ -1727,7 +1730,7 @@ A.snowWorld = function(X) {
     baseLv:n => { W.base.tier = Math.max(0, Math.min(MAXT, Math.floor(n) - 1)); ROOMS.forEach(r0 => { if (RL(r0.id) > roomMax()) W.base.rooms[r0.id] = roomMax(); }); refreshMax(); save(); say('Admin: base level ' + (W.base.tier + 1) + ' (' + TIER_N[W.base.tier] + ')', 2.5); },
     roomLv:n => { const v = Math.max(0, Math.min(roomMax(), Math.floor(n))); ROOMS.forEach(r0 => { if (roomOpen(r0)) W.base.rooms[r0.id] = v; }); syncMates(); refreshMax(); save(); say('Admin: every open room at level ' + v + ' (max ' + roomMax() + ')', 2.5); },
     mileReset:() => { W.base.mile = {}; save(); say('Admin: base level rewards can be earned again', 2.2); },
-    furyShow:() => FU ? FU.adm.show() : 0, shop:(k, ...a) => SH ? SH.adm[k](...a) : null, treasury:() => (treasury(), W.tre), travelFee:(x, y) => travelFee(x, y), bossHp:k => bossHpFor(k, BOSS[k]), armT:() => W.armT, abyss:(k, ...a) => SG && SG.raidAdm && SG.raidAdm[k] ? SG.raidAdm[k](...a) : null, furySet:n => FU ? FU.adm.set(n) : 0, furyOff:() => FU ? FU.adm.off() : 0, furyState:() => FU ? FU.adm.state() : null,
+    furyShow:() => FU ? FU.adm.show() : 0, shop:(k, ...a) => SH ? SH.adm[k](...a) : null, shady:(k, ...a) => SDY ? SDY.adm[k](...a) : null, treasury:() => (treasury(), W.tre), travelFee:(x, y) => travelFee(x, y), bossHp:k => bossHpFor(k, BOSS[k]), armT:() => W.armT, abyss:(k, ...a) => SG && SG.raidAdm && SG.raidAdm[k] ? SG.raidAdm[k](...a) : null, furySet:n => FU ? FU.adm.set(n) : 0, furyOff:() => FU ? FU.adm.off() : 0, furyState:() => FU ? FU.adm.state() : null,
     threat:n => { n = Math.floor(n); W.forceThreat = n >= 0 && n < THR.length ? n : null; save(); say('Admin: Threat ' + (W.forceThreat == null ? 'follows gear again (' + THR[thr()].n + ')' : 'forced to ' + THR[thr()].n) + ' · Gear Score ' + gearScore() + ' (highest ' + (W.gsMax || 0) + ')', 3.5); },
     koPct:n => { W.koPct = Math.max(1, Math.min(100, Math.floor(n))); save(); say('Admin: after a knockout in a boss fight you get back up with ' + W.koPct + '% hearts', 3); },
     bossReset:n => { const ks = Object.keys(BOSS).filter(k => !BOSS[k].rd), k = ks[Math.floor(n) - 1]; if (n <= 0) { W.bhp = {}; W.bhm = {}; save(); say('Admin: every boss is back to full health', 2.5); return; } if (!k) { say('Admin: boss number 1–' + ks.length + ' (0 = all)', 2.5); return; } delete (W.bhp || {})[k]; delete (W.bhm || {})[k]; delete (W.bph || {})[k]; if (boss && boss.k == k) { boss.hp = boss.max; boss.ph = 1; } save(); say('Admin: ' + BOSS[k].n + ' reset to full health', 2.5); },

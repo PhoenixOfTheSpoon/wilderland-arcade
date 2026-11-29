@@ -37,7 +37,7 @@ C.hcat = (g, x, y, o, t) => { const s = o.s || 1, thin = o.thin || 0, sd = o.see
   if (!o.ghost) { g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(0, 17, 13 - thin*3, 4, 0, 0, TAU); g.fill(); }
   else { const gl = g.createRadialGradient(0, 0, 4, 0, 0, 34); gl.addColorStop(0, (o.glow || '#bff0ff') + '66'); gl.addColorStop(1, 'rgba(160,220,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, 34, 0, TAU); g.fill(); }
   const fur = o.fur || '#c8a070', pose = o.pose || 'sit', bodyW = 11 - thin*4, step = o.walk ? Math.sin(o.walk*12)*2 : 0;
-  if (o.cape) { g.fillStyle = o.cape; g.beginPath(); g.moveTo(-10, -4); g.lineTo(10, -4); g.lineTo(16, 16); g.lineTo(-16, 16); g.fill(); g.fillStyle = '#fff'; for (let i = -12; i <= 12; i += 6) { g.beginPath(); g.arc(i, 15, 2, 0, TAU); g.fill(); } }
+  if (o.cape) { g.fillStyle = o.cape; g.beginPath(); g.moveTo(-10, -4); g.lineTo(10, -4); g.lineTo(16, 16); g.lineTo(-16, 16); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-15.2, 13.5); g.lineTo(15.2, 13.5); g.lineTo(16, 16); g.lineTo(-16, 16); g.fill(); g.fillStyle = '#2a2a2a'; for (let i = -10; i <= 10; i += 5) g.fillRect(i - .6, 14.2, 1.2, 1.4); }   /* ermine trim along the hem (dots used to look like floating hands) */
   // tail swish
   const sw = Math.sin(t*(pose == 'pounce' ? 9 : 2.4) + sd)*5; g.strokeStyle = fur; g.lineWidth = 4 - thin*1.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(8, 10); g.quadraticCurveTo(22 + sw*.4, 8 + sw, 16 + sw*.6, -6); g.stroke();
   if (o.stripe) { g.strokeStyle = o.stripe; g.lineWidth = 1.6; g.beginPath(); g.moveTo(17 + sw*.5, 2); g.lineTo(20 + sw*.5, 0); g.moveTo(19 + sw*.4, 7); g.lineTo(22 + sw*.4, 6); g.stroke(); }

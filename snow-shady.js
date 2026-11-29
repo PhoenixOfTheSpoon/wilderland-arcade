@@ -1,0 +1,54 @@
+// THE SHADY DUDE: a hooded stranger who turns up somewhere in the Snow Kingdom now and then (never in camp, raids, realms or boss fights).
+// Pay an insane price for a deal: 25% a permanent BLESSING, 75% a permanent CURSE. Each deal doubles his price.
+// Removing one (blessing or curse) costs triple what you paid for it, and only he can do it. Save: W.shady {n, next, boons{k:{paid}}}.
+// Numbers: A.SB.shady (snow-balance.js). Hooks in snow-world.js: maxHp, spd, give (frost), hurtMe, throwAt (dmg + fizzle), stMax.
+(function(){ 'use strict'; const A = window.Arcade = window.Arcade || {};
+A.snowShady = C => { const {W, p, say, save, splat, canPay, pay, costTxt} = C, SBS = (A.SB || {}).shady || {frost:50000, flakes:5e6, grow:2, removeX:3, bless:.25, every:[480, 720], stay:90};
+  const S = W.shady = Object.assign({n:0, next:0, boons:{}}, W.shady || {});
+  const BOONS = {   // m: stat multipliers · fizzle: chance a throw fizzles
+    heart:{good:1, n:'Big Heart', d:'+25% max hearts', m:{hp:1.25}}, rich:{good:1, n:'Frost Magnet', d:'+30% Frost Crystals', m:{frost:1.3}},
+    swift:{good:1, n:'Quick Paws', d:'+15% speed', m:{spd:1.15}}, might:{good:1, n:'Heavy Snow', d:'+25% snowball damage', m:{dmg:1.25}}, lungs:{good:1, n:'Deep Breath', d:'+40% stamina', m:{stam:1.4}},
+    butter:{n:'Butterfingers', d:'1 in 10 throws fizzles', fizzle:.1}, poor:{n:'Leaky Pockets', d:'−20% Frost Crystals', m:{frost:.8}}, slow:{n:'Heavy Boots', d:'−12% speed', m:{spd:.88}},
+    glass:{n:'Glass Bones', d:'+25% damage taken', m:{hurt:1.25}}, tired:{n:'Short Breath', d:'−30% stamina', m:{stam:.7}}, weak:{n:'Soggy Snow', d:'−15% snowball damage', m:{dmg:.85}}};
+  const has = k => !!S.boons[k], m = st => Object.keys(S.boons).reduce((a, k) => a*((BOONS[k] && BOONS[k].m && BOONS[k].m[st]) || 1), 1);
+  const fizzle = () => Object.keys(S.boons).some(k => BOONS[k] && BOONS[k].fizzle && Math.random() < BOONS[k].fizzle);
+  const price = () => { const x = Math.pow(SBS.grow, S.n); return {frost:Math.min(1e300, Math.round(SBS.frost*x)), flakes:Math.min(1e300, Math.round(SBS.flakes*x))}; };
+  const rmPrice = k => { const q = (S.boons[k] && S.boons[k].paid) || price(); return {frost:Math.round(q.frost*SBS.removeX), flakes:Math.round(q.flakes*SBS.removeX)}; };
+  const rnd = (a, b) => a + Math.random()*(b - a);
+  let dude = null; if (!S.next) S.next = rnd(SBS.every[0], SBS.every[1]);
+  const after = () => { if (C.refreshMax) C.refreshMax(); p.hp = Math.min(p.hp, p.max); save(); };
+  const roll = forced => { const pool = g => Object.keys(BOONS).filter(k => !!BOONS[k].good == g && !has(k)); let good = forced != null ? forced : Math.random() < SBS.bless;
+    if (!pool(good).length) good = !good; const L = pool(good); if (!L.length) return null; return L[Math.floor(Math.random()*L.length)]; };
+  const deal = () => { const c = price(); if (!canPay(c)) { say('🕶 “No coin, no deal, pal.” You need ' + costTxt(c), 2.6); A.sfx('bad'); return; }
+    const k = roll(); if (!k) { say('🕶 “You’ve got everything I sell. Scram.”', 2.6); return; }
+    pay(c); S.n++; S.boons[k] = {paid:c}; const b = BOONS[k]; after();
+    if (dude) splat(dude.x, dude.y - 30, 22, b.good ? '#ffe27a' : '#8a3cff');
+    A.sfx(b.good ? 'win' : 'bad'); say((b.good ? '✨ BLESSING: ' : '☠ CURSE: ') + b.n + ' · ' + b.d + ' · forever (unless you pay to remove it)', 4.5); };
+  const remove = k => { const c = rmPrice(k); if (!canPay(c)) { say('🕶 “Removing costs triple, pal.” You need ' + costTxt(c), 2.6); A.sfx('bad'); return; }
+    pay(c); delete S.boons[k]; after(); A.sfx('coin'); say('🕶 “Poof. Gone. Pleasure doing business.” ' + BOONS[k].n + ' removed', 3); };
+  const panel = () => C.openPanel(() => ({title:'🕶 The Shady Dude', sub:'“Psst. Wanna get lucky? 25% you get a blessing. 75%… well. Every deal is forever, unless you pay triple to undo it.” You have ' + A.fmt(C.PERM.frost) + ' 🔷 and ' + A.fmt(C.PERM.bank) + ' ❄',
+    rows:[{e:'🎲', n:'Make a deal (deal #' + (S.n + 1) + ')', d:'25% blessing · 75% curse · permanent · his price doubles every deal', btn:'Deal · ' + costTxt(price()), ok:canPay(price()), fn:deal},
+      ...Object.keys(S.boons).filter(k => BOONS[k]).map(k => { const b = BOONS[k], c = rmPrice(k); return {e:b.good ? '✨' : '☠', n:(b.good ? 'Blessing: ' : 'Curse: ') + b.n, d:b.d, btn:'Remove · ' + costTxt(c), ok:canPay(c), fn:() => remove(k)}; })]}));
+  const spawn = () => { for (let i = 0; i < 40; i++) { const a = Math.random()*Math.PI*2, r = rnd(170, 300), x = p.x + Math.cos(a)*r, y = p.y + Math.sin(a)*r;
+      if (!C.blocked(x, y, 14) && !C.inCamp(x, y)) { dude = {x, y, t:SBS.stay}; say('🕶 A shady figure is lurking nearby… (he won’t stay long)', 3.5); return true; } } return false; };
+  const can = () => !C.offWorld() && !C.boss() && !C.inCamp(p.x, p.y);
+  const tick = dt => { if (dude) { dude.t -= dt; if (dude.t <= 0 || C.offWorld()) { if (dude.t <= 0) say('🕶 The shady figure slips away…', 2); dude = null; S.next = rnd(SBS.every[0], SBS.every[1]); save(); } return; }
+    S.next -= dt; if (S.next <= 0) { if (!can() || !spawn()) S.next = 20; } };
+  const things = () => dude && !C.offWorld() ? [{x:dude.x, y:dude.y, n:'Deal', f:panel}] : [];
+  const drawWorld = (g, t) => { if (!dude || C.offWorld() || !C.onScreen(dude.x, dude.y, 80)) return; const x = dude.x, y = dude.y + Math.sin(t*2)*1, INK = '#221e1f', al = Math.min(1, dude.t/2, (SBS.stay - dude.t)*2 + .2);
+    g.save(); g.globalAlpha = al; g.lineWidth = 1.8; g.strokeStyle = INK; g.lineJoin = 'round';
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x - 16, y - 2, 32, 5);
+    g.fillStyle = '#3a2a4a'; g.beginPath(); g.moveTo(x - 9, y - 30); g.lineTo(x + 9, y - 30); g.lineTo(x + 14, y); g.lineTo(x - 14, y); g.closePath(); g.fill(); g.stroke();   // long cloak
+    g.fillStyle = '#2c1f39'; g.fillRect(x - 1, y - 28, 2, 27);
+    g.fillStyle = '#7a5a3a'; g.fillRect(x + 11, y - 14, 9, 10); g.strokeRect(x + 11, y - 14, 9, 10); g.fillStyle = '#e9b44c'; g.fillRect(x + 14, y - 12, 3, 2);   // the sack of goods
+    g.fillStyle = '#3a2a4a'; g.fillRect(x - 10, y - 46, 20, 18); g.strokeRect(x - 10, y - 46, 20, 18);   // hood (boxy)
+    g.fillStyle = '#120c18'; g.fillRect(x - 7, y - 42, 14, 12);
+    const bl = (t % 4) < .12; g.fillStyle = '#ffd84a'; if (!bl) { g.fillRect(x - 5, y - 38, 3, 2); g.fillRect(x + 2, y - 38, 3, 2); }   // glowing eyes
+    g.fillStyle = '#c7a26b'; g.fillRect(x - 3, y - 32, 6, 1.5);   // a grin
+    g.globalAlpha = al*.9; g.font = '800 11px ' + A.font; g.textAlign = 'center'; g.fillStyle = '#e8d8ff'; g.fillText('🕶 ' + Math.ceil(dude.t) + 's', x, y - 52);
+    g.restore(); };
+  const adm = {summon:() => { dude = null; return spawn(); }, state:() => ({...S, here:!!dude, price:price()}), add:k => { if (!BOONS[k]) return false; S.boons[k] = {paid:price()}; after(); return true; },
+    remove:k => { delete S.boons[k]; after(); return true; }, clear:() => { S.boons = {}; after(); return true; }, deal:forced => { const k = roll(forced); if (k) { S.boons[k] = {paid:price()}; S.n++; after(); } return k; }, panel, keys:() => Object.keys(BOONS)};
+  return {m, fizzle, tick, things, drawWorld, adm, has, BOONS};
+};
+})();

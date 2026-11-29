@@ -41,6 +41,7 @@ A.SB = {
   rewards:{killFlakes:[3, 8], eliteFrost:1, chestFlakes:[25, 60], chestFrost:[3, 8],   /* was 1–3: exploring paid almost nothing */ jobFrost:20, jobFrostPerTier:4, jobFlakes:600, regionBossFrost:15, regionBossFrostStep:5, keepFrost:120, keepFrostPerTier:40, scorchedKeepFrost:400,
     endlessFrost:10, endlessFlakes:250, endlessGrow:1.12},   // (was ×1.3 per floor: deep runs out-earned everything else ~10×)   // Endless Dungeon floor n pays endlessFrost × endlessGrow^(n−1)
   // ---------- SINKS (where Frost Crystals and snowflakes go) ----------
+  shady:{frost:50000, flakes:5e6, grow:2, removeX:3, bless:.25, every:[480, 720], stay:90},   // the Shady Dude: a deal is a gamble (25% blessing / 75% curse), each deal doubles the price, removing one costs ×3 what you paid
   sinks:{travelFlakes:60, travelFlakesPerTile:6, travelFrostPerTile:.02,   // waystone fast travel: grows with distance
     repairFrost:40, repairFlakesPerTier:3000},                                  // repairing a damaged outpost (keeps)
   // ---------- FIXED by the user (here for reference only) ----------
