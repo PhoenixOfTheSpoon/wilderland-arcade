@@ -47,7 +47,7 @@ A.snowPhases = C => {
     else if (stg == 'reflect') { if (charged) { const a = Math.atan2(p.y - B.y, p.x - B.x); if (C.balls.length < 260) C.balls.push({x:B.x + Math.cos(a)*(B.r + 12), y:B.y + Math.sin(a)*(B.r + 12), vx:Math.cos(a)*360, vy:Math.sin(a)*360, mine:0, dmg:1, r:9, life:2.5, col:'#bfefff'}); C.addNum(B.x, B.y - B.r - 30, '🪞 REFLECTED!', '#9fe8ff'); return {dmg:0, stg:0}; } g = k == 'plain' ? 6 : k == 'team' ? 8 : 0; }
     else if (stg == 'weak') { const gp = gemAt(B); if (src && src.x != null && Math.hypot(src.x - gp.x, src.y - gp.y) < 30) { g = charged ? 38 : 22; dmg *= 1.5; C.addNum(gp.x, gp.y - 18, 'WEAK POINT!', '#F9BF01'); } }
     else if (stg == 'counter') { if (s.wind && s.wind.t > 0) { s.wind = null; g = need*.6; C.addNum(B.x, B.y - B.r - 30, '⚡ INTERRUPTED!', '#F9BF01'); } }
-    else if (stg == 'brk') { if (s.pyl && s.pyl.some(q => q.hp > 0)) { dmg *= .3; g = 0; } else g = charged ? 10 : 3; }
+    else if (stg == 'brk') { if (s.pyl && s.pyl.some(q => q.hp > 0)) { dmg *= .5; g = 0; } else g = charged ? 10 : 3; }
     else if (stg == 'env') g = 0;
     else if (stg == 'team') { if (k == 'team') { g = 10; s.teamT = C.t; } else if (C.t - s.teamT < 1.2 && (k == 'plain' || charged)) { g = 26; s.teamT = -9; C.addNum(B.x, B.y - B.r - 30, '🤝 TEAM COMBO!', '#EA55AB'); } }
     else if (stg == 'status') { s.stack = Math.min(12, s.stack + 1); s.stT = 1.6; if (s.stack >= 12) { s.stack = 0; g = need; } }
@@ -75,7 +75,7 @@ A.snowPhases = C => {
       if (!first) { C.shakeV = Math.max(C.shakeV, 10); B.flash = .6; A.sfx && A.sfx('bad'); if (!(BOSS[B.k] || {}).brain) { B.talk = ['', '*ROOOAR!*', '*a furious howl*', '*the ground shakes*', '*ROOOOOAR!!*'][Math.min(4, s.ph)] || '*ROAR*'; B.talkT = 2.2; } s.roar = 2.5; }
       C.say((first ? '⚔ ' : '⚠ PHASE ' + s.ph + ' · ') + parts.join(' · ') + ' — ' + STG[stg].h, 4); }
     if (s.roar > 0) s.roar -= dt;
-    if (B.stunT > 0) s.wasStun = 1; else if (s.wasStun) { s.wasStun = 0; s.res = 3; if (stg == 'brk') s.pyl = null; } if (s.res > 0) s.res -= dt;
+    if (B.stunT > 0) s.wasStun = 1; else if (s.wasStun) { s.wasStun = 0; s.res = 3; }   /* pylons you broke stay broken for the rest of this phase */ if (s.res > 0) s.res -= dt;
     if (s.stT > 0) { s.stT -= dt; if (s.stT <= 0 && s.stack > 0) { s.stack--; s.stT = .5; } }
     if (s.parT > 0) s.parT -= dt;
     s.gem += dt*1.3;
@@ -117,7 +117,8 @@ A.snowPhases = C => {
     if (s.dash && s.dash.w > 0) { g.save(); g.globalAlpha = .4; g.strokeStyle = '#ff5030'; g.lineWidth = 12; g.beginPath(); g.moveTo(B.x, B.y); g.lineTo(B.x + Math.cos(s.dash.a)*320, B.y + Math.sin(s.dash.a)*320); g.stroke(); g.restore(); }
     if (stg == 'weak' && s.hide <= 0) { const q = gemAt(B), k = .6 + .4*Math.sin(t*8); g.fillStyle = 'rgba(249,191,1,' + (.25*k) + ')'; g.beginPath(); g.arc(q.x, q.y, 22, 0, TAU); g.fill(); g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(q.x, q.y - 10); g.lineTo(q.x + 8, q.y); g.lineTo(q.x, q.y + 10); g.lineTo(q.x - 8, q.y); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
     if (stg == 'counter' && s.wind) { const k = 1 - s.wind.t/s.wind.m; g.strokeStyle = 'rgba(255,224,122,' + (.5 + .5*k) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(B.x, B.y, B.r + 14 + 20*(1 - k), 0, TAU); g.stroke(); }
-    if (stg == 'brk' && s.pyl) { const up = s.pyl.some(q => q.hp > 0); for (const q of s.pyl) { if (q.hp <= 0) continue; g.fillStyle = '#5a7aa0'; g.fillRect(q.x - 10, q.y - 34, 20, 40); g.fillStyle = '#9fe8ff'; g.beginPath(); g.moveTo(q.x, q.y - 52); g.lineTo(q.x + 10, q.y - 36); g.lineTo(q.x, q.y - 28); g.lineTo(q.x - 10, q.y - 36); g.fill(); if (up) { g.strokeStyle = 'rgba(159,232,255,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x, q.y - 36); g.lineTo(B.x, B.y - 10); g.stroke(); } }
+    if (stg == 'brk' && s.pyl) { const up = s.pyl.some(q => q.hp > 0); for (const q of s.pyl) { if (q.hp <= 0) continue; g.fillStyle = '#5a7aa0'; g.fillRect(q.x - 10, q.y - 34, 20, 40); g.fillStyle = '#9fe8ff'; g.beginPath(); g.moveTo(q.x, q.y - 52); g.lineTo(q.x + 10, q.y - 36); g.lineTo(q.x, q.y - 28); g.lineTo(q.x - 10, q.y - 36); g.fill(); if (up) { g.strokeStyle = 'rgba(159,232,255,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x, q.y - 36); g.lineTo(B.x, B.y - 10); g.stroke(); }
+        g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(q.x - 16, q.y - 64, 32, 6); g.fillStyle = '#64CDF5'; g.fillRect(q.x - 16, q.y - 64, 32*Math.max(0, q.hp/(q.mx || 4)), 6); g.font = '800 9px ' + A.font; g.textAlign = 'center'; g.fillStyle = '#14204a'; g.fillText('PYLON', q.x, q.y - 68); }   /* health bar */
       if (up) { g.strokeStyle = 'rgba(159,232,255,.7)'; g.lineWidth = 3; g.beginPath(); g.arc(B.x, B.y - 6, B.r + 16, 0, TAU); g.stroke(); } }
     if (stg == 'env' && s.ice) for (const q of s.ice) { if (q.re > 0) continue; g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(q.x, q.y, 34 + (q.f > 0 ? 20 : 0), 10, 0, 0, TAU); g.fill(); const y0 = q.y - 70 + (q.f > 0 ? (1 - q.f/.55)*60 : 0); g.fillStyle = '#cfefff'; g.beginPath(); g.moveTo(q.x - 12, y0 - 30); g.lineTo(q.x + 12, y0 - 30); g.lineTo(q.x, y0 + 14); g.fill(); g.strokeStyle = '#7ab8e0'; g.lineWidth = 1.5; g.stroke(); }
     if (stg == 'lure' && s.treat) { const q = s.treat; g.fillStyle = '#c8894a'; g.beginPath(); g.arc(q.x, q.y, 11, 0, TAU); g.fill(); g.fillStyle = '#5a3a1a'; [[-4, -3], [3, 2], [-1, 4]].forEach(o => { g.beginPath(); g.arc(q.x + o[0], q.y + o[1], 1.8, 0, TAU); g.fill(); }); if (!q.down) { g.strokeStyle = 'rgba(249,191,1,.7)'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 18 + 3*Math.sin(t*6), 0, TAU); g.stroke(); } }
@@ -131,6 +132,7 @@ A.snowPhases = C => {
     g.font = '700 11px ' + A.font; g.textAlign = 'center'; const tw = Math.min(C.VW - 20, g.measureText(txt).width + 18); g.fillStyle = 'rgba(20,32,74,.82)'; g.beginPath(); g.roundRect ? g.roundRect(C.VW/2 - tw/2, TY + 110, tw, 20, 10) : g.rect(C.VW/2 - tw/2, TY + 110, tw, 20); g.fill(); g.fillStyle = '#fff'; g.fillText(txt, C.VW/2, TY + 124); };
   const adm = {phase:n => { const B = C.boss; if (!B) return C.say('Admin: start a boss fight first', 2); const np = B.phases || 3, k = Math.max(1, Math.min(np, n|0)); B.hp = B.max*(1 - (k - 1)/np) - 1; B.ph = k; C.say('Admin: boss phase ' + k, 2); },
     dbg:() => { W.phDbg = W.phDbg ? 0 : 1; C.say('Admin: stagger method + variety ' + (W.phDbg ? 'shown' : 'hidden'), 2); }, state:() => st && {stg:cur(st.B).stg, plan:st.P, vm:st.vm || 1, res:st.res, stack:st.stack, hz:hz.length, treat:st.treat, eat:st.eat, pyl:st.pyl, ice:st.ice, wind:!!st.wind}};
-  return {hit, preAI, tick, drawWorld, drawScreen, drawHud, adm, STG};
+  const targets = () => { const B = C.boss; if (!on(B) || !st || st.B !== B || B.stunT > 0 || cur(B).stg != 'brk' || !st.pyl) return []; return st.pyl.filter(q => q.hp > 0); };   // auto-target aims at these first
+  return {hit, preAI, tick, drawWorld, drawScreen, drawHud, adm, STG, targets};
 };
 })();

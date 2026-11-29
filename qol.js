@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15p', items:[
+const WN = {v:'2026-12-15q', items:[
+  ['🔷', 'Fixed: shield pylons', 'Shield pylons no longer come back after every stagger: break the 3 once and they stay broken for that phase. While they stand the boss now takes half damage (not 30%), each pylon has a health bar, and auto-target aims at the nearest pylon first.'],
   ['💢', 'Fixed: super-high healing beat every boss', 'Bosses now notice when you heal back almost everything they do (big heart pools and full refills too) and get furious. Fury eats your healing (up to −90%), and standing still for a few seconds makes bosses drop aimed strikes on you. Move and dodge! Hot Cocoa can’t be bought during boss fights any more.'],
   ['🕳', 'The Abyss got meaner', 'In the Abyssal Descent all healing is cut by 80%, and every hit takes at least 20% of your hearts, so a huge heart pool can’t save you.'],
   ['🔥', 'The Burning Winter: chapters 6–10 and the ending', 'The story is complete! Retake the Scorched Keeps, gather allies (yes, even Loki), uncover the secret of the Mirrormere Lighthouse, put out the beacons feeding the new sun, and walk the road of stars for the final fight above the clouds. Find out who Lit really is.'],
