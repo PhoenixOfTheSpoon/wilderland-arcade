@@ -1,6 +1,7 @@
 // THE SHADY DUDE: a hooded stranger who turns up somewhere in the Snow Kingdom now and then (never in camp, raids, realms or boss fights).
 // Pay an insane price for a deal: 25% a permanent BLESSING, 75% a permanent CURSE. Each deal doubles his price.
-// Removing one (blessing or curse) costs triple what you paid for it, and only he can do it. Save: W.shady {n, next, boons{k:{paid}}}.
+// Only CURSES can be removed (you pick which), for triple what you paid, and only he can do it. Blessings are forever.
+// A blessing and its opposite curse (swift/slow, rich/poor, might/weak, lungs/tired, heart/glass) are separate: both can be held, neither cancels the other out, so removing the curse leaves the full blessing. Save: W.shady {n, next, boons{k:{paid}}}.
 // Numbers: A.SB.shady (snow-balance.js). Hooks in snow-world.js: maxHp, spd, give (frost), hurtMe, throwAt (dmg + fizzle), stMax.
 (function(){ 'use strict'; const A = window.Arcade = window.Arcade || {};
 A.snowShady = C => { const {W, p, say, save, splat, canPay, pay, costTxt} = C, SBS = (A.SB || {}).shady || {frost:50000, flakes:5e6, grow:2, removeX:3, bless:.25, every:[480, 720], stay:90};
@@ -23,12 +24,12 @@ A.snowShady = C => { const {W, p, say, save, splat, canPay, pay, costTxt} = C, S
     const k = roll(); if (!k) { say('🕶 “You’ve got everything I sell. Scram.”', 2.6); return; }
     pay(c); S.n++; S.boons[k] = {paid:c}; const b = BOONS[k]; after();
     if (dude) splat(dude.x, dude.y - 30, 22, b.good ? '#ffe27a' : '#8a3cff');
-    A.sfx(b.good ? 'win' : 'bad'); say((b.good ? '✨ BLESSING: ' : '☠ CURSE: ') + b.n + ' · ' + b.d + ' · forever (unless you pay to remove it)', 4.5); };
-  const remove = k => { const c = rmPrice(k); if (!canPay(c)) { say('🕶 “Removing costs triple, pal.” You need ' + costTxt(c), 2.6); A.sfx('bad'); return; }
+    A.sfx(b.good ? 'win' : 'bad'); say((b.good ? '✨ BLESSING: ' : '☠ CURSE: ') + b.n + ' · ' + b.d + ' · ' + (b.good ? 'forever' : 'forever (unless you pay him triple to remove it)'), 4.5); };
+  const remove = k => { if (!BOONS[k] || BOONS[k].good) return; const c = rmPrice(k); if (!canPay(c)) { say('🕶 “Removing costs triple, pal.” You need ' + costTxt(c), 2.6); A.sfx('bad'); return; }
     pay(c); delete S.boons[k]; after(); A.sfx('coin'); say('🕶 “Poof. Gone. Pleasure doing business.” ' + BOONS[k].n + ' removed', 3); };
-  const panel = () => C.openPanel(() => ({title:'🕶 The Shady Dude', sub:'“Psst. Wanna get lucky? 25% you get a blessing. 75%… well. Every deal is forever, unless you pay triple to undo it.” You have ' + A.fmt(C.PERM.frost) + ' 🔷 and ' + A.fmt(C.PERM.bank) + ' ❄',
+  const panel = () => C.openPanel(() => ({title:'🕶 The Shady Dude', sub:'“Psst. Wanna get lucky? 25% you get a blessing. 75%… well. Every deal is forever. Curses? I can take one off… for triple what you paid. Blessings stay put.” You have ' + A.fmt(C.PERM.frost) + ' 🔷 and ' + A.fmt(C.PERM.bank) + ' ❄',
     rows:[{e:'🎲', n:'Make a deal (deal #' + (S.n + 1) + ')', d:'25% blessing · 75% curse · permanent · his price doubles every deal', btn:'Deal · ' + costTxt(price()), ok:canPay(price()), fn:deal},
-      ...Object.keys(S.boons).filter(k => BOONS[k]).map(k => { const b = BOONS[k], c = rmPrice(k); return {e:b.good ? '✨' : '☠', n:(b.good ? 'Blessing: ' : 'Curse: ') + b.n, d:b.d, btn:'Remove · ' + costTxt(c), ok:canPay(c), fn:() => remove(k)}; })]}));
+      ...Object.keys(S.boons).filter(k => BOONS[k]).map(k => { const b = BOONS[k], c = rmPrice(k); return b.good ? {e:'✨', n:'Blessing: ' + b.n, d:b.d + ' · yours forever'} : {e:'☠', n:'Curse: ' + b.n, d:b.d, btn:'Remove · ' + costTxt(c), ok:canPay(c), fn:() => remove(k)}; })]}));
   const spawn = () => { for (let i = 0; i < 40; i++) { const a = Math.random()*Math.PI*2, r = rnd(170, 300), x = p.x + Math.cos(a)*r, y = p.y + Math.sin(a)*r;
       if (!C.blocked(x, y, 14) && !C.inCamp(x, y)) { dude = {x, y, t:SBS.stay}; say('🕶 A shady figure is lurking nearby… (he won’t stay long)', 3.5); return true; } } return false; };
   const can = () => !C.offWorld() && !C.boss() && !C.inCamp(p.x, p.y);

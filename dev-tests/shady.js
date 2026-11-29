@@ -19,6 +19,9 @@ const L = require('./lib.js');
  ok('Butterfingers: about 1 in 10 throws fizzle', fz > .05 && fz < .16, fz);
  const rm = await D(`const PM = window.Arcade._dbg.snow().PERM; PM.frost = 1e7; PM.bank = 1e10; d.W.shady.boons.glass.paid = {frost:50000, flakes:5e6}; wm.adm.shady('panel'); const r = d.p3.panel()().rows.find(r => /Glass Bones/.test(r.n)); const f0 = PM.frost; r.fn(); return [f0 - PM.frost, !!d.W.shady.boons.glass]`);
  ok('removing one costs triple what you paid', rm[0] == 150000 && !rm[1], rm);
+ const pr = await D(`const PM = window.Arcade._dbg.snow().PERM; PM.frost = 1e7; PM.bank = 1e10; wm.adm.shady('clear'); wm.adm.shady('add', 'swift'); wm.adm.shady('add', 'slow'); const X = d.p3.X, both = X.spd(); wm.adm.shady('panel'); const rows = d.p3.panel()().rows; const bl = rows.find(r => /Quick Paws/.test(r.n)), cu = rows.find(r => /Heavy Boots/.test(r.n)); cu.fn(); return {blessBtn:!!bl.btn, both, after:X.spd(), left:Object.keys(d.W.shady.boons)}`);
+ ok('blessings have no remove button; opposite pair held together; remove the curse → full blessing', !pr.blessBtn && pr.both < 1.02 && Math.abs(pr.after - 1.15) < .01 && pr.left.join() == 'swift', pr);
+ await D(`wm.adm.shady('clear'); wm.adm.shady('add', 'slow'); wm.adm.shady('add', 'butter');`);
  await p.keyboard.press('Escape');
  await D('d.p3.save();'); await p.keyboard.press('Escape'); await p.waitForTimeout(600); await p.reload(); await p.waitForTimeout(5000); await world(); for (let i=0;i<30;i++){ if (!(await D('return !!d.dlg()'))) break; await D('d.nextLine()'); }
  const rl = await D('return Object.keys(wm.adm.shady("state").boons)'); ok('blessings and curses survive a reload', rl.includes('slow') && rl.includes('butter') && !rl.includes('glass'), rl);
