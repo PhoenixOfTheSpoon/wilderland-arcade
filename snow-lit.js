@@ -14,12 +14,15 @@ A.snowLit = (S, SG0) => {
   // ---------- places (tiles; snapped to the nearest open tile) ----------
   const open = (tx, ty) => { for (let r = 0; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) != r) continue; const x = tx + dx, y = ty + dy, v = S.tileAt(x, y);
       if (v != T.WATER && v != T.DEEP && v != T.HOLE && !S.solidAt((x + .5)*TS, (y + .5)*TS)) return {x:(x + .5)*TS, y:(y + .5)*TS}; } return {x:(tx + .5)*TS, y:(ty + .5)*TS}; };
-  const SP0 = {bath:[190, 155], square:[175, 174], lit1:[186, 184], tower:[166, 18], shaft:[101, 252], light:[84, 160], pine:[42, 178], lit2:[28, 190], raven:[214, 112], lit3:[200, 122]};
+  const SP0 = {bath:[190, 155], square:[175, 174], lit1:[186, 184], tower:[166, 18], shaft:[101, 252], light:[84, 160], pine:[42, 178], lit2:[28, 190], raven:[214, 112], lit3:[200, 122], cottage:[79, 167], wreck:[95, 151], peak:[176, 12]};
   const SP = {camp:{x:S.FIRE.x, y:S.FIRE.y + 30}}; for (const k in SP0) SP[k] = open(SP0[k][0], SP0[k][1]);
+  SP.loki = open(Math.floor(LAIR.loki.x/TS), Math.floor(LAIR.loki.y/TS) + 10);
+  const SKP = {thorn:[58, 198], cliff:[205, 55], black:[255, 122], cinder:[155, 186], fang:[232, 182]}; for (const k in SKP) SKP[k] = open(SKP[k][0], SKP[k][1]);
+  const retaken = () => Object.keys(SKP).filter(id => W.kp && W.kp.k && W.kp.k[id] && W.kp.k[id].s == 2);
   const TEASE = open(196, 198);
   const RN = {ember:'Ember Springs', pinecrest:'Pinecrest', ravenwatch:'Ravenwatch'}, POOL = {ember:['k_imp', 'k_hound', 'k_bat'], pinecrest:['k_moth', 'k_wisp', 'k_imp'], ravenwatch:['k_wraith', 'k_bat', 'k_cult']};
   const rk = (x, y) => { const r = S.regAt(x, y); return r == 'emberford' ? 'ember' : r == 'pinev' ? 'pinecrest' : r; };
-  const HAZ = ['Innkeeper Hazel', 'kid:Ava'], JUN = ['Woodcutter Juniper', 'kid:Sam'], BRAM = ['Watchman Bram', 'kid:Leo'];
+  const HAZ = ['Innkeeper Hazel', 'kid:Ava'], JUN = ['Woodcutter Juniper', 'kid:Sam'], BRAM = ['Watchman Bram', 'kid:Leo'], LOKF = ['Loki', 'loki'], OSWF = ['Oswald', 'oswald'], CULT = ['Kindled Cultist', 'kid:Max'];
   // ---------- the story ----------
   const CH = [null,
     {n:'Smoke Over Ember Springs', s:[
@@ -115,14 +118,106 @@ A.snowLit = (S, SG0) => {
         [...LITQ, 'ENOUGH! You’re very good at putting things out. But I have keepers now, and keeps to keep.', 'angry'],
         [...LITQ, 'Every keep I warm is a light nobody can blow out. They’ll see it from SO far away.', ''],
         [...NAR, 'Lit vanishes. Far across the kingdom, towers you have never seen begin to glow red: the Scorched Keeps.', ''],
-        [...BAUF, 'Ravenwatch is Scorched too. Rest, hero. Then we take the fight to Lit.', '']]}]}];
+        [...BAUF, 'Ravenwatch is Scorched too. Rest, hero. Then we take the fight to Lit.', '']]}]},
+    // ===== part 6: chapters 6–10, the finale, the reveal =====
+    {n:'The Scorched Keeps', s:[
+      {k:'talk', at:'camp', n:'The keeps are glowing red: see Bau Bau', L:[
+        [...BAUF, 'Five keeps, hero. Thornwood, Cliffside, Blackfeather, Cinderstone, Frostfang. All glowing like coals.', 'worried'],
+        [...BAUF, 'Lit’s Kindled sit inside them now. Hooded fire-tenders, keeping every flame fed.', 'angry'],
+        [...MAUF, 'Keeps are just big houses with angry doors. We’ve broken those before.', 'angry'],
+        [...NAR, '🏰 SCORCHED KEEPS: break in, put out the fires and beat their new Lords. Each keep you retake is yours again.', '']]},
+      {k:'keeps', c:2, n:'Retake Scorched Keeps from the Kindled'},
+      {k:'talk', at:'camp', n:'A captured Kindled Cultist wants to talk', L:[
+        [...CULT, 'We only tend the fire. That’s all we ever did. Somebody has to keep it fed.', 'worried'],
+        [...MAUF, 'Who told you to?', 'angry'],
+        [...CULT, 'The Light did. It’s so lonely. It says it’s waiting for someone. It says the whole world has to be bright, or they won’t find the way.', 'sad'],
+        [...BAUF, 'Waiting for someone… Hero, that is the strangest villain speech I have ever heard. And I have given several.', 'worried']]}]},
+    {n:'Allies of Winter', s:[
+      {k:'talk', at:'camp', n:'Bau Bau is calling a war council', L:[
+        [...BAUF, 'Lit is too big for one hero, one cat and one Royal Guard with a cake problem.', ''],
+        [...MAUF, 'It is not a problem. It is a lifestyle.', 'happy'],
+        [...BAUF, 'We need EVERYONE. The watchmen of Northwatch. The people of Emberford. And… sigh. Loki.', 'worried'],
+        [...NAR, '🤝 Ask for help: Loki near his Shadow Castle, Watchman Bram at Northwatch Tower and Innkeeper Hazel in Emberford.', '']]},
+      {k:'clues', at:['loki', 'tower', 'square'], lab:'🤝 Ask for help', n:'Gather allies: Loki, Northwatch and Emberford', L:{
+        loki:[[...LOKF, 'You want MY help? Loki the Evil Sorcerer? Helping? Against a fire?', 'angry'],
+          [...LOKF, '…The fire is melting my castle. My beautiful, spooky castle. It drips now.', 'sad'],
+          [...NAR, 'You pack a snowball and throw it as far as you can. Loki is gone before it lands. He comes back with it, tail going like a windmill.', ''],
+          [...LOKF, 'That was NOT why I said yes. I said yes because of the castle. Mostly. Throw it again later.', 'happy']],
+        tower:[[...BRAM, 'Every watchman from here to the coast is ready, hero. We’ll light frost signals on every hill.', ''],
+          [...BRAM, 'And hero? The lighthouse. Forty years old Marit kept it burning. She passed in the autumn, quiet in her chair. Nobody took over the lamp.', 'sad']],
+        square:[[...HAZ, 'Emberford owes you its square. We’ve been making Cold Lanterns day and night. One for every guard in the kingdom.', 'happy'],
+          [...HAZ, 'My grandmother used to say the lighthouse lamp was “the most stubborn flame in the world”. She meant it kindly.', '']]}},
+      {k:'kill', at:'square', n:'Lit attacks Emberford again! Hold the square with your allies', foes:['k_imp', 'k_imp', 'k_hound', 'k_hound', 'k_cult', 'k_moth', 'k_golem', 'k_wraith', 'k_bat', 'k_imp']},
+      {k:'talk', at:'camp', n:'Someone is waiting at Camp Cocoa', L:[
+        [...OSWF, 'Hello again, star-walker. Nell sends cocoa. And a warning.', ''],
+        [...OSWF, 'There is a new sun forming above the clouds. Lit is gathering every fire it lights into one ball. When it is full, it will drop.', 'worried'],
+        [...OSWF, 'I walked a road of stars once. When the time comes, I can open it again and take you up there.', '']]}]},
+    {n:'The Keeper’s Light', s:[
+      {k:'go', at:'light', n:'Go back to the Mirrormere Lighthouse', L:[
+        [...NAR, 'The lighthouse stands black against the lake. Up close you can see it: the scorch marks don’t start at the window. They start AT the lamp.', ''],
+        [...MAUF, 'Fire doesn’t start inside a lamp and walk out. Does it?', 'worried']]},
+      {k:'clues', at:['cottage', 'wreck'], n:'Search the keeper’s cottage and the old wreck in the lake ice', L:{
+        cottage:[[...NAR, 'Keeper Marit’s cottage is tidy and cold. Two cups on the table. A drawing of a boy on a little boat called the SNOWGOOSE.', ''],
+          [...NAR, 'Under it, in careful letters: “Tobin, age 9. Back before the lamp is lit.” The paper is very, very old.', 'sad'],
+          [...MAUF, 'Two cups. She kept setting two cups. For forty years.', 'sad']],
+        wreck:[[...NAR, 'Deep in Mirrormere’s ice lies a small frozen hull. You can just read the name: SNOWGOOSE.', ''],
+          [...NAR, 'Inside a tin box in the wheelhouse is a sealed letter. On the front: “For Mum.”', ''],
+          [...NAR, 'You don’t open it. It isn’t yours. You put it in your pack, next to the frozen heart.', '']]}},
+      {k:'go', at:'light', n:'Something is burning at the top of the lighthouse', L:[
+        [...LITQ, 'DON’T touch her things! Those are HERS! Put them back!', 'angry'],
+        [...LITQ, 'I kept everything bright for her. Every night. You don’t know what that’s like.', 'sad']]},
+      {k:'boss', key:'lit4', at:'light', n:'Fight Lit at the lighthouse', after:[
+        [...LITQ, 'Leave her house alone! Leave the lamp alone! I’m nearly done!', 'angry'],
+        [...NAR, 'Lit flies up, straight up, into the clouds. High above, the new sun pulses brighter.', ''],
+        [...MAUF, 'Hero… it sounded like a kid whose mum told them to wait. And never came back to say they could stop.', 'sad']]}]},
+    {n:'Every Light at Once', s:[
+      {k:'talk', at:'camp', n:'Look up: the sun over the clouds is huge now', L:[
+        [...PIPF, 'Look at the sky! That ball of fire is getting bigger by the hour!', 'worried'],
+        [...BAUF, 'Lit is lighting beacons on every hill to feed it. Northwatch and the quarry first.', 'angry'],
+        [...BAUF, 'Put them out. Take back more keeps. Starve that sun.', '']]},
+      {k:'fires', at:'tower', c:12, n:'The Northwatch beacon hill is burning'},
+      {k:'fires', at:'shaft', c:12, n:'The quarry around Shaft Nine is burning'},
+      {k:'keeps', c:4, n:'Starve the sun: retake more Scorched Keeps'},
+      {k:'talk', at:'camp', n:'Oswald is ready to open the road of stars', L:[
+        [...OSWF, 'The sun has stopped growing. You starved it, star-walker. It is still enough to burn the whole world.', ''],
+        [...OSWF, 'Meet me at the top of Northwatch. Bring everyone.', ''],
+        [...LOKF, 'Everyone? Even me? …Fine. Bring the ball.', 'happy'],
+        [...MAUF, 'I packed snacks. For morale. Mostly mine.', 'happy']]}]},
+    {n:'The Last Light', s:[
+      {k:'go', at:'peak', n:'Climb to the top of Northwatch and walk the road of stars', L:[
+        [...NAR, 'Oswald raises his hands and the sky opens: a road of starlight, up through the clouds. Everyone walks it together.', ''],
+        [...NAR, 'Above the clouds the new sun fills half the sky. In front of it, very small, stands Lit.', ''],
+        [...LITQ, 'You all came. Look how bright it is! Anyone lost anywhere could find the way home now.', 'happy'],
+        [...BAUF, 'And everyone who isn’t lost would be a cinder. Stop this, Lit.', 'angry'],
+        [...LITQ, 'I can’t stop. Nobody told me I could stop.', 'sad']]},
+      {k:'boss', key:'lit5', at:'peak', n:'The final fight: Lit, the Last Light', after:[
+        [...NAR, 'Lit drops to its knees. The fire in the hood shrinks and flickers. For the first time you can see inside it.', ''],
+        [...NAR, 'There is no face in there. There never was. Only a lamp flame, the kind that burns in the top of a lighthouse.', ''],
+        [...LITQ, 'Forty winters. Every single night she said: “Burn bright, little light. He’ll see you.”', 'sad'],
+        [...LITQ, 'Then one night she didn’t wake up. And nobody told me to stop. So I just… kept going. Brighter. And brighter.', 'sad'],
+        [...MAUF, 'You’re the lighthouse flame. You were waiting for the Snowgoose.', 'sad'],
+        [...NAR, 'You take out the sealed letter from the wreck. Old Pip, who walked the road with you, reads it aloud.', ''],
+        [...PIPF, '“Mum, if the boat doesn’t come home, don’t wait in the dark for me. Let the light rest. I’ll find my way anyway. Love, Tobin.”', 'sad'],
+        [...LITQ, '…Let the light rest.', 'sad'],
+        [...LITQ, 'I was only scared of the dark. For them. Can I go home? Just a small light. Just enough for anybody who is lost.', 'sad'],
+        [...BAUF, 'The lighthouse is yours. Keep it small, little light. Keep it kind.', ''],
+        [...NAR, 'The great sun breaks into a million warm sparks. They fall over the whole kingdom, slow and soft, and halfway down they turn into snow.', ''],
+        [...NAR, 'A candle-sized flame drifts down through the snow toward Mirrormere. That night, for the first time in months, the lighthouse shines. Just a little.', ''],
+        [...NAR, '🌨 THE WORLD HEALS. Fires go out, and burned land grows back across the kingdom over the next few minutes.', '']]}]}];
   const LASTCH = CH.length - 1;
   const step = () => L.on && L.ch <= LASTCH ? CH[L.ch].s[L.st] : null;
+  // ---------- the ending: the world heals over a few minutes (only while you play) ----------
+  const ending = () => { L.end = 1; L.sight = 0; L.heat = 0; L.hb = L.hb | 0; L.hT = 0; for (const r in L.sc) L.rd[r] = 1; const F = FX(); if (F && F.adm) F.adm.out();
+    S.give({frost:1500, flakes:150000, xp:5000, score:200000, gear:5}); W.titles = W.titles || {}; W.titles['Keeper of the Light'] = 1; S.cheerT = 4; A.sfx && A.sfx('win');
+    S.say('🌨 THE BURNING WINTER · THE END. Title: Keeper of the Light · +1,500 🔷 + 150,000 ❄', 6); banner = 6; S.save(); };
+  const healTick = dt => { if (!L.end || (L.hb | 0) >= 10) return; L.hT = (L.hT || 0) + dt; if (L.hT < 20) return; L.hT = 0; const b = L.hb | 0, F = FX();
+    if (F && F.replant) F.replant((tx, ty) => ty >= b*28 && ty < b*28 + 28); L.hb = b + 1; if (L.hb >= 10) S.say('🌲 The whole kingdom has grown back', 3); else if (b % 3 == 0) S.say('🌱 The burned land is growing back (' + L.hb*10 + '%)', 2); S.save(); };
   const TOOLN = {pump:1, lantern:1, frost:1, bomb:1, heart:1, seed:1};
   const giveTool = k => { if (!TOOLN[k]) return; W.fx = W.fx || {}; W.fx[k] = 1; };
   let fs = null, ks = null, sgt = null, hz = [], hsrc = null, banner = 0;
   const adv = () => { const s = step(); if (!s) return; if (s.tool) giveTool(s.tool); if (s.sc) { L.sc[s.sc] = 1; L.rs[s.sc] = L.rs[s.sc] || 0; } if (s.sight) L.sight = 1;
-    fs = null; ks = null; L.st++; if (L.st >= CH[L.ch].s.length) { L.ch++; L.st = 0; L.cl = {}; L.heat = Math.min(5, L.ch - 1);
+    fs = null; ks = null; L.st++; if (L.st >= CH[L.ch].s.length) { L.ch++; L.st = 0; L.cl = {}; L.heat = Math.min(9, L.ch - 1);
+      if (L.ch > LASTCH) { ending(); S.save(); return; }
       if (L.ch <= LASTCH) { S.say('🔥 THE BURNING WINTER · Chapter ' + L.ch + ': ' + CH[L.ch].n + ' · 🌡 World Heat ' + L.heat, 4.5); banner = 4; } else S.say('🔥 To be continued: the Scorched Keeps are glowing… (World Heat ' + L.heat + ')', 5); }
     S.save(); };
   const unlock = () => { L.on = 1; L.ch = Math.max(1, L.ch); S.say('🔥 THE BURNING WINTER · Chapter ' + L.ch + ': ' + CH[Math.min(L.ch, LASTCH)].n, 4.5); banner = 4; S.save(); };
@@ -142,6 +237,7 @@ A.snowLit = (S, SG0) => {
       if (!fs && near(P, 22*TS)) { fs = {list:[]}; for (let i = 0; i < 60 && fs.list.length < s.c; i++) { const q = ringOpen(P, 0, 5*TS); if (!q) continue; const f = F.ignite(q.tx, q.ty, {hp:5, life:999}); if (f) fs.list.push(f); }
         if (!fs.list.length) fs = null; else S.say('🔥 ' + fs.list.length + ' fires! Hold R to spray them', 2.4); return; }
       if (fs && fs.list.every(f => f.out || !curF.has(f))) adv(); return; }
+    if (s.k == 'keeps') { if (retaken().length >= s.c) { S.say('🏰 ' + s.c + ' Scorched Keeps are yours again!', 2.4); adv(); } return; }
     if (s.k == 'kill') { const P = SP[s.at];
       if (!ks && near(P, 15*TS)) { ks = 1; for (const k of s.foes) { if (!S.FOE[k]) continue; const q = ringOpen(P, 2*TS, 6*TS) || P; S.spawnFoe(k, q.x, q.y); const f = S.foes[S.foes.length - 1]; if (f && f.k == k) f.litq = 1; } S.say('🔥 The Kindled! Drive them out', 2.2); return; }
       if (ks && !S.foes.some(f => f.litq && !f.dead && f.hp > 0)) { if (near(P, 30*TS)) adv(); else ks = null; } } };
@@ -160,15 +256,15 @@ A.snowLit = (S, SG0) => {
       else if (sgt.t <= 0) { sgt = null; S.say('💨 The smoke column faded', 2); } return; }
     L.sT += dt; if (L.sT < 300) return; const q = ringOpen(p, 14*TS, 24*TS); if (!q || q.tx < 140 && q.ty < 140) { L.sT = 270; return; } L.sT = Math.random()*90; sgt = {x:q.x, y:q.y, t:60}; S.say('🔥 A column of smoke! Lit was here. Get there before it fades (60 s)', 3); };
   // ---------- Lit, the boss ----------
-  const LITB = {1:{hp:80000, n:'LIT · THE WANDERING FLAME'}, 2:{hp:95000, n:'LIT · THE BURNING WALL'}, 3:{hp:110000, n:'LIT · THE EMBER HEART'}};   // HP floor above the Gecko God's (75000), Threat scales it like every boss
-  [1, 2, 3].forEach(n => { BOSS['lit' + n] = {n:LITB[n].n, hp:LITB[n].hp, r:30, phases:4, saga:1, brain:1, draw:1, wake:470, lit:n, intro:['Lit: “Let me make you warm!”', 'Lit: “Walls of fire! Isn’t it beautiful?”', 'Lit: “Whose heart is warmer? Mine!”'][n - 1]}; LAIR['lit' + n] = {x:-1e6, y:-1e6}; });
+  const LITB = {1:{hp:80000, n:'LIT · THE WANDERING FLAME'}, 2:{hp:95000, n:'LIT · THE BURNING WALL'}, 3:{hp:110000, n:'LIT · THE EMBER HEART'}, 4:{hp:125000, n:'LIT · THE KEEPER’S FLAME'}, 5:{hp:150000, n:'LIT · THE LAST LIGHT'}};   // HP floor above the Gecko God's (75000), Threat scales it like every boss
+  [1, 2, 3, 4, 5].forEach(n => { BOSS['lit' + n] = {n:LITB[n].n, hp:LITB[n].hp, r:30, phases:n == 5 ? 5 : 4, saga:1, brain:1, draw:1, wake:470, lit:n, intro:['Lit: “Let me make you warm!”', 'Lit: “Walls of fire! Isn’t it beautiful?”', 'Lit: “Whose heart is warmer? Mine!”', 'Lit: “Get away from her lamp!”', 'Lit: “Just a little brighter and they’ll ALL come home!”'][n - 1]}; LAIR['lit' + n] = {x:-1e6, y:-1e6}; });
   const isLit = B => !!(B && BOSS[B.k] && BOSS[B.k].lit);
   const dropHeat = () => { const F = FX(); if (hsrc && F) { const i = F.heatSrc.indexOf(hsrc); if (i >= 0) F.heatSrc.splice(i, 1); } hsrc = null; };
   const circ = (x, y, r, w) => hz.push({c:1, x, y, r, w, wm:w, b:0});
   const litAI = (B, dt, ph) => { const n = BOSS[B.k].lit, F = FX();
     if (!B.li) { B.li = 1; B.a1 = 1.5; B.a2 = 3.5; B.a3 = 6; B.a4 = 9; B.a5 = 7; B.orb = Math.atan2(B.y - p.y, B.x - p.x); hz = []; dropHeat(); hsrc = {x:B.x, y:B.y, r:230, h:.3 + .08*n}; if (F) F.heatSrc.push(hsrc); }
     if (hsrc) { hsrc.x = B.x; hsrc.y = B.y; }
-    if (B.hp <= B.max*.35) { S.bossDown(B); return; }   // Lit always escapes
+    if (n < 5 && B.hp <= B.max*.35) { S.bossDown(B); return; }   // Lit always escapes, until the very last fight
     if (!dt) return; const sp = 1 + .18*(ph - 1);
     B.orb += dt*(.45 + .1*ph); const tx = p.x + Math.cos(B.orb)*270, ty = p.y + Math.sin(B.orb)*270, dx = tx - B.x, dy = ty - B.y, dd = Math.hypot(dx, dy) || 1, mv = Math.min(dd, 130*sp*dt);
     const nx = B.x + dx/dd*mv, ny = B.y + dy/dd*mv; if (Math.hypot(nx - B.hx, ny - B.hy) < 640 && !S.solidAt(nx, ny)) { B.x = nx; B.y = ny; }
@@ -178,6 +274,8 @@ A.snowLit = (S, SG0) => {
     if (n >= 2) { B.a3 -= dt; if (B.a3 <= 0) { B.a3 = 9 - ph; hz.push({x:p.x, y:p.y, ang:Math.random()*Math.PI, len:820, wd:54, gap:(Math.random() - .5)*400, w:1.5, wm:1.5, b:0}); } }
     B.a4 -= dt; if (B.a4 <= 0) { B.a4 = 15; const kx = S.foes.filter(f => f.k.slice(0, 2) == 'k_').length; if (kx < 6) { const ks2 = n == 1 ? ['k_imp', 'k_imp'] : n == 2 ? ['k_hound', 'k_moth'] : ['k_wraith', 'k_wraith']; ks2.forEach(k => { const q = ringOpen(B, 40, 120); if (q) S.spawnFoe(k, q.x, q.y); }); S.say('🔥 Lit calls the Kindled', 1.6); } }
     if (ph >= 2) { B.a5 -= dt; if (B.a5 <= 0) { B.a5 = 8 - .5*ph; const q = ringOpen(p, 240, 330); if (q && Math.hypot(q.x - B.hx, q.y - B.hy) < 640) { S.splat(B.x, B.y, 14, '#5a4a48'); B.x = q.x; B.y = q.y; B.orb = Math.atan2(B.y - p.y, B.x - p.x); S.splat(B.x, B.y, 14, '#ffb04a'); } } }
+    if (n >= 4) { B.a7 = (B.a7 == null ? 5 : B.a7) - dt; if (B.a7 <= 0) { B.a7 = 9 - .6*ph; const a0 = Math.random()*Math.PI; for (let i = 0; i < 3; i++) hz.push({x:B.x, y:B.y, ang:a0 + i*Math.PI/3, len:1300, wd:46, gap:(Math.random() - .5)*500, w:1.1 + .45*i, wm:1.1 + .45*i, b:0}); S.say('🗼 Lighthouse beams!', 1.4); } }
+    if (n >= 5) { B.a8 = (B.a8 == null ? 7 : B.a8) - dt; if (B.a8 <= 0) { B.a8 = 8.5 - .5*ph; for (let i = 0; i < 3 + (ph >= 4 ? 2 : 0); i++) { const q = ringOpen(p, 60, 300); if (q) circ(q.x, q.y, 95, 1.3 + i*.2); } S.say('☀ Pieces of the sun are falling!', 1.4); } }
     if (n >= 3 && ph >= 3) { B.a6 = (B.a6 == null ? 4 : B.a6) - dt; if (B.a6 <= 0) { B.a6 = 7; for (let i = 0; i < 9; i++) { const q = ringOpen(p, 0, 360); if (q) circ(q.x, q.y, 46, .9 + i*.12); } S.say('☄ Ember rain!', 1.4); } } };
   const hzTick = dt => { if (!isLit(S.boss)) { if (hz.length || hsrc) { hz = []; dropHeat(); } return; } const F = FX();
     for (const h of hz) { if (h.w > 0) { h.w -= dt; if (h.w <= 0) { h.b = .3; let hit;
@@ -216,13 +314,14 @@ A.snowLit = (S, SG0) => {
       // Snowbloom Seeds: everyone in the Lit story gets them; players already past the start get a delivery note
       if (!(W.fx && W.fx.seed) && !S.dlg && !S.boss && !B0.modal()) { giveTool('seed'); S.save(); const late = L.ch > 1 || L.st > 0;
         S.talk([[...NAR, (late ? '📦 A delivery has arrived for you! ' : '') + 'The Forest Keepers sent SNOWBLOOM SEEDS 🌱. Press P (or tap 🌱) near burned ground: the ash is cleared and trees grow back where trees used to be.', '']]); }
-      stepTick(dt, curF); scorchTick(dt); sightTick(dt); },
+      stepTick(dt, curF); scorchTick(dt); sightTick(dt); healTick(dt); },
     things:Ls => { B0.things(Ls); if (!here() || !L.on) return; const s = step(); if (!s) return;
       if (s.k == 'talk') Ls.push({x:SP[s.at].x, y:SP[s.at].y, n:'⭐ ' + s.n, f:() => S.talk(s.L, adv)});
-      if (s.k == 'clues') s.at.forEach(k => { if (!L.cl[k]) Ls.push({x:SP[k].x, y:SP[k].y, n:'🔍 Look for clues', f:() => S.talk(s.L[k], () => { L.cl[k] = 1; S.save(); if (s.at.every(q => L.cl[q])) adv(); else S.say('🔍 Clue found (' + s.at.filter(q => L.cl[q]).length + '/' + s.at.length + ')', 2.2); })}); }); },
+      if (s.k == 'clues') s.at.forEach(k => { if (!L.cl[k]) Ls.push({x:SP[k].x, y:SP[k].y, n:s.lab || '🔍 Look for clues', f:() => S.talk(s.L[k], () => { L.cl[k] = 1; S.save(); if (s.at.every(q => L.cl[q])) adv(); else S.say((s.lab ? '🤝 Ally found (' : '🔍 Clue found (') + s.at.filter(q => L.cl[q]).length + '/' + s.at.length + ')', 2.2); })}); }); },
     goal:() => { if (!here() || !L.on) return B0.goal(); const s = step(); if (!s) return B0.goal(); const pre = '🔥 Ch.' + L.ch + ' · ';
       if (s.k == 'clues') { const left = s.at.filter(k => !L.cl[k]).map(k => SP[k]).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); return {x:left[0].x, y:left[0].y, n:pre + s.n + ' (' + (s.at.length - left.length) + '/' + s.at.length + ')'}; }
       if (s.k == 'fires' && fs) { const left = fs.list.filter(f => !f.out && prevF.has(f)).length; return {x:SP[s.at].x, y:SP[s.at].y, n:pre + s.n + ' · ' + left + ' left'}; }
+      if (s.k == 'keeps') { const rt = retaken(), left = Object.keys(SKP).filter(id => !rt.includes(id)).map(id => SKP[id]).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); const P = left[0] || SP.camp; return {x:P.x, y:P.y, n:pre + s.n + ' (' + Math.min(rt.length, s.c) + '/' + s.c + ')'}; }
       if (s.k == 'kill' && ks) return {x:SP[s.at].x, y:SP[s.at].y, n:pre + s.n + ' · ' + S.foes.filter(f => f.litq && f.hp > 0).length + ' left'};
       return {x:SP[s.at].x, y:SP[s.at].y, n:pre + s.n}; },
     bossReady:k => { if (!BOSS[k] || !BOSS[k].lit) return B0.bossReady(k); const s = step(); if (!here() || !s || s.k != 'boss' || s.key != k) return false; LAIR[k] = {x:SP[s.at].x, y:SP[s.at].y + 40}; return true; },
@@ -232,6 +331,8 @@ A.snowLit = (S, SG0) => {
     portrait:(who, x, y, mood) => { if (who == 'lit') { drawLit(S.g, x, y + 10, {s:.95, t:S.t}); return true; } return B0.portrait(who, x, y, mood); },
     drawWorld:() => { B0.drawWorld(); if (!here()) return; const g = S.g, t = S.t;
       if (!L.on) { const d = Math.hypot(TEASE.x - p.x, TEASE.y - p.y); if (d < 34*TS) smoke(g, TEASE.x, TEASE.y, Math.min(1, (d - 12*TS)/(6*TS)), 420, t); return; }   // the teaser: always out of reach
+      if (L.end && S.onScreen(SP.light.x, SP.light.y, 200)) { const k = .8 + .2*Math.sin(t*2.3), y0 = SP.light.y - 70; if (!S.low()) { const gr = g.createRadialGradient(SP.light.x, y0, 2, SP.light.x, y0, 90); gr.addColorStop(0, 'rgba(255,214,120,' + (.55*k) + ')'); gr.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(SP.light.x, y0, 90, 0, TAU); g.fill(); }
+        g.fillStyle = '#ffcf6a'; g.beginPath(); g.ellipse(SP.light.x, y0, 4*k, 7*k, 0, 0, TAU); g.fill(); g.fillStyle = '#fff4d0'; g.beginPath(); g.ellipse(SP.light.x, y0 + 1, 1.8, 3.5, 0, 0, TAU); g.fill(); }   // the little light, home again
       if (sgt) { smoke(g, sgt.x, sgt.y, Math.min(1, sgt.t/8), 380, t); if (S.onScreen(sgt.x, sgt.y)) drawLit(g, sgt.x, sgt.y, {s:1.1, t, a:.35 + .2*Math.sin(t*3)}); }
       const s = step(); if (s && !S.boss && (s.k == 'boss' || (s.k == 'go' && /^lit/.test(s.at)))) { const P = SP[s.at]; if (S.onScreen(P.x, P.y)) drawLit(g, P.x, P.y + 40, {s:1.5, t}); }
       for (const h of hz) { g.save(); if (h.c) { if (h.w > 0) { const k = 1 - h.w/h.wm; g.fillStyle = 'rgba(255,90,30,' + (.12 + .25*k) + ')'; g.strokeStyle = 'rgba(255,120,40,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, h.r, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.arc(h.x, h.y, h.r*k, 0, TAU); g.stroke(); }
@@ -240,6 +341,12 @@ A.snowLit = (S, SG0) => {
           g.fillStyle = h.w > 0 ? 'rgba(255,90,30,' + (.15 + .3*(1 - h.w/h.wm)) + ')' : 'rgba(255,170,60,' + h.b/.3 + ')'; seg(-h.len/2, h.gap - 70); seg(h.gap + 70, h.len/2); }
         g.restore(); } },
     drawScreen:() => { B0.drawScreen(); if (!here() || !L.on) return; const g = S.g, VW = S.VW, VH = S.VH, r = rk(p.x, p.y);
+      { const fin = S.boss && BOSS[S.boss.k] && BOSS[S.boss.k].lit == 5, t = S.t; if (fin) { g.fillStyle = 'rgba(255,120,40,.13)'; g.fillRect(0, 0, VW, VH); }   // the new sun over the clouds: grows chapter by chapter, gone after the finale
+        if (!L.end && (L.ch >= 2 || fin)) { const R0 = fin ? Math.min(VW, VH)*.28 : 6 + 3*Math.min(9, L.heat), x = fin ? VW/2 : VW*.7, y = fin ? -R0*.25 : 58, k = 1 + .05*Math.sin(t*3); g.save();
+          if (!S.low()) { const gr = g.createRadialGradient(x, y, R0*.2, x, y, R0*2.4); gr.addColorStop(0, 'rgba(255,170,60,.45)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R0*2.4, 0, TAU); g.fill(); }
+          g.fillStyle = '#ff7a1a'; g.beginPath(); g.arc(x, y, R0*k, 0, TAU); g.fill(); g.fillStyle = '#ffd24a'; g.beginPath(); g.arc(x - R0*.15, y - R0*.15, R0*.6*k, 0, TAU); g.fill(); g.restore(); }
+        if (fin && !S.low()) { g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 7; i++) { const cx = ((i*211 + t*14) % (VW + 300)) - 150, cy = VH - 30 - (i % 3)*22; g.beginPath(); g.ellipse(cx, cy, 120, 26, 0, 0, TAU); g.fill(); } } }
+      if (L.end && banner > 0) { g.save(); g.globalAlpha = Math.min(1, banner); g.font = 'bold 22px system-ui'; g.textAlign = 'center'; g.fillStyle = '#9fe8ff'; g.fillText('THE BURNING WINTER', VW/2, VH*.3); g.font = 'bold 16px system-ui'; g.fillStyle = '#fff'; g.fillText('The End · the light is home', VW/2, VH*.3 + 26); g.restore(); }
       if (scorched(r)) { g.fillStyle = 'rgba(120,40,10,.10)'; g.fillRect(0, 0, VW, VH); if (!S.low()) { g.fillStyle = 'rgba(80,70,70,.6)'; for (let i = 0; i < 22; i++) { const x = (i*97 + S.t*18*(1 + i % 3)) % VW, y = (i*53 + S.t*30*(1 + i % 2)) % VH; g.fillRect(x, y, 2, 2); } }
         g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.fillStyle = '#ffd3a8'; g.fillText('🔥 ' + RN[r] + ' is Scorched · healed ' + Math.min(30, L.rs[r] | 0) + '/30 (put out fires, beat the Kindled)', VW/2, 64); }
       if (sgt) { const c = S.cam, sx = sgt.x - c.x, sy = sgt.y - c.y; if (sx < 0 || sy < 0 || sx > VW || sy > VH) { const a = Math.atan2(sy - VH/2, sx - VW/2), ex = VW/2 + Math.cos(a)*(VW/2 - 40), ey = VH/2 + Math.sin(a)*(VH/2 - 50);
@@ -248,9 +355,10 @@ A.snowLit = (S, SG0) => {
     litAdm:(c, v) => { if (c == 'state') return {L, step:step(), hz, sgt, fs, ks, SP, CH};
       if (c == 'unlock') { unlock(); return; }
       if (c == 'next') { const s = step(); if (!s) return S.say('Admin: no Lit step right now', 2); if (s.k == 'boss' && isLit(S.boss)) { S.boss.hp = 1; litAI(S.boss, 0, S.boss.ph); return; } if (s.k == 'clues') s.at.forEach(k => { L.cl[k] = 1; }); adv(); S.say('Admin: Lit story → Ch.' + L.ch + ' step ' + (L.st + 1), 2); return; }
-      if (c == 'ch') { const n = Math.max(1, Math.min(LASTCH + 1, v | 0)); L.on = 1; L.ch = n; L.st = 0; L.cl = {}; fs = ks = null; L.heat = Math.min(5, n - 1);
+      if (c == 'ch') { const n = Math.max(1, Math.min(LASTCH + 1, v | 0)); L.on = 1; L.ch = n; L.st = 0; L.cl = {}; fs = ks = null; L.heat = Math.min(9, n - 1);
         for (let i = 1; i < n && i <= LASTCH; i++) CH[i].s.forEach(s => { if (s.tool) giveTool(s.tool); if (s.sc) L.sc[s.sc] = 1; if (s.sight) L.sight = 1; }); S.save(); S.say('Admin: Lit story → Chapter ' + n, 2); return; }
-      if (c == 'heat') { L.heat = (L.heat + 1) % 6; S.save(); S.say('Admin: 🌡 World Heat ' + L.heat, 2); return; }
+      if (c == 'end') { L.on = 1; L.ch = LASTCH + 1; L.st = 0; ending(); return; }
+      if (c == 'heat') { L.heat = (L.heat + 1) % 10; S.save(); S.say('Admin: 🌡 World Heat ' + L.heat, 2); return; }
       if (c == 'sight') { L.sight = 1; L.sT = 999; S.say('Admin: a Lit sighting is coming', 2); return; } }});
   return LT;
 };

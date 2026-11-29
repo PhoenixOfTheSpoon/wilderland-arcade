@@ -49,7 +49,7 @@ const L = require('./lib.js');
  s = await st(); ok('Ch5: Frozen Heart, Lit 3 waits', s.k == 'boss' && (await D('return d.W.fx.heart')) == 1, s);
  await tp('lit3'); await tick(3); ok('Lit 3 fight', (await D('const B = d.bossNow(); return B && B.k')) == 'lit3');
  await D('const B = d.bossNow(); B.hp = 1;'); await tick(2); await skip(); s = await st();
- ok('Ch5 done → keeps teaser, three regions scorched', s.ch == 6 && !s.k, [s, await D('return SG.litAdm("state").L.sc')]);
+ ok('Ch5 done → Chapter 6 (Scorched Keeps), three regions scorched', s.ch == 6 && s.k == 'talk', [s, await D('return SG.litAdm("state").L.sc')]);
  // scorched lands: Kindled spawn and healing
  await D('d.p.x = 185*48; d.p.y = 195*48; d.foes().length = 0;'); await tick(300);
  const kn = await D('return d.foes().filter(f => f.k.slice(0, 2) == "k_").length'); ok('Kindled roam scorched Ember Springs', kn > 0, kn);
