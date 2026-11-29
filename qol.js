@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15m', items:[
+const WN = {v:'2026-12-15n', items:[
+  ['🕳', 'New mode: The Abyssal Descent', 'The hardest thing in the Snow Kingdom. Reach floor 10 of the Endless Dungeon to open it at the War Table. Enemies deal 15× damage and can knock you out in one hit, every floor is timed with no extensions, and you only get one life. Every attack warns you first with a red ring, so dodge! Floor 1 pays 1,000 Frost Crystals + 10,000 snowflakes and every floor pays 4× more, straight into your bank the moment you clear it.'],
+  ['🌌', 'Abyss rewards: titles, achievements and an exclusive outfit', 'New floors, new layouts every run, a boss every 5 floors and a new modifier that sticks every 10 floors. Earn titles at floors 5, 10, 15, 20, 25 and 30, the Abyssal Diver outfit at floor 20, and climb the deepest-floor leaderboard. The Abyss has its own music too.'],
   ['🛒', 'New shop at Camp Cocoa: the Supply Post', 'A little market stall has moved into camp. Spend Frost Crystals and snowflakes on explorer tools. Walk up and press E (or tap Shop).'],
   ['🛸', 'Scout Drone', 'Buy it at the Supply Post, then press 1 (or tap 🛸) and fly it over walls, water and rock to fill in your map while you stay safe. It has a battery that recharges by itself, and you can upgrade its battery and speed. It flies home if you get hit.'],
   ['🎒', 'New items: Warmth Flask, Flare, Grapple Hook, Camp Beacon', 'Warmth Flask (2) fills your stamina. Flare (3) points to the nearest unexplored spot or unopened chest. Grapple Hook (4) pulls you across a wall or gap. Camp Beacon (5) warps you home. Press I (or tap 🎒) to see your bag.'],

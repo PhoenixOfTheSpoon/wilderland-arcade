@@ -29,6 +29,8 @@ const MOODS = {
   // Dumpling's theme: the same tune, more intense each time (original)
   dump1:  {root:50, sc:HARM,bpm:128, prog:[0,5,1,4], lead:'square',   arp:'triangle', bass:'square',   drums:2, seed:203, vol:.85},
   dump2:  {root:50, sc:HARM,bpm:148, prog:[0,5,1,4], lead:'sawtooth', arp:'square',   bass:'sawtooth', drums:3, seed:203, vol:.8},
+  // The Abyssal Descent (original): low, slow and uneasy, a tune that sinks
+  abyss:  {root:47, sc:PHRY,bpm:86,  prog:[0,1,5,1], lead:'sine',     arp:'square',   bass:'sawtooth', drums:2, seed:419, vol:.85},
   godchoir:{root:55, sc:HARM,bpm:84, prog:[0,5,3,6], lead:'sine',     arp:'triangle', bass:'sine',     drums:2, seed:233, vol:1},
   // Raid Season: one tune per raid (original)
   r_library:  {root:62, sc:DOR, bpm:104, prog:[0,3,5,4], lead:'triangle', arp:'sine',     bass:'triangle', drums:1, seed:301, vol:1},

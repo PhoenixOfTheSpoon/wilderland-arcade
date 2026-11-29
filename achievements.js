@@ -90,6 +90,7 @@ A.init = ctx => { if (FAM.length) return; const G = ctx.games || [], NG = G.leng
   sp('sqBard','🎵','The Frozen Bard', n => 'Find all of Wren’s song pages', s => mx(s,'sqBard'), [1], {titles:{0:'Muse of the Snow'}});
   sp('sqAll','📚','Storyteller', n => 'Finish every Snow Kingdom side story', s => mx(s,'sqAll'), [1], {titles:{0:'Storyteller'}});
   sp('snowSiege','🔔','Bell Defender', n => 'Win '+n+' village siege'+(n==1?'':'s'), s => sm(s,'snowSiege'), [1,3,10,25]);
+  sp('snowAbyss','🕳️','The Abyssal Descent', n => 'Reach floor '+n+' of the Abyssal Descent', s => mx(s,'snowAbyss'), [5,10,15,20,25,30], {titles:{0:'Abyss Diver',1:'Abyss Walker',2:'Abyss Stalker',3:'Abyssal Champion',4:'Voidbreaker',5:'Lord of the Abyss'}});
   sp('snowRaids','⚔️','Raid Party', n => 'Beat '+n+' raid boss'+(n==1?'':'es'), s => sm(s,'snowRaids'), [1,5,15,40,100]);
   sp('snowKLv','📈','Kingdom Hero', n => 'Reach kingdom level '+n, s => mx(s,'snowKLv'), [5,10,20,35]);
   sp('snowFort','🏰','Castle Builder', n => ['','Upgrade your base to an Ice Fort','Upgrade to a Frost Keep','Build the Crystal Castle'][n] || (n == 7 ? 'Reach base level 8: Starfall Spire' : 'Reach base level 12: the Wilderland Winter Kingdom'), s => mx(s,'snowFort'), [1,2,3,7,11], {titles:{4:'Winter Monarch'}});
