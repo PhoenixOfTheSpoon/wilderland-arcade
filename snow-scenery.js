@@ -80,7 +80,12 @@ const inArena = (x, y) => arena && Math.hypot(x - arena.x, y - arena.y) < arena.
 const trunk = (tx, ty, v) => { const q = piece(tx, ty, v); if (!q.shown) return null; if (inArena((tx + .5)*C.TS, (ty + .5)*C.TS)) return null; const big = q.kind == 'round' || q.kind == 'willow'; const low = q.kind == 'reeds' || q.kind == 'stump' || q.kind == 'log' || q.kind == 'mush' || q.kind == 'tuft';
   return low ? null : {x:(tx + .5)*C.TS + q.ox, y:(ty + .5)*C.TS + q.oy + 12, r:(big ? 11 : q.kind == 'stone' || q.kind == 'warm' || q.kind == 'spire' ? 12 : 8)*q.s}; };
 const drawTree = (g, tx, ty, v, t) => { const q = piece(tx, ty, v); if (!q.shown) return; const S = setOf(tx, ty), x = (tx + .5)*C.TS + q.ox, y = (ty + .5)*C.TS + q.oy + 14, lo = C.low(), fade = inArena((tx + .5)*C.TS, (ty + .5)*C.TS);
-  if (fade) g.globalAlpha = .14; (P[q.kind] || P.pine)(g, x, y, q.s*(lo ? .95 : 1), q.k, lo ? 0 : t, S.c); if (fade) g.globalAlpha = 1; };
+  if (fade) g.globalAlpha = .14; const fn = P[q.kind] || P.pine, HS = window.Arcade.HS;
+  if (HS && HS.prop && !lo) { const id = setId(S), base = 'sc:' + q.kind + ':' + id;   // ART 2: cached, outlined (live if the piece animates)
+    if (HS.moves(base, [-50, -100, 100, 116], (g2, tt) => fn(g2, 0, 0, 1, .6, tt, S.c))) fn(g, x, y, q.s, q.k, t, S.c);
+    else { const sq = Math.round(q.s*10)/10, kq = (Math.floor(q.k*4) + .5)/4; HS.prop(g, base + '|' + sq + '|' + kq, [-46*sq, -96*sq, 92*sq, 110*sq], x, y, g2 => fn(g2, 0, 0, sq, kq, 0, S.c)); } }
+  else fn(g, x, y, q.s*(lo ? .95 : 1), q.k, lo ? 0 : t, S.c); if (fade) g.globalAlpha = 1; };
+const setIds = new Map(), setId = S => { if (!setIds.has(S)) setIds.set(S, setIds.size); return setIds.get(S); };
 // open ground: drifts, grass, reeds, pebbles, footprints (decoration only)
 const drawGround = (g, tx, ty, v, t) => { const h = H(tx, ty, 41); if (C.low() && h > .04) return; if (inArena((tx + .5)*C.TS, (ty + .5)*C.TS)) return; const S = setOf(tx, ty), x = (tx + .5)*C.TS + (H(tx, ty, 43) - .5)*20, y = (ty + .5)*C.TS + (H(tx, ty, 47) - .5)*14 + 10;
   if (v == C.T.DEEP) { if (h < .3) P.drift(g, x, y, .8 + h*.5, H(tx, ty, 51), t, S.c); return; }
@@ -162,7 +167,8 @@ const api = {
   trunk, piece, drawTree, drawGround, drawRock, SETS,
   setArena:a => { arena = a; }, arena:() => arena,
   drawArena:(g, t) => { if (!arena) return; g.save(); g.strokeStyle = 'rgba(160,200,240,.55)'; g.lineWidth = 6; g.setLineDash([22, 14]); g.lineDashOffset = -t*20; g.beginPath(); g.arc(arena.x, arena.y, arena.r, 0, Math.PI*2); g.stroke(); g.restore(); },
-  drawLandmarks:(g, t, onScreen) => { for (const m of api.landmarks()) if (onScreen(m.x, m.y - 40, 180)) { (L[m.kind] || L.stones)(g, m.x, m.y, C.low() ? 0 : t); } },
+  drawLandmarks:(g, t, onScreen) => { for (const m of api.landmarks()) if (onScreen(m.x, m.y - 40, 180)) { const fn = L[m.kind] || L.stones, HS = window.Arcade.HS, box = [-170, -230, 340, 270];   // ART 2: landmarks cached + outlined unless they animate
+      if (HS && HS.prop && !C.low() && !HS.moves('lm:' + m.n, box, (g2, tt) => fn(g2, 0, 0, tt))) HS.prop(g, 'lm:' + m.n, box, m.x, m.y, g2 => fn(g2, 0, 0, 0)); else fn(g, m.x, m.y, C.low() ? 0 : t); } },
   // tiny map markers: diamonds in each landmark's colour (drawn by the minimap and the big map)
   mapMarks:(g, ms, big) => { for (const m of api.landmarks()) { const q = ms({x:m.tx, y:m.ty}); if (!q) continue; const r = big ? 5 : 2.2; g.fillStyle = LCOL[m.kind] || '#fff'; g.strokeStyle = 'rgba(20,32,74,.8)'; g.lineWidth = big ? 1.5 : 1; g.beginPath(); g.moveTo(q.x, q.y - r); g.lineTo(q.x + r, q.y); g.lineTo(q.x, q.y + r); g.lineTo(q.x - r, q.y); g.closePath(); g.fill(); g.stroke(); } },
   pieceKinds:() => Object.keys(P), landmarkKinds:() => Object.keys(L)};

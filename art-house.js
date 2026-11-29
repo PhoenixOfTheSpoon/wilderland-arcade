@@ -49,5 +49,33 @@ const breath = (t, seed) => Math.sin(t*Math.PI + (seed || 0))*1;   // a 1 px bod
 const noodle = (g, x0, y0, x1, y1, bend, lw, col) => { g.strokeStyle = col || INK; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1)/2 + bend, (y0 + y1)/2, x1, y1); g.stroke(); };
 const blob = (g, x, y, rx, ry, fill, lw) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = fill; g.fill(); g.strokeStyle = INK; g.lineWidth = lw; g.stroke(); };   // small rounded hands / paws / feet
 const shadow = (g, x, y, rx) => { g.fillStyle = 'rgba(40,34,46,.18)'; g.beginPath(); g.ellipse(x, y, rx, rx*.3, 0, 0, TAU); g.fill(); };
-A.HS = {INK, LW, P, mix, mute, shadeOf, sprite, put, part, ell, poly, rrect, line, eyes, mouth, blinkAt, breath, noodle, blob, shadow, zoomOf, low:() => !!A.lowFx, cacheSize:() => cache.size};
+// ---------- ART PART 2: props in the house style (original drawing + 10% calmer colours + a soft thin outline) ----------
+// prop(): static props, drawn ONCE into a cached canvas. The outline comes from a thresholded silhouette, so soft shadows and glows don't get a ring.
+// draw(g2) paints in local units around the anchor (0, 0) inside box [x0, y0, w, h]. LRU, 400 entries.
+const pcache = new Map(), OUT = {a:.42, px:1, mute:.10, thr:110};
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+const bake = (box, r, draw) => { const W = Math.ceil(box[2]*r) + 4, Hh = Math.ceil(box[3]*r) + 4, raw = mk(W, Hh), q = raw.getContext('2d');
+  q.setTransform(r, 0, 0, r, 2 - box[0]*r, 2 - box[1]*r); draw(q); q.setTransform(1, 0, 0, 1, 0, 0);
+  q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(150,144,136,' + OUT.mute + ')'; q.fillRect(0, 0, W, Hh); q.globalCompositeOperation = 'source-over';
+  const sil = mk(W, Hh), sq = sil.getContext('2d'); try { const id = q.getImageData(0, 0, W, Hh), d = id.data; for (let i = 3; i < d.length; i += 4) { const on = d[i] > OUT.thr; d[i - 3] = 34; d[i - 2] = 30; d[i - 1] = 31; d[i] = on ? 255 : 0; } sq.putImageData(id, 0, 0); } catch (e) { return raw; }
+  const out = mk(W, Hh), o = out.getContext('2d'), p = OUT.px*(window.devicePixelRatio || 1); o.globalAlpha = OUT.a;
+  for (const [ox, oy] of [[-p, 0], [p, 0], [0, -p], [0, p], [-p*.7, -p*.7], [p*.7, -p*.7], [-p*.7, p*.7], [p*.7, p*.7]]) o.drawImage(sil, ox, oy); o.globalAlpha = 1; o.drawImage(raw, 0, 0); return out; };
+const prop = (g, key, box, x, y, draw) => { const z = Math.max(.5, Math.round(zoomOf(g)*4)/4), r = z*(window.devicePixelRatio || 1), k = key + '@' + z; let c = pcache.get(k);
+  if (c) { pcache.delete(k); pcache.set(k, c); } else { c = bake(box, r, draw); pcache.set(k, c); if (pcache.size > 400) pcache.delete(pcache.keys().next().value); }
+  g.drawImage(c, x + box[0] - 2/r, y + box[1] - 2/r, c.width/r, c.height/r); };
+// does a time-driven drawing change over time? (checked once per key: animated props are drawn live instead of cached)
+const animK = new Map();
+const moves = (key, box, drawAt) => { if (animK.has(key)) return animK.get(key); let m = false; try { const w = Math.ceil(box[2]/2), h = Math.ceil(box[3]/2), a = mk(w, h), b = mk(w, h);
+    for (const [c, tt] of [[a, 0], [b, 1.73]]) { const q = c.getContext('2d'); q.setTransform(.5, 0, 0, .5, -box[0]*.5, -box[1]*.5); drawAt(q, tt); }
+    const da = a.getContext('2d').getImageData(0, 0, w, h).data, db = b.getContext('2d').getImageData(0, 0, w, h).data; for (let i = 0; i < da.length; i += 16) if (Math.abs(da[i] - db[i]) > 8 || Math.abs(da[i + 3] - db[i + 3]) > 8) { m = true; break; } } catch (e) { m = true; }
+  animK.set(key, m); return m; };
+// live(): an ANIMATED prop (smoking chimney, lamp glow…): its outline is worked out ONCE from the solid parts (thresholded, cached per key),
+// then each frame the outline is laid down and the original is drawn on top as usual. draw(ctx, x, y) paints with (x, y) as the anchor.
+const lcache = new Map();
+const live = (g, key, box, x, y, draw) => { if (A.lowFx) { draw(g, x, y); return; } const z = Math.max(.5, Math.round(zoomOf(g)*4)/4), r = z*(window.devicePixelRatio || 1), k = key + '@' + z; let sil = lcache.get(k);
+  if (!sil) { const W = Math.ceil(box[2]*r) + 4, Hh = Math.ceil(box[3]*r) + 4, raw = mk(W, Hh), q = raw.getContext('2d'); q.setTransform(r, 0, 0, r, 2 - box[0]*r, 2 - box[1]*r); draw(q, 0, 0);
+    sil = mk(W, Hh); try { const id = q.getImageData(0, 0, W, Hh), d = id.data; for (let i = 3; i < d.length; i += 4) { const on = d[i] > 200; d[i - 3] = 34; d[i - 2] = 30; d[i - 1] = 31; d[i] = on ? 255 : 0; } sil.getContext('2d').putImageData(id, 0, 0); } catch (e) {}
+    lcache.set(k, sil); if (lcache.size > 120) lcache.delete(lcache.keys().next().value); }
+  const d = OUT.px/zoomOf(g), a0 = g.globalAlpha, X0 = x + box[0] - 2/r, Y0 = y + box[1] - 2/r; g.globalAlpha = a0*OUT.a; for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d], [0, d]]) g.drawImage(sil, X0 + ox, Y0 + oy, sil.width/r, sil.height/r); g.globalAlpha = a0; draw(g, x, y); };
+A.HS = {live, INK, LW, P, mix, mute, shadeOf, sprite, put, part, ell, poly, rrect, line, eyes, mouth, blinkAt, breath, noodle, blob, shadow, zoomOf, low:() => !!A.lowFx, cacheSize:() => cache.size, prop, moves, propCache:() => pcache.size, OUT};
 })();
