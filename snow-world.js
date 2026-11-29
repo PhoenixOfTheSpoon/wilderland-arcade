@@ -433,8 +433,10 @@ A.snowWorld = function(X) {
       say('💫 Back on your feet with ' + p.hp + ' heart' + (p.hp == 1 ? '' : 's') + '! The boss is back at the top of phase ' + B.ph, 3.2); return; } if (siege) siegeEnd(false); raid = null; riding = false; tornado = null; sticks = []; p.stick = 0; { const IN = W.inn && A.snowExp && A.snowExp.VIL[W.inn], RP = IN ? px({x:IN.x + 5, y:IN.y - 1}) : CAMPX; p.x = RP.x; p.y = RP.y; }   /* wake up at the last inn you rested at */ p.vx = p.vy = 0; p.hp = p.max; p.inv = 2.5; p.ammo = X.maxAmmo(); foes = []; balls = []; if (boss) { boss = null; } mau.x = p.x - 40; mau.y = p.y + 10; mates.forEach(m => { m.ko = 0; m.hp = m.max; }); mateHome(); save(); say('🏕 Back at Camp Cocoa. Everything you found is safe!', 3); };
   // ---------- bosses ----------
   const bossDone = k => k == 'loki' ? (W.loki > 0 && !lokiReady) || (W.lokiReformed && !lokiSpar) : (BOSS[k].ai || k == 'chao') ? storyDone(k) : !!W.down[k];
+  const BOSS_HITS = 650;
   const phOf = (hp, max, np) => Math.min(np, 1 + Math.floor((1 - Math.max(0, hp)/max) * np));
-  const spawnBoss = k => { W.bhp = W.bhp || {}; W.bhm = W.bhm || {}; const B = BOSS[k], H = LAIR[k], hp = B.hp * A.D(.8, 1, 1.2) * (1 + .05*(X.lv() - 1)) * (k == 'loki' && W.loki ? 1.15 : 1) * (B.rd ? 1 : TM.bhp[thr()]);
+  const spawnBoss = k => { W.bhp = W.bhp || {}; W.bhm = W.bhm || {}; const B = BOSS[k], H = LAIR[k], hpT = B.hp * A.D(.8, 1, 1.2) * (1 + .05*(X.lv() - 1)) * (k == 'loki' && W.loki ? 1.15 : 1) * (B.rd ? 1 : TM.bhp[thr()]),
+      hp = B.rd ? hpT : Math.max(hpT/TM.bhp[thr()], Math.min(hpT, X.armM()*BOSS_HITS));   /* Threat makes bosses tougher, but never more than ~650 of your normal hits (no hour-long fights) */
     const np = B.phases || 3, sv = W.bhp[k] != null && W.bhm[k] && !(W.bhpExact && W.bhpExact[k]) ? W.bhp[k]/W.bhm[k]*hp : W.bhp[k];   /* saved as a share of its health, so a new Threat tier keeps the same phase */
     // knocked out or left mid-fight: the boss refills to the TOP of the phase it was in (phases you beat stay beaten).
     // Saves from before this rule keep their exact health once.
