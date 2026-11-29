@@ -34,8 +34,8 @@ const L = require('./lib.js');
  await D('SG.keepAdm("attack");'); s = await st(); ok('counterattack starts', !!s.atk, s.atk);
  const ca = await D('let mx = 0; for (let i = 0; i < 1700; i++) { d.update(.05); mx = Math.max(mx, d.foes().filter(f => f.kpa).length); if (!SG.keepAdm("state").atk) break; } return [mx, SG.keepAdm("state").atk, d.W.kp.won, d.W.kp.k[ID].dmg]'); ok('counterattack resolves (attackers came, outpost held or damaged)', ca[0] > 0 && !ca[1], ca);
  // scorched keeps after Lit Chapter 5
- await D('d.W.lit = Object.assign(d.W.lit || {}, {on:1, ch:6}); d.p.x = 50*48; d.p.y = 88*48; d.foes().length = 0;'); await tick(2);
- await D('SG.keepAdm("tp", 1);'); await tick(2);
+ await D('d.W.lit = Object.assign(d.W.lit || {}, {on:1, ch:6}); d.p.x = 50*48; d.p.y = 88*48; d.foes().length = 0;'); await tick(2); await skip();
+ await D('SG.keepAdm("tp", 1);'); await tick(2); await skip(); await tick(2);
  s = await st(); ok('Thornwood seized by the Kindled (Scorched Keep)', s.KS[0].scor && !s.KS[0].held && s.KS[0].lord == 'ks_' + ID && !(await D('return !!d.W.ways["kp_" + ID]')), s.KS[0]);
  ok('upgrades kept while seized', (await D('return d.W.kp.k[ID].up.t')) == 4);
  ok('Kindled guards at a scorched keep', (await D('return d.foes().some(f => f.k.slice(0, 2) == "k_")')));
