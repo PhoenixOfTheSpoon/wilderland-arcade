@@ -24,7 +24,7 @@ const L = require('./lib.js');
  await tp('light'); await tick(2); await skip(); s = await st(); ok('the lighthouse', s.k == 'clues', s);
  for (const k of ['cottage', 'wreck']) { await tp(k); await D(`const T = d.things().find(t => /clues/.test(t.n) && Math.hypot(t.x - d.p.x, t.y - d.p.y) < 200); if (T) T.f();`); await skip(); }
  s = await st(); ok('cottage + wreck searched (Snowgoose letter)', s.k == 'go', s);
- await tp('light'); await tick(2); await skip(); await tick(4); let bo = await D('const B = d.bossNow(); return B ? {k:B.k, max:Math.round(B.max)} : null'); ok('Lit fight 4 at the lighthouse', bo && bo.k == 'lit4' && bo.max >= 125000, bo);
+ await tp('light'); await tick(2); await skip(); await tick(4); let bo = await D('const B = d.bossNow(); return B ? {k:B.k, max:Math.round(B.max)} : null'); ok('Lit fight 4 at the lighthouse (a longer fight than a region boss)', bo && bo.k == 'lit4' && bo.max >= 1.5*(await D('return wm.adm.bossHp("grumble")')), bo);
  await D('const B = d.bossNow(); B.hp = B.max*.3;'); await tick(3); await skip(); s = await st(); ok('Lit escapes again → Ch9', s.ch == 9 && !(await D('return !!d.bossNow()')), s);
  // Ch9
  await tp('camp'); await talk('/sun over the clouds/'); await skip();
@@ -34,7 +34,7 @@ const L = require('./lib.js');
  await tp('camp'); await talk('/road of stars/'); await skip(); s = await st(); ok('→ Chapter 10: The Last Light', s.ch == 10 && s.k == 'go', s);
  await D("d.p.x = 140*48; d.p.y = 140*48;"); await tick(2); await p.waitForTimeout(300); await p.screenshot({path:__dirname + '/lit2-sky.png'});
  // Ch10 finale
- await tp('peak'); await tick(2); await skip(); await tick(4); bo = await D('const B = d.bossNow(); return B ? {k:B.k, max:Math.round(B.max), ph:B.phases} : null'); ok('the finale: Lit, the Last Light (5 phases)', bo && bo.k == 'lit5' && bo.max >= 150000 && bo.ph == 5, bo);
+ await tp('peak'); await tick(2); await skip(); await tick(4); bo = await D('const B = d.bossNow(); return B ? {k:B.k, max:Math.round(B.max), ph:B.phases} : null'); ok('the finale: Lit, the Last Light (5 phases, ~8× a region boss)', bo && bo.k == 'lit5' && bo.max >= 6*(await D('return wm.adm.bossHp("grumble")')) && bo.ph == 5, bo);
  const esc = await D('const B = d.bossNow(); B.hp = B.max*.3; for (let i = 0; i < 40; i++) d.update(.05); return !!d.bossNow()'); ok('no escape this time', esc);
  const atk = await D('let beams = 0, sun = 0; for (let i = 0; i < 400; i++) { d.update(.05); const h = SG.litAdm("state").hz; beams = Math.max(beams, h.filter(q => !q.c && q.len == 1300).length); sun = Math.max(sun, h.filter(q => q.c && q.r == 95).length); } return [beams, sun]'); ok('lighthouse beams + falling sun pieces', atk[0] >= 1 && atk[1] >= 1, atk);
  await p.screenshot({path:__dirname + '/lit2-finale.png'});

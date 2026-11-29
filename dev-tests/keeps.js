@@ -41,7 +41,7 @@ const L = require('./lib.js');
  ok('Kindled guards at a scorched keep', (await D('return d.foes().some(f => f.k.slice(0, 2) == "k_")')));
  await p.waitForTimeout(200); await p.screenshot({path:__dirname + '/keep-scorched.png'});
  await D('SG.keepAdm("ready", 1); const k = SG.keepAdm("state").KS[0]; d.p.x = k.x; d.p.y = k.y; d.foes().length = 0;'); await tick(3);
- const sb = await D('const B = d.bossNow(); return B ? {k:B.k, max:Math.round(B.max)} : null'); ok('Kindled Lord fight (endgame HP)', sb && sb.k == 'ks_' + ID && sb.max >= 30000, sb);
+ const sb = await D('const B = d.bossNow(); return B ? {k:B.k, max:Math.round(B.max)} : null'); ok('Kindled Lord fight (a longer fight than a region boss)', sb && sb.k == 'ks_' + ID && sb.max >= 1.4*(await D('return wm.adm.bossHp("grumble")')), sb);
  await D('const B = d.bossNow(); B.hp = 1; d.hurtBoss(5);'); await tick(2); await skip();
  s = await st(); ok('retaken → outpost again', s.KS[0].held && !s.KS[0].scor, s.KS[0]);
  // reload keeps everything

@@ -7,7 +7,7 @@ const L = require('./lib.js');
  // old save: no Forge Max → normal forge only
  await S('P.gear = []; P.eq = {}; P.frost = 1e9; P.fq = 1; P.faf = 0; P.ow = P.ow || {}; P.ow.base = P.ow.base || {rooms:{}, tier:11}; P.ow.base.rooms = P.ow.base.rooms || {}; P.ow.base.rooms.forge = 12; delete P.ow.base.rooms.forgemax; P.fmode = "max"; sn.openPanel("loadout"); return 1'); await p.waitForTimeout(300); await pop();
  await p.locator('button', {hasText:/^Forge 🧤 Gloves · /}).click({force:true}); await p.waitForTimeout(200);
- ok('no Forge Max: still Mythic at best, 25 🔷', (await S('return [1e9 - P.frost, Math.max(...P.gear.map(x => x.rar))]')).join() == '25,5', await S('return [1e9 - P.frost, P.gear.map(x => x.rar)]'));
+ ok('no Forge Max: still Mythic at best, 180 🔷', (await S('return [1e9 - P.frost, Math.max(...P.gear.map(x => x.rar))]')).join() == '180,5', await S('return [1e9 - P.frost, P.gear.map(x => x.rar)]'));
  // level 3 → Phoenix at max
  await S('P.gear = []; P.ow.base.rooms.forgemax = 3; P.fmode = "max"; sn.openPanel("loadout"); return 1'); await p.waitForTimeout(300); await pop();
  const txt = await p.evaluate(() => (document.body.innerText.match(/🔥 Forge Max level[^\n]*/) || [])[0]); ok('Forge panel shows the max grade and the next unlock', /Phoenix/.test(txt) && /next level: Phoenix \+1/.test(txt), txt);

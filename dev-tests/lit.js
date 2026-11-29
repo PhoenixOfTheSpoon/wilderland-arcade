@@ -27,7 +27,7 @@ const L = require('./lib.js');
  await D('d.foes().filter(f => f.litq).forEach(f => d.p3.hurtFoeT(f, 1e6, {}));'); await tick(10); s = await st(); ok('Kindled beaten → fires step', s.k == 'fires', s);
  await tick(3); await D('const q = SG.litAdm("state").fs; q && q.list.forEach(f => { f.out = 1; });'); await tick(3); s = await st(); ok('square fires out → Lit appears', s.k == 'go', s);
  await tp('lit1'); await tick(2); await D('d.nextLine(); d.nextLine();'); await p.waitForTimeout(300); await p.screenshot({path:__dirname + '/lit-talk.png'}); await skip(); s = await st(); ok('meet Lit → boss step', s.k == 'boss', s);
- await tick(3); const bo = await D('const B = d.bossNow(); return B ? {k:B.k, max:Math.round(B.max), n:B.n} : null'); ok('Lit fight starts (HP ≥ Gecko God base)', bo && bo.k == 'lit1' && bo.max >= 75000, bo);
+ await tick(3); const bo = await D('const B = d.bossNow(); return B ? {k:B.k, max:Math.round(B.max), n:B.n} : null'); ok('Lit fight starts (longer than a region boss: THE GREAT BALANCE fight lengths)', bo && bo.k == 'lit1' && bo.max >= 1.5*(await D('return wm.adm.bossHp("grumble")')), bo);
  const hz = await D('let m = 0, b2 = 0; for (let i = 0; i < 160; i++) { d.update(.05); m = Math.max(m, SG.litAdm("state").hz.length); b2 = Math.max(b2, d.p3.ballsArr().filter(q => !q.mine).length); } return [m, b2]'); ok('Lit attacks (telegraphs + bolts)', hz[0] > 0 && hz[1] > 0, hz);
  await p.waitForTimeout(200); await p.screenshot({path:__dirname + '/lit-fight.png'});
  await D('const B = d.bossNow(); B.hp = B.max*.3;'); await tick(2); ok('Lit escapes at 35%', !(await D('return !!d.bossNow()')));

@@ -9,7 +9,10 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15v', items:[
+const WN = {v:'2026-12-15w', items:[
+  ['⚖️', 'The Great Balance', 'The whole Snow Kingdom was rebalanced. Bosses now fight for a set time at your Threat (region bosses about 3 minutes, raids about 6, the biggest story bosses about 25) instead of dying in seconds or taking an hour. Forging and + levels cost more so gear progress feels earned, and Phoenix gear is rare again.'],
+  ['🏦', 'New: the Treasury', 'See how many Frost Crystals and snowflakes came in and went out in the last hour and today. Find it under More (or press Y).'],
+  ['🪙', 'Fast travel and repairs cost a little', 'Waystone fast travel now costs snowflakes (more for longer trips), and repairing a damaged outpost costs Frost Crystals.'],
   ['📗', '20 new side quests', 'The Ice-Fishing Championship, the Northwatch Sled Race, the Missing Hunter of Ravenwatch, Ashes of Ember Springs, Old Pip’s Last Expedition, the Quarry Ghost Lights, the Cabin with the Warm Window and more. Look for the purple ! over quest givers, and track them in your journal (J).'],
   ['🎣', 'New quest activities', 'Ice fishing (press E when the float bobs), rare creature hunts, putting out fires, walking people home safely, rebuilding burned buildings, and sneaking past sleepers.'],
   ['◇', 'PURE slots keep only the PURE piece', 'Once a slot is PURE, every other piece of that slot is cleared from your gear (any + levels you paid for are refunded). Get all 5 slots PURE and you have just 5 items. New gear for a PURE slot turns into Frost Crystals instead.'],

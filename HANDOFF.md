@@ -115,7 +115,74 @@ MAP REVAMP part 1 DONE 15d: `snow-scenery.js` `A.snowScenery` (init from snow-wo
 **NEW BIG SPEC (user Nov 29 10:35 am): `specs/great-balance-frontier.md` — THE GREAT BALANCE + THE ENDLESS FRONTIER (40× map, maps earned via cartographer side quests).** User chose: finish 7A (done), THEN the Frontier, in its 5 parts: 1) balance foundations (snow-balance.js + simulator + Treasury), 2) world engine for a 40× map (chunk streaming, seeded realms), 3) mapping + cartographers, 4) filling the world (150+ quests — the rest of Burning Winter part 7's side quests fold into this), 5) final balance pass. NOTE for Part 1: the 15t boss HP cap (650 hits) conflicts with the spec's fight-length targets (Gecko God / Lit finale 20–30 min) — tune it in the balance pass, and report. Don't change the user's fixed choices listed in the spec.
 **NEW STORY SPEC (user Nov 29 10:41 am): `specs/the-unmapped.md` — THE UNMAPPED (Frontier main story: the Blank erases the world's edges, the Cartographer's Quill drawing mechanic, prologue + 8 acts + finale with 10+ phases, 3+ endings).** It needs the Frontier realms (Part 2) and the mapping/cartographers (Part 3). Planned order: Frontier 1 → 2 → 3 → 4 → THE UNMAPPED (prologue, then one act per publish) → Frontier 5 final balance (so it covers the story too). Hard-mode final-boss rematch leaderboard: suggested Firestore cap 1,000,000 (score = 1,000,000 − 100 × seconds, floor 1).
 **NEW TEASER SPEC (user Nov 29 11:26 am): `specs/act-x-big-bite.md` — ACT X 'THE BIG BITE' post-game teaser (giant Dumpling eating the world; bites visual only).** Goes right after THE UNMAPPED finale (it unlocks after it).
-NOW: Frontier Part 1 (The Great Balance) — in progress. After the Frontier: Burning Winter part 8 (graphics + music), then music overhaul, multiplayer, room cap 111, Deep Mines, other queued items.
+**FULL ACT X SPEC (user Nov 29 11:34 am): `specs/act-x-full.md` — 8 chapters: the Hunger bar (zigzag 3 rows, targets ×1000 then ×100…), food from all sources, bites that move things to safe spots (always restored), belly dungeon, The Hunger boss (10+ phases).** Goes right after the Act X teaser. Hard-mode Hunger rematch leaderboard: suggested Firestore cap 1,000,000 (same formula as The Unmapped rematch).
+15w FRONTIER PART 1 · THE GREAT BALANCE DONE. See the BALANCE REPORT below.
+**Specs added Nov 29 (queued):** `specs/art-overhaul.md` (ART + ANIMATION house style — supersedes the graphics half of Burning Winter part 8; placement to be asked), `specs/dumpling-eye-lick.md` (user: "most important" → NEXT).
+NEXT: DUMPLING'S EYE LICK (`specs/dumpling-eye-lick.md`), then ask where the art overhaul goes, then Frontier Part 2 (40× world engine).
+
+### BALANCE REPORT (Frontier Part 1, build 15w)
+- **One balance file:** `snow-balance.js` (`A.SB`) — Threat tables + beyond tiers, Gear Score, fight lengths, Fury, hit cap, gear/forge/level costs, rooms, rewards, sinks, and the user's FIXED choices (reference only). Wired into snow-world (THR/TM, gearScore, roomCost, jobPay, chests, kill flakes, region boss reward, boss health, travel fee, Treasury), snow-fury (beyond tiers, every Fury constant, 40% cap), games-more3 (forge prices, + level costs), snow-raids (raid boss health, Endless pay), snow-keeps (keep rewards, paid repairs).
+- **Simulator:** `node dev-tests/balance-sim.js [section.key=value …]` (overrides for tuning). It models a typical player (assumptions printed at the top; arcade-wide snowflakes ~60K/h because snowflakes come from every game, so Frost Crystals are the real limit; half of FC to rooms, half to gear).
+- **BEFORE (old numbers):** Fierce 1.1 h · Brutal 3.1 h · Mythic 7.4 h · Wilderland 11.6 h · first Phoenix 20 h. Endless Dungeon earned ~5,900 🔷/h (+30%/floor) — 10× anything else. Region bosses died in seconds (base HP 60–500); Lit 80k–150k fixed HP made Infinite fights ~1 h.
+- **CHANGED:** forge 25 → 180 🔷 (Forge Max ×2.2/grade on top: Phoenix at max = ~1,900 🔷); + level n costs n×(r+1)×30 🔷 (was ×1) and ×250 ❄ (was ×40); rooms frostBase 8 → 30, flakesBase 400 → 900; Endless ×1.3 → ×1.12 per floor; chest 🔷 1–3 → 3–8 per tier.
+- **BOSS HEALTH = fight lengths (replaces 15t's 650-hit cap):** health = your hit strength when you reached the current Threat tier (`W.armT[tier]`, recorded on reaching it; old saves record it on first spawn) × 1.6 hits/s × target seconds (± difficulty): region 180 s, keep lord 200, side-quest boss 150, fake fights 180, Dumpling 1–5 240, Dumpling 6 750, Gecko God 1500, Lit 1–4 360 (they escape at 35% ≈ 4 min), Lit finale 1500, Scorched Lords 300, raid 360 × min(1.6, difficulty) (raid minis 150). Calm Threat fights are half length (new players). Better gear inside a tier → shorter fights; the next tier re-anchors.
+- **AFTER (sim):** Fierce ~4 h · Brutal ~18 h · Mythic ~49 h · Wilderland ~83 h · Abyssal ~95 h · Eclipse ~170 h · Cataclysm ~285 h (months). First Phoenix ~66 h (between Mythic and Wilderland). Fight lengths: region 3.0 min on reaching a tier → ~1.2–2.7 min before the next; raids 6 → 2.4–5.3; Dumpling 6 12.5 → 5–11; Gecko God / Lit finale 25 → 10–22 min. Income per hour (averaged): raids ~1,000 🔷, open-world fighting ~750, village jobs ~400, Endless ~370; side quests / chests / first boss wins are one-time (big while you do them, small averaged).
+- **SINKS added:** fast travel fee (60 ❄ + 6 ❄/tile, + 0.02 🔷/tile; flags and waystones), outpost repairs cost 40 🔷 × tier + 3,000 ❄ × tier (were free + 30 🔷 reward). Gear has no random stats, so "reroll stats" doesn't apply yet; maps / mounts / camps sinks come in Frontier Parts 2–4. Salvage doesn't exist (if added: ≤ 20% of forge price, in SB.gear.salvage).
+- **TREASURY:** 🏦 in the More bar or key Y: Frost Crystals and snowflakes in/out for the last hour and today (sampled every second while playing; `W.tre`).
+- **FIXED choices: unchanged and not causing problems:** Abyss (×4/floor from 1,000 + 10,000, 15×, no time ext., one life), knockout rule, no heart cap, 40% cap outside the Abyss, Fury ×2.5, Phoenix +10–12 fusing-only. Group raids ×3/4/5 and the Arena don't exist yet (multiplayer).
+- **Worth flagging:** (1) The old story rule "Lit's HP ≥ the Gecko God's" is replaced by fight lengths (Lit 1–4 ≈ 4 min, finale ≈ 25 min). (2) Prices went up a lot for NEW progress (forge ×7, + levels ×30); players with big stockpiles are fine, nothing already owned changes. (3) Raids are the best FC/hour but take setup; left as is.
+- Tests: dev-tests/balance.js (7 pass), fury.js fight-length check, forgemax/keeps/lit/lit2/raid-endless updated for the new numbers.
+SIM OUTPUT (15w):
+```
+ASSUMPTIONS (per hour of play): {"kpm":5,"minFight":28,"chestPerH":5,"chestsTotal":340,"arcadeFlakesPerH":60000,"jobsPerH":3,"raidPerH":1.2,"raidFrost":90,"endlessMinPerH":8,"sideQ":60,"sideFrost":70,"bossOnce":30,"bossFrostAvg":45,"rate":1.6}
+
+HOURS TO EACH THREAT TIER (targets: Fierce ~5 · Brutal ~20 · Mythic ~50 · Wilderland ~100)
+  Calm        0.0 h
+  Rising      0.9 h
+  Fierce      4.1 h
+  Savage      11.8 h
+  Brutal      17.6 h
+  Dire        36.9 h
+  Mythic      49.3 h
+  Wilderland  82.5 h
+  Abyssal     95.5 h
+  Eclipse     168.0 h
+  Cataclysm   285.0 h
+
+FIRST PHOENIX PIECE: 61.9 h (target: around Mythic)
+
+FROST CRYSTALS / SNOWFLAKES PER HOUR, by activity (averaged over the run)
+  raids                          1073 🔷/h      3528 ❄/h
+  fighting (kills, elites)        768 🔷/h      5513 ❄/h
+  village jobs                    401 🔷/h      1800 ❄/h
+  Endless Dungeon                 370 🔷/h         0 ❄/h
+  exploring (chests)               27 🔷/h       121 ❄/h
+  side quests                      15 🔷/h       450 ❄/h
+  bosses + keeps (first wins)       5 🔷/h       300 ❄/h
+  other arcade games (snowflakes)      0 🔷/h     60000 ❄/h
+
+GEAR OVER TIME (grade+level per slot; 5 Legendary, 8 Phoenix, 9..20 Phoenix +1..+12)
+  1h    GS   146 Rising      0+1 0+1 2+0 0+0 0+0 · forge 1 · forge max 0
+  5h    GS   292 Fierce      2+0 2+0 2+0 2+0 1+2 · forge 3 · forge max 0
+  10h   GS   376 Fierce      2+1 2+1 2+1 2+1 4+0 · forge 5 · forge max 0
+  20h   GS   590 Brutal      5+0 5+0 5+0 4+1 4+1 · forge 6 · forge max 0
+  35h   GS   696 Brutal      6+0 6+0 6+0 5+1 5+1 · forge 8 · forge max 1
+  50h   GS   944 Mythic      7+2 7+1 7+1 7+1 7+1 · forge 8 · forge max 3
+  75h   GS  1114 Mythic      8+2 8+2 8+2 8+0 7+3 · forge 9 · forge max 3
+  100h  GS  1602 Abyssal     8+6 8+5 8+5 8+5 8+5 · forge 10 · forge max 3
+  150h  GS  1829 Abyssal     9+6 9+6 9+6 9+4 8+7 · forge 11 · forge max 4
+  200h  GS  2500 Eclipse     9+10 9+10 9+10 9+10 9+10 · forge 12 · forge max 4
+
+FIGHT LENGTHS at matching Threat (target seconds; first fight in a tier → just before the next tier)
+  region      3.0 min when you reach a tier → 1.3–2.5 min just before the next
+  raid        6.0 min when you reach a tier → 2.6–5.0 min just before the next
+  fake        3.0 min when you reach a tier → 1.3–2.5 min just before the next
+  dump6       12.5 min when you reach a tier → 5.5–10.4 min just before the next
+  Gecko God   25.0 min when you reach a tier → 10.9–20.7 min just before the next
+  Lit finale  25.0 min when you reach a tier → 10.9–20.7 min just before the next
+
+KNOCKOUTS: with every attack telegraphed (≥0.6 s) and the 40% cap, a player who dodges 85% of boss attacks takes about 4 hits per minute; at 2 hearts per hit that is a knockout every ~2.5 min at 20 hearts without healing (Fury stops healing from out-pacing it).
+``` After the Frontier: Burning Winter part 8 (graphics + music), then music overhaul, multiplayer, room cap 111, Deep Mines, other queued items.
 15i: village houses `BLD.drawHouse` styles pine/stilt/bath/cottage by region (night windows, smoke/steam, fence/lantern/stall by hash), keep courtyard props `BLD.prop` (well, barrels, cart, dummy, rack), wall scorch near fires (`matAt` adds sc when FX.heatAt > .2). Buildings spec DONE. NEXT: map part 4 admin (collision, chunk borders, tp landmark) → Boss Fury + Threat tiers → Burning Winter 6.
 15h (user ASAP 4:27 pm): Snowbloom Seeds tool `W.fx.seed` (snow-fire `sow()`: key P / touch 🌱, replant within 5.5 tiles, prompt when ash within 5 tiles); snow-lit gives it to everyone with the Lit story on (delivery dialogue when past Ch1 step 0). Test `dev-tests/seeds.js`.
 15g: buildings/keeps art part A DONE: `snow-build.js` `A.snowBuild` (MAT kingdom/palisade/reinforced/crystal/slate/charred/shadow/ruin/ice/stone; `drawWall` pseudo-3D with front face, crenellations/spikes/logs, snow, icicles, banners, damage cracks; `drawFloor` flagstones; `drawScaffold`), world `matAt` (SG.keepMat first, else region) for WALL tiles + FLOOR in pass 1 (tx < N only; raids/saga keep their own art). Keeps: `keepMat`, `s.rb` rebuild flag (`rebuildTick` 4.5 s scaffolding after capture / old saves on first visit, wb reset), `gateKeep` pushes hostile foes back at your gate, new tower/gate art, admin rebuild/break. Test `dev-tests/buildings.js`. STILL TO DO from the buildings spec: village houses per style (Frostpine pine wood, Mirrormere stilt houses, Ember bathhouses: chimneys + smoke, night windows, fences, lanterns, stalls), courtyard props (wells, carts, barrels, dummies), fire scorch on walls. Then map part 4 admin. Old: NEXT: map part 5 buildings/keeps art FIRST (user called purple walls ugly), then part 4 admin. Old: Remaining map parts: 3 clean boss arenas + teammates + HUD declutter + critter art; 4 admin/tests; 5 buildings/keeps art + keep walls rebuild (`specs/buildings-keeps-art.md`). OLD NOTE — NEXT map parts: 2 roads (speed boost, connect villages/camps/waystones/keeps/quest givers/landmarks, A* clearing, never through VEIL/GATE/WALL) + map auto-path trail + minimap size toggle; 3 clean boss arenas (fade decoration in radius), teammate formation + spread, HUD declutter (heat panel only when hot, action bar Throw/Use/Roll/ability + More menu, fade), teammate labels fade, golden critters: replace emoji (economy.js CRITTERS) with custom art; 4 admin (collision, chunk borders, tp landmark) + tests.
