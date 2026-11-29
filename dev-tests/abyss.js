@@ -16,11 +16,13 @@ const L = require('./lib.js');
  const r2 = await D(`const P = ${PM}; const f0 = P.frost, b0 = P.bank; wm.adm.abyss('abyClear'); return [P.frost - f0, P.bank - b0]`); ok('clearing F2 pays exactly 4,000 🔷 + 40,000 ❄', r2[0] == 4000 && r2[1] == 40000, r2);
  ok('no hourglasses on later floors either', (await AD('abyState')).hg == 0);
  // 15× damage, not capped
- const dm = await D('d.p.max = 100; d.p.hp = 100; d.p.inv = 0; d.p.shieldT = 0; d.p.over = 0; d.p3.hurtMe(1); return 100 - d.p.hp'); ok('a 1-damage hit takes 15 hearts', dm == 15, dm);
+ const dm = await D('d.p.max = 100; d.p.hp = 100; d.p.inv = 0; d.p.shieldT = 0; d.p.over = 0; d.p3.hurtMe(1); return 100 - d.p.hp'); ok('a 1-damage hit takes 15 hearts (or 20% if that is more)', dm == 20, dm);
  const big = await D('d.p.max = 20; d.p.hp = 20; d.p.inv = 0; d.p.over = 0; d.p3.hurtMe(1); return 20 - d.p.hp'); ok('…and is not limited to 40% of your hearts', big > 8, big);
+ const floor = await D('d.p.max = 200; d.p.hp = 200; d.p.inv = 0; d.p.over = 0; d.p3.hurtMe(1); return 200 - d.p.hp'); ok('a big heart pool doesn’t save you: every hit takes at least 20%', floor >= 40, floor);
+ const ahc = await D('d.p.max = 100; d.p.hp = 50; d.p.inv = 9; d.update(.05); const h0 = d.p.hp; for (let i = 0; i < 20; i++) { d.p.hp += 1; d.update(.05); } d.p.inv = 0; return d.p.hp - h0'); ok('healing in the Abyss is cut by 80%', ahc <= 5, ahc);
  // telegraphed melee
- await D('d.p.max = d.p.hp = 400; d.p.inv = 0;');
- const tele = await D(`const k = Object.keys(window.Arcade._snowFOE ? window.Arcade._snowFOE() : {}).length; d.foes().length = 0; const FK = ['goon', 'wolf', 'r_skel', 'r_guard'].find(q => true); d.p3.spawnFoe('r_skel', d.p.x + 24, d.p.y); const f = d.foes()[d.foes().length - 1]; f.cool = 0; const hp0 = d.p.hp; d.update(.05); const w = f.wind; for (let i = 0; i < 4; i++) { d.p.x = d.p.x; d.update(.05); } const mid = hp0 - d.p.hp; for (let i = 0; i < 12; i++) d.update(.05); return [w, mid, hp0 - d.p.hp]`);
+ await D('d.p.max = d.p.hp = 400; d.p.inv = 0; d.update(.05);');
+ const tele = await D(`const k = Object.keys(window.Arcade._snowFOE ? window.Arcade._snowFOE() : {}).length; d.foes().length = 0; const FK = ['goon', 'wolf', 'r_skel', 'r_guard'].find(q => true); d.p3.spawnFoe('r_skel', d.p.x + 24, d.p.y); const f = d.foes()[d.foes().length - 1]; f.cool = 0; d.p.inv = 0; const hp0 = d.p.hp; d.update(.05); const w = f.wind; for (let i = 0; i < 4; i++) { d.p.x = d.p.x; d.update(.05); } const mid = hp0 - d.p.hp; for (let i = 0; i < 12; i++) d.update(.05); return [w, mid, hp0 - d.p.hp]`);
  ok('melee enemies wind up (red ring) before they hit', tele[0] > 0 && tele[1] == 0, tele);
  await p.waitForTimeout(100); await p.screenshot({path:__dirname + '/abyss-ring.png'});
  // one life: knocked out ends the run, rewards kept

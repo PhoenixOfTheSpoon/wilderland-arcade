@@ -183,7 +183,7 @@ A.snowRaids = (S, SG0) => {
     if (n >= 20 && !(W.outfits || {}).abyss) { W.outfits = W.outfits || {}; W.outfits.abyss = 1; say('🌌 Exclusive outfit unlocked: Abyssal Diver (Journal → outfits)', 3.6); }
     run.abyss.mods = AB.modsAt(n + 1, run.seed); return pay; };
   const abyTick = dt => { const ab = run.abyss, ms = ab.mods; for (const f of S.foes) if (!f.dead) AB.foeTweak(f, run.endless.n, ms); if (S.boss && !S.boss.abB) { S.boss.abB = 1; }
-    if (ms.includes('noheal')) { if (ab.hp != null && p.hp > ab.hp) p.hp = ab.hp; } ab.hp = p.hp; if (ab.god) p.hp = p.max; };
+    if (ab.hp != null && p.hp > ab.hp) { if (ms.includes('noheal')) p.hp = ab.hp; else { ab.cut = (ab.cut || 0) + (p.hp - ab.hp)*.8; const k = Math.min(Math.floor(ab.cut), p.hp - ab.hp); if (k > 0) { p.hp -= k; ab.cut -= k; } } }   /* the Abyss: all healing −80% */ ab.hp = p.hp; if (ab.god) p.hp = p.max; };
   const startEndless = () => { const pool = RAIDS.filter(ul); if (!pool.length) { say('Unlock a raid first', 2); return; } const R = pool[Math.floor(Math.random()*pool.length)];
     startRun(R, 0, 0, 0, null, true); };
   const endTheme = n => { const pool = RAIDS.filter(ul); return pool[Math.floor(n/5 + run.seed) % pool.length]; };

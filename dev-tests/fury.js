@@ -17,6 +17,14 @@ const L = require('./lib.js');
  const still = await D(`wm.adm.furySet(100); const B = d.bossNow(); d.p.max = 20; d.p.hp = 20; const d0 = d.W.deaths | 0; let acc = 0; for (let i = 0; i < 1200 && (d.W.deaths | 0) == d0; i++) { acc += 2*.05; if (acc >= 1) { acc -= 1; d.p.hp = Math.min(d.p.max, d.p.hp + 1); } d.p.x = B.hx; d.p.y = B.hy + 160; d.p.vx = d.p.vy = 0; d.update(.05); } wm.adm.furySet(-1); return [(d.W.deaths | 0) - d0, d.p.hp]`);
  ok('standing still and out-healing no longer works: a boss at full Fury knocks you out', still[0] >= 1, still);
  await D('for (let i = 0; i < 300 && (d.p3.deadQ()[0] > 0 || d.p3.deadQ()[1]); i++) d.update(.05);'); await skip(); await p.evaluate(()=>{ window.Arcade.immortal = true; }); await D('d.p.hp = d.p.max = 20;'); console.log('after KO', await D('return [...d.p3.deadQ(), !!d.bossNow()]'));
+ // a maxed healing build: 60 hearts, +2.5 hearts/s AND a full refill every 6 s, standing still, Fury builds by itself
+ await p.evaluate(()=>{ window.Arcade.immortal = false; });
+ const tank = await D(`wm.adm.furySet(-1); const B = d.bossNow(); d.p.max = 60; d.p.hp = 60; const d0 = d.W.deaths | 0; let acc = 0, t = 0, cut = 0; for (let i = 0; i < 2400 && (d.W.deaths | 0) == d0; i++) { t += .05; acc += 2.5*.05; if (acc >= 1) { acc -= 1; d.p.hp = Math.min(d.p.max, d.p.hp + 1); } if (i % 120 == 0) d.p.hp = d.p.max; d.p.x = B.hx; d.p.y = B.hy + 160; d.p.vx = d.p.vy = 0; d.update(.05); } return [(d.W.deaths | 0) - d0, Math.round(t), Math.round(wm.adm.furyState().fury)]`);
+ ok('a maxed healing build (fast regen + full refills) still gets knocked out standing still', tank[0] >= 1, tank);
+ await D('for (let i = 0; i < 300 && (d.p3.deadQ()[0] > 0 || d.p3.deadQ()[1]); i++) d.update(.05);'); await skip();
+ const eat = await D(`wm.adm.furySet(100); d.p.max = 40; d.p.hp = 10; d.p.inv = 9; d.update(.05); const h0 = d.p.hp; for (let i = 0; i < 20; i++) { d.p.hp += 1; d.update(.05); } const got = d.p.hp - h0; d.p.hp = 10; d.update(.05); d.p.hp = 40; d.update(.05); const big = d.p.hp; wm.adm.furySet(-1); d.p.inv = 0; return [got, big]`);
+ ok('at full Fury healing is cut by 90% (20 hearts healed → about 2), big refills too', eat[0] <= 3 && eat[1] <= 14, eat);
+ await p.evaluate(()=>{ window.Arcade.immortal = true; });
  // anti-heal: every boss has one
  const ah = await D(`return wm.adm.furyState().ah`); ok('each boss brings an anti-heal move', ['frostburn', 'dim', 'hunt', 'cleanse', 'overheal'].includes(ah), ah);
  // Threat tiers

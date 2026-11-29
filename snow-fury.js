@@ -18,7 +18,7 @@ A.snowThreatExtend = (THR, TM) => { if (THR.length > 8) return;
   for (let i = 8; i < THR.length; i++) { const r = THR[i].gs/THR[i - 1].gs; TM.bhp[i] = TM.bhp[i - 1]*(1 + .8*(r - 1)); TM.bdm[i] = TM.bdm[i - 1]*1.1; TM.fhp[i] = TM.fhp[i - 1]*(1 + .6*(r - 1)); TM.fdm[i] = TM.fdm[i - 1]*1.06; TM.spd[i] = Math.min(1.6, TM.spd[i - 1] + .03); TM.elite[i] = Math.min(.5, TM.elite[i - 1] + .03); TM.loot[i] = TM.loot[i - 1]*1.15; } };
 const MODS = {haste:'Haste: it attacks faster', armored:'Armored: takes 20% less damage', volley:'Volley: rings of shots', mines:'Mines: hazards keep appearing', vampire:'Vampire: heals when it hits you', frenzy:'Frenzy: Fury never drops below 25%'};
 A.snowFury = C => {
-  const {W, p, TS} = C; let fury = 0, log = [], prevHp = null, burnT = 0, dim = null, ring = null, hz = [], fullT = 0, show = false, cur = null, revQ = [], resT = 0;
+  const {W, p, TS} = C; let fury = 0, cutAcc = 0, dlog = [], log = [], prevHp = null, burnT = 0, dim = null, ring = null, hz = [], fullT = 0, show = false, cur = null, revQ = [], resT = 0;
   const FAIR = .35;   // 35% of max hearts healed per 10 s is fair (mid-level healer + spirit companion stays under it)
   const AH = ['frostburn', 'dim', 'hunt', 'cleanse', 'overheal'];
   const hashS = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h*31 + s.charCodeAt(i)) >>> 0; return h; };
@@ -38,16 +38,20 @@ A.snowFury = C => {
     if (cur.mods.includes('armored')) dmg *= .8; return dmg; };
   const foeDied = f => { if (!cur || !cur.totem || cur.totem.hp <= 0 || f.rev || T() < 12) return; revQ.push({k:f.k, x:f.x, y:f.y, t:3}); };
   // ---------- every frame ----------
-  const tick = dt => { const B = C.boss; if (!B) { if (cur) { cur = null; hz = []; dim = null; ring = null; } fury = Math.max(0, fury - 30*dt); prevHp = p.hp; return; }
+  const tick = dt => { const B = C.boss; if (!B) { if (cur) { cur = null; hz = []; dim = null; ring = null; cutAcc = 0; dlog = []; } fury = Math.max(0, fury - 30*dt); prevHp = p.hp; return; }
     if (!cur || cur.B !== B) start(B); const now = C.t;
     // healing received (any source), as a share of max hearts; anti-heal effects take some or all of it back
-    if (prevHp != null && p.hp > prevHp && C.dead <= 0 && !C.quiz) { let gain = p.hp - prevHp; if (gain/p.max > .3) gain = 0;   // revives / knockouts are not healing
+    if (prevHp != null && p.hp > prevHp && C.dead <= 0 && !C.quiz) { let gain = p.hp - prevHp; if (prevHp <= 0) gain = 0;   // getting back up after a knockout is not healing (big refills ARE healing)
       else if (dim && dim.hp > 0) { p.hp = prevHp; gain = 0; if (now - (dim.told || -9) > 2) { dim.told = now; C.addNum(p.x, p.y - 50, '🌑 Dimmed: no healing!', '#c9b0ff'); } }
       else if (burnT > 0) { const cut = Math.ceil(gain*.5*100)/100; p.hp -= cut; gain -= cut; }
-      if (gain > 0) log.push({t:now, a:gain/p.max}); }
-    prevHp = p.hp; log = log.filter(h => now - h.t < 10); const rate = log.reduce((a, h) => a + h.a, 0); cur.rate = rate;
+      if (gain > 0) { log.push({t:now, a:gain/p.max, h:gain}); const cutK = W.furyOff ? 0 : .9*fury/100;   // Fury eats your healing: up to −90% at full Fury
+        if (cutK > 0) { cutAcc += gain*cutK; const k = Math.min(Math.floor(cutAcc), p.hp - prevHp); if (k > 0) { p.hp -= k; cutAcc -= k; } if (fury > 25 && now - (cur.cutTold || -9) > 2.5) { cur.cutTold = now; C.addNum(p.x, p.y - 56, '😡 Fury: healing −' + Math.round(cutK*100) + '%', '#ff8a6a'); } } } }
+    if (prevHp != null && p.hp < prevHp && C.dead <= 0) dlog.push({t:now, h:prevHp - p.hp});
+    prevHp = p.hp; log = log.filter(h => now - h.t < 10); dlog = dlog.filter(h => now - h.t < 10); const rate = log.reduce((a, h) => a + h.a, 0); cur.rate = rate;
+    // out-healing the boss: healing back nearly everything it does (3+ hearts per 10 s) while staying above half hearts. Big heart pools can't hide from this
+    const hH = log.reduce((a, h) => a + (h.h || 0), 0), hD = dlog.reduce((a, h) => a + h.h, 0), outheal = hD > 0 && hH >= 2 && hH >= .8*hD && p.hp > p.max*.5; cur.outheal = outheal;
     const r3 = log.reduce((a, h) => a + (now - h.t < 3 ? h.a : 0), 0)*10/3;   // the last 3 s, so Fury calms soon after healing slows
-    if (W.furyOff) fury = 0; else if (rate > FAIR && r3 > FAIR) fury = Math.min(100, fury + (rate - FAIR)*170*dt); else fury = Math.max(cur.mods.includes('frenzy') ? 25 : 0, fury - 7*dt);
+    if (W.furyOff) fury = 0; else if ((rate > FAIR && r3 > FAIR) || outheal) fury = Math.min(100, fury + Math.max(rate > FAIR ? (rate - FAIR)*170 : 0, outheal ? 12 : 0)*dt); else fury = Math.max(cur.mods.includes('frenzy') ? 25 : 0, fury - 7*dt);
     if (W.furyForce != null) fury = W.furyForce;
     if (fury > 8 && !W.furyTold) { W.furyTold = 1; C.say('😡 The boss is furious at your healing! Heal less, dodge more, and its Fury calms down', 4); C.save(); }
     if (fury > 0 && B.stunT <= 0) B.cd -= dt*fury/100*.3;   // a little faster (wind-ups stay at least 0.6 s)
@@ -65,7 +69,7 @@ A.snowFury = C => {
     if (fury > 50) { cur.fT = (cur.fT == null ? 3 : cur.fT) - dt; if (cur.fT <= 0) { cur.fT = 6; for (let i = 0; i < 3; i++) { const a = Math.random()*TAU, r = i ? 80 + Math.random()*120 : 0; hz.push({x:p.x + Math.cos(a)*r, y:p.y + Math.sin(a)*r, r:56, w:1, wm:1, k:'fury'}); } } }
     // standing still at high Fury: aimed strikes on your spot (move to dodge)
     if (cur.sx == null || Math.hypot(p.x - cur.sx, p.y - cur.sy) > 60) { cur.sx = p.x; cur.sy = p.y; cur.stillT = 0; } else cur.stillT += dt;
-    if (fury > 30 && cur.stillT > 2.5 && !C.dlg) { cur.stkT = (cur.stkT || 0) - dt; if (cur.stkT <= 0) { cur.stkT = 1.6; hz.push({x:p.x, y:p.y, r:64, w:.8, wm:.8, k:'fury', dmg:2}); if (!cur.stTold) { cur.stTold = 1; C.say('💢 Standing still? The furious boss is aiming right at you. Move!', 2.4); } } }
+    if ((fury > 30 ? cur.stillT > 2.5 : cur.stillT > 4) && !C.dlg && !C.isRB(B)) { cur.stkT = (cur.stkT || 0) - dt; if (cur.stkT <= 0) { cur.stkT = fury > 30 ? 1.6 : 2.2; hz.push({x:p.x, y:p.y, r:64, w:.8, wm:.8, k:'fury', dmg:2}); if (!cur.stTold) { cur.stTold = 1; C.say('💢 Standing still? The boss is aiming right at you. Move!', 2.4); } } }
     // Threat extras
     const t2 = T(); if (!C.isRB(B)) {
       if (t2 >= 9 && !B.ecl && B.hp < B.max*.25) { B.ecl = 1; B.r *= 1.08; B.flash = .8; C.shakeV = Math.max(C.shakeV, 10); C.say('🌑 ECLIPSE FORM! It’s faster and angrier', 2.8); }
