@@ -16,7 +16,7 @@ A.snowThreatExtend = (THR, TM) => { if (THR.length > 8) return;
   [['Abyssal', 1500, '#7a3ad0'], ['Eclipse', 2000, '#5a6a9a'], ['Cataclysm', 2600, '#ff5a1a'], ['Godfrost', 3300, '#9fe8ff'], ['Eternal', 4100, '#F9BF01'], ['Primordial', 4900, '#00d4a0'], ['Infinite', 5500, '#ffffff']].forEach(([n, gs, c]) => THR.push({n, gs, c, x:1}));
   for (let k = 2; k <= 26; k++) THR.push({n:'Infinite ' + ROMAN(k), gs:Math.round(5500*Math.pow(1.3, k - 1)), c:'#ffffff', inf:k});
   for (let i = 8; i < THR.length; i++) { const r = THR[i].gs/THR[i - 1].gs; TM.bhp[i] = TM.bhp[i - 1]*(1 + .8*(r - 1)); TM.bdm[i] = TM.bdm[i - 1]*1.1; TM.fhp[i] = TM.fhp[i - 1]*(1 + .6*(r - 1)); TM.fdm[i] = TM.fdm[i - 1]*1.06; TM.spd[i] = Math.min(1.6, TM.spd[i - 1] + .03); TM.elite[i] = Math.min(.5, TM.elite[i - 1] + .03); TM.loot[i] = TM.loot[i - 1]*1.15; } };
-const MODS = {haste:'Haste: it attacks faster', armored:'Armored: takes 20% less damage', volley:'Volley: rings of shots', mines:'Mines: hazards keep appearing', vampire:'Vampire: heals when it hits you', frenzy:'Frenzy: Fury never drops below 25%'};
+const MODS = {haste:'Haste: it attacks faster', armored:'Armored: takes 20% less damage', volley:'Volley: rings of shots', mines:'Mines: hazards keep appearing', frenzy:'Frenzy: Fury never drops below 25%'};
 A.snowFury = C => {
   const {W, p, TS} = C; let fury = 0, cutAcc = 0, dlog = [], log = [], prevHp = null, burnT = 0, dim = null, ring = null, hz = [], fullT = 0, show = false, cur = null, revQ = [], resT = 0;
   const FAIR = .35;   // 35% of max hearts healed per 10 s is fair (mid-level healer + spirit companion stays under it)
@@ -28,8 +28,8 @@ A.snowFury = C => {
     else if (t2 >= 13) C.say('🌋 Primordial: every Threat extra at once', 3);
     if (t2 >= 12 && !C.isRB(B)) { const a = Math.random()*TAU; cur.totem = {x:B.hx + Math.cos(a)*230, y:B.hy + Math.sin(a)*170, hp:5}; if (C.blocked(cur.totem.x, cur.totem.y, 16)) cur.totem = {x:B.hx, y:B.hy + 200, hp:5}; } };
   const furyMul = () => W.furyOff ? 1 : 1 + 1.5*fury/100;
-  // ---------- damage to you: Fury multiplier, Vampire, the 40% per-hit cap ----------
-  const hurt = (dmg, opt = {}) => { if (C.boss) { dmg *= furyMul(); if (cur && cur.mods.includes('vampire') && C.boss) { const B = C.boss, top = B.max*(1 - ((B.ph || 1) - 1)/(B.phases || 3)); cur.vq = (cur.vq || []).filter(q => C.t - q < 10); if (B.hp < top && !(B.stunT > 0) && cur.vq.length < 3) { cur.vq.push(C.t); const h = Math.min(top - B.hp, B.max*.001); B.hp += h; if (C.t - (cur.vampT || -9) > 1) { cur.vampT = C.t; C.addNum(B.x, B.y - B.r - 40, '🧛 Vampire +' + A.fmt(Math.round(h)), '#c04ae0'); } } } }   /* Vampire (Infinite): heals 0.1% when it hits you, at most 3 times per 10 s, never while staggered or past the top of the phase */
+  // ---------- damage to you: Fury multiplier, the 40% per-hit cap ----------
+  const hurt = (dmg, opt = {}) => { if (C.boss) { dmg *= furyMul(); }
     if (!opt.noCap) dmg = Math.min(dmg, Math.max(1, Math.ceil(p.max*.4))); return dmg; };
   // ---------- hits on the boss: Godfrost resistance, Armored ----------
   const hitBoss = (B, dmg, src) => { if (!cur || cur.B !== B) return dmg; const k = !src ? 'other' : src.team ? 'team' : (src.chg || 0) >= .5 ? 'chg' : src.ab ? 'ab' : src.mine ? 'plain' : 'other'; const now = C.t;

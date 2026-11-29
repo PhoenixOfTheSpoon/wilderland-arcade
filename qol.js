@@ -11,7 +11,7 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
 // ---------------- What's new ----------------
 const WN = {v:'2026-12-15t', items:[
   ['⏱', 'No more hour-long boss fights', 'At high Threat, boss health could grow way past your damage. Now a boss never has more health than about 650 of your normal hits, so fights stay a few minutes long. Threat still makes bosses hit harder and fight meaner, and story bosses keep their normal health.'],
-  ['🧛', 'Vampire toned down', 'The Vampire modifier now heals just 0.1% when it hits you, at most 3 times every 10 seconds, and never while the boss is staggered.'],
+  ['🚫', 'Vampire is gone', 'The Vampire boss modifier has been removed. Bosses can’t heal by hitting you any more.'],
   ['💾', 'Fixed: bosses going back a phase after a reload', 'Your save now remembers which phase you reached in a boss fight, so reloading (or being knocked out) never sends a boss back a phase, even if it healed.'],
   ['🧛', 'Fixed: Vampire bosses healing past their phase', 'The Vampire modifier (Infinite Threat) could heal a boss back above the phase you already beat. Now it heals a little less, never past the top of the current phase, and shows 🧛 when it heals.'],
   ['🔷', 'Fixed: shield pylons', 'Shield pylons no longer come back after every stagger: break the 3 once and they stay broken for that phase. While they stand the boss now takes half damage (not 30%), each pylon has a health bar, and auto-target aims at the nearest pylon first.'],
