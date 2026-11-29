@@ -11,18 +11,19 @@ const canv = (c, w, h) => { if (!c) c = document.createElement('canvas'); if (c.
 // idle actions: each character gets its own little schedule (from its seed, so it doesn't flicker)
 const idle = (seed, t, every, len) => { const p = ((t + seed*7.31) % every + every) % every; return p < len ? p/len : -1; };
 // C.anim: draw(g2) paints the character at (0, 0) in local units; o.s = scale, o.seed, o.walk, o.flash, o.box (local units around the feet), o.feet
+let depth = 0;   // nested C.anim calls (a character drawn inside an enemy) share the buffer → draw them plain
 C.anim = (g, x, y, o, t, draw) => { const s = o.s || 1, z = H.zoomOf(g), dpr = window.devicePixelRatio || 1, seed = o.seed || 0;
   const breathe = Math.sin(t*Math.PI + seed), walk = o.walk ? Math.sin(o.walk*12) : 0, step = o.walk ? Math.abs(walk) : 0;
-  const sy = 1 + .028*breathe - .05*step, sx = 1 - .014*breathe + .035*step, lean = o.walk ? walk*.035 : 0, feet = (o.feet || 18)*s;
-  if (H.low()) { g.save(); g.translate(x, y + feet); g.rotate(lean); g.scale(sx, sy); g.translate(0, -feet); draw(g); g.restore(); return; }
+  const cr = o.crouch || 0, sy = (1 + .028*breathe - .05*step)*(1 - .09*cr), sx = (1 - .014*breathe + .035*step)*(1 + .06*cr),   /* crouch = wind-up before an attack */ lean = o.walk ? walk*.035 : 0, feet = (o.feet || 18)*s;
+  if (H.low() || o.plain || depth) { g.save();   /* plain: animation only, no outline buffer (busy screens, low effects) */ g.translate(x, y + feet); g.rotate(lean); g.scale(sx, sy); g.translate(0, -feet); draw(g); g.restore(); return; }
   const bx = (o.box || [-48, -78, 96, 112]).map(v => v*s), r = z*dpr, W = Math.ceil(bx[2]*r), Hh = Math.ceil(bx[3]*r);
   buf = canv(buf, W, Hh); sil = canv(sil, W, Hh); const b = buf.getContext('2d'), q = sil.getContext('2d');
-  b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, W + 2, Hh + 2); b.setTransform(r, 0, 0, r, -bx[0]*r, -bx[1]*r); b.globalAlpha = 1; draw(b);
+  b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, W + 2, Hh + 2); b.setTransform(r, 0, 0, r, -bx[0]*r, -bx[1]*r); b.globalAlpha = 1; depth++; try { draw(b); } finally { depth--; }
   b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-atop'; b.fillStyle = 'rgba(150,144,136,' + STYLE.mute + ')'; b.fillRect(0, 0, W, Hh);
   if (o.flash) { b.fillStyle = 'rgba(255,255,255,.85)'; b.fillRect(0, 0, W, Hh); } b.globalCompositeOperation = 'source-over';
   q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W + 2, Hh + 2); q.drawImage(buf, 0, 0, W, Hh, 0, 0, W, Hh); q.globalCompositeOperation = 'source-in'; q.fillStyle = H.INK; q.fillRect(0, 0, W, Hh); q.globalCompositeOperation = 'source-over';
   g.save(); g.translate(x, y + feet); g.rotate(lean); g.scale(sx, sy); g.translate(0, -feet);
-  const d = STYLE.px/z, a0 = g.globalAlpha; g.globalAlpha = a0*STYLE.outline; for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d*.7, -d*.7], [d*.7, -d*.7], [-d*.7, d*.7], [d*.7, d*.7]]) g.drawImage(sil, 0, 0, W, Hh, bx[0] + ox, bx[1] + oy, bx[2], bx[3]);
+  const d = STYLE.px/z, a0 = g.globalAlpha; g.globalAlpha = a0*STYLE.outline; if (!o.noOutline) for (const [ox, oy] of (o.fast ?   /* glowing/ghostly things skip the outline (it would ring their glow) */ [[-d, 0], [d, 0], [0, -d], [0, d]] : [[-d, 0], [d, 0], [0, -d], [0, d], [-d*.7, -d*.7], [d*.7, -d*.7], [-d*.7, d*.7], [d*.7, d*.7]])) g.drawImage(sil, 0, 0, W, Hh, bx[0] + ox, bx[1] + oy, bx[2], bx[3]);
   g.globalAlpha = a0; g.drawImage(buf, 0, 0, W, Hh, bx[0], bx[1], bx[2], bx[3]); g.restore(); };
 // ---------- the cast, animated ----------
 C.mau = (g, x, y, o, t) => { o = o || {}; let st = o.st || 'stand'; if (st == 'stand' && idle(3, t, 13, 1.7) >= 0) st = 'sniff';   // every ~13 s he sniffs for snacks

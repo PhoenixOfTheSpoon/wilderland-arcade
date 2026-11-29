@@ -22,7 +22,7 @@ const L = require('./lib.js');
  const D2 = s => p.evaluate('(()=>{ const wm = window.Arcade._dbg.snow().wm(); const d = wm.dbg(); const ST = window.Arcade.SAGA.story; '+s+' })()');
  const skip = async () => { for (let i=0;i<40;i++){ if (!(await D2('return !!d.dlg()'))) break; await D2('d.nextLine()'); await p.waitForTimeout(25); } };
  await D2('wm.adm.chapter(6)'); await skip(); await D2('ST.adm.fight(4)'); await skip(); await D2('d.p.y -= 140'); for (let i=0;i<30;i++){ await p.waitForTimeout(150); await skip(); if (await D2('return !!d.bossNow()')) break; }
- await p.evaluate(() => { window.Arcade.dumpMech = null; const DL = window.Arcade.DL, s0 = DL.sound; window.__snd = []; DL.sound = (v, o) => { window.__snd.push({v, pan:o && o.pan}); };
+ await p.evaluate(() => { window.Arcade.dumpMech = null; const DL = window.Arcade.DL, s0 = DL.sound; window.__snd = []; DL.sound = (v, o) => { const d0 = window.Arcade._dbg.snow().wm().dbg(), B0 = d0.bossNow(); window.__snd.push({v, pan:o && o.pan, side:B0 ? Math.sign(B0.x - d0.p.x) : 0}); };
    const wm = window.Arcade._dbg.snow().wm(), d = wm.dbg(); window.__ev = []; let last = null, rg = 0; window.__iv = setInterval(() => { const B = d.bossNow(); if (!B) return; const v = B.lk && B.lk.v;
      if (v == 'menace' && B.lk.t0 !== last) { last = B.lk.t0; window.__ev.push(['m', performance.now()]); } if (rg == 1 && !B.rgT) window.__ev.push(['fire', performance.now()]); rg = B.rgT ? 1 : 0; }, 20); });
  await p.waitForTimeout(400); await p.screenshot({path:__dirname + '/lick-boss.png'});
@@ -31,5 +31,5 @@ const L = require('./lib.js');
  ok('menacing lick warns before every ring attack, at least 0.6 s ahead', pairs.length >= 2 && pairs.every(ms => ms >= 600 && ms < 1400), pairs);
  const cm = await D2('const B = d.bossNow(); B.cm = 0; B.cs = 0; window.__snd = []; return 1'); await p.waitForTimeout(800);
  const cs = await D2('const B = d.bossNow(); return {snd:window.__snd.slice(), side:Math.sign(B.x - d.p.x), camo:B.camo}');
- ok('camouflaged: the lick sound plays, panned toward where he really is', cs.snd.length >= 1 && cs.snd[0].v == 'quick' && Math.sign(cs.snd[0].pan || 0) == cs.side, cs);
+ ok('camouflaged: the lick sound plays, panned toward where he really is', cs.snd.length >= 1 && cs.snd[0].v == 'quick' && cs.snd.every(q => Math.sign(q.pan || 0) == q.side || Math.abs(q.pan) < .02), cs);
  const E2 = errs.filter(e => !e.includes('Failed to load')); ok('no page errors', E2.length == 0, E2.slice(0, 3)); await b.close(); })();

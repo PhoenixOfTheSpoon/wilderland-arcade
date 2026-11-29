@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16d', items:[
+const WN = {v:'2026-12-16e', items:[
+  ['👾', 'Enemies come alive', 'Every Snow Kingdom enemy and boss keeps its look but now breathes, bounces and leans as it moves, flashes when hit, and has the same soft outline as the heroes. Watch for the crouch: bosses and enemies now squash down for a split second right before they attack.'],
   ['👅', 'Dumpling’s eye lick', 'Dumpling’s signature move, fully animated: his head tilts, a thick pink gecko tongue curls up and swipes over his eye (it squishes!), snaps back, and he stares at you with a wet shine on his eye. Quick licks, slow savours, smug double licks, and a slow menacing lick that WARNS you right before his big ring attack. Each one has its own wet “shlrrp” sound.'],
   ['🦎', 'Dumpling comes alive', 'Dumpling keeps his original look but now breathes, leans as he scurries, and has a soft outline like the rest of the cast. The Gecko God licks too, in his own galaxy colours.'],
   ['👂', 'Listen for him', 'When Dumpling turns invisible you can still hear him licking his eyeball, from where he really is (louder and to that side). Follow the sound!'],
