@@ -9,7 +9,10 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-15l', items:[
+const WN = {v:'2026-12-15m', items:[
+  ['🛒', 'New shop at Camp Cocoa: the Supply Post', 'A little market stall has moved into camp. Spend Frost Crystals and snowflakes on explorer tools. Walk up and press E (or tap Shop).'],
+  ['🛸', 'Scout Drone', 'Buy it at the Supply Post, then press 1 (or tap 🛸) and fly it over walls, water and rock to fill in your map while you stay safe. It has a battery that recharges by itself, and you can upgrade its battery and speed. It flies home if you get hit.'],
+  ['🎒', 'New items: Warmth Flask, Flare, Grapple Hook, Camp Beacon', 'Warmth Flask (2) fills your stamina. Flare (3) points to the nearest unexplored spot or unopened chest. Grapple Hook (4) pulls you across a wall or gap. Camp Beacon (5) warps you home. Press I (or tap 🎒) to see your bag.'],
   ['🪂', 'Snow Cloak: glide over walls, rocks and trees on stamina', 'With the Snow Cloak, walk into water, ice holes, walls, rocks, trees or houses anywhere in the Kingdom and you glide over them. It uses your stamina (the same meter as in the Saga lands), so Blessings of Endurance mean longer glides. Stamina refills on the ground, and if it runs out mid-glide you drift back to where you took off. Gates and spirit veils still need opening the normal way.'],
   ['🗺', 'No more spots you can never reach on the map', 'Places nobody can get to (inside solid rock, sealed-off corners) are now filled in on your map automatically, so you can actually reach 100% explored.'],
   ['😡', 'Bosses fight back against super-fast healing', 'Heal way faster than a boss can hurt you and it builds Fury: harder hits, quicker attacks, extra hazards, and aimed strikes if you just stand still. Normal healing is fine, and Fury calms down when you heal less and dodge more. Every boss also has its own anti-heal move (Frostburn, Spirit Dimming, Healer Hunt, Cleansing Wave or Overheal Slam). No single hit can take more than 40% of your hearts.'],
