@@ -1047,6 +1047,7 @@ A.register('snowball', { mount(host, api){
     {label:'Kingdom: 🛒 Supply Post: give drone + 20 of every item', run:() => { if (!wm) openWorld(); wm && wm.adm.shop('give'); }},
     {label:'Kingdom: 🛒 Supply Post: go there', run:() => { if (!wm) openWorld(); wm && wm.adm.shop('tp'); }},
     {label:'Kingdom: 🛒 Supply Post: open the shop', run:() => { if (!wm) openWorld(); wm && wm.adm.shop('open'); }},
+    {label:'Kingdom: 🦎 Dumpling lick test (every variant, any size/direction, sound on/off)', run:() => { if (!wm) openWorld(); wm && wm.adm.lickPanel(); }},
     {label:'Kingdom: 🕶 Shady Dude: summon him nearby', run:() => { if (!wm) openWorld(); wm && wm.adm.shady('summon'); }},
     {label:'Kingdom: 🕶 Shady Dude: open his deals', run:() => { if (!wm) openWorld(); wm && wm.adm.shady('panel'); }},
     {label:'Kingdom: 🕶 Shady Dude: clear all blessings & curses', run:() => { if (!wm) openWorld(); wm && wm.adm.shady('clear'); }},

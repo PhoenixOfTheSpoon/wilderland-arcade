@@ -131,9 +131,10 @@ SAGA.storyInit = (S, SG) => {
   let hz = [], prints = [], leaving = null, crack = 0, team = 0, teamReady = false, teamFx = 0, wsp = [], f6 = {fill:0, plat:false};
   const hazard = (x, y, r, t, dmg, col) => { if (hz.length < 30) hz.push({x, y, r, t, t0:t, dmg:dmg || 1, col:col || '#9fe8ff'}); };
   const say2 = (B, txt, d) => { B.talk = txt; B.talkT = d || 2.6; };
+  const camoLick = (B, dt) => { B.cs = (B.cs == null ? 1.5 : B.cs) - dt; if (B.cs > 0) return; B.cs = 3 + Math.random()*2; const DL = DLk(); if (DL) DL.sound('quick', DL.at(B.x, B.y, p.x, p.y)); B.shimT = S.t; };
   const dumpAI = (B, dt, ph, ang, d) => { if (PST(B.k)) return SAGA.post.ai(B, dt, ph, ang, d); B.fight = B.fight || BOSS[B.k].fight; if (!B.mus) { B.mus = 1; if (window.WLMusic && window.WLMusic.mood) try { window.WLMusic.mood(B.fight >= 5 ? 'dump3' : B.fight >= 3 ? 'dump2' : 'dump1'); } catch (e) {} } const F = B.fight, sp1 = 1 + .22*(ph - 1) + .12*(F - 1), D3 = A2.D(.8, 1, 1.2);
     if (F == 6) return sixAI(B, dt, ph, ang, d);
-    B.qT = (B.qT == null ? 5 : B.qT) - dt; if (B.qT <= 0) { B.qT = 6 + Math.random()*5; say2(B, DQ.bored[Math.floor(Math.random()*DQ.bored.length)]); B.lick = 1.2; } B.lick = Math.max(0, (B.lick || 0) - dt);
+    B.qT = (B.qT == null ? 5 : B.qT) - dt; if (B.qT <= 0) { B.qT = 6 + Math.random()*5; say2(B, DQ.bored[Math.floor(Math.random()*DQ.bored.length)]); B.lick = 1.2; B.lkReq = 'double'; } B.lick = Math.max(0, (B.lick || 0) - dt);
     // darting like a gecko
     B.mv = (B.mv || 0) - dt; if (B.mv <= 0) { B.mv = (1.4 + Math.random())/sp1; const a = Math.random()*TAU, r = 80 + Math.random()*180; B.tx = B.hx + Math.cos(a)*r; B.ty = B.hy + Math.sin(a)*r; }
     const da = Math.atan2(B.ty - B.y, B.tx - B.x), dd = Math.hypot(B.tx - B.x, B.ty - B.y); if (dd > 6) { const nx = B.x + Math.cos(da)*Math.min(dd, 260*dt*sp1), ny = B.y + Math.sin(da)*Math.min(dd, 260*dt*sp1); if (!S.blocked(nx, ny, 14) || F >= 2) { B.x = nx; B.y = ny; } }
@@ -142,13 +143,15 @@ SAGA.storyInit = (S, SG) => {
     // 1+: frost strikes
     B.cd2 = (B.cd2 == null ? 1.6 : B.cd2) - dt; if (B.cd2 <= 0) { B.cd2 = (1.7 - .12*F)/sp1; const n = 3 + Math.min(4, F - 1 + ph - 1); for (let i = 0; i < n; i++) S.shot(B, ang + (i - (n - 1)/2)*.16, 250*D3, {r:7, col:'#bfeeff'}); }
     // 2+: wall crawl (vanish into the arena edge and spray from it) and tail decoys
-    if (F >= 2) { B.wc = (B.wc == null ? 6 : B.wc) - dt; if (B.wc <= 0) { B.wc = 7/sp1; const a = Math.random()*TAU; B.x = B.hx + Math.cos(a)*300; B.y = B.hy + Math.sin(a)*300; B.tx = B.x; B.ty = B.y; B.mv = 1.2; for (let i = 0; i < 10; i++) S.shot(B, Math.atan2(B.hy - B.y, B.hx - B.x) + (i - 4.5)*.12, 220*D3, {r:6, col:'#9fe8ff'}); say2(B, 'Dumpling: “Up here. Obviously.”', 1.6); }
+    if (F >= 2) { B.wc = (B.wc == null ? 6 : B.wc) - dt; if (F < 4 && B.wc <= 1 && !B.wcT) { B.wcT = 1; B.lkReq = 'menace'; }   /* tell: menacing lick → wall-crawl spray */
+      if (B.wc <= 0) { B.wcT = 0; B.wc = 7/sp1; const a = Math.random()*TAU; B.x = B.hx + Math.cos(a)*300; B.y = B.hy + Math.sin(a)*300; B.tx = B.x; B.ty = B.y; B.mv = 1.2; for (let i = 0; i < 10; i++) S.shot(B, Math.atan2(B.hy - B.y, B.hx - B.x) + (i - 4.5)*.12, 220*D3, {r:6, col:'#9fe8ff'}); say2(B, 'Dumpling: “Up here. Obviously.”', 1.6); }
       B.tl = (B.tl == null ? 9 : B.tl) - dt; if (B.tl <= 0 && S.foes.length < 10) { B.tl = 10/sp1; S.spawnFoe(F >= 4 ? 'geck' : 'decoy', B.x, B.y + 10); B.tail = 3; say2(B, 'Dumpling: “Keep my tail. I have plenty.”', 2); } B.tail = Math.max(0, (B.tail || 0) - dt); }
     // 3+: camouflage and falling ice
-    if (F >= 3) { B.cm = (B.cm == null ? 8 : B.cm) - dt; if (B.cm <= 0) { B.cm = 12/sp1; B.camo = 4; } B.camo = Math.max(0, (B.camo || 0) - dt); if (B.camo > 0) { B.pt = (B.pt || 0) - dt; if (B.pt <= 0) { B.pt = .25; prints.push({x:B.x, y:B.y + 14, t:3}); } }
+    if (F >= 3) { B.cm = (B.cm == null ? 8 : B.cm) - dt; if (B.cm <= 0) { B.cm = 12/sp1; B.camo = 4; } B.camo = Math.max(0, (B.camo || 0) - dt); if (B.camo > 0) { camoLick(B, dt); B.pt = (B.pt || 0) - dt; if (B.pt <= 0) { B.pt = .25; prints.push({x:B.x, y:B.y + 14, t:3}); } }
       B.ir = (B.ir == null ? 4 : B.ir) - dt; if (B.ir <= 0) { B.ir = (5 - .4*F)/sp1; for (let i = 0; i < 2 + F; i++) hazard(p.x + (Math.random() - .5)*260, p.y + (Math.random() - .5)*260, 34, 1.3); } }
     // 4+: rings; 5: spirals and minions
-    if (F >= 4) { B.rg = (B.rg == null ? 3 : B.rg) - dt; if (B.rg <= 0) { B.rg = 3.2/sp1; for (let i = 0; i < 16; i++) S.shot(B, i/16*TAU + B.t, 170*D3, {r:6, col:'#c9e8ff'}); } }
+    if (F >= 4) { B.rg = (B.rg == null ? 3 : B.rg) - dt; if (B.rg <= 1 && !B.rgT) { B.rgT = 1; B.lkReq = 'menace'; }   /* tell: menacing lick → ring */
+      if (B.rg <= 0) { B.rgT = 0; B.rg = 3.2/sp1; for (let i = 0; i < 16; i++) S.shot(B, i/16*TAU + B.t, 170*D3, {r:6, col:'#c9e8ff'}); } }
     if (F >= 5) { B.spT = (B.spT || 0) - dt; if (B.spT <= 0) { B.spT = .14; B.a = (B.a || 0) + .37; S.shot(B, B.a, 150, {r:5, col:'#9fe8ff'}); } B.sm = (B.sm == null ? 6 : B.sm) - dt; if (B.sm <= 0 && S.foes.length < 8) { B.sm = 8; S.spawnFoe('geckspit', B.hx - 120, B.hy + 60); S.spawnFoe('geck', B.hx + 120, B.hy + 60); } }
     if (d < B.r + 14 && B.camo <= 0) S.hurtMe(1); };
   // ---------- THE 6TH FIGHT: 10 phases ----------
@@ -164,12 +167,12 @@ SAGA.storyInit = (S, SG) => {
     const goTo = (tx, ty, spd) => { const a = Math.atan2(ty - B.y, tx - B.x), dd = Math.hypot(tx - B.x, ty - B.y); if (dd > 4) { B.x += Math.cos(a)*Math.min(dd, spd*dt); B.y += Math.sin(a)*Math.min(dd, spd*dt); } };
     const dart = () => { B.mv = (B.mv || 0) - dt; if (B.mv <= 0) { B.mv = 1.1/sp1; B.tx = aw.x0 + 60 + Math.random()*(aw.x1 - aw.x0 - 120); B.ty = aw.y0 + 60 + Math.random()*(aw.y1 - aw.y0 - 120); } goTo(B.tx, B.ty, 300*sp1); };
     const volley = (iv, n, spd) => { B.cd2 = (B.cd2 == null ? 1 : B.cd2) - dt; if (B.cd2 <= 0) { B.cd2 = iv; for (let i = 0; i < n; i++) S.shot(B, ang + (i - (n - 1)/2)*.15, spd*D3, {r:7, col:'#bfeeff'}); } };
-    const ring = (iv, n, spd) => { B.rg = (B.rg == null ? 1 : B.rg) - dt; if (B.rg <= 0) { B.rg = iv; for (let i = 0; i < n; i++) S.shot(B, i/n*TAU + B.t*.7, spd*D3, {r:6, col:'#c9e8ff'}); } };
+    const ring = (iv, n, spd) => { B.rg = (B.rg == null ? 1 : B.rg) - dt; if (B.rg <= 1 && !B.rgT) { B.rgT = 1; B.lkReq = 'menace'; } if (B.rg <= 0) { B.rgT = 0; B.rg = iv; for (let i = 0; i < n; i++) S.shot(B, i/n*TAU + B.t*.7, spd*D3, {r:6, col:'#c9e8ff'}); } };
     const rain = (iv, n) => { B.ir = (B.ir == null ? 1 : B.ir) - dt; if (B.ir <= 0) { B.ir = iv; for (let i = 0; i < n; i++) hazard(p.x + (Math.random() - .5)*300, p.y + (Math.random() - .5)*300, 38, 1.2); } };
     if (ph == 1) { dart(); volley(.85, 5, 290); }
     else if (ph == 2) { B.wa = (B.wa || 0) + dt*.55*sp1; const per = 2*((aw.x1 - aw.x0) + (aw.y1 - aw.y0)), u = ((B.wa*700) % per + per) % per, W1 = aw.x1 - aw.x0, H1 = aw.y1 - aw.y0; const pt = u < W1 ? [aw.x0 + u, aw.y0] : u < W1 + H1 ? [aw.x1, aw.y0 + u - W1] : u < 2*W1 + H1 ? [aw.x1 - (u - W1 - H1), aw.y1] : [aw.x0, aw.y1 - (u - 2*W1 - H1)]; B.x = pt[0]; B.y = pt[1]; volley(.55, 3, 300); ring(2.6, 12, 160); }
     else if (ph == 3) { dart(); volley(1.1, 3, 260); B.tl = (B.tl == null ? .5 : B.tl) - dt; if (B.tl <= 0 && S.foes.length < 9) { B.tl = 3.2; S.spawnFoe('decoy', B.x + 40, B.y); S.spawnFoe('echo', B.x - 60, B.y + 30); B.tail = 2; } B.tail = Math.max(0, (B.tail || 0) - dt); }
-    else if (ph == 4) { dart(); B.camo = 1; B.pt = (B.pt || 0) - dt; if (B.pt <= 0) { B.pt = .22; prints.push({x:B.x, y:B.y + 14, t:2.6}); if (Math.random() < .25) A2.tone(900 + Math.random()*300, .03, 'sine', .02); } volley(1.3, 4, 250); }
+    else if (ph == 4) { dart(); B.camo = 1; camoLick(B, dt); B.pt = (B.pt || 0) - dt; if (B.pt <= 0) { B.pt = .22; prints.push({x:B.x, y:B.y + 14, t:2.6}); if (Math.random() < .25) A2.tone(900 + Math.random()*300, .03, 'sine', .02); } volley(1.3, 4, 250); }
     else if (ph == 5) { goTo((aw.x0 + aw.x1)/2, aw.y0 + 120, 260); S.blizzard = Math.max(S.blizzard, 6); ring(1.8, 18, 150); B.sm = (B.sm == null ? 1 : B.sm) - dt; if (B.sm <= 0 && S.foes.length < 8) { B.sm = 5; S.spawnFoe('geck', aw.x0 + 80, aw.y1 - 80); S.spawnFoe('geckspit', aw.x1 - 80, aw.y1 - 80); } }
     else if (ph == 6) { dart(); volley(1, 5, 260); rain(2.4, 3); }
     else if (ph == 7) { dart(); volley(1.2, 3, 260); ring(2.8, 14, 150); B.cm2 = (B.cm2 == null ? 8 : B.cm2) - dt; if (B.cm2 <= 0 && S.foes.length < 9) { B.cm2 = 9; S.spawnFoe('echo', B.x, B.y + 60); S.spawnFoe('clone', B.x + 100, B.y); } }
@@ -209,11 +212,21 @@ SAGA.storyInit = (S, SG) => {
   // ---------- drawing ----------
   const rr = S.rr;
   // Dumpling, side view, lying flat like a real leopard gecko (faces right; flip:true faces left)
-  SAGA.drawGecko = (x, y, o) => drawGecko(x, y, o);   // the raids borrow him for Dumpling's Shadow
-  const drawGecko = (x, y, o = {}) => { const s = o.s || 1, t = S.t; g.save(); g.translate(x, y); g.scale(o.flip ? -s : s, s); if (o.alpha != null) g.globalAlpha = o.alpha;
+  SAGA.drawGecko = (x, y, o) => drawGecko(x, y, o);
+  // admin: the Dumpling lick test stage (plays a variant next to you, any size and direction, with or without sound)
+  let LT = null; SAGA.lickTest = (v, size, flip, snd) => { const DL = DLk(); if (!DL) return false; LT = {st:{}, s:size || 1.25, flip:!!flip, end:S.t + DL.dur(v) + 1.2}; DL.play(LT.st, v, S.t, snd ? {} : false); return true; };
+  SAGA.lickStage = () => { if (!LT) return; if (S.t > LT.end) { LT = null; return; } const P = lkPose(LT.st); if (P && P.giant && P.ext > .5 && !S.low()) S.shakeV = Math.max(S.shakeV || 0, 3);   /* giant lick: a small shake (none in low effects) */
+    drawGecko(p.x + (LT.flip ? -1 : 1)*(70 + 30*LT.s), p.y - 6, {s:LT.s, flip:LT.flip, mood:'smug', lk:P}); };
+  SAGA.lickNow = () => LT && LT.st.v ? {v:LT.st.v, pose:DLk().pose(LT.st, S.t)} : null;   // the raids borrow him for Dumpling's Shadow
+  // DUMPLING, house-styled: the original drawing + breathing/lean + soft outline (SC.anim), and the shared eye lick (dump-lick.js → o.lk = DL.pose(...)).
+  const DLk = () => window.Arcade.DL, lkPose = (st, snd, idle) => { const DL = DLk(); if (!DL || !st) return null; if (idle) DL.idle(st, S.t, snd); return DL.pose(st, S.t); };
+  const drawGecko = (x, y, o = {}) => { if (!(window.Arcade.HS && SC && SC.anim) || o.noStyle) return drawGeckoRaw(g, x, y, o); const s = o.s || 1, a0 = g.globalAlpha; if (o.alpha != null) g.globalAlpha = a0*o.alpha;
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x - 6*s*(o.flip ? -1 : 1), y + 12*s, 40*s, 6*s, 0, 0, TAU); g.fill();   // shadow outside the outline pass
+    SC.anim(g, x, y, {s, seed:5, walk:o.walk ? S.t : 0, box:[-70, -36, 140, 54], feet:12}, S.t, b => drawGeckoRaw(b, 0, 0, {...o, s, alpha:null, noShadow:1})); g.globalAlpha = a0; };
+  const drawGeckoRaw = (g, x, y, o = {}) => { const s = o.s || 1, t = S.t; g.save(); g.translate(x, y); g.scale(o.flip ? -s : s, s); if (o.alpha != null) g.globalAlpha = o.alpha;
     const body = o.col || '#efe2a2', dark = o.dark || '#1e1e24', belly = o.belly || '#fbf6e4', br = Math.sin(t*3)*.8, walk = o.walk ? Math.sin(t*12) : 0;
     const spot = (sx, sy, rx, ry, a) => { g.beginPath(); g.ellipse(sx, sy, rx, ry, a || 0, 0, TAU); g.fill(); };
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(-6, 12, 40, 6, 0, 0, TAU); g.fill();
+    if (!o.noShadow) { g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(-6, 12, 40, 6, 0, 0, TAU); g.fill(); }
     // thick banded tail, wiggling behind him
     if (!o.noTail) { for (let i = 0; i < 9; i++) { const u = i/8, tx = -20 - i*4.4, ty = 2 + Math.sin(t*3 + i*.7)*2.4*u - u*u*4; g.fillStyle = i % 2 ? dark : body; g.beginPath(); g.arc(tx, ty, 7.2 - i*.62, 0, TAU); g.fill(); } }
     // far legs (behind), then body
@@ -230,18 +243,23 @@ SAGA.storyInit = (S, SG) => {
     if (!o.noSeal) { g.strokeStyle = 'rgba(255,236,160,' + (.65 + .25*Math.sin(t*3)) + ')'; g.lineWidth = 1.8; g.setLineDash([3, 2]); g.beginPath(); g.ellipse(-7, br*.3, 4.5, 11.5, .25, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(8, br*.3, 4.5, 11.5, -.25, 0, TAU); g.stroke(); g.setLineDash([]); }
     // near legs
     leg(-9, false, true); leg(15, true, true);
-    // head and snout
+    // head and snout (tilts up a little for the lick)
+    const LK = o.lk || null; if (LK && LK.tilt) { g.translate(17, 3); g.rotate(-LK.tilt); g.translate(-17, -3); }
     const hy = -3 + br*.5; g.fillStyle = body; g.beginPath(); g.ellipse(26, hy, 12.5, 8.6, -.08, 0, TAU); g.fill(); g.beginPath(); g.ellipse(18, hy + 1, 7, 7.5, 0, 0, TAU); g.fill();
     g.fillStyle = dark; [[20, hy - 5, 1.3], [29, hy - 6, 1.2], [33, hy - 3, 1], [24, hy + 4, 1.1], [17, hy - 2, 1]].forEach(([a, b2, r]) => spot(a, b2, r, r*.8));
     g.strokeStyle = '#4a3a2a'; g.lineWidth = 1.2; g.beginPath(); if (o.smile) { g.moveTo(25, hy + 3); g.quadraticCurveTo(31, hy + 6.5, 37, hy + 2); } else { g.moveTo(24, hy + 3.5); g.quadraticCurveTo(31, hy + 5, 38, hy + 2.6); } g.stroke();
     g.fillStyle = dark; spot(36.5, hy - 1.6, .8, .6);
-    // big glossy eye
+    // big glossy eye (squashes as the tongue passes over it)
+    if (LK && LK.sq) { g.save(); g.translate(29, hy - 3.2); g.scale(1, 1 - LK.sq); g.translate(-29, -(hy - 3.2)); }
     g.fillStyle = '#121212'; g.beginPath(); g.arc(29, hy - 3.2, 4.6, 0, TAU); g.fill();
     if (o.galaxy) { g.fillStyle = '#5a2aa0'; g.beginPath(); g.arc(29, hy - 3.2, 3.6, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.fillRect(28, hy - 5, 1, 1); g.fillRect(30, hy - 2, 1, 1); }
     g.fillStyle = '#fff'; g.beginPath(); g.arc(27.6, hy - 4.8, 1.6, 0, TAU); g.fill(); g.beginPath(); g.arc(30.4, hy - 1.8, .7, 0, TAU); g.fill();
     if (o.sleep) { g.fillStyle = body; g.beginPath(); g.arc(29, hy - 3.2, 4.9, 0, TAU); g.fill(); g.strokeStyle = dark; g.lineWidth = 1.2; g.beginPath(); g.arc(29, hy - 3.2, 3, .3, Math.PI - .3); g.stroke(); }
     else if (o.mood == 'smug' || (!o.mood && !o.smile)) { g.fillStyle = body; g.beginPath(); g.ellipse(29, hy - 6, 5.3, 3, 0, Math.PI, 0); g.fill(); }
-    if (o.lick) { g.strokeStyle = '#ff7aa8'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(37, hy + 2.5); g.quadraticCurveTo(41, hy - 4, 31.5, hy - 5.5); g.stroke(); }
+    if (LK && LK.sq) g.restore();
+    if (LK && LK.lid) { g.save(); g.beginPath(); g.arc(29, hy - 3.2, 4.9, 0, TAU); g.clip(); g.fillStyle = body; g.fillRect(23, hy - 9, 12, 5.6); g.restore(); g.strokeStyle = dark; g.lineWidth = 1; g.beginPath(); g.moveTo(24.6, hy - 3.4); g.lineTo(33.4, hy - 3.4); g.stroke(); }   // slow savor: eyes half-closed
+    if (LK) DLk().draw(g, hy, LK, o);
+    else if (o.lick) { g.strokeStyle = '#ff7aa8'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(37, hy + 2.5); g.quadraticCurveTo(41, hy - 4, 31.5, hy - 5.5); g.stroke(); }
     // tiny dark crown
     if (!o.noCrown) { const cx = 24, cy = hy - 8; g.fillStyle = '#2a1a3a'; g.beginPath(); g.moveTo(cx - 5, cy); g.lineTo(cx - 5, cy - 5); g.lineTo(cx - 2.5, cy - 2.6); g.lineTo(cx, cy - 6.5); g.lineTo(cx + 2.5, cy - 2.6); g.lineTo(cx + 5, cy - 5); g.lineTo(cx + 5, cy); g.closePath(); g.fill(); g.fillStyle = '#9fe8ff'; g.beginPath(); g.arc(cx, cy - 2, 1.2, 0, TAU); g.fill(); }
     g.restore(); };
@@ -249,7 +267,8 @@ SAGA.storyInit = (S, SG) => {
     for (const sx of [-6, 6]) { g.fillStyle = '#F9BF01'; g.beginPath(); g.arc(sx, -6, 5, 0, TAU); g.fill(); g.fillStyle = '#121212'; g.beginPath(); g.arc(sx, -6, 2.4, 0, TAU); g.fill(); g.strokeStyle = '#6b4a2b'; g.lineWidth = 1.3; g.beginPath(); g.arc(sx, -6, 6.5, 0, TAU); g.stroke(); }
     g.fillStyle = '#ff9a3c'; g.beginPath(); g.moveTo(-2, -1); g.lineTo(2, -1); g.lineTo(0, 3); g.fill(); g.fillStyle = '#e8ecf4'; g.beginPath(); g.moveTo(-12, -16); g.lineTo(-8, -24); g.lineTo(-4, -17); g.fill(); g.beginPath(); g.moveTo(12, -16); g.lineTo(8, -24); g.lineTo(4, -17); g.fill(); g.restore(); };
   const drawWho = (who, x, y, mood) => { const pic = who[1], t = S.t; if (pic == 'owl') drawOwl(x, y - 6); else if (pic == 'loki') SC.loki(g, x, y, {s:.85, mood:mood || 'happy'}, t); else if (pic == 'mau') SC.mau(g, x, y, {st:'stand'}, t); else if (pic == 'bau') SC.spirit(g, 'bau', x, y, {mood:mood || 'peaceful'}, t); else if (pic == 'pip') S.penguin(x, y); else if (pic == 'dump') drawGecko(x, y, {mood:'smug'}); else if (pic.slice(0, 4) == 'kid:') S.kid(x, y, {Maya:'#2fa8e0', Leo:'#64CDF5', Ava:'#ff9ad5', Sam:'#2fa8e0', Tamsin:'#8D5B1D'}[pic.slice(4)] || '#8D5B1D', {face:Math.PI/2}); };
-  const portrait = (who, x, y, mood) => { if (who == 'none') return true; if (SAGA.postPortrait && SAGA.postPortrait(who, x, y, mood)) return true; if (who == 'dump') { drawGecko(x - 8, y + 4, {s:.72, mood, lick:mood == 'smug' && Math.sin(S.t*2) > .7, smile:mood == 'happy'}); return true; } if (who == 'owl') { drawOwl(x, y + 4, 1); return true; } if (who == 'kid:Tamsin') { S.kid(x, y + 12, '#8D5B1D', {face:0}); return true; } return false; };
+  const PS = {};   // portrait lick state
+  const portrait = (who, x, y, mood) => { if (who == 'none') return true; if (SAGA.postPortrait && SAGA.postPortrait(who, x, y, mood)) return true; if (who == 'dump') { const DL = DLk(); if (DL && mood == 'smug' && S.t - (PS.seen == null ? -9 : PS.seen) > .4) DL.play(PS, 'portrait', S.t); PS.seen = S.t; drawGecko(x - 8, y + 4, {s:.72, mood, lk:lkPose(PS), smile:mood == 'happy'}); return true; } if (who == 'owl') { drawOwl(x, y + 4, 1); return true; } if (who == 'kid:Tamsin') { S.kid(x, y + 12, '#8D5B1D', {face:0}); return true; } return false; };
   const drawWorld = (cur, C, W2T) => { const s2 = stepNow(), t = S.t, lo = S.low();
     // people standing where their scene happens
     if (s2 && s2.k == 'talk') { const w = where(s2, cur, C, W2T); if (w && w.pos && !w.camp && cur == w.r) { drawWho(s2.who, w.pos.x, w.pos.y, 'happy'); g.fillStyle = '#F9BF01'; g.font = '900 22px ' + A2.font; g.textAlign = 'center'; g.fillText('!', w.pos.x, w.pos.y - 44 + Math.sin(t*5)*3); } }
@@ -260,12 +279,15 @@ SAGA.storyInit = (S, SG) => {
     for (const f of prints) { g.fillStyle = 'rgba(80,110,70,' + Math.min(.6, f.t*.3) + ')'; g.beginPath(); g.ellipse(f.x - 4, f.y, 3, 2, 0, 0, TAU); g.ellipse(f.x + 4, f.y + 3, 3, 2, 0, 0, TAU); g.fill(); }
     for (const h of hz) { const k = 1 - Math.max(0, h.t)/h.t0; if (h.t > 0) { g.strokeStyle = h.col; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.beginPath(); g.arc(h.x, h.y, h.r, 0, TAU); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(159,232,255,' + (.12 + .25*k) + ')'; g.beginPath(); g.arc(h.x, h.y, h.r*k, 0, TAU); g.fill(); } else { g.fillStyle = '#e8f8ff'; g.beginPath(); g.moveTo(h.x - 8, h.y); g.lineTo(h.x, h.y - 40); g.lineTo(h.x + 8, h.y); g.fill(); } }
     if (SAGA.post && SAGA.post.drawWorld) SAGA.post.drawWorld(cur, C, W2T);
-    if (leaving) { const k = leaving.t/3.2; drawGecko(leaving.x, leaving.y - (1 - k)*120, {alpha:k, mood:'smug', lick:leaving.t > 2}); } };
+    if (leaving) { const k = leaving.t/3.2; if (!leaving.lk) { leaving.lk = {}; const DL = DLk(); if (DL) DL.play(leaving.lk, 'savor', S.t); } drawGecko(leaving.x, leaving.y - (1 - k)*120, {alpha:k, mood:'smug', lk:lkPose(leaving.lk)}); } };
   const drawCamp = () => { const s2 = stepNow(); if (started() && s2 && s2.k == 'talk' && s2.at && s2.at.camp == 'loki' && S.onScreen(LOKI_AT.x, LOKI_AT.y)) { SC.loki(g, LOKI_AT.x, LOKI_AT.y, {s:.85, mood:'happy'}, S.t); g.fillStyle = '#F9BF01'; g.font = '900 22px ' + A2.font; g.textAlign = 'center'; g.fillText('!', LOKI_AT.x, LOKI_AT.y - 50 + Math.sin(S.t*5)*3); }
     if (started() && s2 && s2.k == 'talk' && s2.at && s2.at.camp == 'pip' && S.onScreen(S.PIP.x, S.PIP.y)) { g.fillStyle = '#F9BF01'; g.font = '900 22px ' + A2.font; g.textAlign = 'center'; g.fillText('!', S.PIP.x, S.PIP.y - 34 + Math.sin(S.t*5)*3); } if (SAGA.postDrawCamp) SAGA.postDrawCamp(api); };
   const drawBoss = B => { if (PST(B.k)) { SAGA.post.drawBoss(B); return; } const x = B.x, y = B.y, t = S.t; if (B.k.slice(0, 4) == 'dump') { const sc = (B.k == 'dump6' ? 1.5 : 1.25)*(1 + 1.6*(B.giant || 0)), camo = B.camo > 0 ? (B.k == 'dump6' ? .06 : .12) : 1;
       if (B.giant) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 40*sc/1.5, 50*sc/1.5, 12*sc/1.5, 0, 0, TAU); g.fill(); }
-      drawGecko(x, y, {s:sc, flip:p.x < x, walk:Math.hypot((B.tx || x) - x, (B.ty || y) - y) > 8, alpha:(B.flash > 0 ? .6 : 1)*camo, mood:B.ph >= 3 || B.fight == 6 ? 'angry' : 'smug', lick:B.lick > 0, noTail:B.tail > 0});
+      let LK = null; const DL = DLk(); if (DL) { B.lk = B.lk || {}; const snd = DL.at(x, y, p.x, p.y); if (p.hp <= 0) { if (!B.koL) { B.koL = 1; B.lkReq = 'double'; } } else B.koL = 0;
+        if (B.lkReq && !(B.camo > 0)) DL.play(B.lk, B.lkReq, S.t, snd); B.lkReq = null; LK = B.camo > 0 ? null : lkPose(B.lk, snd, !B.giant); }
+      if (B.camo > 0 && B.shimT != null && S.t - B.shimT < .6) { const k = 1 - (S.t - B.shimT)/.6; g.strokeStyle = 'rgba(220,240,255,' + (.5*k) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(x + (p.x < x ? -1 : 1)*30*sc, y - 6*sc, 6 + 10*(1 - k), 0, TAU); g.stroke(); }   /* faint shimmer where the lick came from */
+      drawGecko(x, y, {lk:LK, s:sc, flip:p.x < x, walk:Math.hypot((B.tx || x) - x, (B.ty || y) - y) > 8, alpha:(B.flash > 0 ? .6 : 1)*camo, mood:B.ph >= 3 || B.fight == 6 ? 'angry' : 'smug', noTail:B.tail > 0});
       if (B.giant > .5) wsp.forEach(w => { const wx = x + Math.cos(w.a)*30*sc, wy = y + Math.sin(w.a)*22*sc; g.fillStyle = 'rgba(249,191,1,' + (.6 + .35*Math.sin(t*8)) + ')'; g.beginPath(); g.arc(wx, wy, 13, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); });
       if (teamFx > 0) { g.strokeStyle = 'rgba(213,243,103,' + Math.min(1, teamFx) + ')'; g.lineWidth = 6; for (let i = 0; i < 7; i++) { const a = i/7*TAU + t*2; g.beginPath(); g.moveTo(x + Math.cos(a)*240, y + Math.sin(a)*240); g.lineTo(x, y); g.stroke(); } }
       if (B.talk && B.talkT > 0) S.bubble(x, y - 50*sc, B.talk.replace(/^Dumpling: /, ''));
@@ -323,7 +345,7 @@ SAGA.storyInit = (S, SG) => {
     stamina:n => { SV.stam += Math.round(n); SG.setStam(SV.stam); S.save(); S.say('Admin: stamina ' + SV.stam, 2); },
     region:id => { if (!SG.REGIONS[SG.RIDX[id]]) { S.say('Admin: unknown region', 2); return; } W.sp = Math.max(W.sp|0, 6); SV.cloak = 1; SG.enter(id, 0); },
     regions:() => SG.REGIONS.map(R => R.id)};
-  const api = {S, SG, SV, CH, stepNow, advance, drawGecko, drawOwl, drawWho, hazard, say2, setModal:m => { modal = m; }, modal:() => modal, journal, adm, BOARD, set postGoal(f) { postGoal = f; }};
+  const api = {S, SG, SV, CH, stepNow, advance, drawGecko, lkPose, drawOwl, drawWho, hazard, say2, setModal:m => { modal = m; }, modal:() => modal, journal, adm, BOARD, set postGoal(f) { postGoal = f; }};
   if (SAGA.postInit) try { SAGA.postInit(api); } catch (e) { console.error('[saga post]', e); }
   return {unlocked, lockText, goal, things, bossReady, bossAI:dumpAI, bossDown, hurtBoss, drawBoss, drawBar, drawFoe, portrait, drawWorld, drawCamp, drawScreen, drawTop, update, respawn, key, down, modal:() => !!modal || !!(SAGA.postModal && SAGA.postModal()), entered:id => {}, mapIcons:(icon, cur, C) => { if (SAGA.post && SAGA.post.mapIcons) SAGA.post.mapIcons(icon, cur, C); const s2 = stepNow(); if (s2 && (s2.k == 'boss' || s2.k == 'dump') && cur == s2.r) icon(C.lair, s2.k == 'dump' ? '🦎' : '💀'); },
     journal, adm, api}; };

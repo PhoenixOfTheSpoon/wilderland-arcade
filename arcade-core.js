@@ -72,6 +72,7 @@ const tone = (f, d, type='square', v=0.06, when=0) => {
   } catch(e){}
 };
 A.tone = tone;
+A.actx = () => { try { ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} return ctx; };   /* shared audio context (Dumpling's lick sound) */
 A.sfx = (n) => {
   const s = {
     blip:()=>tone(660,.06), hit:()=>tone(330,.08,'square'), point:()=>{tone(880,.07);tone(1320,.09,'square',.05,.06)},
