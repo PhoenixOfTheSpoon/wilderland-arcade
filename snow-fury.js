@@ -29,7 +29,7 @@ A.snowFury = C => {
     if (t2 >= 12 && !C.isRB(B)) { const a = Math.random()*TAU; cur.totem = {x:B.hx + Math.cos(a)*230, y:B.hy + Math.sin(a)*170, hp:5}; if (C.blocked(cur.totem.x, cur.totem.y, 16)) cur.totem = {x:B.hx, y:B.hy + 200, hp:5}; } };
   const furyMul = () => W.furyOff ? 1 : 1 + 1.5*fury/100;
   // ---------- damage to you: Fury multiplier, Vampire, the 40% per-hit cap ----------
-  const hurt = (dmg, opt = {}) => { if (C.boss) { dmg *= furyMul(); if (cur && cur.mods.includes('vampire') && C.boss) C.boss.hp = Math.min(C.boss.max, C.boss.hp + C.boss.max*.004); }
+  const hurt = (dmg, opt = {}) => { if (C.boss) { dmg *= furyMul(); if (cur && cur.mods.includes('vampire') && C.boss) { const B = C.boss, top = B.max*(1 - ((B.ph || 1) - 1)/(B.phases || 3)); if (B.hp < top) { const h = Math.min(top - B.hp, B.max*.003); B.hp += h; if (C.t - (cur.vampT || -9) > 1) { cur.vampT = C.t; C.addNum(B.x, B.y - B.r - 40, '🧛 Vampire +' + A.fmt(Math.round(h)), '#c04ae0'); } } } }   /* Vampire (Infinite): heals a little when it hits you, never past the top of the phase you're in */
     if (!opt.noCap) dmg = Math.min(dmg, Math.max(1, Math.ceil(p.max*.4))); return dmg; };
   // ---------- hits on the boss: Godfrost resistance, Armored ----------
   const hitBoss = (B, dmg, src) => { if (!cur || cur.B !== B) return dmg; const k = !src ? 'other' : src.team ? 'team' : (src.chg || 0) >= .5 ? 'chg' : src.ab ? 'ab' : src.mine ? 'plain' : 'other'; const now = C.t;
