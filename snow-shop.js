@@ -56,6 +56,7 @@ A.snowShop = C => { const {W, TS, N, p} = C; if (!W.shop) W.shop = {drone:0, bLv
     g.fillStyle = '#e8f1fa'; g.beginPath(); g.ellipse(x, by, 11, 8, 0, 0, TAU); g.fill(); g.strokeStyle = '#14204a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#14204a'; g.beginPath(); g.arc(x, by + 1, 3.5, 0, TAU); g.fill();
     g.fillStyle = Math.sin(t*6) > 0 ? '#FF4539' : '#00B451'; g.beginPath(); g.arc(x, by - 7, 2, 0, TAU); g.fill(); };
   const drawWorld = (g, t) => { if (off()) return; const {x, y} = spot; if (C.onScreen(x, y, 160)) {
+      const stall = (g, x, y) => {
       g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(x, y + 4, 52, 10, 0, 0, TAU); g.fill();
       g.fillStyle = '#8a5a34'; g.fillRect(x - 42, y - 50, 6, 52); g.fillRect(x + 36, y - 50, 6, 52);
       g.fillStyle = '#b07a4a'; g.fillRect(x - 44, y - 18, 88, 20); g.fillStyle = '#946136'; g.fillRect(x - 44, y - 18, 88, 4); for (let i = -3; i <= 3; i++) { g.fillStyle = '#7a4f2c'; g.fillRect(x + i*12 - 1, y - 14, 2, 16); }
@@ -63,6 +64,8 @@ A.snowShop = C => { const {W, TS, N, p} = C; if (!W.shop) W.shop = {drone:0, bLv
       g.fillStyle = '#ffffff'; g.fillRect(x - 50, y - 54, 100, 5);
       g.fillStyle = '#5b8fd0'; g.fillRect(x - 34, y - 28, 12, 10); g.fillStyle = '#e9b44c'; g.fillRect(x - 18, y - 30, 10, 12); g.fillStyle = '#9fe8ff'; g.beginPath(); g.arc(x + 14, y - 23, 6, 0, TAU); g.fill(); g.fillStyle = '#c4601a'; g.fillRect(x + 24, y - 27, 9, 9);
       g.fillStyle = '#14204a'; C.rr(g, x - 38, y - 72, 76, 15, 6); g.fill(); g.fillStyle = '#F9BF01'; g.font = '900 9px ' + A.font; g.textAlign = 'center'; g.fillText('SUPPLY POST', x, y - 61);
+      };   /* ART 3: the stall is drawn once with the house-style outline and reused */
+      if (A.HS && A.HS.prop && !A.lowFx) A.HS.prop(g, 'supplypost', [-58, -78, 116, 94], x, y, g2 => stall(g2, 0, 0)); else stall(g, x, y);
       if (!SV.drone) drawDrone(g, x + 36, y - 92, t); }
     if (dr) { if (Math.hypot(dr.x - p.x, dr.y - p.y) > 30) { g.strokeStyle = 'rgba(100,205,245,.35)'; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y - 20); g.lineTo(dr.x, dr.y); g.stroke(); g.setLineDash([]); } drawDrone(g, dr.x, dr.y - 30, t); }
     if (flare && C.onScreen(flare.x, flare.y, 80)) { const k = .5 + .5*Math.sin(t*6); g.fillStyle = 'rgba(255,90,60,' + (.18 + .15*k) + ')'; g.fillRect(flare.x - 4, flare.y - 400, 8, 400); g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(flare.x, flare.y, 10 + 4*k, 0, TAU); g.fill(); }
