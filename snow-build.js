@@ -52,7 +52,10 @@ const drawWall = (g, tx, ty, m, isW) => { const M = MAT[m && m.k] || MAT.stone, 
   if (m && m.sc && !lo) { g.fillStyle = 'rgba(30,20,15,.35)'; g.beginPath(); g.ellipse(sx + 14 + h*20, sy + TS - FH - 6, 16, 22, 0, 0, TAU); g.fill(); }   // scorched by a nearby fire
   // damage: cracks, a missing stone, rubble
   if (m && m.dmg > 0 && !lo) { g.strokeStyle = 'rgba(20,20,30,.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(sx + 10 + h*20, sy + 2); g.lineTo(sx + 20 + h*10, sy + 18); g.lineTo(sx + 14 + h*16, sy + 30); if (m.dmg > 1) { g.moveTo(sx + 30, sy + 6); g.lineTo(sx + 38 - h*10, sy + 26); } g.stroke();
-    if (m.dmg > 1 && h < .5) { g.fillStyle = 'rgba(30,30,40,.55)'; g.fillRect(sx + 18 + h*10, sy + 6, 12, 8); g.fillStyle = M.face; g.beginPath(); g.arc(sx + 14, sy + TS + 4, 4, 0, TAU); g.arc(sx + 26, sy + TS + 6, 3, 0, TAU); g.fill(); } } };
+    if (m.dmg > 1 && h < .5) { g.fillStyle = 'rgba(30,30,40,.55)'; g.fillRect(sx + 18 + h*10, sy + 6, 12, 8); g.fillStyle = M.face; g.beginPath(); g.arc(sx + 14, sy + TS + 4, 4, 0, TAU); g.arc(sx + 26, sy + TS + 6, 3, 0, TAU); g.fill(); } }
+  // ART 5: soft ink outline on the exposed edges only (joined walls read as one mass; ~1.2 screen px at any zoom)
+  if (!lo && (!lf || !rt || !dn || !up)) { const z = (A.HS && A.HS.zoomOf) ? A.HS.zoomOf(g) : 1, top = !up && !M.cren && !M.logs && !M.spikes; g.strokeStyle = 'rgba(34,30,31,.42)'; g.lineWidth = 1.2/z; g.beginPath();
+    if (!lf) { g.moveTo(sx, sy); g.lineTo(sx, sy + TS); } if (!rt) { g.moveTo(sx + TS, sy); g.lineTo(sx + TS, sy + TS); } if (!dn) { g.moveTo(sx, sy + TS); g.lineTo(sx + TS, sy + TS); } if (top) { g.moveTo(sx, sy); g.lineTo(sx + TS, sy); } g.stroke(); } };
 // scaffolding while your garrison rebuilds a captured keep's walls
 const drawScaffold = (g, x, y, w, h, t) => { g.strokeStyle = '#8a6a3a'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= w; i += 24) { g.moveTo(x + i, y + h); g.lineTo(x + i, y - 30); } g.moveTo(x, y - 10); g.lineTo(x + w, y - 10); g.moveTo(x, y + h*.5); g.lineTo(x + w, y + h*.5); g.stroke();
   g.fillStyle = '#e8f6ff'; for (let i = 0; i < Math.floor(w/30); i++) { const k = (t*.8 + i*.37) % 1; g.fillRect(x + 10 + i*30, y - 24 + k*20, 10, 7); } };
