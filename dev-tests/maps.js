@@ -22,6 +22,12 @@ const L = require('./lib.js');
  // save + reload: maps, pins, tracking and explored land all come back
  await D('wm.dbg().p3.save()'); await p.reload(); await p.waitForTimeout(5500); await world();
  const P3 = await D('const P = wm.adm.maps("pct"); return {ex:P.all.explored, m:P.reg[' + JSON.stringify(at.reg) + '].mapped, pins:wm.adm.maps("pins").length, tr:d.W.fr.track}'); ok('a reload keeps explored land, bought maps, pins and tracking', P3.ex >= P1.ex && P3.m === true && P3.pins == 1 && P3.tr == 0, P3);
+ // 17g: the trail follows roads to the tracked pin
+ const tr = await D(`const q = wm.adm.frontier('tp', 4); d.W.fr.pins.length = 0; wm.adm.maps('pin', 140, -300, 0); let n = 0; while (!wm.adm.maps('roadsReady') && n++ < 400) wm.adm.maps('trail', 5); const t0 = performance.now(), P = wm.adm.maps('trail', 3000), ms = performance.now() - t0;
+   const FR = window.Arcade.snowFront.FR, NB = FR.NBX; let road = 0; for (const i of P) { const bx = i % NB, by = (i - bx)/NB, x = FR.X0 + bx*4, y = FR.X0 + by*4; if (FR.inHeart(x + 2, y + 2) || FR.roadAt(x + 1, y + 1) || FR.roadAt(x + 3, y + 2) || FR.roadAt(x + 2, y + 3)) road++; }
+   const L = P[P.length - 1], lx = FR.X0 + (L % NB)*4 + 2, ly = FR.X0 + Math.floor(L/NB)*4 + 2; return {n:P.length, road:road/P.length, end:Math.round(Math.hypot(lx - 140, ly + 300)), ms:Math.round(ms)}`);
+ ok('the trail reaches the tracked pin across the world (south realm → far north)', tr.n > 100 && tr.end <= 6, tr); ok('…and it keeps to roads (and the Heartland) most of the way', tr.road > .8, tr.road); ok('working it out is quick (< 400 ms, once per target)', tr.ms < 400, tr.ms);
+ await D('d.foes().length = 0; for (let i = 0; i < 3; i++) d.update(.05)'); await p.waitForTimeout(500); await p.screenshot({path:__dirname + '/art/maps-trail.png'}); await D('wm.adm.maps("world")'); await p.waitForTimeout(200); await p.keyboard.press('1'); await p.waitForTimeout(600); await p.screenshot({path:__dirname + '/art/maps-trail-sheet.png'}); await p.keyboard.press('m'); await D('d.W.fr.pins.length = 0; d.W.fr.track = -1');
  const t0 = await D('const t = performance.now(); wm.adm.maps("pct"); return performance.now() - t'); ok('working out every % is quick (< 250 ms)', t0 < 250, Math.round(t0));
  const sz = await D('wm.adm.maps("giveAll"); wm.adm.frontier("fill"); return wm.adm.frontier("stats").saveLen'); ok('save stays small with every map bought and 100% explored (< 3,500 chars)', sz < 3500, sz);
  ok('no errors', errs.filter(e => !e.includes('Failed to load')).length == 0, errs.slice(0, 3)); await b.close(); })();

@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17f', items:[
+const WN = {v:'2026-12-17g', items:[
+  ['👣', 'A trail that follows the roads', 'Track a pin (or take a cartographer’s job) and a trail of gold dots now leads you there along the Frontier’s roads. The world map shows the whole route as a dotted line.'],
   ['📕', 'Realm Atlases and treasure maps', 'Guild Master Quilla has set up a table at Camp Cocoa. Own all 6 region maps of a realm and she gives you three last jobs for its Realm Atlas: a title, a big reward, a gold banner on the world map and the Cartographer mount skin. Frontier monsters and cartographer jobs can also drop treasure maps: follow the riddle, find the ✗ and dig. New achievements for maps, atlases, exploring, treasure and finding the World’s Edge.'],
   ['🧭', 'The Cartographers’ Guild', 'A cartographer camps by the region stone of every Frontier region. Do their jobs (plant survey flags, find a lost apprentice, win back a map page, sketch from a viewpoint, read the ruin stones), then buy the region’s real map with Frost Crystals and snowflakes. Bought maps show in full colour on the world map, and a Map Room makes them cheaper. Every region also has a viewpoint cairn to climb.'],
   ['🗺', 'The Frontier map is now a parchment sheet', 'Out in the Frontier, unexplored land is blank parchment and everywhere you walk is sketched in ink. Zoom between world, realm and region (keys 1, 2, 3), drop your own pins with short notes, track a pin with the new compass by the minimap, and see % explored and % mapped. From the home map, press W (or the World map button) to see the whole world.'],
