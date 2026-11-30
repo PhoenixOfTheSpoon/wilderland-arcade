@@ -97,10 +97,10 @@ Everything else:
 7. ACT X FULL — specs/act-x-full.md. Include Dumpling's [lick]/[savor]/[double]/[menace] cutscene markers and the giant-lick snow puffs (specs/dumpling-eye-lick.md).
 8. FRONTIER PART 5: the final balance pass (great-balance-frontier spec; simulator: node dev-tests/balance-sim.js).
 9. Then:
-   - Burning Winter part 8 music, then the music overhaul
-   - multiplayer
+   - Burning Winter part 8 music, then the music overhaul (specs/burning-winter.md, specs/music.md)
+   - multiplayer (specs/multiplayer.md)
    - room cap 111
-   - Deep Mines (SPEC D in HANDOFF)
+   - Deep Mines (specs/deep-mines.md + SPEC D in HANDOFF)
    - the rest of the map revamp (specs/map-revamp.md; only part 1 is done)
    - the buildings/keeps art spec (specs/buildings-keeps-art.md)
    - Couch Co-op LAST (SPEC E in HANDOFF)
