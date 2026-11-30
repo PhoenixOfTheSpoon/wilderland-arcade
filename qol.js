@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16w', items:[
+const WN = {v:'2026-12-16x', items:[
+  ['🎪', 'The Arcade Tent: all of Snowball inside the Kingdom', 'The red tent at Camp Cocoa is now the Arcade Tent. Press E there (or 6 anywhere) to play Endless Waves, Boss Rush or the Daily Challenge, buy Upgrades with ice crystals, and open Loadout or Class, all without going back to the outside menu.'],
   ['🎯', 'Choose your auto-target order (press O)', 'Press O in the Snow Kingdom (or tap the 🎯 button under the minimap) to choose what auto-target aims at first: shield pylons, the boss, elites or other monsters, plus strongest / closest / weakest first. Keys 1–4 move a row up. Your order is saved.'],
   ['🎒', 'Loadout and Class open inside the Kingdom', 'Press U for Loadout & gear and X for Class & skills without leaving the Snow Kingdom. The world waits while they’re open. Both are in the More bar too.'],
   ['🐕', 'Hex Guard Maverick', 'The Hex Guard at Howling Pass is now called Maverick.'],
