@@ -908,6 +908,8 @@ A.register('snowball', { mount(host, api){
     const kid = (x, y, col, o) => { o = o || {}; const s2 = (o.big ? 1.6 : 1.25) * (o.duck ? .7 : 1), dy = o.duck ? 10 : 0, cheer = o.cheer && Math.sin(t*10) > 0;
       g.save(); g.translate(x + (o.kx || 0), y + dy); if (o.hit) g.globalAlpha = .6;
       g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(0, 16*s2 - dy, 14*s2, 4*s2, 0, 0, TAU); g.fill();
+      if (kT !== t) { kT = t; kN = 0; }   /* ART 5: house style — breathing + soft outline; only the first 10 kids each frame get the outline buffer */
+      A.charAnim(g, 0, 0, {seed:col.length + (o.big ? 2 : 0) + (o.duck ? 1 : 0), box:[-32*s2, -36*s2, 64*s2, 54*s2], feet:16*s2, fast:1, plain:kN++ >= 10}, t, g => {
       g.fillStyle = o.boots || '#3a4a6a'; g.fillRect(-9*s2, 8*s2, 7*s2, 8*s2); g.fillRect(2*s2, 8*s2, 7*s2, 8*s2);
       g.fillStyle = col; rr(g, -12*s2, -8*s2, 24*s2, 20*s2, 8*s2); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-12*s2, 2*s2, 24*s2, 3*s2);
       const armA = o.wind ? -2.4 : o.throwT > 0 ? .4 : cheer ? -2.6 : o.big ? .3 : .6; g.strokeStyle = col; g.lineWidth = 5*s2; g.lineCap = 'round'; g.beginPath(); g.moveTo(10*s2, -4*s2); g.lineTo(10*s2 + Math.cos(armA)*12*s2, -4*s2 + Math.sin(armA)*12*s2); g.stroke(); g.beginPath(); g.moveTo(-10*s2, -4*s2); g.lineTo(-10*s2 - Math.cos(cheer ? -2.6 : .6)*12*s2, -4*s2 + Math.sin(cheer ? -2.6 : .6)*12*s2); g.stroke();
@@ -915,7 +917,8 @@ A.register('snowball', { mount(host, api){
       g.fillStyle = o.big ? '#dfe8f0' : '#f2c9a0'; g.beginPath(); g.arc(0, -15*s2, 9*s2, 0, TAU); g.fill();
       if (o.big) { g.fillStyle = '#121313'; g.beginPath(); g.arc(-4*s2, -17*s2, 2*s2, 0, TAU); g.arc(4*s2, -17*s2, 2*s2, 0, TAU); g.fill(); g.fillStyle = '#FF8A3C'; g.fillRect(-1*s2, -15*s2, 7*s2, 3*s2); }
       else { g.fillStyle = col; g.beginPath(); g.arc(0, -18*s2, 9*s2, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -27*s2, 3.5*s2, 0, TAU); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(-3*s2, -14*s2, 1.4*s2, 0, TAU); g.arc(3*s2, -14*s2, 1.4*s2, 0, TAU); g.fill(); if (o.medic) { g.fillStyle = '#FF4539'; g.fillRect(-2*s2, -4*s2, 4*s2, 12*s2); g.fillRect(-6*s2, 0, 12*s2, 4*s2); } }
-      g.restore(); };
+      }); g.restore(); };
+    let kT = -1, kN = 0;
     const hidden = white > 0 && !(me && me.eye > 0);
     for (const f of foes) { if (hidden && Math.random() < .9) continue; const T = TYPES[f.k];
       if (T.cat) { g.fillStyle = '#8D5B1D'; g.fillRect(f.x - 22, f.y + 4, 44, 8); g.strokeStyle = '#6b4a2b'; g.lineWidth = 4; g.beginPath(); g.moveTo(f.x, f.y + 6); g.lineTo(f.x + 18*Math.cos(-1 - (f.cool < .4 ? 1 : 0)), f.y + 6 + 18*Math.sin(-1 - (f.cool < .4 ? 1 : 0))); g.stroke(); }
