@@ -55,6 +55,7 @@ A.snowMaps = C => { const {W, FR, TS} = C, F = W.fr = W.fr || {v:1}; F.maps = F.
     g.textAlign = 'center'; for (const m of FR.MARKS) { const x = sx(m.x), y = sy(m.y); if (x < X - 20 || y < Y - 20 || x > X + S + 20 || y > Y + S + 20) continue; const own = mapped(m.id), been = FR.seen(m.x, m.y); if (!own && !been) continue;
       g.fillStyle = INK; g.beginPath(); g.moveTo(x - 3, y + 3); g.lineTo(x, y - 5); g.lineTo(x + 3, y + 3); g.fill(); if (zoom > 0 || own) { g.font = (own ? '800 ' : 'italic 600 ') + (zoom == 2 ? 12 : 9) + 'px ' + A.font; g.fillStyle = own ? '#3a2a1a' : 'rgba(74,61,46,.75)'; g.fillText(m.n, x, y + (zoom == 2 ? 18 : 13)); } }
     if (zoom == 0) { g.font = '800 10px ' + A.font; g.fillStyle = 'rgba(74,61,46,.5)'; FR.RL.forEach(r => { const d = 520, x = sx(140 + Math.cos(r.ang)*(140 + d)), y = sy(140 + Math.sin(r.ang)*(140 + d)); g.fillText(r.n.toUpperCase(), x, y); }); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('HEARTLAND', sx(140), sy(140) + 3); }
+    if (C.extra) C.extra(g, sx, sy, zoom, k);   // atlas banners, treasure ✗, Map Room extras (snow-atlas.js)
     // your pins
     F.pins.forEach((pn, i) => { const x = sx(pn.x), y = sy(pn.y); if (x < X || y < Y || x > X + S || y > Y + S) return; if (F.track == i) { g.strokeStyle = '#c8102e'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 4, 11 + Math.sin(performance.now()/200)*1.5, 0, TAU); g.stroke(); }
       g.font = '15px ' + A.font; g.fillStyle = '#000'; g.fillText(PINS[pn.k % PINS.length][0], x, y + 1); if (pn.t && zoom > 0) { g.font = '700 10px ' + A.font; g.fillStyle = '#3a2a1a'; g.fillText(pn.t, x, y + 14); } });
@@ -83,6 +84,6 @@ A.snowMaps = C => { const {W, FR, TS} = C, F = W.fr = W.fr || {v:1}; F.maps = F.
     if (!tg) return; const a = Math.atan2(tg.y - py, tg.x - px), d = Math.hypot(tg.x - px, tg.y - py)/TS; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#FF4539'; g.beginPath(); g.moveTo(15, 0); g.lineTo(2, -4.5); g.lineTo(2, 4.5); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-9, -1.2, 11, 2.4); g.restore();
     g.font = '700 9px ' + A.font; g.fillStyle = '#fff'; g.fillText(tg.n + ' ' + (d < 1000 ? Math.round(d) : (d/1000).toFixed(1) + 'k'), x, y + 31); };
   const give = r => { if (!FR.REG[r] || F.maps[r]) return false; F.maps[r] = 1; painted = -1; pc = null; C.save(); return true; };
-  return {draw, down, key, drawCompass, pct, give, mapped, zoom:z => { if (z != null) zoom = z; return zoom; }, pins:() => F.pins, PINS,
+  return {repaint:() => { painted = -1; pc = null; }, draw, down, key, drawCompass, pct, give, mapped, zoom:z => { if (z != null) zoom = z; return zoom; }, pins:() => F.pins, PINS,
     adm:{give, giveAll:() => { Object.keys(FR.REG).forEach(r => { F.maps[r] = 1; }); painted = -1; pc = null; C.save(); return Object.keys(F.maps).length; }, clear:() => { F.maps = {}; painted = -1; pc = null; C.save(); return true; }, pin:(x, y, k) => { F.pins.push({x, y, k:k | 0, t:''}); F.track = F.pins.length - 1; C.save(); return F.pins.length; }}}; };
 })();
