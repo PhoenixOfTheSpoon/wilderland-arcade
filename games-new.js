@@ -5,6 +5,9 @@ const rrect = (g,x,y,w,h,r) => { g.beginPath(); if (g.roundRect) g.roundRect(x,y
 
 // ================= WHACK-A-GOPHER (lives, levels, gopher types, abilities) =================
 A.register('whack', { mount(host, api){
+  if (!document.getElementById('wl-art5-whack')) { const css = document.createElement('style'); css.id = 'wl-art5-whack';   /* ART 5: house style for the gophers */
+    css.textContent = '.wl-gopher{transform-origin:50% 100%;animation:wlGBreathe 2s ease-in-out infinite;box-shadow:0 0 0 1px rgba(18,19,19,.42);filter:saturate(.9)}@keyframes wlGBreathe{0%,100%{scale:1 1}50%{scale:.986 1.028}}.wl-blink{animation:wlGBlink 3.7s step-end infinite}@keyframes wlGBlink{0%{scale:1 1}94%{scale:1 .15}97%{scale:1 1}}';
+    document.head.appendChild(css); }
   const b = board(host, C.bark);
   const TYPES = {
     normal:{c:C.sand,pts:10,glyph:'• •',esc:1},
@@ -42,8 +45,10 @@ A.register('whack', { mount(host, api){
     const holes = [...Array(9)].map((_,i)=>{
       const hEl = el('div',{background:'#5a3a12',borderRadius:'50%',position:'relative',overflow:'hidden',cursor:'crosshair',boxShadow:'inset 0 8px 0 rgba(0,0,0,.35)',touchAction:'none'});
       const m = el('div',{position:'absolute',left:'17%',width:'66%',height:'84%',top:'108%',borderRadius:'50% 50% 30% 30%',transition:'top .11s ease-out, transform .08s',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',fontWeight:700,color:C.ink,pointerEvents:'none'});
+      m.className = 'wl-gopher'; m.style.animationDelay = (-i*.37)+'s';   /* ART 5: breathing + soft outline (CSS below) */
       const cap = el('div',{position:'absolute',top:0,left:0,right:0,height:'30%',background:'#5f6b67',borderRadius:'50% 50% 0 0',display:'none'});
       const face = el('div',{fontSize:'22px',lineHeight:1}), tag = el('div',{fontSize:'10px',letterSpacing:'.08em',marginTop:'3px'});
+      face.style.animationDelay = (-i*1.13)+'s';
       m.append(cap,face,tag); hEl.appendChild(m); grid.appendChild(hEl);
       hEl.addEventListener('pointerdown', e=>{ e.preventDefault(); hit(i); });
       return {el:hEl,m,cap,face,tag,up:false,type:null,hp:0,ttl:0};
@@ -76,7 +81,8 @@ A.register('whack', { mount(host, api){
       h.ttl = type=='king' ? 1.2 : type=='tank' ? st.level*2.5 : upTime()*(T.fast ? .55 : 1);
       h.m.style.background = T.c; h.face.textContent = T.glyph; h.tag.textContent = type=='king' ? 'KING · '+h.hp : type=='tank' ? '⛑ ×'+h.hp : (T.tag||'');
       h.cap.style.display = type=='helmet'||type=='tank' ? 'block' : 'none'; h.cap.style.height = type=='tank' ? '46%' : '30%'; h.cap.style.background = type=='tank' ? 'repeating-linear-gradient(#5f6b67 0 5px,#9aa5a1 5px 8px)' : '#5f6b67'; h.m.style.top = '16%';
-      if (learn && !['bomb','heart','ice','king','tank'].includes(type)) setLabel(h,labelOf()); else { h.label = null; h.face.style.fontSize = '22px'; } };
+      if (learn && !['bomb','heart','ice','king','tank'].includes(type)) setLabel(h,labelOf()); else { h.label = null; h.face.style.fontSize = '22px'; }
+      h.face.className = h.label == null && /[•$»]/.test(T.glyph) ? 'wl-blink' : ''; };   /* ART 5: eyes blink now and then */
     const hide = h => { h.up = false; h.type = null; h.m.style.top = '108%'; };
     const pick = () => { const lv = st.level, W = [['normal',learn?72:60],['gold',learn?10:9]];
       if (learn) { if (lv>=3) W.push(['speedy',12]); if (lv>=2 && st.lives<9) W.push(['heart',4]); }

@@ -277,6 +277,8 @@ A.register('td', { w:720, mount(host, api){
     g.globalAlpha = gh ? (vis ? .85 : .12+.06*Math.sin(e.an)) : 1;
     if (!perf && !D.fly && !gh) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(e.x,e.y+r*.7,r,r*.38,0,0,TAU); g.fill(); }
     const bob = perf ? 0 : Math.sin(e.an)*r*.08;
+    if (e._sd == null) e._sd = Math.random()*6;   /* ART 5: house style — breathing + soft outline; only the first STY enemies each frame get the outline buffer */
+    A.charAnim(g, e.x, e.y, {seed:e._sd, box:[-r*1.8, -r*2, r*3.6, r*3.5], feet:r*.9, plain:perf || styN++ >= STY, fast:1, noOutline:D.ghost || D.phantom}, performance.now()/1000, g => { g.translate(-e.x, -e.y);
     if (D.fly) { const fl = Math.sin(e.an*2)*r*.6; g.fillStyle = D.col; g.beginPath(); g.moveTo(e.x-r*1.6,e.y-fl); g.lineTo(e.x,e.y); g.lineTo(e.x+r*1.6,e.y-fl); g.lineTo(e.x,e.y-r*.4); g.fill(); g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(e.x+r*.2,e.y-r*.1); g.lineTo(e.x+r*.7,e.y); g.lineTo(e.x+r*.2,e.y+r*.15); g.fill(); }
     else if (D.ghost || D.phantom) { g.fillStyle = D.col; g.beginPath(); g.arc(e.x,e.y-r*.2+bob,r,Math.PI,0); for (let k=0;k<=4;k++) g.lineTo(e.x+r-k*r/2, e.y+r+bob+(k%2?-r*.3:r*.15)); g.fill();
       g.fillStyle = D.phantom ? '#5a2a99' : '#121313'; g.beginPath(); g.arc(e.x-r*.3,e.y-r*.3+bob,r*.18,0,TAU); g.arc(e.x+r*.3,e.y-r*.3+bob,r*.18,0,TAU); g.fill();
@@ -290,13 +292,14 @@ A.register('td', { w:720, mount(host, api){
       if (e.type=='hare') { g.fillStyle = D.col; g.fillRect(e.x-r*.5,e.y-r*1.8+bob,r*.3,r*1.1); g.fillRect(e.x+r*.2,e.y-r*1.8+bob,r*.3,r*1.1); }
       if (e.type=='beetle' && !perf) { g.strokeStyle = '#121313'; g.lineWidth = 1; g.beginPath(); g.moveTo(e.x,e.y-r+bob); g.lineTo(e.x,e.y+r+bob); g.stroke(); }
       g.fillStyle = '#fff'; g.beginPath(); g.arc(e.x-r*.3,e.y-r*.2+bob,r*.18,0,TAU); g.arc(e.x+r*.3,e.y-r*.2+bob,r*.18,0,TAU); g.fill();
-      g.fillStyle = '#121313'; g.beginPath(); g.arc(e.x-r*.28,e.y-r*.18+bob,r*.08,0,TAU); g.arc(e.x+r*.32,e.y-r*.18+bob,r*.08,0,TAU); g.fill(); }
+      g.fillStyle = '#121313'; g.beginPath(); g.arc(e.x-r*.28,e.y-r*.18+bob,r*.08,0,TAU); g.arc(e.x+r*.32,e.y-r*.18+bob,r*.08,0,TAU); g.fill(); } });
     if (e.sh>0) { g.strokeStyle = '#9fd8ff'; g.lineWidth = 2; for (let k=0;k<e.sh;k++) { const a = -Math.PI/2 + (k-(e.sh-1)/2)*.45; g.beginPath(); g.arc(e.x,e.y,r+3,a-.17,a+.17); g.stroke(); } }
     if (e.pT>0) { g.fillStyle = '#a64be0'; g.beginPath(); g.arc(e.x+r*.7,e.y-r*.8,Math.max(2,r*.18),0,TAU); g.fill(); }
     if (e.slowT>0) { g.strokeStyle = C.sky; g.lineWidth = 1.5; g.beginPath(); g.arc(e.x,e.y,r+1.5,0,TAU); g.stroke(); }
     if (e.hp<e.max && !D.boss) { const bw = Math.max(12, r*2); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(e.x-bw/2,e.y-r-6,bw,3); g.fillStyle = e.hp/e.max>.5?C.lime:e.hp/e.max>.25?C.gold:C.red; g.fillRect(e.x-bw/2,e.y-r-6,bw*Math.max(0,e.hp/e.max),3); }
     g.globalAlpha = 1; };
-  const draw = () => {
+  let styN = 0; const STY = 14;   /* ART 5 */
+  const draw = () => { styN = 0;
     if (!bg) bg = drawBg(); g.drawImage(bg, 0, 0, W, H);
     if (!perf) for (const t of towers) { if (t.type!='lantern') continue; const R = tstat(t).range, cx = OX+t.c*T+T/2, cy = OY+t.r*T+T/2; g.fillStyle = 'rgba(255,242,168,.12)'; g.beginPath(); g.arc(cx,cy,R,0,TAU); g.fill(); }
     if (hover && (state=='build'||state=='wave')) { const {cc,rr,x,y} = hover;

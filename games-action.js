@@ -79,9 +79,10 @@ A.register('snake', { mount(host, api){
     runs.forEach(r=>{ g.strokeStyle='#014a37'; g.lineWidth=S-1; path(r); g.stroke(); });
     runs.forEach(r=>{ g.strokeStyle= slowT>0 ? '#c98bd8' : '#00B451'; g.lineWidth=S-6; path(r); g.stroke(); });
     runs.forEach(r=>{ g.strokeStyle='rgba(213,243,103,.35)'; g.lineWidth=4; g.setLineDash([4,10]); path(r); g.stroke(); g.setLineDash([]); });
-    const hd=pts[0]; if (hd) { g.fillStyle=C.lime; g.beginPath(); g.arc(hd.x,hd.y,S/2-1,0,7); g.fill(); g.strokeStyle='#015640'; g.lineWidth=2; g.stroke();
+    const hd=pts[0]; if (hd) A.charAnim(g, hd.x, hd.y, {seed:5, box:[-S*1.15, -S*1.15, S*2.3, S*2.3], feet:S/2}, performance.now()/1000, g => { g.translate(-hd.x, -hd.y);   /* ART 5: house style (head only) */
+      g.fillStyle=C.lime; g.beginPath(); g.arc(hd.x,hd.y,S/2-1,0,7); g.fill(); g.strokeStyle='#015640'; g.lineWidth=2; g.stroke();
       const ex=dir.x, ey=dir.y, px=-ey, py=ex; [1,-1].forEach(sd=>{ const cx=hd.x+ex*3+px*5*sd, cy=hd.y+ey*3+py*5*sd; g.fillStyle='#fff'; g.beginPath(); g.arc(cx,cy,3.6,0,7); g.fill(); g.fillStyle=C.ink; g.beginPath(); g.arc(cx+ex*1.3,cy+ey*1.3,1.8,0,7); g.fill(); });
-      if (Math.sin(tick*7)>.3) { g.strokeStyle=C.red; g.lineWidth=2; g.beginPath(); g.moveTo(hd.x+ex*10,hd.y+ey*10); g.lineTo(hd.x+ex*16,hd.y+ey*16); g.lineTo(hd.x+ex*18+px*3,hd.y+ey*18+py*3); g.moveTo(hd.x+ex*16,hd.y+ey*16); g.lineTo(hd.x+ex*18-px*3,hd.y+ey*18-py*3); g.stroke(); } }
+      if (Math.sin(tick*7)>.3) { g.strokeStyle=C.red; g.lineWidth=2; g.beginPath(); g.moveTo(hd.x+ex*10,hd.y+ey*10); g.lineTo(hd.x+ex*16,hd.y+ey*16); g.lineTo(hd.x+ex*18+px*3,hd.y+ey*18+py*3); g.moveTo(hd.x+ex*16,hd.y+ey*16); g.lineTo(hd.x+ex*18-px*3,hd.y+ey*18-py*3); g.stroke(); } });
     parts.forEach(p=>{ g.globalAlpha=Math.max(0,p.t/.6); g.fillStyle=p.c; g.fillRect(p.x-2,p.y-2,4,4); }); g.globalAlpha=1;
     if (flash>0) { g.fillStyle='rgba(255,69,57,'+flash*.7+')'; g.fillRect(0,0,w,h); }
     g.fillStyle='#0b2e24'; g.fillRect(0,0,w,OY); g.font='700 13px '+A.font; g.textBaseline='middle';
