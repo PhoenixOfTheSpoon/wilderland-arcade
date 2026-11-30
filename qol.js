@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16y', items:[
+const WN = {v:'2026-12-16z', items:[
+  ['📍', 'Auto-target: always the closest monster', 'The O menu has a new top row: switch auto-target to always aim at the closest monster (key 6 in the menu), or back to your own order.'],
   ['📘', 'Press Y: How to get stronger', 'A new guide in the Snow Kingdom shows what to do NEXT, a checklist that ticks itself off as you play, and the rules in plain words. The Treasury moved to key 7.'],
   ['🪵', 'First Winter: 8 starter side quests', 'Eight short, easy side quests around Camp Cocoa (look for the ! marks) pay your first gear, Frost Crystals and class XP, ending with the title Camp Champion.'],
   ['🏕', 'Knocked out by a boss? You choose where to get up', 'After a boss knocks you out, pick the boss arena (half hearts, straight back in) or Camp Cocoa (full hearts, safe). You can make either one the usual choice, and change it in the Y guide.'],
