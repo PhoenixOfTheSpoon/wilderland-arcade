@@ -69,7 +69,7 @@ const SETS = {
 SETS.pinev = SETS.pinecrest; SETS.emberford = SETS.ember; SETS.camp = SETS.meadow; SETS.hall = SETS.shrine;
 const DEF = SETS.meadow;
 let C = null, cache = new Map(), arena = null;   // arena {x, y, r}: during an open-world boss fight, scenery inside fades and stops blocking
-const setOf = (tx, ty) => SETS[C.regionAt(tx, ty)] || DEF;
+const setOf = (tx, ty) => { const r = C.regionAt(tx, ty); return SETS[r] || (A.snowFront && SETS[(A.snowFront.REG[r] || {}).like]) || DEF; };   // Frontier regions borrow a set (Part 4 gives them their own)
 // one tile's piece: {shown, kind, ox, oy, s, k} (cached; same answer every frame and every visit)
 const piece = (tx, ty, v) => { const key = ty*4096 + tx; let q = cache.get(key); if (q && q.v === v) return q; const S = setOf(tx, ty), h = H(tx, ty, 11), h2 = H(tx, ty, 23), h3 = H(tx, ty, 37);
   const grove = NZ(tx, ty, 7, 5), shown = v == C.T.DEAD ? h < .8 : grove*.55 + h*.45 < S.den + .08;   // groves and clearings instead of grids

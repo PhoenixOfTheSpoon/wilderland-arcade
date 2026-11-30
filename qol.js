@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16q', items:[
+const WN = {v:'2026-12-16r', items:[
+  ['🧭', 'The Frontier opens: a world 40 times bigger', 'Four new roads lead out of the kingdom into the Frontier: eight huge realms, from the Shattered Glacier in the north to the Old Kingdoms in the west, and a mysterious edge of the world. Your map remembers everywhere you walk. Villages, dungeons and quests arrive in the coming updates.'],
   ['🏰', 'Keep towers and built walls get the new look', 'Keep towers now have the soft outline, and every wall you or Dumpling builds gets a soft ink edge where it meets open ground.'],
   ['⛏️', 'Deep Mines miners and the Flapper Math bird get the new look', 'Your Deep Mines miners now breathe with a soft outline while they dig, and so does the Learn-mode Flapper Math bird.'],
   ['☄️', 'Snowball Showdown kids and the Comet Dash ship get the new look', 'Every kid in the Snowball Showdown arcade modes, friend or foe, now breathes with a soft outline, and so does your ship in Comet Dash.'],
