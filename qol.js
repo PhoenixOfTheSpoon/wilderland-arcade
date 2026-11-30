@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16m', items:[
+const WN = {v:'2026-12-16n', items:[
+  ['🪓', 'Lumber Jump, Maze Muncher, Bounce and Crate heroes get the new look', 'The lumberjack, the muncher and its ghosts, the Bounce Up hero and the Crate Caper pusher now breathe and have the soft outline.'],
   ['🎣', 'Fishing Hole and Pinecone Rally get the new look', 'Every fish, bird and predator in Fishing Hole now breathes with a soft outline, your fisher bobs on deck, each boat is outlined, and the rally cars are outlined too.'],
   ['🕳️', 'Gophers, snakes and trail critters get the new look', 'Whack-a-Gopher gophers breathe and blink, the Snake head has the soft outline, and the critters in Trailhead Defense breathe as they march.'],
   ['🚀', 'Space ship gets the new look', 'Your ship in Space now has the gentle breathing bob and soft outline of the other heroes.'],
