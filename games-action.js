@@ -365,10 +365,11 @@ A.register('flappy', { mount(host, api){
     // bird
     g.save();g.translate(BX,y);g.rotate(Math.max(-.5,Math.min(1.1,vy/520)));
     if(inv>0&&Math.floor(inv*12)%2)g.globalAlpha=.45;
+    A.charAnim(g,0,0,{seed:2,box:[-24,-24,52,44],feet:14},performance.now()/1000,g=>{   /* ART 5: house style (breathing + soft outline) */
     g.fillStyle=C.gold;g.beginPath();g.ellipse(0,0,16,14,0,0,7);g.fill();g.fillStyle='#ffe58a';g.beginPath();g.ellipse(3,5,9,6,0,0,7);g.fill();
     const wing=flapT>0?-10:Math.sin(performance.now()/90)*4;g.fillStyle=C.orange;g.beginPath();g.ellipse(-5,wing*.3,9,5,wing/20,0,7);g.fill();
     g.fillStyle='#fff';g.beginPath();g.arc(7,-5,5,0,7);g.fill();g.fillStyle=C.ink;g.beginPath();g.arc(8.5,-5,2.4,0,7);g.fill();
-    g.fillStyle=C.orange;g.beginPath();g.moveTo(13,-1);g.lineTo(23,2);g.lineTo(13,6);g.fill();g.globalAlpha=1;
+    g.fillStyle=C.orange;g.beginPath();g.moveTo(13,-1);g.lineTo(23,2);g.lineTo(13,6);g.fill();});g.globalAlpha=1;
     if(shields>0||inv>0){g.strokeStyle='rgba(159,216,255,'+(inv>0?.9:.55)+')';g.lineWidth=3;g.beginPath();g.arc(0,0,23,0,7);g.stroke();}
     g.restore();
     parts.forEach(p=>{g.globalAlpha=Math.max(0,p.t*2);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();});g.globalAlpha=1;

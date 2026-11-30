@@ -77,5 +77,8 @@ const live = (g, key, box, x, y, draw) => { if (A.lowFx) { draw(g, x, y); return
     sil = mk(W, Hh); try { const id = q.getImageData(0, 0, W, Hh), d = id.data; for (let i = 3; i < d.length; i += 4) { const on = d[i] > 200; d[i - 3] = 34; d[i - 2] = 30; d[i - 1] = 31; d[i] = on ? 255 : 0; } sil.getContext('2d').putImageData(id, 0, 0); } catch (e) {}
     lcache.set(k, sil); if (lcache.size > 120) lcache.delete(lcache.keys().next().value); }
   const d = OUT.px/zoomOf(g), a0 = g.globalAlpha, X0 = x + box[0] - 2/r, Y0 = y + box[1] - 2/r; g.globalAlpha = a0*OUT.a; for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d], [0, d]]) g.drawImage(sil, X0 + ox, Y0 + oy, sil.width/r, sil.height/r); g.globalAlpha = a0; draw(g, x, y); };
+// ART 5: any arcade game can give a character the house style: A.charAnim(g, x, y, {box, feet, seed, walk, flash}, t, g2 => draw at (0, 0)).
+// Falls back to a plain translate when the Snow Kingdom cast (cast-house) isn't loaded or low effects is on.
+A.charAnim = (g, x, y, o, t, draw) => { const C = A.snowCast; if (C && C.anim) return C.anim(g, x, y, o || {}, t, draw); g.save(); g.translate(x, y); draw(g); g.restore(); };
 A.HS = {live, INK, LW, P, mix, mute, shadeOf, sprite, put, part, ell, poly, rrect, line, eyes, mouth, blinkAt, breath, noodle, blob, shadow, zoomOf, low:() => !!A.lowFx, cacheSize:() => cache.size, prop, moves, propCache:() => pcache.size, OUT};
 })();

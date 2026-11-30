@@ -289,6 +289,7 @@ A.register('crossing', { mount(host, api){
       if (deadT>0) { g.fillStyle = C.red; g.font = '700 16px '+A.font; g.textAlign = 'center'; g.fillText(deadMsg,px,y+5); }
       else { const lo2 = lowFx(), stretch = hopA, blink = !lo2 && (time % 3.2) < .12;
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(px, pr*T+T/2+12, 13-stretch*3, 4, 0, 0, 7); g.fill();
+        A.charAnim(g, px, y, {seed:4, box:[-26, -24, 52, 46], feet:13}, time, g => { g.translate(-px, -y);   /* ART 5: house style */
         g.fillStyle = '#4fae3a'; g.beginPath(); g.ellipse(px-12, y+8+stretch*4, 6, 4+stretch*3, -.5, 0, 7); g.ellipse(px+12, y+8+stretch*4, 6, 4+stretch*3, .5, 0, 7); g.fill();
         const gr = g.createRadialGradient(px-4, y-4, 2, px, y, 15); gr.addColorStop(0,'#e9ff9a'); gr.addColorStop(1,'#6fbf2a'); g.fillStyle = gr; g.beginPath(); g.ellipse(px, y, 13, 12+stretch*2, 0, 0, 7); g.fill();
         g.fillStyle = 'rgba(0,100,40,.35)'; g.beginPath(); g.arc(px-4, y+3, 2.2, 0, 7); g.arc(px+5, y+5, 1.8, 0, 7); g.fill();
@@ -297,6 +298,7 @@ A.register('crossing', { mount(host, api){
         if (blink) { g.strokeStyle = C.ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px-11,y-9); g.lineTo(px-5,y-9); g.moveTo(px+5,y-9); g.lineTo(px+11,y-9); g.stroke(); }
         else { g.fillStyle = C.ink; g.beginPath(); g.arc(px-8,y-8.5,2.1,0,7); g.arc(px+8,y-8.5,2.1,0,7); g.fill(); g.fillStyle = '#fff'; g.fillRect(px-8,y-10,1,1); g.fillRect(px+8,y-10,1,1); }
         g.fillStyle = '#ff9fbf'; g.beginPath(); g.arc(px-8, y-1, 2, 0, 7); g.arc(px+8, y-1, 2, 0, 7); g.fill(); g.strokeStyle = '#2f6e2e'; g.lineWidth = 1.4; g.beginPath(); g.arc(px, y-1, 4, .3, Math.PI-.3); g.stroke();
+        });
         if (shieldN>0) { g.strokeStyle = C.mint; g.lineWidth = 3; g.beginPath(); g.arc(px,y,18,0,7); g.stroke(); } } }
     g.fillStyle = '#fff'; g.font = '700 13px '+A.font; g.textAlign = 'left'; g.fillText('LV '+level+'   '+A.fmt(score),10,11*T+25); if (learn && prob) { g.textAlign = 'center'; g.fillStyle = C.lime; g.font = '700 17px '+A.font; g.fillText(A.qText(prob), w/2, 11*T+26); }
     g.textAlign = 'right'; g.fillStyle = '#ffd0e8'; g.fillText('♥'.repeat(Math.max(0,lives))+(shieldN?'  ⛉'+shieldN:'')+(slowT>0?'  SLOW '+Math.ceil(slowT):''),w-10,11*T+25);
