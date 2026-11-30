@@ -42,6 +42,8 @@ A.snowShady = C => { const {W, p, say, save, splat, canPay, pay, costTxt} = C, S
       ...Object.keys(S.boons).filter(k => BOONS[k]).map(k => { const b = BOONS[k], c = rmPrice(k); return b.good ? {e:'✨', n:'Blessing: ' + b.n, d:b.d + ' · yours forever'} : {e:'☠', n:'Curse: ' + b.n + (cnt(k) > 1 ? ' ×' + cnt(k) : ''), d:b.d + (cnt(k) > 1 ? ' each' : '') + (capped(k) ? ' · at the 50% limit' : ''), btn:'Remove one · ' + costTxt(c), ok:canPay(c), fn:() => remove(k)}; })]}));
   const spawn = () => { for (let i = 0; i < 40; i++) { const a = Math.random()*Math.PI*2, r = rnd(170, 300), x = p.x + Math.cos(a)*r, y = p.y + Math.sin(a)*r;
       if (!C.blocked(x, y, 14) && !C.inCamp(x, y)) { dude = {x, y, t:SBS.stay}; say('🕶 A shady figure is lurking nearby… (he won’t stay long)', 3.5); return true; } } return false; };
+  // paid for at the Supply Post: he turns up right beside the stall (camp is fine for this one), for his usual stay
+  const summonAt = (x, y) => { if (dude) return 'here'; if (C.offWorld() || C.boss()) return 'busy'; dude = {x, y, t:SBS.stay, paid:1}; say('🕶 “You called?” The shady figure is beside the Supply Post (he won’t stay long)', 3.5); return 'ok'; };
   const can = () => !C.offWorld() && !C.boss() && !C.inCamp(p.x, p.y);
   const tick = dt => { if (dude) { dude.t -= dt; if (dude.t <= 0 || C.offWorld()) { if (dude.t <= 0) say('🕶 The shady figure slips away…', 2); dude = null; S.next = rnd(SBS.every[0], SBS.every[1]); save(); } return; }
     S.next -= dt; if (S.next <= 0) { if (!can() || !spawn()) S.next = 20; } };
@@ -60,6 +62,6 @@ A.snowShady = C => { const {W, p, say, save, splat, canPay, pay, costTxt} = C, S
     g.restore(); };
   const adm = {summon:() => { dude = null; return spawn(); }, state:() => ({...S, here:!!dude, price:price()}), add:k => { if (!BOONS[k]) return false; add(k, price()); after(); return true; },
     remove:k => { delete S.boons[k]; after(); return true; }, clear:() => { S.boons = {}; after(); return true; }, deal:forced => { const k = roll(forced).k; if (k) { add(k, price()); S.n++; after(); } return k; }, panel, keys:() => Object.keys(BOONS)};
-  return {m, fizzle, tick, things, drawWorld, adm, has, BOONS};
+  return {summonAt, here:() => !!dude, summonCost:() => SBS.summon || 5000, m, fizzle, tick, things, drawWorld, adm, has, BOONS};
 };
 })();

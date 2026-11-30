@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17g', items:[
+const WN = {v:'2026-12-17h', items:[
+  ['🕶', 'Call the Shady Dude at the Supply Post', 'The Supply Post has a new option: pay 5,000 snowflakes and the Shady Dude turns up right beside the stall for a deal, for his usual 90 seconds.'],
   ['👣', 'A trail that follows the roads', 'Track a pin (or take a cartographer’s job) and a trail of gold dots now leads you there along the Frontier’s roads. The world map shows the whole route as a dotted line.'],
   ['📕', 'Realm Atlases and treasure maps', 'Guild Master Quilla has set up a table at Camp Cocoa. Own all 6 region maps of a realm and she gives you three last jobs for its Realm Atlas: a title, a big reward, a gold banner on the world map and the Cartographer mount skin. Frontier monsters and cartographer jobs can also drop treasure maps: follow the riddle, find the ✗ and dig. New achievements for maps, atlases, exploring, treasure and finding the World’s Edge.'],
   ['🧭', 'The Cartographers’ Guild', 'A cartographer camps by the region stone of every Frontier region. Do their jobs (plant survey flags, find a lost apprentice, win back a map page, sketch from a viewpoint, read the ruin stones), then buy the region’s real map with Frost Crystals and snowflakes. Bought maps show in full colour on the world map, and a Map Room makes them cheaper. Every region also has a viewpoint cairn to climb.'],
