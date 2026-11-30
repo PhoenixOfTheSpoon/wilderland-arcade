@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16o', items:[
+const WN = {v:'2026-12-16p', items:[
+  ['⛏️', 'Deep Mines miners and the Flapper Math bird get the new look', 'Your Deep Mines miners now breathe with a soft outline while they dig, and so does the Learn-mode Flapper Math bird.'],
   ['☄️', 'Snowball Showdown kids and the Comet Dash ship get the new look', 'Every kid in the Snowball Showdown arcade modes, friend or foe, now breathes with a soft outline, and so does your ship in Comet Dash.'],
   ['🪓', 'Lumber Jump, Maze Muncher, Bounce and Crate heroes get the new look', 'The lumberjack, the muncher and its ghosts, the Bounce Up hero and the Crate Caper pusher now breathe and have the soft outline.'],
   ['🎣', 'Fishing Hole and Pinecone Rally get the new look', 'Every fish, bird and predator in Fishing Hole now breathes with a soft outline, your fisher bobs on deck, each boat is outlined, and the rally cars are outlined too.'],

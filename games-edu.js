@@ -38,7 +38,8 @@ A.flapMath = (host, api) => {
       cl.p.choices.forEach((v,i)=>{ const cy = bands[i], show = cl.done; g.fillStyle = show ? (v===cl.p.a ? C.lime : 'rgba(255,255,255,.5)') : '#ffffff';
         g.beginPath(); g.arc(cl.x+PW/2, cy, 21, 0, 7); g.fill(); g.fillStyle = C.forest; g.font = '700 '+(String(v).length>4?12:String(v).length>3?14:String(v).length>2?16:20)+'px '+A.font; g.textAlign = 'center'; g.fillText(v, cl.x+PW/2, cy+7); }); });
     g.save(); g.translate(BX,y); g.rotate(Math.max(-.4,Math.min(.6,vy/500)));
-    g.fillStyle = C.gold; g.beginPath(); g.arc(0,0,BR,0,7); g.fill(); g.fillStyle = C.orange; g.fillRect(9,-3,10,6); g.fillStyle = C.ink; g.beginPath(); g.arc(4,-5,3,0,7); g.fill(); g.restore();
+    A.charAnim(g, 0, 0, {seed:16, box:[-BR-4, -BR-4, BR*2+20, BR*2+8], feet:BR}, performance.now()/1000, g => {   /* ART 5 */
+    g.fillStyle = C.gold; g.beginPath(); g.arc(0,0,BR,0,7); g.fill(); g.fillStyle = C.orange; g.fillRect(9,-3,10,6); g.fillStyle = C.ink; g.beginPath(); g.arc(4,-5,3,0,7); g.fill(); }); g.restore();
     g.fillStyle = C.forest; g.fillRect(0,0,w,TOPB);
     const next = cols.find(cl=>!cl.done);
     g.fillStyle = C.lime; g.font = '700 11px '+A.font; g.textAlign = 'left'; g.fillText('LEARN MODE · '+TOPIC(),14,20);

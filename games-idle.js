@@ -564,7 +564,9 @@ A.register('idle', { mount(host, api){
   const ku = () => {}; window.addEventListener('keyup', ku);
 
   // ---------- drawing ----------
+  let mT = -1, mN = 0;   /* ART 5: miners breathe with the soft outline; only the first 14 drawn each frame get the outline buffer */
   const drawMiner = (gx, x, y, L, s, swing) => { const col = LV[L].c; gx.save(); gx.translate(x, y); gx.scale(s, s);
+    if (mT !== t) { mT = t; mN = 0; } A.charAnim(gx, 0, 0, {seed:(x*.07 + y*.03) % 6, box:[-20, -40, 44, 62], feet:20, fast:1, plain:mN++ >= 14}, t, gx => {
     gx.save(); gx.translate(10, -6); gx.rotate(-.9 + Math.sin(swing)*.8); gx.strokeStyle = '#8D5B1D'; gx.lineWidth = 3; gx.beginPath(); gx.moveTo(0,0); gx.lineTo(0,-20); gx.stroke();
     gx.strokeStyle = L>=7 ? col : '#c9ccd1'; gx.lineWidth = 3.5; gx.lineCap = 'round'; gx.beginPath(); gx.moveTo(-9,-18); gx.quadraticCurveTo(0,-24,9,-18); gx.stroke(); gx.restore();
     gx.fillStyle = col; rrect(gx,-9,-4,18,18,5); gx.fill(); gx.fillStyle = 'rgba(0,0,0,.25)'; gx.fillRect(-9,6,18,3);
@@ -573,7 +575,7 @@ A.register('idle', { mount(host, api){
     gx.fillStyle = '#121313'; gx.beginPath(); gx.arc(-2.5,-11,1.2,0,TAU); gx.arc(2.5,-11,1.2,0,TAU); gx.fill();
     gx.fillStyle = L>=10 ? '#fff' : C.gold; gx.beginPath(); gx.arc(0,-13,7.5,Math.PI,0); gx.fill(); gx.fillRect(-9,-14,18,2.5);
     gx.fillStyle = '#fffbe0'; gx.beginPath(); gx.arc(0,-17,2.3,0,TAU); gx.fill();
-    if (L >= 5 && !lowFx()) { gx.globalAlpha = .18 + .1*Math.sin(t*4); gx.fillStyle = '#fff6b0'; gx.beginPath(); gx.moveTo(0,-17); gx.lineTo(-14,-34); gx.lineTo(14,-34); gx.fill(); gx.globalAlpha = 1; }
+    if (L >= 5 && !lowFx()) { gx.globalAlpha = .18 + .1*Math.sin(t*4); gx.fillStyle = '#fff6b0'; gx.beginPath(); gx.moveTo(0,-17); gx.lineTo(-14,-34); gx.lineTo(14,-34); gx.fill(); gx.globalAlpha = 1; } });
     gx.restore(); };
   // animated biome details over the cached scenery (computed from time — no particle arrays)
   const drawLayerFx = (i, oy) => { const B = DEPTHS[i].b, y0 = VIEW.y + oy, LH = VIEW.h, low = lowFx(), n = low ? 4 : 12;
