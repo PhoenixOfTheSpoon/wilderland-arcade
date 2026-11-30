@@ -49,6 +49,11 @@ C.hcat = (g, x, y, o, t) => { const s = o.s || 1, thin = o.thin || 0, sd = o.see
   if (o.stripe) { g.strokeStyle = o.stripe; g.lineWidth = 1.6; for (const sy2 of [0, 4, 8]) { g.beginPath(); g.moveTo(-bodyW + 1, sy2); g.lineTo(-bodyW + 5, sy2 + 1); g.moveTo(bodyW - 1, sy2); g.lineTo(bodyW - 5, sy2 + 1); g.stroke(); } }
   // paws
   g.fillStyle = o.socks || fur; g.beginPath(); g.ellipse(-5, 16 + step*.5, 3.5, 2.5, 0, 0, TAU); g.ellipse(5, 16 - step*.5, 3.5, 2.5, 0, 0, TAU); g.fill();
+  // arms (user: 'Lord Emperor Bau Bau has no arms'): each one starts INSIDE the shoulder and ends in a paw on the belly, so nothing floats
+  if (o.arms) { g.lineCap = 'round'; for (const sd2 of [-1, 1]) { const ax = sd2*(bodyW - 2.5), hx2 = sd2*(bodyW - 5.5), hy2 = 8.5 + sd2*step*.4;
+      g.strokeStyle = 'rgba(60,40,20,.35)'; g.lineWidth = 5.2; g.beginPath(); g.moveTo(ax, -.5); g.lineTo(hx2, hy2); g.stroke(); g.strokeStyle = fur; g.lineWidth = 4; g.beginPath(); g.moveTo(ax, -.5); g.lineTo(hx2, hy2); g.stroke();
+      if (o.stripe) { g.strokeStyle = o.stripe; g.lineWidth = 1.3; g.beginPath(); g.moveTo(ax - sd2*1.6, 3); g.lineTo(ax - sd2*4, 4.2); g.stroke(); }
+      g.fillStyle = o.socks || o.belly || '#fff'; rr(g, hx2 - 2.4, hy2 - 1.6, 4.8, 3.6, 1.6); g.fill(); } }
   g.restore();
   // head (grooming tilts it down)
   g.save(); if (pose == 'groom') { g.translate(-3, 3); g.rotate(-.35 + Math.sin(t*8)*.05); }
@@ -95,6 +100,10 @@ C.mau = (g, x, y, o, t) => { const s = o.s || 1, st = o.st || 'stand'; g.save();
   g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, 10 + tj); g.lineTo(-13, 11); g.moveTo(10, 10 + tj); g.lineTo(13, 11); g.stroke();   // the seams straining
   // feet
   const lf = st == 'march' ? Math.sin((o.walk||t)*11)*2.5 : 0; g.fillStyle = OR; g.beginPath(); g.ellipse(-7, 19 + lf, 5, 3, 0, 0, TAU); g.ellipse(7, 19 - lf, 5, 3, 0, 0, TAU); g.fill(); g.fillStyle = CR; g.beginPath(); g.ellipse(-7, 20 + lf, 3, 1.6, 0, 0, TAU); g.ellipse(7, 20 - lf, 3, 1.6, 0, 0, TAU); g.fill();
+  // arms (user: 'Mau Mau is only seen with one [paw] holding the spear'): both start inside the shoulders; the right one ends exactly at the spear paw
+  { const hand = st == 'charge' ? [14.8, 14.7] : st == 'salute' ? [17, -4] : [17, -2], arm = (x0, y0, x1, y1) => { g.lineCap = 'round'; g.strokeStyle = DK; g.lineWidth = 7; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = OR; g.lineWidth = 5.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+    arm(10, -1 + tj, hand[0], hand[1]);
+    if (st != 'salute') { const sw2 = st == 'march' ? -lf*.6 : 0; arm(-10, -1 + tj, -16.5, 8 + sw2); g.fillStyle = OR; g.beginPath(); g.arc(-16.5, 8 + sw2, 3.6, 0, TAU); g.fill(); g.fillStyle = CR; rr(g, -18.3, 7.6 + sw2, 3.6, 2.6, 1.2); g.fill(); } }
   // head (sniffing: nose to the ground)
   g.save(); if (st == 'sniff' || st == 'eat') { g.translate(4, 8 + Math.sin(t*14)*1); g.rotate(.35); } else if (st == 'sleep') { g.translate(0, 2); g.rotate(Math.sin(t*1.2)*.05 - .06); }
   g.fillStyle = OR; g.beginPath(); g.moveTo(-13, -16); g.lineTo(-11, -32); g.lineTo(-3, -22); g.fill(); g.beginPath(); g.moveTo(13, -16); g.lineTo(11, -32); g.lineTo(3, -22); g.fill();
@@ -166,7 +175,7 @@ C.tornado = (g, x, y, r, t, low) => { g.save(); g.translate(x, y); for (let i = 
 
 // ---------- the cast of "Spirits of the Snow" (looks shared by the world, portraits and memories) ----------
 C.LOOK = {
-  bau:   {fur:'#f0c890', belly:'#fffaf0', stripe:'#a8682e', eye:'#6ac0e0', crown:1, cape:'#c8102e', seed:1},
+  bau:   {fur:'#f0c890', belly:'#fffaf0', stripe:'#a8682e', eye:'#6ac0e0', crown:1, cape:'#c8102e', arms:1, seed:1},
   minc:  {fur:'#8e959e', belly:'#f4f4f6', stripe:'#6a707a', socks:'#f4f4f6', eye:'#8ad0ff', seed:2},
   mow:   {fur:'#8a6a4a', belly:'#d8c2a8', stripe:'#5e4630', eye:'#e0c060', s:.8, ears:.35, seed:5},
   chao:  {fur:'#d8d4cc', belly:'#f2efe8', patch:'#6a6460', mask:'#7a746c', eye:'#e8d060', thin:.8, seed:9},
