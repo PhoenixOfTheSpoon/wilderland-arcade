@@ -418,8 +418,9 @@ A.snowWorld = function(X) {
     if (k == 'boulder') { dmg *= 3; r = 12; sp = 420; }
     balls.push({x:p.x, y:p.y - 10, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp, mine:1, dmg, r, chg:pk, life:1.6 + (sn > 1 ? .5 : 0) + pk*.6, kind:k, hits:[], pierce:k == 'shard' || p.eye > 0, col:k == 'shard' ? '#9fe8ff' : k == 'slush' ? '#bfe0ff' : k == 'sparkle' ? '#ffe9a0' : '#ffffff'});
     p.ammo -= cost; p.reload = Math.max(p.reload, .7/Math.min(4, Math.max(1, regenMul()))); p.idleT = 0; p.face = ang; p.throwT = .18; A.tone(520 + pk*200, .04, 'triangle', .03); };
+  const aimPt = () => W.autoT ? autoAim() : toWorld(aim);   // one rule for every aimed action that isn't a plain throw (class ability, Loki's Ball)
   const useAbility = () => { if (p.ab > 0 || dead > 0) return; const C2 = X.CL(), k = PERM.cls; p.ab = X.abCd(); A.sfx('win'); say('⭐ ' + C2.ab + '!', 1.4);
-    const wa = toWorld(aim);
+    const wa = aimPt();   /* 17b: with auto-target ON, abilities aim at the auto-target pick (your O-panel order); OFF = the mouse, as before */
     if (k == 'slinger') for (let i = -2; i <= 2; i++) { const a = Math.atan2(wa.y - p.y, wa.x - p.x) + i*.16; balls.push({x:p.x, y:p.y - 10, vx:Math.cos(a)*560, vy:Math.sin(a)*560, mine:1, dmg:X.armM()*1.2, r:6, life:.9, hits:[], col:'#ffffff'}); }
     else if (k == 'builder') { p.fortT = 8; say('🏰 Snow fort! It blocks every snowball for 8 seconds', 2); }
     else if (k == 'medic') { p.hp = Math.min(p.max, p.hp + 3); splat(p.x, p.y, 14, '#ff9ad5'); }
@@ -1099,7 +1100,7 @@ A.snowWorld = function(X) {
     if (W.trail == 'spirit' && !low() && Math.hypot(p.vx, p.vy) > 40 && Math.random() < dt*14) fx.push({x:p.x + (Math.random() - .5)*12, y:p.y + 14, vx:(Math.random() - .5)*20, vy:-20 - Math.random()*20, t:.9, col:'rgba(120,200,255,.8)', r:3}); };
   // Loki's Ball (B): throw it where you aim; nearby enemies run after it for a few seconds
   let lballT = 0, lballCd = 0; const lb = {x:0, y:0, vx:0, vy:0};
-  const throwBall = () => { if (!W.lball) return; if (lballCd > 0) { say('🎾 Loki’s Ball is coming back… ' + Math.ceil(lballCd) + ' s', 1.2); return; } const wa = toWorld(aim), a = Math.atan2(wa.y - p.y, wa.x - p.x); lb.x = p.x; lb.y = p.y - 10; lb.vx = Math.cos(a)*520; lb.vy = Math.sin(a)*520; lballT = 6; lballCd = 18; A.sfx('blip'); say('🎾 Go get it!', 1.4); };
+  const throwBall = () => { if (!W.lball) return; if (lballCd > 0) { say('🎾 Loki’s Ball is coming back… ' + Math.ceil(lballCd) + ' s', 1.2); return; } const wa = aimPt(), a = Math.atan2(wa.y - p.y, wa.x - p.x); lb.x = p.x; lb.y = p.y - 10; lb.vx = Math.cos(a)*520; lb.vy = Math.sin(a)*520; lballT = 6; lballCd = 18; A.sfx('blip'); say('🎾 Go get it!', 1.4); };
   const lballLure = () => lballT > 0 ? lb : null;
   // ---------- quest arrow ----------
   const sqNext = () => { const av = SQK.filter(id => !W.sqD[id] && W.sq[id] == null && SQ[id].avail()).map(id => ({id, ...spot(SQ[id].giver[0], SQ[id].giver[1])})); if (!av.length) return null; av.sort((a, b) => dist(a, p) - dist(b, p)); return {x:av[0].x, y:av[0].y, n:'📗 New side story: ' + SQ[av[0].id].n + ' (purple !)'}; };
@@ -1798,6 +1799,7 @@ A.snowWorld = function(X) {
       if (k == 'tp') { const ri = Math.max(0, Math.min(8, a|0)); let q = ri == 8 ? {x:140, y:-720} : FRT.spot(ri, 1); for (let r = 0; r < 40; r++) { let hit = null; for (let dy = -r; dy <= r && !hit; dy++) for (let dx = -r; dx <= r && !hit; dx++) { const v = tileAt(q.x + dx, q.y + dy); if (!SOLID[v] && v != WATER && v != HOLE) hit = {x:q.x + dx, y:q.y + dy}; } if (hit) { q = hit; break; } }
         p.x = (q.x + .5)*TS; p.y = (q.y + .5)*TS; p.vx = p.vy = 0; foes = []; balls = []; if (boss) boss = null; mateHome(); reveal(); save(); say('🧭 ' + (REG[regionAt(q.x, q.y)] || {}).n, 3); return {x:q.x, y:q.y, reg:regionAt(q.x, q.y)}; }
       if (k == 'home') { p.x = 44.5*TS; p.y = 92*TS; foes = []; mateHome(); save(); return true; } return null; },
+    aimPt:() => aimPt(),
     koNow:() => { quiz = false; dead = .05; return true; },
     guide:k => GDE ? (k == 'open' ? (GDE.open(), true) : k == 'next' ? GDE.next() : GDE.steps()) : null,
     arcade:() => ARC ? (ARC.open(), true) : null,

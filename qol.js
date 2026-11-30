@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17a', items:[
+const WN = {v:'2026-12-17b', items:[
+  ['⭐', 'Fixed: your ability follows auto-target', 'With auto-target on (T), your class ability (Q or the ⭐ button) and Loki’s Ball now aim at the same target your snowballs do, following your O-menu order. With auto-target off they aim at the mouse, as before.'],
   ['🐱', 'Bau Bau and Mau Mau have their arms', 'Lord Emperor Bau Bau now has two arms resting on his belly, and Royal Guard Mau Mau has both arms: one at his side and one holding his spear.'],
   ['📍', 'Auto-target: always the closest monster', 'The O menu has a new top row: switch auto-target to always aim at the closest monster (key 6 in the menu), or back to your own order.'],
   ['📘', 'Press Y: How to get stronger', 'A new guide in the Snow Kingdom shows what to do NEXT, a checklist that ticks itself off as you play, and the rules in plain words. The Treasury moved to key 7.'],
