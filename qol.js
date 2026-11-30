@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16s', items:[
+const WN = {v:'2026-12-16t', items:[
+  ['📋', 'Fixed: the Snowball menu shows with a saved game', 'Coming back to a saved Snowball Showdown game now shows the full menu (Kingdom Quest, Class, Loadout, Upgrades, How to play) with a Continue button. You no longer have to cash out to reach it.'],
   ['🧥', 'Fixed: the Snow Cloak glides in the Frontier', 'Gliding over rocks, water, trees and holes now works everywhere in the Frontier, not just inside the kingdom.'],
   ['🧭', 'The Frontier opens: a world 40 times bigger', 'Four new roads lead out of the kingdom into the Frontier: eight huge realms, from the Shattered Glacier in the north to the Old Kingdoms in the west, and a mysterious edge of the world. Your map remembers everywhere you walk. Villages, dungeons and quests arrive in the coming updates.'],
   ['🏰', 'Keep towers and built walls get the new look', 'Keep towers now have the soft outline, and every wall you or Dumpling builds gets a soft ink edge where it meets open ground.'],
