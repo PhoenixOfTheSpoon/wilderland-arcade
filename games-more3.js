@@ -694,9 +694,15 @@ A.register('snowball', { mount(host, api){
     for (let i = 0; i < n; i++) { const sl = sls[i % sls.length]; PERM.frost -= cost; const it = makeGear(roll ? roll() : forgeRoll(fl), sl); made++; best = Math.max(best, it.rar); if (auto && PERM.gear.length >= 54) { const R2 = fuseAllCore(); fu += R2.n; best = Math.max(best, R2.top); } }
     if (auto && made) { const R2 = fuseAllCore(); fu += R2.n; best = Math.max(best, R2.top); rfT = R2.rf; } return {made, fu, best, rf:rfT}; };
   const CODES = {'3ebf1e1837e7cc2aea800115abcc82b95d7f865f2a2cd342b1589a4b8ec4f93c':{cr:62, bank:226, n:'the wave 25 run that cashed out without its rewards'}, '481443dba1f9def61a2c566cd150f2df45e22ade7442f5bbb155344ab817c937':{cr:50, bank:25000, frost:500, n:'all hail Lord Emperor Bau Bau'},
-    'f36a65bcd1300eb9dd8d8e2d7bddb02c30beb5c298ef5856b6353aaebb92fe9b':{cr:1000, bank:1000000, frost:10000, og:1, until:new Date(2027, 0, 1).getTime(), n:'being an OG player. ⭐ ×2.5 on every Snowball Showdown currency, forever'}};
+    'f36a65bcd1300eb9dd8d8e2d7bddb02c30beb5c298ef5856b6353aaebb92fe9b':{cr:1000, bank:1000000, frost:10000, og:1, until:new Date(2027, 0, 1).getTime(), n:'being an OG player. ⭐ ×2.5 on every Snowball Showdown currency, forever'},
+    '5efe65ca078e472584d4075a0dd5b21bbc84e47692a61803bee954e7b55524c1':{admin:1, pure:1}};   // admin account only: full PURE gear (anyone else gets the normal wrong-code message)
+  // the signed-in ADMIN ACCOUNT (the same check the admin events use), never a name typed into the client
+  const isAdminAcct = () => { try { return !!(window.WLLive && window.WLLive.isAdmin && window.WLLive.isAdmin()); } catch (e) { return false; } };
+  // full PURE gear: one normal PURE piece (made exactly like pureFuse makes them) in every slot that isn't PURE yet, all equipped; nothing owned is deleted or downgraded here, then the normal PURE cleanup runs
+  const givePure = () => { Object.keys(GSLOT).forEach(sl => { let it = PERM.gear.find(x => x.slot == sl && x.rar >= PURE); if (!it) { it = makeGear(PURE, sl); it.rar = PURE; it.lv = 10; } PERM.eq[sl] = it.id; }); const note = purgePure(); savePerm(); try { api.flush && api.flush(); } catch (e) {} if (wm && wm.refresh) wm.refresh(); return note; };
   const redeem = async (code, show) => { try { const hb = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(code).trim().toLowerCase())), hx = [...new Uint8Array(hb)].map(b2 => b2.toString(16).padStart(2, '0')).join(''), RW = CODES[hx];
-      PERM.codes = PERM.codes || {}; if (!RW) { A.sfx('bad'); return show('That code doesn’t work.'); } if (PERM.codes[hx]) { A.sfx('bad'); return show('You already used that code.'); } if (RW.until && Date.now() >= RW.until) { A.sfx('bad'); return show('That code has expired.'); }
+      PERM.codes = PERM.codes || {}; if (!RW || (RW.admin && !isAdminAcct())) { A.sfx('bad'); return show('That code doesn’t work.'); } if (PERM.codes[hx]) { A.sfx('bad'); return show('You already used that code.'); } if (RW.until && Date.now() >= RW.until) { A.sfx('bad'); return show('That code has expired.'); }
+      if (RW.pure) { PERM.codes[hx] = 1; givePure(); A.sfx('win'); show('◇ Full PURE gear restored in every slot!'); setTimeout(() => panelEl && openPanel('loadout'), 1800); return; }
       PERM.codes[hx] = 1; PERM.cr += RW.cr || 0; PERM.bank += RW.bank || 0; PERM.frost += RW.frost || 0; if (RW.og) PERM.og = 1; savePerm(); A.sfx('win'); show('🎉 +' + A.fmt(RW.cr || 0) + ' ice crystals, +' + A.fmt(RW.bank || 0) + ' banked snowflakes' + (RW.frost ? ', +' + A.fmt(RW.frost) + ' Frost Crystals' : '') + ' for ' + RW.n + '!'); setTimeout(() => panelEl && openPanel('loadout'), 1800); } catch(e) { show('Could not check the code here. Try again.'); } };
   const inBar = q => q.y > BAR;
   const barBtn = q => { const cols = phase == 'build' ? 7 : 5, row = phase == 'build' ? Math.floor((q.y - BAR) / 50) : 0, col = Math.floor(q.x / (600/cols)); return row*cols + col; };
@@ -1003,6 +1009,7 @@ A.register('snowball', { mount(host, api){
       g.font = '700 13px '+A.font; g.fillStyle = '#D5F367'; g.fillText('Tap anywhere else to close', 300, h - 26); } });
   // ---- admin controls (only in this game) ----
   A.admins = A.admins || {}; A.admins.snowball = [
+    ...(isAdminAcct() ? [{label:'Kingdom: Give me max PURE gear (every slot, equipped)', run:() => { givePure(); say('◇ Full PURE gear restored in every slot!'); }}] : []),
     {label:'Go to wave', num:10, min:1, run:n => { if (st != 'play') startGame(mode); wave = Math.floor(n) - 1; boss = null; foes = []; nextWave(); }},
     {label:'Add snowflakes', num:500, min:1, run:n => { flakes += Math.floor(n); }},
     {label:'Add hearts', num:5, min:1, max:50, run:n => { if (me) { me.max = A.lives(me.max + Math.floor(n)); me.hp = me.max; } }},
@@ -1098,7 +1105,7 @@ A.register('snowball', { mount(host, api){
       if (R0.v == 3) ({mode, seed, me, foes, walls, builds, mates, drops, score, wave, flakes, boss, phase, arena, pw, bossesBeat} = R0);
       else { startGame('endless'); score = R0.score || 0; wave = R0.wave || 1; flakes = R0.flakes || 20; arena = R0.arena || 0; phase = 'build'; foes = []; boss = null; if (R0.me) { me.hp = R0.me.hp; me.max = R0.me.max; } }
       me.ammo = me.ammo == null ? maxAmmo() : me.ammo; me.y = PY; balls = []; api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] snowball resume failed', e); } } }
-  A._dbg = A._dbg || {}; A._dbg.snow = () => ({wm:() => wm, openWorld, PERM, useAbility, makeGear, openPanel, CLS_K, me, foes, boss, wave, phase, walls, builds, mates, flakes, st, mode, balls, PERM, set:o => { if (o.wave != null) wave = o.wave; if (o.flakes != null) flakes = o.flakes; }, nextWave, useTool, startGame, throwAt:(x, y, p) => { aim = {x, y}; packT = p || 0; mouseOn = true; throwMine(); }});
+  A._dbg = A._dbg || {}; A._dbg.snow = () => ({redeem, givePure, isAdminAcct, wm:() => wm, openWorld, PERM, useAbility, makeGear, openPanel, CLS_K, me, foes, boss, wave, phase, walls, builds, mates, flakes, st, mode, balls, PERM, set:o => { if (o.wave != null) wave = o.wave; if (o.flakes != null) flakes = o.flakes; }, nextWave, useTool, startGame, throwAt:(x, y, p) => { aim = {x, y}; packT = p || 0; mouseOn = true; throwMine(); }});
   return () => { if (wm) { wm.close(); wm = null; } closePanelS(); offK(); offL(); K.off(); window.removeEventListener('keydown', dkd); window.removeEventListener('keyup', dku); window.removeEventListener('blur', dbl); if (A.admins) delete A.admins.snowball; if (A.onCash) delete A.onCash.snowball; };
 }});
 

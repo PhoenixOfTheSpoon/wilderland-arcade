@@ -2,7 +2,7 @@
 // Loaded as an ES module. If it can't load (offline, blocked), the arcade keeps working in on-device mode.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { connectAuthEmulator, signInWithCredential, getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, GoogleAuthProvider, signInWithPopup, browserLocalPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { connectFirestoreEmulator, getFirestore, doc, getDoc, setDoc, deleteDoc, where, collection, addDoc, query, orderBy, limit, getDocs, runTransaction, serverTimestamp, increment, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { connectFirestoreEmulator, getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc, where, collection, addDoc, query, orderBy, limit, getDocs, runTransaction, serverTimestamp, increment, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCVBNMAm4oDibHmWru9LIYnnT898NXFNu0",
@@ -42,8 +42,10 @@ const WLCloud = {
   async google(remember) { await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence); const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return (await signInWithPopup(auth, p)).user; },
   signOut: () => signOut(auth),
   reset: email => sendPasswordResetEmail(auth, email),
-  async loadProfile(uid) { const s = await getDoc(doc(db, 'profiles', uid)); if (!s.exists()) return null; const d = s.data(); let P = null, bk = null; try { P = JSON.parse(d.data); } catch (e) {} try { bk = d.bk ? JSON.parse(d.bk) : null; } catch (e) {} return { P, bk, name: d.name || '', created: d.created || '', updated: (d.updated && d.updated.toMillis) ? d.updated.toMillis() : 0 }; },
-  saveProfile(uid, P, meta, bk) { if (FROZEN) return Promise.resolve(); const data = JSON.stringify(P), extra = bk && data.length + bk.length < 850000 ? { bk } : {}; return setDoc(doc(db, 'profiles', uid), { ...extra, data, name: (meta && meta.name) || '', created: (meta && meta.created) || '', updated: serverTimestamp() }, { merge: true }); },
+  // SAVE SAFETY (17c): read from the SERVER (never a stale or empty local cache). It throws when the server can't be reached, and the game then uploads nothing.
+  // 'prev' = the save as it was when an earlier session started (one step of history, kept only while it fits), so a bad upload can be undone by hand.
+  async loadProfile(uid) { const s = await getDocFromServer(doc(db, 'profiles', uid)); if (!s.exists()) return null; const d = s.data(); let P = null, bk = null; try { P = JSON.parse(d.data); } catch (e) {} try { bk = d.bk ? JSON.parse(d.bk) : null; } catch (e) {} return { P, bk, raw: typeof d.data == 'string' ? d.data : null, prevLife: Number(d.prevLife) || 0, name: d.name || '', created: d.created || '', updated: (d.updated && d.updated.toMillis) ? d.updated.toMillis() : 0 }; },
+  saveProfile(uid, P, meta, bk, prev) { if (FROZEN) return Promise.resolve(); const data = JSON.stringify(P), extra = bk && data.length + bk.length < 850000 ? { bk } : {}; if (prev && prev.raw && data.length + (extra.bk ? bk.length : 0) + prev.raw.length < 900000) { extra.prev = prev.raw; extra.prevLife = prev.life || 0; extra.prevAt = Date.now(); } return setDoc(doc(db, 'profiles', uid), { ...extra, data, name: (meta && meta.name) || '', created: (meta && meta.created) || '', updated: serverTimestamp() }, { merge: true }); },
   claimUsername(name, uid, old) { const key = name.toLowerCase();
     return runTransaction(db, async tx => { const ref = doc(db, 'usernames', key), s = await tx.get(ref);
       if (s.exists() && s.data().uid !== uid) throw Object.assign(new Error('taken'), { code: 'taken' });
