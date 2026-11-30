@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17d', items:[
+const WN = {v:'2026-12-17e', items:[
+  ['🧭', 'The Cartographers’ Guild', 'A cartographer camps by the region stone of every Frontier region. Do their jobs (plant survey flags, find a lost apprentice, win back a map page, sketch from a viewpoint, read the ruin stones), then buy the region’s real map with Frost Crystals and snowflakes. Bought maps show in full colour on the world map, and a Map Room makes them cheaper. Every region also has a viewpoint cairn to climb.'],
   ['🗺', 'The Frontier map is now a parchment sheet', 'Out in the Frontier, unexplored land is blank parchment and everywhere you walk is sketched in ink. Zoom between world, realm and region (keys 1, 2, 3), drop your own pins with short notes, track a pin with the new compass by the minimap, and see % explored and % mapped. From the home map, press W (or the World map button) to see the whole world.'],
   ['🛟', 'Save safety: a lost connection can no longer reset your save', 'If the game can’t reach your cloud save when it starts, it now waits and retries instead of starting a fresh profile, and it never uploads anything until your real save has loaded. A save that is behind your cloud save is never uploaded over it.'],
   ['⭐', 'Fixed: your ability follows auto-target', 'With auto-target on (T), your class ability (Q or the ⭐ button) and Loki’s Ball now aim at the same target your snowballs do, following your O-menu order. With auto-target off they aim at the mouse, as before.'],

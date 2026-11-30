@@ -198,6 +198,7 @@ A.snowWorld = function(X) {
   let TGT = null;   /* your auto-target order (snow-targets.js) */
   let ARC = null;   /* the Arcade Tent (snow-arcade.js) */
   let GDE = null;   /* How to get stronger (snow-guide.js) */
+  let CART = null;   /* the Cartographers' Guild (snow-cartographers.js) */
   let MAPS = null, wmap = false;   /* the parchment world map (snow-maps.js); wmap = looking at it from inside the Heartland */
   let SDY = null; const SDm = k => SDY ? SDY.m(k) : 1;   /* the Shady Dude (snow-shady.js): blessing/curse multipliers */
   let FRT = null, SG = null, PH = null, FU = null, SCN = null, RD2 = null, BLD = null, dbgCol = false, dbgChunk = false; const inRealm = () => !!(SG && SG.cur && SG.cur()); const RMOD = k => { const m = SG && SG.raidMods ? SG.raidMods() : (raid ? raid.mods : null); return m ? m.find(q => q[k]) : null; }, rOn = () => !!(raid || (SG && SG.raidOn && SG.raidOn()));
@@ -312,7 +313,7 @@ A.snowWorld = function(X) {
     if (boss) { go(1); return; }   // no pop-up questions in the middle of a boss fight
     quiz = true; if (!X.learn2('BONUS QUESTION · ANSWER RIGHT FOR DOUBLE TREASURE', () => { quiz = false; go(2); }, () => { quiz = false; go(1); })) quiz = false; };
   // ---------- things you can use (✋ / E / tap them) ----------
-  const things = () => { const L = [{x:PIP.x, y:PIP.y, n:'Talk', f:talkPip}]; if (ARC) ARC.things(L);
+  const things = () => { const L = [{x:PIP.x, y:PIP.y, n:'Talk', f:talkPip}]; if (ARC) ARC.things(L); if (CART && !raid && !inRealm()) CART.things(L);
     for (const k in WAYS) { if (WAYS[k].spirit && !spiritsOpen()) continue; const w2 = px(WAYS[k]); L.push({x:w2.x, y:w2.y, n:W.ways[k] ? 'Travel' : 'Touch', f:() => { W.ways[k] = 1; save(); openMap(true); }}); }
     for (const ch of chests) if (!W.chests[ch.id]) L.push({x:ch.x, y:ch.y, n:'Open', f:() => openChest(ch)});
     if (W.loki && !W.bau) L.push({x:BAUCAGE.x, y:BAUCAGE.y, n:'Free', f:freeBau});
@@ -1239,7 +1240,9 @@ A.snowWorld = function(X) {
     panelIs:b => panel === b, toggleAuto:() => toggleAuto()}) : null;
   ARC = A.snowArcadeTent ? A.snowArcadeTent({X, TENT, say, save:() => save(), openPanel:openPanelUI, closePanel:() => { panel = null; }, leave:() => { close(); X.exit(); }, refresh:() => refreshMax(), busy:() => !!boss || !!raid || inRealm()}) : null;
   GDE = A.snowGuide ? A.snowGuide({W, PERM, save:() => save(), openPanel:openPanelUI, closePanel:() => { panel = null; }, panelIs:b => panel === b, runes:() => runesN(), thr:() => thr(), kPts:() => kPts()}) : null;
-  MAPS = A.snowMaps && FRT ? A.snowMaps({W, FR:FRT, TS, T:{SNOW, PATH, TREE, ROCK, ICE, DEEP, HOLE, CAVE, DEAD, WATER}, rr, say, save:() => save(), regionAt, mini:() => mini, home:CAMPX}) : null;
+  MAPS = A.snowMaps && FRT ? A.snowMaps({W, FR:FRT, TS, T:{SNOW, PATH, TREE, ROCK, ICE, DEEP, HOLE, CAVE, DEAD, WATER}, rr, say, save:() => save(), regionAt, mini:() => mini, home:CAMPX, quest:() => CART && !raid && !inRealm() ? CART.target() : null}) : null;
+  CART = A.snowCarto && MAPS ? A.snowCarto({W, FR:FRT, TS, p, MAPS, tileAt, SOLID, T:{WATER, HOLE}, mapRoom:() => RL('maproom') | 0, talk, say, give, save:() => save(), canPay, pay, costTxt, openPanel:openPanelUI, closePanel:() => { panel = null; }, stat:(k, v, m) => X.stat(k, v, m),
+    reveal:(x, y, R0) => reveal(x, y, R0), spawn:(k, x, y) => spawnFoe(k, x, y), foes:() => foes, splat, kid:(x, y, col) => kid(x, y, col), onScreen:(x, y, m) => onScreen(x, y, m)}) : null;
   const ARENA_R = 600, arenaB = () => boss && !raid && !inRealm() && !isRB(boss) && boss.hx != null && dead <= 0 ? boss : null;
   TUT = A.snowTutorial ? A.snowTutorial({W, p, TS, FIRE, PIP, say, save:() => save(), splat, addNum, rr, topY, spawn:(k, x, y) => spawnFoe(k, x, y), foes:() => foes, balls:() => balls, dlg:() => !!dlg, panel:() => !!panel, mapOpen:() => mapOpen,
     touch:() => touchUI, VW:() => VW, boss:() => boss, offWorld:() => !!raid || inRealm()}) : null;
@@ -1287,7 +1290,7 @@ A.snowWorld = function(X) {
     if (!boss) for (const k in LAIR) { if (RAIDS.some(R0 => R0.mini == k || R0.boss == k)) continue;   /* raid bosses only appear through the raid itself (they used to wake up again right after dying) */
       if (BOSS[k] && BOSS[k].saga) { if (!SG || !SG.bossReady(k)) continue; if (!dlg && dist(p, LAIR[k]) < (BOSS[k].wake || 380)) { spawnBoss(k); break; } continue; } if (bossDone(k)) continue; if (k == 'loki' && !gateOpen()) continue; if ((BOSS[k].ai || k == 'chao') && !storyReady(k)) continue; if (dlg) break; if (dist(p, LAIR[k]) < 380) { spawnBoss(k); break; } }
     if (fx2() && !raid && !inRealm()) FX.update(dt, true); if (kn2()) KN.update(dt);
-    if (FU) FU.tick(dt); if (SH) SH.tick(dt); if (SDY) SDY.tick(dt); if (TUT) TUT.tick(dt); treTick(dt); if (SQX && !raid && !inRealm()) SQX.tick(dt); if (PH && boss) PH.tick(dt); if (RD2 && !raid && !inRealm()) RD2.tick(dt);
+    if (FU) FU.tick(dt); if (SH) SH.tick(dt); if (SDY) SDY.tick(dt); if (TUT) TUT.tick(dt); if (CART && !raid && !inRealm()) CART.tick(dt); treTick(dt); if (SQX && !raid && !inRealm()) SQX.tick(dt); if (PH && boss) PH.tick(dt); if (RD2 && !raid && !inRealm()) RD2.tick(dt);
     // 16v BOSS ARENA (user): an ice wall you can't walk through rings open-world boss fights, and only the boss's own minions (spawned during the fight) may be inside
     { const B = arenaB(); if (B) { if (B.arT0 == null) B.arT0 = t - .1; const d = Math.hypot(p.x - B.hx, p.y - B.hy);
         if (d > ARENA_R && d < ARENA_R + 260) { p.x = B.hx + (p.x - B.hx)/d*ARENA_R; p.y = B.hy + (p.y - B.hy)/d*ARENA_R; if (!B.arSaid || t - B.arSaid > 6) { B.arSaid = t; say('🧊 The arena is sealed until the fight is over', 2); } }
@@ -1637,7 +1640,7 @@ A.snowWorld = function(X) {
     for (const sk of sticks) if (onScreen(sk.x, sk.y)) { g.save(); g.translate(sk.x, sk.y); g.rotate(.4); g.fillStyle = '#8D5B1D'; rr(g, -12, -2.5, 24, 5, 2.5); g.fill(); g.fillRect(2, -7, 2.5, 6); g.restore(); if (!low()) { g.strokeStyle = 'rgba(249,191,1,' + (.4 + .3*Math.sin(t*5)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(sk.x, sk.y, 16, 0, TAU); g.stroke(); } }
     if (W.mau && mau.sniff && !W.snacks[mau.sniff.id] && onScreen(mau.sniff.x, mau.sniff.y)) { const sn = mau.sniff; g.font = '18px ' + A.font; g.textAlign = 'center'; g.fillText(sn.e, sn.x, sn.y + 6); g.fillStyle = '#F9BF01'; g.font = '900 18px ' + A.font; g.fillText('!', sn.x, sn.y - 18 + Math.sin(t*6)*3); }
     if (tornado) SC.tornado(g, tornado.x, tornado.y, tornado.r, t, low());
-    storyDraw(); p3Draw(); sqDraw(); if (SG) SG.drawWorld(); if (PH) PH.drawWorld(); if (FU) FU.drawWorld(); if (SDY) SDY.drawWorld(g, t); if (TUT) TUT.drawWorld(g, t);
+    storyDraw(); p3Draw(); sqDraw(); if (SG) SG.drawWorld(); if (PH) PH.drawWorld(); if (FU) FU.drawWorld(); if (SDY) SDY.drawWorld(g, t); if (TUT) TUT.drawWorld(g, t); if (CART && !raid && !inRealm()) CART.draw(g, t);
     { const B = arenaB(); if (B) { const n = 84; g.strokeStyle = 'rgba(159,232,255,' + (.28 + .1*Math.sin(t*2)) + ')'; g.lineWidth = 10; g.beginPath(); g.arc(B.hx, B.hy, ARENA_R + 14, 0, TAU); g.stroke(); g.strokeStyle = 'rgba(34,30,31,.3)'; g.lineWidth = 1.2; g.beginPath(); g.arc(B.hx, B.hy, ARENA_R + 19, 0, TAU); g.stroke();
         for (let i = 0; i < n; i++) { const a = i/n*TAU, x = B.hx + Math.cos(a)*(ARENA_R + 14), y = B.hy + Math.sin(a)*(ARENA_R + 14); if (!onScreen(x, y, 40)) continue; const hh = 20 + (i % 3)*7;   /* ice posts of the arena wall */
           g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(x, y + 4, 9, 3, 0, 0, TAU); g.fill(); g.fillStyle = '#bfe6fb'; g.beginPath(); g.moveTo(x - 7, y + 4); g.lineTo(x - 5, y - hh + 6); g.lineTo(x, y - hh); g.lineTo(x + 5, y - hh + 6); g.lineTo(x + 7, y + 4); g.closePath(); g.fill(); g.strokeStyle = 'rgba(34,30,31,.42)'; g.lineWidth = 1.2; g.stroke(); g.fillStyle = '#eaf7ff'; g.fillRect(x - 4, y - hh + 8, 2.5, hh - 8); } } } if (A.SAGA && A.SAGA.lickStage) A.SAGA.lickStage(); if (RD2 && !raid && !inRealm()) RD2.drawWorld(g, t); if (SCN && boss) SCN.drawArena(g, t);
@@ -1803,6 +1806,7 @@ A.snowWorld = function(X) {
       if (k == 'home') { p.x = 44.5*TS; p.y = 92*TS; foes = []; mateHome(); save(); return true; } return null; },
     aimPt:() => aimPt(),
     koNow:() => { quiz = false; dead = .05; return true; },
+    carto:(k, a) => CART ? CART.adm[k](a) : null,
     maps:(k, a, b2, c2) => MAPS ? (k == 'pct' ? MAPS.pct() : k == 'world' ? (mapOpen = true, travel = false, wmap = true) : k == 'zoom' ? MAPS.zoom(a) : k == 'pins' ? MAPS.pins() : MAPS.adm[k](a, b2, c2)) : null,
     guide:k => GDE ? (k == 'open' ? (GDE.open(), true) : k == 'next' ? GDE.next() : GDE.steps()) : null,
     arcade:() => ARC ? (ARC.open(), true) : null,
@@ -1850,5 +1854,5 @@ A.snowWorld = function(X) {
       RD2.build(pts); const seenB = new Set(); for (const i of RD2.changed()) { const x = i % N, y = (i - x)/N, b2 = Math.floor(y/2)*FB + Math.floor(x/2); if (!seenB.has(b2) && fog[b2]) { seenB.add(b2); paintBlock(b2); } }
     } catch (e) { console.error('[roads]', e); RD2 = null; } }
   return {paint:() => { draw(); drawTop(); }, refresh:() => { refreshMax(); }, frame:dt => { update(dt); draw(); drawTop(); }, down, move, up, key, close, adm, admin:{reveal:() => { fog.fill(1); for (let i = 0; i < fog.length; i++) paintBlock(i); explored = fog.length; save(); }, quest:() => { W.met = 1; W.runes = {forest:1, lake:1, caves:1}; W.mau = 1; W.down.grumble = W.down.icefang = W.down.crystal = W.down.rufus = 1; save(); say('Admin: runes + Mau Mau given, gate open'); }, tp:k => { const w2 = px(WAYS[k] || WAYS.camp); p.x = w2.x; p.y = w2.y + 40; foes = []; boss = null; }},
-    dbg:() => ({sq:{SQ, sqStep, sqAdvance, sqStart, journal, throwBall, chase:() => chase, course:() => course, waves:() => waves, spot, lballT:() => lballT}, p3:{deadQ:() => [dead, quiz], BOSS, FOE, styledN:() => styledN, autoTarget, PH:() => PH, SH:() => SH, stGet, stSet, X, spawnFoe, talk, hurtFoeT:(f, dm, s) => hurtFoe(f, dm, s), FX:() => fx2(), ballsArr:() => balls, throwAt, keysObj:() => K.k, save, raid:() => raid, siege:() => siege, panel:() => panel, startSiege, siegeEnd, enterRaid, leaveRaid, RAIDS, toggleMount, riding:() => riding, skillPanel, fortPanel, raidPanel, shopPanel, panelDown, kLv, RL, roomCost, BELL, FORT, BOARD, rpx, give, ROOMS, TIER_N, TIER_COST, MILE, buyRoom, tierUp, upgradeAll, buyable, mineHas, mineTake, mineRate, roomPanel, canBuy, hurtMe, joy:() => joy, autoTarget, thr, gearScore, THR, TM, haz:() => haz, stunB, addStg, guardsUp, threatPanel, respawn, hostN:() => hostN, mrPlant, openMap, mapDown, MAPR, travel:v => { travel = v; }}, p, W, mates, foes:() => foes, bossNow:() => boss, balls, gateOpen, things, spawnBoss, hurtBoss, chests, LAIR, use, update, dlg:() => dlg, nextLine, SG:() => SG, goal, tileAt, regionAt, M:() => M})}; };
+    dbg:() => ({sq:{SQ, sqStep, sqAdvance, sqStart, journal, throwBall, chase:() => chase, course:() => course, waves:() => waves, spot, lballT:() => lballT}, p3:{deadQ:() => [dead, quiz], BOSS, FOE, styledN:() => styledN, autoTarget, PH:() => PH, SH:() => SH, stGet, stSet, X, spawnFoe, talk, hurtFoeT:(f, dm, s) => hurtFoe(f, dm, s), FX:() => fx2(), ballsArr:() => balls, thingsNow:() => things(), closePanel:() => { panel = null; }, throwAt, keysObj:() => K.k, save, raid:() => raid, siege:() => siege, panel:() => panel, startSiege, siegeEnd, enterRaid, leaveRaid, RAIDS, toggleMount, riding:() => riding, skillPanel, fortPanel, raidPanel, shopPanel, panelDown, kLv, RL, roomCost, BELL, FORT, BOARD, rpx, give, ROOMS, TIER_N, TIER_COST, MILE, buyRoom, tierUp, upgradeAll, buyable, mineHas, mineTake, mineRate, roomPanel, canBuy, hurtMe, joy:() => joy, autoTarget, thr, gearScore, THR, TM, haz:() => haz, stunB, addStg, guardsUp, threatPanel, respawn, hostN:() => hostN, mrPlant, openMap, mapDown, MAPR, travel:v => { travel = v; }}, p, W, mates, foes:() => foes, bossNow:() => boss, balls, gateOpen, things, spawnBoss, hurtBoss, chests, LAIR, use, update, dlg:() => dlg, nextLine, SG:() => SG, goal, tileAt, regionAt, M:() => M})}; };
 })();

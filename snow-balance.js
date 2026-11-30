@@ -43,7 +43,9 @@ A.SB = {
   // ---------- SINKS (where Frost Crystals and snowflakes go) ----------
   shady:{frost:50000, flakes:5e6, grow:2, removeX:3, bless:.25, maxBless:3, curseCap:.5, every:[480, 720], stay:90},   // the Shady Dude: a deal is a gamble (25% blessing / 75% curse), each deal doubles the price, removing one costs ×3 what you paid
   sinks:{travelFlakes:60, travelFlakesPerTile:6, travelFrostPerTile:.02,   // waystone fast travel: grows with distance
-    repairFrost:40, repairFlakesPerTier:3000},                                  // repairing a damaged outpost (keeps)
+    repairFrost:40, repairFlakesPerTier:3000},
+  // Frontier region maps (Cartographers' Guild): price by distance band from the Heartland (near / middle / far); each Map Room level takes 3% off (max 30%)
+  maps:{frost:[150, 400, 900], flakes:[20000, 60000, 150000], roomCut:.03, roomMax:.3, quest:{frost:[40, 70, 110], xp:[150, 260, 400]}},                                  // repairing a damaged outpost (keeps)
   // ---------- FIXED by the user (here for reference only) ----------
   fixed:{abyss:{frost:1000, flakes:10000, perFloor:4, dmg:15, timeUpgrades:false, lives:1}, groupRaids:{hp:[3, 4, 5], rewards:10}, arena:{equalStats:true, classPoints:10}, knockout:{hearts:.5, bossToPhaseTop:true}, heartCap:false}
 };
