@@ -419,7 +419,7 @@ A.register('pipes', { mount(host, api){
 // trap pits and ice, hire named teammates, beat 4 bosses, and play Endless, Boss Rush or the Daily Challenge.
 // =====================================================================================================
 A.register('snowball', { mount(host, api){
-  let __skip = false;
+  let __skip = false, tutA = null;
   const {c,g,w,h} = A.canvas(host, 600, 720); c.style.touchAction = 'none';
   const K = keysDown(), MID = 300, FIELD = 620, PY = 566, BAR = FIELD;
   const low = () => !!A.lowFx;
@@ -428,6 +428,7 @@ A.register('snowball', { mount(host, api){
   const PU = k => PERM.up[k] || 0;
   const curM = () => PERM.og ? 2.5 : 1;   // OG code: permanent ×2.5 on every Snowball Showdown currency earned
   const savePerm = () => { try { api.setGdata && api.setGdata({sb:PERM}); } catch(e){} };
+  if (PERM.tutA == null && (PERM.best > 0 || PERM.ow)) PERM.tutA = 3;   // 16u: players who've already played never see the first-game hints
   const PUPS = [{k:'coat', n:'Warm Coat', d:'+1 max heart (never above 50)', b:20, max:10}, {k:'pockets', n:'Big Pockets', d:'Carry 2 more snowballs', b:15, max:5},
     {k:'arm', n:'Power Arm', d:'Snowballs hit 15% harder', b:25, max:10}, {k:'pack', n:'Quick Packing', d:'Pack big snowballs 12% faster', b:20, max:5},
     {k:'walls', n:'Thick Walls', d:'Your walls get +2 strength', b:20, max:5}, {k:'mitts', n:'Warm Mittens', d:'Campfires heal faster, more cocoa drops', b:20, max:5},
@@ -719,7 +720,7 @@ A.register('snowball', { mount(host, api){
     if ((e.key == 'e' || e.key == 'E') && me.rollCd <= 0 && !me.freeze) { me.roll = .3; me.rollCd = rollCD(); me.rdir = me.face; A.tone(300, .06, 'sine', .04); } });
   let lastTapX = -99, lastTapT = -9;
   c.addEventListener('pointerdown', e => { const q = pt(c, e, w, h); if (wm) { wm.down(q, e); return; } aim = q; mouseOn = true;
-    if (guide) { guide = false; return; } if (upOpen) { const u = upHit(q); if (u == 'close') upOpen = false; else if (u && (u.max == null || PU(u.k) < u.max) && PERM.cr >= pcost(u)) { PERM.cr -= pcost(u); PERM.up[u.k] = PU(u.k) + 1; savePerm(); A.sfx('coin'); } else if (u) A.sfx('bad'); return; }
+    if (guide) { guide = false; if (q.x > 150 && q.x < 450 && q.y > h - 96 && q.y < h - 48) { PERM.ow = PERM.ow || {}; PERM.ow.tut = {i:0, replay:1}; openWorld(); }   /* 16u: replay Old Pip's first steps */ return; } if (upOpen) { const u = upHit(q); if (u == 'close') upOpen = false; else if (u && (u.max == null || PU(u.k) < u.max) && PERM.cr >= pcost(u)) { PERM.cr -= pcost(u); PERM.up[u.k] = PU(u.k) + 1; savePerm(); A.sfx('coin'); } else if (u) A.sfx('bad'); return; }
     if (st != 'play') { if (quiz) return; if (__skip) { const k = menuHit(q); if (k == 'world' || k == 'guide' || k == 'up' || k == 'class' || k == 'loadout') { onMenu(k); return; }   /* 16t: the menu is there with a saved game too (it used to show only after cashing out) */ __skip = false; st = 'play'; return; } onMenu(menuHit(q) || (st == 'over' ? null : null)); return; }
     if (q.x > 548 && q.y < 44) { guide = true; return; }
     if (phase == 'build') { if (inBar(q)) { const i = barBtn(q); if (i < TOOLS.length) { tool = i; if (!PLACE.includes(TOOLS[i].k)) useTool(TOOLS[i].k); } return; } if (q.y > MID) useTool(TOOLS[tool].k, q.x, q.y); return; }
@@ -973,6 +974,12 @@ A.register('snowball', { mount(host, api){
         g.font = '15px '+A.font; g.fillText(T2.e, x + w/cols/2, y + 22); g.font = '700 10px '+A.font; g.fillText(T2.n + (['go', 'role', 'undo', 'remove'].includes(T2.k) ? '' : CAPS[T2.k] && capN(T2.k) >= CAPS[T2.k] ? ' · max' : isFinite(cost) ? ' · ' + cost + '❄' : ' · full'), x + w/cols/2, y + 38); });
       g.fillStyle = '#14204a'; g.font = '700 13px '+A.font; g.textAlign = 'center'; g.fillText(PLACE.includes(TOOLS[tool].k) ? (TOOLS[tool].k == 'remove' ? 'BUILD TIME · tap one of your walls or buildings to remove it (refund)' : 'BUILD TIME · tap your side to place ' + TOOLS[tool].e + ' ' + TOOLS[tool].n + ' · Z undoes') : 'BUILD TIME · pick something below, then ▶ Next wave', 300, MID + 40); }
     else if (st == 'play') { const L = [['◀', touch.l], ['▶', touch.r], ['🦆 Duck', touch.duck || me.duck], ['🤸 Roll', me.roll > 0], [me.ab > 0 ? '⭐ ' + Math.ceil(me.ab) + 's' : '⭐ ' + CL().ab, me.ab <= 0]]; L.forEach(([tx2, on], i) => { const x = i*w/5; g.fillStyle = on ? '#D5F367' : 'rgba(255,255,255,.16)'; rr(g, x + 5, BAR + 12, w/5 - 10, 76, 14); g.fill(); g.fillStyle = on ? '#14204a' : '#fff'; g.font = '800 18px '+A.font; g.textAlign = 'center'; g.fillText(tx2, x + w/10, BAR + 58); }); }
+    // 16u: first-game hints (move → throw → duck), one at a time; each goes away when you do it. Saved in PERM.tutA.
+    if (st == 'play' && me && (PERM.tutA|0) < 3 && !quiz) { const i = PERM.tutA|0, tu = tutA || (tutA = {x:me.x, y:me.y, d:0}); tu.d += Math.hypot(me.x - tu.x, me.y - tu.y); tu.x = me.x; tu.y = me.y;
+      const ok2 = i == 0 ? tu.d > 120 : i == 1 ? balls.some(b => b.mine) : !!me.duck; if (ok2) { PERM.tutA = i + 1; tutA = null; A.sfx('coin'); savePerm(); }
+      else { const tc = (() => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } })(), tx3 = [tc ? 'Tap where you want to walk' : 'Move with W A S D or the arrow keys', tc ? 'Tap the top half to throw · HOLD for a bigger snowball' : 'Click the top half to throw · HOLD for a bigger snowball', tc ? 'Tap Duck behind a wall: straight throws can’t hit you' : 'Hold Shift or C behind a wall to duck: straight throws can’t hit you'][i];
+        g.font = '800 14px '+A.font; const tw = Math.min(w - 30, g.measureText(tx3).width + 96); g.fillStyle = 'rgba(20,32,74,.92)'; rr(g, w/2 - tw/2, MID + 34, tw, 34, 17); g.fill(); g.strokeStyle = '#D5F367'; g.lineWidth = 2; rr(g, w/2 - tw/2, MID + 34, tw, 34, 17); g.stroke();
+        g.fillStyle = '#D5F367'; g.textAlign = 'left'; g.font = '800 11px '+A.font; g.fillText((i + 1) + ' / 3', w/2 - tw/2 + 14, MID + 56); g.fillStyle = '#fff'; g.font = '800 14px '+A.font; g.textAlign = 'center'; g.fillText(tx3, w/2 + 20, MID + 56); } }
     if (msgT > 0 && st == 'play') { g.fillStyle = 'rgba(20,32,74,.85)'; rr(g, 30, MID - 22, w - 60, 40, 12); g.fill(); g.fillStyle = '#fff'; g.font = '700 14px '+A.font; g.textAlign = 'center'; g.fillText(msg, 300, MID + 3); }
     // ----- menus -----
     if (st != 'play') { g.fillStyle = 'rgba(20,32,74,.8)'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '900 34px '+A.font; g.fillText(st == 'over' ? 'SNOWED UNDER' : 'SNOWBALL SHOWDOWN', 300, 130);
@@ -989,7 +996,8 @@ A.register('snowball', { mount(host, api){
        ['⚪', 'You carry 10 snowballs. Scoop more on the ❄ piles or while ducking behind a wall.'], ['🤸', 'Move anywhere on your side with WASD / arrows, or tap where to walk. Dodge-roll with E, Roll, or double-tap.'], ['☕', 'Heal: cocoa drops, ☕ Warm Up between waves, or stand near your 🔥 campfire.'],
        ['🏰', 'Between waves build walls, forts (roof stops catapults), turrets, trap pits, ice and a campfire.'], ['🧒', 'Teammates: throwers, builders (fix walls) and medics. Stand next to a knocked-out one to help them up.'], ['👑', 'Bosses every 5 waves (the Frost Dragon every 20). Each has 3 phases.']]
         .forEach(([e2, tx2], i) => { const y = 110 + i*58; g.font = '28px '+A.font; g.fillText(e2, 30, y + 14); g.fillStyle = '#e8f4ff'; g.font = '600 14px '+A.font; const words = tx2.split(' '); let line = '', ly = y; words.forEach(wd => { if (g.measureText(line + wd).width > 480) { g.fillText(line, 80, ly); line = ''; ly += 18; } line += wd + ' '; }); g.fillText(line, 80, ly); g.fillStyle = '#fff'; });
-      g.textAlign = 'center'; g.font = '700 15px '+A.font; g.fillStyle = '#D5F367'; g.fillText('Tap anywhere to close', 300, 680); } });
+      g.fillStyle = '#ffd08a'; rr(g, 150, h - 96, 300, 48, 14); g.fill(); g.fillStyle = '#14204a'; g.textAlign = 'center'; g.font = '800 16px '+A.font; g.fillText('🎓 Replay the Kingdom tutorial', 300, h - 66);
+      g.font = '700 13px '+A.font; g.fillStyle = '#D5F367'; g.fillText('Tap anywhere else to close', 300, h - 26); } });
   // ---- admin controls (only in this game) ----
   A.admins = A.admins || {}; A.admins.snowball = [
     {label:'Go to wave', num:10, min:1, run:n => { if (st != 'play') startGame(mode); wave = Math.floor(n) - 1; boss = null; foes = []; nextWave(); }},
