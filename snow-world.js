@@ -198,6 +198,7 @@ A.snowWorld = function(X) {
   let TGT = null;   /* your auto-target order (snow-targets.js) */
   let ARC = null;   /* the Arcade Tent (snow-arcade.js) */
   let GDE = null;   /* How to get stronger (snow-guide.js) */
+  let MAPS = null, wmap = false;   /* the parchment world map (snow-maps.js); wmap = looking at it from inside the Heartland */
   let SDY = null; const SDm = k => SDY ? SDY.m(k) : 1;   /* the Shady Dude (snow-shady.js): blessing/curse multipliers */
   let FRT = null, SG = null, PH = null, FU = null, SCN = null, RD2 = null, BLD = null, dbgCol = false, dbgChunk = false; const inRealm = () => !!(SG && SG.cur && SG.cur()); const RMOD = k => { const m = SG && SG.raidMods ? SG.raidMods() : (raid ? raid.mods : null); return m ? m.find(q => q[k]) : null; }, rOn = () => !!(raid || (SG && SG.raidOn && SG.raidOn()));
   const tileAt = (tx, ty) => tx >= RZ ? (ty < 0 || ty >= N ? ROCK : tx < RZ + 40 ? RM[ty*40 + tx - RZ] : SG ? SG.tile(tx, ty) : ROCK) : tx >= 0 && ty >= 0 && tx < N && ty < N ? M[ty*N + tx] : FRT ? FRT.tile(tx, ty) : ROCK;
@@ -1173,8 +1174,8 @@ A.snowWorld = function(X) {
   // admin: finish a side story's current step (for testing)
   const sqAdminStep = () => { const id = W.sqTrack || SQK.find(q => sqStep(q)); if (!id) { const av = SQK.find(q => !W.sqD[q] && W.sq[q] == null && SQ[q].avail()); if (av) { W.sq[av] = 0; W.sqTrack = av; save(); say('Admin: started ' + SQ[av].n, 2); } return; } chase = course = waves = null; sqAdvance(id, []); };
   // ---------- map / fast travel ----------
-  const openMap = tr => { if (SG && SG.blockMap && SG.blockMap()) return; if (raid) { say('🗺 No map down here! Finish the raid, or leave from the entrance on floor 1', 2.4); return; } mapOpen = true; travel = !!tr; A.sfx('blip'); };
-  const MAPR = {x:20, y:66, s:5.6};
+  const openMap = tr => { if (SG && SG.blockMap && SG.blockMap()) return; if (raid) { say('🗺 No map down here! Finish the raid, or leave from the entrance on floor 1', 2.4); return; } mapOpen = true; travel = !!tr; wmap = false; A.sfx('blip'); };
+  const MAPR = {x:20, y:66, s:5.6}; let WMB = null;
   let regB = null; const regExplored = () => { if (!regB) { regB = []; for (let i = 0; i < FB*FB; i++) regB.push(regionAt((i % FB)*2 + 1, Math.floor(i/FB)*2 + 1)); } const o = {}; for (let i = 0; i < regB.length; i++) { const k = regB[i]; if (!REG[k]) continue; const e3 = o[k] || (o[k] = {seen:0, all:0}); e3.all++; if (fog[i]) e3.seen++; } return o; };
   // fast travel costs snowflakes (and a few Frost Crystals far away), more the further you go (snow-balance.js)
   const travelFee = (x, y) => A.SB ? A.SB.travelFee(Math.round(Math.hypot(x - p.x, y - p.y)/TS)) : {flakes:0, frost:0};
@@ -1191,7 +1192,7 @@ A.snowWorld = function(X) {
       {e:'⏱', n:'Last hour · 🔷 +' + f(H.fi) + ' / −' + f(H.fo), d:'Snowflakes +' + f(H.ni) + ' / −' + f(H.no)},
       {e:'📅', n:'Today · 🔷 +' + f(D.fi) + ' / −' + f(D.fo), d:'Snowflakes +' + f(D.ni) + ' / −' + f(D.no)},
       {e:'💡', n:'Where it goes', d:'Forging and Forge Max, base rooms, + levels, fast travel fees, outpost repairs and the Supply Post'}]}; });
-  const mapDown = q => { if (inRealm() && SG.mapDown(q)) return; if (FOUT() && !travel) { if (q.y > 650 && q.y < 700 && q.x >= VW/2) { close(); X.exit(); } else mapOpen = false; return; } if (inR(q, MRB)) { mrPlant(); return; }
+  const mapDown = q => { if (inRealm() && SG.mapDown(q)) return; if (MAPS && (FOUT() || wmap) && !travel) { const r3 = MAPS.down(q); if (r3 == 'close') { if (wmap && !FOUT()) wmap = false; else mapOpen = false; } return; } if (MAPS && !travel && !inRealm() && inR(q, WMB)) { wmap = true; A.sfx('blip'); return; } if (inR(q, MRB)) { mrPlant(); return; }
     if (travel) { const F2 = W.mflags || []; for (let i = 0; i < F2.length; i++) { const sx = MAPR.x + F2[i].x/TS*MAPR.s, sy = MAPR.y + F2[i].y/TS*MAPR.s; if (Math.hypot(q.x - sx, q.y - sy) < 24) { if (!payTravel(F2[i].x, F2[i].y)) return; p.x = F2[i].x; p.y = F2[i].y; p.vx = p.vy = 0; foes = []; balls = []; if (boss) boss = null; mateHome(); mapOpen = false; travel = false; A.sfx('win'); say('✨ Whoosh! Travel flag ' + (i + 1), 2); save(); return; } } } if (q.y > 650 && q.y < 700) { if (q.x < VW/2) { mapOpen = false; travel = false; } else { close(); X.exit(); } return; }
     if (!travel && RD2 && q.x >= MAPR.x && q.y >= MAPR.y && q.x < MAPR.x + N*MAPR.s && q.y < MAPR.y + N*MAPR.s) { RD2.setTrail(Math.floor((q.x - MAPR.x)/MAPR.s), Math.floor((q.y - MAPR.y)/MAPR.s)); return; }
     if (travel) for (const k in WAYS) { if (!W.ways[k]) continue; const sx = MAPR.x + (WAYS[k].x + .5)*MAPR.s, sy = MAPR.y + (WAYS[k].y + .5)*MAPR.s; if (Math.hypot(q.x - sx, q.y - sy) < 24) { const w2 = px(WAYS[k]); if (!payTravel(w2.x, w2.y)) return; p.x = w2.x; p.y = w2.y + 40; p.vx = p.vy = 0; foes = []; balls = []; if (boss) boss = null; mateHome(); mapOpen = false; travel = false; A.sfx('win'); say('✨ Whoosh! ' + WAYS[k].n, 2); save(); return; } } };
@@ -1222,7 +1223,7 @@ A.snowWorld = function(X) {
   const move = (q, e) => { if (joy && e && joy.id == e.pointerId) { joy.x = q.x; joy.y = q.y; return; } if (e && e.pointerType == 'mouse' && touchUI && !e.buttons) { touchUI = false; joy = null; layout(); } mouseIn = q.y < BAR; if (!charge || (charge.id == e.pointerId && !charge.auto)) aim = q; };
   const up = e => { if (FX) FX.touchUp(); pads.delete(e.pointerId); if (joy && joy.id == e.pointerId) { joy = null; return; } if (charge && charge.id == e.pointerId) { const pk = Math.min(1, charge.t), au = charge.auto; charge = null; if (!dlg && !mapOpen && !quiz && dead <= 0) { const wa = au || W.autoT ? autoAim() : toWorld(aim); throwAt(wa.x, wa.y, pk > .25 ? pk : 0); } } };
   const key = e => { const k = e.key; lastInT = t; if (quiz) return; if (k == 'Tab' && !panel && !dlg && !mapOpen) { e.preventDefault && e.preventDefault(); W.barMore = W.barMore ? 0 : 1; save(); return; } if (!panel && !dlg && SG && SG.key(e)) return; if (panel) { if (TGT && TGT.key(k)) return; if (GDE && GDE.key(k)) return; if (k == 'Escape' || k == 'e' || k == 'E' || k == 'Enter' || k == 'k' || k == 'K' || k == 'j' || k == 'J') panel = null; return; }
-    if (mapOpen) { if (k == 'm' || k == 'M' || k == 'Enter' || k == ' ') { mapOpen = false; travel = false; } return; }
+    if (mapOpen) { if (MAPS && (FOUT() || wmap) && !travel && MAPS.key(k)) return; if (MAPS && !travel && !inRealm() && !FOUT() && (k == 'w' || k == 'W')) { wmap = !wmap; A.sfx('blip'); return; } if (k == 'm' || k == 'M' || k == 'Enter' || k == ' ') { mapOpen = false; travel = false; wmap = false; } return; }
     if (dlg) { if (k == 'Enter' || k == 'e' || k == 'E') nextLine(); return; }
     if (FX && !raid && !inRealm() && FX.key(k)) return;
     if (SH && SH.key(k)) return;
@@ -1238,6 +1239,7 @@ A.snowWorld = function(X) {
     panelIs:b => panel === b, toggleAuto:() => toggleAuto()}) : null;
   ARC = A.snowArcadeTent ? A.snowArcadeTent({X, TENT, say, save:() => save(), openPanel:openPanelUI, closePanel:() => { panel = null; }, leave:() => { close(); X.exit(); }, refresh:() => refreshMax(), busy:() => !!boss || !!raid || inRealm()}) : null;
   GDE = A.snowGuide ? A.snowGuide({W, PERM, save:() => save(), openPanel:openPanelUI, closePanel:() => { panel = null; }, panelIs:b => panel === b, runes:() => runesN(), thr:() => thr(), kPts:() => kPts()}) : null;
+  MAPS = A.snowMaps && FRT ? A.snowMaps({W, FR:FRT, TS, T:{SNOW, PATH, TREE, ROCK, ICE, DEEP, HOLE, CAVE, DEAD, WATER}, rr, say, save:() => save(), regionAt, mini:() => mini, home:CAMPX}) : null;
   const ARENA_R = 600, arenaB = () => boss && !raid && !inRealm() && !isRB(boss) && boss.hx != null && dead <= 0 ? boss : null;
   TUT = A.snowTutorial ? A.snowTutorial({W, p, TS, FIRE, PIP, say, save:() => save(), splat, addNum, rr, topY, spawn:(k, x, y) => spawnFoe(k, x, y), foes:() => foes, balls:() => balls, dlg:() => !!dlg, panel:() => !!panel, mapOpen:() => mapOpen,
     touch:() => touchUI, VW:() => VW, boss:() => boss, offWorld:() => !!raid || inRealm()}) : null;
@@ -1717,6 +1719,7 @@ A.snowWorld = function(X) {
     else if (boss) { const bw = Math.min(440, VW - 280), bx = VW/2 - bw/2, by = TY + 70; g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, bx, by, bw, 14, 7); g.fill(); const np = boss.phases || 3; g.fillStyle = boss.ph >= np ? '#8a0000' : boss.ph >= 2 ? '#ff6a3c' : '#FF4539'; rr(g, bx, by, bw*Math.max(0, boss.hp)/boss.max, 14, 7); g.fill(); g.fillStyle = '#fff'; for (let i = 1; i < np; i++) g.fillRect(bx + bw*i/np, by, 2, 14);
       g.font = '800 12px ' + A.font; g.textAlign = 'center'; const bl = boss.n + ' · phase ' + boss.ph + '/' + np + (boss.phn ? ' · ' + boss.phn : ''); const tw = g.measureText(bl).width + 16; g.fillStyle = 'rgba(255,255,255,.85)'; rr(g, VW/2 - tw/2, by + 17, tw, 18, 9); g.fill(); g.fillStyle = '#14204a'; g.fillText(bl, VW/2, by + 30); }
     if (PH && boss) PH.drawHud(TY); if (FU) FU.drawHud(TY);
+    if (MAPS && !mapOpen && !panel && !dlg && !raid && !inRealm() && dead <= 0) MAPS.drawCompass(g, VW - (W.mmBig ? 180 : 100) - 44, topY() + 24, p.x, p.y, FOUT());
     if (TUT) TUT.drawScreen(g, t); if (TGT && touchUI && !panel && !dlg && !mapOpen && !raid && !inRealm() && dead <= 0) TGT.drawTouch(g, VW - 34, topY() + (W.mmBig ? 180 : 100) + 50);
     if (msgT > 0 && !dlg) { g.font = '700 13px ' + A.font; const tw = Math.min(VW - 30, g.measureText(msg).width + 30); g.fillStyle = 'rgba(20,32,74,.88)'; rr(g, VW/2 - tw/2, VH - 84, tw, 34, 12); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; wrapClip(msg, VW/2, VH - 62, VW - 50); }
     if (dead > 0) { g.fillStyle = 'rgba(230,240,255,' + Math.min(.9, (1.8 - dead)*.8) + ')'; g.fillRect(0, 0, VW, VH); }
@@ -1750,11 +1753,10 @@ A.snowWorld = function(X) {
       chips.forEach(([a, k, id, on], i) => { const w2 = ws[i]; g.fillStyle = on ? 'rgba(213,243,103,.92)' : 'rgba(20,32,74,.6)'; rr(g, x, y, w2, 24, 12); g.fill(); g.fillStyle = on ? '#14204a' : '#fff'; g.textAlign = 'left'; g.fillText(a, x + 10, y + 16); const kw = g.measureText(k).width + 8; g.fillStyle = on ? '#14204a' : 'rgba(255,255,255,.85)'; rr(g, x + w2 - kw - 6, y + 4, kw, 16, 5); g.fill(); g.fillStyle = on ? '#D5F367' : '#14204a'; g.textAlign = 'center'; g.fillText(k, x + w2 - 6 - kw/2, y + 16); btnR.push({x, y, w:w2, h:24, id}); x += w2 + gap; }); g.restore(); }
     // map
     if (mapOpen && inRealm()) SG.drawMap(TY, G0);
-    else if (mapOpen && FOUT() && !travel) { const S2 = Math.min(VW - 40, 640 - TY - 80), X2 = VW/2 - S2/2, Y2 = TY + 62, rg2 = regAt(p.x, p.y), R2 = REG[rg2] || {}; g.fillStyle = 'rgba(10,16,36,.97)'; g.fillRect(0, 0, VW, 720);
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '900 22px ' + A.font; g.fillText('🧭 The Frontier', VW/2, TY + 32); g.font = '600 11px ' + A.font; g.fillStyle = '#9fe8ff';
-      g.fillText((R2.n || '') + ' · ' + (FRT.stats().pct*100).toFixed(2) + '% explored · tap or press M to close', VW/2, TY + 50); FRT.drawBig(g, X2, Y2, S2, p.x, p.y); }
+    else if (mapOpen && MAPS && (FOUT() || wmap) && !travel) MAPS.draw(g, VW, TY, p.x, p.y, touchUI);
     else if (mapOpen) { const MS = Math.min((VW - 40)/N, (640 - TY - 62)/N), MXo = VW/2 - N*MS/2; MAPR.x = MXo; MAPR.y = TY + 62; MAPR.s = MS; g.fillStyle = 'rgba(10,16,36,.97)'; g.fillRect(0, 0, VW, 720); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '900 22px ' + A.font; g.fillText(travel ? '✨ Fast travel: tap a waystone' : '🗺 The Snow Kingdom', VW/2, TY + 32); g.font = '600 11px ' + A.font; g.fillStyle = '#9fe8ff'; g.fillText(travel ? 'Waystones you have touched glow blue' : (touchUI ? 'Drag on the left to move · THROW aims for you (hold = bigger) · or tap anywhere to throw there · ⭐ ability · ✋ use' : 'WASD/arrows move · click to throw (hold = bigger) · F throws · Space ability · E use · G feed Mau Mau · Shift roll · V ride · K skills · J journal · B ball · C team hold · M map'), VW/2, TY + 50);
       g.imageSmoothingEnabled = false; g.drawImage(mini, MAPR.x, MAPR.y, N*MAPR.s, N*MAPR.s); g.imageSmoothingEnabled = true;
+      WMB = null; if (MAPS && !travel) { WMB = {x:16, y:TY + 8, w:170, h:34}; g.fillStyle = '#eadfc4'; rr(g, WMB.x, WMB.y, WMB.w, WMB.h, 12); g.fill(); g.fillStyle = '#3a2a1a'; g.font = '800 12px ' + A.font; g.textAlign = 'center'; g.fillText('🧭 World map' + (touchUI ? '' : ' · W'), WMB.x + WMB.w/2, WMB.y + 22); }   /* Frontier 3a: the parchment world map */
       const ms = (L2) => ({x:MAPR.x + (L2.x + .5)*MAPR.s, y:MAPR.y + (L2.y + .5)*MAPR.s}), seen = L2 => fog[Math.floor(L2.y/2)*FB + Math.floor(L2.x/2)];
       g.font = '18px ' + A.font; [['camp', '🏕'], ['forest', W.runes.forest ? '🌙' : '🌲'], ['lake', W.runes.lake ? '🌙' : '🧊'], ['caves', W.runes.caves ? '🌙' : '💎'], ['pass', W.mau ? '🐱' : '⛓'], ['castle', W.bau ? '👑' : '🏰']].forEach(([k, e2]) => { if (!seen(LM[k])) return; const q = ms(LM[k]); g.fillText(e2, q.x, q.y + 6); });
       [['village', '🏘'], ['aurora', '🌌'], ['coast', '⚓'], ['ruins', '🗿'], ['yeti', '🏔'], ['hollow', '✨'], ['shrine', '⛩️'], ['oldroad', '🛤️'], ['hall', '🕯️'], ['peak', '🌩️']].forEach(([k, e2]) => { if (!seen(LM2[k])) return; const q = ms(LM2[k]); g.fillText(e2, q.x, q.y + 6); });
@@ -1801,6 +1803,7 @@ A.snowWorld = function(X) {
       if (k == 'home') { p.x = 44.5*TS; p.y = 92*TS; foes = []; mateHome(); save(); return true; } return null; },
     aimPt:() => aimPt(),
     koNow:() => { quiz = false; dead = .05; return true; },
+    maps:(k, a, b2, c2) => MAPS ? (k == 'pct' ? MAPS.pct() : k == 'world' ? (mapOpen = true, travel = false, wmap = true) : k == 'zoom' ? MAPS.zoom(a) : k == 'pins' ? MAPS.pins() : MAPS.adm[k](a, b2, c2)) : null,
     guide:k => GDE ? (k == 'open' ? (GDE.open(), true) : k == 'next' ? GDE.next() : GDE.steps()) : null,
     arcade:() => ARC ? (ARC.open(), true) : null,
     targets:(k, a) => TGT ? (k == 'state' ? TGT.state() : k == 'pick' ? TGT.pick() : k == 'open' ? TGT.open() : TGT.adm[k](a)) : null,

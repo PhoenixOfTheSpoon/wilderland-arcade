@@ -1,0 +1,27 @@
+// FRONTIER 3a: the parchment map — blank / sketch / mapped, zoom levels, pins, compass, % explored + % mapped, old saves
+const L = require('./lib.js');
+(async()=>{ const {b, p, errs, D, world} = await L.start({ctx:{viewport:{width:1366, height:768}}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
+ await world(); await p.evaluate(() => { window.Arcade.immortal = true; }); await D('wm.adm.tutorial("skip"); d.W.met = 1');
+ const P0 = await D('const P = wm.adm.maps("pct"); return {all:P.all, regs:Object.keys(P.reg).length, realms:Object.keys(P.realm).length}'); ok('49 regions in 9 groups, nothing explored or mapped yet', P0.regs == 49 && P0.realms == 9 && P0.all.explored == 0 && P0.all.mapped == 0, P0);
+ // from the Heartland: W switches the home map to the world sheet
+ await p.keyboard.press('m'); await p.waitForTimeout(300); await p.keyboard.press('w'); await p.waitForTimeout(700); await p.screenshot({path:__dirname + '/art/maps-world-blank.png'});
+ await p.keyboard.press('w'); await p.keyboard.press('m'); await p.waitForTimeout(200);
+ // walk in a realm → sketch; % goes up
+ const at = await D('return wm.adm.frontier("tp", 4)'); await D('for (let i = 0; i < 10; i++) { d.p.y += 48*6; wm.dbg().p3.X ? 0 : 0; d.update(.05); } d.foes().length = 0; return 1').catch(() => 0);
+ const P1 = await D('const P = wm.adm.maps("pct"); return {ex:P.all.explored, here:P.reg[' + JSON.stringify(at.reg) + ']}'); ok('walking explores: the region shows as a sketch, not mapped', P1.ex > 0 && P1.here.pct > 0 && !P1.here.mapped, P1);
+ await p.keyboard.press('m'); await p.waitForTimeout(500); await p.keyboard.press('3'); await p.waitForTimeout(500); await p.screenshot({path:__dirname + '/art/maps-sketch-region.png'});
+ ok('keys 1/2/3 change the zoom', (await D('return wm.adm.maps("zoom")')) == 2);
+ // pins: click the sheet, then tap the pin to track it
+ const box = await p.evaluate(() => { const c = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).filter(r => r.width > 300)[0]; return {x:c.x, y:c.y, w:c.width, h:c.height}; });
+ await p.mouse.click(box.x + box.w/2 + 90, box.y + box.h/2 - 60); await p.waitForTimeout(200); const n1 = await D('return wm.adm.maps("pins").length'); ok('clicking the sheet drops a pin', n1 == 1, n1);
+ await p.mouse.click(box.x + box.w/2 + 90, box.y + box.h/2 - 60); await p.waitForTimeout(200); ok('tapping the pin tracks it (compass target)', (await D('return d.W.fr.track')) == 0);
+ // a bought map (Part 3b sets this flag): the whole region is drawn in colour
+ await D('wm.adm.maps("give", ' + JSON.stringify(at.reg) + ')'); await p.keyboard.press('2'); await p.waitForTimeout(700); await p.screenshot({path:__dirname + '/art/maps-mapped-realm.png'});
+ const P2 = await D('const P = wm.adm.maps("pct"); return {m:P.all.mapped, here:P.reg[' + JSON.stringify(at.reg) + '].mapped}'); ok('owning a region map counts as mapped', P2.here === true && P2.m > 0, P2);
+ await p.keyboard.press('1'); await p.waitForTimeout(500); await p.screenshot({path:__dirname + '/art/maps-world.png'}); await p.keyboard.press('m'); await p.waitForTimeout(300); await p.screenshot({path:__dirname + '/art/maps-compass.png', clip:{x:1000, y:40, width:366, height:220}});
+ // save + reload: maps, pins, tracking and explored land all come back
+ await D('wm.dbg().p3.save()'); await p.reload(); await p.waitForTimeout(5500); await world();
+ const P3 = await D('const P = wm.adm.maps("pct"); return {ex:P.all.explored, m:P.reg[' + JSON.stringify(at.reg) + '].mapped, pins:wm.adm.maps("pins").length, tr:d.W.fr.track}'); ok('a reload keeps explored land, bought maps, pins and tracking', P3.ex >= P1.ex && P3.m === true && P3.pins == 1 && P3.tr == 0, P3);
+ const t0 = await D('const t = performance.now(); wm.adm.maps("pct"); return performance.now() - t'); ok('working out every % is quick (< 250 ms)', t0 < 250, Math.round(t0));
+ const sz = await D('wm.adm.maps("giveAll"); wm.adm.frontier("fill"); return wm.adm.frontier("stats").saveLen'); ok('save stays small with every map bought and 100% explored (< 3,500 chars)', sz < 3500, sz);
+ ok('no errors', errs.filter(e => !e.includes('Failed to load')).length == 0, errs.slice(0, 3)); await b.close(); })();

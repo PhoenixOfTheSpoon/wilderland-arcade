@@ -92,12 +92,12 @@ const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const enc = u => { let s = ''; for (let i = 0; i < u.length; i += 3) { const n = (u[i] << 16) | ((u[i + 1] || 0) << 8) | (u[i + 2] || 0); s += B64[n >> 18 & 63] + B64[n >> 12 & 63] + B64[n >> 6 & 63] + B64[n & 63]; } return s; };
 const dec = (s, len) => { const u = new Uint8Array(len); let o = 0; for (let i = 0; i + 3 < s.length + 3 && o < len; i += 4) { const n = (B64.indexOf(s[i]) << 18) | (B64.indexOf(s[i + 1]) << 12) | (B64.indexOf(s[i + 2]) << 6) | B64.indexOf(s[i + 3]);
     for (const b of [n >> 16 & 255, n >> 8 & 255, n & 255]) if (o < len) u[o++] = b; } return u; };
-let C = null, EX = null, FULL = null, PART = null, nSeen = 0, dirty = false, bigC = null, bigG = null, miniC = null, miniAt = null;
+let onMark = null, C = null, EX = null, FULL = null, PART = null, nSeen = 0, dirty = false, bigC = null, bigG = null, miniC = null, miniAt = null;
 const BPC = 64, NB = CW*CW*BPC;   // blocks per chunk, blocks in the world
 const blkOf = (x, y) => { const cx = Math.floor((x - X0)/CS), cy = Math.floor((y - X0)/CS), bx = Math.floor((x - X0 - cx*CS)/4), by = Math.floor((y - X0 - cy*CS)/4); return {ci:cy*CW + cx, b:by*8 + bx}; };
 const seen = (x, y) => { if (x < X0 || y < X0 || x >= X1 || y >= X1) return false; const q = blkOf(x, y); if (FULL[q.ci >> 3] & (1 << (q.ci & 7))) return true; const P = PART.get(q.ci); return !!P && !!(P[q.b >> 3] & (1 << (q.b & 7))); };
 const mark = (x, y) => { if (x < X0 || y < X0 || x >= X1 || y >= X1 || inHeart(x, y)) return false; const q = blkOf(x, y); if (FULL[q.ci >> 3] & (1 << (q.ci & 7))) return false;
-  let P = PART.get(q.ci); if (!P) { P = new Uint8Array(8); PART.set(q.ci, P); } if (P[q.b >> 3] & (1 << (q.b & 7))) return false; P[q.b >> 3] |= 1 << (q.b & 7); nSeen++; dirty = true;
+  let P = PART.get(q.ci); if (!P) { P = new Uint8Array(8); PART.set(q.ci, P); } if (P[q.b >> 3] & (1 << (q.b & 7))) return false; P[q.b >> 3] |= 1 << (q.b & 7); nSeen++; dirty = true; if (onMark) onMark(Math.floor((x - X0)/4), Math.floor((y - X0)/4));
   if (P.every(v => v == 255)) { FULL[q.ci >> 3] |= 1 << (q.ci & 7); PART.delete(q.ci); } paintBig(x, y); return true; };
 const load = W => { const F = W.fr || (W.fr = {v:1}); FULL = F.full ? dec(F.full, Math.ceil(CW*CW/8)) : new Uint8Array(Math.ceil(CW*CW/8)); PART = new Map(); nSeen = 0;
   for (const k in (F.part || {})) PART.set(+k, dec(F.part[k], 8)); for (let ci = 0; ci < CW*CW; ci++) if (FULL[ci >> 3] & (1 << (ci & 7))) nSeen += BPC; for (const P of PART.values()) for (const v of P) for (let b = 0; b < 8; b++) if (v & (1 << b)) nSeen++; };
@@ -148,7 +148,11 @@ const drawMarks = (g, t, onScreen) => { for (const m of MARKS) { const x = (m.x 
 const nearMark = (px, py) => MARKS.find(m => Math.hypot((m.x + .5)*C.TS - px, (m.y + .5)*C.TS - py) < 110);
 // admin: teleport into a realm (k = 0..7 or id), or to the Edge
 const spot = (ri, band) => { const r = RL[ri], d = band == null ? 200 : [110, 330, 640][band]; return {x:Math.round(CXH + Math.cos(r.ang)*(140 + d)), y:Math.round(CYH + Math.sin(r.ang)*(140 + d))}; };
-const FR = {X0, X1, CS, CW, RZ, HN, RL, REG, inHeart, inside:(x, y) => x >= X0 && y >= X0 && x < X1 && y < X1, regionAt, realmAt, tile, reveal, seen, store, drawMini, drawBig, drawMarks, nearMark, MARKS, spot,
+// for snow-maps.js: one sample tile per 4×4 block (no chunk is made or kept), block-level explored test, and a call-back for newly explored blocks
+const sample = (x, y) => inHeart(x, y) ? T.SNOW : gen1(x, y);
+const blockSeen = (bx, by) => seen(X0 + bx*4 + 1, X0 + by*4 + 1);
+const FR = {sample, blockSeen, roadAt, setOnMark:f => { onMark = f; }, NBX:CW*CS/4, EDGE,
+  X0, X1, CS, CW, RZ, HN, RL, REG, inHeart, inside:(x, y) => x >= X0 && y >= X0 && x < X1 && y < X1, regionAt, realmAt, tile, reveal, seen, store, drawMini, drawBig, drawMarks, nearMark, MARKS, spot,
   openings:() => OPEN, stats:() => ({chunks:CH.size, made, seen:nSeen, total:NB - (HN/4)*(HN/4), pct:nSeen/(NB - (HN/4)*(HN/4)), saveLen:JSON.stringify((C && C.W.fr) || {}).length}),
   like:r => (REG[r] || {}).like, front:r => !!(REG[r] && REG[r].front),
   adm:{fill:() => { for (let ci = 0; ci < CW*CW; ci++) FULL[ci >> 3] |= 1 << (ci & 7); PART.clear(); nSeen = NB - (HN/4)*(HN/4); dirty = true; bigC = null; store(); return FR.stats(); },
