@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16u', items:[
+const WN = {v:'2026-12-16v', items:[
+  ['🧊', 'Boss arenas are sealed', 'Open-world boss fights now have an ice wall around the arena: you can’t leave until the fight is over. Wandering monsters are cleared out when it starts, and only the boss’s own minions can be inside.'],
   ['🎓', 'New: Old Pip’s First Steps tutorial', 'New players in the Snow Kingdom now get a short guided start: move, throw, hit practice snowmen, pack a big snowball, roll, beat one easy snow pup, meet Old Pip and open the map. Nothing can hurt you until it’s over, and you can skip it. Replay it any time from ❓ How to play in Snowball Showdown. Snowball’s arcade modes show three quick hints on your first game too.'],
   ['📋', 'Fixed: the Snowball menu shows with a saved game', 'Coming back to a saved Snowball Showdown game now shows the full menu (Kingdom Quest, Class, Loadout, Upgrades, How to play) with a Continue button. You no longer have to cash out to reach it.'],
   ['🧥', 'Fixed: the Snow Cloak glides in the Frontier', 'Gliding over rocks, water, trees and holes now works everywhere in the Frontier, not just inside the kingdom.'],
