@@ -9,7 +9,10 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16v', items:[
+const WN = {v:'2026-12-16w', items:[
+  ['🎯', 'Choose your auto-target order (press O)', 'Press O in the Snow Kingdom (or tap the 🎯 button under the minimap) to choose what auto-target aims at first: shield pylons, the boss, elites or other monsters, plus strongest / closest / weakest first. Keys 1–4 move a row up. Your order is saved.'],
+  ['🎒', 'Loadout and Class open inside the Kingdom', 'Press U for Loadout & gear and X for Class & skills without leaving the Snow Kingdom. The world waits while they’re open. Both are in the More bar too.'],
+  ['🐕', 'Hex Guard Maverick', 'The Hex Guard at Howling Pass is now called Maverick.'],
   ['🧊', 'Boss arenas are sealed', 'Open-world boss fights now have an ice wall around the arena: you can’t leave until the fight is over. Wandering monsters are cleared out when it starts, and only the boss’s own minions can be inside.'],
   ['🎓', 'New: Old Pip’s First Steps tutorial', 'New players in the Snow Kingdom now get a short guided start: move, throw, hit practice snowmen, pack a big snowball, roll, beat one easy snow pup, meet Old Pip and open the map. Nothing can hurt you until it’s over, and you can skip it. Replay it any time from ❓ How to play in Snowball Showdown. Snowball’s arcade modes show three quick hints on your first game too.'],
   ['📋', 'Fixed: the Snowball menu shows with a saved game', 'Coming back to a saved Snowball Showdown game now shows the full menu (Kingdom Quest, Class, Loadout, Upgrades, How to play) with a Continue button. You no longer have to cash out to reach it.'],

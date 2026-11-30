@@ -631,7 +631,7 @@ A.register('snowball', { mount(host, api){
   let panelEl = null;
   const closePanelS = () => { if (panelEl) { panelEl.remove(); panelEl = null; } };
   const openPanel = tab => { const keepY = panelEl && panelEl._tab == tab && panelEl._body ? panelEl._body.scrollTop : 0; closePanelS(); const el = A.el; panelEl = el('div', {position:'absolute', left:'0', top:'0', width:'600px', height:'720px', background:'rgba(10,20,50,.97)', color:'#fff', zIndex:6, display:'flex', flexDirection:'column', padding:'14px', boxSizing:'border-box', font:'600 14px '+A.font});
-    panelEl.addEventListener('pointerdown', e => e.stopPropagation()); host.style.position = host.style.position || 'relative'; host.appendChild(panelEl);
+    if (wm) { panelEl.style.left = '50%'; panelEl.style.transform = 'translateX(-50%)'; panelEl.style.maxWidth = '100%'; panelEl.style.maxHeight = '100%'; }   /* 16w: centred over the Kingdom */ panelEl.addEventListener('pointerdown', e => e.stopPropagation()); host.style.position = host.style.position || 'relative'; host.appendChild(panelEl);
     const top = el('div', {display:'flex', gap:'6px', alignItems:'center', marginBottom:'8px'}); panelEl.appendChild(top);
     const B = (txt, fn, bg, fg) => { const b = el('button', {background:bg || '#3f8fd8', color:fg || '#fff', border:'none', borderRadius:'999px', padding:'7px 12px', font:'800 13px '+A.font, cursor:'pointer'}, txt); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
     [['class', '🎽 Class & skills'], ['loadout', '🎒 Loadout & gear']].forEach(([k, n]) => top.appendChild(B(n, () => openPanel(k), tab == k ? '#D5F367' : 'rgba(255,255,255,.14)', tab == k ? '#14204a' : '#fff')));
@@ -709,10 +709,10 @@ A.register('snowball', { mount(host, api){
     wm = A.snowWorld({host, api, c, K, PERM, savePerm, stat:(k2, v, m2) => stat(api, k2, v, m2), learn2:(t2, y2, n2) => learn2(host, api, t2, y2, n2), PU,
       maxHp:() => Math.max(1, Math.floor(A.D(6,5,4) + A.U('life') + PU('coat') + (CL().hp || 0) + skR(PERM.cls, 2) + (eqd('hat') ? Math.max(1, Math.round(gStat('hat')*.8)) : 0))),   // no heart cap in the Snow Kingdom
       maxAmmo, armM, CL, abCd, gStat, gDmg, curM, makeGear, lv:() => clsLv(PERM.cls), addXp:n => { PERM.cx[PERM.cls] = clsXp(PERM.cls) + n; stat(api, 'snowClass_' + PERM.cls, clsLv(PERM.cls), 'max'); }, crit:() => PU('crit'), ballK:() => PERM.ball,
-      spd:() => (1 + .05*A.U('boots')) * (1 + .08*PU('boots')) * (1 + .05*gStat('boots')) * (CL().slow || 1), scoop:() => (1 + .12*PU('scoop')) * (1 + .2*PU('machine')), mates:() => ({n:Math.min(4, A.U('mate') + PU('mates') + lodgeN()), lv:1 + PU('captain') + lodgeUp(), names:MATE_NAMES}), exit:() => { wm = null; st = 'ready'; mode = 'endless'; }});
+      spd:() => (1 + .05*A.U('boots')) * (1 + .08*PU('boots')) * (1 + .05*gStat('boots')) * (CL().slow || 1), scoop:() => (1 + .12*PU('scoop')) * (1 + .2*PU('machine')), mates:() => ({n:Math.min(4, A.U('mate') + PU('mates') + lodgeN()), lv:1 + PU('captain') + lodgeUp(), names:MATE_NAMES}), exit:() => { wm = null; st = 'ready'; mode = 'endless'; }, openTab:tab => openPanel(tab)});   /* 16w: Loadout (U) and Class (X) open inside the Kingdom */
     st = 'world'; mode = 'world'; A.sfx('win'); };
   const onMenu = k => { if (k == 'world') { openWorld(); return; } if (k == 'guide') { guide = true; return; } if (k == 'up') { upOpen = true; return; } if (k == 'class' || k == 'loadout') { openPanel(k); return; } if (k) startGame(k); };
-  const offK = A.keys(e => { if (wm) { wm.key(e); return; } if (guide) { guide = false; return; } if (upOpen) { if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') upOpen = false; return; }
+  const offK = A.keys(e => { if (wm) { if (panelEl) { if (e.key == 'u' || e.key == 'U' || e.key == 'x' || e.key == 'X') closePanelS(); return; } wm.key(e); return; } if (guide) { guide = false; return; } if (upOpen) { if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') upOpen = false; return; }
     if ((e.key == ' ' || e.key == 'Enter') && st != 'play' && !quiz) { if (__skip) { __skip = false; st = 'play'; return; } startGame(mode); return; } if (st != 'play') return;
     if (e.key == 'h' || e.key == 'H' || e.key == '?') { guide = true; return; }
     if (phase == 'build') { if (e.key == 'z' || e.key == 'Z') { useTool('undo'); return; } const n = e.key == '0' ? 10 : +e.key; if (n >= 1 && n <= TOOLS.length) { tool = n - 1; if (!PLACE.includes(TOOLS[tool].k)) useTool(TOOLS[tool].k); } if (e.key == 'Enter') nextWave(); if (e.key == ' ' && PLACE.includes(TOOLS[tool].k)) useTool(TOOLS[tool].k, me.x, me.y - 70); return; }
@@ -760,7 +760,7 @@ A.register('snowball', { mount(host, api){
     const W2 = inWall(x, y, true); if (W2) W2.hp -= b.dmg; };
   const hurtMate = m => { if (m.ko) return; m.hp--; if (m.hp <= 0) { m.ko = true; m.rev = 0; say(m.name + ' is knocked out! Stand next to them to help them up', 2.4); } };
   // ---------- main loop ----------
-  const offL = A.loop(dt => { if (wm) { wm.frame(Math.min(dt, .033)); return; } A.mood(() => ({danger: st=="play" && me && me.hp==1, boss: st=="play" && !!boss})); t += dt; dt = Math.min(dt, .033); msgT = Math.max(0, msgT - dt); shake = Math.max(0, shake - dt); white = Math.max(0, white - dt); cheerT = Math.max(0, cheerT - dt);
+  let wmPanel = false; const offL = A.loop(dt => { if (wm) { if (panelEl) { wmPanel = true; wm.paint && wm.paint(); return; }   /* the Kingdom waits while Loadout/Class is open */ if (wmPanel) { wmPanel = false; wm.refresh && wm.refresh(); } wm.frame(Math.min(dt, .033)); return; } A.mood(() => ({danger: st=="play" && me && me.hp==1, boss: st=="play" && !!boss})); t += dt; dt = Math.min(dt, .033); msgT = Math.max(0, msgT - dt); shake = Math.max(0, shake - dt); white = Math.max(0, white - dt); cheerT = Math.max(0, cheerT - dt);
     for (const f of snow) { f.y += 24*f.s*dt; f.x += (AR().wind ? 50*Math.sin(t*.4) : Math.sin(t + f.y*.02)*6)*dt; if (f.y > FIELD) f.y = 0; if (f.x > w) f.x = 0; if (f.x < 0) f.x = w; }
     for (const p2 of fx) { p2.x += p2.vx*dt; p2.y += p2.vy*dt; p2.vy += 300*dt; p2.t -= dt; } fx = fx.filter(p2 => p2.t > 0);
     for (const n of nums) { n.y -= 30*dt; n.t -= dt; } nums = nums.filter(n => n.t > 0);
@@ -1024,7 +1024,7 @@ A.register('snowball', { mount(host, api){
     {label:'Kingdom: add Frost', num:100, min:1, run:n => { if (!wm) openWorld(); wm && wm.adm.frost(n); }},
     {label:'Kingdom: give item (rarity 0-5)', num:4, min:0, max:5, run:n => { if (!wm) openWorld(); wm && wm.adm.item(n); }},
     {label:'Kingdom: add hearts', num:5, min:1, max:500, run:n => { if (!wm) openWorld(); wm && wm.adm.hearts(n); }},
-    {label:'Kingdom: spawn boss (1 Grumblebark 2 Icefang 3 Crystal Golem 4 Rufus 5 Loki 6 Frost Wraith 7 Storm Golem 8 Lonely Fog 9 Storm Elite 10 Chao Chao 11 Storm Echo 12 Yeti King 13 Ice Giant 14 Frostbeard 15 Aurora Serpent)', num:5, min:1, max:15, run:n => { if (!wm) openWorld(); wm && wm.adm.boss(['grumble','icefang','crystal','rufus','loki','wraith','guardian','fog','elite_hurt','chao','echo','yeti','giant','frostbeard','serpent'][Math.floor(n) - 1]); }},
+    {label:'Kingdom: spawn boss (1 Grumblebark 2 Icefang 3 Crystal Golem 4 Maverick 5 Loki 6 Frost Wraith 7 Storm Golem 8 Lonely Fog 9 Storm Elite 10 Chao Chao 11 Storm Echo 12 Yeti King 13 Ice Giant 14 Frostbeard 15 Aurora Serpent)', num:5, min:1, max:15, run:n => { if (!wm) openWorld(); wm && wm.adm.boss(['grumble','icefang','crystal','rufus','loki','wraith','guardian','fog','elite_hurt','chao','echo','yeti','giant','frostbeard','serpent'][Math.floor(n) - 1]); }},
     {label:'Kingdom: complete current quest step', run:() => { if (!wm) openWorld(); wm && wm.adm.quest(); }},
     {label:'Kingdom: jump to story chapter (0 before · 1-5 chapters · 6 epilogue)', num:1, min:0, max:6, run:n => { if (!wm) openWorld(); wm && wm.adm.chapter(n); }},
     {label:'Kingdom: start a village siege', run:() => { if (!wm) openWorld(); wm && wm.adm.siege(); }},
