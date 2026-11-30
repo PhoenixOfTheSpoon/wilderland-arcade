@@ -29,5 +29,9 @@ const L = require('./lib.js');
  const back = await D('return {x:Math.round(d.p.x), y:Math.round(d.p.y), reg:d.regionAt ? 0 : 0}'); ok('reload puts you back in the Frontier', Math.abs(back.x - at.x) < 60 && Math.abs(back.y - at.y) < 60, [at, back]);
  const ex = await D('return wm.adm.frontier("stats").seen'); ok('explored land survives a reload', ex > 0, ex);
  const raidX = await D('return [SG && SG.bounds ? 1 : 0]'); void raidX;
+ // 16s: the Snow Cloak glides over Frontier rock/water/trees too (user bug: couldn't glide over anything out there)
+ const gl = cloak => D(`d.W.saga = d.W.saga || {}; d.W.saga.cloak = ${cloak}; if (SG.setStam) SG.setStam(999); let hit = null; for (let ty = 60; ty < 220 && !hit; ty++) for (let tx = 330; tx < 620 && !hit; tx++) { const T = d.tileAt, G = v => v == 3 || v == 14; if (G(T(tx, ty)) && G(T(tx + 1, ty)) && G(T(tx + 2, ty)) && [0, 1, 5].includes(T(tx - 1, ty)) && [0, 1, 5].includes(T(tx - 2, ty))) hit = [tx, ty]; }
+   if (!hit) return -1; d.p.x = (hit[0] - 1.5)*48; d.p.y = (hit[1] + .5)*48; d.p.vx = d.p.vy = 0; d.foes().length = 0; const x0 = d.p.x, K = wm.dbg().p3.keysObj(); K.ArrowRight = true; for (let i = 0; i < 14; i++) d.update(.05); K.ArrowRight = false; return Math.round(d.p.x - x0)`);
+ const g0 = await gl(0), g1 = await gl(1); ok('Frontier: rock stops you without the cloak, the Snow Cloak glides over it', g0 >= 0 && g0 < 75 && g1 > g0 + 50, [g0, g1]);
  ok('no errors', errs.filter(e => !e.includes('Failed to load')).length == 0, errs.slice(0, 3));
  await b.close(); })();

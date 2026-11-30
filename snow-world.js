@@ -210,7 +210,7 @@ A.snowWorld = function(X) {
   const blocked = (x, y, r) => solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
   // THE SNOW CLOAK (from the Dumpling Saga) works in the whole Kingdom: glide over water, ice holes, walls, rocks, trees and houses on your STAMINA (same meter as the Saga lands; gates and spirit veils still block)
   const GLIDE_T = {}; [WATER, HOLE, WALL, ROCK, TREE, DEAD, HOUSE].forEach(v => GLIDE_T[v] = 1);
-  const gapAt = (x, y) => { const tx = Math.floor(x/TS), ty = Math.floor(y/TS); if (tx < 2 || ty < 2 || tx > N - 3 || ty > N - 3) return false; return !!GLIDE_T[tileAt(tx, ty)]; };
+  const gapAt = (x, y) => { const tx = Math.floor(x/TS), ty = Math.floor(y/TS); if (FRT ? !FRT.inside(tx - 2, ty - 2) || !FRT.inside(tx + 2, ty + 2) : (tx < 2 || ty < 2 || tx > N - 3 || ty > N - 3)) return false; return !!GLIDE_T[tileAt(tx, ty)]; };   /* 16s: gliding works in the Frontier too (only the world's outer rim blocks) */
   let glideSafe = null, glideT = 0, stamL = 100;
   const stMax = () => Math.round(Math.max(100, (W.saga && W.saga.stam) | 0)*SDm('stam')), stGet = () => SG && SG.stam ? SG.stam() : stamL, stSet = v => { v = Math.max(0, Math.min(stMax(), v)); if (SG && SG.setStam) SG.setStam(v); else stamL = v; };
   const glideOK = () => !!(W.saga && W.saga.cloak) && !raid && !inRealm() && stGet() > 0;
