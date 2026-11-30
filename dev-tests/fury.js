@@ -1,7 +1,7 @@
 // Boss Fury vs fast healing + Threat tiers 9-15+
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,D,world} = await L.start({ctx:{viewport:{width:1366,height:768}}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
- await world(); const skip = async () => { for (let i=0;i<30;i++){ if (!(await D('return !!d.dlg()'))) break; await D('d.nextLine()'); } }; await skip();
+ await world(); await D('d.W.respAt = "arena"');   /* 16y: skip the 'where do you get up' question */ const skip = async () => { for (let i=0;i<30;i++){ if (!(await D('return !!d.dlg()'))) break; await D('d.nextLine()'); } }; await skip();
  const fight = k => D(`d.foes().length = 0; d.spawnBoss('${k}'); const B = d.bossNow(); B.max = B.hp = 1e7; d.p.x = B.x; d.p.y = B.y + 200; d.p.max = 20; d.p.hp = 20;`);
  const heal = (perS, secs) => D(`let acc = 0; for (let i = 0; i < ${secs}*20; i++) { if (d.p.hp >= d.p.max - 1) d.p.hp = Math.ceil(d.p.max/4); acc += ${perS}*.05; if (acc >= 1) { acc -= 1; d.p.hp = Math.min(d.p.max, d.p.hp + 1); } d.update(.05); } return wm.adm.furyState()`);
  await p.evaluate(()=>{ window.Arcade.immortal = true; });

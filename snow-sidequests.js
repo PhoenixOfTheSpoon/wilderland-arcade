@@ -111,6 +111,7 @@ A.snowSideQ = C => { const {W, X, give, say, p, PIPF, MAUF, BAUF} = C; W.sqx = W
         {k:'go', g:'Bring the ducklings home', at:[92, 146], act:'Return', done:[[...N('Mother Duck', 'Ava'), 'QUACK!! (Thank you!!)', 'happy'], [...MAUF, 'She says you’re her favourite. Mostly. After the ducklings. And bread.', 'happy']]}],
       finish:() => { give({frost:70, flakes:2500, xp:130}); return '🦆 Family reunited'; }}};
   // ---------- new step kinds ----------
+  if (A.snowEarlyQ) Object.assign(Q, A.snowEarlyQ({W, N, NAR, give, MAUF, PIPF, done, title}));   // 16y: the 8 'First Winter' starter quests (snow-earlyquests.js)
   const st = {};   // per-quest runtime (not saved: a reload restarts the current step, progress between steps is saved)
   const S = id => st[id] = st[id] || {};
   const pt = a => C.spot(a[0], a[1]);
