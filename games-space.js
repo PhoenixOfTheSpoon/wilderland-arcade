@@ -120,10 +120,11 @@ A.register('space', { mount(host, api){
   // ---------------- drawing ----------------
   const drawShip = (x, y, s, ghost) => { g.save(); g.translate(x, y); g.scale(s, s); if (ghost) g.globalAlpha = .55;
     if (!low()) { g.fillStyle = 'rgba(255,138,60,.85)'; g.beginPath(); g.moveTo(-6,14); g.lineTo(0,22+Math.random()*6); g.lineTo(6,14); g.fill(); }
+    A.charAnim(g, 0, 0, {seed:3, box:[-26, -24, 52, 46], feet:16}, performance.now()/1000, g => {   /* ART 5: house style */
     g.fillStyle = '#00B451'; g.beginPath(); g.moveTo(0,-18); g.lineTo(9,4); g.lineTo(20,12); g.lineTo(20,16); g.lineTo(-20,16); g.lineTo(-20,12); g.lineTo(-9,4); g.closePath(); g.fill();
     g.fillStyle = '#D5F367'; g.beginPath(); g.moveTo(0,-14); g.lineTo(5,2); g.lineTo(-5,2); g.fill();
     g.fillStyle = '#64CDF5'; g.beginPath(); g.ellipse(0,-2,3.5,6,0,0,TAU); g.fill();
-    g.fillStyle = '#015640'; g.fillRect(-20,10,6,6); g.fillRect(14,10,6,6); g.restore(); };
+    g.fillStyle = '#015640'; g.fillRect(-20,10,6,6); g.fillRect(14,10,6,6); }); g.restore(); };
   const drawAlien = a => { const K = a.K, f = Math.sin(a.flap) > 0; g.save(); g.translate(a.x, a.y);
     // little space critter: round body, flapping wing-ears, antenna
     g.fillStyle = K.col; g.beginPath(); g.ellipse(0, 0, 13, 10, 0, 0, TAU); g.fill();

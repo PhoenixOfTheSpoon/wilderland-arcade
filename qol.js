@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16j', items:[
+const WN = {v:'2026-12-16k', items:[
+  ['🚀', 'Space ship gets the new look', 'Your ship in Space now has the gentle breathing bob and soft outline of the other heroes.'],
   ['🏃', 'More heroes in the new look', 'Trail Runner and Mossy Leap heroes now breathe, bounce as they run and have the soft outline too.'],
   ['🐸', 'Arcade heroes get the new look', 'The bird in Flapper and the frog in Critter Crossing now breathe and have the soft outline from the Snow Kingdom. More games get it one by one.'],
   ['💬', 'Nicer conversations', 'Talking characters now stand in a framed portrait with a little shadow, pop in on each new line, and the world dims a bit at the edges so the conversation is the focus. The key hints hide while someone is talking. Menus and dialogue boxes got a soft shadow and a thin outline.'],
