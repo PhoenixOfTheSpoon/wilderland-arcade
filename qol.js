@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-16g', items:[
+const WN = {v:'2026-12-16h', items:[
+  ['💬', 'Nicer conversations', 'Talking characters now stand in a framed portrait with a little shadow, pop in on each new line, and the world dims a bit at the edges so the conversation is the focus. The key hints hide while someone is talking. Menus and dialogue boxes got a soft shadow and a thin outline.'],
   ['🪨', 'Terrain in the new style', 'Paths, ice, lakes and cliffs now have the same thin outline as everything else (only on the outside edges, no tile seams), with a few pebbles on the paths, little cracks in the rock and a shine on the ice. The Supply Post and the camp tent got their outline too.'],
   ['🌲', 'Scenery in the new style', 'Trees, rocks, crystals, bushes, landmarks and village houses now have the same soft outline and calmer colours as the characters, so everything looks like it belongs together. Chimney smoke and lamp glows still move. A gentle darker edge around the screen frames the view (off in low effects).'],
   ['👾', 'Enemies come alive', 'Every Snow Kingdom enemy and boss keeps its look but now breathes, bounces and leans as it moves, flashes when hit, and has the same soft outline as the heroes. Watch for the crouch: bosses and enemies now squash down for a split second right before they attack.'],
