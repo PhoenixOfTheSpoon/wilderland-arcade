@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18l', items:[
+const WN = {v:'2026-12-18m', items:[
+  ['🧭', 'Frontier quests in your journal', 'Frontier side quests now show in the journal (J) on the Side quests tab, with a Track button. A quest you track there (or in the Frontier journal, 8) goes on your gold arrow, compass, road trail and HUD, ahead of the main story, until you track something else or press Main story.'],
   ['⌨', 'Snowball keys fixed: 0 opens the Codex, [ and ] switch snowballs', 'The Snowball Codex was on N, which already belonged to the Frozen Heart, and the belt keys R and Z already belonged to the Snow Pump and the Blizzard Bomb. New keys with no clashes: press 0 (zero) for the Codex, ] for the next snowball and [ for the previous one. Tapping the belt still works.'],
   ['↩', 'The Undo bar moved out of the way', 'The yellow Undo bar that pops up for 5 seconds after you buy something used to sit in the middle of the bottom of the screen, on top of games and the Daily Challenge. It is now a small pill tucked into the bottom-left corner. It works exactly the same.'],
   ['👻', 'Coming soon: Ghost Players (switched off for now)', 'The Snow Kingdom is getting ready to show other players who are online as see-through ghosts: only for looks, they can never touch your game. It is built and tested but switched OFF until the grown-up safety checks are finished, so nothing changes for you today.'],
