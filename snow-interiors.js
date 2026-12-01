@@ -59,6 +59,7 @@ const PROP = {
   throne:{solid:[80, 30], art:[90, 110], d:g => { box(g, -44, -8, 88, 16, '#c8d6ea', 4); box(g, -30, -96, 60, 92, '#9fd4ee', 8); box(g, -24, -40, 48, 34, '#c9584a', 5); box(g, -38, -52, 12, 48, '#bfe6f8', 4); box(g, 26, -52, 12, 48, '#bfe6f8', 4); g.fillStyle = '#64CDF5'; g.beginPath(); g.moveTo(-22, -96); g.lineTo(-14, -112); g.lineTo(-6, -96); g.lineTo(0, -116); g.lineTo(6, -96); g.lineTo(14, -112); g.lineTo(22, -96); g.closePath(); g.fill(); ol(g, 2); g.stroke(); }},
   bookshelf:{solid:[70, 18], art:[74, 72], d:g => { box(g, -35, -66, 70, 72, '#7a5230', 3); for (let r = 0; r < 3; r++) { box(g, -31, -44 + r*20, 62, 4, '#5a3d24', 1); for (let i = 0; i < 7; i++) box(g, -29 + i*8.5, -60 + r*20 + (i*r) % 3, 7, 16 - (i*r) % 3, ['#c9584a', '#3f6f8f', '#e8c27a', '#5a8a5a'][(i + r) % 4], 1); } }},
   plant:{solid:[26, 14], art:[40, 60], d:g => { box(g, -11, -14, 22, 20, '#a0685a', 4); g.fillStyle = '#5a8a5a'; for (const [x, y] of [[-10, -26], [8, -30], [0, -42], [-4, -20]]) { g.beginPath(); g.ellipse(x, y, 10, 14, x*.05, 0, TAU); g.fill(); ol(g, 2); g.stroke(); } }},
+  ledger:{solid:[30, 12], art:[44, 66], d:g => { box(g, -13, -12, 6, 18, '#7a5230', 2); box(g, 7, -12, 6, 18, '#7a5230', 2); box(g, -18, -58, 36, 46, '#3a4a3a', 3); g.strokeStyle = '#f4efe6'; g.lineWidth = 1.5; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-12, -50 + i*9); g.lineTo(4 + (i % 2)*8, -50 + i*9); g.stroke(); } box(g, 14, -14, 20, 16, '#a9743c', 3); box(g, 14, -20, 20, 8, '#c08f55', 4); box(g, 21, -12, 6, 6, '#F9BF01', 1); }},
   stairs:{solid:null, art:[0, 0], d:g => { for (let i = 0; i < 5; i++) box(g, -30, -8 - i*11, 60, 11, i % 2 ? '#b8834a' : '#a9743c', 2); box(g, -36, -56, 6, 60, '#7a5230', 2); box(g, 30, -56, 6, 60, '#7a5230', 2); }}};
 // ANCHOR: floor plans. plan(id, lv) → {name, tier, floors:[{w, h (room pixels), wall, floor, parts:[x-positions of inner walls], props:[[k, x, y]], stations:[{x, y, n, k}], up|down:{x, y}}]}
 const TIER = lv => lv >= 9 ? 3 : lv >= 5 ? 2 : 1;
@@ -102,8 +103,8 @@ const gen = (id, lv, name) => { const D = DEFS[id], T = TIER(lv), w = [480, 672,
     fl.push({w:480, h:240, wall:D.wall, floor:D.floor, parts:[], props:L, stations:[{x:130, y:74, n:sn}], down:{x:60, y:140}, actors:[]}); }
   return {name:D.name || name, tier:T, floors:fl}; };
 const WALL = 72;   // height of the back wall band above the floor (the 3/4 view)
-A.snowInteriors = C => { const {W, TS, p} = C; let cur = null, pend = null, veil = 0, veilUp = 0, force = null, canAll = false, boxesOn = false, cache = {}, inAt = 0;
-  const lvOf = id => force && force.id == id ? force.lv : id == 'keep' ? C.tier() + 1 : C.lv(id), isReal = id => lvOf(id) >= (REAL[id] || 99), plan = id => PLAN[id] ? PLAN[id](lvOf(id)) : gen(id, lvOf(id), C.name(id)), has = id => !!(PLAN[id] || DEFS[id]) && isReal(id);
+A.snowInteriors = C => { const {W, TS, p} = C; const WK = C.workers; let crew = [], crewKey = '', setT = 0; let cur = null, pend = null, veil = 0, veilUp = 0, force = null, canAll = false, boxesOn = false, cache = {}, inAt = 0;
+  const lvOf = id => force && force.id == id ? force.lv : id == 'keep' ? C.tier() + 1 : C.lv(id), isReal = id => lvOf(id) >= (REAL[id] || 99), plan = id => { const P = PLAN[id] ? PLAN[id](lvOf(id)) : gen(id, lvOf(id), C.name(id)), f0 = P.floors[0]; f0.led = {x:Math.round(f0.w/2 + 86), y:f0.h - 30}; f0.props.push(['ledger', f0.led.x, f0.led.y]); return P; }, has = id => !!(PLAN[id] || DEFS[id]) && isReal(id);
   const note = id => { const lv = lvOf(id), r = REAL[id]; return lv > 0 && r && lv < r ? 'Upgrade to Level ' + r + ' to build a real ' + C.name(id) + ' you can walk into.' : null; };
   const doorAt = id => { if (id == 'keep') return C.keepAt(); const sp = C.SPOTS[id]; return {x:(sp[0] + .5)*TS, y:(sp[1] + .9)*TS}; };
   const F = () => cur.plan.floors[cur.fl], org = () => { const f = F(); return {x:cur.dx - f.w/2, y:cur.dy - f.h + 8}; };
@@ -118,18 +119,24 @@ A.snowInteriors = C => { const {W, TS, p} = C; let cur = null, pend = null, veil
   // ---------- every frame ----------
   const solids = () => { const f = F(), L = []; for (const [k, x, y] of f.props) { const P = PROP[k]; if (P.solid) L.push([x - P.solid[0]/2, y - P.solid[1] + 6, P.solid[0], P.solid[1]]); } for (const w of f.parts) { L.push([w.x - 5, -4, 10, w.gap[0] + 4]); L.push([w.x - 5, w.gap[1], 10, f.h - w.gap[1] + 4]); } return L; };
   const hit = (x, y, L) => { const f = F(), R = 12; if (x < R + 2 || x > f.w - R - 2 || y < 8) return true; if (y > f.h - 8 && Math.abs(x - f.w/2) > 24) return true; for (const [a, b, w, h] of L) if (x > a - R && x < a + w + R && y > b - 4 && y < b + h + 6) return true; return false; };
-  const tick = (dt, mx, my) => { veil = Math.max(0, veil - dt*3.2);
+  const roomsAll = () => Object.keys(REAL).map(id => [id, lvOf(id), REAL[id]]);
+  const mkCrew = () => { if (!WK || !cur) { crew = []; return; } const f = F(), L = solids(), T = things0(), spots = []; for (const [k, x, y] of f.props) { const P = PROP[k]; if (!P.solid || k == 'ledger') continue; const s = {x, y:y + 26}; if (hit(s.x, s.y, L) || (Math.abs(s.x - f.w/2) < 46 && s.y > f.h - 90)) continue; if (T.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 56) || spots.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 44)) continue; spots.push(s); }
+    const st = f.stations[0]; spots.sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y)); crew = WK.crew(cur.id, cur.lv, REAL[cur.id] || 1, cur.fl, spots); };
+  const tick = (dt, mx, my) => { veil = Math.max(0, veil - dt*3.2); setT -= dt; if (WK && setT <= 0) { setT = 2; if (WK.settle(roomsAll()) && cur && cur.fl == 0 && crew.length) { const f = F(); WK.payday(cur.id, crew, {x:f.led.x, y:f.led.y + 4}); } }
     if (pend) { if (cur) pend = null; else if (!C.useHeld()) { const id = pend.id; pend = null; enter(id); } else { pend.t += dt; if (pend.t >= .35) { const id = pend.id; pend = null; C.panel(id); } } }
     if (!cur) return false;
     if (cur.lv != lvOf(cur.id)) { if (!isReal(cur.id)) { leave(true); return false; } cur.plan = plan(cur.id); cur.lv = lvOf(cur.id); if (!cur.plan.floors[cur.fl]) cur.fl = 0; cache = {}; place('door'); }   // the room was upgraded (or admin changed it) while you stood in it
+    { const k = cur.id + ':' + cur.lv + ':' + cur.fl + ':' + (WK && WK.isNight() ? 1 : 0) + ':' + (WK ? WK.count(cur.id, cur.lv, REAL[cur.id] || 1) : 0); if (k != crewKey) { crewKey = k; mkCrew(); } if (WK) WK.tick(dt, crew); }
     const f = F(), o = org(), L = solids(), sp = C.speed()*.82; let x = p.x - o.x, y = p.y - o.y; const len = Math.hypot(mx, my); if (len > 1) { mx /= len; my /= len; }
     if (len > .05) { p.face = Math.atan2(my, mx); p.walk = (p.walk || 0) + dt; const nx = x + mx*sp*dt, ny = y + my*sp*dt; if (!hit(nx, y, L)) x = nx; if (!hit(x, ny, L)) y = ny; }
     p.vx = len > .05 ? mx*sp : 0; p.vy = len > .05 ? my*sp : 0; p.x = o.x + x; p.y = o.y + y;
     if (y > f.h + 6) { if (cur.fl == 0) leave(); else { y = f.h - 10; p.y = o.y + y; } }
     const cam = C.cam; cam.x = o.x + f.w/2 - C.VW()/2; cam.y = o.y + (f.h - WALL)/2 - C.VH()/2 + 16; return true; };
-  const things = () => { if (!cur) return []; const f = F(), o = org(), L = []; for (const s of f.stations) L.push({x:o.x + s.x, y:o.y + s.y, n:s.n, f:() => C.panel(cur.id)});
-    if (f.up) L.push({x:o.x + f.up.x, y:o.y + f.up.y + 14, n:'Go upstairs', f:() => floorTo(cur.fl + 1)}); if (f.down) L.push({x:o.x + f.down.x, y:o.y + f.down.y + 10, n:'Go downstairs', f:() => floorTo(cur.fl - 1)});
-    if (cur.fl == 0) L.push({x:o.x + f.w/2, y:o.y + f.h - 6, n:'Leave', f:() => leave()}); return L; };
+  const things0 = () => { const f = F(), L = []; for (const s of f.stations) L.push({x:s.x, y:s.y, n:s.n, pri:1, f:() => { if (WK) WK.visit(cur.id); C.panel(cur.id); }});
+    if (f.up) L.push({x:f.up.x, y:f.up.y + 14, n:'Go upstairs', f:() => floorTo(cur.fl + 1)}); if (f.down) L.push({x:f.down.x, y:f.down.y + 10, n:'Go downstairs', f:() => floorTo(cur.fl - 1)});
+    if (f.led && WK) L.push({x:f.led.x - 30, y:f.led.y - 2, n:'Ledger', f:() => WK.ledger(cur.id, cur.lv, REAL[cur.id] || 1, cur.plan.name)});
+    if (cur.fl == 0) L.push({x:f.w/2, y:f.h - 6, n:'Leave', f:() => leave()}); return L; };
+  const things = () => { if (!cur) return []; const o = org(), L = things0().map(q => ({...q, x:o.x + q.x, y:o.y + q.y})); for (const w of crew) L.push({x:o.x + w.x, y:o.y + w.y - 6, n:'Talk', f:() => WK.talkTo(w)}); return L; };
   // ---------- drawing: the room is painted once into a cache (again only when the level or floor changes) ----------
   const paint = () => { const f = F(), key = cur.id + ':' + cur.lv + ':' + cur.fl; if (cache.key == key) return cache.cv; const M = 24, cv = document.createElement('canvas'); cv.width = f.w + M*2; cv.height = f.h + WALL + M*2; const g = cv.getContext('2d'); g.translate(M, M + WALL);
     box(g, -10, -WALL - 10, f.w + 20, f.h + WALL + 20, '#3a2f36', 8);   // the shell
@@ -147,7 +154,9 @@ A.snowInteriors = C => { const {W, TS, p} = C; let cur = null, pend = null, veil
     for (const [k, x, y] of f.props) if (PROP[k].live) { g.save(); g.translate(o.x + x, o.y + y); PROP[k].live(g, t); g.restore(); }
     for (const s of f.stations) { g.strokeStyle = 'rgba(249,191,1,' + (.45 + .3*Math.sin(t*4)) + ')'; g.lineWidth = 2.5; g.setLineDash([5, 5]); g.beginPath(); g.ellipse(o.x + s.x, o.y + s.y + 6, 20, 8, 0, 0, TAU); g.stroke(); g.setLineDash([]); }
     for (const a of f.actors || []) { if (a.k == 'bau' ? C.hasBau() : C.hasMau()) C.actor(a.k, o.x + a.x, o.y + a.y); }
+    if (WK) { g.save(); g.translate(o.x, o.y); for (const w of crew) if (w.y <= p.y - o.y) WK.draw(g, w, t); g.restore(); }
     C.hero();
+    if (WK) { g.save(); g.translate(o.x, o.y); for (const w of crew) if (w.y > p.y - o.y) WK.draw(g, w, t); g.restore(); }
     for (const [k, x, y] of f.props) { const P = PROP[k]; if (!P.solid || o.y + y <= p.y || Math.abs(o.x + x - p.x) > P.art[0]/2 + 26 || o.y + y - P.art[1] > p.y + 20) continue; const sx = x - P.art[0]/2, sy = y - P.art[1] + 8; g.drawImage(cv, sx + M, sy + WALL + M, P.art[0], P.art[1], o.x + sx, o.y + sy, P.art[0], P.art[1]); }   // things you stand BEHIND are drawn over you
     if (nt > .25) { g.fillStyle = 'rgba(18,22,60,' + (.34*nt) + ')'; g.fillRect(o.x - 12, o.y - WALL - 12, f.w + 24, f.h + WALL + 24); const lamps = Math.max(2, Math.floor(f.w/220)); for (let i = 0; i < lamps; i++) { const lx = o.x + f.w*(i + .5)/lamps, ly = o.y - 18; const gr = g.createRadialGradient(lx, ly, 4, lx, ly, 150); gr.addColorStop(0, 'rgba(255,214,130,' + (.5*nt) + ')'); gr.addColorStop(1, 'rgba(255,214,130,0)'); g.fillStyle = gr; g.fillRect(lx - 150, ly - 150, 300, 300); } }
     for (let i = 0, n = Math.max(2, Math.floor(f.w/220)); i < n; i++) { const lx = o.x + f.w*(i + .5)/n, ly = o.y - 26; g.fillStyle = '#F9BF01'; g.beginPath(); g.arc(lx, ly, 7, 0, TAU); g.fill(); ol(g, 2); g.stroke(); g.beginPath(); g.moveTo(lx, ly - 7); g.lineTo(lx, o.y - WALL + 2); g.stroke(); }
@@ -155,6 +164,6 @@ A.snowInteriors = C => { const {W, TS, p} = C; let cur = null, pend = null, veil
   const resume = () => { const s = W.ins; if (!s) return false; if (!has(s.id) || C.blocked()) { delete W.ins; return false; } return enter(s.id, {quiet:1, fl:s.fl | 0}); };
   return {REAL, active:() => !!cur, door, tick, things, draw, resume, note, has, isReal, veil:() => veil, outside:() => cur ? {x:cur.dx, y:cur.dy + 34} : null, quiet:() => { if (window.WLMusic && WLMusic.indoor) WLMusic.indoor(false); }, pending:() => !!pend,
     adm:{state:() => ({in:cur ? cur.id : null, fl:cur ? cur.fl : 0, lv:cur ? cur.lv : 0, tier:cur ? cur.plan.tier : 0, floors:cur ? cur.plan.floors.length : 0, size:cur ? [F().w, F().h] : null, pend:!!pend, veil, real:{...REAL}, music:!!(window.WLMusic && WLMusic.isIndoor && WLMusic.isIndoor())}),
-      enter:(id, lv) => { if (cur) leave(true); force = lv ? {id, lv:lv | 0} : null; cache = {}; return enter(id, {quiet:1}); }, leave:() => { leave(true); return true; }, door:id => { door(id); return true; }, floor:n => { if (cur && cur.plan.floors[n | 0]) floorTo(n | 0); return cur ? cur.fl : -1; }, boxes:() => (boxesOn = !boxesOn), can:v => (canAll = !!v), list:() => [...new Set([...Object.keys(PLAN), ...Object.keys(DEFS)])], props:() => cur ? F().props.map(q => [q[0], q[1], q[2], PROP[q[0]].solid]) : [], solids:() => cur ? solids() : [], org:() => cur ? org() : null, note:id => note(id)}};
+      enter:(id, lv) => { if (cur) leave(true); force = lv ? {id, lv:lv | 0} : null; cache = {}; return enter(id, {quiet:1}); }, leave:() => { leave(true); return true; }, door:id => { door(id); return true; }, floor:n => { if (cur && cur.plan.floors[n | 0]) floorTo(n | 0); return cur ? cur.fl : -1; }, boxes:() => (boxesOn = !boxesOn), can:v => (canAll = !!v), list:() => [...new Set([...Object.keys(PLAN), ...Object.keys(DEFS)])], crew:() => crew.map(w => ({x:Math.round(w.x), y:Math.round(w.y), job:w.job, nm:w.nm, what:w.what})), props:() => cur ? F().props.map(q => [q[0], q[1], q[2], PROP[q[0]].solid]) : [], solids:() => cur ? solids() : [], org:() => cur ? org() : null, note:id => note(id)}};
 };
 })();

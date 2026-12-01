@@ -1071,6 +1071,8 @@ A.register('snowball', { mount(host, api){
     {label:'Kingdom: 🏠 Teleport to a building', run:() => { if (!wm) openWorld(); wm && wm.adm.campdir('tp'); }},
     {label:'Kingdom: 🚪 Enter the Forge interior at level (2-12)', num:2, min:2, max:12, run:n => { if (!wm) openWorld(); wm && wm.adm.interior('enter', 'forge', n); }},
     {label:'Kingdom: 🚪 Enter interior number (1-20: next building each number; level 12)', num:1, min:1, max:20, run:n => { if (!wm) openWorld(); if (wm) { const L = wm.adm.interior('list'); wm.adm.interior('enter', L[(n - 1) % L.length], 12); } }},
+    {label:'Kingdom: 💰 Trigger payday now (skips to the next dusk; building tills only)', run:() => { wm && wm.adm.workers('skip', 1); }},
+    {label:'Kingdom: 👷 Set workers per building (0-12, -1 = normal)', num:-1, min:-1, max:12, run:n => { wm && wm.adm.workers('set', n); }},
     {label:'Kingdom: 🚪 Leave the interior', run:() => { wm && wm.adm.interior('leave'); }},
     {label:'Kingdom: 🚪 Show door / station / wall boxes indoors (toggle)', run:() => { wm && wm.adm.interior('boxes'); }},
     {label:'Kingdom: 🚪 “Can enter” override for testing (toggle on)', run:() => { wm && wm.adm.interior('can', true); }},
