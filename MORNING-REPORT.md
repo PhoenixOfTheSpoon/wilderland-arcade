@@ -12,6 +12,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - **18c** · Building Interiors part 5 (the feature is complete): hidden finds, real trophies, Archivist Pell, Infirmary beds, Mine lift, bunks, vault piles, Wren at the inns, cat, bell, Mau Mau's good shelf.
 - **18d** · Snowball Arsenal part 1: engine, save migration, 6-slot belt (R / Z / tap), Snowball Codex (N), first 30 types in 3 families, Frostbite / FROZEN / SHATTER and armour break.
 - **18e** · Snowball Arsenal part 2: 206 types in 21 families, with 20 more behaviour pieces (chain, seekers, mines, walls, healing, fetch, burn, echo, pull…).
+- **18f** · Snowball Arsenal part 3: 15 upgrade tracks (25 levels each, Frost Crystals + snowflakes, before → after shown), milestones that change behaviour, mastery stars.
 
 ## Tests
 - 17x: um-act3 18/18, unmapped 30/30, um-act1 23/23, um-act2 16/16, camp-layout 15, tutorial 17, keeps 22, guide-early 14, lick 11, fury 15, abyss 16, ability-aim 7. No failures.
@@ -24,6 +25,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - 18c: interiors 40/40, keeps 23 + the old set, no failures. Screenshots of all 20 interiors at two levels and two screen sizes are in dev-tests/art/int-*.png.
 - 18d: balls 11/11 (old save migrates, Mega Boulder exactly 3× for 3 ammo on its old code, all 30 types throw, pieces work, belt, Codex, cap ≤ 260, reload, arcade untouched) + the old set.
 - 18e: balls 12/12 (all 206 types throw; 24 behaviour pieces checked one by one) + the old set incl. phases.
+- 18f: balls 17/17 (every type has 3-6 tracks and 2+ milestones; all 206 still throw with every track at 25) + the old set.
 
 ## Reverted
 - Nothing.
@@ -40,6 +42,8 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 
 6. Interiors, left out on purpose (each needs a decision or data I could not find safely): (a) the Armory mannequin wearing your REAL equipped gear with a PURE glow; (b) Maya, Leo, Ava and Sam actually resting in their bunks when not with you (the bunks have their name plates); (c) sitting in chairs. Want these next? (Default: after the overnight list.)
 7. Wren the Frozen Bard did not exist in the game yet, so I drew a frosty-blue bard with a lute and a pointed hat and wrote three deadpan lines. Tell me if Wren should look or talk differently. (Default: keep.)
+
+8. Snowball upgrades: the original six (incl. the Mega Boulder) have NO upgrade tracks, mastery or grades, because any upgrade would make the Mega Boulder even further ahead. Should the original six get tracks too? (Default: no; they stay exactly as they were.)
 
 ## What's next
 - Snowball Arsenal parts 2-6 (the other 17 families, upgrades, grades + Workbench, enemy traits, DPS dummy + balance), then Ghost Players (offline parts only). Then Snowball Arsenal, then Ghost Players (offline parts).
