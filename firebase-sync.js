@@ -117,7 +117,9 @@ let CTRL_OK = false, CTRL_AT = 0, ctrlRetry = 0;
 const onCtrl = d => { C = d; CTRL_AT = Date.now(); setDown(d);
   window.dispatchEvent(new CustomEvent('wl-ctrl', { detail: d }));
   if (RELOAD_AT === null) { RELOAD_AT = d.reloadAt || 0; return; }
-  if ((d.resetAt || 0) > RESET_AT || (d.reloadAt || 0) > RELOAD_AT) { if ((d.resetAt || 0) > RESET_AT) FROZEN = true; RELOAD_AT = d.reloadAt || 0; RESET_AT = d.resetAt || 0; setTimeout(() => location.reload(), 600 + Math.random() * 1500); } };
+  if ((d.resetAt || 0) > RESET_AT || (d.reloadAt || 0) > RELOAD_AT) { const reset = (d.resetAt || 0) > RESET_AT; if (reset) FROZEN = true; RELOAD_AT = d.reloadAt || 0; RESET_AT = d.resetAt || 0;
+    // 18y: an admin 'Reload everyone' SAVES first (the running game + a cloud upload), then reloads. A full reset never saves (FROZEN).
+    if (!reset) { try { window.dispatchEvent(new CustomEvent('wl-force-reload')); } catch (e) {} setTimeout(() => location.reload(), 2200 + Math.random() * 1500); } else setTimeout(() => location.reload(), 600 + Math.random() * 1500); } };
 const listenCtrl = () => { try { onSnapshot(CTRL, async snap => { CTRL_OK = true; ctrlRetry = 0; if (snap.exists()) onCtrl(snap.data()); else { try { const o = await getDoc(LEGACY); onCtrl(o.exists() ? o.data() : {}); } catch (e) { onCtrl({}); } } },
   e => { CTRL_OK = false; console.warn('[cloud] control listener stopped:', e && (e.code || e.message)); ctrlRetry = Math.min(ctrlRetry + 1, 6); setTimeout(listenCtrl, 15000 * ctrlRetry); }); } catch (e) {} };
 listenCtrl();
