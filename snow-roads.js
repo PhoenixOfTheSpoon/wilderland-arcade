@@ -9,7 +9,7 @@ const A = window.Arcade = window.Arcade || {};
 A.snowRoads = C => {
   const {N, M, T, TS} = C, newLand = (x, y) => x >= 140 || y >= 140;
   const NO = new Set([T.WALL, T.GATE, T.VEIL, T.HOUSE, T.HOLE, T.CAMP, 16]);
-  const cost = (x, y, carve) => { const v = M[y*N + x]; if (NO.has(v)) return -1; if (v == T.PATH || v == T.FLOOR) return 1; if (v == T.SNOW || v == T.ICE || v == T.CAVE) return 2.2; if (v == T.DEEP) return 2.6;
+  const cost = (x, y, carve) => { const v = M[y*N + x]; if (v == T.CAMP && !carve) return 1.2;   /* CAMP COCOA BIG: trails may cross the camp floor and its gates (roads are still never carved through it) */ if (NO.has(v)) return -1; if (v == T.PATH || v == T.FLOOR) return 1; if (v == T.SNOW || v == T.ICE || v == T.CAVE) return 2.2; if (v == T.DEEP) return 2.6;
     if (v == T.TREE || v == T.DEAD) return carve ? 5 : 3; if (v == T.ROCK) return carve && newLand(x, y) ? 14 : -1; if (v == T.WATER) return carve && newLand(x, y) ? 12 : -1; return C.SOLID[v] ? -1 : 2.5; };
   // A* with a binary heap on the tile grid
   const astar = (sx, sy, tx, ty, carve, maxN = 60000) => { const NN = N*N, g = new Float32Array(NN).fill(1e9), from = new Int32Array(NN).fill(-1), shut = new Uint8Array(NN), heap = [], fz = []; const s = sy*N + sx, t = ty*N + tx; if (cost(sx, sy, carve) < 0 && !carve) {}

@@ -50,6 +50,7 @@ const BOSS = {
 const LOKI_PH = ['', 'Ice Magic', 'Shadow Minions', 'Frost Tornado', 'Enraged'];
 const RUNE_N = {forest:'Frostpine', lake:'Glimmer', caves:'Crystal'};
 // ---------- the map is made the same way every time (seeded), so the world is always the same place ----------
+const WARDS = [[26, 62, 58, 108], [62, 84, 80, 108]], inWard = (x, y) => WARDS.some(([a, b, c, d]) => x >= a && x <= b && y >= c && y <= d);   /* CAMP COCOA BIG: [x0, x1, y0, y1] of each walled ward (tiles) */
 const hash = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const noise = (x, y, sc, s) => { const fx = x/sc, fy = y/sc, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy, sm = q => q*q*(3 - 2*q), a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s), top = a + (b - a)*sm(u), bot = c + (d - c)*sm(u); return top + (bot - top)*sm(v); };
 let MAPC = null;
@@ -135,15 +136,24 @@ const genMap140 = () => { const N = N1; const old = genOld(), M = new Uint8Array
     if (SOLID[v] || v == HOLE || v == WATER || REG[r].safe || Object.values(LM2).some(L => Math.hypot(L.x - x, L.y - y) < 6) || chests.some(C => Math.hypot(C.tx - x, C.ty - y) < 6)) continue;
     chests.push({id:chests.length, tx:x, ty:y, x:(x + .5)*TS, y:(y + .5)*TS, tier:Math.max(1, REG[r].tier)}); }
   // the castle around Camp Cocoa: walls, a gate in the middle of each side and wherever a path reaches the wall
-  { const X0 = 38, X1 = 62, Y0 = 76, Y1 = 96, at = (x, y) => M[y*N + x], put = (x, y, v) => { M[y*N + x] = v; }, gates = [];
-    for (let y = Y0 + 1; y < Y1; y++) for (let x = X0 + 1; x < X1; x++) if (at(x, y) != HOUSE) put(x, y, CAMP);
+  // CAMP COCOA BIG (part 1, user spec Nov 30): two wards instead of the old 24×20 yard. MAIN WARD x26–62 × y58–108, EAST WARD x62–84 × y80–108, joined by an arch at (62, 92–96).
+  // Gates: N (44,58), S (44,108), W (26,86), E (84,94), plus one wherever an old path reaches a wall. The campfire, Old Pip and the throne have not moved.
+  { const at = (x, y) => M[y*N + x], put = (x, y, v) => { M[y*N + x] = v; }, gates = [], inW = (x, y) => WARDS.some(([a, b, c, d]) => x > a && x < b && y > c && y < d);
+    for (const [X0, X1, Y0, Y1] of WARDS) for (let y = Y0 + 1; y < Y1; y++) for (let x = X0 + 1; x < X1; x++) if (at(x, y) != HOUSE) put(x, y, CAMP);
     const runs = (cells, fixed) => { let run = []; const out = []; for (const c of [...cells, null]) { if (c && c.hit) run.push(c); else if (run.length) { const m = run[Math.floor(run.length/2)]; if (Math.abs(m.k - fixed) > 4) out.push(m.p); run = []; } } return out; };   // one 3-wide gate per path that reaches the wall
-    const hz = [], vt = []; for (const [y, oy] of [[Y0, -1], [Y1, 1]]) { gates.push(...runs([...Array(X1 - X0 - 1)].map((_, i) => ({k:X0 + 1 + i, p:[X0 + 1 + i, y], hit:at(X0 + 1 + i, y + oy) == PATH})), 50)); }
-    for (const [x, ox] of [[X0, -1], [X1, 1]]) { gates.push(...runs([...Array(Y1 - Y0 - 1)].map((_, i) => ({k:Y0 + 1 + i, p:[x, Y0 + 1 + i], hit:at(x + ox, Y0 + 1 + i) == PATH})), 86)); }
-    for (let x = X0; x <= X1; x++) { put(x, Y0, WALL); put(x, Y1, WALL); } for (let y = Y0; y <= Y1; y++) { put(X0, y, WALL); put(X1, y, WALL); }
-    gates.push([50, Y0], [50, Y1], [X0, 86], [X1, 86]);
-    for (const [x, y] of gates) for (const d of [-1, 0, 1]) { const gx = y == Y0 || y == Y1 ? x + d : x, gy = y == Y0 || y == Y1 ? y : y + d; if (gx > X0 && gx < X1 || gy > Y0 && gy < Y1) put(gx, gy, CAMP); }
-    for (const [x, y, dx, dy] of [[50, Y0, 0, -1], [50, Y1, 0, 1], [X0, 86, -1, 0], [X1, 86, 1, 0]]) for (let k = 1; k <= 4; k++) for (const d of [-1, 0, 1]) { const tx = x + dx*k + (dy ? d : 0), ty = y + dy*k + (dx ? d : 0); if (SOLID[at(tx, ty)] || at(tx, ty) == SNOW) put(tx, ty, PATH); } }
+    WARDS.forEach(([X0, X1, Y0, Y1], wi) => {
+      for (const [y, oy] of [[Y0, -1], [Y1, 1]]) gates.push(...runs([...Array(X1 - X0 - 1)].map((_, i) => ({k:X0 + 1 + i, p:[X0 + 1 + i, y, 1], hit:at(X0 + 1 + i, y + oy) == PATH && !inW(X0 + 1 + i, y + oy)})), wi ? -99 : 44));
+      for (const [x, ox] of [[X0, -1], [X1, 1]]) { if (wi == 1 && x == X0) continue; gates.push(...runs([...Array(Y1 - Y0 - 1)].map((_, i) => ({k:Y0 + 1 + i, p:[x, Y0 + 1 + i, 0], hit:!(wi == 0 && x == X1 && Y0 + 1 + i >= 80) && at(x + ox, Y0 + 1 + i) == PATH && !inW(x + ox, Y0 + 1 + i)})), wi ? 94 : x == X0 ? 86 : -99)); } });
+    for (const [X0, X1, Y0, Y1] of WARDS) { for (let x = X0; x <= X1; x++) { put(x, Y0, WALL); put(x, Y1, WALL); } for (let y = Y0; y <= Y1; y++) { put(X0, y, WALL); put(X1, y, WALL); } }
+    for (let x = 63; x < 84; x++) if (at(x, 80) != WALL) put(x, 80, WALL);
+    for (let y = 92; y <= 96; y++) put(62, y, CAMP);   // the arch between the wards
+    const MAIN = [[44, 58, 1, 0, -1], [44, 108, 1, 0, 1], [26, 86, 0, -1, 0], [84, 94, 0, 1, 0]]; gates.push(...MAIN.map(([x, y, h]) => [x, y, h]));
+    for (const [x, y, h] of gates) for (const d of [-1, 0, 1]) put(h ? x + d : x, h ? y : y + d, CAMP);
+    for (const [x, y, h, dx, dy] of MAIN) for (let k = 1; k <= 4; k++) for (const d of [-1, 0, 1]) { const tx = x + dx*k + (dy ? d : 0), ty = y + dy*k + (dx ? d : 0); if (SOLID[at(tx, ty)] || at(tx, ty) == SNOW) put(tx, ty, PATH); }
+    // chests that the bigger camp swallowed move just outside the walls (same id, so an opened chest stays opened); chests inside the OLD yard never existed
+    const inBox = (x, y, m) => WARDS.some(([a, b, c, d]) => x >= a - m && x <= b + m && y >= c - m && y <= d + m);
+    chests.forEach((c, ci) => { if (!inBox(c.tx, c.ty, 0)) return; for (let r = 1; r < 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) != r) continue; const x = c.tx + dx, y = c.ty + dy; if (x < 4 || y < 4 || x > N - 5 || y > N - 5 || inBox(x, y, 2)) continue; const v = at(x, y);
+          if ((v != SNOW && v != PATH) || chests.some((o, oi) => oi != ci && Math.hypot(o.tx - x, o.ty - y) < 5)) continue; chests[ci] = {...c, tx:x, ty:y, x:(x + .5)*TS, y:(y + .5)*TS}; return; } }); }
   // every chest can be reached from camp: if rocks or trees box one in, open a path to it
   { const seen = new Uint8Array(N*N), ok = v => v == GATE || v == VEIL || !SOLID[v], q = [[50, 88]]; seen[88*N + 50] = 1;
     const fill = () => { while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x + a, ny = y + b; if (nx < 0 || ny < 0 || nx >= N || ny >= N || seen[ny*N + nx] || !ok(M[ny*N + nx])) continue; seen[ny*N + nx] = 1; q.push([nx, ny]); } } }; fill();
@@ -226,7 +236,7 @@ A.snowWorld = function(X) {
   const glideTick = dt => { if (!(W.saga && W.saga.cloak) || raid || inRealm()) return; const over = overG(p.x, p.y) || overG(p.x - 10, p.y + 10) || overG(p.x + 10, p.y + 10);
     if (over) { stSet(stGet() - dt*((W.saga.flags || {}).starCloak ? 6.5 : 13)); glideT = .6; if (stGet() <= 0) { if (glideSafe) { p.x = glideSafe.x; p.y = glideSafe.y; } p.vx = p.vy = 0; p.inv = Math.max(p.inv, 1); say('💨 Out of stamina mid-glide… you drift back to where you took off', 2.2); } }
     else { if (stGet() < stMax()) { stSet(stGet() + dt*40); glideT = Math.max(glideT, .3); } if (!blocked(p.x, p.y, 12)) glideSafe = {x:p.x, y:p.y}; glideT = Math.max(0, glideT - dt); } };
-  const regAt = (x, y) => regionAt(Math.floor(x/TS), Math.floor(y/TS));
+  const regAt = (x, y) => { const tx = Math.floor(x/TS), ty = Math.floor(y/TS); return inWard(tx, ty) ? 'camp' : regionAt(tx, ty); };   /* the whole bigger camp is 'camp' while you play; regionAt itself is unchanged so every seeded list (chests, treats, notes) stays exactly where it was */
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const low = () => !!A.lowFx;
   // ---------- fog of war: the map fills in as you explore (2×2-tile blocks, saved) ----------
@@ -915,7 +925,7 @@ A.snowWorld = function(X) {
     // level ups
     const lv = kLv(); if (lv > (W.klv || 1)) { W.klv = lv; X.stat('snowKLv', lv, 'max'); refreshMax(); say('📈 Kingdom level ' + lv + '! +1 skill point (K)' + ((lv - 1) % 3 == 0 ? ' · +1 max heart' : ''), 3); A.sfx('win'); save(); } };
   const p3Draw = () => {
-    if (A.snowCastle && onScreen(50*TS, 86*TS, 1400)) A.snowCastle.draw(g, {TS, t, tier:W.base.tier, RL, M, N, WALL, onScreen, low:low(), rr, font:A.font, open:id => { const r0 = ROOMS.find(q => q.id == id); return !!r0 && (r0.at || 1) <= W.base.tier + 1; }, dot:id => id == 'mine' && mineFull() >= .5});
+    if (A.snowCastle && onScreen(55*TS, 83*TS, 2300)) A.snowCastle.draw(g, {TS, t, tier:W.base.tier, RL, M, N, WALL, onScreen, low:low(), rr, font:A.font, open:id => { const r0 = ROOMS.find(q => q.id == id); return !!r0 && (r0.at || 1) <= W.base.tier + 1; }, dot:id => id == 'mine' && mineFull() >= .5});
     // your castle's keep: bigger and fancier every base level; a red dot when you can afford an upgrade
     if (onScreen(FORT.x, FORT.y, 260)) { const T = W.base.tier, fx = FORT.x, fy = FORT.y + 20; if (A.snowCastle && A.snowCastle.keep) A.snowCastle.keep(g, fx, fy, T, t, low());
       const lb = TIER_N[T] + ' · Lv ' + (T + 1) + '/12'; g.font = '800 10px ' + A.font; const lw = g.measureText(lb).width + 14; g.fillStyle = 'rgba(20,32,74,.78)'; rr(g, fx - lw/2, fy + 7, lw, 15, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(lb, fx, fy + 18);
@@ -1235,7 +1245,7 @@ A.snowWorld = function(X) {
     if (k == 'm' || k == 'M') openMap(false); else if (k == 'e' || k == 'E' || k == 'Enter') use(); else if (k == 'q' || k == 'Q') useAbility(); else if (k == 't' || k == 'T') toggleAuto(); else if (k == 'g' || k == 'G') feedMau(); else if (k == 'v' || k == 'V') toggleMount(); else if (k == 'j' || k == 'J') journal(); else if (k == 'y' || k == 'Y') { if (GDE) GDE.open(); else treasury(); } else if (k == '7') treasury(); else if (k == '8' && FQ) FQ.open(); else if (k == '9' && QL && !raid && !inRealm()) QL.toggle(); else if ((k == 'o' || k == 'O') && TGT) TGT.open(); else if (ARC && ARC.key(k)) {} else if ((k == 'u' || k == 'U') && X.openTab) X.openTab('loadout'); else if ((k == 'x' || k == 'X') && X.openTab) X.openTab('class'); else if (k == 'b' || k == 'B') throwBall(); else if (k == 'k' || k == 'K') skillPanel(); else if (k == 'Shift') roll(); else if (k == 'c' || k == 'C') { holdMates = !holdMates; say(holdMates ? '✋ Teammates: hold this position (C to follow)' : '👣 Teammates: follow me', 1.8); } else if (k == 'h' || k == 'H') { W.hudMin = W.hudMin ? 0 : 1; }
     else if ((k == 'f' || k == 'F') && dead <= 0) { const wa = W.autoT ? autoAim() : mouseIn ? toWorld(aim) : {x:p.x + Math.cos(p.face)*300, y:p.y + Math.sin(p.face)*300}; throwAt(wa.x, wa.y, 0); } };
   // ---------- THE SUPPLY POST (snow-shop.js): Scout Drone + utility items ----------
-  const SH = A.snowShop ? A.snowShop({shady:() => SDY, closePanel:() => { panel = null; }, W, PERM, TS, N, p, say, addNum, save, splat, rr, canPay, pay, costTxt, reveal, chests, CAMPX, SPOTS:(A.snowCastle || {}).SPOTS || {}, marks:[FIRE, PIP, TENT, THRONE, CAMPX],
+  const SH = A.snowShop ? A.snowShop({lim:() => FRT ? [(FRT.X0 + 2)*TS, (FRT.X1 - 2)*TS] : [TS, (N - 1)*TS], shady:() => SDY, closePanel:() => { panel = null; }, W, PERM, TS, N, p, say, addNum, save, splat, rr, canPay, pay, costTxt, reveal, chests, CAMPX, SPOTS:(A.snowCastle || {}).SPOTS || {}, marks:[FIRE, PIP, TENT, THRONE, CAMPX],
     openPanel:openPanelUI, closePanel:() => { panel = null; }, stGet, stSet, stMax, fogInfo:() => ({fog, FB}), blocked, solid:(tx, ty) => !!SOLID[tileAt(tx, ty)], boss:() => boss, offWorld:() => !!raid || inRealm(),
     hardAt:(x, y) => { const tx = Math.floor(x/TS), ty = Math.floor(y/TS); if (tx < 1 || ty < 1 || tx > N - 2 || ty > N - 2) return true; const v = tileAt(tx, ty); return (v == GATE || v == VEIL || v == 16) && solidAt(x, y); },
     foesNear:r => foes.some(f => !f.dead && dist(f, p) < r), onScreen:(x, y, m) => onScreen(x, y, m)}) : null;
@@ -1259,7 +1269,9 @@ A.snowWorld = function(X) {
   TUT = A.snowTutorial ? A.snowTutorial({W, p, TS, FIRE, PIP, say, save:() => save(), splat, addNum, rr, topY, spawn:(k, x, y) => spawnFoe(k, x, y), foes:() => foes, balls:() => balls, dlg:() => !!dlg, panel:() => !!panel, mapOpen:() => mapOpen,
     touch:() => touchUI, VW:() => VW, boss:() => boss, offWorld:() => !!raid || inRealm()}) : null;
   // ---------- update ----------
+  let campFix = false;   /* CAMP COCOA BIG: a save that now stands inside a new wall is moved to the nearest open ground, once */
   const update = dt => { t += dt; msgT = Math.max(0, msgT - dt);
+    if (!campFix) { campFix = true; const tx0 = Math.floor(p.x/TS), ty0 = Math.floor(p.y/TS); if (!raid && !inRealm() && tx0 >= 0 && ty0 >= 0 && tx0 < N && ty0 < N && inWard(tx0, ty0) && tileAt(tx0, ty0) == WALL) { out: for (let r = 1; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) != r) continue; const v = tileAt(tx0 + dx, ty0 + dy); if (!SOLID[v] && v != WATER && v != HOLE) { p.x = (tx0 + dx + .5)*TS; p.y = (ty0 + dy + .5)*TS; break out; } } } }
     for (const f2 of fx) { f2.x += f2.vx*dt; f2.y += f2.vy*dt; f2.t -= dt; } fx = fx.filter(f2 => f2.t > 0);
     for (const n of nums) { n.y -= 30*dt; n.t -= dt; } nums = nums.filter(n => n.t > 0);
     if (quiz || dlg || mapOpen || panel || (SG && SG.modal())) return;
@@ -1863,7 +1875,7 @@ A.snowWorld = function(X) {
     if (A.snowRaids) { try { SG = A.snowRaids(S, SG); } catch (e) { console.error('[raids] failed to start', e); } } }
   // ---------- MAP REVAMP part 2: roads between camps, waystones, villages, keeps and landmarks (snow-roads.js) ----------
   if (A.snowRoads) { try { RD2 = A.snowRoads({N, M, TS, SOLID, p, say, onScreen, T:{SNOW, PATH, TREE, ROCK, ICE, DEEP, HOLE, WALL, FLOOR, GATE, CAVE, CAMP, DEAD, VEIL, WATER, HOUSE}});
-      const pts = [{x:50, y:97}, ...Object.keys(WAYS).filter(k => k.slice(0, 3) != 'kp_' && !WAYS[k].spirit).map(k => ({x:WAYS[k].x, y:WAYS[k].y + 1})), ...Object.values((A.snowExp || {}).VIL || {}).map(v => ({x:v.x, y:v.y})),
+      const pts = [{x:44, y:110}, ...Object.keys(WAYS).filter(k => k.slice(0, 3) != 'kp_' && !WAYS[k].spirit).map(k => ({x:WAYS[k].x, y:WAYS[k].y + 1})), ...Object.values((A.snowExp || {}).VIL || {}).map(v => ({x:v.x, y:v.y})),
         ...(SG && SG.keepAdm ? SG.keepAdm('state').KS.map(k => ({x:k.cx, y:k.cy + 9})) : []), ...(SCN ? SCN.landmarks().map(m => ({x:m.tx, y:m.ty + 2})) : [])];
       RD2.build(pts); const seenB = new Set(); for (const i of RD2.changed()) { const x = i % N, y = (i - x)/N, b2 = Math.floor(y/2)*FB + Math.floor(x/2); if (!seenB.has(b2) && fog[b2]) { seenB.add(b2); paintBlock(b2); } }
     } catch (e) { console.error('[roads]', e); RD2 = null; } }

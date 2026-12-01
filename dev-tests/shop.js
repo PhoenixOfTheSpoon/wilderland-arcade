@@ -28,4 +28,7 @@ const L = require('./lib.js');
  // beacon
  const bc = await D(`d.p.x = 150*48; d.p.y = 150*48; d.foes().length = 0; d.p3.SH().key('5'); d.update(.05); return [Math.round(d.p.x/48), Math.round(d.p.y/48)]`); ok('Camp Beacon warps you home', Math.abs(bc[0] - 50) < 3 && Math.abs(bc[1] - 88) < 3, bc);
  const bags = await D(`d.p3.SH().key('i'); const r = d.p3.panel()().rows.map(r => r.n); return r`); ok('I opens your bag of items', bags.length == 5, bags);
+ // 17s (user: 'scout drone auto teleports to random places'): out in the Frontier the drone used to be clamped to the Heartland's bounds
+ const frD = await D(`const SH = d.p3.SH(); d.p3.closePanel && d.p3.closePanel(); if (wm.adm.shop('state').flying) SH.key('1'); for (let i = 0; i < 600 && wm.adm.shop('state').flying; i++) d.update(.05); const docked = !wm.adm.shop('state').flying; wm.adm.frontier('tp', 0); wm.adm.shop('give'); for (let i = 0; i < 5; i++) { d.foes().length = 0; d.update(.05); } const st0 = wm.adm.shop('state'); SH.key('1'); const K = wm.dbg().p3.keysObj(); K.ArrowUp = true; for (let i = 0; i < 20; i++) { d.foes().length = 0; d.update(.05); } K.ArrowUp = false; const c = SH.camAt(); return {docked, fly:wm.adm.shop('state').flying, bat0:st0.bat, far:c ? Math.round(Math.hypot(c.x - d.p.x, c.y - d.p.y)) : -1, py:Math.round(d.p.y/48)}`);
+ ok('in the Frontier the drone stays with you and flies normally (no jump to the Heartland)', frD.fly && frD.far >= 0 && frD.far < 900 && frD.py < -50, frD);
  console.log(errs.filter(e => !e.includes('Failed to load')).slice(0, 5)); await b.close(); })();

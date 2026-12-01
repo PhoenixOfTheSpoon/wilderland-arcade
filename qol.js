@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17r', items:[
+const WN = {v:'2026-12-17s', items:[
+  ['🏰', 'Camp Cocoa is five times bigger (part 1: the walls)', 'The castle is now two walled wards, 58 tiles wide and 50 tall, with gates on every side and an arch between the wards. The campfire, Old Pip and the throne have not moved, and nothing you own changed. The buildings still stand where they were for now: their own roomy plots, bigger art and the camp directory come in the next parts.'],
+  ['🛸', 'The Scout Drone no longer jumps away in the Frontier', 'Out in the Frontier the drone was being pulled to the edge of the Heartland the moment you steered it. It now flies anywhere in the world.'],
   ['🎈', 'The Kestrel: where to press E', 'On the airship in Act II the “cast off” prompt was hidden off the end of the deck. It is now in the middle of the deck, right where the compass star points: stand there and press E.'],
   ['📍', 'Map pins you can actually remove', 'Tap a pin on the parchment map and four buttons appear on the sheet: Track, Rename, Remove pin and Done. The old hidden “tap it three times” trick is gone.'],
   ['🌉', 'The Unmapped · Act II: The Sky Bridges', 'The sky bridges of the Aurora Highlands are vanishing, oldest first. Find Castellan Oriel, redraw three bridge anchors while the Blank sends enemies at you, then hold the airship Kestrel: each wave a line of planks is rubbed out and you must draw across it to reach the lantern. At Highcourt you choose what to save, the people or the great library of maps. Then the realm boss, the Unbinder. Rewards: the Kestrel’s Ink-Horn (strokes cost less ink), +25 ink, the title “Bridgewright” and the Kestrel mount skin.'],

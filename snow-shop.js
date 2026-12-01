@@ -48,7 +48,7 @@ A.snowShop = C => { const {W, TS, N, p} = C; if (!W.shop) W.shop = {drone:0, bLv
   const steer = (dt, mx, my) => { if (gr) { gr.t += dt/.3; const k = Math.min(1, gr.t), e = 1 - (1 - k)**2; p.x = gr.x0 + (gr.x1 - gr.x0)*e; p.y = gr.y0 + (gr.y1 - gr.y0)*e - Math.sin(k*Math.PI)*30; if (k >= 1) { p.y = gr.y1; gr = null; } return true; }
     if (!dr) return false; if (p.hp < hp0 || fighting() || off()) dr.back = 1; hp0 = p.hp;
     if (dr.back) { const d = Math.hypot(p.x - dr.x, p.y - dr.y), v = 1100*dt; if (d < v + 4) { dr = null; C.say('🛸 Drone docked. Recharging', 1.4); return false; } dr.x += (p.x - dr.x)/d*v; dr.y += (p.y - dr.y)/d*v; return true; }
-    const L = Math.hypot(mx, my) || 1; dr.x = Math.max(TS, Math.min((N - 1)*TS, dr.x + mx/L*dSpd()*dt*Math.min(1, Math.hypot(mx, my)))); dr.y = Math.max(TS, Math.min((N - 1)*TS, dr.y + my/L*dSpd()*dt*Math.min(1, Math.hypot(mx, my))));
+    const L = Math.hypot(mx, my) || 1, [lo, hi] = C.lim ? C.lim() : [TS, (N - 1)*TS];   /* 17s: the drone's limits are the WHOLE world (it used to be clamped to the Heartland, so in the Frontier it jumped to the Heartland's edge) */ dr.x = Math.max(lo, Math.min(hi, dr.x + mx/L*dSpd()*dt*Math.min(1, Math.hypot(mx, my)))); dr.y = Math.max(lo, Math.min(hi, dr.y + my/L*dSpd()*dt*Math.min(1, Math.hypot(mx, my))));
     bat -= dt; C.reveal(dr.x, dr.y, 5); if (bat <= 0) { bat = 0; dr.back = 1; C.say('🔋 Battery empty: the drone flies home', 1.8); } return true; };
   const tick = dt => { if (!dr) bat = Math.min(batMax(), bat + dt*2); if (flare) { flare.t -= dt; if (Math.hypot(flare.x - p.x, flare.y - p.y) < 90) { C.say('🧨 Found it!', 1.4); flare = null; } else if (flare.t <= 0) flare = null; } };
   const camAt = () => dr ? dr : null;

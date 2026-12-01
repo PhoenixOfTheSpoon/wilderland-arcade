@@ -5,7 +5,8 @@
 (function(){
 'use strict';
 const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
-const X0 = 38, X1 = 62, Y0 = 76, Y1 = 96;
+const WARDS = [[26, 62, 58, 108], [62, 84, 80, 108]];   // CAMP COCOA BIG: the two walled wards [x0, x1, y0, y1] (same numbers as snow-world.js)
+const X0 = 26, X1 = 84, Y0 = 58, Y1 = 108, onEdge = (x, y) => WARDS.some(([a, b, c2, d]) => x >= a && x <= b && y >= c2 && y <= d && (x == a || x == b || y == c2 || y == d));   // the whole camp's bounding box
 const SPOTS = {barracks:[41.5, 79.2], guard:[55.5, 78.6], forge:[59.4, 80], kitchen:[41, 88.6], pantry:[41.5, 93.6], trophy:[48, 93.8], shrine:[59.6, 89], yard:[53.4, 92.8], well:[45.6, 87.4],
   lodge:[44.6, 79.6], armory:[52.6, 80.2], maproom:[43.4, 83.8], infirmary:[47.4, 82], beacon:[39.3, 90.8], mine:[60.7, 83.6], warroom:[47.8, 90.8], hall:[56.6, 82.2], vault:[53.2, 87.9], forgemax:[57.2, 86.2]};
 const NAMES = {barracks:'Barracks', guard:'Royal Guard Post', forge:'Forge', kitchen:'Cocoa Kitchen', pantry:'Mau Mau’s Pantry', trophy:'Trophy Hall', shrine:'Spirit Shrine', yard:'Training Yard', well:'Snow Well',
@@ -168,19 +169,19 @@ const draw = (g, o) => { const {TS, t, RL, M, N, WALL, onScreen, low, font} = o,
   const isW = (x, y) => M[y*N + x] == WALL, px = x => (x + .5)*TS, py = y => (y + .5)*TS;
   sky(g, {TS, t, tier, low, onScreen});
   // the walls: one block per wall tile, crenellations on top from the Ice Fort on
-  for (let x = X0; x <= X1; x++) for (let y = Y0; y <= Y1; y++) { if (x != X0 && x != X1 && y != Y0 && y != Y1) continue; if (!isW(x, y) || !onScreen(px(x), py(y), 80)) continue;
+  for (let x = X0; x <= X1; x++) for (let y = Y0; y <= Y1; y++) { if (!onEdge(x, y)) continue; if (!isW(x, y) || !onScreen(px(x), py(y), 80)) continue;
     const sx = x*TS, sy = Math.min(y*TS, y*TS + TS - L.h - 14); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(sx, y*TS + TS - 6, TS, 8); g.fillStyle = L.c; g.fillRect(sx, sy, TS, y*TS + TS - sy); g.fillStyle = L.top; g.fillRect(sx, sy, TS, 8);
     g.strokeStyle = L.line; g.lineWidth = 1; for (let r = 0; r < 3; r++) { const yy = sy + 10 + r*((L.h + 4)/3); g.beginPath(); g.moveTo(sx, yy); g.lineTo(sx + TS, yy); g.stroke(); const off = r % 2 ? TS/2 : TS/4; g.beginPath(); g.moveTo(sx + off, yy); g.lineTo(sx + off, yy + (L.h + 4)/3); g.stroke(); }
     if (L.cren) for (let k = 0; k < 3; k++) { g.fillStyle = L.top; g.fillRect(sx + 3 + k*16, sy - 8, 10, 9); if (L.fangs) { g.fillStyle = '#e8f8ff'; g.beginPath(); g.moveTo(sx + 5 + k*16, sy + 8); g.lineTo(sx + 8 + k*16, sy + 16); g.lineTo(sx + 11 + k*16, sy + 8); g.fill(); } }
     if (L.gold) { g.fillStyle = L.gold; g.fillRect(sx, sy + 7, TS, 2); }
     if (L.lights && (x + y) % 2 == 0) { const on2 = Math.sin(t*3 + x*.9 + y) > -.2; circ(g, sx + TS/2, sy - 12, 2.5, on2 ? FLAG_C[(x + y) % FLAG_C.length] : 'rgba(255,255,255,.3)'); }
     if (L.butt && (x + y) % 6 == 0) { g.fillStyle = L.line; g.fillRect(sx + TS/2 - 5, sy + 8, 10, y*TS + TS - sy - 8); }
-    if (tier >= 4 && (x*7 + y*3) % 9 == 0 && (y == Y0 || y == Y1)) { g.fillStyle = FLAG_C[tier]; g.fillRect(sx + 14, sy + 10, 20, Math.min(30, L.h - 8)); g.beginPath(); g.moveTo(sx + 14, sy + 10 + Math.min(30, L.h - 8)); g.lineTo(sx + 24, sy + 4 + Math.min(30, L.h - 8)); g.lineTo(sx + 34, sy + 10 + Math.min(30, L.h - 8)); g.fill(); g.fillStyle = L.gold || '#fff'; circ(g, sx + 24, sy + 20, 3.5, L.gold || '#fff'); }
+    if (tier >= 4 && (x*7 + y*3) % 9 == 0 && WARDS.some(w => y == w[2] || y == w[3])) { g.fillStyle = FLAG_C[tier]; g.fillRect(sx + 14, sy + 10, 20, Math.min(30, L.h - 8)); g.beginPath(); g.moveTo(sx + 14, sy + 10 + Math.min(30, L.h - 8)); g.lineTo(sx + 24, sy + 4 + Math.min(30, L.h - 8)); g.lineTo(sx + 34, sy + 10 + Math.min(30, L.h - 8)); g.fill(); g.fillStyle = L.gold || '#fff'; circ(g, sx + 24, sy + 20, 3.5, L.gold || '#fff'); }
     if (L.glow && !low) { g.fillStyle = 'rgba(' + L.glow + ',' + (.12 + .08*Math.sin(t*2 + x + y)) + ')'; g.fillRect(sx, sy - 8, TS, L.h + 22); }
     if (L.crys && !low && (x + y) % 5 == 0) { g.fillStyle = 'rgba(159,232,255,.9)'; g.beginPath(); g.moveTo(sx + 24, sy - 30 + Math.sin(t*2 + x)*3); g.lineTo(sx + 29, sy - 20); g.lineTo(sx + 24, sy - 12); g.lineTo(sx + 19, sy - 20); g.fill(); } }
   // gates: posts and an arch over every gap in the walls
-  const gates = []; for (const y of [Y0, Y1]) { let run = null; for (let x = X0; x <= X1 + 1; x++) { const open = x <= X1 && !isW(x, y); if (open && !run) run = {a:x, y, h:1}; if (!open && run) { run.b = x - 1; gates.push(run); run = null; } } }
-  for (const x of [X0, X1]) { let run = null; for (let y = Y0; y <= Y1 + 1; y++) { const open = y <= Y1 && !isW(x, y); if (open && !run) run = {a:y, x, h:0}; if (!open && run) { run.b = y - 1; gates.push(run); run = null; } } }
+  const gates = [], gk = {}; for (const [a0, b0, c0, d0] of WARDS) { for (const y of [c0, d0]) { let run = null; for (let x = a0; x <= b0 + 1; x++) { const open = x <= b0 && !isW(x, y) && x != a0 && x != b0; if (open && !run) run = {a:x, y, h:1}; if (!open && run) { run.b = x - 1; if (!gk['h' + run.a + ',' + y]) { gk['h' + run.a + ',' + y] = 1; gates.push(run); } run = null; } } }
+    for (const x of [a0, b0]) { let run = null; for (let y = c0; y <= d0 + 1; y++) { const open = y <= d0 && !isW(x, y) && y != c0 && y != d0; if (open && !run) run = {a:y, x, h:0}; if (!open && run) { run.b = y - 1; if (!gk['v' + x + ',' + run.a]) { gk['v' + x + ',' + run.a] = 1; gates.push(run); } run = null; } } } }
   const torch = (x, y) => { if (L.torch) circ(g, x, y, 5, 'rgba(' + L.torch + ',' + (.6 + .3*Math.sin(t*10 + x + y)) + ')'); };
   for (const G of gates) { if (G.h) { const xa = G.a*TS, xb = (G.b + 1)*TS, yy = G.y*TS + TS, top = yy - L.h - 40; if (!onScreen((xa + xb)/2, yy, 200)) continue;
       for (const xx of [xa - 10, xb - 6]) { g.fillStyle = L.c; g.fillRect(xx, top, 16, yy - top); g.fillStyle = L.top; g.fillRect(xx - 3, top - 8, 22, 10); torch(xx + 8, top + 14); }
@@ -188,7 +189,7 @@ const draw = (g, o) => { const {TS, t, RL, M, N, WALL, onScreen, low, font} = o,
       flag(g, (xa + xb)/2, top - 18 - tier*4, FLAG_C[tier], t, 22); }
     else { const ya = G.a*TS, yb = (G.b + 1)*TS, xx = G.x*TS + TS/2; if (!onScreen(xx, (ya + yb)/2, 200)) continue; for (const yy of [ya - 6, yb + 6]) { g.fillStyle = L.c; g.fillRect(xx - 10, yy - L.h - 30, 20, L.h + 30); g.fillStyle = L.top; g.fillRect(xx - 13, yy - L.h - 38, 26, 10); torch(xx, yy - L.h - 16); } flag(g, xx, ya - L.h - 38, FLAG_C[tier], t, 20); } }
   // corner towers (Ice Fort and up), taller every level; snow turrets on them = Defenses level
-  if (tier >= 1) { const corners = [[X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1], ...(tier >= 2 ? [[X0, 86 - 5], [X1, 86 - 5], [44, Y0], [56, Y0]] : []), ...(tier >= 5 ? [[X0, 91], [X1, 91], [56, Y1], [40, Y1]] : [])].filter(([cx, cy]) => isW(cx, cy)), def = RL('defenses');
+  if (tier >= 1) { const corners = [[26, 58], [62, 58], [26, 108], [62, 108], [84, 80], [84, 108], [62, 80], ...(tier >= 2 ? [[40, 58], [48, 58], [26, 82], [26, 90]] : []), ...(tier >= 5 ? [[40, 108], [48, 108], [84, 90], [84, 98], [62, 90], [62, 98]] : [])].filter(([cx, cy]) => isW(cx, cy)), def = RL('defenses');
     corners.forEach(([cx, cy], i) => { const x = px(cx), y = cy*TS + TS, H = 40 + Math.min(tier, 3)*22 + Math.max(0, tier - 3)*9, tw = 20 + Math.max(0, tier - 3)*1.5; if (!onScreen(x, y, 200)) return; shadow(g, x, y, 26); g.fillStyle = L.c; rr(g, x - tw, y - H, tw*2, H, 4); g.fill(); g.strokeStyle = L.line; g.lineWidth = 1.5; g.stroke();
       if (L.gold) { g.fillStyle = L.gold; g.fillRect(x - tw, y - H + 6, tw*2, 3); }
       const roofH = 30 + tier*8; g.fillStyle = L.spire ? L.spire : tier >= 3 ? '#64CDF5' : tier >= 2 ? '#5a7aa0' : L.top; g.beginPath(); g.moveTo(x - tw - 4, y - H); g.lineTo(x, y - H - roofH); g.lineTo(x + tw + 4, y - H); g.fill();
