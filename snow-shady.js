@@ -61,7 +61,7 @@ A.snowShady = C => { const {W, p, say, save, splat, canPay, pay, costTxt} = C, S
     g.fillStyle = '#c7a26b'; g.fillRect(x - 3, y - 32, 6, 1.5);   // a grin
     g.globalAlpha = al*.9; g.font = '800 11px ' + A.font; g.textAlign = 'center'; g.fillStyle = '#e8d8ff'; g.fillText('🕶 ' + Math.ceil(dude.t) + 's', x, y - 52);
     g.restore(); };
-  const adm = {summon:() => { dude = null; return spawn(); }, state:() => ({...S, here:!!dude, price:price()}), add:k => { if (!BOONS[k]) return false; add(k, price()); after(); return true; },
+  const adm = {camp:(x, y) => C.inCamp(x, y), summon:() => { dude = null; return spawn(); }, state:() => ({...S, here:!!dude, price:price()}), add:k => { if (!BOONS[k]) return false; add(k, price()); after(); return true; },
     remove:k => { delete S.boons[k]; after(); return true; }, clear:() => { S.boons = {}; after(); return true; }, deal:forced => { const k = roll(forced).k; if (k) { add(k, price()); S.n++; after(); } return k; }, panel, keys:() => Object.keys(BOONS)};
   return {summonAt, here:() => !!dude, summonCost:() => SBS.summon || 5000, m, fizzle, tick, things, drawWorld, adm, has, BOONS};
 };

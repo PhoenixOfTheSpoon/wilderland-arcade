@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17t', items:[
+const WN = {v:'2026-12-17u', items:[
+  ['🪵', 'Camp Cocoa part 3: a tidier camp', 'Stand still near the campfire and your teammates and Mau Mau sit down on their own log seats. They never stand on a door or a sign any more. When two things are close together, the hand prompt picks the one you are facing. Mau Mau’s name tag only shows when he is near you and fades as he walks off, and name tags never cover the prompt. The whole bigger camp now counts as camp for the tutorial and the Shady Dude.'],
   ['🏘', 'Camp Cocoa part 2: every building on its own plot', 'All 19 rooms now stand on their own fenced plots, grouped in districts: Military and Treasure to the north, Home to the west, Spirit, the Well, the Arcade Tent and the Royal Hall along the south, Crafting in the east ward. Buildings are drawn almost twice as big with a large name sign, with wide paths between them, and three plots are kept free for later. Your room levels are exactly as they were.'],
   ['🏰', 'Camp Cocoa is five times bigger (part 1: the walls)', 'The castle is now two walled wards, 58 tiles wide and 50 tall, with gates on every side and an arch between the wards. The campfire, Old Pip and the throne have not moved, and nothing you own changed. The buildings still stand where they were for now: their own roomy plots, bigger art and the camp directory come in the next parts.'],
   ['🛸', 'The Scout Drone no longer jumps away in the Frontier', 'Out in the Frontier the drone was being pulled to the edge of the Heartland the moment you steered it. It now flies anywhere in the world.'],

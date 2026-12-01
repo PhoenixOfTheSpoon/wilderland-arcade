@@ -55,6 +55,6 @@ A.snowTutorial = C => { const {W, p, TS} = C; if (!W.tut) W.tut = W.met ? {done:
     const bw = 74, bx = x + w - bw - 12, by = y + h/2 - 15; g.fillStyle = 'rgba(255,255,255,.16)'; C.rr(g, bx, by, bw, 30, 15); g.fill(); g.fillStyle = '#cfe3f5'; g.font = '800 12px ' + A.font; g.textAlign = 'center'; g.fillText('Skip ▸', bx + bw/2, by + 20); g.restore();
     skipR = {x:bx - 6, y:by - 6, w:bw + 12, h:42}; };
   const down = q => { if (!active() || !skipR) return false; if (q.x >= skipR.x && q.y >= skipR.y && q.x <= skipR.x + skipR.w && q.y <= skipR.y + skipR.h) { finish(true); return true; } return false; };
-  return {tick, drawWorld, drawScreen, down, active, safe:() => active() && !C.boss() && Math.hypot(p.x - C.FIRE.x, p.y - C.FIRE.y) < 14*TS,   /* only at Camp Cocoa, never in a boss fight (no free wins by wandering off mid-tutorial) */ step:() => T.done ? 'done' : STEPS[T.i].id, steps:STEPS.map(S => S.id),
+  return {tick, drawWorld, drawScreen, down, active, safe:() => active() && !C.boss() && (Math.hypot(p.x - C.FIRE.x, p.y - C.FIRE.y) < 14*TS || (C.inCamp && C.inCamp())),   /* only at Camp Cocoa, never in a boss fight (no free wins by wandering off mid-tutorial) */ step:() => T.done ? 'done' : STEPS[T.i].id, steps:STEPS.map(S => S.id),
     adm:{restart:() => { T.done = 0; T.skip = 0; T.i = 0; begin(); C.save(); return true; }, skip:() => finish(true), next:() => { T.i = Math.min(STEPS.length, T.i + 1); if (T.i >= STEPS.length) finish(false); else begin(); return T.i; }, targets:() => targets, pup:() => pup}}; };
 })();
