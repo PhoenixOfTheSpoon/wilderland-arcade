@@ -102,3 +102,7 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 - **The away list is finished.** Nothing was reverted. I have stopped waking myself up.
 - Numbers that are mine and you may want to change: class ranks 4-10, subclass bonuses and paths, cache rewards (10 / 25 / 40 Frost Crystals a day each), +25% reach on high ground.
 - Not built (your call): shelves in the Frontier, realms and raids; teammates walking around shelves (they can clip through one today); shelves on the minimap; a hand-made castle wall walk; new abilities per subclass.
+
+## Tue Dec 1, afternoon
+- **18u** · Admin fixes that give back (restore best save / set rebirths + stars to at least N, with receipts in the activity feed). Built for W01ST.
+- **18w** · The Quill lesson (question 1 above: done). Tests: quill-tut 16/16 + unmapped, Acts I-III, tutorial, heights, balls, keeps, guide-early, fquests.
