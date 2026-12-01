@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-19b', items:[
+const WN = {v:'2026-12-19c', items:[
+  ['🌱', 'Sprout Farm orders come faster; Root Out shows the invasives', 'Two player suggestions. SPROUT FARM: the order board refills much faster, and a sold order is replaced straight away. ROOT OUT THE CORRUPTION: a small list at the side shows every invasive species, so you can check a name instead of guessing (press L to hide it), and the Weed puller button now shows its key: W.'],
   ['💬', 'Pop-ups you can read to the end', 'The snowflake-rain pill and the Undo pill used to cut long text off with “…”. They now wrap onto a second line instead.'],
   ['🧹', 'Tidy-ups: pop-ups out of the way, shelves on the minimap', 'Achievement pop-ups now slide in at the TOP of the screen instead of covering your buttons at the bottom. Snow shelves and lookouts show on the minimap, and opening a Snow Cache tells you how many are left today. Teammates walk around shelves instead of through them. On phones the Quill’s ink bar no longer sits on top of the quest box.'],
   ['⌨️', 'The right keys on the Kingdom map', 'The key list under the Kingdom map (M) was out of date. It now matches the game: Space throws, Q is your ability, / jumps, [ ] picks a belt snowball, 0 opens the Codex, B throws Loki’s ball, Y opens the guide.'],

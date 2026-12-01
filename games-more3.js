@@ -1168,7 +1168,7 @@ A.register('farm', { mount(host, api){
   const inv = {}; const PX = (i) => 20 + (i % 4) * 112, PY = (i) => 170 + Math.floor(i / 4) * 110;
   const tap = q => { if (st != 'play') { reset(); for (const k in inv) inv[k] = 0; st = 'play'; return; } if (quiz) return;
     if (q.y > h - 60) { const i = Math.floor(q.x / (w/7)); if (i < 5) { seed = i; tool = 'plant'; } else if (i == 5) tool = 'water'; else tool = 'pick'; A.sfx('blip'); return; }
-    if (q.y < 140) { const i = Math.floor((q.x - 10) / 155); const o = orders[i]; if (o && Object.keys(o.need).every(k => (inv[k]||0) >= o.need[k])) { let pts = 0; for (const k in o.need) { inv[k] -= o.need[k]; pts += o.need[k] * CROPS.find(cc => cc.k == k).pts; } pts = Math.round(pts * 2 * (1 + .1*A.U('market'))); score += pts; api.score(score); orders.splice(i, 1); A.sfx('win'); coinsPop.push({x:q.x, y:q.y, txt:'+'+pts, t:1}); stat(api,'farmOrders',1,'add'); } return; }
+    if (q.y < 140) { const i = Math.floor((q.x - 10) / 155); const o = orders[i]; if (o && Object.keys(o.need).every(k => (inv[k]||0) >= o.need[k])) { let pts = 0; for (const k in o.need) { inv[k] -= o.need[k]; pts += o.need[k] * CROPS.find(cc => cc.k == k).pts; } pts = Math.round(pts * 2 * (1 + .1*A.U('market'))); score += pts; api.score(score); orders.splice(i, 1); A.sfx('win'); coinsPop.push({x:q.x, y:q.y, txt:'+'+pts, t:1}); stat(api,'farmOrders',1,'add'); if (orders.length < 3) addOrder(); }   /* 19b: a sold order is replaced right away */ return; }
     const i = plots.findIndex((p, k) => q.x > PX(k) && q.x < PX(k) + 100 && q.y > PY(k) && q.y < PY(k) + 100); if (i < 0) return; const p = plots[i];
     if (!p.c) { p.c = CROPS[seed]; p.g = 0; p.water = 1; p.wilt = 0; A.tone(400,.05,'triangle',.04); }
     else if (p.g >= 1) { inv[p.c.k] = (inv[p.c.k]||0) + 1; score += 5; api.score(score); coinsPop.push({x:PX(i)+50, y:PY(i)+30, txt:p.c.e, t:1}); p.c = null; A.sfx('coin'); }
@@ -1179,7 +1179,7 @@ A.register('farm', { mount(host, api){
     if (st == 'play' && !quiz) { timeLeft -= dt;
       for (const p of plots) { if (!p.c) continue; if (p.g < 1) { if (p.water > 0) { p.g += dt / p.c.grow * A.D(1.3, 1, .85) * (1 + .1*A.U('soil')); p.water -= dt / (A.D(9, 7, 5)); } else { p.wilt += dt; if (p.wilt > A.D(8, 6, 4)) { p.c = null; A.sfx('bad'); } } } else { p.wilt += dt * .5; if (p.wilt > 18) { p.c = null; } } }
       for (const o of orders) o.t -= dt; const lost = orders.filter(o => o.t <= 0).length; if (lost) { orders = orders.filter(o => o.t > 0); A.sfx('bad'); }
-      if (orders.length < 3 && Math.random() < dt / 9) addOrder(); if (!orders.length) addOrder();
+      if (orders.length < 3 && Math.random() < dt / 3.5) addOrder(); if (!orders.length) addOrder();   /* 19b: the order board fills in about 3.5 s per empty slot (was 9 s) */
       if (timeLeft <= 0) { timeLeft = 0; quiz = learn2(host, api, 'SUNSET! ANSWER FOR 20 MORE SECONDS OF DAYLIGHT', () => { quiz = false; timeLeft = 20; }, () => { quiz = false; st = 'over'; A.sfx('win'); stat(api,'farmBest',score,'max'); api.over(score); }); } }
     g.fillStyle = '#9fd8a0'; g.fillRect(0,0,w,h); g.fillStyle = '#7ac07a'; for (let i = 0; i < 30; i++) g.fillRect((i*67) % w, 150 + (i*41) % 300, 3, 6);
     if (orders) orders.forEach((o, i) => { const x = 10 + i*155, can = Object.keys(o.need).every(k => (inv[k]||0) >= o.need[k]); g.fillStyle = can ? '#eefbe8' : '#fff8e8'; rr(g, x, 40, 148, 92, 12); g.fill(); g.strokeStyle = can ? '#00B451' : '#c8964a'; g.lineWidth = 2; g.stroke();

@@ -295,6 +295,7 @@ A.register('rootout', { mount(host, api){
   const plantB = mkb('Plant ↓  (Space)',()=>drop(),C.lime,C.forest), rootB = mkb('Root out ✕  (R)',()=>root(),'#7a3fa0','#ffffff'), pullB = mkb('',()=>pull(),C.gold,C.forest);
   btnRow.append(plantB,rootB,pullB);
   const LH = 28, GROUND = h-34, BASEW = A.D(240,210,180), MAXINF = A.D(5,4,3);
+  let showList = (() => { try { return localStorage.getItem('wl-root-list') != '0'; } catch(e) { return true; } })();   /* 19b: the invasives list at the side (L hides it) */
   let layers, cur, score, health, pulls, perfects, state='ready', resumed=false, camY=0, banner=null, spreadT=0, fx=[], seen={}, rooted=0, flash=0, boss=null, seeds=0;
   const level = () => 1 + Math.floor(layers.length/8);
   const tagsVisible = () => A.diff=='easy' || level()<=2;
@@ -306,7 +307,7 @@ A.register('rootout', { mount(host, api){
     head.append(el('span',{fontWeight:700,fontSize:'14px',color:C.forest},s.n), el('span',{fontSize:'10px',fontWeight:700,letterSpacing:'.08em',padding:'2px 7px',borderRadius:'999px',background:s.inv?'#7a3fa0':'#00B451',color:'#fff'},s.inv?'INVASIVE':'NATIVE'));
     if (verdict) head.append(el('span',{marginLeft:'auto',fontSize:'12px',fontWeight:700,color:good?'#007a37':'#B3001B'},verdict));
     fact.append(head, el('div',{fontWeight:500},s.f)); if (!seen[s.n]) { seen[s.n] = 1; stat(api,'rootSpecies',Object.keys(seen).length); } };
-  const paintBtns = () => { pullB.textContent = 'Weed puller ×'+pulls; pullB.style.opacity = pulls ? 1 : .5; };
+  const paintBtns = () => { pullB.textContent = 'Weed puller ×'+pulls+'  (W)'; pullB.style.opacity = pulls ? 1 : .5; };
   const reset = () => { layers = [{x:(w-BASEW)/2, w:BASEW, sp:-1, inf:0}]; score = 0; health = A.D(5,3,2)+A.U('health'); pulls = 1+A.U('pull'); perfects = 0; boss = null; seeds = 0; camY = 0; spreadT = 0; fx = []; rooted = 0; resumed = false; banner = null; api.score(0); spawn(); paintBtns();
     fact.innerHTML = ''; fact.append(el('div',{fontWeight:700,color:C.forest,marginBottom:'3px'},'Field guide'), el('div',{fontWeight:500},'Plant native species to grow the tower. Root out invasive ones before they land — if they do, their corruption spreads down the tower.')); };
   const say = (txt,sub,col) => banner = {txt,sub,col:col||C.lime,t:1.6};
@@ -366,6 +367,10 @@ A.register('rootout', { mount(host, api){
       g.fillStyle = '#2a1030'; g.fillRect(bx,62,bw,8); g.fillStyle = '#a64be0'; g.fillRect(bx,62,bw*Math.max(0,boss.hp/boss.max),8); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(bx,62,bw,8);
       g.font = '28px sans-serif'; g.fillText('👑', w-34, 72); }
     if (seeds > 0) { g.fillStyle = C.gold; g.font = '700 12px '+A.font; g.textAlign = 'left'; g.fillText('🌱 super seeds ×'+seeds, 16, 54); }
+    // 19b: a small field list of every INVASIVE at the side, so you can check a name instead of guessing (press L to hide or show it)
+    { const INV = SPECIES.filter(q => q.inv), lx = w - 124, ly = 106;   /* below the lane the new plant slides along */ if (showList) { g.fillStyle = 'rgba(58,26,74,.84)'; rrect(g, lx, ly, 118, 24 + INV.length*15, 10); g.fill(); g.textAlign = 'left'; g.fillStyle = '#f0d8ff'; g.font = '700 10px '+A.font; g.fillText('INVASIVES ✕', lx + 8, ly + 15);
+        INV.forEach((q, i) => { const y = ly + 30 + i*15; drawIcon(g, q.k, lx + 13, y - 4, '#f0d8ff'); g.fillStyle = '#ffffff'; g.font = '600 10px '+A.font; g.fillText(q.n, lx + 25, y, 88); }); g.fillStyle = 'rgba(240,216,255,.7)'; g.font = '600 9px '+A.font; g.textAlign = 'right'; g.fillText('L hides', lx + 112, ly + 15); }
+      else { g.fillStyle = 'rgba(58,26,74,.84)'; rrect(g, w - 96, ly, 90, 20, 10); g.fill(); g.fillStyle = '#f0d8ff'; g.font = '700 10px '+A.font; g.textAlign = 'center'; g.fillText('L · invasives list', w - 51, ly + 14); } }
     fx.forEach(f=>{ g.globalAlpha = Math.min(1,f.t*2); g.fillStyle = C.red; g.font = '700 22px '+A.font; g.textAlign = 'center'; g.fillText(f.s,f.x,f.y-(1-f.t)*20); }); g.globalAlpha = 1;
     if (banner && banner.t>0 && state!='ready') { g.globalAlpha = Math.min(1,banner.t); g.fillStyle = 'rgba(1,86,64,.88)'; rrect(g,60,118,360,banner.sub?60:40,14); g.fill(); g.fillStyle = banner.col||C.lime; g.textAlign = 'center'; g.font = '700 20px '+A.font; g.fillText(banner.txt,w/2,144); if (banner.sub) { g.fillStyle = '#fff'; g.font = '500 12px '+A.font; g.fillText(banner.sub,w/2,166,340); } g.globalAlpha = 1; }
     if (flash>0) { g.fillStyle = 'rgba(255,69,57,'+flash*.6+')'; g.fillRect(0,0,w,h); }
@@ -376,7 +381,7 @@ A.register('rootout', { mount(host, api){
   c.addEventListener('mousedown', e=>{ e.preventDefault(); if (state=='dead') { reset(); state = 'play'; return; } drop(); });
   const offK = A.keys(e=>{ const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
     if (k==' ' || k=='ArrowDown' || k=='Enter') { if (state=='dead') { reset(); state = 'play'; } else drop(); }
-    else if (k=='r' || k=='x') root(); else if (k=='p' || k=='w') pull(); else return false; });
+    else if (k=='r' || k=='x') root(); else if (k=='p' || k=='w') pull(); else if (k=='l') { showList = !showList; try { localStorage.setItem('wl-root-list', showList ? '1' : '0'); } catch(e){} } else return false; });
   const offL = A.loop(dt=>{ A.mood(() => ({danger: false, boss: !!(boss && boss.hp>0)})); if (state=='play') tick(dt); draw(); });
   api.snap && api.snap(()=> state=='play' || (state=='ready' && resumed) ? {layers:layers.map(l=>({...l})), score, health, pulls, perfects, rooted, seen, seeds} : null);
   return () => { stat(api,'rootHeight',layers.length-1); offK(); offL(); };
