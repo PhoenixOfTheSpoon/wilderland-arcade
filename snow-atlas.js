@@ -10,7 +10,7 @@
 'use strict';
 const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
 A.snowAtlas = C => { const {W, FR, TS, p, MAPS, CART} = C, F = W.fr = W.fr || {v:1}; F.at = F.at || {}; F.tm = Array.isArray(F.tm) ? F.tm : []; F.vp = F.vp || {};
-  const QUILLA = ['Guild Master Quilla', 'kid:Quilla'], NAR = ['', 'snow'], AT = {x:(43 + .5)*TS, y:(90 + .5)*TS};
+  const QUILLA = ['Guild Master Quilla', 'kid:Quilla'], NAR = ['', 'snow'], AT = {x:(42 + .5)*TS, y:(92 + .5)*TS};
   const hash = (a, b, s) => { let h = (a*374761393 + b*668265263 + s*982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const regs = r => FR.MARKS.filter(m => (FR.REG[m.id] || {}).realm == r.id), owned = r => regs(r).filter(m => MAPS.mapped(m.id)).length, views = r => regs(r).filter(m => F.vp[m.id]).length;
   const st = r => F.at[r.id] || (F.at[r.id] = {s:0}), far = r => regs(r).find(m => m.id.endsWith('4')) || regs(r)[0];

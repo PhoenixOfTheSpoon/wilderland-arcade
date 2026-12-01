@@ -6,7 +6,7 @@
 A.snowEarlyQ = H => { const {W, N, NAR, give, MAUF, PIPF, done, title} = H, met = () => !!W.met;
   const MAYA = N('Maya', 'Maya'), LEO = N('Leo', 'Leo'), AVA = N('Ava', 'Ava'), SAM = N('Sam', 'Sam'), gearMsg = it => it && !it.gone ? ' · new gear: ' + it.name : '';
   return {
-    fw_wood:{e:'🪵', n:'Firewood for the Campfire', who:'Old Pip', tone:'cozy', giver:[47, 85], avail:met, reward:'+30 🔷 · a piece of starter gear',
+    fw_wood:{e:'🪵', n:'Firewood for the Campfire', who:'Old Pip', tone:'cozy', giver:[48, 84], avail:met, reward:'+30 🔷 · a piece of starter gear',
       intro:[[...PIPF, 'The fire is getting low, hero. There are three woodpiles around camp. Would you fetch them? Walk up to each one and press E.', '']],
       steps:[{k:'items', g:'Collect the 3 woodpiles around Camp Cocoa', items:[
           {at:[44, 90], e:'🪵', line:[[...NAR, 'A neat stack of pine logs. Someone has drawn a smiley face on the top one.', '']]},
@@ -14,11 +14,11 @@ A.snowEarlyQ = H => { const {W, N, NAR, give, MAUF, PIPF, done, title} = H, met 
           {at:[57, 92], e:'🪵', line:[[...NAR, 'The last pile, half buried in snow. You dig it out.', '']]}]},
         {k:'go', g:'Bring the firewood to Old Pip', at:[47, 85], act:'Give', done:[[...PIPF, 'Wonderful! A warm fire means everyone at camp heals faster. Here, take this. Every hero needs gear.', 'happy']]}],
       finish:() => { const it = give({frost:30, flakes:500, xp:60, gear:0}); return '🎁 Starter gear' + gearMsg(it) + ' · press U to see your Loadout'; }},
-    fw_targets:{e:'🎯', n:'Target Practice Day', who:'Maya', tone:'funny', giver:[45, 90], avail:met, reward:'+40 🔷 · better gear',
+    fw_targets:{e:'🎯', n:'Target Practice Day', who:'Maya', tone:'funny', giver:[46, 92], avail:met, reward:'+40 🔷 · better gear',
       intro:[[...MAYA, 'Practice squad day! The snow pups come at us in three little waves. Stand your ground and keep throwing. Hold the button for a BIG snowball!', 'happy']],
       steps:[{k:'waves', g:'Hold the training yard through 3 small waves', at:[45, 91], waves:[['pup'], ['pup', 'pup'], ['pup', 'pup', 'goon']], done:[[...MAYA, 'Three waves, zero panic. You’re a natural. Take this, it’s better than what you’ve got.', 'happy']]}],
       finish:() => { const it = give({frost:40, flakes:700, xp:90, gear:1}); return '🎁' + gearMsg(it); }},
-    fw_mittens:{e:'🧤', n:'The Lost Mittens', who:'Sam', tone:'funny', giver:[52, 91], avail:met, reward:'+35 🔷 · snowflakes',
+    fw_mittens:{e:'🧤', n:'The Lost Mittens', who:'Sam', tone:'funny', giver:[54, 92], avail:met, reward:'+35 🔷 · snowflakes',
       intro:[[...SAM, 'I dropped my mittens outside the south gate. Both of them. And… also a third one. Don’t ask why I had three.', 'worried']],
       steps:[{k:'items', g:'Find Sam’s 3 mittens outside the south gate', items:[
           {at:[44, 113], e:'🧤', line:[[...NAR, 'A red mitten, frozen stiff, pointing north like a tiny signpost.', '']]},
@@ -47,7 +47,7 @@ A.snowEarlyQ = H => { const {W, N, NAR, give, MAUF, PIPF, done, title} = H, met 
       intro:[[...LEO, 'Loki’s snow goons are patrolling right outside the west gate. Goons hit harder than pups: keep moving, and roll (Shift) when they wind up.', 'angry']],
       steps:[{k:'hunt', g:'Break up the goon patrol outside the west gate', at:[21, 88], foes:['goon', 'goon', 'pup', 'pup'], done:[[...LEO, 'That’s a real fight won. You’re ready for the forest.', 'happy']]}],
       finish:() => { const it = give({frost:60, flakes:1500, xp:180, gear:2}); return '🎁 Rare gear' + gearMsg(it); }},
-    fw_ready:{e:'🏅', n:'Ready for the Road', who:'Old Pip', tone:'brave', giver:[47, 85], avail:() => met() && done('fw_targets') && done('fw_goons'), lock:'Finish “Target Practice Day” and “The Goon Patrol” first', reward:'+80 🔷 · epic gear · title “Camp Champion”',
+    fw_ready:{e:'🏅', n:'Ready for the Road', who:'Old Pip', tone:'brave', giver:[48, 84], avail:() => met() && done('fw_targets') && done('fw_goons'), lock:'Finish “Target Practice Day” and “The Goon Patrol” first', reward:'+80 🔷 · epic gear · title “Camp Champion”',
       intro:[[...PIPF, 'One last test before the wide world, hero. Three proper waves at the south gate. If you can hold them, you can face Grumblebark.', '']],
       steps:[{k:'waves', g:'Hold the south gate through 3 proper waves', at:[44, 112], waves:[['goon', 'goon'], ['goon', 'pup', 'pup', 'goon'], ['goon', 'goon', 'imp', 'pup']], done:[[...PIPF, 'Splendid! Camp Cocoa is proud of you. Press Y any time to see what to do next.', 'happy']]}],
       finish:() => { const it = give({frost:80, flakes:2500, xp:260, gear:3}); title('Camp Champion'); return '🏅 Title: Camp Champion' + gearMsg(it); }}}; };
