@@ -243,5 +243,15 @@ const T = [
   ['fruitcake', 'Fruitcake', 'joke', 'Burst', 3, 3, {heavy:1, kb:2.5}, 'Dense. Indestructible. Passed on every winter', {sp:420, r:11}],
   ['carrotnose', 'Carrot Nose', 'joke', 'Swarm', 1, .9, {pierce:2}, 'Pointy. Orange in spirit'],
   ['glitterbomb', 'Glitter Bomb', 'joke', 'Utility', 2, .4, {splash:[120, .5], ink:1, pulse:1}, 'It never comes off. Marks everything nearby']];
-A.snowBallData = {FAM, T};
+// ANCHOR: WORKBENCH RECIPES [ingredient, ingredient, result]: you must own both ingredients; the result shows as "???" until you have made it once
+const REC = [['slurry', 'cherrybomb', 'blizzbomb'], ['needle', 'seeker', 'guidedlance'], ['hoar', 'static', 'chainfrost'], ['glue', 'cherrybomb', 'stickycharge'], ['puddle', 'hoar', 'frostfield'], ['splinter', 'cherrybomb', 'fireworks'], ['ricochet', 'needle', 'pinball'],
+  ['glacier', 'powderbomb', 'avalanche'], ['icicle', 'wetpack', 'frostpike'], ['cocoaball', 'shieldpack', 'thermos'], ['stunner', 'vortex', 'whirlwind'], ['frostforged', 'powderbomb', 'steamburst'], ['gemcut', 'splinter', 'geode'], ['static', 'spark', 'arcball'],
+  ['arcball', 'tesla', 'stormcell'], ['icelance', 'gemcut', 'railflake'], ['seeker', 'slurry', 'magnet'], ['frostmine', 'cherrybomb', 'minefield'], ['whiteout', 'frostfield', 'deepfreeze'], ['hailstone', 'permafrost', 'flashfreeze'], ['anvil', 'glacier', 'iceberg'],
+  ['yoyo', 'double', 'bigboomer'], ['starfall', 'powderbomb', 'nova'], ['comet', 'icelance', 'moonbeam'], ['frostember', 'phoenixfeather', 'sunflare'], ['voidflake', 'vortex', 'gravitywell'], ['deepecho', 'icelance', 'riftlance'], ['keenedge', 'jewelshot', 'flawless'],
+  ['snowwall', 'shieldpack', 'bunker'], ['douser', 'coolant', 'extinguisher'], ['wetsock', 'slurry', 'syrup'], ['twins', 'triple', 'scatter']];
+// ANCHOR: STORY UNLOCKS {type: [flag in C.flags(), hint shown while it is still "???"]}
+const STORY = {fishball:['met', 'Old Pip has one for you'], fetchball:['loki', 'Meet a certain sorcerer who can’t resist a ball'], bellybounce:['mau', 'Free the Royal Guard'], royaldecree:['bau', 'Free the Lord Emperor'], inkball:['god', 'Stand before the Gecko God'], chimeball:['finds5', 'Find 5 hidden things inside buildings'],
+  sharpshot:['bar1', 'Build the Barracks'], icewallball:['bar3', 'Barracks level 3'], warmhug:['bar5', 'Barracks level 5'], lostmitten:['bar7', 'Barracks level 7'], kindflame:['lit', 'Let the light rest'], quillstroke:['um', 'Finish the Prologue of The Unmapped'], marginnote:['a1', 'Finish Act I of The Unmapped'],
+  blankspot:['a2', 'Finish Act II of The Unmapped'], lastpage:['a3', 'Finish Act III of The Unmapped'], abyssalcore:['aby5', 'Reach floor 5 of the Abyssal Descent'], unmaker:['aby10', 'Reach floor 10 of the Abyssal Descent'], deepecho:['end10', 'Reach floor 10 of the Endless Dungeon']};
+A.snowBallData = {FAM, T, REC, STORY};
 })();
