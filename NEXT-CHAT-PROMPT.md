@@ -11,11 +11,11 @@ I'm Jonah (admin: jonah@wilderland.academy). Continue building my Wilderland Arc
 - Never reference hero@wilderland.academy.
 
 === READ FIRST ===
-1. HANDOFF.md, top to bottom. It has the architecture, every build note (latest is 17i), the balance report, lore and the queue.
+1. HANDOFF.md, top to bottom. It has the architecture, every build note (latest is 17j), the balance report, lore and the queue.
 2. The spec file for whatever you're working on (specs/). The specs are my own words: follow them exactly.
 
 === EVERY PUBLISH ===
-- Bump BUILD. It appears TWICE in "Wilderland Arcade.dc.html". Latest is 2026-12-17i, so next is 2026-12-17j.
+- Bump BUILD. It appears TWICE in "Wilderland Arcade.dc.html". Latest is 2026-12-17j, so next is 2026-12-17k.
 - Add a What's New entry in qol.js (WN.v + items). Every item needs a NEW title, because the popup only shows unseen titles. Never show the OG code or the admin PURE code (only their hashes are in the repo; never write either code anywhere).
 - Update HANDOFF.md.
 - Commit and push. End every commit message with the Co-Authored-By and Claude-Session lines this chat gives you.
