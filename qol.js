@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-19a', items:[
+const WN = {v:'2026-12-19b', items:[
+  ['💬', 'Pop-ups you can read to the end', 'The snowflake-rain pill and the Undo pill used to cut long text off with “…”. They now wrap onto a second line instead.'],
   ['🧹', 'Tidy-ups: pop-ups out of the way, shelves on the minimap', 'Achievement pop-ups now slide in at the TOP of the screen instead of covering your buttons at the bottom. Snow shelves and lookouts show on the minimap, and opening a Snow Cache tells you how many are left today. Teammates walk around shelves instead of through them. On phones the Quill’s ink bar no longer sits on top of the quest box.'],
   ['⌨️', 'The right keys on the Kingdom map', 'The key list under the Kingdom map (M) was out of date. It now matches the game: Space throws, Q is your ability, / jumps, [ ] picks a belt snowball, 0 opens the Codex, B throws Loki’s ball, Y opens the guide.'],
   ['🔄', 'Updates save your game first', 'When the arcade is updated for everyone, your game now saves (and uploads to the cloud) before the page reloads, so nothing from the last few seconds is lost.'],
@@ -297,7 +298,7 @@ const css = () => { if (done) return; done = true; const s = document.createElem
 .wlq-seg{display:flex;background:#eee8d4;border-radius:999px;padding:3px;gap:2px}
 .wlq-seg button{border:none;background:transparent;border-radius:999px;padding:6px 10px;font:700 12px inherit;font-family:inherit;cursor:pointer;color:#015640}
 .wlq-seg button.on{background:#015640;color:#fff}
-.wlq-undo{position:fixed;left:10px;bottom:10px;z-index:9800;border:2px solid #015640;background:#F9BF01;color:#121313;border-radius:999px;padding:5px 12px;font:800 12px "Uncut Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:min(300px,70vw);opacity:.94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wlq-undo{position:fixed;left:10px;bottom:10px;z-index:9800;border:2px solid #015640;background:#F9BF01;color:#121313;border-radius:999px;padding:5px 12px;font:800 12px "Uncut Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:min(300px,70vw);opacity:.94;line-height:1.25;overflow-wrap:anywhere}
 html.wl-noanim *,html.wl-noanim *::before,html.wl-noanim *::after{animation:none!important;transition:none!important}
 `; document.head.appendChild(s); };
 // sound-effects volume (saved per device)

@@ -129,7 +129,7 @@ const css = `
 .wle-fly{position:fixed;z-index:995;font-size:22px;pointer-events:none;transition:transform .8s cubic-bezier(.5,0,.2,1),opacity .8s}
 .wle-raincv{position:fixed;inset:0;width:100vw;height:100vh;z-index:990;pointer-events:none}
 .wle-rainpill button{pointer-events:auto;margin-left:8px;font:800 12px inherit;font-family:inherit;border:none;border-radius:999px;padding:3px 10px;background:#015640;color:#D5F367;cursor:pointer}
-.wle-rainpill{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:991;background:#F9BF01;color:#121313;font:800 14px "Uncut Sans",system-ui,sans-serif;border-radius:999px;padding:8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.wle-rainpill{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:991;background:#F9BF01;color:#121313;font:800 14px "Uncut Sans",system-ui,sans-serif;border-radius:999px;padding:8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.35);pointer-events:none;max-width:94vw;text-align:center;line-height:1.25;overflow-wrap:anywhere}
 .wle-rainpill.done{background:#D5F367;color:#015640}
 .wle-node{border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:700;border:2px solid #d9d5c3;background:#f6f3e6;cursor:pointer;min-height:78px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .wle-node.own{background:#F9BF01;border-color:#c48a00;color:#121313}
