@@ -16,7 +16,7 @@ const circ = (g, x, y, r, c, line) => { g.fillStyle = c; g.beginPath(); g.arc(x,
 const THEME = {forge:['#c8643a', '#F9BF01'], forgemax:['#ff8a3c', '#F9BF01'], barracks:['#2f5fd0', '#c8ccd4'], guard:['#2f5fd0', '#F9BF01'], kitchen:['#c9584a', '#e8c27a'], pantry:['#5a8a5a', '#e8c27a'],
   trophy:['#c8102e', '#F9BF01'], shrine:['#8a6ae0', '#9fe8ff'], yard:['#c8102e', '#c8ccd4'], well:['#3f6f8f', '#9fe8ff'], lodge:['#8a3a2a', '#e8c27a'], armory:['#4a7ab0', '#c8ccd4'], maproom:['#a07a3a', '#c8a04a'],
   infirmary:['#c9584a', '#f4efe6'], beacon:['#e08a2a', '#ffd24a'], mine:['#5a5660', '#9fe8ff'], warroom:['#8a1a2a', '#F9BF01'], hall:['#2f5fd0', '#F9BF01'], vault:['#6a3ab0', '#F9BF01'], keep:['#2f5fd0', '#F9BF01'],
-  shop:['#5a8a5a', '#e8c27a'], inn:['#8a3a2a', '#e8c27a'], outpost:['#4a5a80', '#c8ccd4'], cocoa:['#7a4a2a', '#f4c890'], library:['#3a5a8a', '#c8a04a']};
+  shop:['#5a8a5a', '#e8c27a'], inn:['#8a3a2a', '#e8c27a'], outpost:['#4a5a80', '#c8ccd4'], cocoa:['#7a4a2a', '#f4c890'], library:['#3a5a8a', '#c8a04a'], bakery:['#c8102e', '#f4c890'], museum:['#2f5fd0', '#c8ccd4']};
 // ---------- small wall pieces (drawn centred on x, top band of the back wall) ----------
 const W_ = {
   frame:(g, x, y, c, k) => { rbox(g, x - 15, y - 11, 30, 22, '#c8a04a', 2); g.fillStyle = ['#bcd9ea', '#d8e6f0', '#f0d9b5'][k % 3]; g.fillRect(x - 11, y - 7, 22, 14); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 11, y + 7); g.quadraticCurveTo(x - 3, y - 2, x + 3, y + 2); g.quadraticCurveTo(x + 7, y - 3, x + 11, y + 7); g.closePath(); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x - 2, y + 3); g.lineTo(x + 1, y - 4); g.lineTo(x + 4, y + 3); g.fill(); },
@@ -40,7 +40,7 @@ const KIT = {forge:['tools', 'frame', 'lantern', 'crest'], forgemax:['tools', 'c
   pantry:['herbs', 'shelf', 'cup', 'frame'], trophy:['frame', 'crest', 'pennant'], shrine:['crystal', 'lantern', 'frame'], yard:['pennant', 'crest', 'tools'], well:['lantern', 'frame', 'window2'], lodge:['frame', 'book', 'clock', 'herbs'],
   armory:['crest', 'tools', 'pennant'], maproom:['map', 'frame', 'book', 'clock'], infirmary:['heart', 'herbs', 'shelf', 'frame'], beacon:['lantern', 'map', 'crest'], mine:['crystal', 'tools', 'lantern'], warroom:['map', 'crest', 'pennant'],
   hall:['crest', 'frame', 'pennant', 'clock'], vault:['crest', 'crystal', 'plaque'], keep:['crest', 'frame', 'clock', 'pennant'], shop:['shelf', 'frame', 'herbs', 'clock'], inn:['frame', 'herbs', 'clock', 'book'], outpost:['crest', 'map', 'pennant'],
-  cocoa:['cup', 'herbs', 'frame', 'clock'], library:['book', 'map', 'frame', 'clock']};
+  cocoa:['cup', 'herbs', 'frame', 'clock'], library:['book', 'map', 'frame', 'clock'], bakery:['cup', 'herbs', 'shelf', 'frame'], museum:['frame', 'crest', 'plaque', 'crystal']};
 // ---------- progress shown on the walls (reads the save, never writes it) ----------
 const trophies = I => [I.runes >= 3, I.loki, I.bau, I.mau, I.god, I.lit, I.um, I.a1, I.a2, I.a3, I.abyBest > 0, I.endBest > 0, I.raids > 0, I.asc].filter(Boolean).length;
 const progress = (kind, I) => { switch (kind) {
@@ -51,6 +51,7 @@ const progress = (kind, I) => { switch (kind) {
   case 'lodge': return {n:Math.min(12, I.titles || 0), piece:'frame'};
   case 'keep': return {n:Math.min(12, (I.tier || 0) + 1), piece:'crest'};
   case 'armory': return {n:Math.min(8, Math.floor((I.gs || 0)/700)), piece:'crest'};
+  case 'museum': return {n:Math.min(16, Math.floor((I.balls || 0)/10)), piece:'plaque', c2:'#9fe8ff'};
   default: return null; } };
 // ---------- the paint pass (into the room cache; floor f, room pixels, back wall from y = -72 to 0) ----------
 const paint = (g, f, kind, lv, fl, I) => { const s = stage(lv), T = THEME[kind] || ['#2f5fd0', '#F9BF01'], c = T[0], c2 = T[1], kit = KIT[kind] || ['frame', 'clock'];

@@ -13,12 +13,13 @@ const PLOTS = {barracks:[28, 60, 7, 7, 'mil'], guard:[36.5, 60, 7, 7, 'mil'], ya
   warroom:[28, 69.5, 7, 7, 'mil'], maproom:[36.5, 69.5, 7, 7, 'mil'], beacon:[45, 69.5, 7, 7, 'mil'], trophy:[53.5, 69.5, 7, 7, 'tre'],
   kitchen:[27.5, 81, 6.5, 6.5, 'home'], pantry:[34.8, 81, 6.5, 6.5, 'home'], lodge:[27.5, 89.5, 6.5, 6.5, 'home'], infirmary:[34.8, 89.5, 6.5, 6.5, 'home'],
   shrine:[28, 100, 7, 6.6, 'spi'], well:[36.5, 100, 7, 6.6, 'home'], hall:[53.5, 100, 7, 6.6, 'tre'],
-  forge:[64.5, 82, 7, 7, 'craft'], forgemax:[75.5, 82, 7, 7, 'craft'], armory:[75.5, 95.6, 7, 5.2, 'craft'], mine:[64.5, 102, 7, 5, 'tre']};
+  forge:[64.5, 82, 7, 7, 'craft'], forgemax:[75.5, 82, 7, 7, 'craft'], armory:[75.5, 95.6, 7, 5.2, 'craft'], mine:[64.5, 102, 7, 5, 'tre'],
+  bakery:[75.5, 102, 7, 5, 'home'], museum:[57.3, 82, 4.2, 4.4, 'tre']};   /* 19f: Nell’s Bakery + the Snowball Museum on two of the old 'Coming soon' plots */
 // plots kept free for later (the castle goes to level 111 one day): a fence and a sign, nothing to press
-const SOON = [[45, 100, 7, 6.6, 'fun', 'ARCADE TENT'], [64.5, 95.6, 7, 5.2, 'craft', 'COMING SOON: WORKBENCH'], [75.5, 102, 7, 5, 'soon', 'COMING SOON'], [57.3, 82, 4.2, 4.4, 'soon', 'COMING SOON']];
+const SOON = [[45, 100, 7, 6.6, 'fun', 'ARCADE TENT'], [64.5, 95.6, 7, 5.2, 'craft', 'COMING SOON: WORKBENCH']];
 const DCOL = {mil:'70,110,200', tre:'230,180,40', home:'230,120,80', craft:'220,140,50', spi:'150,110,220', fun:'230,90,140', soon:'140,140,140'}, BSC = 1.8;   // district tint · how much bigger the buildings are drawn
 const SPOTS = {}; for (const id in PLOTS) { const [x, y, w, h] = PLOTS[id]; SPOTS[id] = [x + w/2 - .5, y + h - 1.75]; }
-const NAMES = {barracks:'Barracks', guard:'Royal Guard Post', forge:'Forge', kitchen:'Cocoa Kitchen', pantry:'Mau Mau’s Pantry', trophy:'Trophy Hall', shrine:'Spirit Shrine', yard:'Training Yard', well:'Snow Well',
+const NAMES = {bakery:'Nell’s Bakery', museum:'Snowball Museum', barracks:'Barracks', guard:'Royal Guard Post', forge:'Forge', kitchen:'Cocoa Kitchen', pantry:'Mau Mau’s Pantry', trophy:'Trophy Hall', shrine:'Spirit Shrine', yard:'Training Yard', well:'Snow Well',
   lodge:'Snow Friends Lodge', armory:'Ice Armory', maproom:'Map Room', infirmary:'Infirmary', beacon:'Beacon Tower', mine:'Frost Crystal Mine', warroom:'War Room', hall:'Royal Hall', vault:'Spirit Vault', forgemax:'Forge Max'};
 // wall looks per base level (tier 0–11): stone colour, top colour, line colour, height, crenellations, torch light, glow, and extras
 const WL = [{c:'#f4f8fc', top:'#ffffff', line:'#c8d8e8', h:16, cren:0}, {c:'#cfe8fb', top:'#eaf6ff', line:'#8ec0e8', h:26, cren:1}, {c:'#9fb4d0', top:'#c8d6ea', line:'#5a7090', h:34, cren:1, torch:'255,180,70'},
@@ -137,6 +138,24 @@ NEW.forgemax = (g, x, y, lv, t) => { const k = Math.min(12, lv), w = 44 + k*3, h
   if (lv >= 6) { g.fillStyle = 'rgba(255,160,60,' + (.12 + .1*fl) + ')'; g.beginPath(); g.arc(x, y - h*.5, w*.75, 0, TAU); g.fill(); }
   if (lv >= 9) flag(g, x - w/2, y - h, '#ff9a3c', t, 26);
   if (lv >= 12) { const cy = y - h - 26 - k*1.2 + Math.sin(t*2)*3; g.fillStyle = '#ffb347'; g.beginPath(); g.moveTo(x, cy - 8); g.lineTo(x + 7, cy); g.lineTo(x, cy + 8); g.lineTo(x - 7, cy); g.fill(); } };
+
+// 19f: NELL'S BAKERY (a cottage with a striped awning, a pie sign and a smoking chimney; bigger and fancier every level)
+NEW.bakery = (g, x, y, lv, t) => { const k = Math.min(12, lv), w = 46 + k*2.4, h = 30 + k*1.8; shadow(g, x, y + 2, w*.62);
+  g.fillStyle = '#f1dcc0'; rr(g, x - w/2, y - h, w, h, 4); g.fill(); g.strokeStyle = 'rgba(34,30,31,.45)'; g.lineWidth = 1.2; g.stroke();
+  g.fillStyle = '#9a4a32'; g.beginPath(); g.moveTo(x - w/2 - 6, y - h + 2); g.lineTo(x, y - h - 16 - k); g.lineTo(x + w/2 + 6, y - h + 2); g.fill();
+  g.fillStyle = '#7a3a28'; g.fillRect(x + w*.22, y - h - 18 - k*.6, 8, 16); for (let i = 0; i < 3; i++) { const q = (t*.35 + i/3) % 1; g.fillStyle = 'rgba(255,255,255,' + (.55 - q*.5) + ')'; g.beginPath(); g.arc(x + w*.22 + 4 + Math.sin(q*5 + i)*3, y - h - 22 - k*.6 - q*22, 3 + q*5, 0, TAU); g.fill(); }
+  const aw = w + 4; for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#fff6e8' : '#c8102e'; g.fillRect(x - aw/2 + i*aw/6, y - h*.62, aw/6 + .5, 7); } g.fillStyle = '#c8102e'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(x - aw/2 + (i + .5)*aw/6, y - h*.62 + 7, aw/12, 0, Math.PI); g.fill(); }
+  g.fillStyle = '#7a5230'; rr(g, x - 7, y - 15, 14, 15, 3); g.fill(); g.fillStyle = 'rgba(255,220,140,.9)'; rr(g, x - w/2 + 6, y - 15, 12, 9, 2); g.fill(); rr(g, x + w/2 - 18, y - 15, 12, 9, 2); g.fill();
+  g.fillStyle = '#e8b86a'; g.beginPath(); g.arc(x, y - h - 6, 7, Math.PI, 0); g.fill(); g.fillStyle = '#c8803a'; for (let i = 0; i < 3; i++) g.fillRect(x - 5 + i*4, y - h - 9, 2, 3);
+  if (lv >= 4) { circ(g, x - w/2 - 5, y - 4, 5, '#e8b86a'); circ(g, x + w/2 + 5, y - 4, 5, '#c9584a'); } };
+// 19f: THE SNOWBALL MUSEUM (columns and steps; a dome from level 6; a glowing snowball on top from level 9)
+NEW.museum = (g, x, y, lv, t) => { const k = Math.min(12, lv), w = 40 + k*1.8, h = 30 + k*1.6; shadow(g, x, y + 2, w*.62);
+  g.fillStyle = '#c8ccd4'; g.fillRect(x - w/2 - 4, y - 5, w + 8, 5); g.fillRect(x - w/2 - 2, y - 9, w + 4, 4);
+  g.fillStyle = '#e8ecf2'; g.fillRect(x - w/2, y - h, w, h - 9); g.fillStyle = '#f6f8fb'; for (let i = 0; i < 4; i++) g.fillRect(x - w/2 + 3 + i*(w - 10)/3, y - h + 4, 5, h - 14);
+  g.fillStyle = '#dfe4ec'; g.beginPath(); g.moveTo(x - w/2 - 4, y - h); g.lineTo(x, y - h - 12); g.lineTo(x + w/2 + 4, y - h); g.fill(); g.strokeStyle = 'rgba(34,30,31,.4)'; g.lineWidth = 1; g.stroke();
+  if (lv >= 6) { g.fillStyle = '#9fb4d0'; g.beginPath(); g.arc(x, y - h - 10, 10 + k*.3, Math.PI, 0); g.fill(); }
+  if (lv >= 9) { const b = 1 + .08*Math.sin(t*3); circ(g, x, y - h - 26 - k*.3, 5*b, '#ffffff'); circ(g, x, y - h - 26 - k*.3, 8*b, 'rgba(159,232,255,.35)'); }
+  g.fillStyle = '#5a6072'; rr(g, x - 6, y - 21, 12, 12, 2); g.fill(); g.fillStyle = '#2f5fd0'; g.fillRect(x - w/2 + 2, y - h + 2, w - 4, 3); };
 Object.assign(ROOM, NEW);
 // INTERIORS: the Pantry, Training Yard and Snow Well get a small house with a door from level 3 (their old look stands in front of / beside it), so they are real buildings you can walk into
 for (const [id, wall, roof, dx, up] of [['pantry', '#c9a56a', '#8a4a2a', 24, 0], ['yard', '#c4cede', '#c8102e', 0, 30], ['well', '#c8d2de', '#2f5fd0', 26, 0]]) { const old = ROOM[id]; ROOM[id] = (g, x, y, lv, t) => { if (lv < 3) return old(g, x, y, lv, t); house(g, x - dx, y - up, id == 'yard' ? 70 : 42, 28, wall, roof, {lit:1}); g.save(); g.translate(dx*.9, up ? 6 : 4); old(g, x, y, lv, t); g.restore(); }; }
@@ -151,7 +170,7 @@ const dress = (g, x, y, lv, t, low, w, top) => { if (lv < 5) return;
   if (lv >= 11 && !low) for (let i = 0; i < 4; i++) { const a = t*1.1 + i*TAU/4; circ(g, x + Math.cos(a)*(w/2 + 6), top + 10 + Math.sin(a)*10, 2.2, 'rgba(255,255,255,.9)'); }
   if (lv >= 12) { const cy = top - 30 + Math.sin(t*2)*3; g.fillStyle = '#ff5fd2'; g.beginPath(); g.moveTo(x - 9, cy + 4); g.lineTo(x - 9, cy - 4); g.lineTo(x - 4.5, cy); g.lineTo(x, cy - 7); g.lineTo(x + 4.5, cy); g.lineTo(x + 9, cy - 4); g.lineTo(x + 9, cy + 4); g.fill(); circ(g, x, cy - 7, 2, '#D5F367'); } };
 // rough size of each building at its biggest base look (for the dressing): [width, height]
-const BOX = {barracks:[80, 80], guard:[36, 100], forge:[80, 66], kitchen:[70, 74], pantry:[90, 62], trophy:[76, 66], shrine:[62, 70], yard:[100, 76], well:[80, 62], lodge:[70, 80], armory:[66, 60], maproom:[56, 80], infirmary:[66, 66], beacon:[24, 130], mine:[70, 54], warroom:[66, 60], hall:[76, 70], vault:[54, 70], forgemax:[76, 84]};
+const BOX = {bakery:[74, 70], museum:[58, 72], barracks:[80, 80], guard:[36, 100], forge:[80, 66], kitchen:[70, 74], pantry:[90, 62], trophy:[76, 66], shrine:[62, 70], yard:[100, 76], well:[80, 62], lodge:[70, 80], armory:[66, 60], maproom:[56, 80], infirmary:[66, 66], beacon:[24, 130], mine:[70, 54], warroom:[66, 60], hall:[76, 70], vault:[54, 70], forgemax:[76, 84]};
 const building = (g, id, x, y, lv, t, low) => { const [bw, bh] = BOX[id] || [60, 60], sc = lv > 4 ? 1 + .035*(lv - 4) : 1;
   if (lv >= 10 && !low) { const k = .5 + .5*Math.sin(t*1.6); g.fillStyle = 'rgba(160,230,255,' + (.10 + .08*k) + ')'; g.beginPath(); g.ellipse(x, y - bh*.45*sc, bw*.85*sc, bh*.7*sc, 0, 0, TAU); g.fill(); }
   g.save(); g.translate(x, y); g.scale(sc, sc); ROOM[id](g, 0, 0, NEWB.includes(id) ? lv : Math.min(4, lv), t); dress(g, 0, 0, lv, t, low, bw, -bh); g.restore(); };
