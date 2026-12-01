@@ -40,7 +40,7 @@ A.snowPhases = C => {
   const hit = (B, dmg, src) => { if (!on(B)) return null; const {s, stg} = cur(B), k = kindOf(src), need = C.stgNeed(B); let g = 0;
     if (s.hide > 0) return {dmg:0, stg:0};
     // variety bonus (your own actions only): the same trick again and again fades to 25%
-    let vm = 1; if (k == 'chg' || k == 'ab' || k == 'plain') { if (k == 'plain') { s.plainN++; if (s.last == 'plain' && s.plainN % 6 == 0) s.rep++; } else if (s.last == k) s.rep++; if (s.last != k) { s.rep = 0; s.plainN = 1; } s.last = k;
+    let vm = 1; if (k == 'chg' || k == 'ab' || k == 'plain') { const kk = k == 'ab' ? k : k + ':' + ((src && src.kind) || '');   /* SNOWBALL ARSENAL: a different snowball TYPE is a different trick, so swapping types keeps the variety bonus */ if (k == 'plain') { s.plainN++; if (s.last == kk && s.plainN % 6 == 0) s.rep++; } else if (s.last == kk) s.rep++; if (s.last != kk) { s.rep = 0; s.plainN = 1; } s.last = kk;
       vm = Math.max(.25, Math.pow(.78, s.rep)); if (vm < .7 && !told.same) { told.same = 1; C.say('🔁 Same trick! Switch it up: repeating one move does less and less', 3); } s.vm = vm; }
     const charged = k == 'chg';
     if (stg == 'classic') g = charged ? 8 + 14*src.chg : k == 'plain' ? 1.2 : k == 'team' ? 2 : 0;

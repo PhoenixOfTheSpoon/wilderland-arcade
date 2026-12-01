@@ -14,11 +14,13 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - **18e** · Snowball Arsenal part 2: 206 types in 21 families, with 20 more behaviour pieces (chain, seekers, mines, walls, healing, fetch, burn, echo, pull…).
 - **18f** · Snowball Arsenal part 3: 15 upgrade tracks (25 levels each, Frost Crystals + snowflakes, before → after shown), milestones that change behaviour, mastery stars.
 - **18g** · Snowball Arsenal part 4: enemy and boss drops, story unlocks, duplicates → grades (Common to Phoenix +12) with Fuse all and locks, the Snowball Workbench in Camp Cocoa with 32 recipes.
+- **18h** · Snowball Arsenal part 5: enemy traits with icons and matching bonuses, pierce breaks shields, boss variety bonus counts snowball types, teammates throw from their own belts.
 
 ## Tests
 - 17x: um-act3 18/18, unmapped 30/30, um-act1 23/23, um-act2 16/16, camp-layout 15, tutorial 17, keeps 22, guide-early 14, lick 11, fury 15, abyss 16, ability-aim 7. No failures.
 
 - 17y: interiors 18/18, camp-layout 15, camp-clear 9, camp-dir 11, camp-full 6, tutorial 17, keeps 22, guide-early 14, lick 11, fury 15, abyss 16, ability-aim 7, forgemax 8, base12-migrate 15. No failures.
+- Note: dev-tests/phases.js has one FLAKY check ("Reflect: charged throws bounce back"): it counts enemy projectiles and fails about 2 runs in 3. I measured the same rate on the build from before tonight's snowball work, so it is the test's timing, not a new bug. All its other checks pass every time.
 - Note: dev-tests/massforge.js has 4 failing checks that were already failing BEFORE tonight (checked on the untouched code): the test expects old Forge prices. Not caused by tonight's work; I left it alone.
 - 17z: interiors 21/21 (floods all 20 interiors at 4 levels = 120 floors), camp-layout 15, camp-clear 9, camp-dir 11, camp-full 6, tutorial 17, keeps 22, guide-early 14, lick 11, fury 15, abyss 16, ability-aim 7, forgemax 8, base12-migrate 15. No failures.
 - 18a: interiors 28/28 (includes: your snowflakes, crystals and tickets are identical after 10 paydays) + the old set, see below.
@@ -28,6 +30,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - 18e: balls 12/12 (all 206 types throw; 24 behaviour pieces checked one by one) + the old set incl. phases.
 - 18f: balls 17/17 (every type has 3-6 tracks and 2+ milestones; all 206 still throw with every track at 25) + the old set.
 - 18g: balls 22/22 + camp tests (the new Workbench does not overlap anything) + the old set.
+- 18h: balls 25/25 + phases, fury, abyss, lick, keeps, tutorial, ability-aim, guide-early, interiors.
 
 ## Reverted
 - Nothing.
