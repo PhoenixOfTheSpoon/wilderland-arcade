@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18m', items:[
+const WN = {v:'2026-12-18n', items:[
+  ['✨', 'Frontier waystones on the map', 'Frontier waystones now show on the Frontier map at every zoom (blue = touched, grey = on a map you own). At a waystone, pick “Pick on the Frontier map” to see all the ones you have touched and tap one to travel there.'],
   ['✒', 'The Blank can be hit properly now', 'Fighting Blank shapes with the Quill was broken in three ways, all fixed: your own snowballs now fly straight through your own Quill drawings (the outline stroke used to block every throw), snowballs pass through shapes that are not outlined yet instead of being swallowed by them, and a stroke now outlines shapes a bit further away. Outlined shapes are also slightly easier to hit.'],
   ['⌨', 'Snowball keys fixed: 0 opens the Codex, [ and ] switch snowballs', 'The Snowball Codex was on N, which already belonged to the Frozen Heart, and the belt keys R and Z already belonged to the Snow Pump and the Blizzard Bomb. New keys with no clashes: press 0 (zero) for the Codex, ] for the next snowball and [ for the previous one. Tapping the belt still works.'],
   ['↩', 'The Undo bar moved out of the way', 'The yellow Undo bar that pops up for 5 seconds after you buy something used to sit in the middle of the bottom of the screen, on top of games and the Daily Challenge. It is now a small pill tucked into the bottom-left corner. It works exactly the same.'],
