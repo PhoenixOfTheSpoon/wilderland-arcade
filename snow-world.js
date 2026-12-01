@@ -201,7 +201,7 @@ A.snowWorld = function(X) {
   const topY = () => document.fullscreenElement ? 46 : 8;   // room for the browser's "press Esc to exit full screen" message
   W.hudMin = W.hudMin || 0;
   const px = L => ({x:(L.x + .5)*TS, y:(L.y + .5)*TS});
-  const CAMPX = px({x:50, y:88}), FIRE = px({x:50, y:86}), PIP = px({x:46, y:84}), TENT = px({x:54, y:89}), THRONE = px({x:50, y:82});
+  const CAMPX = px({x:50, y:88}), FIRE = px({x:50, y:86}), PIP = px({x:46, y:84}), TENT = px({x:48, y:104})   /* CAMP COCOA BIG part 2: the Arcade Tent has its own plot in the south row */, THRONE = px({x:50, y:82});
   const LAIR = {grumble:px(LM.forest), icefang:px(LM.lake), crystal:px(LM.caves), rufus:px(LM.pass), loki:px(LM.castle)};
   const MAUCAGE = {x:LAIR.rufus.x, y:LAIR.rufus.y - 84}, BAUCAGE = {x:LAIR.loki.x, y:LAIR.loki.y - 120};
   let TUT = null;   /* Old Pip's first steps (snow-tutorial.js) */
@@ -1644,7 +1644,7 @@ A.snowWorld = function(X) {
   const draw = () => { layout(); g.fillStyle = '#eef5fc'; g.fillRect(0, 0, VW, 720);
     g.save(); g.beginPath(); g.rect(0, 0, VW, VH); g.clip(); g.translate(-cam.x + (shakeV > 0 && !low() ? (Math.random() - .5)*shakeV : 0), -cam.y + (shakeV > 0 && !low() ? (Math.random() - .5)*shakeV : 0)); if (inRealm()) SG.drawTiles(); else { drawTiles(); if (FRT && !raid) FRT.drawMarks(g, t, onScreen); }
     // camp: tent, campfire, Old Pip, the Emperor's ice throne
-    if (onScreen(FIRE.x, FIRE.y, 260)) { g.fillStyle = '#c84a2a'; g.beginPath(); g.moveTo(TENT.x - 44, TENT.y + 20); g.lineTo(TENT.x, TENT.y - 34); g.lineTo(TENT.x + 44, TENT.y + 20); g.fill(); if (!low()) { g.strokeStyle = 'rgba(34,30,31,.42)'; g.lineWidth = 1.2; g.lineJoin = 'round'; g.closePath(); g.stroke(); } g.fillStyle = '#5a1a0a'; g.beginPath(); g.moveTo(TENT.x - 10, TENT.y + 20); g.lineTo(TENT.x, TENT.y - 6); g.lineTo(TENT.x + 10, TENT.y + 20); g.fill();
+    if (onScreen(FIRE.x, FIRE.y, 260) || onScreen(TENT.x, TENT.y, 200)) { g.save(); g.translate(TENT.x, TENT.y + 20); g.scale(1.8, 1.8); g.translate(-TENT.x, -(TENT.y + 20));   /* the Arcade Tent on its own plot, 1.8× like the buildings */ g.fillStyle = '#c84a2a'; g.beginPath(); g.moveTo(TENT.x - 44, TENT.y + 20); g.lineTo(TENT.x, TENT.y - 34); g.lineTo(TENT.x + 44, TENT.y + 20); g.fill(); if (!low()) { g.strokeStyle = 'rgba(34,30,31,.42)'; g.lineWidth = 1.2; g.lineJoin = 'round'; g.closePath(); g.stroke(); } g.fillStyle = '#5a1a0a'; g.beginPath(); g.moveTo(TENT.x - 10, TENT.y + 20); g.lineTo(TENT.x, TENT.y - 6); g.lineTo(TENT.x + 10, TENT.y + 20); g.fill(); g.restore();
       g.fillStyle = '#6b4a2b'; g.fillRect(FIRE.x - 18, FIRE.y + 6, 36, 7); for (let k = 0; k < 3; k++) { const fl = Math.sin(t*12 + k)*3; g.fillStyle = ['#FF4539', '#ff8a3c', '#F9BF01'][k]; g.beginPath(); g.moveTo(FIRE.x - 12 + k*4, FIRE.y + 7); g.lineTo(FIRE.x - 4 + k*4, FIRE.y - 18 + k*5 + fl); g.lineTo(FIRE.x + 4 + k*4 - k*2, FIRE.y + 7); g.fill(); }
       g.strokeStyle = 'rgba(255,138,60,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(FIRE.x, FIRE.y, 110, 0, TAU); g.stroke();
       g.fillStyle = '#bfe9ff'; rr(g, THRONE.x - 22, THRONE.y - 40, 44, 52, 8); g.fill(); g.fillStyle = '#e8f8ff'; rr(g, THRONE.x - 16, THRONE.y - 4, 32, 14, 4); g.fill(); g.fillStyle = '#64CDF5'; g.beginPath(); g.moveTo(THRONE.x - 22, THRONE.y - 40); g.lineTo(THRONE.x - 14, THRONE.y - 54); g.lineTo(THRONE.x - 6, THRONE.y - 40); g.lineTo(THRONE.x, THRONE.y - 58); g.lineTo(THRONE.x + 6, THRONE.y - 40); g.lineTo(THRONE.x + 14, THRONE.y - 54); g.lineTo(THRONE.x + 22, THRONE.y - 40); g.fill();

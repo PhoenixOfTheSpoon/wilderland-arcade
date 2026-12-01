@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17s', items:[
+const WN = {v:'2026-12-17t', items:[
+  ['🏘', 'Camp Cocoa part 2: every building on its own plot', 'All 19 rooms now stand on their own fenced plots, grouped in districts: Military and Treasure to the north, Home to the west, Spirit, the Well, the Arcade Tent and the Royal Hall along the south, Crafting in the east ward. Buildings are drawn almost twice as big with a large name sign, with wide paths between them, and three plots are kept free for later. Your room levels are exactly as they were.'],
   ['🏰', 'Camp Cocoa is five times bigger (part 1: the walls)', 'The castle is now two walled wards, 58 tiles wide and 50 tall, with gates on every side and an arch between the wards. The campfire, Old Pip and the throne have not moved, and nothing you own changed. The buildings still stand where they were for now: their own roomy plots, bigger art and the camp directory come in the next parts.'],
   ['🛸', 'The Scout Drone no longer jumps away in the Frontier', 'Out in the Frontier the drone was being pulled to the edge of the Heartland the moment you steered it. It now flies anywhere in the world.'],
   ['🎈', 'The Kestrel: where to press E', 'On the airship in Act II the “cast off” prompt was hidden off the end of the deck. It is now in the middle of the deck, right where the compass star points: stand there and press E.'],

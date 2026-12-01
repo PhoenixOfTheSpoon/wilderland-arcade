@@ -7,8 +7,17 @@
 const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
 const WARDS = [[26, 62, 58, 108], [62, 84, 80, 108]];   // CAMP COCOA BIG: the two walled wards [x0, x1, y0, y1] (same numbers as snow-world.js)
 const X0 = 26, X1 = 84, Y0 = 58, Y1 = 108, onEdge = (x, y) => WARDS.some(([a, b, c2, d]) => x >= a && x <= b && y >= c2 && y <= d && (x == a || x == b || y == c2 || y == d));   // the whole camp's bounding box
-const SPOTS = {barracks:[41.5, 79.2], guard:[55.5, 78.6], forge:[59.4, 80], kitchen:[41, 88.6], pantry:[41.5, 93.6], trophy:[48, 93.8], shrine:[59.6, 89], yard:[53.4, 92.8], well:[45.6, 87.4],
-  lodge:[44.6, 79.6], armory:[52.6, 80.2], maproom:[43.4, 83.8], infirmary:[47.4, 82], beacon:[39.3, 90.8], mine:[60.7, 83.6], warroom:[47.8, 90.8], hall:[56.6, 82.2], vault:[53.2, 87.9], forgemax:[57.2, 86.2]};
+// CAMP COCOA BIG part 2: every room has its OWN fenced plot [x, y, w, h] (tiles), grouped in districts, with 1.5+ tiles of path between plots.
+// The building stands at the bottom-centre of its plot (its door faces the path below); SPOTS (used everywhere else) is worked out from the plot.
+const PLOTS = {barracks:[28, 60, 7, 7, 'mil'], guard:[36.5, 60, 7, 7, 'mil'], yard:[45, 60, 7, 7, 'mil'], vault:[53.5, 60, 7, 7, 'tre'],
+  warroom:[28, 69.5, 7, 7, 'mil'], maproom:[36.5, 69.5, 7, 7, 'mil'], beacon:[45, 69.5, 7, 7, 'mil'], trophy:[53.5, 69.5, 7, 7, 'tre'],
+  kitchen:[27.5, 81, 6.5, 6.5, 'home'], pantry:[34.8, 81, 6.5, 6.5, 'home'], lodge:[27.5, 89.5, 6.5, 6.5, 'home'], infirmary:[34.8, 89.5, 6.5, 6.5, 'home'],
+  shrine:[28, 100, 7, 6.6, 'spi'], well:[36.5, 100, 7, 6.6, 'home'], hall:[53.5, 100, 7, 6.6, 'tre'],
+  forge:[64.5, 82, 7, 7, 'craft'], forgemax:[75.5, 82, 7, 7, 'craft'], armory:[75.5, 95.6, 7, 5.2, 'craft'], mine:[64.5, 102, 7, 5, 'tre']};
+// plots kept free for later (the castle goes to level 111 one day): a fence and a sign, nothing to press
+const SOON = [[45, 100, 7, 6.6, 'fun', 'ARCADE TENT'], [64.5, 95.6, 7, 5.2, 'craft', 'COMING SOON: WORKBENCH'], [75.5, 102, 7, 5, 'soon', 'COMING SOON'], [57.3, 82, 4.2, 4.4, 'soon', 'COMING SOON']];
+const DCOL = {mil:'70,110,200', tre:'230,180,40', home:'230,120,80', craft:'220,140,50', spi:'150,110,220', fun:'230,90,140', soon:'140,140,140'}, BSC = 1.8;   // district tint · how much bigger the buildings are drawn
+const SPOTS = {}; for (const id in PLOTS) { const [x, y, w, h] = PLOTS[id]; SPOTS[id] = [x + w/2 - .5, y + h - 1.75]; }
 const NAMES = {barracks:'Barracks', guard:'Royal Guard Post', forge:'Forge', kitchen:'Cocoa Kitchen', pantry:'Mau Mau’s Pantry', trophy:'Trophy Hall', shrine:'Spirit Shrine', yard:'Training Yard', well:'Snow Well',
   lodge:'Snow Friends Lodge', armory:'Ice Armory', maproom:'Map Room', infirmary:'Infirmary', beacon:'Beacon Tower', mine:'Frost Crystal Mine', warroom:'War Room', hall:'Royal Hall', vault:'Spirit Vault', forgemax:'Forge Max'};
 // wall looks per base level (tier 0–11): stone colour, top colour, line colour, height, crenellations, torch light, glow, and extras
@@ -34,6 +43,11 @@ const house = (g, x, y, w, h, wall, roof, o = {}) => { shadow(g, x, y + 2, w*.6)
   g.fillStyle = '#5a3a1a'; rr(g, x - 6, y - 16, 12, 16, 5); g.fill(); if (o.win !== false) for (const s of [-1, 1]) { g.fillStyle = o.lit ? '#ffe9a0' : '#cfe8ff'; g.fillRect(x + s*w*.28 - 5, y - h*.62, 10, 9); g.strokeStyle = '#5a3a1a'; g.lineWidth = 1.5; g.strokeRect(x + s*w*.28 - 5, y - h*.62, 10, 9); } };
 const smoke = (g, x, y, t, c = 'rgba(200,200,210,') => { for (let k = 0; k < 3; k++) { const s = (t*.5 + k*.33) % 1; g.fillStyle = c + (.5*(1 - s)) + ')'; g.beginPath(); g.arc(x + Math.sin(s*5 + k)*4, y - s*30, 4 + s*6, 0, TAU); g.fill(); } };
 const sign = (g, x, y, txt, font) => { g.fillStyle = '#8D5B1D'; g.fillRect(x - 1.5, y - 22, 3, 22); g.fillStyle = '#c8a070'; rr(g, x - 30, y - 34, 60, 16, 3); g.fill(); g.fillStyle = '#14204a'; g.font = '800 8px ' + font; g.textAlign = 'center'; g.fillText(txt, x, y - 23); };
+// a plot: tinted ground, a low fence with a gap at the door (bottom middle)
+const fence = (g, P, TS) => { const [x, y, w, h, k] = P, x0 = x*TS, y0 = y*TS, W2 = w*TS, H2 = h*TS, col = DCOL[k] || DCOL.soon; g.fillStyle = 'rgba(' + col + ',.13)'; rr(g, x0, y0, W2, H2, 10); g.fill(); g.strokeStyle = 'rgba(' + col + ',.55)'; g.lineWidth = 2; rr(g, x0 + 3, y0 + 3, W2 - 6, H2 - 6, 8); g.stroke();
+  g.fillStyle = '#8D5B1D'; const post = (px2, py2) => { g.fillRect(px2 - 2, py2 - 9, 4, 11); }; for (let i = 0; i <= Math.round(w); i++) { const px2 = x0 + 4 + (W2 - 8)*i/Math.round(w); post(px2, y0 + 5); if (Math.abs(px2 - (x0 + W2/2)) > TS*.9) post(px2, y0 + H2 - 3); } for (let i = 1; i < Math.round(h); i++) { const py2 = y0 + 4 + (H2 - 8)*i/Math.round(h); post(x0 + 4, py2); post(x0 + W2 - 4, py2); }
+  g.strokeStyle = 'rgba(141,91,29,.75)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 4, y0); g.lineTo(x0 + W2 - 4, y0); g.moveTo(x0 + 4, y0 + 2); g.lineTo(x0 + 4, y0 + H2 - 8); g.moveTo(x0 + W2 - 4, y0 + 2); g.lineTo(x0 + W2 - 4, y0 + H2 - 8); g.moveTo(x0 + 4, y0 + H2 - 8); g.lineTo(x0 + W2/2 - TS*.9, y0 + H2 - 8); g.moveTo(x0 + W2/2 + TS*.9, y0 + H2 - 8); g.lineTo(x0 + W2 - 4, y0 + H2 - 8); g.stroke(); };
+const bigSign = (g, x, y, txt, font, col) => { g.font = '800 12px ' + font; const w = g.measureText(txt).width + 18; g.fillStyle = '#8D5B1D'; g.fillRect(x - w/2 + 6, y - 2, 4, 14); g.fillRect(x + w/2 - 10, y - 2, 4, 14); g.fillStyle = col || '#14204a'; rr(g, x - w/2, y - 20, w, 21, 6); g.fill(); g.strokeStyle = '#F9BF01'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(txt, x, y - 5); };
 const plot = (g, x, y, t, font, name) => { g.strokeStyle = 'rgba(141,91,29,.6)'; g.setLineDash([5, 4]); g.lineWidth = 2; rr(g, x - 30, y - 22, 60, 30, 6); g.stroke(); g.setLineDash([]); sign(g, x, y, 'BUILD: ' + name.toUpperCase(), font); };
 // each room's building: lv 1 small → lv 4 grand
 const ROOM = {
@@ -199,9 +213,11 @@ const draw = (g, o) => { const {TS, t, RL, M, N, WALL, onScreen, low, font} = o,
       if (tier >= 4) for (let k = 0; k < Math.min(4, tier - 3); k++) { g.fillStyle = 'rgba(255,230,150,' + (.6 + .4*Math.sin(t*4 + k + i)) + ')'; g.fillRect(x - 4, y - H + 14 + k*14, 8, 8); }
       flag(g, x, y - H - roofH, FLAG_C[(i + tier) % FLAG_C.length], t, 18);
       if (i < def) { const a = Math.sin(t*.8 + i)*.6; g.save(); g.translate(x, y - H*.55); g.rotate(a); g.fillStyle = '#4a5468'; rr(g, -6, -6, 26, 12, 4); g.fill(); g.restore(); circ(g, x, y - H*.55, 9, '#e8f4ff'); g.fillStyle = '#fff'; g.font = '700 7px ' + font; g.textAlign = 'center'; g.fillText('TURRET', x, y - H*.55 + 20); } }); }
-  // the buildings inside
-  for (const id in SPOTS) { const [tx, ty] = SPOTS[id], x = (tx + .5)*TS, y = (ty + .9)*TS; if (!onScreen(x, y, 220)) continue; const lv = RL(id); if (!lv) { if (!o.open || o.open(id)) plot(g, x, y, t, font, NAMES[id].replace('Mau Mau’s ', '').replace('Royal Guard ', 'Guard ').replace('Cocoa ', '').replace('Spirit ', '').replace('Frost Crystal ', '')); continue; }
-    building(g, id, x, y, lv, t, low); g.fillStyle = 'rgba(20,32,74,.75)'; const nm = NAMES[id] + ' · Lv ' + lv; g.font = '800 9px ' + font; const w = g.measureText(nm).width + 12; rr(g, x - w/2, y + 6, w, 14, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(nm, x, y + 16);
-    if (o.dot && o.dot(id)) circ(g, x + w/2 - 2, y + 7, 4.5, '#FF4539'); } };
-A.snowCastle = {X0, X1, Y0, Y1, SPOTS, NAMES, TIERS:WL.length, draw, keep};
+  // the plots (ground + fence first, so buildings and people draw over them), then the buildings, 1.8× bigger than they used to be, each with a big sign
+  for (const S of SOON) { const cx = (S[0] + S[2]/2)*TS, cy = (S[1] + S[3]/2)*TS; if (!onScreen(cx, cy, 260)) continue; fence(g, S, TS); if (S[5] != 'ARCADE TENT') bigSign(g, cx, cy + 8, S[5], font, 'rgba(90,90,100,.9)'); }
+  for (const id in PLOTS) { const P = PLOTS[id]; if (onScreen((P[0] + P[2]/2)*TS, (P[1] + P[3]/2)*TS, 300)) fence(g, P, TS); }
+  for (const id in SPOTS) { const [tx, ty] = SPOTS[id], x = (tx + .5)*TS, y = (ty + .9)*TS; if (!onScreen(x, y, 360)) continue; const lv = RL(id); if (!lv) { if (!o.open || o.open(id)) plot(g, x, y - 30, t, font, NAMES[id].replace('Mau Mau’s ', '').replace('Royal Guard ', 'Guard ').replace('Cocoa ', '').replace('Spirit ', '').replace('Frost Crystal ', '')); continue; }
+    g.save(); g.translate(x, y - 10); g.scale(BSC, BSC); building(g, id, 0, 0, lv, t, low); g.restore(); const nm = NAMES[id] + ' · Lv ' + lv; bigSign(g, x, y + 22, nm, font); g.font = '800 12px ' + font; const w = g.measureText(nm).width + 18;
+    if (o.dot && o.dot(id)) circ(g, x + w/2 - 2, y + 3, 5.5, '#FF4539'); } };
+A.snowCastle = {PLOTS, SOON, BSC, BOX, WARDS, X0, X1, Y0, Y1, SPOTS, NAMES, TIERS:WL.length, draw, keep};
 })();
