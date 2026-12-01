@@ -1,0 +1,89 @@
+{
+ "rules": {
+  ".read": false,
+  ".write": false,
+  "ghosts": {
+   "$zone": {
+    ".read": "auth != null",
+    "$uid": {
+     ".write": "auth != null && auth.uid === $uid && $zone.matches(/^(floor|w_-?[0-9]{1,3}_-?[0-9]{1,3}|r_[a-z0-9_]{1,24})$/) && (!newData.exists() || (root.child('ghostCtl/off').val() !== true && !root.child('ghostHide/' + $uid).exists() && (!data.exists() || now - data.child('t').val() >= 150)))",
+     ".validate": "newData.hasChildren(['u', 'x', 'y', 'f', 'a', 't'])",
+     "u": {
+      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16 && newData.val().matches(/^[A-Za-z0-9_ .-]+$/)"
+     },
+     "x": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -200000 && newData.val() <= 200000"
+     },
+     "y": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -200000 && newData.val() <= 200000"
+     },
+     "f": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 360"
+     },
+     "a": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 5"
+     },
+     "o": {
+      ".validate": "newData.isString() && newData.val().length <= 24 && newData.val().matches(/^[a-z0-9_:.-]*$/)"
+     },
+     "t": {
+      ".validate": "newData.val() === now"
+     },
+     "$other": {
+      ".validate": false
+     }
+    }
+   }
+  },
+  "gthrow": {
+   "$zone": {
+    ".read": "auth != null",
+    "$uid": {
+     ".write": "auth != null && auth.uid === $uid && $zone.matches(/^(floor|w_-?[0-9]{1,3}_-?[0-9]{1,3}|r_[a-z0-9_]{1,24})$/) && (!newData.exists() || (root.child('ghostCtl/off').val() !== true && !root.child('ghostHide/' + $uid).exists() && (!data.exists() || now - data.child('t').val() >= 200)))",
+     ".validate": "newData.hasChildren(['n', 'x', 'y', 'ang', 'sp', 'k', 't'])",
+     "n": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100000000"
+     },
+     "x": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -200000 && newData.val() <= 200000"
+     },
+     "y": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -200000 && newData.val() <= 200000"
+     },
+     "ang": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 360"
+     },
+     "sp": {
+      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2000"
+     },
+     "k": {
+      ".validate": "newData.isString() && newData.val().matches(/^(snow|shard|slush|sparkle|boulder|bomb|stick|powder|wetpack|crusty|double|icecore|snowcone|slapshot|highlob|twins|hailstone|needle|icicle|glacier|hoar|splinter|blackice|rime|permafrost|frostfang|diamonddust|slurry|sleet|puddle|meltwater|brine|slipslush|soggy|drizzle|monsoon|brainfreeze|anvil|avalanche|iceberg|cannonball|wrecking|boulderling|mammoth|landslide|frostpillar|snowmeteor|clusterpack|triple|scatter|popcorn|fireworks|forked|shrapnel|fanthrow|nesting|confetti|ricochet|pinball|rubbersnow|bigboomer|iceskipper|bankshot|yoyo|superball|gaphopper|rebounder|glue|syrup|tar|gumdrop|stickycharge|honey|taffy|burr|molasses|velcro|powderbomb|blizzbomb|frostmine|delayed|cherrybomb|depthcharge|cracker|thebigone|minefield|smokebomb|seeker|houndball|swarmers|wobbler|tracker|curveball|magnet|falcon|persistent|guidedlance|whiteout|icepatch|frostfield|snowwall|slushpit|chillmist|snowdrift|bunker|fogbank|deepfreeze|static|chainfrost|spark|arcball|tesla|jolt|ladder|linkedslush|stormcell|grounding|icelance|frostpike|javelin|skewer|harpoon|ballista|railflake|trident|icedrill|longshot|cocoaball|shieldpack|peppermint|warmmitten|rallyball|marshmallow|medicflake|guardian|cheerball|thermos|stunner|shoveball|vortex|gustwall|daze|whirlwind|flashfreeze|bowling|tripwire|hush|frostforged|meltproof|steamburst|douser|hydrant|coolant|extinguisher|firebreak|quenchlance|snuffer|gemcut|prism|facet|keenedge|jewelshot|glint|geode|flawless|crystalstorm|resonance|fetchball|bellybounce|inkball|chimeball|fishball|royaldecree|sharpshot|icewallball|warmhug|lostmitten|starfall|comet|moonbeam|auroraribbon|nova|twinkle|eclipse|constellation|wishingstar|zenith|frostember|phoenixfeather|rebirth|coldpyre|sunflare|ashwing|kindflame|phoenixtalon|firstlight|cinderflake|voidflake|unmaker|blankspot|deepecho|gravitywell|abyssalcore|riftlance|quillstroke|marginnote|lastpage|tinysnowman|squeakyduck|wetsock|fruitcake|carrotnose|glitterbomb)$/)"
+     },
+     "t": {
+      ".validate": "newData.val() === now"
+     },
+     "$other": {
+      ".validate": false
+     }
+    }
+   }
+  },
+  "ghostHide": {
+   ".read": "auth != null",
+   "$uid": {
+    ".write": "auth != null && auth.token.email === 'jonah@wilderland.academy' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
+    ".validate": "newData.val() === true"
+   }
+  },
+  "ghostCtl": {
+   ".read": "auth != null",
+   "off": {
+    ".write": "auth != null && auth.token.email === 'jonah@wilderland.academy' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
+    ".validate": "newData.isBoolean()"
+   },
+   "$other": {
+    ".validate": false
+   }
+  }
+ }
+}

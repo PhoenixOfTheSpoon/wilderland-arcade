@@ -1,0 +1,66 @@
+// Wilderland Arcade · GHOST PLAYERS (ghosts.js) · specs/ghosts.md
+// See other players who are online right now as see-through ghosts. Ghosts are ONLY for looks: they never touch your game
+// (no damage, no blocking, no kills, no loot, no saves, no leaderboards). Enemies, auto-target and teammates never see them.
+//
+// *** GHOSTS ARE OFF ON THE LIVE SITE. *** They only switch on when ALL of these are true:
+//   1. Jonah has created the Realtime Database and added its databaseURL to firebaseConfig in firebase-sync.js,
+//   2. database.rules.json has been reviewed and published by Jonah,
+//   3. LIVE below is set to true in a later build (after 1 and 2),
+//   4. the admin kill switch (/ghostCtl/off) is not on.
+// Until then the only transport is the LOCAL test bus (admin "spawn test ghosts" and dev-tests/ghosts.js). Nothing is sent anywhere.
+//
+// DATA (tiny, rounded integers; see database.rules.json):
+//   /ghosts/{zone}/{uid} = {u:username, x, y, f:facing°, a:anim (0 stand 1 walk 2 roll 3 glide 4 throw 5 ability), o:outfit, t:server time}
+//   /gthrow/{zone}/{uid} = {n:seq, x, y, ang°, sp, k:ball type, t}      ONE node per player, overwritten on each throw
+// ZONES: open world = 64×64-tile cells "w_{cx}_{cy}" (listen to your cell + the 8 around it); raids / realms / interiors = "r_{key}"; arcade floor = "floor".
+(function(){
+'use strict';
+const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2, LIVE = false, CELL = 64, SEND_MOVE = 250, SEND_IDLE = 3000, BUF = 150, MAXG = 20, MAXB = 40;
+const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+// ---------- settings (all default ON; a parent lock can force "let others see my ghost" off) ----------
+const SET = {show:() => ls('wl-ghost-show', '1') == '1', share:() => ls('wl-ghost-share', '1') == '1' && ls('wl-ghost-plock', '0') != '1', msg:() => ls('wl-ghost-msg', '1') == '1', dots:() => ls('wl-ghost-dots', '1') == '1', locked:() => ls('wl-ghost-plock', '0') == '1',
+  set:(k, v) => { if (k == 'share' && SET.locked()) return false; lset('wl-ghost-' + k, v ? '1' : '0'); return true; }, parentLock:v => lset('wl-ghost-plock', v ? '1' : '0')};
+// ---------- the LOCAL test bus: an in-page stand-in for the database with the same shape (set / remove / listen) ----------
+const mkBus = () => { const data = {}, subs = []; let now = () => Date.now();
+  const emit = (path, uid, val) => { for (const s of subs) if (s.path == path) s.cb(uid, val); };
+  return {kind:'local', connect:() => true, disconnect:() => {}, now:() => now(), _data:data, _now:f => { now = f; },
+    set:(path, uid, val) => { (data[path] = data[path] || {})[uid] = {...val, t:now()}; emit(path, uid, data[path][uid]); return true; }, remove:(path, uid) => { if (data[path] && data[path][uid]) { delete data[path][uid]; emit(path, uid, null); } },
+    listen:(path, cb) => { const s = {path, cb}; subs.push(s); for (const uid in data[path] || {}) cb(uid, data[path][uid]); return () => { const i = subs.indexOf(s); if (i >= 0) subs.splice(i, 1); }; }}; };
+let T = null, who = null, off = false, hidden = {}, tried = false, sent = 0, recv = 0, bytes = 0, t0 = Date.now();
+const identity = () => who || (A.ghostWho ? A.ghostWho() : null);   // {uid, u} when signed in; guests = null (never broadcast)
+const canSend = () => !!T && !off && SET.share() && !!identity() && !hidden[(identity() || {}).uid] && !muted();
+const muted = () => { try { return !!(window.WLCloud && window.WLCloud.mutes && window.WLCloud.mutes().includes((identity() || {}).uid)); } catch (e) { return false; } };   // muted or banned players never broadcast
+const canShow = () => !!T && !off && SET.show();
+const zoneOf = (x, y, TS, key) => key ? 'r_' + String(key).toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 24) : 'w_' + Math.floor(x/TS/CELL) + '_' + Math.floor(y/TS/CELL);
+const around = z => { const m = /^w_(-?\d+)_(-?\d+)$/.exec(z); if (!m) return [z]; const L = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) L.push('w_' + (+m[1] + dx) + '_' + (+m[2] + dy)); return L; };
+const start = async () => { if (T) return true; if (!LIVE) return false; try { const mk = window.WLCloud && window.WLCloud.ghostTransport; T = mk ? await mk() : null; } catch (e) { T = null; } if (T && T.ctl) T.ctl(v => { off = !!v.off; hidden = v.hide || {}; }); return !!T; };   // no database (or it is busy / over its limit) = ghosts quietly stay off and the game plays normally
+// ---------- the Snow Kingdom side ----------
+A.ghostWorld = C => { const {TS, p} = C, G = {}, subs = {}, balls = []; let zone = null, lastSend = 0, lastPos = '', seq = 0, hitN = 0, hitFrom = '', hitT = -99, hidT = 0, fake = [], lastMsg = '', msgs = 0;
+  const listenTo = zs => { for (const z in subs) if (!zs.includes(z)) { subs[z].forEach(u => u()); delete subs[z]; for (const id in G) if (G[id].z == z) delete G[id]; } for (const z of zs) if (!subs[z]) subs[z] = [T.listen('ghosts/' + z, (uid, v) => onGhost(z, uid, v)), T.listen('gthrow/' + z, (uid, v) => onThrow(z, uid, v))]; };
+  const onGhost = (z, uid, v) => { const me = identity(); if (me && uid == me.uid) return; recv++; if (!v || hidden[uid]) { delete G[uid]; return; } bytes += 60; const g = G[uid] = G[uid] || {buf:[], x:v.x, y:v.y, fade:0, n:0}; g.z = z; g.u = String(v.u || '').slice(0, 16); g.o = v.o || ''; const last = g.buf[g.buf.length - 1]; if (last && Math.hypot(v.x - last.x, v.y - last.y) > 700) { g.fade = 0; g.buf = []; }   /* fast travel: fade out and in instead of sliding */ g.buf.push({t:performance.now(), x:v.x, y:v.y, f:v.f, a:v.a}); if (g.buf.length > 6) g.buf.shift(); };
+  const onThrow = (z, uid, v) => { const me = identity(); if (!v || (me && uid == me.uid) || hidden[uid]) return; const g = G[uid]; if (g && g.n == v.n) return; if (g) g.n = v.n; recv++; if (balls.length >= MAXB) balls.shift(); const a = v.ang*Math.PI/180; balls.push({x:v.x, y:v.y, vx:Math.cos(a)*v.sp, vy:Math.sin(a)*v.sp, life:1.3, u:g ? g.u : 'a ghost', hit:0}); };
+  const leave = () => { const me = identity(); if (T && zone && me) { T.remove('ghosts/' + zone, me.uid); T.remove('gthrow/' + zone, me.uid); } zone = null; };
+  const stopAll = () => { leave(); for (const z in subs) { subs[z].forEach(u => u()); delete subs[z]; } for (const id in G) delete G[id]; balls.length = 0; };
+  // every frame. st = {key (raid/realm/interior key or null), anim, outfit}
+  const tick = (dt, st) => { if (!T && LIVE && !tried) { tried = true; start(); } if (!T || off) { if (zone || Object.keys(subs).length) stopAll(); return; } if (document.hidden) { hidT += dt; if (hidT > 60 && zone) { stopAll(); T.disconnect(); } return; } if (hidT > 60) T.connect(); hidT = 0;
+    const z = zoneOf(p.x, p.y, TS, st.key); if (canShow()) listenTo(around(z)); else if (Object.keys(subs).length) { for (const k in subs) { subs[k].forEach(u => u()); delete subs[k]; } for (const id in G) delete G[id]; }
+    const me = identity(); if (!canSend()) { if (zone) leave(); } else { if (zone && zone != z) leave(); zone = z; const now = performance.now(), pos = Math.round(p.x) + ',' + Math.round(p.y) + ',' + st.anim; if (now - lastSend >= (pos != lastPos ? SEND_MOVE : SEND_IDLE)) { lastSend = now; lastPos = pos; T.set('ghosts/' + z, me.uid, payload(me, st)); sent++; bytes += 60; } }
+    for (const id in G) { const g = G[id], rt = performance.now() - BUF, b = g.buf; g.fade = Math.min(1, g.fade + dt*2.5); if (!b.length) continue; let i = b.length - 1; while (i > 0 && b[i].t > rt) i--; const a = b[i], c = b[Math.min(b.length - 1, i + 1)], k = c.t > a.t ? Math.max(0, Math.min(1, (rt - a.t)/(c.t - a.t))) : 1; g.x = a.x + (c.x - a.x)*k; g.y = a.y + (c.y - a.y)*k; g.f = c.f; g.a = c.a; g.mv = Math.hypot(c.x - a.x, c.y - a.y) > 2; if (performance.now() - b[b.length - 1].t > 9000) delete G[id]; }
+    for (const b of balls) { b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt; if (!b.hit && Math.hypot(b.x - p.x, b.y - (p.y - 8)) < 20) { b.hit = 1; hitN++; hitFrom = b.u; if (SET.msg() && C.now() - hitT >= 5) { lastMsg = 'You were hit by a ghost snowball from ' + b.u + '!' + (hitN > 1 ? ' ×' + hitN : ''); C.say('👻 ' + lastMsg, 2.6); hitT = C.now(); hitN = 0; msgs++; } }   /* a message only: no damage, no knockback, no sound; at most one every 5 s, extra hits stack into ×N */ } for (let i = balls.length - 1; i >= 0; i--) if (balls[i].life <= 0) balls.splice(i, 1); };
+  const payload = (me, st) => ({u:String(me.u || 'Player').slice(0, 16), x:Math.round(p.x), y:Math.round(p.y), f:Math.round(((p.face || 0)*180/Math.PI % 360 + 360) % 360), a:st.anim | 0, o:String(st.outfit || '').replace(/[^a-z0-9_:.-]/g, '').slice(0, 24)});
+  const threw = (x, y, ang, sp, k) => { const me = identity(); if (!canSend() || !zone) return; T.set('gthrow/' + zone, me.uid, {n:++seq, x:Math.round(x), y:Math.round(y), ang:Math.round(((ang*180/Math.PI) % 360 + 360) % 360), sp:Math.round(Math.min(2000, sp)), k:String(k || 'snow').slice(0, 20)}); sent++; };
+  const near = () => Object.values(G).filter(g => g.buf.length).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, MAXG);
+  const draw = (g, t) => { if (!canShow()) return; for (const gh of near()) { if (!C.onScreen(gh.x, gh.y, 80)) continue; const al = .4*gh.fade; if (!C.low()) { g.globalAlpha = al*.5; g.fillStyle = '#dff1fb'; for (let i = 1; i <= 3 && gh.mv; i++) { g.beginPath(); g.arc(gh.x - Math.cos((gh.f || 0)*Math.PI/180)*i*12, gh.y - 14 - Math.sin((gh.f || 0)*Math.PI/180)*i*12, 9 - i*2, 0, TAU); g.fill(); } g.globalAlpha = al*(.55 + .2*Math.sin(t*4 + gh.x)); g.strokeStyle = '#bfe6ff'; g.lineWidth = 2; g.beginPath(); g.ellipse(gh.x, gh.y + 14, 20, 7, 0, 0, TAU); g.stroke(); }
+      g.globalAlpha = al; C.kid(gh.x, gh.y, '#cfe9ff', {outfit:gh.o || '', walk:gh.mv ? t*8 : 0, face:(gh.f || 0)*Math.PI/180}); g.globalAlpha = al + .25; g.font = '700 10px ' + A.font; g.textAlign = 'center'; const tw = g.measureText(gh.u).width + 10; g.fillStyle = 'rgba(223,241,251,.75)'; g.fillRect(gh.x - tw/2, gh.y - 62, tw, 14); g.fillStyle = '#3f6f8f'; g.fillText(gh.u, gh.x, gh.y - 51); g.globalAlpha = 1; }
+    g.globalAlpha = .4; for (const b of balls) { g.fillStyle = '#e8f6ff'; g.strokeStyle = '#9fd4ee'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, 5, 0, TAU); g.fill(); g.stroke(); } g.globalAlpha = 1; };
+  const mini = (g, mx, my, sc) => { if (!canShow() || !SET.dots()) return; g.fillStyle = 'rgba(223,241,251,.85)'; for (const gh of near()) { g.beginPath(); g.arc(mx + gh.x/TS*sc, my + gh.y/TS*sc, 2, 0, TAU); g.fill(); } };
+  const settings = () => C.openPanel(() => ({title:'👻 Ghost players', sub:'Only for looks. Ghosts can never touch your game.', rows:[['show', 'Show ghosts', 'See other players as ghosts'], ['share', 'Let others see my ghost', SET.locked() ? 'Locked off by a parent or teacher' : 'Only your username is shown, never your email or real name'], ['msg', 'Ghost hit messages', 'A small message when a ghost snowball passes through you'], ['dots', 'Ghost dots on the minimap', 'Small pale dots']].map(([k, n, d]) => ({e:'👻', n:n + ': ' + (SET[k]() ? 'ON' : 'OFF'), d, btn:k == 'share' && SET.locked() ? '🔒 Locked' : SET[k]() ? 'Turn off' : 'Turn on', ok:!(k == 'share' && SET.locked()), fn:() => { SET.set(k, !SET[k]()); }}))}));
+  const list = () => near().map(g => ({u:g.u, x:Math.round(g.x), y:Math.round(g.y), fade:+g.fade.toFixed(2), o:g.o}));
+  return {tick, draw, mini, threw, settings, stop:stopAll, live:() => !!T && !off, ghosts:list, balls:() => balls.length,
+    adm:{ghosts:list, state:() => ({live:LIVE, transport:T ? T.kind : null, off, zone, listening:Object.keys(subs), seen:Object.keys(G).length, shown:near().length, balls:balls.length, msgs, lastMsg, sent, recv, perSec:+(sent/Math.max(1, (Date.now() - t0)/1000)).toFixed(2), bytesPerMin:Math.round(bytes/Math.max(1, (Date.now() - t0)/60000)), canSend:canSend(), canShow:canShow(), who:identity(), set:{show:SET.show(), share:SET.share(), msg:SET.msg(), locked:SET.locked()}}),
+      local:() => { if (!T || T.kind != 'local') { stopAll(); T = mkBus(); } return T.kind; }, bus:() => T, off:() => { stopAll(); T = null; return true; }, who:w => (who = w), kill:v => { off = !!v; if (off) stopAll(); return off; }, hide:(uid, v) => { if (v === false) delete hidden[uid]; else { hidden[uid] = 1; delete G[uid]; } return Object.keys(hidden); },
+      fake:n => { if (!T || T.kind != 'local') { stopAll(); T = mkBus(); } const z = zoneOf(p.x, p.y, TS, null); fake = []; for (let i = 0; i < (n || 10); i++) { const a = i/(n || 10)*TAU, id = 'fake' + i; fake.push({id, a, r:120 + (i % 3)*60}); T.set('ghosts/' + z, id, {u:'Ghost_' + (i + 1), x:Math.round(p.x + Math.cos(a)*(120 + (i % 3)*60)), y:Math.round(p.y + Math.sin(a)*(120 + (i % 3)*60)), f:0, a:1, o:''}); } C.say('Admin: ' + (n || 10) + ' test ghosts (local only, nothing is sent anywhere)', 3); return fake.length; },
+      set:(k, v) => SET.set(k, v), parentLock:v => { SET.parentLock(v); return SET.locked(); }, zoneOf:(x, y, key) => zoneOf(x, y, TS, key), around:z => around(z), payload:st => payload(identity() || {uid:'x', u:'x'}, st || {anim:0, outfit:''}), settings:() => (settings(), true)}};
+};
+A.ghosts = {LIVE, SET, mkBus, zoneOf, around, start};
+})();

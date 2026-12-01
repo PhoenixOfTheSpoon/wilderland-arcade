@@ -16,6 +16,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - **18g** · Snowball Arsenal part 4: enemy and boss drops, story unlocks, duplicates → grades (Common to Phoenix +12) with Fuse all and locks, the Snowball Workbench in Camp Cocoa with 32 recipes.
 - **18h** · Snowball Arsenal part 5: enemy traits with icons and matching bonuses, pierce breaks shields, boss variety bonus counts snowball types, teammates throw from their own belts.
 - **18i** · Snowball Arsenal part 6 (the feature is complete as scoped): Codex filters / sort / compare, belt presets, the Training dummy with traits and a damage breakdown, admin tools, balance table.
+- **18j** · Ghost Players, offline parts only. Built and tested, and **OFF on the live site** (nothing connects, nothing is sent). See "GHOST PLAYERS: WHAT YOU NEED TO DO" below.
 
 ## Tests
 - 17x: um-act3 18/18, unmapped 30/30, um-act1 23/23, um-act2 16/16, camp-layout 15, tutorial 17, keeps 22, guide-early 14, lick 11, fury 15, abyss 16, ability-aim 7. No failures.
@@ -33,6 +34,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - 18g: balls 22/22 + camp tests (the new Workbench does not overlap anything) + the old set.
 - 18h: balls 25/25 + phases, fury, abyss, lick, keeps, tutorial, ability-aim, guide-early, interiors.
 - 18i: balls 30/30 + camp tests + the old set.
+- 18j: ghosts 27/27 (browser, local test bus: appear / glide / fade on fast travel / vanish, ghost snowballs = message only with ×N stacking, every setting, guests and muted players never broadcast, 20 shown max, admin hide + kill switch, save untouched, and "live site = off"), ghost-rules 47/47 (database.rules.json against the Realtime Database EMULATOR: other people's uid, bad fields, too-fast writes, unknown snowball types, non-admin hide/kill all refused) + the old set, see the commit.
 
 ## Reverted
 - Nothing.
@@ -61,5 +63,32 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
    - Options: (a) leave it as the strong starter it is (default); (b) give the original six their own upgrade tracks, mastery and grades; (c) make the Mega Boulder count as a Heavy ball for traits (it already SHATTERS frozen enemies).
 12. Not built from the Arsenal spec (each is a real chunk of work or a design call): boss phases that REQUIRE a specific snowball property, more than 6 belt slots, a touch wheel (phones tap the belt slots), per-family hit sounds (each family has its own pitch only), Pell's Ink Ball revealing Dumpling's camouflage, Firefighting balls inside the snow-fire melt rules, upgrades for the original six. Which of these do you want? (Default: none until you say.)
 
+13. GHOSTS, guests: your spec says both "reads: signed-in users only" (rules) and "Guests can SEE ghosts". Those can't both be true. I followed the rules line: guests see no ghosts and are never shown. To let guests see ghosts the rules would need public reads (anyone on the internet could then read usernames + positions). (Default: signed-in only. Safer for a school site.)
+14. GHOSTS, usernames: the Realtime Database cannot look inside Firestore, so its rules cannot prove the username a player sends is really theirs. The rules limit it to 16 safe characters, and you can hide any ghost instantly, but a cheater with dev tools could broadcast under another name. Fix options: (a) accept it (default); (b) a small Cloud Function that copies usernames into the Realtime Database (needs the paid Blaze plan); (c) show no names, only ghosts.
+15. GHOSTS, not built yet (each needs the live database or a decision): the arcade-floor "Ghosts here" area with the players-online count (the "floor" zone is already in the rules); the parent-controls switch inside the Learning Desk (the lock itself works and is tested; it only needs a button there); roll / glide / ability poses on ghosts (they walk and throw); admin BUTTONS in the admin panels (everything works from wm.adm.ghosts(...) today). Want these in the go-live build? (Default: yes, in the build that switches ghosts on.)
+16. GHOSTS, where: inside buildings, raids and saga realms you broadcast into that place's own zone, but ghosts are only DRAWN in the open world for now. The Abyssal Descent, Endless Dungeon and arena are not keyed yet, so there you would show in the open-world cell you entered from. I will key them in the go-live build. (Default: fix at go-live.)
+
+## GHOST PLAYERS: WHAT YOU NEED TO DO (nothing is live until all of this is done)
+Ghosts stay OFF until: (1) the database exists, (2) your helper chat has reviewed `database.rules.json` and you have published it, (3) you tell me, and I ship a build with the databaseURL and the LIVE switch on. Please do NOT publish the rules before the review.
+
+Create the database (Firebase console, project **arcade-14b1a**):
+1. Go to https://console.firebase.google.com and open **arcade-14b1a**.
+2. Left menu: **Build → Realtime Database** (NOT "Firestore Database").
+3. Click **Create Database**.
+4. Location: **United States (us-central1)**. It cannot be changed later. (Pick us-central1 unless your helper chat says otherwise; it is the standard one for the free plan.)
+5. Security rules: choose **Start in locked mode**. Click **Enable**. Locked mode = nobody can read or write, which is what we want until the reviewed rules go in.
+6. On the **Data** tab, copy the address at the top. It looks like `https://arcade-14b1a-default-rtdb.firebaseio.com` (us-central1) and is the **databaseURL**.
+7. Send me that address. I add one line to `firebaseConfig` in `firebase-sync.js`: `databaseURL: "https://arcade-14b1a-default-rtdb.firebaseio.com",` (do not type it yourself; I will also flip the LIVE switch in the same build).
+
+Rules (only after your helper chat says OK):
+8. Give your helper chat the file `database.rules.json` from the repo (and `dev-tests/ghost-rules.js`, which shows the 47 things the rules were tested against).
+9. When it is approved: Realtime Database → **Rules** tab → paste the whole file → **Publish**.
+10. Tell me. I then ship the go-live build, and you can switch ghosts off for everyone at any time with the kill switch.
+
+Good to know: the free plan allows 100 players connected at once and 10 GB of download a month. The game only connects inside the Snow Kingdom with the tab visible, and drops the connection after 60 s hidden. If the database is full or missing, ghosts just quietly don't show.
+
 ## What's next
-- Ghost Players (offline parts only: code, database.rules.json, settings, admin, emulator tests; OFF on the live site). Then Snowball Arsenal, then Ghost Players (offline parts).
+- The overnight list is FINISHED (Interiors, Arsenal, Ghost Players offline parts). I have stopped waking myself up.
+- Waiting on you: questions 1-16 above, and the Ghost Players steps.
+- Suggestions only (not built, not on the list): the Quill tutorial, The Unmapped Act IV, the left-out items in questions 5, 6, 10, 12 and 15.
+- One thing to know: to test the database rules I downloaded Google's official Realtime Database emulator into my own cloud workspace (not your computer, not the repo).

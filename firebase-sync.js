@@ -199,5 +199,15 @@ WLCloud.ev = {
     tx.update(ref, { left: d.left - 1, who: [...(d.who || []), ME.uid] }); return d; }),
 };
 if (EMU) WLCloud._emuGoogle = (email, sub) => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: sub || email, email, email_verified: true })));
+// GHOST PLAYERS transport (ghosts.js). INERT: it returns null (ghosts quietly stay off) unless firebaseConfig.databaseURL exists. Jonah creates the Realtime
+// Database himself (steps in MORNING-REPORT.md) and publishes database.rules.json only after his helper chat has reviewed it. The database SDK is downloaded only then.
+WLCloud.ghostTransport = async () => { if (!firebaseConfig.databaseURL || !ME) return null;
+  const R = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js'), rdb = R.getDatabase(app), armed = {}; if (EMU) R.connectDatabaseEmulator(rdb, '127.0.0.1', 9000);
+  return {kind:'rtdb', connect:() => R.goOnline(rdb), disconnect:() => R.goOffline(rdb), now:() => Date.now(),
+    set:(path, uid, val) => { const r = R.ref(rdb, path + '/' + uid); if (!armed[path]) { armed[path] = 1; R.onDisconnect(r).remove().catch(() => {}); } return R.set(r, {...val, t:R.serverTimestamp()}).catch(() => {}); },
+    remove:(path, uid) => { delete armed[path]; return R.remove(R.ref(rdb, path + '/' + uid)).catch(() => {}); },
+    listen:(path, cb) => { const r = R.ref(rdb, path), a = R.onChildAdded(r, s => cb(s.key, s.val()), () => {}), c = R.onChildChanged(r, s => cb(s.key, s.val()), () => {}), d = R.onChildRemoved(r, s => cb(s.key, null), () => {}); return () => { a(); c(); d(); }; },
+    ctl:cb => { const v = {off:false, hide:{}}; R.onValue(R.ref(rdb, 'ghostCtl/off'), s => { v.off = s.val() === true; cb(v); }, () => {}); R.onValue(R.ref(rdb, 'ghostHide'), s => { v.hide = s.val() || {}; cb(v); }, () => {}); },
+    admin:{kill:on => R.set(R.ref(rdb, 'ghostCtl/off'), !!on), hide:(uid, on) => on ? R.set(R.ref(rdb, 'ghostHide/' + uid), true) : R.remove(R.ref(rdb, 'ghostHide/' + uid))}}; };
 window.WLCloud = WLCloud;
 window.dispatchEvent(new Event('wlcloud-ready'));
