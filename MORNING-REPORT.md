@@ -11,6 +11,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - **18b** · Building Interiors part 4: Shop and Inn in Pinecrest and Emberford, and the main hall of every captured outpost. Also fixed: fast travel while inside a building now puts you where you travelled.
 - **18c** · Building Interiors part 5 (the feature is complete): hidden finds, real trophies, Archivist Pell, Infirmary beds, Mine lift, bunks, vault piles, Wren at the inns, cat, bell, Mau Mau's good shelf.
 - **18d** · Snowball Arsenal part 1: engine, save migration, 6-slot belt (R / Z / tap), Snowball Codex (N), first 30 types in 3 families, Frostbite / FROZEN / SHATTER and armour break.
+- **18e** · Snowball Arsenal part 2: 206 types in 21 families, with 20 more behaviour pieces (chain, seekers, mines, walls, healing, fetch, burn, echo, pull…).
 
 ## Tests
 - 17x: um-act3 18/18, unmapped 30/30, um-act1 23/23, um-act2 16/16, camp-layout 15, tutorial 17, keeps 22, guide-early 14, lick 11, fury 15, abyss 16, ability-aim 7. No failures.
@@ -22,6 +23,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - 18b: interiors 32/32, keeps 23/23 + the old set (see the commit).
 - 18c: interiors 40/40, keeps 23 + the old set, no failures. Screenshots of all 20 interiors at two levels and two screen sizes are in dev-tests/art/int-*.png.
 - 18d: balls 11/11 (old save migrates, Mega Boulder exactly 3× for 3 ammo on its old code, all 30 types throw, pieces work, belt, Codex, cap ≤ 260, reload, arcade untouched) + the old set.
+- 18e: balls 12/12 (all 206 types throw; 24 behaviour pieces checked one by one) + the old set incl. phases.
 
 ## Reverted
 - Nothing.
