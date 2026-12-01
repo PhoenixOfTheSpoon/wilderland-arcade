@@ -457,6 +457,8 @@ A.register('snowball', { mount(host, api){
   const BRANCH = {slinger:['Arm Power', 'Quick Flurry', 'Snow Grit'], builder:['Hammer Power', 'Fast Fort', 'Sturdy Boots'], medic:['Snowball Power', 'Hot Cocoa', 'Warm Heart'], tank:['Heavy Arm', 'Shield Wall', 'Iron Belly'], sniper:['Long Shot', 'Sharp Eye', 'Camo Coat'], trapper:['Trap Power', 'Rumble', 'Thick Fur']};
   const clsXp = k => PERM.cx[k] || 0, clsLv = k => Math.min(30, 1 + Math.floor(Math.sqrt(clsXp(k) / 60)));
   const skR = (k, b) => ((PERM.sk[k] || {})[b] || 0), skUsed = k => [0, 1, 2].reduce((a, b) => a + skR(k, b), 0), skFree = k => (clsLv(k) - 1) - skUsed(k);
+  // 18n: each branch goes to 10 ranks (was 3, so a level-30 class had 20 points and nowhere to spend them). Ranks 1-3 are exactly as before; ranks 4-10 give smaller steps.
+  const SKMAX = 10, skD = r => .08*Math.min(3, r) + .03*Math.max(0, r - 3), skC = r => .1*Math.min(3, r) + .02*Math.max(0, r - 3), skH = r => Math.min(3, r) + Math.floor(Math.max(0, r - 3)/2), skTxt = (bi, r) => bi == 0 ? '+' + Math.round(skD(r)*100) + '% damage' : bi == 1 ? '−' + Math.round(skC(r)*100) + '% ability cooldown' : '+' + skH(r) + ' heart' + (skH(r) == 1 ? '' : 's');
   const CL = () => CLASSES[PERM.cls] || CLASSES.slinger;
   // gear: five slots, six rarities (prize counter colors), upgrade with banked snowflakes + Frost Crystals
   const GRAR = [{n:'Common', c:'#c9ccd1'}, {n:'Uncommon', c:'#7fe08a'}, {n:'Rare', c:'#64CDF5'}, {n:'Epic', c:'#E9B9F7'}, {n:'Legendary', c:'#F9BF01'}, {n:'Mythic', c:'#ff6ad5'}, {n:'Snow', c:'#e6fbff', snow:1}, {n:'Celestial', c:'#b9a8ff', cel:1}, {n:'Phoenix', c:'#ff9a3c', phx:1}];   // Snow and up: only by fusing 3 of the grade below
@@ -526,13 +528,13 @@ A.register('snowball', { mount(host, api){
   const D3 = a => A.D(a[0], a[1], a[2]);
   const say = (s2, d = 2.5) => { msg = s2; msgT = d; };
   const AR = () => ARENAS[arena % ARENAS.length];
-  const armM = () => (1 + .15*PU('arm')) * (1 + .08*skR(PERM.cls, 0));
+  const armM = () => (1 + .15*PU('arm')) * (1 + skD(skR(PERM.cls, 0)));
   const maxAmmo = () => 10 + 2*PU('pockets') + (CL().ammo || 0) + Math.round(2*gStat('pack'));
   const rollCD = () => 1.6 * (1 - .1*PU('rollcd'));
   const wallHp = k => ((k == 'reinforced' ? 16 : k == 'ice' ? 10 : 6) + 2*PU('walls')) * (PERM.cls == 'builder' ? 1.5 : 1);
   // ---------- setup ----------
   const startGame = m => { mode = m || mode; seed = mode == 'daily' ? today() : (Math.random()*1e9)|0;
-    const hp = A.lives(A.D(6,5,4) + A.U('life') + PU('coat') + (CL().hp || 0) + skR(PERM.cls, 2) + (eqd('hat') ? Math.max(1, Math.round(gStat('hat')*.8)) : 0));
+    const hp = A.lives(A.D(6,5,4) + A.U('life') + PU('coat') + (CL().hp || 0) + skH(skR(PERM.cls, 2)) + (eqd('hat') ? Math.max(1, Math.round(gStat('hat')*.8)) : 0));
     me = {x:300, y:PY, vx:0, hp, max:hp, inv:0, duck:false, roll:0, rollCd:0, rdir:1, freeze:0, ammo:maxAmmo(), throwT:0, hitT:0, face:1, scoop:0, ab:0, shieldT:0, eye:0, cls:PERM.cls};
     balls = []; drops = []; builds = []; mates = []; fx = []; nums = []; score = 0; wave = 0; flakes = 20 + 15*PU('stash'); arena = mode == 'daily' ? today() % 4 : 0; pw = {icy:0, mega:0, rapid:0, shield:0}; boss = null; bossesBeat = 0; builtN = 0; combo = 0;
     walls = [{x:150, y:476, w:80, h:24, hp:wallHp('snow'), max:wallHp('snow'), mine:1, kind:'snow'}, {x:370, y:476, w:80, h:24, hp:wallHp('snow'), max:wallHp('snow'), mine:1, kind:'snow'}];
@@ -571,7 +573,7 @@ A.register('snowball', { mount(host, api){
     if (bk == 'boomer' && balls.length) balls[balls.length - 1].boomer = 1; if (bk == 'boulder') me.ammo -= 2;
     if (crit) addNum(me.x, me.y - 50, 'LUCKY ×2!', '#F9BF01'); me.ammo--; me.throwT = .22; me.duck = false; packing = false; packT = 0; A.tone(small ? 640 : 420, .05, 'triangle', .04); };
   // ---------- class abilities (Q, F or the ⭐ button) ----------
-  const abCd = () => CL().cd * (1 - .1*skR(PERM.cls, 1)) * (1 - .06*PU('abcd'));
+  const abCd = () => CL().cd * (1 - skC(skR(PERM.cls, 1))) * (1 - .06*PU('abcd'));
   const useAbility = () => { if (!me || st != 'play' || phase != 'fight' || me.ab > 0 || me.freeze > 0) return; const C2 = CL(); me.ab = abCd(); A.sfx('win'); say('⭐ ' + C2.ab + '!', 1.6); cheerT = .6;
     if (PERM.cls == 'slinger') { const tg = mouseOn ? aim : (nearestFoe(me.x, me.y) || {x:300, y:120}); for (let k2 = -2; k2 <= 2; k2++) lob(me, tg.x + k2*40, Math.min(MID - 4, tg.y + Math.abs(k2)*10), {mine:1, dmg:1.5*armM(), r:7, sp:700, big:true}); }
     else if (PERM.cls == 'builder') { const y = Math.max(MID + 40, me.y - 70); walls.push({x:Math.max(10, Math.min(470, me.x - 60)), y:y - 14, w:120, h:28, hp:wallHp('snow')*1.5, max:wallHp('snow')*1.5, mine:1, kind:'snow', fort:1}); splat(me.x, y, 20); stat(api, 'snowBuild', 1, 'add'); }
@@ -640,10 +642,10 @@ A.register('snowball', { mount(host, api){
     const card = () => { const r = el('div', {background:'rgba(255,255,255,.07)', borderRadius:'12px', padding:'10px 12px', display:'flex', flexDirection:'column', gap:'6px'}); body.appendChild(r); return r; };
     if (tab == 'class') { CLS_K.forEach(k => { const C2 = CLASSES[k], on = PERM.cls == k, r = card(); if (on) r.style.boxShadow = 'inset 0 0 0 2px #D5F367';
         const h = el('div', {display:'flex', alignItems:'center', gap:'8px'}); h.appendChild(el('div', {font:'800 17px '+A.font, color:on ? '#D5F367' : '#fff', flex:'1'}, C2.e + ' ' + C2.n + ' · Lv ' + clsLv(k) + (on ? ' · playing' : ''))); if (!on) h.appendChild(B('Pick', () => { PERM.cls = k; savePerm(); openPanel('class'); }, '#00B451')); r.appendChild(h);
-        r.appendChild(el('div', {font:'500 12px '+A.font, color:'#cfe3f5'}, C2.d + ' · ⭐ ' + C2.ab + ': ' + C2.abD + ' (every ' + Math.round(C2.cd*(1 - .1*skR(k, 1))) + ' s)'));
+        r.appendChild(el('div', {font:'500 12px '+A.font, color:'#cfe3f5'}, C2.d + ' · ⭐ ' + C2.ab + ': ' + C2.abD + ' (every ' + Math.round(C2.cd*(1 - skC(skR(k, 1)))) + ' s)'));
         const nx = Math.pow(clsLv(k), 2)*60; r.appendChild(el('div', {font:'600 11px '+A.font, color:'#9fe8ff'}, 'Class XP ' + clsXp(k) + (clsLv(k) < 30 ? ' / ' + nx + ' for the next level' : ' (max level)') + ' · ' + skFree(k) + ' skill point' + (skFree(k) == 1 ? '' : 's') + ' to spend'));
-        const tr = el('div', {display:'flex', gap:'6px', flexWrap:'wrap'}); BRANCH[k].forEach((bn, bi) => { const rk = skR(k, bi), can = skFree(k) > 0 && rk < 3; const b = B(bn + ' ' + '●'.repeat(rk) + '○'.repeat(3 - rk), () => { if (!can) { A.sfx('bad'); return; } PERM.sk[k] = PERM.sk[k] || {}; PERM.sk[k][bi] = rk + 1; savePerm(); A.sfx('coin'); openPanel('class'); }, can ? '#3f8fd8' : 'rgba(255,255,255,.1)'); b.title = ['+8% snowball damage per rank', 'Ability comes back 10% sooner per rank', '+1 heart per rank'][bi]; tr.appendChild(b); }); r.appendChild(tr);
-        r.appendChild(el('div', {font:'500 11px '+A.font, color:'#8fb9c9'}, 'Branches: ' + BRANCH[k][0] + ' +8% damage · ' + BRANCH[k][1] + ' −10% ability cooldown · ' + BRANCH[k][2] + ' +1 heart (each up to 3 ranks)')); }); }
+        const tr = el('div', {display:'flex', gap:'6px', flexWrap:'wrap'}); BRANCH[k].forEach((bn, bi) => { const rk = skR(k, bi), can = skFree(k) > 0 && rk < SKMAX; const b = B(bn + ' ' + rk + '/' + SKMAX + ' · ' + skTxt(bi, rk), () => { if (!can) { A.sfx('bad'); return; } PERM.sk[k] = PERM.sk[k] || {}; PERM.sk[k][bi] = rk + 1; savePerm(); A.sfx('coin'); openPanel('class'); }, can ? '#3f8fd8' : 'rgba(255,255,255,.1)'); b.title = rk < SKMAX ? 'Next rank: ' + skTxt(bi, rk + 1) : 'Max rank'; tr.appendChild(b); }); r.appendChild(tr);
+        r.appendChild(el('div', {font:'500 11px '+A.font, color:'#8fb9c9'}, 'Each branch goes to rank ' + SKMAX + '. Ranks 1-3: +8% damage · −10% ability cooldown · +1 heart. Ranks 4-10: +3% damage · −2% cooldown · +1 heart every 2 ranks. Tap a branch to spend a point.')); }); }
     if (tab == 'loadout') { const r0 = card(); r0.appendChild(el('div', {font:'800 15px '+A.font, color:'#D5F367'}, '🔷 ' + A.fmt(PERM.frost) + ' Frost Crystals · ❄ ' + A.fmt(PERM.bank) + ' banked snowflakes (half of what you have left at the end of each game) · 🧊 ' + A.fmt(PERM.cr) + ' ice crystals')); r0.appendChild(el('div', {font:'800 13px '+A.font, color:'#ffb347'}, '💥 Gear damage ×' + gDmg().toFixed(2) + ' in the Snow Kingdom and raids (every equipped piece adds to it)')); if (PERM.og) r0.appendChild(el('div', {font:'800 13px '+A.font, color:'#F9BF01'}, '⭐ OG player: ×2.5 on every Snowball Showdown currency you earn'));
       const cr0 = el('div', {display:'flex', gap:'6px', alignItems:'center', flexWrap:'wrap'}); const inp = el('input', {flex:'1', minWidth:'140px', padding:'7px 10px', borderRadius:'999px', border:'none', font:'700 13px '+A.font}); inp.placeholder = 'Have a reward code?'; inp.addEventListener('keydown', e => e.stopPropagation());
       const cmsg = el('div', {font:'600 12px '+A.font, color:'#9fe8ff'}); cr0.appendChild(inp); cr0.appendChild(B('Redeem', () => redeem(inp.value, m => { cmsg.textContent = m; }), '#00B451')); r0.appendChild(cr0); r0.appendChild(cmsg);
@@ -713,7 +715,7 @@ A.register('snowball', { mount(host, api){
   let wm = null;
   const openWorld = () => { if (!A.snowWorld) { say('The Snow Kingdom is still loading, try again in a second'); return; } closePanelS();
     wm = A.snowWorld({host, api, c, K, PERM, savePerm, stat:(k2, v, m2) => stat(api, k2, v, m2), learn2:(t2, y2, n2) => learn2(host, api, t2, y2, n2), PU,
-      maxHp:() => Math.max(1, Math.floor(A.D(6,5,4) + A.U('life') + PU('coat') + (CL().hp || 0) + skR(PERM.cls, 2) + (eqd('hat') ? Math.max(1, Math.round(gStat('hat')*.8)) : 0))),   // no heart cap in the Snow Kingdom
+      maxHp:() => Math.max(1, Math.floor(A.D(6,5,4) + A.U('life') + PU('coat') + (CL().hp || 0) + skH(skR(PERM.cls, 2)) + (eqd('hat') ? Math.max(1, Math.round(gStat('hat')*.8)) : 0))),   // no heart cap in the Snow Kingdom
       maxAmmo, armM, CL, abCd, gStat, gDmg, curM, makeGear, lv:() => clsLv(PERM.cls), addXp:n => { PERM.cx[PERM.cls] = clsXp(PERM.cls) + n; stat(api, 'snowClass_' + PERM.cls, clsLv(PERM.cls), 'max'); }, crit:() => PU('crit'), ballK:() => PERM.ball,
       spd:() => (1 + .05*A.U('boots')) * (1 + .08*PU('boots')) * (1 + .05*gStat('boots')) * (CL().slow || 1), scoop:() => (1 + .12*PU('scoop')) * (1 + .2*PU('machine')), mates:() => ({n:Math.min(4, A.U('mate') + PU('mates') + lodgeN()), lv:1 + PU('captain') + lodgeUp(), names:MATE_NAMES}), exit:() => { wm = null; st = 'ready'; mode = 'endless'; }, openTab:tab => openPanel(tab),
       arc:{best:() => PERM.best, cr:() => PERM.cr, saved:() => !!__skip, modes:() => [['endless', '♾ Endless Waves', 'How many waves can you last?'], ['rush', '👑 Boss Rush', 'Every boss, one after another'], ['daily', '📅 Daily Challenge', 'The same waves for everyone today']],

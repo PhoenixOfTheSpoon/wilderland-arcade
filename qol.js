@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18m', items:[
+const WN = {v:'2026-12-18n', items:[
+  ['📈', 'Class skills now go to rank 10 (spend those spare points)', 'A level-30 class had 20 skill points and nowhere to put them, because each branch stopped at rank 3. Every branch now goes to rank 10. Ranks 1 to 3 are exactly what they were; ranks 4 to 10 give smaller steps (+3% damage, −2% ability cooldown, +1 heart every 2 ranks). Open Class (X) and tap a branch.'],
+  ['⤴', 'You can jump! (the first step toward climbing)', 'Press / (or tap the new Jump button in the bar) to hop in the Snow Kingdom. Right now it is just for fun and changes nothing in a fight. Next up: raised structures with tops you can jump onto.'],
   ['✒', 'The Blank can be hit properly now', 'Fighting Blank shapes with the Quill was broken in three ways, all fixed: your own snowballs now fly straight through your own Quill drawings (the outline stroke used to block every throw), snowballs pass through shapes that are not outlined yet instead of being swallowed by them, and a stroke now outlines shapes a bit further away. Outlined shapes are also slightly easier to hit.'],
   ['⌨', 'Snowball keys fixed: 0 opens the Codex, [ and ] switch snowballs', 'The Snowball Codex was on N, which already belonged to the Frozen Heart, and the belt keys R and Z already belonged to the Snow Pump and the Blizzard Bomb. New keys with no clashes: press 0 (zero) for the Codex, ] for the next snowball and [ for the previous one. Tapping the belt still works.'],
   ['↩', 'The Undo bar moved out of the way', 'The yellow Undo bar that pops up for 5 seconds after you buy something used to sit in the middle of the bottom of the screen, on top of games and the Daily Challenge. It is now a small pill tucked into the bottom-left corner. It works exactly the same.'],
