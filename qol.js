@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17p', items:[
+const WN = {v:'2026-12-17q', items:[
+  ['📍', 'Map pins you can actually remove', 'Tap a pin on the parchment map and four buttons appear on the sheet: Track, Rename, Remove pin and Done. The old hidden “tap it three times” trick is gone.'],
   ['🌉', 'The Unmapped · Act II: The Sky Bridges', 'The sky bridges of the Aurora Highlands are vanishing, oldest first. Find Castellan Oriel, redraw three bridge anchors while the Blank sends enemies at you, then hold the airship Kestrel: each wave a line of planks is rubbed out and you must draw across it to reach the lantern. At Highcourt you choose what to save, the people or the great library of maps. Then the realm boss, the Unbinder. Rewards: the Kestrel’s Ink-Horn (strokes cost less ink), +25 ink, the title “Bridgewright” and the Kestrel mount skin.'],
   ['📜', 'Act I finale: the Whitewarden', 'The Blank’s keeper of the north waits at the Shattered Crown: a tall figure of blank paper with a great eraser. Four phases, each different. In phase 3 it fades into the page and can’t be hurt until you draw a Quill stroke beside it. Beat it for the Whitewarden’s Lantern (outlines last longer), +25 ink for the Quill, the title “Whiteout Walker” and the Parchment mount skin.'],
   ['🔤', 'The story goal fits on the HUD, and the gold arrow follows it', 'The HUD line was cutting the Unmapped’s goal off. It now shows a short version; the full text is in Journal → THE UNMAPPED. The gold arrow on screen now points to the story’s next step too.'],

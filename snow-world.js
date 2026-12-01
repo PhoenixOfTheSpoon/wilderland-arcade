@@ -1821,7 +1821,7 @@ A.snowWorld = function(X) {
     koNow:() => { quiz = false; dead = .05; return true; },
     um:(k, ...ar) => UM ? (k == 'open' ? (UM.open(), true) : UM.adm[k](...ar)) : null,     blank:(k, a) => BLK ? BLK.adm[k](a) : null,     cut:() => cut ? {a:cut.a, cam:cut.cam, skip:cut.skipR} : null, cutSkip:() => cutSkip(),     quill:(k, a, b2, c2, d2) => QL ? (k == 'toggle' ? QL.toggle(a) : QL.adm[k](a, b2, c2, d2)) : null,     fways:(k, a) => FW ? (k == 'open' ? (FW.open(), true) : FW.adm[k](a)) : null,     fq:(k, a, b2) => FQ ? (k == 'open' ? (FQ.open(), true) : k == 'count' ? FQ.count() : k == 'ids' ? FQ.ORDER : FQ.adm[k](a, b2)) : null,     atlas:(k, a, b2) => ATL ? (k == 'open' ? (ATL.open(), true) : ATL.adm[k](a, b2)) : null,
     carto:(k, a) => CART ? CART.adm[k](a) : null,
-    maps:(k, a, b2, c2) => MAPS ? (k == 'pct' ? MAPS.pct() : k == 'trail' ? MAPS.trail(p.x, p.y, a) : k == 'roadsReady' ? MAPS.roadsReady() : k == 'world' ? (mapOpen = true, travel = false, wmap = true) : k == 'zoom' ? MAPS.zoom(a) : k == 'pins' ? MAPS.pins() : MAPS.adm[k](a, b2, c2)) : null,
+    maps:(k, a, b2, c2) => MAPS ? (k == 'ui' ? MAPS.ui() : k == 'pct' ? MAPS.pct() : k == 'trail' ? MAPS.trail(p.x, p.y, a) : k == 'roadsReady' ? MAPS.roadsReady() : k == 'world' ? (mapOpen = true, travel = false, wmap = true) : k == 'zoom' ? MAPS.zoom(a) : k == 'pins' ? MAPS.pins() : MAPS.adm[k](a, b2, c2)) : null,
     guide:k => GDE ? (k == 'open' ? (GDE.open(), true) : k == 'next' ? GDE.next() : GDE.steps()) : null,
     arcade:() => ARC ? (ARC.open(), true) : null,
     targets:(k, a) => TGT ? (k == 'state' ? TGT.state() : k == 'pick' ? TGT.pick() : k == 'open' ? TGT.open() : TGT.adm[k](a)) : null,

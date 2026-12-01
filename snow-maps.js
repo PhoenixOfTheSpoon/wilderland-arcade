@@ -14,7 +14,7 @@ const PAPER = '#eadfc4', PAPER2 = '#e2d5b6', INK = '#4a3d2e';
 const PINS = [['⭐', 'Goal'], ['⚠', 'Danger'], ['💎', 'Treasure'], ['⛺', 'Camp'], ['❓', 'Mystery']], MAXPIN = 30;
 A.snowMaps = C => { const {W, FR, TS} = C, F = W.fr = W.fr || {v:1}; F.maps = F.maps || {}; F.pins = Array.isArray(F.pins) ? F.pins : []; if (F.track == null) F.track = -1;
   const NB = FR.NBX, X0 = FR.X0, hash = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  let cv = null, cg = null, regOf = null, regIds = [], tot = null, painted = -1, zoom = 0, R = null, btns = [], pinKind = 0, said = 0;
+  let cv = null, cg = null, regOf = null, regIds = [], tot = null, painted = -1, zoom = 0, R = null, btns = [], pinKind = 0, said = 0, sel = -1;   /* sel = the pin you tapped (17q): its Track / Rename / Remove buttons show on the sheet */
   const T = C.T, bx2t = b => X0 + b*4 + 2;
   // which region each block belongs to (worked out once, when the map is first opened), and how many blocks each region has
   const index = () => { if (regOf) return; regOf = new Uint8Array(NB*NB); regIds = ['', 'heart', ...Object.keys(FR.REG)]; const ix = Object.fromEntries(regIds.map((k, i) => [k, i])); tot = new Uint32Array(regIds.length);
@@ -67,16 +67,20 @@ A.snowMaps = C => { const {W, FR, TS} = C, F = W.fr = W.fr || {v:1}; F.maps = F.
     const B = (id, label, x, w, on) => { const y = Y + S + 10; g.fillStyle = on ? '#D5F367' : 'rgba(255,255,255,.16)'; rr(g, x, y, w, 30, 15); g.fill(); g.fillStyle = on ? '#14204a' : '#fff'; g.font = '800 12px ' + A.font; g.textAlign = 'center'; g.fillText(label, x + w/2, y + 20); btns.push({id, x, y:y - 4, w, h:38}); };
     const bw = Math.min(96, (S - 24)/5), b0 = X; B('z0', touch ? 'World' : '1 World', b0, bw, zoom == 0); B('z1', touch ? 'Realm' : '2 Realm', b0 + bw + 6, bw, zoom == 1); B('z2', touch ? 'Region' : '3 Region', b0 + (bw + 6)*2, bw, zoom == 2);
     B('pk', PINS[pinKind][0] + ' ' + PINS[pinKind][1], b0 + (bw + 6)*3, bw, false); B('x', touch ? 'Close' : 'M Close', b0 + (bw + 6)*4, bw, false);
-    g.font = '600 10px ' + A.font; g.fillStyle = '#9fe8ff'; g.textAlign = 'center'; g.fillText((touch ? 'Tap the sheet to drop a ' : 'Click the sheet to drop a ') + PINS[pinKind][1] + ' pin (' + F.pins.length + '/' + MAXPIN + ') · tap a pin: track it → name it → remove it', VW/2, TY + 58); };
-  const down = q => { for (const b of btns) if (q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) { A.sfx && A.sfx('blip'); if (b.id == 'x') return 'close'; if (b.id == 'pk') pinKind = (pinKind + 1) % PINS.length; else zoom = +b.id[1]; return true; }
+    g.font = '600 10px ' + A.font; g.fillStyle = '#9fe8ff'; g.textAlign = 'center'; g.fillText((touch ? 'Tap the sheet to drop a ' : 'Click the sheet to drop a ') + PINS[pinKind][1] + ' pin (' + F.pins.length + '/' + MAXPIN + ') · tap a pin to track, rename or remove it', VW/2, TY + 58);
+    if (sel >= 0 && F.pins[sel]) { const pn = F.pins[sel], sx = X + (pn.x - vx)*k, sy = Y + (pn.y - vy)*k; g.strokeStyle = '#FF4539'; g.lineWidth = 3; g.beginPath(); g.arc(sx, sy, 15, 0, Math.PI*2); g.stroke();
+      const L = [['pt', F.track == sel ? '🧭 Tracking ✓' : '🧭 Track'], ['pn', '✏ Rename'], ['pd', '🗑 Remove pin'], ['pc', 'Done']], w = Math.min(118, (S - 30)/4), x0 = X + S/2 - (w*4 + 18)/2, y0 = Y + 8; g.fillStyle = 'rgba(10,16,36,.9)'; rr(g, x0 - 8, y0 - 6, w*4 + 34, 46, 12); g.fill();
+      L.forEach(([id, lab], i) => { const bx = x0 + i*(w + 6); g.fillStyle = id == 'pd' ? '#FF4539' : id == 'pc' ? 'rgba(255,255,255,.18)' : '#D5F367'; rr(g, bx, y0, w, 34, 17); g.fill(); g.fillStyle = id == 'pd' || id == 'pc' ? '#fff' : '#14204a'; g.font = '800 12px ' + A.font; g.textAlign = 'center'; g.fillText(lab, bx + w/2, y0 + 22); btns.push({id, x:bx, y:y0, w, h:34}); }); } else sel = -1; };
+  const down = q => { for (const b of btns) if (q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) { A.sfx && A.sfx('blip'); if (b.id == 'x') { sel = -1; return 'close'; } if (b.id == 'pk') pinKind = (pinKind + 1) % PINS.length;
+      else if (b.id == 'pc') sel = -1; else if (b.id == 'pt') { F.track = F.track == sel ? -1 : sel; C.say(F.track == sel ? '🧭 Tracking this pin. The compass points to it' : 'Stopped tracking', 2.2); C.save(); }
+      else if (b.id == 'pn') { const pn = F.pins[sel]; let t = null; try { t = window.prompt('A short note for this pin (up to 18 letters):', pn.t || ''); } catch (e) { C.say('Renaming isn’t allowed in this window', 2); } if (t != null) { pn.t = String(t).replace(/[^A-Za-z0-9 !?'.,\-]/g, '').slice(0, 18); C.save(); } }
+      else if (b.id == 'pd') { F.pins.splice(sel, 1); if (F.track == sel) F.track = -1; else if (F.track > sel) F.track--; sel = -1; C.save(); C.say('🗑 Pin removed', 1.6); A.sfx && A.sfx('coin'); }
+      else zoom = +b.id[1]; return true; }
     if (!R || q.x < R.X || q.y < R.Y || q.x > R.X + R.S || q.y > R.Y + R.S) return 'close'; const tx = Math.round(R.vx + (q.x - R.X)/R.k), ty = Math.round(R.vy + (q.y - R.Y)/R.k);
     const hit = F.pins.findIndex(pn => Math.hypot((pn.x - tx)*R.k, (pn.y - ty)*R.k) < 16);
-    if (hit >= 0) { const pn = F.pins[hit]; pn.s = (pn.s | 0) + 1;   // 1st tap: track · 2nd: note · 3rd: remove
-      if (pn.s == 1) { F.track = hit; C.say('🧭 Tracking your ' + PINS[pn.k % PINS.length][1] + ' pin. The compass points to it', 2.4); }
-      else if (pn.s == 2) { let t = null; try { t = window.prompt('A short note for this pin (up to 18 letters):', pn.t || ''); } catch (e) {} if (t != null) pn.t = String(t).replace(/[^A-Za-z0-9 !?'.,\-]/g, '').slice(0, 18); }
-      else { F.pins.splice(hit, 1); if (F.track == hit) F.track = -1; else if (F.track > hit) F.track--; }
-      C.save(); A.sfx && A.sfx('coin'); return true; }
-    if (F.pins.length >= MAXPIN) { C.say('You have ' + MAXPIN + ' pins. Tap one three times to remove it', 2.4); return true; }
+    if (hit >= 0) { sel = hit; A.sfx && A.sfx('blip'); return true; }   /* tap a pin = select it; its buttons (Track, Rename, Remove, Done) appear on the sheet */
+    if (sel >= 0) { sel = -1; return true; }   /* a tap elsewhere just puts the buttons away */
+    if (F.pins.length >= MAXPIN) { C.say('You have ' + MAXPIN + ' pins. Tap one, then “Remove pin”', 2.4); return true; }
     F.pins.push({x:tx, y:ty, k:pinKind, t:''}); C.save(); A.sfx && A.sfx('coin'); return true; };
   const key = k => { if (k == '1' || k == '2' || k == '3') { zoom = +k - 1; A.sfx && A.sfx('blip'); return true; } if (k == 'p' || k == 'P') { pinKind = (pinKind + 1) % PINS.length; return true; } return false; };
   // ---------- compass (HUD): N at the top, a needle to your tracked pin (or to Camp Cocoa when you're out in the Frontier) ----------
@@ -97,6 +101,6 @@ A.snowMaps = C => { const {W, FR, TS} = C, F = W.fr = W.fr || {v:1}; F.maps = F.
     let i = blk(px, py); if (i < 0 || DF[i] == 65535) return null; const out = []; for (let k = 0; k < max && DF[i] > 0; k++) { const bx = i % NB, by = (i - bx)/NB; let best = i, bd = DF[i]; for (const [ax, ay] of NBR) { const x = bx + ax, y = by + ay; if (x < 0 || y < 0 || x >= NB || y >= NB) continue; const j = y*NB + x; if (DF[j] < bd) { bd = DF[j]; best = j; } } if (best == i) break; i = best; out.push(i); } return out; };
   const drawTrail = (g, px, py, t) => { const P = path(px, py, 14); if (!P || !P.length) return; P.forEach((i, k) => { const bx = i % NB, by = (i - bx)/NB, x = (X0 + bx*4 + 2)*TS, y = (X0 + by*4 + 2)*TS, a = .75 - k*.04 + .15*Math.sin(t*4 - k*.6); g.fillStyle = 'rgba(249,191,1,' + Math.max(.12, a) + ')'; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill(); g.strokeStyle = 'rgba(34,30,31,.35)'; g.lineWidth = 1.2; g.stroke(); }); };
   const give = r => { if (!FR.REG[r] || F.maps[r]) return false; F.maps[r] = 1; painted = -1; pc = null; C.save(); return true; };
-  return {drawTrail, trail:(px, py, n) => path(px, py, n || 14), roadsReady:() => !!RB && rbI >= NB*NB, repaint:() => { painted = -1; pc = null; }, draw, down, key, drawCompass, pct, give, mapped, zoom:z => { if (z != null) zoom = z; return zoom; }, pins:() => F.pins, PINS,
+  return {ui:() => ({sel, btns:btns.map(b => ({...b}))}), drawTrail, trail:(px, py, n) => path(px, py, n || 14), roadsReady:() => !!RB && rbI >= NB*NB, repaint:() => { painted = -1; pc = null; }, draw, down, key, drawCompass, pct, give, mapped, zoom:z => { if (z != null) zoom = z; return zoom; }, pins:() => F.pins, PINS,
     adm:{give, giveAll:() => { Object.keys(FR.REG).forEach(r => { F.maps[r] = 1; }); painted = -1; pc = null; C.save(); return Object.keys(F.maps).length; }, clear:() => { F.maps = {}; painted = -1; pc = null; C.save(); return true; }, pin:(x, y, k) => { F.pins.push({x, y, k:k | 0, t:''}); F.track = F.pins.length - 1; C.save(); return F.pins.length; }}}; };
 })();
