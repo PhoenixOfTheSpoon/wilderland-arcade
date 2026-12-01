@@ -19,7 +19,7 @@ A.snowQuill = C => { const {W, TS, p} = C, U = W.um = W.um || {v:1, s:0}; const 
     const ptx = Math.floor(p.x/TS), pty = Math.floor(p.y/TS), cellsL = gap ? list.filter(c => c[2]) : list.filter(c => C.open(c[0], c[1]) && !(c[0] == ptx && c[1] == pty));
     return {a, b, kind:gap ? 'bridge' : 'wall', cells:cellsL, cost:Math.max(SB.perTile, cellsL.length*SB.perTile)}; };
   const commit = pl => { if (!pl.cells.length) { C.say('✒ Nothing to draw there', 1.4); return false; } if (Q.ink < pl.cost) { C.say('✒ Not enough ink (' + Math.floor(Q.ink) + ' / ' + pl.cost + '). Refill at any Guild camp', 2.4); A.sfx && A.sfx('bad'); flash = .6; return false; }
-    Q.ink -= pl.cost; strokes.push({...pl, t:SB.life, t0:SB.life}); if (strokes.length > 8) strokes.shift(); rebuild(); A.sfx && A.sfx('blip'); if (C.onDraw) C.onDraw(pl.kind); return true; };
+    Q.ink -= pl.cost; strokes.push({...pl, t:SB.life, t0:SB.life}); if (strokes.length > 8) strokes.shift(); rebuild(); A.sfx && A.sfx('blip'); if (C.onDraw) C.onDraw(pl); return true; };
   const toggle = v => { if (!has()) return false; on = v == null ? !on : !!v; drag = null; C.say(on ? '✒ Quill out: drag to draw a bridge over a gap, or a wall on open ground (9 puts it away)' : '✒ Quill away', on ? 3 : 1.2); return on; };
   const down = (q, e) => { if (!on || !has()) return false; if (q.y > C.barY()) return false; drag = {id:e && e.pointerId, a:C.toWorld(q), b:C.toWorld(q)}; return true; };
   const move = (q, e) => { if (!drag || (e && drag.id != null && e.pointerId != drag.id)) return false; drag.b = C.toWorld(q); return true; };

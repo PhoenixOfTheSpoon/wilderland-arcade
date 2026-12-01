@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17l', items:[
+const WN = {v:'2026-12-17m', items:[
+  ['🕳', 'The Blank reaches the Frontier', 'After the Prologue, every Frontier region you have NOT mapped has a patch of blank parchment near its stone. The shapes inside can barely be seen and can’t be hurt until you draw a Quill stroke beside them to outline them. Clear a patch for Frost Crystals and ink; buy the region’s map and its patch is gone for good.'],
+  ['🎬', 'Story scenes, a clue board and where to find the main story', 'The Unmapped’s big moments now play as scenes with letterbox bars (Skip scene is top right). The HUD’s goal line and the compass point at the story’s next step: it starts with Old Pip at Camp Cocoa. Journal (J) → THE UNMAPPED shows the chapters, a recap and the clue board.'],
   ['✒', 'The Unmapped begins: the Cartographer’s Quill', 'The Frontier’s main story starts once Lit’s story is finished. Talk to Old Pip: a village on the Heartland’s edge has vanished and only he remembers it. Guild Master Quilla gives you the Quill: press 9, then drag to draw a bridge over a gap or a wall on open ground. Ink refills at any Guild camp. This is the Prologue, “The Missing Page”, with its own music: an eerie theme near the hole in the world and the story’s main theme. Act I comes next.'],
   ['🛟', 'Fixed: the Snow Kingdom could reset after a reload', 'Right after a reload the arcade starts as a guest for a moment while your cloud save loads. Opening Snowball Showdown in that moment could write the guest’s empty Kingdom over your real one. Now the game closes itself before your save arrives, and a game can only ever save into the profile it was opened under.'],
   ['🗺', 'Waystones on your maps', 'A bought region map now shows where its waystone stands (grey), and the ones you’ve touched glow blue.'],
