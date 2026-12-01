@@ -20,7 +20,7 @@ A.snowQuill = C => { const {W, TS, p} = C, U = W.um = W.um || {v:1, s:0}; const 
     const per = SB.perTile - (U.relics && U.relics.a2 ? 1 : 0);   /* the Kestrel's Ink-Horn (Act II relic) */
     return {a, b, kind:gap ? 'bridge' : 'wall', cells:cellsL, cost:Math.max(per, cellsL.length*per)}; };
   const commit = pl => { if (!pl.cells.length) { C.say('✒ Nothing to draw there', 1.4); return false; } if (Q.ink < pl.cost) { C.say('✒ Not enough ink (' + Math.floor(Q.ink) + ' / ' + pl.cost + '). Refill at any Guild camp', 2.4); A.sfx && A.sfx('bad'); flash = .6; return false; }
-    Q.ink -= pl.cost; strokes.push({...pl, t:SB.life, t0:SB.life}); if (strokes.length > 8) strokes.shift(); rebuild(); A.sfx && A.sfx('blip'); if (C.onDraw) C.onDraw(pl); return true; };
+    Q.ink -= pl.cost; { const lf = SB.life + (U.relics && U.relics.a3 ? 10 : 0); strokes.push({...pl, t:lf, t0:lf}); }   /* the Ember Nib (Act III relic): drawings last 10 s longer */ if (strokes.length > 8) strokes.shift(); rebuild(); A.sfx && A.sfx('blip'); if (C.onDraw) C.onDraw(pl); return true; };
   const toggle = v => { if (!has()) return false; on = v == null ? !on : !!v; drag = null; C.say(on ? '✒ Quill out: drag to draw a bridge over a gap, or a wall on open ground (9 puts it away)' : '✒ Quill away', on ? 3 : 1.2); return on; };
   const down = (q, e) => { if (!on || !has()) return false; if (q.y > C.barY()) return false; drag = {id:e && e.pointerId, a:C.toWorld(q), b:C.toWorld(q)}; return true; };
   const move = (q, e) => { if (!drag || (e && drag.id != null && e.pointerId != drag.id)) return false; drag.b = C.toWorld(q); return true; };
