@@ -1,0 +1,35 @@
+// ADMIN FIXES in the player's own game: {restore:1} and {rbMin, starsMin}. The cloud is a small in-page stand-in (same calls the game makes);
+// who may queue adjustments / write receipts is tested against the Firestore emulator in admin-fix-rules.js.
+const { chromium } = require('playwright');
+const app = `(()=>{ const el = document.querySelector('header'); const k = Object.keys(el).find(k=>k.startsWith('__reactFiber')); let f = el[k]; while (f && !(f.stateNode && f.stateNode.logic && f.stateNode.logic.logAct)) f = f.return; return f.stateNode.logic; })()`;
+(async()=>{ const b = await chromium.launch(), ctx = await b.newContext({viewport:{width:1366, height:768}}); await ctx.route(/gstatic\.com|googleapis\.com/, r => r.abort()); const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+ const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
+ const ROLLED = {econV:5, achV:2, founderChk:1, username:'W01ST', tickets:384, earned:5000, lifeTix:5000, stars:25, rebirths:2, savedAt:Date.now() - 5000};   // the rolled-back save he has now
+ await p.addInitScript(R => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.clear(); } localStorage.setItem('wl-wn', '2026-12-14c'); localStorage.setItem('wl-road-welcomed', '1');
+   const K = window.__cloud = {prof:{P:R, bk:null, prev:null}, adj:[], acts:[], saves:[], tix:[], cb:null};
+   window.WLCloud = {onAuth:cb => { K.cb = cb; setTimeout(() => cb({uid:'kid1', email:'w01st@school.test'}), 50); }, loadProfile:async () => JSON.parse(JSON.stringify({...K.prof, raw:JSON.stringify(K.prof.P), prevLife:0, name:'W01ST', created:'2026-11-01', updated:1})), saveProfile:async (uid, P) => { K.saves.push(JSON.parse(JSON.stringify(P))); K.prof.P = JSON.parse(JSON.stringify(P)); },
+     adjList:uid => uid == 'kid1' ? K.adj : [], logAct:async row => { K.acts.push(row); }, setTix:async (uid, row) => { K.tix.push(row); }, resetAt:() => 0, mutes:() => [], kickedUntil:() => 0, down:() => ({until:0, msg:''}), chatOff:() => false, top:async () => [], claimName:async () => {}, nameOf:async () => 'W01ST'}; }, ROLLED);
+ await p.goto('http://localhost:8770/Wilderland%20Arcade.dc.html'); await p.waitForTimeout(4500); await p.evaluate(() => window.dispatchEvent(new Event('wlcloud-ready'))); await p.waitForTimeout(2500);
+ const st = () => p.evaluate(`(()=>{ const a = ${app}, K = window.__cloud; return {uid:a.cloudUid, rb:a.P.rebirths, stars:a.P.stars, tix:a.P.tickets, life:a.P.lifeTix, seen:a.P.adjSeen, acts:K.acts.filter(x => x.k == 'admin').map(x => x.t), k:K.acts.filter(x => x.k == 'admin').map(x => x.k), lastTix:(K.tix[K.tix.length - 1] || {}).rb, cloudRb:(K.prof.P || {}).rebirths, road:Object.keys((a.P.road || {}).got || {}).length}; })()`);
+ const send = async adj => { await p.evaluate(a => { window.__cloud.adj.push(a); window.dispatchEvent(new Event('wl-ctrl')); }, adj); await p.waitForTimeout(1500); };
+ const s0 = await st(); ok('signed in as the player with the rolled-back save (2 rebirths, 25 stars)', s0.uid == 'kid1' && s0.rb == 2 && s0.stars == 25, s0);
+ // 1. nothing better anywhere → nothing changes, and the admin is told
+ await send({id:1000, restore:1}); const s1 = await st(); ok('restore with no better copy: nothing changes and the receipt says so', s1.rb == 2 && s1.stars == 25 && s1.tix == s0.tix && s1.seen == 1000 && /NOTHING BETTER FOUND · still rebirths 2, stars 25/.test(s1.acts.join('|')), s1);
+ // 2. a better copy exists in the earlier-copies store (IndexedDB) and a worse one too → the best is loaded, the current save is snapshotted first
+ await p.evaluate(`(async()=>{ const a = ${app}; await a.snapSave('test worse', {...a.curData(), rebirths:1, stars:5, lifeTix:100, savedAt:Date.now() - 9e6}, true); await a.snapSave('test best', {...a.curData(), rebirths:15, stars:4073, tickets:777, lifeTix:9e9, savedAt:Date.now() - 8e6, adjSeen:0}, true); await a.snapSave('test middle', {...a.curData(), rebirths:9, stars:900, lifeTix:5e9, savedAt:Date.now() - 7e6}, true); })()`);
+ await send({id:2000, restore:1}); const s2 = await st(); const snaps = await p.evaluate(`(async()=>{ const a = ${app}; return (await a.listSnaps()).map(x => [x.reason, x.rb]); })()`);
+ ok('restore picks the copy with the MOST progress (15 rebirths, 4,073 stars), not the newest', s2.rb == 15 && s2.stars == 4073 && s2.life == 9e9 && s2.seen == 2000, s2);
+ ok('the save he had is kept first as "before an admin restore" (2 rebirths)', snaps[0][0] == 'before an admin restore' && snaps[0][1] == 2, snaps.slice(0, 3));
+ ok('receipt for the admin: "admin restore: rebirths 2 → 15, stars 25 → 4,073"', /admin restore: rebirths 2 → 15, stars 25 → 4[,.]?073 \(from an earlier copy/.test(s2.acts.join('|')) && s2.k.every(k => k == 'admin'), s2.acts);
+ await p.waitForTimeout(4500); await p.evaluate(`${app}.flushCloud()`); await p.waitForTimeout(300); const s2b = await st(); ok('the restored save is uploaded to the cloud and the leaderboard row says 15 rebirths', s2b.cloudRb == 15 && s2b.lastTix == 15, [s2b.cloudRb, s2b.lastTix]);
+ // 3. applying the same adjustments again does nothing
+ const n0 = s2b.acts.length; await p.evaluate(() => window.dispatchEvent(new Event('wl-ctrl'))); await p.waitForTimeout(1200); await p.reload(); await p.waitForTimeout(4500); await p.evaluate(() => window.dispatchEvent(new Event('wlcloud-ready'))); await p.waitForTimeout(2500);
+ await p.evaluate(() => { window.__cloud.adj.push({id:1000, restore:1}, {id:2000, restore:1}); window.dispatchEvent(new Event('wl-ctrl')); }); await p.waitForTimeout(1500); const s3 = await st(); ok('applying twice (and after a reload) does nothing new: no change, no second receipt', s3.rb == 15 && s3.stars == 4073 && s3.acts.length == 0 && s3.seen == 2000, s3);
+ // 4. set rebirths to at least N
+ await send({id:3000, rbMin:5, starsMin:10}); const s4 = await st(); ok('"set rebirths ≥ 5" on a player with 15 lowers NOTHING and says so', s4.rb == 15 && s4.stars == 4073 && /nothing to change · already rebirths 15/.test(s4.acts.join('|')), s4);
+ await send({id:4000, rbMin:20, starsMin:5000}); await p.waitForTimeout(3500); const s5 = await st(); ok('"set rebirths ≥ 20, stars ≥ 5000": raised, no tickets taken, receipt written, leaderboard row updated', s5.rb == 20 && s5.stars == 5000 && s5.tix >= s4.tix && /admin set: rebirths 15 → 20, stars 4[,.]?073 → 5[,.]?000/.test(s5.acts.join('|')) && s5.lastTix == 20, s5);
+ ok('Rebirth Road catches up: the milestones up to 20 rebirths are granted', s5.road > s4.road || s5.road >= 3, [s4.road, s5.road]);
+ await send({id:5000, rbMin:20, starsMin:99}); const s6 = await st(); ok('stars are never lowered either', s6.stars == 5000 && s6.rb == 20, s6);
+ // 5. the old removal adjustments still work, also mixed with a fix
+ await send({id:6000, rm:100}); const s7 = await st(); ok('the existing "remove tickets" adjustment still works', s7.tix == s6.tix - 100 && s7.seen == 6000, [s6.tix, s7.tix]);
+ ok('no errors', errs.length == 0, errs.slice(0, 3)); await b.close(); })();

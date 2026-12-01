@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18t', items:[
+const WN = {v:'2026-12-18u', items:[
+  ['🛟', 'Lost progress can be given back', 'If a save ever rolls back, an admin can now ask your game to load the best copy of your save it can find, or give your rebirths and Golden Stars back. It only ever adds: nothing you have is lowered, and the save you had is kept as a backup first.'],
   ['▲', 'High ground matters in a fight', 'Standing on top of a snow shelf or a lookout now helps in battle: your own snowballs fly 25% further, and walking enemies cannot hit you up there. Flying enemies, shooters and bosses still can, so it is a breather, not a hiding place. A small HIGH GROUND tag shows while you are up.'],
   ['🚩', 'Lookouts and Snow Caches: a reason to climb', 'Near every waystone in the Snow Kingdom there is now a LOOKOUT: a big snow shelf with a block on top and a green flag. And the highest top of every shelf and lookout holds a SNOW CACHE. Climb up and step on it for Frost Crystals: 10 on a shelf, 25 on a tall block, 40 on a lookout. Every cache refills the next day.'],
   ['🧊', 'Snow shelves: jump up onto high ground', 'The Snow Kingdom now has raised snow shelves standing in the open snow, some with a taller block on top. Walk up to one and press / (or tap Jump) while moving to hop onto it; a taller block needs a second jump from the shelf. Walk off an edge to drop down, with no fall damage. Enemies cannot climb them, and from on top your snowballs fly over the shelf.'],
