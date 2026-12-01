@@ -1,3 +1,5 @@
+NOTE (Dec 1): this file is in a public repo, so the exact phrase is written as [THE PHRASE] below. It is stored only as base64 (decode to read): SGF2ZSB5b3UgZXZlciBjaGVja2VkIGJlaGluZCB0aGUgdGhyb25lPw== · SHA-256: c738b537628dbe83a10e731c2e5c3b07f5868ae0f11c797dc250da09a56615f6. In the game it is compared by this hash and shown (decoded at run time) only from the 12th find on.
+
 THE UNDERGROUND: a secret below the castle, found through the Totally Normal Guy, Bau Bau, an exact phrase, a throne cutscene and the SHADIEST DEALER, the ultimate endgame. Plus a SECRET 13th castle level, THE RADIANT FORT. Read HANDOFF.md, specs/interiors.md, specs/castle-inside.md and snow-palace.js first. Repo: PhoenixOfTheSpoon/wilderland-arcade (branch main). GIANT build: send me a short plan (parts + a sketch of the Underground's layers), then wait for my "go".
 
 ═══ 0. OTHER CHATS ARE WORKING IN THIS REPO ═══
@@ -11,14 +13,14 @@ THE UNDERGROUND: a secret below the castle, found through the Totally Normal Guy
 - Talk to him (E): a short deadpan line + "Find me again." Then he vanishes (poof of snow). He appears again in the NEXT hiding room once the castle reaches the next level. Each find counts once.
 - His lines get more suspicious and more helpful each time: hints that something is under the castle, that the throne is "heavy for a reason", that Bau Bau "never looks behind things". At least one new line per find, funny and a bit creepy (deadpan comedy, no gore).
 - Players who are ALREADY castle level 12 (like me) don't have to wait: he goes through all 12 rooms one after another, one find at a time.
-- The 12th find (castle level 12, the 12th room): he leans in, "Pst… check behind Bau Bau's throne." Then, slowly and exactly: "Ask him: Have you ever checked behind the throne?" The exact phrase is also written in the player's journal (J) under "Things the Totally Normal Guy said".
+- The 12th find (castle level 12, the 12th room): he leans in, "Pst… check behind Bau Bau's throne." Then, slowly and exactly: "Ask him: [THE PHRASE]" The exact phrase is also written in the player's journal (J) under "Things the Totally Normal Guy said".
 - Progress saved (W.ug.guy = finds 0–12), never lost, works after a reload.
 
 ═══ 2. TALKING TO BAU BAU (key 4) ═══
 - New: walking up to Lord Emperor Bau Bau and pressing 4 (touch: a "Talk" button) opens a TALK menu: 4–6 suggestions to say to him, e.g. "How's the kingdom?", "Want a snack?", "Tell me about Mau Mau", "Any royal orders?", and ONE BLANK option.
 - Each normal suggestion gets a short deadpan Bau Bau reply (several variations, so it's fun even without the secret).
 - The blank option: tapping it turns it into a "Type here…" text box (on phones it opens the on-screen keyboard; max 60 characters). Enter sends it.
-- If the typed text is EXACTLY "Have you ever checked behind the throne?" (ignore only spaces at the start/end; everything else must match, capital H and the question mark included) AND the Totally Normal Guy has been found 12 times AND the castle is level 12: Bau Bau answers "No..." and the cutscene starts (section 3).
+- If the typed text is EXACTLY "[THE PHRASE]" (ignore only spaces at the start/end; everything else must match, capital H and the question mark included) AND the Totally Normal Guy has been found 12 times AND the castle is level 12: Bau Bau answers "No..." and the cutscene starts (section 3).
 - Anything else typed: Bau Bau gives a random deadpan reply ("Hm.", "The Emperor has heard you. The Emperor is unmoved.", "…Is that a snack?"). If the phrase is exact but the guy isn't found 12 times yet or the castle isn't 12: "No... why would I?" and nothing happens.
 - SCHOOL SAFETY: typed text is NEVER saved, logged, sent online or shown to anyone else. It's only compared, then thrown away. Typed words are never repeated back.
 - Bau Bau's existing rules for where he is still apply. If he's travelling in your party, the Talk menu works wherever he is, and for the cutscene he walks back to his throne first.
@@ -104,7 +106,7 @@ THE UNDERGROUND: a secret below the castle, found through the Totally Normal Guy
   - the guy appears once per castle level in 12 different rooms, and the catch-up works for level-12 saves;
   - 4 opens Talk only near Bau Bau, and 4 clashes with nothing;
   - the blank option becomes a text box (desktop + phone);
-  - the exact phrase works only with 12 finds + level 12; near-misses ("have you ever checked behind the throne?", missing "?") don't;
+  - the exact phrase works only with 12 finds + level 12; near-misses (all lower case, or missing the question mark) don't;
   - typed text is never saved or sent (check storage + network);
   - the cutscene plays, saves, is skippable later, and the throne stays moved after reload;
   - the Dealer's challenges follow the boss rules (NO CAP only when picked);
