@@ -1136,6 +1136,13 @@ A.register('snowball', { mount(host, api){
     {label:'Kingdom: reset a boss to full health (0 = all bosses · number from the boss list in the Snow Kingdom admin message)', num:0, min:0, max:200, run:n => { if (!wm) openWorld(); if (wm) { if (n > 0) wm.adm.bossReset(n); else wm.adm.bossReset(0); } }},
     {label:'Kingdom: list boss numbers (for reset)', run:() => { if (!wm) openWorld(); wm && wm.adm.bossListSay(); }},
     {label:'Kingdom: jump the current boss to phase', num:2, min:1, max:60, run:n => { if (!wm) openWorld(); wm && wm.adm.bossPhase(n); }},
+    {label:'Kingdom: Gecko God Ascended on/off (for testing)', run:() => { if (!wm) openWorld(); wm && wm.adm.ggAsc('toggle'); }},
+    {label:'Kingdom: Gecko God Ascended · health × (default 10)', num:10, min:1, max:50, run:n => { if (!wm) openWorld(); wm && wm.adm.ggAsc('set', {hp:n}); }},
+    {label:'Kingdom: Gecko God Ascended · damage × (default 4)', num:4, min:1, max:20, run:n => { if (!wm) openWorld(); wm && wm.adm.ggAsc('set', {dmg:n}); }},
+    {label:'Kingdom: Gecko God Ascended · attack speed % (default 140)', num:140, min:50, max:300, run:n => { if (!wm) openWorld(); wm && wm.adm.ggAsc('set', {spd:n/100}); }},
+    {label:'Kingdom: Gecko God Ascended · vampire % of max per heart ×100 (default 30 = 0.3%)', num:30, min:0, max:300, run:n => { if (!wm) openWorld(); wm && wm.adm.ggAsc('set', {vamp:n/10000}); }},
+    {label:'Kingdom: Gecko God Ascended · reset tuning to default', run:() => { if (!wm) openWorld(); wm && wm.adm.ggAsc('reset'); }},
+    {label:'Kingdom: Gecko God Ascended · heals in the last minute', run:() => { if (!wm) openWorld(); wm && wm.adm.ggAsc('heals'); }},
         {label:'Kingdom: side story — finish the current step (or start the next one)', run:() => { if (!wm) openWorld(); wm && wm.adm.sq(); }},
     {label:'Kingdom: finish every available side story', run:() => { if (!wm) openWorld(); wm && wm.adm.sqAll(); }}];
   // ---- save & resume (old v2 saves still load) ----

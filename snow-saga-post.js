@@ -61,8 +61,34 @@ SAGA.postInit = api => {
     for (let i = 0; i < 8; i++) { const a = i/8*TAU + t*.8, hx = x + 24*s*fl + Math.cos(a)*16*s, hy = fy - 20*s + Math.sin(a)*5*s; g.fillStyle = '#d8f4ff'; g.beginPath(); g.moveTo(hx, hy - 5*s/2); g.lineTo(hx + 2*s/2, hy); g.lineTo(hx, hy + 5*s/2); g.lineTo(hx - 2*s/2, hy); g.fill(); } g.restore(); };
   const drawOswald = (x, y, o = {}) => SC.hcat(g, x, y, {fur:'#9aa0aa', belly:'#ffffff', stripe:'#6a707a', eye:'#F9BF01', seed:9, s:o.s || 1, ghost:o.ghost, glow:'#fff6c0', alpha:o.alpha}, S.t);
   // ---------- god-fight brains ----------
-  const hz = gx.hz; const haz = (x, y, r, t, dmg, o = {}) => { if (hz.length < 40) hz.push({x, y, r, t, t0:t, dmg, ...o}); };
+  const hz = gx.hz; const haz = (x, y, r, t, dmg, o = {}) => { if (hz.length < 56) hz.push({x, y, r, t, t0:t, dmg, ...o}); };
   const warnBanner = (txt, t) => { gx.warn = {txt, t}; A2.sfx('bad'); };
+  // ---------- THE GECKO GOD · ASCENDED (user, Dec 1: the ultimate endgame boss; his numbers, not tuned down) ----------
+  // Story fight AND rematch. On for everyone; admin can switch it off (W.ggAscOff) or tune it (W.ggTune) for testing.
+  // HP ×10 (snow-world spawnBoss) · his damage ×4 with NO 40% cap (snow-world hurtMe, this fight only) · attacks +40%, projectiles +25%,
+  // breather 2 s → 1 s (bossShot) · Godfrost resist ×0.4 at every Threat tier (snow-fury) · a very small vampire: 0.3% of max HP per heart he takes
+  // from YOU, never above the top of the current phase (so W.bph / beaten phases are never undone) · a new attack in every phase (ascExtra).
+  const ASC = {hp:10, dmg:4, spd:1.4, proj:1.25, breath:1, resist:.4, vamp:.003};
+  const AT = () => ({...ASC, ...(W.ggTune || {})}), ascOn = B => !!(B && BOSS[B.k] && BOSS[B.k].gg && !W.ggAscOff), heals = [];
+  const vamp = (B, hearts) => { if (!ascOn(B) || !(hearts > 0) || B.hp <= 0) return 0; const np = B.phases || 10, ph = Math.max(1, B.ph | 0), top = B.max*(1 - (ph - 1)/np)*(ph > 1 ? .9999 : 1); if (B.hp >= top) return 0;
+    const h = Math.min(top - B.hp, B.max*AT().vamp*hearts); B.hp += h; B.vAt = S.t; heals.push({t:Date.now(), n:h}); while (heals.length && Date.now() - heals[0].t > 60000) heals.shift();
+    S.addNum(B.x, B.y - 96, '+' + A2.fmt(Math.round(h)) + ' heal', '#7fe08a'); return h; };
+  SAGA.asc = {on:ascOn, tune:AT, hpX:k => BOSS[k] && BOSS[k].gg && !W.ggAscOff ? AT().hp : 1, dmg:B => ascOn(B) ? AT().dmg : 0, breath:B => ascOn(B) ? AT().breath : null, resist:B => ascOn(B) ? AT().resist : null, vamp,
+    perMin:() => { while (heals.length && Date.now() - heals[0].t > 60000) heals.shift(); return Math.round(heals.reduce((a, q) => a + q.n, 0)); }};
+  // one new attack (or combo) per phase, only while Ascended. Every one is a telegraphed circle (≥ 0.9 s) or goes through bossShot (its own ≥ 0.6 s tell),
+  // and every pattern leaves a way out (a missing circle, the centre, or simply stepping out of a ring).
+  const ascExtra = (B, dt, ph, sk, pk) => { const ex = (key, iv, f) => { B[key] = (B[key] == null ? iv*.5 : B[key]) - dt; if (B[key] <= 0) { B[key] = iv/sk; f(); } };
+    const koOn = () => hz.some(h => h.ko && h.t > 0);
+    if (ph == 1) ex('ax1', 6, () => { const a = Math.random()*TAU, gap = Math.floor(Math.random()*7); for (let i = 0; i < 7; i++) if (i != gap) haz(p.x + Math.cos(a)*(i - 3)*70, p.y + Math.sin(a)*(i - 3)*70, 40, 1.2, 3, {met:1}); warnBanner('☄ METEOR LINE: find the gap!', 1); });
+    else if (ph == 2) ex('ax2', 9, () => { haz(p.x, p.y, 110, 1.4, 6); warnBanner('⬇ GRAVITY SLAM! Get out of the circle!', 1.2); });
+    else if (ph == 3) ex('ax3', 7, () => { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 1; i <= 3; i++) haz(p.x + dx*i*80, p.y + dy*i*80, 42, 1.1, 3); warnBanner('🕰 SHATTERED CLOCK: stand in the middle or between the hands', 1); });
+    else if (ph == 4) ex('ax4', 6, () => { gx.copies.forEach((c, i) => haz(p.x + (Math.random() - .5)*60, p.y + (Math.random() - .5)*60, 46, 1 + i*.3, 2)); warnBanner('🪞 MIRROR BARRAGE: keep moving', .9); });
+    else if (ph == 5) ex('ax5', 8, () => { const P0 = PW.pull || {x:B.hx, y:B.hy}, g0 = Math.floor(Math.random()*10); for (let i = 0; i < 10; i++) if (i != g0 && i != (g0 + 1) % 10) { const a = i/10*TAU; haz(P0.x + Math.cos(a)*150, P0.y + Math.sin(a)*150, 46, 1.4, 3); } warnBanner('🕳 EVENT HORIZON: slip out through the gap', 1.2); });
+    else if (ph == 6) ex('ax6', 5, () => { for (let i = 0; i < 6; i++) { const a = Math.random()*TAU; haz(B.hx + Math.cos(a)*7*TS, B.hy + Math.sin(a)*7*TS, 44, 1.2, 3); } haz(p.x, p.y, 44, 1.2, 3); });
+    else if (ph == 7) ex('ax7', 5, () => { const gap = Math.random()*TAU; for (let i = 0; i < 20; i++) { const a = i/20*TAU; if (Math.abs(((a - gap + Math.PI*3) % TAU) - Math.PI) < .45) continue; S.shot(B, a, 190*pk, {r:7, col:'#7fe08a'}); } });
+    else if (ph == 8) ex('ax8', 4, () => { for (const f of [.25, .5, .75, 1, 1.25]) haz(B.x + (p.x - B.x)*f, B.y + (p.y - B.y)*f, 46, .9, 3, {bolt:1}); warnBanner('⚡ CHAIN LIGHTNING: step sideways!', .8); });
+    else if (ph == 9) ex('ax9', 10, () => { if (koOn()) { B.ax9 = 1; return; } haz(B.x, B.y, 140, 1.6, 6); warnBanner('🔒 SEAL BURST! Get away from him!', 1.4); });
+    else ex('ax10', 5, () => { const g0 = Math.floor(Math.random()*8); for (let i = 0; i < 8; i++) if (i != g0) { const a = i/8*TAU; haz(p.x + Math.cos(a)*120, p.y + Math.sin(a)*120, 44, 1.2, 3, {met:1}); } haz(p.x, p.y, 44, 1.5, 3, {met:1}); warnBanner('🌠 FALLING SKY: out through the gap!', 1); }); };
   const godAI = (B, dt, ph, ang, d) => { const n = BOSS[B.k].god || 3, gg = BOSS[B.k].gg, sp1 = 1 + .15*(ph - 1) + .1*n, D3 = A2.D(.85, 1, 1.2); B.t2 = (B.t2 || 0) + dt;
     if (!B.mus) { B.mus = 1; if (window.WLMusic && window.WLMusic.mood) try { window.WLMusic.mood(gg ? 'godchoir' : 'dump3'); } catch (e) {} }
     if (gg) return ggAI(B, dt, ph, ang, d);
@@ -87,24 +113,25 @@ SAGA.postInit = api => {
   const constellation = (on, B) => { const C = SG.C(); if (!C) return; const L = C.lair; for (let y = L.y - 12; y <= L.y + 12; y++) for (let x = L.x - 12; x <= L.x + 12; x++) { if (x < 1 || y < 1 || x >= SG.RW - 1 || y >= SG.RH - 1) continue; const k = y*SG.RW + x;
       if (!on) { if (C.temp.has(k) && C.temp.get(k).v == SG.T.CHASM) C.temp.delete(k); continue; } if (Math.hypot(x - L.x, y - L.y) > 11) continue; const dx = x - L.x, dy = y - L.y, a = Math.atan2(dy, dx), arm = Math.abs(((a*7/TAU) % 1 + 1) % 1 - .5) < .09, ring = Math.abs(Math.hypot(dx, dy) - 7) < .6;
       if (!(arm || ring || Math.hypot(dx, dy) < 2)) C.temp.set(k, {v:SG.T.CHASM, t:9999}); } };
-  const ggAI = (B, dt, ph, ang, d) => { const D3 = A2.D(.85, 1, 1.2), sp1 = 1 + .07*ph, layer = layerOf(B);
-    B.phn = GPH[ph]; if (B.lastPh != ph) { B.lastPh = ph; if (!BOSS[B.k].rematch) { SV.flags.godCp = Math.max(SV.flags.godCp || 1, ph); S.save(); } if (ph > 1) S.say('🌌 Phase ' + ph + ': ' + GPH[ph] + (BOSS[B.k].rematch ? '' : ' · checkpoint'), 3); PW.invert = ph == 2; PW.drift = ph == 2 ? {x:0, y:-70} : null; PW.pull = null; constellation(ph == 6, B); gx.copies = ph == 4 || ph == 9 ? [{a:0}, {a:TAU/3}, {a:2*TAU/3}] : []; if (ph == 7) { for (let i = 0; i < 4 && S.foes.length < 10; i++) S.spawnFoe('echo', B.x + (i - 1.5)*110, B.y + 100); S.tornado = {x:B.x, y:B.y + 100, r:50, t:0, life:14}; } }
+  const ggAI = (B, dt, ph, ang, d) => { const D3 = A2.D(.85, 1, 1.2), AS = ascOn(B) ? AT() : null, sk = AS ? AS.spd : 1, pk = AS ? AS.proj : 1, sp1 = (1 + .07*ph)*sk, layer = layerOf(B);
+    B.phn = GPH[ph]; if (B.lastPh != ph) { B.lastPh = ph; if (!BOSS[B.k].rematch) { SV.flags.godCp = Math.max(SV.flags.godCp || 1, ph); S.save(); } if (ph > 1) S.say('🌌 Phase ' + ph + ': ' + GPH[ph] + (BOSS[B.k].rematch ? '' : ' · checkpoint'), 3); PW.invert = ph == 2; PW.drift = ph == 2 ? {x:0, y:-70} : null; PW.pull = null; constellation(ph == 6, B); gx.copies = ph == 4 || ph == 9 ? (AS ? [0, 1, 2, 3, 4].map(i => ({a:i*TAU/5})) : [{a:0}, {a:TAU/3}, {a:2*TAU/3}]) : []; if (ph == 7) { for (let i = 0; i < (AS ? 6 : 4) && S.foes.length < (AS ? 12 : 10); i++) S.spawnFoe('echo', B.x + (i - 1.5)*110, B.y + 100); S.tornado = {x:B.x, y:B.y + 100, r:50, t:0, life:14}; } }
     moments(B, layer);
     // drifting high above the arena
     B.mv = (B.mv || 0) - dt; if (B.mv <= 0) { B.mv = 2.6/sp1; const a = Math.random()*TAU, r = 40 + Math.random()*200; B.tx = B.hx + Math.cos(a)*r; B.ty = B.hy - 60 + Math.sin(a)*r*.6; } B.x += (B.tx - B.x)*Math.min(1, dt*1.6); B.y += (B.ty - B.y)*Math.min(1, dt*1.6);
-    const spiral = (iv, arms, spd) => { B.sp = (B.sp || 0) - dt; if (B.sp <= 0) { B.sp = iv; B.a = (B.a || 0) + .21; for (let i = 0; i < arms; i++) S.shot(B, B.a + i*TAU/arms, spd*D3, {r:6, col:'#c9b0ff'}); } };
-    const ring = (iv, n2, spd) => { B.rg = (B.rg == null ? 1 : B.rg) - dt; if (B.rg <= 0) { B.rg = iv; const gap = Math.random()*TAU; for (let i = 0; i < n2; i++) { const a = i/n2*TAU; if (Math.abs(((a - gap + Math.PI*3) % TAU) - Math.PI) < .4) continue; S.shot(B, a, spd*D3, {r:7, col:'#9fe8ff'}); } } };
-    const meteors = (iv, n2, r) => { B.mt = (B.mt == null ? 1 : B.mt) - dt; if (B.mt <= 0) { B.mt = iv; for (let i = 0; i < n2; i++) haz(p.x + (Math.random() - .5)*420, p.y + (Math.random() - .5)*420, r, 1.3, 2, {met:1}); haz(p.x, p.y, r, 1.4, 2, {met:1}); } };
+    const spiral = (iv, arms, spd) => { B.sp = (B.sp || 0) - dt; if (B.sp <= 0) { B.sp = iv/sk; B.a = (B.a || 0) + .21; for (let i = 0; i < arms; i++) S.shot(B, B.a + i*TAU/arms, spd*pk*D3, {r:6, col:'#c9b0ff'}); } };
+    const ring = (iv, n2, spd) => { B.rg = (B.rg == null ? 1 : B.rg) - dt; if (B.rg <= 0) { B.rg = iv/sk; const gap = Math.random()*TAU; for (let i = 0; i < n2; i++) { const a = i/n2*TAU; if (Math.abs(((a - gap + Math.PI*3) % TAU) - Math.PI) < .4) continue; S.shot(B, a, spd*pk*D3, {r:7, col:'#9fe8ff'}); } } };
+    const meteors = (iv, n2, r) => { B.mt = (B.mt == null ? 1 : B.mt) - dt; if (B.mt <= 0) { B.mt = iv/sk; for (let i = 0; i < n2; i++) haz(p.x + (Math.random() - .5)*420, p.y + (Math.random() - .5)*420, r, 1.3, 2, {met:1}); haz(p.x, p.y, r, 1.4, 2, {met:1}); } };
     if (ph == 1) { meteors(1.6, 3, 48); ring(2.8, 24, 170); }
     else if (ph == 2) { spiral(.14, 3, 150); ring(3.2, 22, 160); }
-    else if (ph == 3) { spiral(.12, 4, 150); B.fr = (B.fr == null ? 4 : B.fr) - dt; if (B.fr <= 0) { B.fr = 7; warnBanner('⏸ TIME STOPS', 1); gx.frozen = 2.2; S.balls.forEach(b => { if (!b.mine) { b.fvx = b.vx; b.fvy = b.vy; b.vx = b.vy = 0; b.life += 2.2; } }); } }
+    else if (ph == 3) { spiral(.12, 4, 150); B.fr = (B.fr == null ? 4 : B.fr) - dt; if (B.fr <= 0) { B.fr = 7/sk; warnBanner('⏸ TIME STOPS', 1); gx.frozen = 2.2; S.balls.forEach(b => { if (!b.mine) { b.fvx = b.vx; b.fvy = b.vy; b.vx = b.vy = 0; b.life += 2.2; } }); } }
     else if (ph == 4) { spiral(.15, 3, 160); ring(2.6, 22, 170); gx.copies.forEach(c => c.a += dt*.9); }
-    else if (ph == 5) { spiral(.16, 3, 150); B.bh = (B.bh == null ? 1 : B.bh) - dt; if (B.bh <= 0) { B.bh = 6; const a = Math.random()*TAU; PW.pull = {x:B.hx + Math.cos(a)*200, y:B.hy + Math.sin(a)*200, f:420}; warnBanner('🕳 BLACK HOLE!', 1.2); } if (PW.pull) haz(PW.pull.x, PW.pull.y, 40, .05, 1, {hole:1}); }
+    else if (ph == 5) { spiral(.16, 3, 150); B.bh = (B.bh == null ? 1 : B.bh) - dt; if (B.bh <= 0) { B.bh = 6/sk; const a = Math.random()*TAU; PW.pull = {x:B.hx + Math.cos(a)*200, y:B.hy + Math.sin(a)*200, f:420}; warnBanner('🕳 BLACK HOLE!', 1.2); } if (PW.pull) haz(PW.pull.x, PW.pull.y, 40, .05, 1, {hole:1}); }
     else if (ph == 6) { ring(2.4, 20, 150); meteors(2.2, 2, 44); }
     else if (ph == 7) { spiral(.13, 4, 155); ring(3, 24, 165); }
-    else if (ph == 8) { spiral(.1, 3, 165); B.lt = (B.lt || 0) - dt; if (B.lt <= 0) { B.lt = .5; haz(p.x + (Math.random() - .5)*300, p.y + (Math.random() - .5)*300, 50, 1.1, 2, {bolt:1}); } }
-    else if (ph == 9) { spiral(.1, 4, 160); ring(2.4, 26, 175); meteors(2, 3, 46); gx.copies.forEach(c => c.a += dt*1.2); B.ko = (B.ko == null ? 6 : B.ko) - dt; if (B.ko <= 0) { B.ko = 14; warnBanner('☠ STARFALL! GET OUT OF THE RED!', 3); haz(B.x, B.y, 320, 3, 999, {ko:1}); } }
+    else if (ph == 8) { spiral(.1, 3, 165); B.lt = (B.lt || 0) - dt; if (B.lt <= 0) { B.lt = .5/sk; haz(p.x + (Math.random() - .5)*300, p.y + (Math.random() - .5)*300, 50, 1.1, 2, {bolt:1}); } }
+    else if (ph == 9) { spiral(.1, 4, 160); ring(2.4, 26, 175); meteors(2, 3, 46); gx.copies.forEach(c => c.a += dt*1.2); B.ko = (B.ko == null ? 6 : B.ko) - dt; if (B.ko <= 0) { B.ko = 14/sk; warnBanner('☠ STARFALL! GET OUT OF THE RED!', 3); haz(B.x, B.y, 320, 3, 999, {ko:1}); } }
     else { spiral(.09, 5, 170); meteors(1.4, 4, 50); gx.team = Math.min(1, gx.team + dt*.015); if (gx.team >= 1 && !gx.teamReady) { gx.teamReady = true; S.say('💥 EVERYONE ATTACK! Press E', 3.5); A2.sfx('win'); } }
+    if (AS) ascExtra(B, dt, ph, sk, pk);
     if (d < B.r + 20) S.hurtMe(2); };
   const layerOf = B => Math.max(0, Math.ceil(B.hp/(B.max/LAYERS)));   // layers left
   // story moments, mid-fight (once each per attempt)
@@ -134,15 +161,19 @@ SAGA.postInit = api => {
   const rematchT = () => rematch ? (Date.now() - rematch.t0)/1000 : 0;
   const drawBoss = B => { const sc = BOSS[B.k].gg ? 3 : 2.2, al = B.flash > 0 ? .6 : 1; gx.copies.forEach(c => drawGod(B.hx + Math.cos(c.a)*180, B.hy - 60 + Math.sin(c.a)*90, sc*.9, {alpha:.75})); const DL = window.Arcade.DL; let LK = null; if (DL) { B.lk = B.lk || {}; const snd = DL.at(B.x, B.y, p.x, p.y); if (p.hp <= 0) { if (!B.koL) { B.koL = 1; DL.play(B.lk, 'double', S.t, snd); } } else B.koL = 0; LK = api.lkPose(B.lk, snd, true); }   /* the Gecko God licks too (his own colours) */
     drawGod(B.x, B.y, sc, {lk:LK, alpha:al, flip:p.x < B.x, mood:B.ph >= 3 ? 'angry' : 'smug'});
+    if (B.vAt != null && S.t - B.vAt < .45) { const k = 1 - (S.t - B.vAt)/.45; g.save(); g.globalAlpha = .55*k; g.strokeStyle = '#7fe08a'; g.lineWidth = 6; g.beginPath(); g.arc(B.x, B.y - 30, 70 + 30*(1 - k), 0, TAU); g.stroke(); g.strokeStyle = '#c9a0ff'; g.lineWidth = 3; g.beginPath(); g.arc(B.x, B.y - 30, 58 + 30*(1 - k), 0, TAU); g.stroke(); g.restore(); }   /* Ascended vampire: a short green/purple pulse when he heals */
     if (B.talk && B.talkT > 0) S.bubble(B.x, B.y - 110, B.talk.replace(/^Dumpling[^:]*: /, '')); };
   // ---------- when a god-bar runs out ----------
   const godDown = B => { const n = BOSS[B.k].god; hz.length = 0; gx.copies = []; PW.invert = false; PW.drift = null; PW.pull = null; PW.slow = 1; S.foes = []; S.splat(B.x, B.y, 40, '#c9b0ff');
     if (BOSS[B.k].rematch) { const secs = rematchT(); rematch = null; SV.godTimes = (SV.godTimes || []).concat([Math.round(secs)]).sort((a, b) => a - b).slice(0, 10); SV.godBest = SV.godTimes[0]; A2.sfx('win'); S.cheerT = 3;
-      try { const C2 = window.WLCloud; if (C2 && C2.postScore && C2.me && C2.me()) C2.postScore('snowgod', {u:(window.Arcade.username || 'player'), s:Math.max(1, 36000 - Math.round(secs))}, 36000); } catch (e) {}
-      S.give({frost:60, flakes:5000, xp:400}); S.save(); S.talk([[...NAR, '⏱ Gecko God rematch cleared in ' + fmtT(secs) + (secs <= SV.godBest ? ' · a new best!' : ' · best ' + fmtT(SV.godBest)), '']]); return; }
-    if (BOSS[B.k].gg) { ending(B); return; }
+      const asc = ascOn(B); if (asc) { SV.ascTimes = (SV.ascTimes || []).concat([Math.round(secs)]).sort((a, b) => a - b).slice(0, 10); SV.ascBest = SV.ascTimes[0]; }   /* the Classic times (godTimes) are never touched by Ascended runs */
+      try { const C2 = window.WLCloud; if (C2 && C2.postScore && C2.me && C2.me()) C2.postScore(asc ? 'snowgodA' : 'snowgod', {u:(window.Arcade.username || 'player'), s:Math.max(1, 36000 - Math.round(secs))}, 36000); } catch (e) {}
+      if (asc) { S.give({frost:300, flakes:50000, xp:1500}); ascFirst(); } else S.give({frost:60, flakes:5000, xp:400}); S.save(); S.talk([[...NAR, '⏱ Gecko God rematch cleared in ' + fmtT(secs) + (secs <= SV.godBest ? ' · a new best!' : ' · best ' + fmtT(SV.godBest)), '']]); return; }
+    if (BOSS[B.k].gg) { if (ascOn(B)) ascFirst(); ending(B); return; }
     SV.flags[GODN[n].flag] = 1; if (n == 2) SV.stam += 30; S.give({frost:80 + 20*n, flakes:8000, xp:800, score:20000, gear:5}); X.stat && X.stat('sagaGodFight', n, 'max'); A2.sfx('win');
     S.talk([[...GODQ, '*The bar is empty. He doesn’t even look hurt. He just rises, slowly, out of reach.*', 'smug'], [...GODQ, 'You still don’t understand what I am.', 'smug'], [...NAR, '✨ You got ' + GODN[n].reward + '! ' + GODN[n].d, '']], () => { const s2 = pstep(); if (s2 && s2.k == 'god' && s2.n == n) padv(); }); };
+  // the first Ascended win (story or rematch): the 'Ascended Slayer' title + 3,000 🔷 + 1,000,000 ❄ (once)
+  const ascFirst = () => { if (SV.flags.ascWin) return; SV.flags.ascWin = 1; W.titles = W.titles || {}; W.titles['Ascended Slayer'] = 1; S.give({frost:3000, flakes:1000000}); S.say('🌌 ASCENDED SLAYER! +3,000 🔷 +1,000,000 ❄ · new title', 5); X.stat && X.stat('sagaGodAsc', 1, 'max'); };
   // ---------- the ending ----------
   let credits = null;
   const ending = B => { constellation(false, B); SV.flags.godDown = 1; SV.flags.godSky = 0; W.outfits = W.outfits || {}; W.outfits.god = 1; W.titles = W.titles || {}; W.titles['Gecko God Slayer'] = 1; S.give({frost:500, flakes:50000, xp:3000, score:100000, gear:5}); X.stat && X.stat('sagaGod', 1, 'max'); A2.sfx('win'); S.cheerT = 6; S.shakeV = 20;
@@ -224,12 +255,13 @@ SAGA.postInit = api => {
   const pkey = e => { const k = e.key; if (credits) { if (credits.t > (CRED.length*40 + S.VH)/44 + 3 || k == 'Escape') credits = null; else credits.t += 2; return true; } if ((k == 'x' || k == 'X') && fly()) return true; if ((k == 'e' || k == 'E') && gx.teamReady && S.boss && BOSS[S.boss.k] && BOSS[S.boss.k].gg) return teamAttack(); return false; };
   const pdown = q => { if (credits) { if (credits.t > (CRED.length*40 + S.VH)/44 + 3) credits = null; else credits.t += 4; return true; } if (flyR && q.x >= flyR.x && q.x <= flyR.x + flyR.w && q.y >= flyR.y && q.y <= flyR.y + flyR.h) return fly(); if (gx.teamReady && S.boss && BOSS[S.boss.k] && BOSS[S.boss.k].gg && q.y > S.BAR - 90) return teamAttack(); return false; };
   // ---------- rematch + leaderboard ----------
-  let board = null;
-  const rematchPanel = () => { if (!board && window.WLCloud && window.WLCloud.top) { board = []; window.WLCloud.top('snowgod', 10).then(r => { board = r || []; }).catch(() => { board = []; }); }
-    S.openPanelUI(() => ({title:'🗿 Gecko God rematch · fastest time', sub:'Your best: ' + (SV.godBest ? fmtT(SV.godBest) : 'none yet') + '. The timer starts when he wakes. Times post to the online leaderboard when you’re signed in.',
-      rows:[{e:'🌌', n:'Rematch the Gecko God', d:'50 layers, no story moments, no checkpoints. As fast as you can.', btn:'Fight!', ok:true, fn:() => { S.panel = null; rematch = {t0:Date.now() + 2500}; W.bhp && delete W.bhp.geckogodR; SG.enter('void', 0); const C = SG.C(), q = SG.W2T(C.lair); p.x = q.x; p.y = q.y + 300; }},
-        ...((board || []).length ? board : []).map((r, i) => ({e:['🥇', '🥈', '🥉'][i] || '🏅', n:(r.u || 'player') + ' · ' + fmtT(36000 - r.s), d:'Online leaderboard #' + (i + 1)})),
-        ...(SV.godTimes || []).slice(0, 5).map((s, i) => ({e:'⏱', n:'Your run: ' + fmtT(s), d:'Personal top ' + (i + 1)}))]})); };
+  let board = null, boardC = null, showC = false;
+  const rematchPanel = () => { const WC = window.WLCloud; if (!board && WC && WC.top) { board = []; WC.top('snowgodA', 10).then(r => { board = r || []; }).catch(() => { board = []; }); } if (!boardC && WC && WC.top) { boardC = []; WC.top('snowgod', 10).then(r => { boardC = r || []; }).catch(() => { boardC = []; }); }
+    S.openPanelUI(() => ({title:'🗿 Gecko God · Ascended · fastest time', sub:'Your best: ' + (SV.ascBest ? fmtT(SV.ascBest) : 'none yet') + (SV.godBest ? ' · your Classic best: ' + fmtT(SV.godBest) : '') + '. The timer starts when he wakes. Ascended: 10× health, 4× damage with no cap, faster, and he heals a little when he hits you.',
+      rows:[{e:'🌌', n:'Rematch the Ascended Gecko God', d:'50 layers, no story moments, no checkpoints. One knockout ends the run. Win: +300 🔷 +50,000 ❄ (first win: Ascended Slayer).', btn:'Fight!', ok:true, fn:() => { S.panel = null; rematch = {t0:Date.now() + 2500}; W.bhp && delete W.bhp.geckogodR; SG.enter('void', 0); const C = SG.C(), q = SG.W2T(C.lair); p.x = q.x; p.y = q.y + 300; }},
+        {e:'📜', n:'Gecko God · Classic leaderboard', d:'The old, easier fight (read-only: no new times). ' + (showC ? 'Showing it below.' : ''), btn:showC ? 'Show Ascended' : 'Show Classic', ok:true, fn:() => { showC = !showC; }},
+        ...(((showC ? boardC : board) || []).length ? (showC ? boardC : board) : []).map((r, i) => ({e:['🥇', '🥈', '🥉'][i] || '🏅', n:(r.u || 'player') + ' · ' + fmtT(36000 - r.s), d:(showC ? 'Classic' : 'Ascended') + ' leaderboard #' + (i + 1)})),
+        ...((showC ? SV.godTimes : SV.ascTimes) || []).slice(0, 5).map((s, i) => ({e:'⏱', n:'Your ' + (showC ? 'Classic' : 'Ascended') + ' run: ' + fmtT(s), d:'Personal top ' + (i + 1)}))]})); };
   const rows = () => SV.post ? [{e:'🐾', n:'After the credits: Cat Gone Missing → the Gecko God', d:pstep() ? 'Now: ' + pstep().g : SV.flags.godDown ? '✅ Done! Rematch from your statue in the Hall of Paws' : ''}, {e:'✨', n:'God powers', d:['sealBalls', 'starCloak', 'flight'].map(f => ({sealBalls:'Seal-Breaker Snowballs', starCloak:'Starlight Cloak', flight:'Flight (X)'})[f] + (SV.flags[f] ? ' ✅' : ' 🔒')).join(' · ')}] : [];
   SAGA.afterCredits = () => { SV.post = 1; S.say('📌 Something is wrong in Frostpine Village… (follow the 🐾 arrow)', 5); S.save(); };
   // admin

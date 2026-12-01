@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18w', items:[
+const WN = {v:'2026-12-18x', items:[
+  ['🌌', 'The Gecko God has Ascended', 'The ultimate endgame boss: the Gecko God now has 10× the health, hits 4× as hard with no cap, attacks faster, and every phase has a new attack. He also heals a little every time he hits you (never past the top of his phase). Dodge, don’t tank. The rematch has a new Ascended leaderboard; the old times stay on the Classic board. First Ascended win: the Ascended Slayer title, 3,000 🔷 and 1,000,000 ❄.'],
   ['✒', 'The Quill lesson: learn to draw walls and bridges', 'Not sure how the Cartographer’s Quill works? A short lesson now pops up the first time you have it and walks you through it by doing: take it out (9), drag to draw a wall, how bridges, ink and outlining Blank shapes work, then put it away. You can skip it, and the small ? beside the ink bar shows it again any time.'],
   ['🧭', 'The compass follows what you track', 'The red compass needle by the minimap and the gold road trail now follow the quest you track, Heartland side stories included, instead of always pointing at the main story. Press Main story in the journal (J) to go back to it.'],
   ['🛟', 'Lost progress can be given back', 'If a save ever rolls back, an admin can now ask your game to load the best copy of your save it can find, or give your rebirths and Golden Stars back. It only ever adds: nothing you have is lowered, and the save you had is kept as a backup first.'],

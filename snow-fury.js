@@ -35,7 +35,8 @@ A.snowFury = C => {
   // ---------- hits on the boss: Godfrost resistance, Armored ----------
   const hitBoss = (B, dmg, src) => { if (!cur || cur.B !== B) return dmg; const k = !src ? 'other' : src.team ? 'team' : (src.chg || 0) >= .5 ? 'chg' : src.ab ? 'ab' : src.mine ? 'plain' : 'other'; const now = C.t;
     if (k != 'other') { cur.kinds.push({k, t:now}); cur.kinds = cur.kinds.filter(q => now - q.t < 20); }
-    if (T() >= 11 && k != 'other' && cur.kinds.length >= 8) { const cnt = {}; cur.kinds.forEach(q => cnt[q.k] = (cnt[q.k] || 0) + 1); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (top == k && cnt[k]/cur.kinds.length > .5) { dmg *= .55; if (C.t - resT > 1.2) { resT = C.t; C.addNum(B.x, B.y - B.r - 34, '❄ GODFROST: resisted!', '#9fe8ff'); } } }
+    const gR = window.Arcade && window.Arcade.SAGA && window.Arcade.SAGA.asc ? window.Arcade.SAGA.asc.resist(B) : null;   /* Gecko God · Ascended: Godfrost at every tier, ×0.4 */
+    if ((T() >= 11 || gR != null) && k != 'other' && cur.kinds.length >= 8) { const cnt = {}; cur.kinds.forEach(q => cnt[q.k] = (cnt[q.k] || 0) + 1); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (top == k && cnt[k]/cur.kinds.length > .5) { dmg *= gR != null ? gR : .55; if (C.t - resT > 1.2) { resT = C.t; C.addNum(B.x, B.y - B.r - 34, '❄ GODFROST: resisted!', '#9fe8ff'); } } }
     if (cur.mods.includes('armored')) dmg *= .8; return dmg; };
   const foeDied = f => { if (!cur || !cur.totem || cur.totem.hp <= 0 || f.rev || T() < 12) return; revQ.push({k:f.k, x:f.x, y:f.y, t:3}); };
   // ---------- every frame ----------
