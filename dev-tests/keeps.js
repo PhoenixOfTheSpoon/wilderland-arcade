@@ -25,13 +25,14 @@ const L = require('./lib.js');
  s = await st(); ok('captured → outpost', s.KS[0].held && (await D('return !!d.W.ways["kp_" + ID]')), s.KS[0]);
  // outpost upgrades + defences
  await D('window.Arcade._dbg.snow().PERM.frost = 99999;');
- const up = await D(`d.update(.05); const T = d.things().find(t => /Outpost upgrades/.test(t.n)); T.f(); const P = d.p3.panel(); return P ? P().rows.length : 0`); ok('upgrade panel opens', up >= 4, up);
+ const up = await D(`d.update(.05); const T = d.things().find(t => /Outpost upgrades/.test(t.n)); T.f(); d.update(.05); const inside = wm.adm.interior('state').in, names = d.things().map(t => t.n), st = d.things().find(t => /Outpost upgrades/.test(t.n)); st.f(); const P = d.p3.panel(); const n = P ? P().rows.length : 0; wm.adm.interior('leave'); return [inside, n, names]`); ok('E at a captured outpost walks into its main hall; the war table opens the upgrade panel', /^hall:/.test(up[0]) && up[1] >= 4 && up[2].includes('Rest'), up);
  await D('d.W.kp.k[ID].up = {w:2, t:4, c:2, g:2}; d.p3.panelDown && 0;'); await p.keyboard.press('Escape');
  const df = await D(`const k = SG.keepAdm("state").KS[0]; d.foes().length = 0; d.p3.spawnFoe('goon', k.x + 150, k.y); const f = d.foes()[0]; f.stun = 99; const h0 = f.hp; for (let i = 0; i < 60; i++) d.update(.05); return [Math.round(h0), Math.round(Math.max(0, f.hp)), !!f.dead]`); ok('turrets / cannon / garrison hit enemies', df[2] || df[1] < df[0], df);
  await p.waitForTimeout(200); await p.screenshot({path:__dirname + '/keep-outpost.png'});
  const rest = await D('d.p.hp = 1; d.things().find(t => /Rest at the outpost/.test(t.n)).f(); return d.p.hp == d.p.max'); ok('rest spot heals', rest);
  // counterattack
  await D('SG.keepAdm("attack");'); s = await st(); ok('counterattack starts', !!s.atk, s.atk);
+ const noIn = await D(`const T = d.things().find(t => /Outpost upgrades/.test(t.n)); if (!T) return 'no door (fine)'; T.f(); d.update(.05); const r = wm.adm.interior('state').in; d.p3.closePanel && d.p3.closePanel(); return r`); ok('you can’t walk into the hall during a counterattack', !noIn || noIn == 'no door (fine)', noIn);
  const ca = await D('let mx = 0; for (let i = 0; i < 1700; i++) { d.update(.05); mx = Math.max(mx, d.foes().filter(f => f.kpa).length); if (!SG.keepAdm("state").atk) break; } return [mx, SG.keepAdm("state").atk, d.W.kp.won, d.W.kp.k[ID].dmg]'); ok('counterattack resolves (attackers came, outpost held or damaged)', ca[0] > 0 && !ca[1], ca);
  // scorched keeps after Lit Chapter 5
  await D('d.W.lit = Object.assign(d.W.lit || {}, {on:1, ch:6}); d.p.x = 50*48; d.p.y = 88*48; d.foes().length = 0;'); await tick(2); await skip();
