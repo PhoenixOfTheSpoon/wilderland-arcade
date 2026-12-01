@@ -1025,6 +1025,7 @@ A.register('snowball', { mount(host, api){
     {label:'Kingdom: The Unmapped · unlock the story (as if Lit’s finale is done)', run:() => { if (!wm) openWorld(); wm && wm.adm.um('unlock'); }},
     {label:'Kingdom: The Unmapped · jump to prologue step (0 start, 1 search, 2 Quilla, 3 bridge, 4 fight, 5 page, 6 Pip, 7 done)', num:0, min:0, max:7, run:n => { if (!wm) openWorld(); if (wm) { wm.adm.um('unlock'); wm.adm.um('step', n); if (n >= 1 && n <= 5) wm.adm.um('tp', 0, 6); } }},
     {label:'Kingdom: The Unmapped · Act I jump to step (0 council, 1 find Ilsa, 2 relics, 3 report, 4 rope line, 6 far end, 7 deliver the log, 8 done so far)', num:0, min:0, max:8, run:n => { if (!wm) openWorld(); if (wm) { wm.adm.um('unlock'); wm.adm.um('step', 7); wm.adm.um('act', 'a1', 'step', n); } }},
+    {label:'Kingdom: The Unmapped · Act II jump to step (0 Quilla, 1 find Oriel, 2 anchors, 3 report, 4 the Kestrel, 5 the choice, 6 boss, 7 done)', num:0, min:0, max:7, run:n => { if (!wm) openWorld(); if (wm) { wm.adm.um('unlock'); wm.adm.um('step', 7); wm.adm.um('act', 'a1', 'step', 9); wm.adm.um('act', 'a2', 'step', n); wm.adm.quill('give'); } }},
     {label:'Kingdom: The Unmapped · give the Quill and refill ink', run:() => { if (!wm) openWorld(); if (wm) { wm.adm.quill('give'); wm.adm.quill('ink'); } }},
     {label:'Kingdom: Frontier stats (chunks, explored, save size)', run:() => { if (!wm) openWorld(); wm && wm.adm.frontier('say'); }},
     {label:'Kingdom: add snowflakes', num:1000, min:1, run:n => { if (!wm) openWorld(); wm && wm.adm.flakes(n); }},

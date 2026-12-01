@@ -17,7 +17,8 @@ A.snowQuill = C => { const {W, TS, p} = C, U = W.um = W.um || {v:1, s:0}; const 
   const plan = (a, b0) => { const b = clamp(a, b0), d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(d/(TS/3))), seen = {}, list = []; let gap = false;
     for (let i = 0; i <= n; i++) { const x = a.x + (b.x - a.x)*i/n, y = a.y + (b.y - a.y)*i/n, tx = Math.floor(x/TS), ty = Math.floor(y/TS), k = key(tx, ty); if (seen[k]) continue; seen[k] = 1; const g = C.gap(tx, ty); if (g) gap = true; list.push([tx, ty, g]); }
     const ptx = Math.floor(p.x/TS), pty = Math.floor(p.y/TS), cellsL = gap ? list.filter(c => c[2]) : list.filter(c => C.open(c[0], c[1]) && !(c[0] == ptx && c[1] == pty));
-    return {a, b, kind:gap ? 'bridge' : 'wall', cells:cellsL, cost:Math.max(SB.perTile, cellsL.length*SB.perTile)}; };
+    const per = SB.perTile - (U.relics && U.relics.a2 ? 1 : 0);   /* the Kestrel's Ink-Horn (Act II relic) */
+    return {a, b, kind:gap ? 'bridge' : 'wall', cells:cellsL, cost:Math.max(per, cellsL.length*per)}; };
   const commit = pl => { if (!pl.cells.length) { C.say('✒ Nothing to draw there', 1.4); return false; } if (Q.ink < pl.cost) { C.say('✒ Not enough ink (' + Math.floor(Q.ink) + ' / ' + pl.cost + '). Refill at any Guild camp', 2.4); A.sfx && A.sfx('bad'); flash = .6; return false; }
     Q.ink -= pl.cost; strokes.push({...pl, t:SB.life, t0:SB.life}); if (strokes.length > 8) strokes.shift(); rebuild(); A.sfx && A.sfx('blip'); if (C.onDraw) C.onDraw(pl); return true; };
   const toggle = v => { if (!has()) return false; on = v == null ? !on : !!v; drag = null; C.say(on ? '✒ Quill out: drag to draw a bridge over a gap, or a wall on open ground (9 puts it away)' : '✒ Quill away', on ? 3 : 1.2); return on; };
