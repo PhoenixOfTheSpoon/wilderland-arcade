@@ -163,7 +163,7 @@ const c4Mount=(host,api,remount)=>{
   let bubT;
   const talk=(id,kind,chance=1)=>{ const Ls=C4LINES[id]; if(!Ls||!Ls[kind]||Math.random()>chance)return; const ai=C4AI[id], line=Ls[kind][Math.random()*Ls[kind].length|0];
     bub.innerHTML=''; bub.append(el('div',{width:'34px',height:'34px',flexShrink:0,borderRadius:'50%',background:ai.col,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:'14px'},ai.ini),
-      el('div',{background:'#fff',borderRadius:'14px',padding:'7px 12px',fontSize:'13px',fontWeight:500,color:C.ink,animation:'wlBub .25s ease-out',minWidth:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'},'')); 
+      el('div',{background:'#fff',borderRadius:'14px',padding:'7px 12px',fontSize:'13px',fontWeight:500,color:C.ink,animation:'wlBub .25s ease-out',minWidth:0,overflowWrap:'anywhere'},'')); 
     const tx=bub.lastChild; tx.append(el('span',{fontWeight:700,color:ai.col,marginRight:'6px'},ai.name+':'),document.createTextNode(line));
     bub.style.opacity=1; clearTimeout(bubT); bubT=setTimeout(()=>bub.style.opacity=0,3600); };
   let g, aim=3, turn, busy, moves, done, streak=0, sides;

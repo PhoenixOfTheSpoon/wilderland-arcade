@@ -349,7 +349,7 @@ A.register('td', { w:720, mount(host, api){
   };
 
   // ---------------- toolbar ----------------
-  const mk = (txt,fn,extra) => { const x = el('button',Object.assign({fontFamily:A.font,fontWeight:700,fontSize:'12px',border:'none',borderRadius:'10px',padding:'6px 6px',cursor:'pointer',lineHeight:1.15,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'},extra||{}),txt); x.onclick = e=>{ e.stopPropagation(); fn(); x.blur(); }; return x; };
+  const mk = (txt,fn,extra) => { const x = el('button',Object.assign({fontFamily:A.font,fontWeight:700,fontSize:'12px',border:'none',borderRadius:'10px',padding:'6px 6px',cursor:'pointer',lineHeight:1.15,overflowWrap:'anywhere'},extra||{}),txt); x.onclick = e=>{ e.stopPropagation(); fn(); x.blur(); }; return x; };
   const menuRow = el('div',{display:'flex',gap:'6px',flexWrap:'wrap',alignItems:'center'});
   const towerRow = el('div',{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:'5px'});
   const ctlRow = el('div',{display:'grid',gridTemplateColumns:'repeat(4,1fr) 1.4fr .8fr .9fr',gap:'5px'});
@@ -390,7 +390,7 @@ A.register('td', { w:720, mount(host, api){
       Object.entries(MODES).forEach(([id,Mo])=>{ const x = mk(Mo.n+' ×'+Mo.mult,()=>{ mode = id; try { localStorage.setItem('wl-td-mode',id); } catch(e){} A.sfx('blip'); ui(); },{padding:'6px 9px'}); x.title = Mo.d; paintBtn(x,mode==id,true); mr.appendChild(x); });
       const pb = mk('Performance mode · '+(perf?'ON':'OFF'),()=>{ perf = !perf; try { localStorage.setItem('wl-td-perf', perf?'1':'0'); } catch(e){} bg = null; ui(); },{padding:'6px 9px',marginLeft:'auto'}); paintBtn(pb,perf,true); mr.appendChild(pb);
       mr.appendChild(el('div',{color:'#d8e6df',fontSize:'11px',width:'100%'},M().d+' · score ×'+M().mult+' · Bosses every 5 waves: Grizzly, Bull Moose, The Wraith, Phantom King, Stone Golem')); menuRow.appendChild(mr); return; }
-    TIDS.forEach(id=>{ const D = TW[id], x = tBtn[id]; x.textContent = ''; x.append(el('div',{overflow:'hidden',textOverflow:'ellipsis'},(D.k?D.k+' · ':'')+D.n), el('div',{fontSize:'11px',fontWeight:500},D.cost+' gold')); paintBtn(x,build==id,gold>=D.cost); });
+    TIDS.forEach(id=>{ const D = TW[id], x = tBtn[id]; x.textContent = ''; x.append(el('div',{overflowWrap:'anywhere'},(D.k?D.k+' · ':'')+D.n), el('div',{fontSize:'11px',fontWeight:500},D.cost+' gold')); paintBtn(x,build==id,gold>=D.cost); });
     Object.entries(AB).forEach(([id,D])=>{ const x = aBtn[id], cd = cds[id]; x.textContent = D.k+' · '+D.n+(cd>0?' '+Math.ceil(cd)+'s':''); paintBtn(x,aim==id,cd<=0); });
     nextBtn.textContent = state=='wave' ? 'Wave '+wave+' · '+(queue.length-qi+enemies.length)+' left' : (wave==0 ? 'Space · Start wave 1' : 'Space · Next wave'); paintBtn(nextBtn,state=='build',state=='build');
     spdBtn.textContent = 'X · '+spd+'× speed'; paintBtn(spdBtn,spd!=1,true); perfBtn.textContent = 'Perf '+(perf?'ON':'OFF'); paintBtn(perfBtn,perf,true);
