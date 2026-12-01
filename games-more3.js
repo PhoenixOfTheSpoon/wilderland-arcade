@@ -649,7 +649,7 @@ A.register('snowball', { mount(host, api){
       const cmsg = el('div', {font:'600 12px '+A.font, color:'#9fe8ff'}); cr0.appendChild(inp); cr0.appendChild(B('Redeem', () => redeem(inp.value, m => { cmsg.textContent = m; }), '#00B451')); r0.appendChild(cr0); r0.appendChild(cmsg);
       const rb = card(); rb.appendChild(el('div', {font:'800 15px '+A.font}, 'Special snowball')); const bw = el('div', {display:'flex', gap:'6px', flexWrap:'wrap'}); rb.appendChild(bw);
       Object.keys(BALLS).forEach(k => { const BL = BALLS[k], have = PERM.balls[k], on = PERM.ball == k; const b = B(BL.e + ' ' + BL.n + (have ? '' : ' · 🔷 ' + BL.cost), () => { if (!have) { if (PERM.frost < BL.cost) { A.sfx('bad'); return; } PERM.frost -= BL.cost; PERM.balls[k] = 1; } PERM.ball = k; savePerm(); A.sfx('coin'); openPanel('loadout'); }, on ? '#D5F367' : have ? '#3f8fd8' : 'rgba(255,255,255,.12)', on ? '#14204a' : '#fff'); b.title = BL.d; bw.appendChild(b); });
-      rb.appendChild(el('div', {font:'500 12px '+A.font, color:'#cfe3f5'}, (BALLS[PERM.ball] || BALLS.snow).d));
+      rb.appendChild(el('div', {font:'500 12px '+A.font, color:'#cfe3f5'}, (BALLS[PERM.ball] || BALLS.snow).d)); rb.appendChild(el('div', {font:'600 12px '+A.font, color:'#D5F367'}, 'In the Snow Kingdom: press N for the Snowball Codex (200+ more types, your belt, upgrades). These six are also the ones the arcade modes use.'));
       { const fl = ((PERM.ow && PERM.ow.base && PERM.ow.base.rooms) || {}).forge | 0, fc = el('div'), fr = card(); fr.appendChild(el('div', {font:'800 15px '+A.font}, '⚒️ Forge · ' + (fl ? 'Forge level ' + fl + ': ' + GRAR[Math.min(5, 1 + Math.floor(fl/3))].n + ' to ' + GRAR[Math.min(5, 1 + fl)].n + ' (Snow grade is fusing only)' : 'no Forge yet (build one at your Ice Fort in the Snow Kingdom for rarer gear)')));
         // FORGE MAX room: forge up to Snow … Phoenix +9 (Phoenix +10..+12 stay fusing-only). Modes: normal / random up to max / at max
         const fmx = ((PERM.ow && PERM.ow.base && PERM.ow.base.rooms) || {}).forgemax | 0, FMX = fmx ? 5 + Math.min(12, fmx) : 0, cG = r => A.SB ? A.SB.forgeCost(r) : r <= 5 ? 25 : Math.round(25*Math.pow(2.2, r - 5)), lo = Math.min(5, 1 + Math.floor(fl/3));
@@ -1076,6 +1076,13 @@ A.register('snowball', { mount(host, api){
     {label:'Kingdom: 🚪 Leave the interior', run:() => { wm && wm.adm.interior('leave'); }},
     {label:'Kingdom: 🚪 Show door / station / wall boxes indoors (toggle)', run:() => { wm && wm.adm.interior('boxes'); }},
     {label:'Kingdom: 🚪 “Can enter” override for testing (toggle on)', run:() => { wm && wm.adm.interior('can', true); }},
+    {label:'Kingdom: 🎒 Snowballs: unlock ALL types', run:() => { if (!wm) openWorld(); wm && wm.adm.balls('unlockAll'); }},
+    {label:'Kingdom: 🎒 Snowballs: lock all new types (the original six always stay)', run:() => { wm && wm.adm.balls('lockAll'); }},
+    {label:'Kingdom: 🎒 Snowball in hand: set every track to level (0-25)', num:25, min:0, max:25, run:n => { wm && wm.adm.balls('curTrack', n); }},
+    {label:'Kingdom: 🎒 Snowball in hand: set mastery XP (0-4000)', num:4000, min:0, max:4000, run:n => { wm && wm.adm.balls('curMastery', n); }},
+    {label:'Kingdom: 🎒 Snowball in hand: give duplicates (1-250)', num:10, min:1, max:250, run:n => { wm && wm.adm.balls('curDup', n); }},
+    {label:'Kingdom: 🎯 DPS dummy: set up / next trait (none → Armored → Swarm → Fast → Shielded → Kindled → Flying)', run:() => { if (!wm) openWorld(); wm && wm.adm.balls('dummyNext'); }},
+    {label:'Kingdom: 📊 Show damage per snowball type (table)', run:() => { if (!wm) openWorld(); wm && wm.adm.balls('table'); }},
     {label:'Kingdom: 🧱 Show collision (toggle)', run:() => { if (!wm) openWorld(); wm && wm.adm.colShow(); }},
     {label:'Kingdom: 🔲 Show chunk borders (toggle)', run:() => { if (!wm) openWorld(); wm && wm.adm.chunkShow(); }},
     {label:'Kingdom: 🗿 Landmarks: list (numbers for the next button)', run:() => { if (!wm) openWorld(); wm && wm.adm.lmList(); }},

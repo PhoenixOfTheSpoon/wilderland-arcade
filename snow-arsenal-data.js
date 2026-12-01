@@ -70,7 +70,7 @@ const T = [
   ['shrapnel', 'Hail Shrapnel', 'split', 'Armor-break', 2, 1, {split:[5, .3], armor:12}, 'Jagged pieces that chip armour'],
   ['fanthrow', 'Fan Throw', 'split', 'Swarm', 2, .36, {multi:[7, 1.4]}, 'Seven snowballs in a half circle'],
   ['nesting', 'Nesting Ball', 'split', 'Swarm', 2, 1.2, {split:[3, .5], pierce:1}, 'A ball inside a ball inside a ball'],
-  ['confetti', 'Confetti Ring', 'split', 'Control', 1, .3, {multi:[6, 5.2], slow:1}, 'Six slowing pellets thrown in a ring around you', {life:.6}],
+  ['confetti', 'Confetti Ring', 'split', 'Control', 1, .22, {multi:[6, 5.2], slow:1}, 'Six slowing pellets thrown in a ring around you', {life:.6}],
   // ---------- 6 · BOUNCERS ----------
   ['ricochet', 'Ricochet', 'bounce', 'Utility', 1, .9, {bounce:3, ric:.25}, 'Bounces off walls three times and hits harder after each one', {life:2}],
   ['pinball', 'Pinball', 'bounce', 'Swarm', 1, .7, {bounce:6, pierce:2}, 'Six bounces. Lovely in a narrow corridor', {sp:640, life:2.4}],
@@ -96,7 +96,7 @@ const T = [
   // ---------- 8 · BOMBS ----------
   ['powderbomb', 'Powder Bomb', 'bomb', 'Swarm', 2, 1.3, {splash:[90, .8]}, 'A proper explosion of powder', {sp:460, r:8}],
   ['blizzbomb', 'Blizzard Bomb', 'bomb', 'Control', 3, 1.6, {splash:[110, .7], cold:2, pulse:1}, 'Everything in the blast gets 2 Frostbite', {sp:420, r:10}],
-  ['frostmine', 'Frost Mine', 'bomb', 'Control', 1, 1.6, {mine:[70, 12]}, 'Lands and waits. Goes off when an enemy walks over it', {sp:420, life:.5}],
+  ['frostmine', 'Frost Mine', 'bomb', 'Control', 1, 1.4, {mine:[70, 12]}, 'Lands and waits. Goes off when an enemy walks over it', {sp:420, life:.5}],
   ['delayed', 'Delayed Charge', 'bomb', 'Burst', 2, .5, {echo:3.6}, 'A small tap now, the real bang a moment later'],
   ['cherrybomb', 'Cherry Bomb', 'bomb', 'Swarm', 1, .7, {splash:[60, .9]}, 'Small, but the splash hits almost as hard as the ball'],
   ['depthcharge', 'Depth Charge', 'bomb', 'Boss', 3, 2.4, {splash:[70, .5], stg:14}, 'A deep thump that rattles bosses', {sp:420, r:10}],

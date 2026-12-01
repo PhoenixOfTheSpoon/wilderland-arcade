@@ -15,6 +15,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - **18f** · Snowball Arsenal part 3: 15 upgrade tracks (25 levels each, Frost Crystals + snowflakes, before → after shown), milestones that change behaviour, mastery stars.
 - **18g** · Snowball Arsenal part 4: enemy and boss drops, story unlocks, duplicates → grades (Common to Phoenix +12) with Fuse all and locks, the Snowball Workbench in Camp Cocoa with 32 recipes.
 - **18h** · Snowball Arsenal part 5: enemy traits with icons and matching bonuses, pierce breaks shields, boss variety bonus counts snowball types, teammates throw from their own belts.
+- **18i** · Snowball Arsenal part 6 (the feature is complete as scoped): Codex filters / sort / compare, belt presets, the Training dummy with traits and a damage breakdown, admin tools, balance table.
 
 ## Tests
 - 17x: um-act3 18/18, unmapped 30/30, um-act1 23/23, um-act2 16/16, camp-layout 15, tutorial 17, keeps 22, guide-early 14, lick 11, fury 15, abyss 16, ability-aim 7. No failures.
@@ -31,6 +32,7 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 - 18f: balls 17/17 (every type has 3-6 tracks and 2+ milestones; all 206 still throw with every track at 25) + the old set.
 - 18g: balls 22/22 + camp tests (the new Workbench does not overlap anything) + the old set.
 - 18h: balls 25/25 + phases, fury, abyss, lick, keeps, tutorial, ability-aim, guide-early, interiors.
+- 18i: balls 30/30 + camp tests + the old set.
 
 ## Reverted
 - Nothing.
@@ -53,5 +55,11 @@ Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or
 9. Snowball fusing lives in the new Snowball Workbench panel, not inside the gear Fusion Forge screen (that screen is built around gear slots). Same ladder and names, with Fuse all and favourite locks. Move it into the Forge screen? (Default: keep it at the Workbench.)
 10. Snowballs come from: the Codex shop (first 8 families), enemy drops, boss kills, 32 recipes and 18 story unlocks. NOT hooked up yet: chests, side quests, keep captures, raid loot, Threat tier milestones, achievements, Act X. Want those too? (Default: add later; nothing is locked forever, drops cover every non-story type.)
 
+11. THE MEGA BOULDER (you asked to be told): I did not touch it; a test checks it is still exactly 3× a snowball for 3 ammo on its old code. Where it stands now:
+   - With NO upgrades it is still among the best single-target throws: 3.0 per throw. Only the 4-ammo heavies beat it per throw (Iceberg 4.2, Zenith 4.0, Abyssal Core 4.0), and per snowball spent it is 1.00 against 0.17-1.45 for the new types.
+   - It does not get trait bonuses, and it cannot be upgraded. A new type with Harder 25, five mastery stars and a high grade does several times its damage, so late on the Mega Boulder falls BEHIND rather than beating everything.
+   - Options: (a) leave it as the strong starter it is (default); (b) give the original six their own upgrade tracks, mastery and grades; (c) make the Mega Boulder count as a Heavy ball for traits (it already SHATTERS frozen enemies).
+12. Not built from the Arsenal spec (each is a real chunk of work or a design call): boss phases that REQUIRE a specific snowball property, more than 6 belt slots, a touch wheel (phones tap the belt slots), per-family hit sounds (each family has its own pitch only), Pell's Ink Ball revealing Dumpling's camouflage, Firefighting balls inside the snow-fire melt rules, upgrades for the original six. Which of these do you want? (Default: none until you say.)
+
 ## What's next
-- Snowball Arsenal parts 2-6 (the other 17 families, upgrades, grades + Workbench, enemy traits, DPS dummy + balance), then Ghost Players (offline parts only). Then Snowball Arsenal, then Ghost Players (offline parts).
+- Ghost Players (offline parts only: code, database.rules.json, settings, admin, emulator tests; OFF on the live site). Then Snowball Arsenal, then Ghost Players (offline parts).
