@@ -16,7 +16,9 @@ const L = require('./lib.js');
  for (const [nm, x, y] of [['ember', 175, 176], ['mirror', 100, 172], ['marsh', 30, 250], ['tundra', 240, 240]]) { await D(`d.p.x = ${x}*48; d.p.y = ${y}*48;`); await p.waitForTimeout(700); await p.screenshot({path:__dirname + '/exp-' + nm + '.png'}); }
  // village: shop, inn (respawn), quest board
  const v = await D(`const E = window.Arcade.snowExp, V = E.VIL.emberford; d.p.x = (V.x + 5 + .5)*48; d.p.y = (V.y - 3 + .5)*48 + 20; const T = d.p3 && 0; return 1`);
- await p.keyboard.press('e'); await p.waitForTimeout(300); for (let i=0;i<5;i++){ if (!(await D('return !!d.dlg()'))) break; await D('d.nextLine()'); }
+ // 18a+: the inn is a building you walk INTO (tap E at the door); "Rest by the fire" is a spot inside. Then walk back out.
+ await p.keyboard.press('e'); await p.waitForTimeout(900); await D(`const t = d.p3.thingsNow().find(q => /rest/i.test(q.n)); if (t) { d.p.x = t.x; d.p.y = t.y + 10; } for (let i = 0; i < 5; i++) d.update(.05)`); await p.keyboard.press('e'); await p.waitForTimeout(600); for (let i=0;i<6;i++){ if (!(await D('return !!d.dlg()'))) break; await D('d.nextLine()'); }
+ await D(`const t = d.p3.thingsNow().find(q => /leave/i.test(q.n)); if (t) { d.p.x = t.x; d.p.y = t.y - 6; } for (let i = 0; i < 5; i++) d.update(.05)`); await p.keyboard.press('e'); await p.waitForTimeout(900);
  ok('resting at the Emberford inn sets your wake-up spot', (await D('return d.W.inn')) == 'emberford');
  await D(`d.p.hp = 0; d.p3 && 0;`); const rs = await D('d.p3.hurtMe(99); for (let i = 0; i < 200; i++) d.update(0.05); return [Math.round(d.p.x/48), Math.round(d.p.y/48)]'); ok('snowed under → wake up at the Emberford inn', Math.abs(rs[0] - 180) < 3 && Math.abs(rs[1] - 171) < 3, rs);
  // notes + viewpoint
