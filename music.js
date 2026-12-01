@@ -222,7 +222,8 @@ const schedule = () => { if (!cur || !ctx) return; if ((tk() == 'playlist' || (t
     nextT += e; step++; } };
 
 const audible = () => on && !muted && !document.hidden && started && vol > 0;
-const fade = (to, secs) => { if (!ctx) return; if (to > 0) to *= vol; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(to, t + secs); };
+let indoor = false;   /* INTERIORS: the area's own music, softer, while you are inside a building */
+const fade = (to, secs) => { if (!ctx) return; if (to > 0) to *= vol*(indoor ? .5 : 1); const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(to, t + secs); };
 // Song files (loaded only when picked). Credits are shown under the arcade floor.
 const CC = ' · Licensed under Creative Commons: By Attribution 4.0 · creativecommons.org/licenses/by/4.0/';
 // need = rebirths needed to unlock the song (the arcade tells us the player's rebirths)
@@ -252,7 +253,7 @@ const fileNow = () => { const T = tk(); return T == 'player' ? (isFileId(curId()
 let audio = null, audioKey = '';
 const playFile = () => { const key = fileNow(), F = FILES[key]; if (!F) return; if (!audio || audioKey !== key) { if (audio) audio.pause(); audio = new Audio(F.src); audioKey = key;
     audio.addEventListener('ended', () => { if (track == 'player' && audioKey == key) { if (!repeat1) advance(); songC = null; sstep = 0; stop(); run(); } }); }
-  audio.loop = track != 'player' || repeat1; audio.volume = .35 * vol;
+  audio.loop = track != 'player' || repeat1; audio.volume = .35 * vol * (indoor ? .5 : 1);
   const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {}); };
 const pauseFile = () => { if (audio) audio.pause(); };
 const dramatic = () => flagsNow.danger || flagsNow.boss;
@@ -299,6 +300,7 @@ const WLMusic = {
   nowPlaying: () => { if (!on) return {id:'', n:''}; if (tk() == 'chip' && track != 'chip') return {id:'mood:' + baseMood, n:'Area music', credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; if (track == 'player') { const id = curId(), t = WLMusic.tracks().find(x => x.id == id); return t ? {id, n:t.n, credit:t.credit, by:t.by} : {id:'', n:''}; }
     if (track == 'playlist') return {id:'s:'+SONGS[si].n, n:SONGS[si].n, credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; const f = fileNow(); if (f) return {id:'f:'+f, n:FILES[f].n, credit:FILES[f].credit, by:'Kevin MacLeod (incompetech.com)'};
     return {id:'chip', n:'Arcade chiptune (changes with each game)', credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; },
+  indoor(v){ if (indoor == !!v) return; indoor = !!v; if (audio) audio.volume = .35*vol*(indoor ? .5 : 1); if (ctx && timer) fade(.5, .6); }, isIndoor: () => indoor,
   queue: () => queue.slice(), track: () => track,
   shuffle: () => shuffle, setShuffle(v){ shuffle = !!v; saveQ(); }, repeat: () => repeat1, setRepeat(v){ repeat1 = !!v; if (audio) audio.loop = track != 'player' || repeat1; saveQ(); },
   volume: () => vol, setVolume(v){ vol = Math.max(0, Math.min(1, +v || 0)); try { localStorage.setItem(KEY+'-vol', vol); } catch(e){} if (audio) audio.volume = .35 * vol; if (vol <= 0) stop(); else if (ctx && timer) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(.5*vol, t); } else run(); },
