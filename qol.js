@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18o', items:[
+const WN = {v:'2026-12-18p', items:[
+  ['📍', 'Track quests before you start them', 'Pressing Track on a Frontier quest you have not started yet now points your arrow, compass and road trail at the person who gives it, and the HUD says who to talk to.'],
   ['🧭', 'Frontier quests in your journal', 'Frontier side quests now show in the journal (J) on the Side quests tab, with a Track button. A quest you track there (or in the Frontier journal, 8) goes on your gold arrow, compass, road trail and HUD, ahead of the main story, until you track something else or press Main story. Taking a quest from its giver tracks it right away.'],
   ['✨', 'Frontier waystones on the map', 'Frontier waystones now show on the Frontier map at every zoom (blue = touched, grey = on a map you own). At a waystone, pick “Pick on the Frontier map” to see all the ones you have touched and tap one to travel there.'],
   ['⭐', 'A Kingdom XP bar', 'The Snow Kingdom HUD now has a gold XP bar under your coins: your class level, and how much XP you have and need for the next level (MAX at level 30). Folding the HUD away keeps a thin bar under it.'],

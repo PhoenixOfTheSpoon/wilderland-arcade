@@ -117,10 +117,10 @@ const init = C => { const {W, FR, TS, p} = C, F = W.fr = W.fr || {v:1}; F.q = F.
   const hud = () => { for (const q of active()) { const s = st(q); if (!s || s.d || s.s >= q.steps.length) continue; const S = q.steps[s.s], r = rt(q); if ((S.k == 'timed' || S.k == 'defend') && r.on) return '⏱ ' + Math.ceil(r.t) + ' s'; if (S.k == 'course' && r.i > 0) return '⏱ ' + Math.ceil(r.t) + ' s · flag ' + r.i + ' / ' + S.pts.length; } return ''; };
   // ---------- compass target + journal ----------
   const stepAt = q => { const s = st(q); if (!s || s.d) return giverAt(q); if (s.s >= q.steps.length) return giverAt(q); const S = q.steps[s.s], r = rt(q); const o = S.k == 'escort' && r.on ? S.to : S.k == 'timed' && r.on ? S.to : S.k == 'course' ? S.pts[Math.min(S.pts.length - 1, r.i | 0)] : S.k == 'track' ? S.pts[r.n | 0] : S.k == 'follow' ? S.pts[Math.min(S.pts.length - 1, r.i | 0)] : S.pts ? S.pts[Math.max(0, S.pts.findIndex((_, i) => !r['i' + i]))] : S.at; return pt(q, o); };
-  const target = () => { const q = F.qt && QS[F.qt]; if (!q || !st(q) || st(q).d) return null; const a = stepAt(q); return {x:a.x, y:a.y, n:'📗'}; };
+  const target = () => { const q = F.qt && QS[F.qt]; if (!q || done(q.id) || (!st(q) && !F.pin)) return null;   /* 18p: not started + tracked → points at the giver */ const a = stepAt(q); return {x:a.x, y:a.y, n:'📗'}; };
   // 18m: Frontier quests in the J journal + a pinned track (F.pin) that wins over the main story until you pick something else
   const goalOf = q => { const s = st(q); return !s || s.d ? '' : s.s >= q.steps.length ? 'Go back to ' + q.who : q.steps[s.s].g; };
-  const pinned = () => F.pin ? target() : null, pinGoal = () => { const q = F.pin && F.qt && QS[F.qt]; return q && st(q) && !st(q).d ? q.n + ': ' + goalOf(q) : ''; };
+  const pinned = () => F.pin ? target() : null, pinGoal = () => { const q = F.pin && F.qt && QS[F.qt]; return q && !done(q.id) ? q.n + ': ' + (st(q) ? goalOf(q) : 'talk to ' + q.who + ' to start it') : ''; };
   const brief = () => ORDER.map(id => QS[id]).filter(q => st(q) && !done(q.id)).map(q => ({id:q.id, n:q.n, who:q.who, e:TONE[q.tone] || q.e || '📗', where:(FR.REG[q.r] || {}).n || '', g:goalOf(q), tracked:F.qt == q.id && !!F.pin}));
   const track = id => { if (QS[id] && st(QS[id]) && !done(id)) { F.qt = id; F.pin = 1; C.save(); return true; } return false; }, unpin = () => { F.pin = 0; };
   const count = () => { let d = 0, on = 0; for (const id of ORDER) { const s = F.q[id]; if (s && s.d) d++; else if (s) on++; } return {done:d, active:on, total:ORDER.length}; };
