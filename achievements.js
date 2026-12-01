@@ -207,15 +207,15 @@ const css = `
 .wla-rw{font-size:11px;font-weight:700;color:#AB2372;line-height:1.35}
 .wla-pin{position:absolute;top:8px;right:8px;border:none;background:none;font-size:16px;cursor:pointer;opacity:.35;padding:2px}
 .wla-pin.on{opacity:1}
-.wla-pop{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:640;background:#fff;border-radius:20px;padding:14px 18px;display:flex;gap:14px;align-items:center;max-width:min(460px,94vw);box-shadow:0 0 0 4px var(--tc),0 18px 50px rgba(0,0,0,.45);animation:wlaIn .5s cubic-bezier(.2,1.5,.4,1) both;font-family:"Uncut Sans","Inter",system-ui,sans-serif;cursor:pointer}
+.wla-pop{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:640;background:#fff;border-radius:20px;padding:14px 18px;display:flex;gap:14px;align-items:center;max-width:min(460px,94vw);box-shadow:0 0 0 4px var(--tc),0 18px 50px rgba(0,0,0,.45);animation:wlaIn .5s cubic-bezier(.2,1.5,.4,1) both;font-family:"Uncut Sans","Inter",system-ui,sans-serif;cursor:pointer}
 .wla-pop.out{animation:wlaOut .35s ease-in forwards}
 .wla-pop .wla-badge{width:64px;height:64px;font-size:32px;animation:wlaSpin 1s ease-out}
 .wla-spark{position:fixed;width:8px;height:8px;border-radius:2px;z-index:639;pointer-events:none;animation:wlaBurst 1.1s ease-out forwards}
-@keyframes wlaIn{from{transform:translate(-50%,120%) scale(.8);opacity:0}to{transform:translate(-50%,0);opacity:1}}
-@keyframes wlaOut{to{transform:translate(-50%,130%);opacity:0}}
+@keyframes wlaIn{from{transform:translate(-50%,-120%) scale(.8);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes wlaOut{to{transform:translate(-50%,-130%);opacity:0}}
 @keyframes wlaSpin{from{transform:rotateY(540deg) scale(.4)}to{transform:none}}
 @keyframes wlaBurst{to{transform:translate(var(--dx),var(--dy)) rotate(260deg);opacity:0}}
-@media (max-width:560px){.wla-pop{padding:10px 12px;gap:10px;bottom:12px}.wla-pop .wla-badge{width:44px;height:44px;font-size:22px}.wla-pt{font-size:15px!important}.wla-pop .wla-small{font-size:11px}}
+@media (max-width:560px){.wla-pop{padding:10px 12px;gap:10px;top:8px}.wla-pop .wla-badge{width:44px;height:44px;font-size:22px}.wla-pt{font-size:15px!important}.wla-pop .wla-small{font-size:11px}}
 @media (prefers-reduced-motion: reduce){.wla-pop,.wla-pop .wla-badge,.wla-spark{animation:none!important}}
 `;
 const ensureCss = () => { if (document.getElementById('wla-css')) return; const s = document.createElement('style'); s.id = 'wla-css'; s.textContent = css; document.head.appendChild(s); };

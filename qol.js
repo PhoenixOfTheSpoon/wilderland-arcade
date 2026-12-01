@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18z', items:[
+const WN = {v:'2026-12-19a', items:[
+  ['🧹', 'Tidy-ups: pop-ups out of the way, shelves on the minimap', 'Achievement pop-ups now slide in at the TOP of the screen instead of covering your buttons at the bottom. Snow shelves and lookouts show on the minimap, and opening a Snow Cache tells you how many are left today. Teammates walk around shelves instead of through them. On phones the Quill’s ink bar no longer sits on top of the quest box.'],
   ['⌨️', 'The right keys on the Kingdom map', 'The key list under the Kingdom map (M) was out of date. It now matches the game: Space throws, Q is your ability, / jumps, [ ] picks a belt snowball, 0 opens the Codex, B throws Loki’s ball, Y opens the guide.'],
   ['🔄', 'Updates save your game first', 'When the arcade is updated for everyone, your game now saves (and uploads to the cloud) before the page reloads, so nothing from the last few seconds is lost.'],
   ['🌌', 'The Gecko God has Ascended', 'The ultimate endgame boss: the Gecko God now has 10× the health, hits 4× as hard with no cap, attacks faster, and every phase has a new attack. He also heals a little every time he hits you (never past the top of his phase). Dodge, don’t tank. The rematch has a new Ascended leaderboard; the old times stay on the Classic board. First Ascended win: the Ascended Slayer title, 3,000 🔷 and 1,000,000 ❄.'],

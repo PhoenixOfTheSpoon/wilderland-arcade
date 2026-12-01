@@ -106,3 +106,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 ## Tue Dec 1, afternoon
 - **18u** · Admin fixes that give back (restore best save / set rebirths + stars to at least N, with receipts in the activity feed). Built for W01ST.
 - **18w** · The Quill lesson (question 1 above: done). Tests: quill-tut 16/16 + unmapped, Acts I-III, tutorial, heights, balls, keeps, guide-early, fquests.
+- **19a** · Bug hunt and tidy-ups (2-3 pm): achievement pop-ups moved to the top (they covered the button bar); shelves and lookouts on the minimap; "caches left today"; teammates walk around shelves; phone ink bar no longer on top of the quest box. Hotkey audit: no clashes left. Bans: plan sent, waiting for your go (work parked on branch bans-wip, main untouched).
