@@ -5,7 +5,8 @@
 //           face and a top you can stand on. Jump to get up ONE level at a time; walk off an edge to drop down (no fall damage). Enemies can't climb them.
 //   part 3 (18s): LOOKOUTS + SNOW CACHES. Near every waystone stands a bigger hand-placed LOOKOUT (a 4×3 shelf with a 2×2 block on it). On the highest top of
 //           every shelf and lookout sits a SNOW CACHE: step on it for Frost Crystals (10 on a shelf, 25 on a tall block, 40 on a lookout). Each refills at midnight.
-//           Save: W.ht {c:{id:dayNumber}}.     part 4: high ground in fights.
+//           Save: W.ht {c:{id:dayNumber}}.     part 4 (18t): HIGH GROUND in fights. While you stand on a top: your own throws fly 25% further, and walking (non-flying) enemies cannot hit you with
+//           melee. Flyers, shooters and bosses still can. A small HIGH GROUND tag shows under the health bar.
 // HOW IT WORKS: a shelf is a rectangle of tiles {tx, ty, w, h, lv}. To everything else in the world it is a WALL (snow-world.js solidAt asks wall()).
 // The player alone moves by the rule in block(): a tile of a higher level stops you unless you are in the air and high enough (z ≥ one STEP).
 // plv = the level you stand on. Your sprite is drawn lifted by plv·STEP + z. Nothing here is saved: after a reload you are put back on whatever is under you.
@@ -42,7 +43,9 @@ A.snowHeights = C => { const {p, TS, W} = C, S = W.ht = W.ht || {c:{}}; S.c = S.
   const collect = () => { if (air || !plv) return; for (const s of shelvesNear(p.x, p.y, 200)) { if (s.lv != plv || !cacheHas(s) || !topOf(s, shelvesNear(p.x, p.y, 400))) continue; const c = cachePos(s); if (Math.abs(p.x - c.x) < 22 && Math.abs(p.y - c.y) < 22) { S.c[cid(s)] = day(); const v = cacheVal(s); C.give({frost:v}); C.say('🧊 Snow cache! +' + v + ' 🔷' + (s.look ? ' · the lookout cache' : '') + ' · it refills tomorrow', 2.4); C.tone(880, .12, 'triangle', .05); C.tone(1320, .14, 'triangle', .04); C.save(); return; } } };
   const can = () => !air && !(p.roll > 0) && !C.busy();
   const jump = () => { if (!can()) return false; air = true; vz = V0; jumps++; C.tone(420, .07, 'triangle', .035); return true; };
-  const tick = dt => { collect(); const L = lvAt(p.x, p.y); if (L > plv) { z = Math.max(0, z - (L - plv)*STEP); plv = L; } else if (L < plv) { z += (plv - L)*STEP; plv = L; air = true; vz = Math.min(vz, 0); }   /* stepped up onto a top / walked off an edge: you drop, no damage */
+  const REACH = 1.25, high = () => { for (const b of C.balls()) if (b.mine && !b.team && b.hg === undefined) { b.hg = plv > 0 ? 1 : 0; if (b.hg) b.life *= REACH; } };   /* each new throw is marked once: thrown from a top = flies 25% further */
+  const hud = (g, x, y) => { if (!plv || C.off()) return; g.font = '800 11px ' + A.font; const tx = '▲ HIGH GROUND · +25% reach · walkers can’t reach you', w = g.measureText(tx).width + 14; g.fillStyle = 'rgba(18,40,64,.78)'; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, 20, 10) : g.rect(x, y, w, 20); g.fill(); g.fillStyle = '#b9ecff'; g.textAlign = 'left'; g.fillText(tx, x + 7, y + 14); };
+  const tick = dt => { collect(); high(); const L = lvAt(p.x, p.y); if (L > plv) { z = Math.max(0, z - (L - plv)*STEP); plv = L; } else if (L < plv) { z += (plv - L)*STEP; plv = L; air = true; vz = Math.min(vz, 0); }   /* stepped up onto a top / walked off an edge: you drop, no damage */
     if (!air) return; z += vz*dt; vz -= GRAV*dt; if (z <= 0) { z = 0; vz = 0; air = false; C.splat(p.x, p.y + 12 - plv*STEP, 3, '#ffffff'); C.tone(180, .05, 'sine', .03); } };
   const key = k => { if (k == '/') { jump(); return true; } return false; };
   // ---------- drawing ----------
@@ -61,7 +64,7 @@ A.snowHeights = C => { const {p, TS, W} = C, S = W.ht = W.ht || {c:{}}; S.c = S.
     for (const s of near) { const yb = (s.ty + s.h)*TS; if (!C.onScreen((s.tx + s.w/2)*TS, (s.ty + s.h/2)*TS, 160)) continue; const cache = topOf(s, near) && cacheHas(s); ents.push({y:sortY(s), d:() => { shelfArt(g, s); if (s.look && s.lv == 2) flagArt(g, s); if (cache) cacheArt(g, s); }}); if (plv && p.x >= s.tx*TS && p.x < (s.tx + s.w)*TS && p.y >= s.ty*TS && p.y < yb && (!onS || s.lv > onS.lv)) onS = s; }
     if (!me || (!air && !plv)) return; const d0 = me.d, lift = plv*STEP; if (onS) me.y = sortY(onS) + .5;   /* standing on a top: draw after the shelf */
     me.d = () => { if (air) { const k = 1 - Math.min(.5, z/110); g.fillStyle = 'rgba(40,60,90,.28)'; g.beginPath(); g.ellipse(p.x, p.y + 16 - lift, 20*k, 7*k, 0, 0, TAU); g.fill(); } g.save(); g.translate(0, -(z + lift)); try { d0(); } finally { g.restore(); } }; };
-  return {jump, tick, key, wrap, wall, free, block, up:() => plv > 0, lv:() => plv, z:() => z, air:() => air, lift:() => plv*STEP + z, reset:() => { z = 0; vz = 0; air = false; plv = 0; },
+  return {jump, tick, key, wrap, hud, wall, free, block, up:() => plv > 0, lv:() => plv, z:() => z, air:() => air, lift:() => plv*STEP + z, reset:() => { z = 0; vz = 0; air = false; plv = 0; },
     adm:{wall:(x, y) => wall(x, y), block:(x, y, r) => block(x, y, r || 12), STEP, state:() => ({z:+z.toFixed(1), air, jumps, lv:plv, can:can(), reach:reach(), cells:cells.size}), jump:() => jump(), lvAt:(x, y) => lvAt(x, y), near:(r) => shelvesNear(p.x, p.y, r || 1500).map(s => ({...s})), lookouts:() => { if (!fixedDone) fixed(); return extra.filter(e => e.look).map(e => ({...e})); }, caches:() => ({day:day(), got:{...S.c}}), cacheReset:() => { S.c = {}; return true; }, add:(tx, ty, w, h, lv) => { extra.push({tx, ty, w:w || 2, h:h || 2, lv:lv || 1}); return extra.length; }, clear:() => { for (let i = extra.length - 1; i >= 0; i--) if (!extra[i].look) extra.splice(i, 1); return true; },
       all:() => { const L = []; for (let cy = 0; cy*CELL < C.N; cy++) for (let cx = 0; cx*CELL < C.N; cx++) for (const s of cell(cx, cy)) L.push(s); return L.concat(extra); }}}; };
 })();
