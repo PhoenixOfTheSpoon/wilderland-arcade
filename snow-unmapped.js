@@ -1,0 +1,57 @@
+// Wilderland Arcade · Snow Kingdom · THE UNMAPPED (snow-unmapped.js): the Endless Frontier's main story (specs/the-unmapped.md).
+// PART 1 = PROLOGUE "The Missing Page" (Heartland). Starts only after Lit's finale (W.lit.end). Later acts add to STEPS / new files.
+// A village on the Heartland's edge has vanished overnight; only Old Pip remembers it. The Guild Master gives you the Quill.
+// Save: W.um {v, s:step, at:[tx, ty] (the vanished village, chosen once), f:{…found}, q:{quill}}.
+// Steps: 0 locked/Pip has news · 1 search the blank (3 remnants) · 2 tell Quilla (get the Quill) · 3 draw a bridge to the middle ·
+//        4 the Blank's shapes attack · 5 take the Missing Page · 6 bring it to Old Pip · 7 prologue done.
+// The blank: a 9×9 patch; its 2-tile ring is ERASED (nothing there: you can't walk or glide over it, only a drawn bridge crosses), the 5×5 middle is firm.
+(function(){
+'use strict';
+const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
+A.snowUnmapped = C => { const {W, TS, p} = C, U = W.um = W.um || {v:1, s:0}; U.s = U.s | 0; U.f = U.f || {};
+  const PIP = ['Old Pip', 'pip'], QUILLA = ['Guild Master Quilla', 'kid:Quilla'], BAU = ['Lord Emperor Bau Bau', 'bau'], NAR = ['', 'snow'];
+  const unlocked = () => !!((W.lit && W.lit.end) || U.force);
+  // where the village was: the first 11×11 square of plain open snow near the Heartland's south edge, away from chests (worked out once, then saved)
+  const site = () => { if (U.at) return U.at; const okT = (x, y) => C.plain(x, y), far = (x, y) => C.clear(x, y, 9);
+    for (let y = 258; y > 150; y -= 2) for (let k = 0; k < 90; k++) { const x = 140 + (k % 2 ? -1 : 1)*Math.ceil(k/2)*2; let good = far(x, y); for (let dy = -5; dy <= 5 && good; dy++) for (let dx = -5; dx <= 5; dx++) if (!okT(x + dx, y + dy)) { good = false; break; } if (good) return U.at = [x, y]; }
+    return U.at = [140, 240]; };
+  const ring = (tx, ty) => { const a = U.at; if (!a) return false; const dx = Math.abs(tx - a[0]), dy = Math.abs(ty - a[1]), d = Math.max(dx, dy); return d <= 4 && d >= 3; };
+  const erased = (tx, ty) => U.s >= 1 && ring(tx, ty), inBlank = (tx, ty) => { const a = U.at; return !!a && U.s >= 1 && Math.max(Math.abs(tx - a[0]), Math.abs(ty - a[1])) <= 4; };
+  const px = (dx, dy) => { const a = site(); return {x:(a[0] + dx + .5)*TS, y:(a[1] + dy + .5)*TS}; };
+  const REM = [[-6, -2, 'A doorstep, swept clean, with a boot scraper beside it. It leads up to nothing at all.'], [6, 1, 'A well rope, tied off neatly to a post. The other end goes into the white and simply stops being rope.'], [0, 6, 'A signpost. The board is there. The paint is there. The NAME is not. Your eyes slide off where it should be.']];
+  const goal = () => ['', 'Find the vanished village (search the 3 remnants)', 'Tell Guild Master Quilla at Camp Cocoa', 'Press 9 for the Quill and draw a bridge into the blank', 'Fight off the shapes in the blank', 'Take the Missing Page', 'Bring the Missing Page to Old Pip', ''][U.s] || '';
+  const set = s => { U.s = s; C.save(); if (goal()) C.say('📜 The Unmapped: ' + goal(), 3.6); };
+  // Old Pip: start (0) and finish (6). Returns true when the story used the conversation.
+  const pip = () => { if (!unlocked()) return false;
+    if (U.s == 0) { site(); C.talk([[...PIP, 'Hero. Sit a moment. I need you to tell me I’m not going soft in the head.', 'sad'], [...PIP, 'There was a village on the south edge of the Heartland. Hush Hollow. Forty chimneys, a well, a baker who burned everything. I bought my last pair of snowshoes there.', ''],
+        [...PIP, 'This morning I asked the sled drivers for news of it and they looked at me as if I’d invented it. It isn’t on Quilla’s maps. It isn’t in the tax rolls. Nobody has ever heard the name.', 'sad'],
+        [...PIP, 'My last expedition set out from Hush Hollow. I remember the day. I remember who waved us off. Go south and look, would you? I’d go myself, but if it’s truly gone… I don’t think I want to be the one who sees.', '']], () => set(1)); return true; }
+    if (U.s == 6) { C.talk([[...PIP, 'That’s… that’s Hush Hollow. Every chimney. That’s the baker’s crooked roof. Somebody DREW it, hero, long before I was hatched.', ''], [...PIP, 'So I didn’t imagine it. It was there, and now it’s a hole in the world, and everyone’s forgotten but me. Why me?', 'sad'],
+        ...(W.bau ? [[...BAU, 'Because you walked out of it with a map in your pack, old friend. Quilla says what is truly mapped holds firm. I have called a war council. We will not lose one more village to a blank page.', '']] : []),
+        [...PIP, 'My expedition… we never said where we were going, not even to each other. I think I had better start remembering. Keep that Quill sharp, Cartographer.', ''], [...NAR, '📜 Prologue complete: “The Missing Page”. +300 🔷, the title “Guild Cartographer”. Act I, “Whiteout”, begins in the Shattered Glacier Expanse.', '']], () => { C.give({frost:300, xp:400}); W.titles = W.titles || {}; W.titles['Guild Cartographer'] = 1; C.stat('snowUnmapped', 1, 'max'); U.s = 7; C.save(); A.sfx && A.sfx('win'); }); return true; }
+    return false; };
+  const quilla = () => C.talk([[...QUILLA, 'Pip sent you about a village. I checked. There is no village. There is, however, a gap in my south sheet the exact size of one, and I do not leave gaps.', ''], [...QUILLA, 'The oldest Guild books have a word for this. The Blank. Places that were never mapped properly can come… undone. Ground, houses, people, the memory of them. What is truly mapped holds firm.', ''],
+      [...QUILLA, 'This is the Cartographer’s Quill. It has sat in a locked drawer for nine Guild Masters. What you draw with it is real for a little while: a bridge over nothing, a wall where there was none.', ''], [...QUILLA, 'Ink is not endless. Any Guild camp will refill it, and every map you buy steadies it. Go back. Draw yourself a way into that blank and bring me whatever is in the middle of it.', ''],
+      [...NAR, '✒ You received the CARTOGRAPHER’S QUILL. Press 9 (or tap ✒) to hold it, then drag: across a gap for a bridge, on open ground for a wall.', '']], () => { C.quill().give(); set(3); A.sfx && A.sfx('win'); });
+  const page = () => C.talk([[...NAR, 'One sheet of old vellum, pinned under a stone that is no longer quite a stone. It shows a village: forty chimneys, a well, one crooked roof. Under it, in a hand you don’t know: “Hush Hollow. Drawn true.”', ''], [...NAR, 'In the corner, very small: a second line, scratched out so hard the quill tore the page. Beside it, somebody has doodled a flourish like a long curled tail. A bored sort of doodle.', '']], () => set(6));
+  let shapes = [];
+  const things = L => { if (!unlocked() || U.s < 1 || U.s >= 7) return; site();
+    if (U.s == 1) REM.forEach((r, i) => { if (U.f[i]) return; const a = px(r[0], r[1]); L.push({x:a.x, y:a.y, n:'Examine', f:() => C.talk([[...NAR, r[2], '']], () => { U.f[i] = 1; A.sfx && A.sfx('coin'); if (REM.every((_, j) => U.f[j])) set(2); else C.save(); })}); });
+    if (U.s == 2) { const q = C.quillaAt(); L.push({x:q.x + 78, y:q.y + 10, n:'❕ Quilla’s south sheet', f:quilla}); }
+    if (U.s == 3 || U.s == 5) { const a = px(0, 0); L.push({x:a.x, y:a.y, n:U.s == 3 ? 'Reach for the page' : 'Take the Missing Page', f:() => { if (U.s == 5) return page(); U.s = 4; shapes = []; [[-1.5, -1.5], [1.5, -1.5], [0, 1.8]].forEach(o => { const f = C.spawn('shade', a.x + o[0]*TS, a.y + o[1]*TS); if (f) { f.um = 1; shapes.push(f); } }); C.say('⚠ Shapes peel themselves off the white. Fight! (A drawn wall holds them back)', 3.4); A.sfx && A.sfx('bad'); }}); } };
+  const tick = dt => { if (U.s == 4) { const live = C.foes().filter(f => f.um && !f.dead && f.hp > 0); if (!live.length) set(5); else if (!inBlank(Math.floor(p.x/TS), Math.floor(p.y/TS)) && Math.hypot(p.x - px(0, 0).x, p.y - px(0, 0).y) > 14*TS) { C.foes().forEach(f => { if (f.um) f.dead = 1; }); U.s = 3; C.say('The shapes sink back into the white. The page is still there', 3); } } };
+  const target = () => { if (!unlocked() || U.s < 1 || U.s >= 7) return null; if (U.s == 2) { const q = C.quillaAt(); return {x:q.x, y:q.y, n:'📜'}; } if (U.s == 6) { const q = C.pipAt(); return {x:q.x, y:q.y, n:'📜'}; } const a = px(0, 0); return {x:a.x, y:a.y, n:'📜'}; };
+  // music: the Blank's eerie theme near the hole in the world, the story's main theme while you carry news between Pip and Quilla
+  const mood = () => { if (!unlocked() || U.s < 1 || U.s >= 7 || !U.at) return null; const c = px(0, 0); if (Math.hypot(p.x - c.x, p.y - c.y) < 13*TS) return 'um_blank'; if ((U.s == 2 || U.s == 6) && Math.hypot(p.x - C.pipAt().x, p.y - C.pipAt().y) < 26*TS) return 'um_main'; return null; };
+  const prop = (g, k, box, x, y, d) => { if (A.HS && A.HS.prop) A.HS.prop(g, k, box, x, y, d); else { g.save(); g.translate(x, y); d(g); g.restore(); } };
+  const ART = [q => { q.fillStyle = '#8f93a0'; q.fillRect(-16, 2, 32, 8); q.fillStyle = '#a9adb8'; q.fillRect(-12, -4, 24, 6); q.fillStyle = '#5a4a3a'; q.fillRect(18, -2, 4, 12); }, q => { q.fillStyle = '#7a5a34'; q.fillRect(-3, -22, 6, 32); q.strokeStyle = '#c8a04a'; q.lineWidth = 2.5; q.beginPath(); q.moveTo(0, -16); q.quadraticCurveTo(12, -6, 22, -8); q.stroke(); },
+    q => { q.fillStyle = '#7a5a34'; q.fillRect(-2.5, -26, 5, 36); q.fillStyle = '#f7f1e3'; q.strokeStyle = '#7a5a34'; q.lineWidth = 2; q.beginPath(); q.rect(-18, -26, 36, 14); q.fill(); q.stroke(); }];
+  const drawWorld = (g, t) => { if (!unlocked() || U.s < 1 || !U.at) return; const a = U.at, c = px(0, 0); if (!C.onScreen(c.x, c.y, 9*TS)) return;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const tx = a[0] + dx, ty = a[1] + dy, x = tx*TS, y = ty*TS, rg = ring(tx, ty); g.fillStyle = rg ? '#fbf7ec' : 'rgba(247,241,227,.55)'; g.fillRect(x - .5, y - .5, TS + 1, TS + 1);
+      if (rg) { g.strokeStyle = 'rgba(58,42,26,' + (.1 + .08*Math.sin(t*3 + tx*1.7 + ty)) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 6, y + 14 + ((tx*7 + ty*3) % 9)); g.lineTo(x + 40, y + 10 + ((tx*5 + ty) % 11)); g.moveTo(x + 10, y + 34); g.lineTo(x + 34, y + 38); g.stroke(); } }
+    g.strokeStyle = 'rgba(58,42,26,' + (.45 + .2*Math.sin(t*5)) + ')'; g.lineWidth = 1.6; g.setLineDash([7, 5, 2, 5]); g.strokeRect((a[0] - 4)*TS, (a[1] - 4)*TS, 9*TS, 9*TS); g.strokeRect((a[0] - 2)*TS, (a[1] - 2)*TS, 5*TS, 5*TS); g.setLineDash([]);
+    if (U.s == 1) REM.forEach((r, i) => { if (!U.f[i]) { const q = px(r[0], r[1]); prop(g, 'um:rem' + i, [-22, -30, 48, 44], q.x, q.y, ART[i]); } });
+    if (U.s >= 3 && U.s <= 5) prop(g, 'um:page', [-14, -12, 28, 24], c.x, c.y + Math.sin(t*2)*2, q => { q.fillStyle = 'rgba(0,0,0,.12)'; q.beginPath(); q.ellipse(0, 9, 11, 3, 0, 0, TAU); q.fill(); q.fillStyle = '#f0e2bd'; q.strokeStyle = '#7a5a34'; q.lineWidth = 1.5; q.beginPath(); q.rect(-10, -8, 20, 15); q.fill(); q.stroke(); q.strokeStyle = '#3a2a1a'; q.lineWidth = 1; q.beginPath(); q.moveTo(-6, -3); q.lineTo(5, -3); q.moveTo(-6, 1); q.lineTo(3, 1); q.stroke(); }); };
+  return {pip, things, tick, target, drawWorld, mood, erased, inBlank, unlocked, goal, step:() => U.s,
+    adm:{mood:() => mood(), state:() => ({s:U.s, at:U.at, unlocked:unlocked(), f:U.f, goal:goal()}), unlock:() => { U.force = 1; return true; }, step:n => { site(); U.s = n | 0; if (n >= 3) C.quill().give(); return U.s; }, tp:(dx, dy) => { const a = px(dx | 0, dy == null ? 6 : dy); p.x = a.x; p.y = a.y; return a; }, site:() => site()}}; };
+})();
