@@ -96,3 +96,4 @@ Good to know: the free plan allows 100 players connected at once and 10 GB of do
 ## WHILE YOU WERE AWAY (Tue Dec 1, from 8:23 am)
 Already live from this morning: 18k Undo bar moved, 18l snowball keys (0 = Codex, [ ] = belt), 18m the Blank can be hit, 18n jump + class ranks to 10, 18q subclasses + paths + class level 60 (merged with your other chat's 18o / 18p).
 Working on, in order: Heights part 2 (height levels), part 3 (first structures), part 4 (high ground in fights).
+- **18r** · Heights part 2: raised snow shelves all over the main kingdom (32 of them, 9 with a taller block). Jump up one level at a time, walk off to drop, enemies can't climb. Tests: heights 14/14 + tutorial, balls, keeps, camp-layout, camp-full, guide-early, lick, fury, abyss, ability-aim, interiors, unmapped all green.

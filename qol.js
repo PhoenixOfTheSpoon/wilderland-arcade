@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18q', items:[
+const WN = {v:'2026-12-18r', items:[
+  ['🧊', 'Snow shelves: jump up onto high ground', 'The Snow Kingdom now has raised snow shelves standing in the open snow, some with a taller block on top. Walk up to one and press / (or tap Jump) while moving to hop onto it; a taller block needs a second jump from the shelf. Walk off an edge to drop down, with no fall damage. Enemies cannot climb them, and from on top your snowballs fly over the shelf.'],
   ['🎽', 'Subclasses, paths and class level 60', 'Classes now level up to 60 (was 30), with the same XP as before, so high-XP classes jump up straight away. From class level 10 every class picks one of two SUBCLASSES (Slinger: Gunner or Trickshot, Tank: Bulwark or Charger, and so on). Each has its own bonus and three PATHS of 10 ranks to spend skill points on. Switching subclass is free and each one remembers its ranks. The Class screen also shows your real ability time now (for example “every 5.7 s, was 12 s”), so you can see Quick Flurry working.'],
   ['📍', 'Track quests before you start them', 'Pressing Track on a Frontier quest you have not started yet now points your arrow, compass and road trail at the person who gives it, and the HUD says who to talk to.'],
   ['🧭', 'Frontier quests in your journal', 'Frontier side quests now show in the journal (J) on the Side quests tab, with a Track button. A quest you track there (or in the Frontier journal, 8) goes on your gold arrow, compass, road trail and HUD, ahead of the main story, until you track something else or press Main story. Taking a quest from its giver tracks it right away.'],
