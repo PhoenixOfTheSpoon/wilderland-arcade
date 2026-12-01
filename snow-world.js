@@ -778,7 +778,7 @@ A.snowWorld = function(X) {
     X.maxHp = () => Math.max(1, Math.round((h0() + (W.sk.hp|0) + RL('kitchen') + Math.floor((kLv() - 1)/3) + (W.extraHp|0))*SDm('hp')));
     X.crit = () => c0() + Math.min(5, W.sk.crit|0); }
   // snowball regen: every source multiplies. Standing still (not throwing) for a moment refills three times as fast.
-  const regenParts = () => [['Fast Scoop & Snow Machine (arena upgrades)', X.scoop()], ['Snow Factory skill', 1 + .25*(W.sk.regen|0)], ['Snow Well', 1 + .35*RL('well')],
+  const regenParts = () => [...(A.snowCastleInside && A.snowCastleInside.fed(W) ? [['Well fed (castle banquet)', 1.15]] : []), ['Fast Scoop & Snow Machine (arena upgrades)', X.scoop()], ['Snow Factory skill', 1 + .25*(W.sk.regen|0)], ['Snow Well', 1 + .35*RL('well')],
     ['Backpack & gloves', 1 + .1*(X.gStat ? X.gStat('pack') : 0) + .05*(X.gStat ? X.gStat('gloves') : 0)], ['Bottomless Mitten', W.mitten ? 1.5 : 1], ['Snow Globe Charm', W.globe ? 2 : 1]];
   const regenMul = () => regenParts().reduce((a, q) => a*q[1], 1);
   const regenTxt = () => (2.5*regenMul()).toFixed(1) + ' snowballs/s (×3 when you pause throwing)';
