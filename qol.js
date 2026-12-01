@@ -9,7 +9,11 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-18n', items:[
+const WN = {v:'2026-12-18o', items:[
+  ['🧭', 'Frontier quests in your journal', 'Frontier side quests now show in the journal (J) on the Side quests tab, with a Track button. A quest you track there (or in the Frontier journal, 8) goes on your gold arrow, compass, road trail and HUD, ahead of the main story, until you track something else or press Main story.'],
+  ['✨', 'Frontier waystones on the map', 'Frontier waystones now show on the Frontier map at every zoom (blue = touched, grey = on a map you own). At a waystone, pick “Pick on the Frontier map” to see all the ones you have touched and tap one to travel there.'],
+  ['⭐', 'A Kingdom XP bar', 'The Snow Kingdom HUD now has a gold XP bar under your coins: your class level, and how much XP you have and need for the next level (MAX at level 30). Folding the HUD away keeps a thin bar under it.'],
+  ['📏', 'No more cut-off words', 'Text that was too long used to stop with “…”. Now it shrinks a little or moves onto the next line, so you can read all of it: Kingdom panels, messages, speech bubbles, the HUD, and labels around the arcade.'],
   ['📈', 'Class skills now go to rank 10 (spend those spare points)', 'A level-30 class had 20 skill points and nowhere to put them, because each branch stopped at rank 3. Every branch now goes to rank 10. Ranks 1 to 3 are exactly what they were; ranks 4 to 10 give smaller steps (+3% damage, −2% ability cooldown, +1 heart every 2 ranks). Open Class (X) and tap a branch.'],
   ['⤴', 'You can jump! (the first step toward climbing)', 'Press / (or tap the new Jump button in the bar) to hop in the Snow Kingdom. Right now it is just for fun and changes nothing in a fight. Next up: raised structures with tops you can jump onto.'],
   ['✒', 'The Blank can be hit properly now', 'Fighting Blank shapes with the Quill was broken in three ways, all fixed: your own snowballs now fly straight through your own Quill drawings (the outline stroke used to block every throw), snowballs pass through shapes that are not outlined yet instead of being swallowed by them, and a stroke now outlines shapes a bit further away. Outlined shapes are also slightly easier to hit.'],

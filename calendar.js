@@ -102,7 +102,7 @@ const css = `
 .wlc-day.today{box-shadow:0 0 0 3px #D5F367,0 0 0 5px #015640}
 .wlc-dn{font-size:13px;font-weight:800;color:#015640;display:flex;justify-content:space-between}
 .wlc-day.today .wlc-dn span:first-child{background:#015640;color:#D5F367;border-radius:999px;padding:0 7px}
-.wlc-ev{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff;background:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:none;text-align:left;width:100%}
+.wlc-ev{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff;background:var(--c);overflow-wrap:anywhere;line-height:1.2;cursor:pointer;border:none;text-align:left;width:100%}
 .wlc-ev.soft{background:color-mix(in srgb,var(--c) 16%,#fff);color:#121313;border-left:4px solid var(--c)}
 .wlc-ev.mid{border-radius:0;margin:0 -5px;width:calc(100% + 10px)}.wlc-ev.mstart{border-radius:6px 0 0 6px;margin-right:-5px;width:calc(100% + 5px)}.wlc-ev.mend{border-radius:0 6px 6px 0;margin-left:-5px;width:calc(100% + 5px)}
 .wlc-more{font-size:11px;font-weight:700;color:#AB2372;background:none;border:none;text-align:left;cursor:pointer;padding:0 4px}
