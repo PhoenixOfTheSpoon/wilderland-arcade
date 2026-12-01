@@ -1070,6 +1070,7 @@ A.register('snowball', { mount(host, api){
     {label:'Kingdom: 🏗 Preview every room at level 12 (toggle; temporary, save untouched)', run:() => { if (!wm) openWorld(); wm && wm.adm.campdir('preview'); }},
     {label:'Kingdom: 🏠 Teleport to a building', run:() => { if (!wm) openWorld(); wm && wm.adm.campdir('tp'); }},
     {label:'Kingdom: 🚪 Enter the Forge interior at level (2-12)', num:2, min:2, max:12, run:n => { if (!wm) openWorld(); wm && wm.adm.interior('enter', 'forge', n); }},
+    {label:'Kingdom: 🚪 Enter interior number (1-20: next building each number; level 12)', num:1, min:1, max:20, run:n => { if (!wm) openWorld(); if (wm) { const L = wm.adm.interior('list'); wm.adm.interior('enter', L[(n - 1) % L.length], 12); } }},
     {label:'Kingdom: 🚪 Leave the interior', run:() => { wm && wm.adm.interior('leave'); }},
     {label:'Kingdom: 🚪 Show door / station / wall boxes indoors (toggle)', run:() => { wm && wm.adm.interior('boxes'); }},
     {label:'Kingdom: 🚪 “Can enter” override for testing (toggle on)', run:() => { wm && wm.adm.interior('can', true); }},

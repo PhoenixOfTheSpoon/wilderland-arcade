@@ -138,6 +138,8 @@ NEW.forgemax = (g, x, y, lv, t) => { const k = Math.min(12, lv), w = 44 + k*3, h
   if (lv >= 9) flag(g, x - w/2, y - h, '#ff9a3c', t, 26);
   if (lv >= 12) { const cy = y - h - 26 - k*1.2 + Math.sin(t*2)*3; g.fillStyle = '#ffb347'; g.beginPath(); g.moveTo(x, cy - 8); g.lineTo(x + 7, cy); g.lineTo(x, cy + 8); g.lineTo(x - 7, cy); g.fill(); } };
 Object.assign(ROOM, NEW);
+// INTERIORS: the Pantry, Training Yard and Snow Well get a small house with a door from level 3 (their old look stands in front of / beside it), so they are real buildings you can walk into
+for (const [id, wall, roof, dx, up] of [['pantry', '#c9a56a', '#8a4a2a', 24, 0], ['yard', '#c4cede', '#c8102e', 0, 30], ['well', '#c8d2de', '#2f5fd0', 26, 0]]) { const old = ROOM[id]; ROOM[id] = (g, x, y, lv, t) => { if (lv < 3) return old(g, x, y, lv, t); house(g, x - dx, y - up, id == 'yard' ? 70 : 42, 28, wall, roof, {lit:1}); g.save(); g.translate(dx*.9, up ? 6 : 4); old(g, x, y, lv, t); g.restore(); }; }
 const NEWB = Object.keys(NEW);
 // levels 5–12 dress every building up: lanterns, banners, a stone plinth, a crystal, gold trim, a glow, sparkles, a crown
 const dress = (g, x, y, lv, t, low, w, top) => { if (lv < 5) return;
@@ -149,7 +151,7 @@ const dress = (g, x, y, lv, t, low, w, top) => { if (lv < 5) return;
   if (lv >= 11 && !low) for (let i = 0; i < 4; i++) { const a = t*1.1 + i*TAU/4; circ(g, x + Math.cos(a)*(w/2 + 6), top + 10 + Math.sin(a)*10, 2.2, 'rgba(255,255,255,.9)'); }
   if (lv >= 12) { const cy = top - 30 + Math.sin(t*2)*3; g.fillStyle = '#ff5fd2'; g.beginPath(); g.moveTo(x - 9, cy + 4); g.lineTo(x - 9, cy - 4); g.lineTo(x - 4.5, cy); g.lineTo(x, cy - 7); g.lineTo(x + 4.5, cy); g.lineTo(x + 9, cy - 4); g.lineTo(x + 9, cy + 4); g.fill(); circ(g, x, cy - 7, 2, '#D5F367'); } };
 // rough size of each building at its biggest base look (for the dressing): [width, height]
-const BOX = {barracks:[80, 80], guard:[36, 100], forge:[80, 66], kitchen:[70, 74], pantry:[60, 40], trophy:[76, 66], shrine:[62, 70], yard:[100, 40], well:[44, 58], lodge:[70, 80], armory:[66, 60], maproom:[56, 80], infirmary:[66, 66], beacon:[24, 130], mine:[70, 54], warroom:[66, 60], hall:[76, 70], vault:[54, 70], forgemax:[76, 84]};
+const BOX = {barracks:[80, 80], guard:[36, 100], forge:[80, 66], kitchen:[70, 74], pantry:[90, 62], trophy:[76, 66], shrine:[62, 70], yard:[100, 76], well:[80, 62], lodge:[70, 80], armory:[66, 60], maproom:[56, 80], infirmary:[66, 66], beacon:[24, 130], mine:[70, 54], warroom:[66, 60], hall:[76, 70], vault:[54, 70], forgemax:[76, 84]};
 const building = (g, id, x, y, lv, t, low) => { const [bw, bh] = BOX[id] || [60, 60], sc = lv > 4 ? 1 + .035*(lv - 4) : 1;
   if (lv >= 10 && !low) { const k = .5 + .5*Math.sin(t*1.6); g.fillStyle = 'rgba(160,230,255,' + (.10 + .08*k) + ')'; g.beginPath(); g.ellipse(x, y - bh*.45*sc, bw*.85*sc, bh*.7*sc, 0, 0, TAU); g.fill(); }
   g.save(); g.translate(x, y); g.scale(sc, sc); ROOM[id](g, 0, 0, NEWB.includes(id) ? lv : Math.min(4, lv), t); dress(g, 0, 0, lv, t, low, bw, -bh); g.restore(); };
