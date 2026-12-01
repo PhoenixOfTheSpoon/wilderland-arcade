@@ -1,7 +1,7 @@
 // FRONTIER 3b: the Cartographers' Guild — jobs, buying a region map, viewpoints, prices, save
 const L = require('./lib.js');
 (async()=>{ const {b, p, errs, D, world} = await L.start({ctx:{viewport:{width:1366, height:768}}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
- await world(); await p.evaluate(() => { window.Arcade.immortal = true; }); await D('wm.adm.tutorial("skip"); d.W.met = 1');
+ await world(); await p.evaluate(() => { window.Arcade.immortal = true; }); await D('wm.adm.tutorial("skip"); d.W.met = 1; for (const id of wm.adm.fq("ids")) wm.adm.fq("finishNow", id)');   /* 17k: region quests done, so the cartographers' gate is open */
  const skip = async () => { for (let i = 0; i < 30; i++) { if (!(await D('return !!d.dlg()'))) break; await D('d.nextLine()'); await p.waitForTimeout(30); } };
  const use = async re => { const r = await D(`d.update(.05); const T = wm.dbg().p3.thingsNow ? wm.dbg().p3.thingsNow() : null; if (!T) return 'nothings'; const t = T.filter(q => ${re}.test(q.n)).sort((a, c) => Math.hypot(a.x - d.p.x, a.y - d.p.y) - Math.hypot(c.x - d.p.x, c.y - d.p.y))[0]; if (!t) return null; d.p.x = t.x; d.p.y = t.y + 30; t.f(); return t.n`); await skip(); return r; };
  // every region: camp + all job spots are on open ground, 1 / 2 / 3 jobs by distance

@@ -12,5 +12,6 @@ const L = require('./lib.js');
  const t3 = await D(`${H} d.p.x = 55.5*48; d.p.y = 84.5*48 + 30; const t = T().find(q => q.n == 'Travel' && Math.hypot(q.x - 55.5*48, q.y - 84.5*48) < 40); t.f(); const P = wm.dbg().p3.panel(); return P ? P().rows.map(r => r.n) : null`);
  ok('a Heartland waystone now offers the Frontier ones too', t3 && t3.length == 3 && t3.some(n => /Silent Tundra/.test(n)), t3);
  await D(`wm.dbg().p3.panel()().rows.find(r => /Tundra/.test(r.n)).fn()`); const far = await D(`const a = wm.adm.fways('tp', 'f_tundra3'); return true`); 
+ await D(`wm.adm.maps('give', 'f_tundra2'); wm.adm.maps('give', 'f_tundra3'); d.p.x += 700; d.p.y += 500; wm.adm.maps('world')`); await p.keyboard.press('3'); await p.waitForTimeout(700); await p.screenshot({path:__dirname + '/art/fways-map.png'}); await p.keyboard.press('m'); await p.waitForTimeout(200);
  await D('wm.dbg().p3.save()'); await p.reload(); await p.waitForTimeout(5500); await world(); ok('touched waystones survive a reload', (await D('return wm.adm.fways("list").length')) == 2);
  ok('no errors', errs.filter(e => !e.includes('Failed to load')).length == 0, errs.slice(0, 3)); await b.close(); })();

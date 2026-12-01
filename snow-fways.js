@@ -17,5 +17,7 @@ A.snowFWays = C => { const {W, FR, TS, p} = C, F = W.fr = W.fr || {v:1}; F.ws = 
     q.fillStyle = lit ? '#9fe8ff' : '#4a5060'; q.fillRect(-2, -14, 4, 12); q.fillRect(-6, -10, 12, 4); };
   const prop = (g, key, x, y, draw) => { if (A.HS && A.HS.prop) A.HS.prop(g, key, [-18, -36, 36, 54], x, y, draw); else { g.save(); g.translate(x, y); draw(g); g.restore(); } };
   const draw = (g, t) => { for (const m of near()) { const a = at(m); if (!C.onScreen(a.x, a.y, 60)) continue; const lit = !!F.ws[m.id]; prop(g, 'fway:' + (lit ? 1 : 0), a.x, a.y, art(lit)); if (lit) { g.fillStyle = 'rgba(159,232,255,' + (.16 + .1*Math.sin(t*2.4)) + ')'; g.beginPath(); g.arc(a.x, a.y - 8, 22, 0, TAU); g.fill(); } } };
-  return {things, draw, open, any, at, adm:{touch:id => { F.ws[id] = 1; return true; }, tp:id => { const a = at(FR.MARKS.find(m => m.id == id)); p.x = a.x; p.y = a.y + 30; return a; }, list:() => Object.keys(F.ws)}}; };
+  // on the parchment map: a bought map shows where its waystone stands (grey), a touched one glows blue
+  const extra = (g, sx, sy, zoom) => { if (!zoom) return; for (const m of FR.MARKS) { const lit = !!F.ws[m.id]; if (!lit && !C.mapped(m.id)) continue; const a = at(m), x = sx(a.x/TS), y = sy(a.y/TS), r = zoom > 1 ? 7 : 5; g.fillStyle = lit ? '#2f8ad8' : '#8a8478'; g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r*.7, y); g.lineTo(x, y + r); g.lineTo(x - r*.7, y); g.closePath(); g.fill(); g.stroke(); } };
+  return {things, draw, open, any, at, extra, adm:{touch:id => { F.ws[id] = 1; return true; }, tp:id => { const a = at(FR.MARKS.find(m => m.id == id)); p.x = a.x; p.y = a.y + 30; return a; }, list:() => Object.keys(F.ws)}}; };
 })();

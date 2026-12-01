@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17j', items:[
+const WN = {v:'2026-12-17k', items:[
+  ['🛟', 'Fixed: the Snow Kingdom could reset after a reload', 'Right after a reload the arcade starts as a guest for a moment while your cloud save loads. Opening Snowball Showdown in that moment could write the guest’s empty Kingdom over your real one. Now the game closes itself before your save arrives, and a game can only ever save into the profile it was opened under.'],
+  ['🗺', 'Waystones on your maps', 'A bought region map now shows where its waystone stands (grey), and the ones you’ve touched glow blue.'],
   ['👑', 'Frontier quests: the Shattered Glacier Expanse', '19 more quests up north: a goat who thinks it’s a game, an echo that answers back, a palace with no door, a penguin parliament and a 3-part story, “The Crown in the Ice”. Press 8 for the Frontier journal.'],['📗', 'Frontier quests: the Evergreen Reaches', '19 new quests out past the south gate: a sap thief, a frog choir, a walking lantern, a sneaky hollow full of sleeping hounds and a 3-part story, “The Green Whisper”. Press 8 for the Frontier journal (filters, search, tracking, recommended next). Cartographers now ask for 2 good turns in their region first.'],
   ['✨', 'Waystones in the Frontier', 'A waystone now stands beside every region stone out in the Frontier (48 of them). Touch one and you can travel to it from any waystone, in the Heartland or the Frontier, for the usual travel fee.'],
   ['⭐', 'Buy all Wonders + quiet Wonder buying', 'The Wilderland Wonders shop has a Buy all button: it keeps buying the cheapest level you can afford until your Golden Stars run out, with one Undo for the lot. And the big “New Wonder” pop-up now only appears when Notifications are ON (Menu → Settings).'],
