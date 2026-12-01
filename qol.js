@@ -10,7 +10,7 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
 
 // ---------------- What's new ----------------
 const WN = {v:'2026-12-18o', items:[
-  ['🧭', 'Frontier quests in your journal', 'Frontier side quests now show in the journal (J) on the Side quests tab, with a Track button. A quest you track there (or in the Frontier journal, 8) goes on your gold arrow, compass, road trail and HUD, ahead of the main story, until you track something else or press Main story.'],
+  ['🧭', 'Frontier quests in your journal', 'Frontier side quests now show in the journal (J) on the Side quests tab, with a Track button. A quest you track there (or in the Frontier journal, 8) goes on your gold arrow, compass, road trail and HUD, ahead of the main story, until you track something else or press Main story. Taking a quest from its giver tracks it right away.'],
   ['✨', 'Frontier waystones on the map', 'Frontier waystones now show on the Frontier map at every zoom (blue = touched, grey = on a map you own). At a waystone, pick “Pick on the Frontier map” to see all the ones you have touched and tap one to travel there.'],
   ['⭐', 'A Kingdom XP bar', 'The Snow Kingdom HUD now has a gold XP bar under your coins: your class level, and how much XP you have and need for the next level (MAX at level 30). Folding the HUD away keeps a thin bar under it.'],
   ['📏', 'No more cut-off words', 'Text that was too long used to stop with “…”. Now it shrinks a little or moves onto the next line, so you can read all of it: Kingdom panels, messages, speech bubbles, the HUD, and labels around the arcade.'],

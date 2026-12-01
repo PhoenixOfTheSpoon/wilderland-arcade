@@ -42,7 +42,7 @@ const init = C => { const {W, FR, TS, p} = C, F = W.fr = W.fr || {v:1}; F.q = F.
   const finish = q => { const s = st(q), rw = q.rw || {}; C.talk((q.done || ['Thank you!']).map(x => L(q, x)), () => { s.d = 1; delete s.s; const it = C.give({frost:rw.frost || 60, flakes:rw.flakes || 4000, xp:rw.xp || 150, gear:rw.gear});
       if (rw.title) { W.titles = W.titles || {}; W.titles[rw.title] = 1; } if (F.qt == q.id) { F.qt = null; F.pin = 0; } C.stat('snowFQ', count().done, 'max'); C.save(); A.sfx && A.sfx('win');
       C.say('✅ ' + q.n + ' · +' + (rw.frost || 60) + ' 🔷' + (it && !it.gone ? ' · ' + it.name : '') + (rw.title ? ' · title “' + rw.title + '”' : ''), 4); }); };
-  const start = q => C.talk(q.intro.map(x => L(q, x)), () => { F.q[q.id] = {s:0}; if (!F.qt) F.qt = q.id; C.save(); A.sfx && A.sfx('win'); C.say('📗 ' + q.n + ' · ' + q.steps[0].g + ' (8 opens the Frontier journal)', 3.6); });
+  const start = q => C.talk(q.intro.map(x => L(q, x)), () => { F.q[q.id] = {s:0}; F.qt = q.id; F.pin = 1; C.save(); A.sfx && A.sfx('win'); C.say('📗 Tracking: ' + q.n + ' · ' + q.steps[0].g + ' (J or 8 to change)', 3.6); });   /* 18o: a quest you take from its giver goes straight onto your arrow, compass and HUD */
   const foesAt = (q, list, a, hpX) => { const out = []; list.forEach((k, i) => { C.spawn(k, a.x + Math.cos(i*2.4)*110, a.y + Math.sin(i*2.4)*90); const f = C.foes()[C.foes().length - 1]; if (f) { f.fq = q.id; if (hpX) { f.hp = f.max = Math.ceil(f.max*hpX); f.fqBoss = 1; } out.push(f); } }); return out; };
   const alive = fs => fs.some(f => f && !f.dead && f.hp > 0 && C.foes().includes(f));
   // ---------- E things ----------
