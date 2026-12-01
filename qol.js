@@ -9,7 +9,12 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-17h', items:[
+const WN = {v:'2026-12-17i', items:[['📗', 'Frontier quests: the Evergreen Reaches', '19 new quests out past the south gate: a sap thief, a frog choir, a walking lantern, a sneaky hollow full of sleeping hounds and a 3-part story, “The Green Whisper”. Press 8 for the Frontier journal (filters, search, tracking, recommended next). Cartographers now ask for 2 good turns in their region first.'],
+  ['✨', 'Waystones in the Frontier', 'A waystone now stands beside every region stone out in the Frontier (48 of them). Touch one and you can travel to it from any waystone, in the Heartland or the Frontier, for the usual travel fee.'],
+  ['⭐', 'Buy all Wonders + quiet Wonder buying', 'The Wilderland Wonders shop has a Buy all button: it keeps buying the cheapest level you can afford until your Golden Stars run out, with one Undo for the lot. And the big “New Wonder” pop-up now only appears when Notifications are ON (Menu → Settings).'],
+  ['🕶', 'The Shady Dude’s price has a ceiling', 'His price stops doubling at ×64. All 5 blessings can now be won (it was 3), and once you hold every one he closes the deal instead of taking your money. You can still pay him to remove curses.'],
+  ['🕳', 'Ice holes join into pools', 'Holes next to each other now make one pool of dark water with a snowy rim, instead of a grid of ovals.'],
+  
   ['🕶', 'Call the Shady Dude at the Supply Post', 'The Supply Post has a new option: pay 5,000 snowflakes and the Shady Dude turns up right beside the stall for a deal, for his usual 90 seconds.'],
   ['👣', 'A trail that follows the roads', 'Track a pin (or take a cartographer’s job) and a trail of gold dots now leads you there along the Frontier’s roads. The world map shows the whole route as a dotted line.'],
   ['📕', 'Realm Atlases and treasure maps', 'Guild Master Quilla has set up a table at Camp Cocoa. Own all 6 region maps of a realm and she gives you three last jobs for its Realm Atlas: a title, a big reward, a gold banner on the world map and the Cartographer mount skin. Frontier monsters and cartographer jobs can also drop treasure maps: follow the riddle, find the ✗ and dig. New achievements for maps, atlases, exploring, treasure and finding the World’s Edge.'],

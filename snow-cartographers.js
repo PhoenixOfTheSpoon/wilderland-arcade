@@ -39,6 +39,7 @@ A.snowCarto = C => { const {W, FR, TS, p, MAPS} = C, F = W.fr = W.fr || {v:1}; F
     C.talk([[...WHO(c), 'One map of ' + c.m.n + ', inked and dried. Roads, rivers and every hill. The treasure you’ll have to find yourself.', 'happy'], [...NAR, '🗺 You bought the map of ' + c.m.n + '! Open the world map to see it in full colour.', '']]); };
   const talkTo = c => { const s = st(c), j = job(c); if (s.done) return C.talk([[...WHO(c), 'How is my map holding up? Mind the edges, they smudge.', 'happy']]);
     if (!j) { const pr = price(c); return C.openPanel(() => ({title:'🗺 ' + c.name, sub:'The real map of ' + c.m.n + ': terrain, roads and landmarks in full colour. (Chests and secrets are never on it.)', rows:[{e:'🗺', n:'Map of ' + c.m.n, d:C.mapRoom() ? 'Map Room discount applied' : 'A Map Room in camp makes maps cheaper', btn:C.costTxt(pr), ok:C.canPay(pr), fn:() => { C.closePanel(); buy(c); }}]})); }
+    if (!s.s && !s.i && C.gate) { const gt = C.gate(c.m.id); if (gt) return C.talk([[...WHO(c), gt, '']]); }
     if (!s.s) return C.talk([[...WHO(c), (s.i ? 'One more thing before I can finish this map. ' : 'A hero! I’m mapping ' + c.m.n + ', and I could use a hand. ') + ASK[j](c), '']], () => { s.s = 1; C.save(); C.say('📜 ' + c.name + ': ' + GOAL[j], 3); });
     C.talk([[...WHO(c), ASK[j](c), '']]); };
   const GOAL = {survey:'plant the 3 survey flags', apprentice:'find the lost apprentice', page:'win back the map page', view:'climb the viewpoint cairn', ruins:'read the ruin stones in order'};

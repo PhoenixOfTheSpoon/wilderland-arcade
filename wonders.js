@@ -127,11 +127,23 @@ WW.buy = (it, want, a) => { a = a || api; const P = a.P(); if (a.admin && a.admi
   a.setP(patch); a.sfx('win');
   const was = WW.setsDone(P), now = WW.setsDone({...P, ...patch}), colNow = WW.collectionDone({...P, ...patch}) && !WW.collectionDone(P);
   undo = {at:Date.now(), id:it.id, before, label:it.n};
-  show(it, pl.L + pl.n, pl.L ? 'UPGRADED TO '+LV[pl.L + pl.n - 1].n.toUpperCase() : 'NEW WILDERLAND WONDER');
+  /* the big reveal only when Notifications are ON (Menu → Settings); FEW or OFF = a toast at most, never a pop-up */
+  if (notifM() == 'all') show(it, pl.L + pl.n, pl.L ? 'UPGRADED TO '+LV[pl.L + pl.n - 1].n.toUpperCase() : 'NEW WILDERLAND WONDER'); else a.toast((pl.L ? 'UPGRADED · ' : 'NEW WONDER · ')+it.n.toUpperCase()+' · '+WW.effText(it, pl.L + pl.n).toUpperCase());
   now.filter(k => !was.includes(k)).forEach(k => a.toast('SET COMPLETE · '+SETS[k].e+' '+SETS[k].n.toUpperCase()+' · ×2 ALL TICKETS FOREVER'));
   if (colNow) a.toast('🌈 THE WILDERLAND COLLECTION IS COMPLETE · ×10 ALL TICKETS FOREVER · FOUNDER PRIZES UNLOCKED');
   if (a.log) a.log('star', (pl.L ? 'upgraded ' : 'bought ')+it.n+' for '+fmt(pl.cost)+' ⭐');
   return true; };
+const notifM = () => { try { return localStorage.getItem('wl-notif') || 'all'; } catch(e) { return 'all'; } };
+// BUY ALL: keeps buying the cheapest next level you can afford until the Golden Stars run out. One save, one message, one Undo.
+WW.planAll = P => { const o = {...own(P)}; let free = freeStars(P), n = 0, cost = 0, dia = 0; const fOk = WW.founderOk(P), firsts = [];
+  for (let guard = 0; guard < 5000; guard++) { let best = null, bc = Infinity; for (const it of ALL) { if (it.pin || (it.founder && !fOk)) continue; const L = o[it.id]|0; if (L >= WW.maxL(it)) continue; const c = WW.cost(it, L); if (c <= free && c < bc) { bc = c; best = it; } }
+    if (!best) break; if (!(o[best.id]|0)) firsts.push(best.id); o[best.id] = (o[best.id]|0) + 1; free -= bc; cost += bc; n++; if (best.kind == 'dia') dia++; } return {o, n, cost, dia, firsts}; };
+WW.buyAll = a => { a = a || api; const P = a.P(); if (a.admin && a.admin()) { a.toast('ADMIN MODE · SHOPPING DISABLED'); return false; } const pl = WW.planAll(P); if (!pl.n) { a.sfx('bad'); a.toast('NOT ENOUGH GOLDEN STARS FOR ANY WONDER'); return false; }
+  const before = {wonders:{...own(P)}, starsSpent:P.starsSpent||0, diaBonus:P.diaBonus||0, pets:P.pets}, patch = {wonders:pl.o, starsSpent:(P.starsSpent||0) + pl.cost}; if (pl.dia) patch.diaBonus = (P.diaBonus||0) + pl.dia;
+  const H = window.WLH; if (H) { let pets = null; for (const id of pl.firsts) { const pid = WW.PET_OF[id]; if (!pid) continue; pets = pets || H.norm(P); if (!pets.own[pid]) pets = {...pets, own:{...pets.own, [pid]:{xp:0}}}; } if (pets) patch.pets = pets; }
+  a.setP(patch); a.sfx('win'); const was = WW.setsDone(P), now = WW.setsDone({...P, ...patch}), colNow = WW.collectionDone({...P, ...patch}) && !WW.collectionDone(P); undo = {at:Date.now(), id:'all', before, label:'Buy all'};
+  a.toast('BOUGHT '+pl.n+' WONDER LEVEL'+(pl.n == 1 ? '' : 'S')+' · '+fmt(pl.cost)+' ⭐'); now.filter(k => !was.includes(k)).forEach(k => a.toast('SET COMPLETE · '+SETS[k].e+' '+SETS[k].n.toUpperCase()+' · ×2 ALL TICKETS FOREVER'));
+  if (colNow) a.toast('🌈 THE WILDERLAND COLLECTION IS COMPLETE · ×10 ALL TICKETS FOREVER · FOUNDER PRIZES UNLOCKED'); if (a.log) a.log('star', 'bought '+pl.n+' Wonder levels for '+fmt(pl.cost)+' ⭐'); return true; };
 // undo the last Wonder purchase within 5 seconds (misclicks happen)
 WW.canUndo = () => !!undo && Date.now() - undo.at < 5000;
 WW.undo = a => { a = a || api; if (!WW.canUndo()) return false; const u = undo; undo = null; const P = a.P(), patch = {...u.before}; if (patch.pets === undefined) delete patch.pets; a.setP(patch); a.toast('UNDONE · '+u.label.toUpperCase()+' · GOLDEN STARS REFUNDED'); a.sfx('blip'); return true; };
@@ -159,6 +171,7 @@ WW.panel = (a) => { ensureCss(); const P = a.P(), o = own(P), bz = WW.bonus(P), 
     el('div', {cls:'wlw-chips'},
       el('span', null, '⭐ '+fmt(free)+' to spend'), el('span', null, '🏛️ '+WW.owned(P)+' / '+LIST.length+' owned'), el('span', null, '✖️ ×'+fmt(Math.round(bz.all*100)/100)+' all tickets'),
       el('span', null, '🧩 '+bz.sets+' / '+Object.keys(SETS).length+' sets'), bz.col ? el('span', {cls:'gold'}, '🌈 COLLECTION COMPLETE ×10') : el('span', null, '🌈 Whole collection: ×10 all tickets')),
+    (() => { const pa = WW.planAll(P); return el('button', {cls:'wlw-btn sm', style:{marginTop:'8px', marginRight:'8px', opacity:pa.n ? 1 : .5}, disabled:pa.n ? null : 'disabled', onclick:()=>{ if (WW.buyAll(a)) a.rerender && a.rerender(); }}, pa.n ? '⭐ Buy all · '+pa.n+' level'+(pa.n == 1 ? '' : 's')+' · '+fmt(pa.cost)+' ⭐' : '⭐ Buy all · nothing affordable'); })(),
     WW.canUndo() ? el('button', {cls:'wlw-btn alt sm', style:{marginTop:'8px'}, onclick:()=>{ WW.undo(a); a.rerender && a.rerender(); }}, '↩ Undo last Wonder purchase') : null));
   const chips = el('div', {cls:'wlw-row'}); [['all','✨ All'], ...Object.keys(SETS).map(k => [k, SETS[k].e+' '+SETS[k].n]), ['founder','💠 Founder'], ['can','✅ Can afford']].forEach(([k, n]) => {
     const done = SETS[k] && WW.setsDone(P).includes(k); chips.appendChild(el('button', {cls:'wlw-chip'+(fSet == k ? ' on' : '')+(done ? ' done' : ''), onclick:()=>{ fSet = k; try { localStorage.setItem('wl-ww-set', k); } catch(e){} a.rerender && a.rerender(); }}, n+(done ? ' ✓' : ''))); });
