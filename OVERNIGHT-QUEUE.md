@@ -40,13 +40,14 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] D2c2 Music: (waits for Jonah's ears, MORNING-REPORT 98) roll the instrument colours out to more tracks, better drums (toms, shakers, timpani for bosses), a soft reverb
 - [ ] D3b Dumpling fight 6 rework: PARKED until Jonah answers MORNING-REPORT 100-101 (the spec text is not in the repo; today it already has 10 phases and per-phase checkpoints; missing: black-ice dome, Give up, reload = inside + knockout, and whether the 10 phases are to be replaced)
 - [ ] D4b Per-boss mechanics (3+ each) + raid Threat extras: PARKED until Jonah answers MORNING-REPORT 102 (no spec text in the repo; every mechanic is new boss design)
-- [ ] D5b Side quests: the other 10 named quests, 2 per wake-up (snow-fq-heart.js): The Frozen Letters, Ava's Snowball League, Sam's Night Watch, Maya's Map, Rocco's Shady Deals, Oswald's Nine Lives, The Chao Chao Sightings, Echoes in the Glacier, The Whisperwood Watcher, Mau Mau's Diet
+- [ ] D5b Side quests: the other 8 named quests, 2 per wake-up (snow-fq-heart.js): Ava's Snowball League, Sam's Night Watch, Rocco's Shady Deals, Oswald's Nine Lives, The Chao Chao Sightings, Echoes in the Glacier, The Whisperwood Watcher, Mau Mau's Diet
 - [ ] D5c Side quests: polish the 6 old chains (one new step type each, clearer journal entry, a short epilogue)
 - [ ] D5d Side quests: village boards with 3 daily jobs (overlaps NEW IDEAS part 13: wait for Jonah), village reputation (overlaps part 25: wait), NPC schedules, companion banter
 - [ ] D5e Room cap 111: PARKED until Jonah answers MORNING-REPORT 103 (no numbers anywhere)
 - [ ] D6  Deep Mines mega update (specs/deep-mines.md; nothing resets)
 - [ ] D7  Sprout Farm: seeds as a progression system (the plan sent Dec 1)
 - [ ] D8  Dumpling Saga re-theme (Ice Shrines / Aurora Statue / stamina wheel / heart reward), per the plan in HANDOFF
+- [ ] Z1 LAST (Jonah, Dec 2 1:05 pm: "when you finish everything I want a prompt to transfer this chat"): when every unparked item above is ticked, bring NEXT-CHAT-PROMPT.md fully up to date and send it to Jonah in the chat as the transfer prompt (text in the reply, ready to paste)
 - [-] D9  Test catch-up: NOT MINE ANY MORE: the other chat's overnight list (OVERNIGHT-BIG.md, P1a-P1d) runs and fixes every dev-test. Do not duplicate.
 
 ## E. CANNOT BE FINISHED WITHOUT JONAH (prepare only; do not deploy)
@@ -132,3 +133,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D5a Side quests: Heartland quests can use the Frontier quest engine (snow-fq-heart.js) + Minccino's Lanterns · build 2026-12-22y
 - [x] D5b part 1: Nell's Bakery Rush + The Snowman Who Moved · build 2026-12-22z
 - [x] D5b part 2: Bau Bau's Royal Portrait + Leo's Lost Sled · build 2026-12-23a
+- [x] D5b part 3: The Frozen Letters + Maya's Map · build 2026-12-23c (Maya's Map pays the normal reward; the spec's "map upgrade" is question 105)

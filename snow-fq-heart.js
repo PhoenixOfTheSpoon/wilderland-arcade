@@ -13,6 +13,8 @@ A.snowFQHeart = {marks:[
   {id:'h_village', x:30, y:110, n:'Frostpine Village'},   /* open ground: x 16..41, y 100..122 */
   {id:'h_aurora', x:62, y:116, n:'Aurora Fields'},   /* open ground: x 48..73, y 109..126 */
   {id:'h_meadow', x:46, y:74, n:'Snowy Meadows'},   /* the rise north of Camp Cocoa; open ground: x 36..61, y 70..78 */
+  {id:'h_lake', x:73, y:92, n:'Glimmer Lake'},   /* the south shore; open ground: x 63..83, y 83..97 */
+  {id:'h_forest', x:13, y:63, n:'Frostpine Forest'},   /* a clearing; open ground: x 5..20, y 61..66 (not 9,62) */
   {id:'h_pass', x:51, y:18, n:'Howling Pass'}]};   /* a slope: open ground x 44..57 at y 10..13, widening to x 40..58 by y 18..25 */
 A.snowFQ.add('heart', [
 // ---------- The Driveway Shrine ----------
@@ -63,6 +65,26 @@ A.snowFQ.add('heart', [
     {k:'course', g:'Ride the sled down the slope: hit all 5 flags before it stops', t:40, pts:[[1, -4], [0, -1], [-2, 1], [0, 3], [3, 5]]},
     {k:'go', g:'Bring the sled back to Ossian’s rack', at:[-6, 0], act:'Hang up the sled', say:['You hang the sled on the rack. Somebody has carved LEO into the front in very large letters.', 'Under that, smaller, in the same knife: “fastest sled in the kingdom (not tested)”.']}],
   done:['All five flags. He has never done all five. Do not tell him. No. Do tell him. Tell him loudly.', ['The sled stays on my rack until he asks nicely. He will not ask nicely. I will give it back anyway.', 'happy']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Glimmer Lake ----------
+// Gentle and sad. Nobody here is a story character, and nothing says what became of the writer: only that she went north and the letters stayed.
+{id:'ht_letters', r:'h_lake', n:'The Frozen Letters', e:'◆', tone:'wistful', who:'Ice Fisher Tindra', col:'#7aa0b8', at:[-4, -2],
+  intro:['Mind the hole. I fish here every winter. This morning the line came up with a buckle on it. A mail satchel buckle.', 'There is a whole satchel down in the ice. Old. The letters in it were written and never sent. I can see three of them through the frost.', ['I cannot read the names from up here. My eyes. Would you chip them out? Somebody was waiting for those.', 'sad']],
+  steps:[
+    {k:'items', g:'Chip the 3 frozen letters out of the shore ice', act:'Chip the letter free', pts:[[5, -6, 'A blue envelope. The ink has run, but the name is still there: “Quillon, at the ferry”.'], [-8, 3, 'A letter folded very small, tied with red thread. “For Sunna, who taught me the loom.”'], [8, 2, 'The last one has no name on it at all. Only: “For my sister, when I am brave enough to send it.”']]},
+    {k:'talk', g:'Deliver the two letters that have names', pts:[[3, -3, 'Old Ferryman Quillon', 'For me? ...This is her writing. She says she is sorry she left without saying goodbye. Thirty winters, I thought she was cross with me. She was only in a hurry.'], [-6, -7, 'Weaver Sunna', 'Red thread. I gave her that thread. She says the scarf came out crooked and she wore it anyway. Oh, I am glad. I am so glad she wore it.']]},
+    {k:'choice', g:'Bring the last letter to Tindra', at:[2, 3], act:'Show Tindra the last letter', q:'The letter is for a sister. Tindra has gone very quiet. What do you do?', opts:[['Read it to her, slowly', 'It is for me. I knew the satchel when I saw the buckle. ...She says the north was beautiful and she thought of this lake every day. Thank you for reading it. I could not have.'], ['Hand it to her, and sit with her while she reads', 'It is for me. I knew the satchel when I saw the buckle. ...She says the north was beautiful and she thought of this lake every day. Thank you for staying. I did not want to read it alone.']]}],
+  done:['Three letters. Thirty winters late, and they still got where they were going.', ['I am going to write back. I know there is nowhere to send it. I am going to write it anyway.', 'sad'], 'Here. For the chipping. You have careful hands.'],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Frostpine Forest ----------
+// Maya is one of the four teammates. Nothing here says where she is from (that is still open); it is only about her map. The reward is the normal one: the spec's "map upgrade" would change the map screens and waits for Jonah (MORNING-REPORT).
+{id:'ht_map', r:'h_forest', n:'Maya’s Map', e:'◆', tone:'curious', who:'Surveyor Finnick', col:'#6a9a6a', at:[-5, 0],
+  intro:['You travel with Maya? Good. She left this with me. It is her map of the forest. It is the best map of the forest. It has three holes in it.', 'She wrote “SOMETHING HERE??” on each hole and then, I quote, “had to go and hit a snow golem”.', 'Find the three somethings, tell me what they are, and I will ink them in before she is back.'],
+  steps:[
+    {k:'investigate', g:'Find the 3 hidden spots in the clearing', pts:[[6, -2, 'Behind a fallen pine: a spring that has not frozen. It steams a little. Something small has been drinking here.'], [-8, -2, 'A hollow tree, wide enough to stand in. Somebody has scratched a height mark inside, and a second, taller one.'], [3, 3, 'A flat stone under the snow with a spiral carved in it. It is very old. It is not on any map.']]},
+    {k:'puzzle', g:'Mark the three spots on the map from north to south', at:[1, 1], names:['the spiral stone', 'the warm spring', 'the hollow tree'], order:[2, 1, 0], hint:'Finnick said: north to south. The hollow tree and the spring were up top. The stone was lowest.'},
+    {k:'go', g:'Pin the finished sheet on Finnick’s map board', at:[5, -1], act:'Pin up the map', say:['You pin the sheet to the board. No holes.', 'In the corner, in Maya’s writing: “if you are reading this the map is done and I owe somebody a cocoa”.']}],
+  done:['No holes! A map with no holes. Do you know how rare that is? I have been a surveyor for a long time and I have made exactly none.', ['I am telling her you found the stone. She will be up here by morning with a shovel.', 'happy']],
   rw:{frost:60, flakes:4000, xp:150}}
 ]);
 })();
