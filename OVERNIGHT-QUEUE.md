@@ -24,7 +24,8 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
 - [ ] A9e ACT X: draw each bitten landmark as a real bitten chunk IN the world at a chosen real place (needs real places picked for the five landmarks; today a bite is a map label + a list entry)
-- [ ] A7d THE UNMAPPED · art pass: the Blank's look on snow (too faint), a proper drawing for THE UNDRAWN's three forms (today one cut-out, scaled), portraits for the eight old friends
+- [ ] A7d2 THE UNMAPPED art: a proper drawing for THE UNDRAWN's three forms (today one cut-out, scaled), in snow-um-art.js; also give the finale's Second Page erased band the new paper look
+- [ ] A7d3 THE UNMAPPED art: portraits for the eight old friends
 
 ## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
 - [ ] B1-B6  Frontier part 4: quest files for the 6 realms that have none yet (19 quests each, like snow-fq-glacier.js / snow-fq-reaches.js); one realm per run
@@ -84,3 +85,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A12c After Act X: sleeping Dumpling, the Sleeping King statue, the rematch THE HUNGER · SECOND HELPING (local best), admin jump-to-chapter · build 2026-12-20t
 - [x] A9c Act X art + sound: coloured Dumpling with 4 mood faces, coloured sleeper, bites labelled on the map screen, the chomp theme · build 2026-12-20v
 - [x] A9d Act X: the belly's own opaque floor and walls (snow-actx-belly.js) · build 2026-12-20w
+- [x] A7d part 1: the Blank reads as torn map paper on snow (snow-um-art.js) · build 2026-12-20y
