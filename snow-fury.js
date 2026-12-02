@@ -59,19 +59,20 @@ A.snowFury = C => {
     if (fury > 0 && B.stunT <= 0) B.cd -= dt*fury/100*.3;   // a little faster (wind-ups stay at least 0.6 s)
     if (burnT > 0) burnT -= dt; if (p.hp >= p.max && rate > .15) fullT += dt; else fullT = Math.max(0, fullT - dt);
     // the boss's anti-heal move
-    cur.ahT -= dt*(1 + fury/100); if (cur.ahT <= 0 && !C.dlg) { cur.ahT = 15 - Math.min(5, fury/20);
+    const stg = !!((B.rd && B.rd.down > 0) || B.stunT > 0);   /* while the boss is staggered / stunned, NO new damage zones appear (Jonah, Dec 1): the timers below simply wait */
+    if (!stg) cur.ahT -= dt*(1 + fury/100); if (cur.ahT <= 0 && !C.dlg && !stg) { cur.ahT = 15 - Math.min(5, fury/20);
       if (cur.ah == 'frostburn') { for (let i = 0; i < 2; i++) { const a = Math.random()*TAU, r = i ? 90 : 0; hz.push({x:p.x + Math.cos(a)*r, y:p.y + Math.sin(a)*r, r:70, w:1.1, wm:1.1, k:'burn'}); } }
       if (cur.ah == 'dim' && !dim) { const a = Math.random()*TAU; dim = {x:B.hx + Math.cos(a)*200, y:B.hy + Math.sin(a)*150, hp:3, t:9}; C.say('🌑 Spirit Dimming! Break the dark crystal or you can’t heal', 2.6); }
       if (cur.ah == 'hunt') { const tg = C.mates.find(m => m.role == 'medic' && !m.ko) || C.mates.find(m => !m.ko); if (tg) { const pool = ((C.REG[C.regAt(B.x, B.y)] || {}).pool) || ['goon']; for (let i = 0; i < 2; i++) { const x = tg.x + (i ? 70 : -70), y = tg.y - 40; if (!C.blocked(x, y, 14)) C.spawnFoe(pool[i % pool.length], x, y); } C.say('🎯 Healer Hunt! They’re going for ' + tg.name + ': protect your team', 2.4); } }
       if (cur.ah == 'cleanse') ring = {x:B.x, y:B.y, w:1, r:0};
-      if (cur.ah == 'overheal' && fullT > 3) { hz.push({x:p.x, y:p.y, r:140, w:1.4, wm:1.4, k:'slam', dmg:2}); C.say('💢 Overheal! All that healing charged its big slam', 2); fullT = 0; } }
+      if (cur.ah == 'overheal' && fullT > 3 && !stg) { hz.push({x:p.x, y:p.y, r:140, w:1.4, wm:1.4, k:'slam', dmg:2}); C.say('💢 Overheal! All that healing charged its big slam', 2); fullT = 0; } }
     if (dim) { dim.t -= dt; for (const b of C.balls) if (b.mine && b.life > 0 && Math.hypot(b.x - dim.x, b.y - dim.y) < 26) { b.life = 0; dim.hp--; C.splat(dim.x, dim.y, 8, '#c9b0ff'); } if (dim.hp <= 0 || dim.t <= 0) { if (dim.hp <= 0) C.say('✨ Crystal broken: healing is back', 1.6); dim = null; } }
     if (ring) { if (ring.w > 0) { ring.w -= dt; if (ring.w <= 0) ring.r = 1; } else { const r0 = ring.r; ring.r += 520*dt; const d = Math.hypot(p.x - ring.x, p.y - ring.y); if (d > r0 && d <= ring.r && !(p.roll > 0)) { p.shieldT = 0; p.fortT = 0; burnT = Math.max(burnT, 3); C.addNum(p.x, p.y - 50, '🌊 Cleansed! Buffs gone', '#9fe8ff'); C.hurtMe(1); } if (ring.r > 650) ring = null; } }
     // Fury above 50%: one extra hazard
-    if (fury > 50) { cur.fT = (cur.fT == null ? 3 : cur.fT) - dt; if (cur.fT <= 0) { cur.fT = 6; for (let i = 0; i < 3; i++) { const a = Math.random()*TAU, r = i ? 80 + Math.random()*120 : 0; hz.push({x:p.x + Math.cos(a)*r, y:p.y + Math.sin(a)*r, r:56, w:1, wm:1, k:'fury'}); } } }
+    if (fury > 50 && !stg) { cur.fT = (cur.fT == null ? 3 : cur.fT) - dt; if (cur.fT <= 0) { cur.fT = 6; for (let i = 0; i < 3; i++) { const a = Math.random()*TAU, r = i ? 80 + Math.random()*120 : 0; hz.push({x:p.x + Math.cos(a)*r, y:p.y + Math.sin(a)*r, r:56, w:1, wm:1, k:'fury'}); } } }
     // standing still at high Fury: aimed strikes on your spot (move to dodge)
     if (cur.sx == null || Math.hypot(p.x - cur.sx, p.y - cur.sy) > 60) { cur.sx = p.x; cur.sy = p.y; cur.stillT = 0; } else cur.stillT += dt;
-    if ((fury > 30 ? cur.stillT > STF : cur.stillT > STL) && !C.dlg && !C.isRB(B)) { cur.stkT = (cur.stkT || 0) - dt; if (cur.stkT <= 0) { cur.stkT = fury > 30 ? 1.6 : 2.2; hz.push({x:p.x, y:p.y, r:64, w:.8, wm:.8, k:'fury', dmg:2}); if (!cur.stTold) { cur.stTold = 1; C.say('💢 Standing still? The boss is aiming right at you. Move!', 2.4); } } }
+    if ((fury > 30 ? cur.stillT > STF : cur.stillT > STL) && !C.dlg && !C.isRB(B) && !stg) { cur.stkT = (cur.stkT || 0) - dt; if (cur.stkT <= 0) { cur.stkT = fury > 30 ? 1.6 : 2.2; hz.push({x:p.x, y:p.y, r:64, w:.8, wm:.8, k:'fury', dmg:2}); if (!cur.stTold) { cur.stTold = 1; C.say('💢 Standing still? The boss is aiming right at you. Move!', 2.4); } } }
     // Threat extras
     const t2 = T(); if (!C.isRB(B)) {
       if (t2 >= 9 && !B.ecl && B.hp < B.max*.25) { B.ecl = 1; B.r *= 1.08; B.flash = .8; C.shakeV = Math.max(C.shakeV, 10); C.say('🌑 ECLIPSE FORM! It’s faster and angrier', 2.8); }
@@ -95,7 +96,7 @@ A.snowFury = C => {
     g.fillStyle = 'rgba(20,32,74,.8)'; g.fillRect(x - 4, y - 4, w + 8, 22); g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(x, y + 10, w, 5); g.fillStyle = fury > 50 ? '#ff3030' : '#ff9a3c'; g.fillRect(x, y + 10, w*fury/100, 5);
     g.fillStyle = '#fff'; g.font = '800 9px ' + A.font; g.textAlign = 'center'; g.fillText('😡 FURY ' + Math.round(fury) + '% · boss damage ×' + furyMul().toFixed(2) + (show && cur ? ' · heal/10s ' + Math.round((cur.rate || 0)*100) + '%' : ''), VW/2, y + 7); };
   const adm = {show:() => { show = !show; C.say('Admin: Fury meter + healing per 10 s ' + (show ? 'shown' : 'hidden'), 2); return show; }, set:n => { W.furyForce = n < 0 ? null : Math.max(0, Math.min(100, n)); C.say('Admin: Fury ' + (W.furyForce == null ? 'follows healing again' : 'forced to ' + W.furyForce + '%'), 2); },
-    off:() => { W.furyOff = W.furyOff ? 0 : 1; C.say('Admin: Fury ' + (W.furyOff ? 'OFF' : 'ON'), 2); }, state:() => ({fury, rate:cur ? cur.rate : 0, mul:furyMul(), ah:cur && cur.ah, mods:cur ? cur.mods : [], dim:!!dim, burnT, totem:cur && cur.totem})};
+    off:() => { W.furyOff = W.furyOff ? 0 : 1; C.say('Admin: Fury ' + (W.furyOff ? 'OFF' : 'ON'), 2); }, state:() => ({fury, hz:hz.length, rate:cur ? cur.rate : 0, mul:furyMul(), ah:cur && cur.ah, mods:cur ? cur.mods : [], dim:!!dim, burnT, totem:cur && cur.totem})};
   return {tick, hurt, hitBoss, foeDied, drawWorld, drawHud, adm, fury:() => fury};
 };
 })();

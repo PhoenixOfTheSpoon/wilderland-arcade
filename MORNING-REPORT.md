@@ -123,3 +123,5 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 22. Bonus per Dealer rule is my number: +50% each, but One heart / x10 boss health / Fury maxed / NO CAP are +100% and x100 boss health is +300%. Daily Deal pays double, Weekly Deal triple. OK?
 23. The time-limit rule is 8 minutes (my number).
 24. Gauntlet pay is my number: 40 / 90 / 250 Shady Chips for 3 / 5 / 10 raid bosses in a row on Normal. New shop prices: Den decorations 120 / 200 / 300, titles 800 and 1,500. OK?
+25. The Dealer's Table unlocks after 10 contracts won; first win pays 150 Shady Chips and the title 'Beat the House', later wins 25. My numbers. OK?
+26. Staggered bosses: I stopped the Fury system from dropping NEW zones while a boss is staggered or stunned (zones already on the ground still finish). If you also want those cleared the moment the stagger starts, say so.

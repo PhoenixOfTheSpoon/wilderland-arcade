@@ -99,7 +99,7 @@ A.snowRaids = (S, SG0) => {
     r_bot:{n:'Ice Robot', hp:5, sp:60, shoot:2.6, r:15, pts:60, rd:1}, r_cogc:{n:'Cog Crawler', hp:3, sp:160, melee:1, r:14, pts:50, rd:1}, r_bombbot:{n:'Bomb Bot', hp:4, sp:70, r:15, pts:60, rd:1, bomb:1},
     r_vimp:{n:'Void Imp', hp:5, sp:80, shoot:2.4, hex:1, r:15, pts:70, rd:1}, r_swisp:{n:'Star Wisp', hp:2, sp:120, melee:1, fly:1, r:12, pts:45, rd:1},
     r_shield:{n:'Shield-Bearer', hp:7, sp:35, r:15, pts:80, rd:1}, r_healer:{n:'Healer', hp:6, sp:40, r:14, pts:80, rd:1}, r_guard:{n:'Twin Guard', hp:12, sp:70, melee:2, r:20, pts:120, rd:1}});
-  for (const R of RAIDS) { S.REG['rd_' + R.id] = {n:R.n, tier:6, pool:[], safe:1, mood:'r_' + R.id, rd:1}; const K = KIT[R.id];
+  for (const R of RAIDS.concat((A.RAIDS && A.RAIDS.XTRA) || [])) { S.REG['rd_' + R.id] = {n:R.n, tier:6, pool:[], safe:1, mood:'r_' + R.id, rd:1}; const K = KIT[R.id];   /* XTRA = hidden one-off raids (snow-dealer-table.js); they are not in the War Table */
     for (const [k, D] of [['rb_' + R.id, K.fin], ['rm_' + R.id, K.mini]]) { BOSS[k] = {n:D.n, hp:D.hp, r:D.r, phases:D.ph.length, saga:1, brain:1, draw:1, bar:1, rd:1, wake:1e9, intro:D.intro}; LAIR[k] = {x:-1e6, y:-1e6}; } }
   const prevReg = A.sagaReg; A.sagaReg = (x, y) => run ? 'rd_' + run.R.id : prevReg ? prevReg(x, y) : 'raid';
   // ---------- gear score, sets, relics ----------
