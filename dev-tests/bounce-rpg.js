@@ -11,8 +11,9 @@ const L = require('./lib.js'), fs = require('fs'), crypto = require('crypto');
  ok('Classic still records bounceBest, still snaps {v:1}, still has the quiz revive', /stat\(api,'bounceBest',score,'max'\)/.test(blk) && /\{v:1, p, plats, camY, score, coins, chutes, jumpN, jumpS\}/.test(blk) && /YOU FELL! ANSWER TO BOUNCE BACK UP/.test(blk));
  // 2. nobody sees a picker until the preview is switched on: Classic opens directly and plays
  await E(app + '.open("bounce")'); await W(900);
- const a1 = await E('({canvas:!!document.querySelector("canvas"), btn:[...document.querySelectorAll("button")].filter(b => /^(Classic|Skyward)/.test(b.textContent)).length, sky:!!window.Arcade.bounceSky})');
- ok('without the preview switch: no picker, Classic opens at once, Skyward files are not loaded', a1.canvas && a1.btn == 0 && !a1.sky, a1);
+ const a1 = await E('({canvas:!!document.querySelector("canvas"), btn:[...document.querySelectorAll("button")].filter(b => /^(Classic|Skyward)/.test(b.textContent)).length, sky:!!window.Arcade.bounceSky, pre:localStorage.getItem("wl-sky-preview")})');
+ ok('Skyward is public: with no switch set, opening Bounce Up shows the picker (Classic and Skyward) and loads no Skyward file yet', a1.btn == 2 && !a1.sky && a1.pre !== '1', a1);
+ await p.keyboard.press('1'); await W(600); ok('key 1 opens Classic', await E('!!document.querySelector("canvas") && !window.Arcade.bounceSky'));
  await p.keyboard.press('Space'); await W(1500); const s1 = await E('(()=>{ const a = ' + app + '; const s = a.snapFn && a.snapFn(); return {live:a.state.liveScore, snap:s && Object.keys(s).join(","), v:s && s.v}; })()');
  ok('Classic plays: the score rises and the save is the Classic one', s1.live > 0 && s1.v === 1 && s1.snap == 'v,p,plats,camY,score,coins,chutes,jumpN,jumpS', s1);
  await E(app + '.closeAll()'); await W(500);
@@ -34,7 +35,7 @@ const L = require('./lib.js'), fs = require('fs'), crypto = require('crypto');
  await E(app + '.open("bounce")'); await W(800); await p.keyboard.press('2'); await W(1500);
  const a4 = await E('({sky:!!' + SK + ', canvas:!!document.querySelector("canvas"), btn:[...document.querySelectorAll("button")].filter(b => /^(Classic|Skyward)/.test(b.textContent)).length, st:' + DB + '.st()})'); ok('Skyward loads when picked and shows the save slots', a4.sky && a4.canvas && a4.btn == 0 && a4.st == 'slots', a4);
  await p.screenshot({path:__dirname + '/art/bounce-sky-slots.png'});
- await p.keyboard.press('1'); await W(500);
+ await p.keyboard.press('1'); await W(300); const hint = await E(DB + '.st()'); await p.screenshot({path:__dirname + '/art/bounce-sky-hint.png'}); await p.keyboard.press('Enter'); await W(250); ok('a new save shows the controls hint once, and Enter starts the game', hint == 'hint' && (await E(DB + '.st()')) == 'play' && (await E(DB + '.S().hint')) == 1, hint);
  const e1 = await E('(()=>{ const d = ' + DB + '; const y0 = d.p().y; d.step(240); return {st:d.st(), slot:d.cur(), moved:d.p().y != y0, live:d.live(), above:d.p().y < 0}; })()'); ok('a new game starts in slot 1, the hero bounces on the ground and never falls through it', e1.st == 'play' && e1.slot == 0 && e1.moved && e1.above && e1.live <= 9, e1);
  const det = await E('(()=>{ const c = ' + SK + '.chunkAt; const a = JSON.stringify(c(7, 3)), b = JSON.stringify(c(7, 3)), o = JSON.stringify(c(8, 3)); return {same:a == b, differs:a != o, n:c(7, 3).plats.length, edge:c(-1, 2).plats.length + c(24, 2).plats.length, ground:c(5, 0).plats[0].k}; })()'); ok('the same chunk is the same every time; outside the world is empty; the bottom row has ground', det.same && det.differs && det.n >= 7 && det.edge == 0 && det.ground == 'g', det);
  const feel = await E('(()=>{ const d = ' + DB + '; d.tp(d.WW/2, -200); const v = []; d.step(1, 1/60); v.push(d.p().vy); d.keys.ArrowRight = true; d.step(60, 1/60); const vx = d.p().vx; d.keys.ArrowRight = false; return {g:Math.round(v[0]*60), vx:Math.round(vx)}; })()'); ok('Classic feel: gravity 1300 and the same top side speed (420)', feel.g == 1300 && feel.vx == 420, feel);
@@ -67,5 +68,5 @@ const L = require('./lib.js'), fs = require('fs'), crypto = require('crypto');
  // 6. the new files
  const nf = fs.readdirSync(__dirname + '/..').filter(f => /^bounce-.*\.js$/.test(f)).map(f => fs.readFileSync(__dirname + '/../' + f, 'utf8')).join('\n').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n').replace(/\/\*.*?\*\//g, '');
  ok('no emoji in the new files', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(nf)); ok('the new files never write bounceBest or a Classic save', !/stat\([^)]*bounceBest/.test(nf) && !/snap\([^)]*v:\s*1[,}]/.test(nf));
- const adm = await E('(window.Arcade.admins.bounce || []).map(r => r.label)'); ok('Bounce Up has its own admin control for the preview, and only Bounce Up rows', adm.length == 1 && /Skyward preview/.test(adm[0]), adm);
+ const adm = await E('(window.Arcade.admins.bounce || []).map(r => r.label)'); ok('Bounce Up has its own admin control for the preview, and only Bounce Up rows', adm.length == 1 && /Skyward/.test(adm[0]), adm);
  { const bad = errs.filter(e => !e.includes('Failed to load')); ok('no errors', bad.length == 0, bad.slice(0, 3)); } await b.close(); })();

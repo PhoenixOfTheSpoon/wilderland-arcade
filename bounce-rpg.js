@@ -1,5 +1,6 @@
 // Wilderland Arcade · BOUNCE UP: SKYWARD (bounce-rpg.js). Loaded only when Skyward is picked (bounce-mode.js). Plan: specs/bounce-skyward.md.
 // G1b: the ENGINE. Three save slots, a big sky made of chunks, Classic's exact jump feel, a camera that follows up and down, bird nests as checkpoints.
+// G2f: public release: a first-time hint screen, and a ceiling at the top of Puffton until the zones above are built.
 // G2e: the Big Crow's arena and fight (bounce-rpg-boss.js), Double Jump.
 // G2d2: the twelve abilities on J K L and three round buttons (bounce-rpg-abil.js).
 // G2d: energy, skill trees and the Skills page (bounce-rpg-skills.js). Abilities come next.
@@ -18,7 +19,7 @@ const CORE = A.bounceCore; if (!CORE || !COMBAT || !ZONES || !STORY || !SKILLS |
 const TAU = Math.PI*2, INK = '#121313', NAME = 'Sprig';   /* the hero's name: one constant (MORNING-REPORT question 107) */
 const VW = 480, VH = 560, CW = 480, CH = 560, SCREENS = 24, WW = CW*SCREENS, TOPC = 160;   /* world: 24 screens wide, 160 chunks (about 9,000 m) tall */
 const GRAV = 1300, JUMP = -580, SPRING = -980, ACC_K = 2200, ACC_D = 2600, VMAX = 420, VFALL = 1100, LONGFALL = 2400;   /* the first seven are Classic's own numbers */
-const START = {x:WW/2, y:-40};
+const START = {x:WW/2, y:-40}, BUILT_TOP = -15000;   /* 1,500 m: the top of Puffton. Above it the sky is not built yet */
 // ---------- seeded world ----------
 const rng = s => { s = (s ^ 0x9e3779b9) >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s/4294967296; }; };
 const seedOf = (cx, cy) => ((cx*73856093) ^ (cy*19349663) ^ 0x5bd1e995) >>> 0;
@@ -74,7 +75,10 @@ const mount = (host, api, nav) => {
   const ENV = oy => ({p, S, oy, live, t, J, gain, say, toNest, maxHp, persist, rest, abil:AS, boss:BS, tune, spring:SPRING, fall:() => { fall0 = null; p.dj = 0; }});
   const dodge = () => { if (st == 'play') COMBAT.tryDodge(CS, ENV(p.y)); };
   const gain = (n, why) => { const up = CORE.addXp(S, n); if (up > 0) { ding = 1.2; S.hp = maxHp(); p.vy = SPRING*J()*1.1; fall0 = null; if (A.tone) { A.tone(660, .12, 'triangle', .06); setTimeout(() => A.tone && A.tone(990, .22, 'triangle', .06), 110); } persist(); } return up; };
-  const enter = i => { cur = i; S = CORE.migrate(SKY.slots[i] || {v:1, name:NAME, t:0, nest:{x:START.x - 90, y:0}, pos:null, nests:0}); S.sess = S.sess || 0; S.opt = S.opt || {dmg:1}; S.seen = S.seen || {}; S.sk = S.sk || {}; S.en = CORE.energy(S); zoneId = null; S.hp = Math.min(S.hp, maxHp()); if (S.hp < 1) S.hp = maxHp(); CS = COMBAT.state(); AS = ABIL.state(); BS = BOSS.state(); S.boss = S.boss || {}; S.moves = S.moves || {}; const at = S.pos || {x:START.x, y:START.y}; p = {x:at.x, y:at.y, vx:0, vy:JUMP*J(), face:1}; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; fall0 = null; live.clear(); st = 'play'; persist(); };
+  const enter = i => { cur = i; S = CORE.migrate(SKY.slots[i] || {v:1, name:NAME, t:0, nest:{x:START.x - 90, y:0}, pos:null, nests:0}); S.sess = S.sess || 0; if (!S.hint && (S.t || 0) > 5) S.hint = 1;   /* a save that was already played never gets the first-time hint */
+    S.opt = S.opt || {dmg:1}; S.seen = S.seen || {}; S.sk = S.sk || {}; S.en = CORE.energy(S); zoneId = null; S.hp = Math.min(S.hp, maxHp()); if (S.hp < 1) S.hp = maxHp(); CS = COMBAT.state(); AS = ABIL.state(); BS = BOSS.state(); S.boss = S.boss || {}; S.moves = S.moves || {}; const at = S.pos || {x:START.x, y:START.y}; p = {x:at.x, y:at.y, vx:0, vy:JUMP*J(), face:1}; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; fall0 = null; live.clear(); st = 'play'; if (!S.hint) st = 'hint'; persist(); };
+  const hintGo = () => { if (st != 'hint') return; S.hint = 1; st = 'play'; persist(); };
+  const HINT = ['Steer: arrows, A D, or drag', 'Space or the round arrow: dodge', 'Land on enemies to stomp them', 'E or a tap: talk to people', 'Nests save and heal', 'P or the pause button: your character', 'Now climb.'], hintBox = {x:w/2 - 90, y:h - 110, w:180, h:50};
   const toNest = why => { p.x = S.nest.x; p.y = S.nest.y - 30; p.vx = 0; p.vy = JUMP*J(); fall0 = null; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; say(why || 'Back at the nest', 2.2); A.sfx && A.sfx('blip'); };
   const sync = () => { const cx = Math.floor((camX + w/2)/CW), cy = Math.floor(-(camY + h/2)/CH), want = new Set(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (cx + a) + ',' + (cy + b); want.add(k); if (!live.has(k)) live.set(k, chunkAt(cx + a, cy + b)); } for (const k of [...live.keys()]) if (!want.has(k)) live.delete(k); };
   const step = dt => { t += dt; if (msg && (msg.t -= dt) <= 0) msg = null; if (st != 'play') return; S.t += dt;
@@ -84,6 +88,7 @@ const mount = (host, api, nav) => {
     p.vx *= Math.pow(.02, dt); { const VM = CS.dodge > 0 ? 640 : VMAX; p.vx = Math.max(-VM, Math.min(VM, p.vx)); } if (Math.abs(p.vx) > 4 && CS.dodge <= 0) p.face = Math.sign(p.vx);
     p.x += p.vx*dt; if (p.x < 16) { p.x = 16; p.vx = 0; } if (p.x > WW - 16) { p.x = WW - 16; p.vx = 0; }
     p.vy = Math.min(AS.fx.slam > 0 ? 1400 : AS.fx.feather > 0 ? 160 : VFALL, p.vy + GRAV*dt); if (AS.fx.lift > 0) { p.vy = -520; fall0 = null; } const oy = p.y; p.y += p.vy*dt;
+    if (p.y < BUILT_TOP + 2) { p.y = BUILT_TOP + 2; if (p.vy < 0) p.vy = 0; if (!msg || msg.tx != 'The sky above here is still being built') say('The sky above here is still being built', 2.5); }
     if (p.vy > 0 && fall0 == null) fall0 = oy; if (p.vy <= 0) fall0 = null;
     sync(); COMBAT.update(CS, ENV(oy), dt); ABIL.update(AS, CS, ENV(oy), dt); BOSS.update(BS, CS, ENV(oy), dt);
     for (const q of AS.traps) if (p.vy > 0 && oy + 16 <= q.y && p.y + 16 >= q.y && p.x > q.x - 8 && p.x < q.x + q.w + 8) { p.y = q.y - 16; p.vy = SPRING*J(); fall0 = null; p.dj = 0; AS.fx.slam = 0; A.tone && A.tone(700, .06, 'triangle', .04); }
@@ -154,6 +159,7 @@ const mount = (host, api, nav) => {
         if (S.pts > 0 && S.st[k] < CORE.SMAX) { g.fillStyle = '#e9b93a'; rr(g, b.x, b.y + 5, b.w - 6, b.h - 10, 10); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 22px ' + A.font; g.fillText('+', b.x + (b.w - 6)/2, b.y + 31); } });
       button(backBox, 'Back', '#fbf6ea'); button(skBox, 'Skills' + (S.sp > 0 ? ' (' + S.sp + ')' : ''), '#e9b93a'); return; }
     if (st == 'skills') { drawSkills(); return; }
+    if (st == 'hint') { g.fillStyle = 'rgba(18,19,19,.5)'; g.fillRect(0, 0, w, h); g.fillStyle = '#fbf6ea'; rr(g, 30, 96, w - 60, h - 180, 18); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 24px ' + A.font; g.fillText('SKYWARD', w/2, 140); g.font = '700 15px ' + A.font; HINT.forEach((l, i) => g.fillText(l, w/2, 182 + i*34, w - 90)); button(hintBox, 'Go', '#e9b93a'); return; }
     if (st == 'talk' && TALK) STORY.drawTalk(g, TALK, w, h);
     if (st == 'pause') { g.fillStyle = 'rgba(18,19,19,.45)'; g.fillRect(0, 0, w, h); g.fillStyle = '#fbf6ea'; g.textAlign = 'center'; g.font = '900 28px ' + A.font; g.fillText('PAUSED', w/2, 140); MENU.forEach((m, i) => button(menuBox(i), typeof m[0] == 'function' ? m[0]() : m[0], i == 0 ? '#e9b93a' : '#fbf6ea')); } };
   // ---- input ----
@@ -161,6 +167,7 @@ const mount = (host, api, nav) => {
   const pause = () => { if (st == 'play') { st = 'pause'; dragX = null; persist(); } else if (st == 'pause') st = 'play'; };
   const down = e => { const q = pt(e);
     if (st == 'slots') { for (let i = 0; i < 3; i++) if (inB(q, slotBox(i))) return enter(i); if (inB(q, {x:w/2 - 90, y:h - 60, w:180, h:44})) nav && nav.classic && nav.classic(); return; }
+    if (st == 'hint') { if (inB(q, hintBox)) hintGo(); return; }
     if (st == 'talk') { if (TALK && TALK.pick) { const n = TALK.opts.length; for (let i = 0; i < n; i++) if (inB(q, STORY.optBox(w, h, i, n))) return talkPick(i); return; } return talkNext(); }
     if (st == 'char') { for (let i = 0; i < 5; i++) if (inB(q, statBox(i))) spendStat(i); if (inB(q, backBox)) st = 'pause'; else if (inB(q, skBox)) { st = 'skills'; skSel = null; } return; }
     if (st == 'skills') { if (inB(q, skBack)) { st = 'char'; return; } if (S.cls) { if (inB(q, skRe)) return skRespec(); for (const o of SKILLS.TREE[S.cls]) if (inB(q, skCell(o))) return skTap(o); } return; }
@@ -168,13 +175,13 @@ const mount = (host, api, nav) => {
     if (inB(q, BTN.pause)) return pause(); if (inB(q, BTN.dodge)) return dodge(); if (S.moves && S.moves.dj && inB(q, BTN.up)) return jump2(); { const k = ABIL.btnAt(q, w, h); if (k && S.cls) return abil(k); } { const who = STORY.at(q.x + camX, q.y + camY, S); if (who && STORY.near(p, S) == who) return talkTo(who); } dragX = q.x; };
   const move = e => { if (dragX != null) dragX = pt(e).x; }, up = () => { dragX = null; };
   c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  const offK = A.keys(e => { if (e.type != 'keydown') return; keys[e.key] = true; if (st == 'slots' && '123'.includes(e.key)) enter(+e.key - 1); else if (st == 'char' && '12345'.includes(e.key)) spendStat(+e.key - 1); else if (st == 'talk') { if ('1234'.includes(e.key)) talkPick(+e.key - 1); else if (e.key == 'e' || e.key == 'E' || e.key == ' ' || e.key == 'Enter') talkNext(); } else if ((e.key == 'e' || e.key == 'E') && st == 'play') talkTo(STORY.near(p, S)); else if (e.key == 'ArrowUp' || e.key == 'w' || e.key == 'W') jump2(); else if (e.key == ' ') dodge(); else if ('jklJKL'.includes(e.key) && e.key.length == 1) abil('jkl'.indexOf(e.key.toLowerCase()) + 1); else if (e.key == 'p' || e.key == 'P') { if (st == 'skills') st = 'char'; else if (st == 'char') st = 'pause'; else pause(); } });
+  const offK = A.keys(e => { if (e.type != 'keydown') return; keys[e.key] = true; if (st == 'slots' && '123'.includes(e.key)) enter(+e.key - 1); else if (st == 'hint') { if (e.key == ' ' || e.key == 'Enter' || e.key == 'e' || e.key == 'E') hintGo(); } else if (st == 'char' && '12345'.includes(e.key)) spendStat(+e.key - 1); else if (st == 'talk') { if ('1234'.includes(e.key)) talkPick(+e.key - 1); else if (e.key == 'e' || e.key == 'E' || e.key == ' ' || e.key == 'Enter') talkNext(); } else if ((e.key == 'e' || e.key == 'E') && st == 'play') talkTo(STORY.near(p, S)); else if (e.key == 'ArrowUp' || e.key == 'w' || e.key == 'W') jump2(); else if (e.key == ' ') dodge(); else if ('jklJKL'.includes(e.key) && e.key.length == 1) abil('jkl'.indexOf(e.key.toLowerCase()) + 1); else if (e.key == 'p' || e.key == 'P') { if (st == 'skills') st = 'char'; else if (st == 'char') st = 'pause'; else pause(); } });
   const ku = e => { keys[e.key] = false; if (e.key.length == 1) keys[e.key.toLowerCase()] = keys[e.key.toUpperCase()] = false; }; window.addEventListener('keyup', ku);
   const offL = A.loop(dt => { step(Math.min(dt, .05)); draw(); });
   api.snap && api.snap(() => (st != 'slots') ? (persist(), {v:'sky1', slot:cur}) : null);
   { const R0 = api.resume; if (R0 && R0.v == 'sky1' && SKY.slots[R0.slot | 0]) enter(R0.slot | 0); }
-  A.bounceSky.dbg = () => ({st:() => st, p:() => p, S:() => S, SKY:() => SKY, cur:() => cur, cam:() => ({x:camX, y:camY}), live:() => live.size, step:(n, dt) => { for (let i = 0; i < n; i++) step(dt || 1/60); }, draw, tp:(x, y) => { p.x = x; p.y = y; p.vx = 0; p.vy = 0; fall0 = null; camX = Math.max(0, Math.min(WW - w, x - w/2)); camY = y - h*.55; }, enter, persist, keys, chunkAt, WW, LONGFALL, gain, maxHp, ding:() => ding, spendStat, cs:() => CS, dodge, talk:() => TALK, abil:() => AS, use:abil, boss:() => BS, jump2, skCell, skTap, skRespec, talkTo, talkNext, talkPick, rest, zone:() => zoneId, msg:() => msg && msg.tx, live2:() => live, set:v => { st = v; }, fell:d2 => { fall0 = p.y - d2; p.vy = 400; }});
+  A.bounceSky.dbg = () => ({st:() => st, p:() => p, S:() => S, SKY:() => SKY, cur:() => cur, cam:() => ({x:camX, y:camY}), live:() => live.size, step:(n, dt) => { for (let i = 0; i < n; i++) step(dt || 1/60); }, draw, tp:(x, y) => { p.x = x; p.y = y; p.vx = 0; p.vy = 0; fall0 = null; camX = Math.max(0, Math.min(WW - w, x - w/2)); camY = y - h*.55; }, enter, persist, keys, chunkAt, WW, LONGFALL, gain, maxHp, ding:() => ding, spendStat, cs:() => CS, dodge, talk:() => TALK, abil:() => AS, use:abil, boss:() => BS, jump2, hintGo, BUILT_TOP, skCell, skTap, skRespec, talkTo, talkNext, talkPick, rest, zone:() => zoneId, msg:() => msg && msg.tx, live2:() => live, set:v => { st = v; }, fell:d2 => { fall0 = p.y - d2; p.vy = 400; }});
   return () => { try { if (S) persist(true); } catch(e) {} offK(); offL(); window.removeEventListener('keyup', ku); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); A.bounceSky.dbg = null; };
 };
-A.bounceSky = {mount, NAME, v:'g2e', chunkAt, dbg:null};
+A.bounceSky = {mount, NAME, v:'g2f', chunkAt, dbg:null};
 })();

@@ -2,12 +2,12 @@
 // Classic Bounce Up (games-more.js) is NOT changed by this file: it asks A.bounceMode once, at the top of mount, and runs exactly as before when this returns null.
 //  - A saved Classic run (api.resume.v == 1) always continues in Classic, with no picker.
 //  - A saved Skyward run (api.resume.v == 'sky1') always continues in Skyward.
-//  - Until Skyward is released the picker is only shown when the preview switch is on (Bounce Up admin control below); everybody else gets Classic directly.
+//  - Skyward is released (LIVE = true): everybody gets the picker. If LIVE is set back to false, only the admin preview switch below shows it.
 // Skyward itself is in bounce-rpg*.js, loaded only when it is picked. See specs/bounce-skyward.md.
 (function(){
 'use strict';
 const A = window.Arcade; if (!A) return;
-const KEY = 'wl-sky-preview', LIVE = false;   /* LIVE: set true when Skyward is ready for everybody */
+const KEY = 'wl-sky-preview', LIVE = true;   /* LIVE: Skyward is open to everybody since build 23r. Set false to hide the picker again (admins can still preview with the switch below) */
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e) { return null; } };
 const shown = () => LIVE || ls(KEY) == '1';
 const FILES = ['music-bounce.js', 'bounce-rpg-core.js', 'bounce-rpg-skills.js', 'bounce-rpg-zones.js', 'bounce-rpg-story.js', 'bounce-rpg-combat.js', 'bounce-rpg-abil.js', 'bounce-rpg-boss.js', 'bounce-rpg.js'];
@@ -40,5 +40,5 @@ A.bounceMode = (host, api, def) => {
 A.bounceMode.shown = shown;
 // ---- admin controls (only in Bounce Up) ----
 A.admins = A.admins || {}; A.admins.bounce = (A.admins.bounce || []).concat([
-  {label:'Skyward preview: switch the mode picker on or off (then reopen Bounce Up)', run:() => { ls(KEY, ls(KEY) == '1' ? '0' : '1'); A.sfx && A.sfx('blip'); }}]);
+  {label:'Skyward preview switch (only matters while the picker is hidden from players)', run:() => { ls(KEY, ls(KEY) == '1' ? '0' : '1'); A.sfx && A.sfx('blip'); }}]);
 })();

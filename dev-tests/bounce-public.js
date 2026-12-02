@@ -1,0 +1,23 @@
+// BOUNCE UP: SKYWARD is public (G2f): the picker for everyone, leaving from every screen, phone taps, no errors.
+const L = require('./lib.js');
+(async()=>{ const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
+ const {b, p, errs, app} = await L.start({ctx:{viewport:{width:1366, height:768}}}); const E = s => p.evaluate(s), W = ms => p.waitForTimeout(ms), SK = 'window.Arcade.bounceSky', DB = SK + '.dbg()';
+ const btns = '[...document.querySelectorAll("button")].filter(b => /^(Classic|Skyward)/.test(b.textContent)).length', saved = 'JSON.stringify(' + app + '.P.saves.bounce || null)';
+ await E(app + '.open("bounce")'); await W(900); const a = await E(btns); await E(app + '.closeAll()'); await W(400); const s1 = await E(saved);
+ ok('leaving from the picker saves nothing and breaks nothing', a == 2 && s1 == 'null', [a, s1]);
+ await E(app + '.open("bounce")'); await W(800); await p.keyboard.press('2'); await W(1500); const st1 = await E(DB + '.st()'); await E(app + '.closeAll()'); await W(400); const s2 = await E(saved);
+ ok('leaving from the save-slot screen saves nothing', st1 == 'slots' && s2 == 'null', [st1, s2]);
+ await E(app + '.open("bounce")'); await W(800); const b2 = await E(btns); await p.keyboard.press('2'); await W(900); await p.keyboard.press('1'); await W(300); await p.keyboard.press('Enter'); await W(300); await E(DB + '.step(120)'); await E(app + '.closeAll()'); await W(400); const s3 = await E(saved);
+ ok('after leaving the slot screen the picker comes back; leaving from play stores a Skyward save', b2 == 2 && /sky1/.test(s3), [b2, s3]);
+ await p.reload(); await W(5500); await E(app + '.open("bounce")'); await W(2200); const st2 = await E('(' + SK + ' && ' + DB + ') ? ' + DB + '.st() : null'); ok('after a reload Bounce Up goes straight back into Skyward', st2 == 'play', st2);
+ await p.keyboard.press('p'); await W(200); { const r = await E('(()=>{ const c = document.querySelector("canvas").getBoundingClientRect(); return {x:c.left + c.width/2, y:c.top + c.height*(451/560)}; })()'); await p.mouse.click(r.x, r.y); } await W(700); await p.keyboard.press('Space'); await W(900);
+ const cl = await E('(()=>{ const a = ' + app + '; const s = a.snapFn && a.snapFn(); return s && s.v; })()'); ok('Play Classic from the pause menu gives the Classic game', cl === 1, cl); await E(app + '.closeAll()'); await W(300);
+ { const bad = errs.filter(e => !e.includes('Failed to load')); ok('no errors at 1366 x 768', bad.length == 0, bad.slice(0, 3)); } await b.close();
+ const M = await L.start({ctx:{viewport:{width:390, height:844}, hasTouch:true, isMobile:true}}); const q = M.p, E2 = s => q.evaluate(s);
+ await E2(M.app + '.open("bounce")'); await q.waitForTimeout(1200); await q.screenshot({path:__dirname + '/art/bounce-picker-390.png'});
+ const tapBtn = async name => { const hs2 = await q.$$('button'); let h = null; for (const o of hs2) if ((await o.textContent()).startsWith(name)) h = o; if (!h) return null; const bb = await h.boundingBox();   /* the arcade lobby has its own 'Classic Corner' button: take the picker's */ await q.touchscreen.tap(bb.x + bb.width/2, bb.y + bb.height/2); return h; };   /* a real touch at the button's place: if something covered it, the game would not start */
+ const bc = await tapBtn('Classic'); await q.waitForTimeout(700); const r = await E2('(()=>{ const c = document.querySelector("canvas").getBoundingClientRect(); return {x:c.left, y:c.top, w:c.width, h:c.height}; })()'); await q.touchscreen.tap(r.x + r.w/2, r.y + r.h/2); await q.waitForTimeout(1200);
+ const live = await E2(M.app + '.state.liveScore'); ok('phone: tapping Classic on the picker starts Classic, and it plays', !!bc && live > 0, live); await E2(M.app + '.closeAll()'); await q.waitForTimeout(300); await E2('(()=>{ const a = ' + M.app + '; const sv = {...a.P.saves}; delete sv.bounce; a.setP({saves:sv}); })()');
+ await E2(M.app + '.open("bounce")'); await q.waitForTimeout(1000); const bs = await tapBtn('Skyward'); await q.waitForTimeout(1800); await q.touchscreen.tap(r.x + r.w/2, r.y + r.h*200/560); await q.waitForTimeout(500); const hs = await E2(DB + '.st()'); await q.screenshot({path:__dirname + '/art/bounce-hint-390.png'});
+ await q.touchscreen.tap(r.x + r.w/2, r.y + r.h*(560 - 85)/560); await q.waitForTimeout(400); const ps = await E2(DB + '.st()'); ok('phone: Skyward, a save slot, the hint and its Go button all work by touch', !!bs && hs == 'hint' && ps == 'play', [hs, ps]);
+ { const bad = M.errs.filter(e => !e.includes('Failed to load')); ok('no errors at 390 x 844', bad.length == 0, bad.slice(0, 3)); } await M.b.close(); })();

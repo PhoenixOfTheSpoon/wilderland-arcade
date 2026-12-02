@@ -52,8 +52,11 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
   - [x] G2d1 skill trees (80 skills: 20 per class, branches 7/7/6), passives wired into the rules, respec, class-change refund, 3 free points with the first class, energy + bar, the Skills page, one enemy-damage function COMBAT.hit · build 2026-12-23o
   - [x] G2d2 the 12 abilities (J K L + three round touch buttons, energy cost, cooldown sweep) · build 2026-12-23p
   - [x] G2e the Big Crow (boss runner + rules), his arena at 630 m, Double Jump, the class hall waits for him, Corvus in Puffton · build 2026-12-23q
-  - [ ] G2f GO PUBLIC: LIVE = true in bounce-mode.js, a real What's New titled 'Bounce Up: Skyward', fix dev-tests/bounce-rpg.js for a visible picker (Classic needs key 1 / a tap; a saved Classic run still skips the picker), a short first-time hint screen in Skyward (controls: steer, Space dodge, E talk, P pause, J K L), look at 1366 and 390 screenshots of the first minute
-  - [ ] G3 loot, gear (6 slots, 5 rarities, sets, Legendaries), inventory, crafting, shops
+  - [x] G2f SKYWARD IS PUBLIC: LIVE = true, first-time hint screen, a ceiling at 1,500 m until the zones above exist, real What's New, tests for the public picker (bounce-public.js) · build 2026-12-23r
+  - [ ] G3a items: bounce-rpg-items.js data + loot rolls (5 Skyward-only rarities, fixed stat ranges, never arcade prize rarities), drops from enemies, pay the Epic owed for the crow (S.owed), feathers currency
+  - [ ] G3b inventory page (sort, filter, compare, favourite lock, sell junk), equip 6 slots, gear effects through CORE.BN-style bonus, hats and capes drawn on the hero
+  - [ ] G3c the shop at Dabble's: buy, sell, buy back (coins and feathers only)
+  - [ ] G3d crafting at the Puffton workshop: materials, +1..+10 upgrades, reroll one stat; named Legendaries and 3-piece sets
   - [ ] G4 Windy Heights + Rainbow Rapids + their dungeons and bosses + movement unlocks + balloon stations + map screen
   - [ ] G5 companions (6, party of 2), dialogue choices, side quests, day and night
   - [ ] G6 Thunder Peaks, the Kite Kingdom, Aurora Fields + dungeons + bosses
