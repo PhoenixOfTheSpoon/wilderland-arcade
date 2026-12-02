@@ -1,4 +1,4 @@
-// COMPOSED AREA MUSIC, batches 1-5 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
+// COMPOSED AREA MUSIC, batches 1-6 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
 // One token per eighth note: a note name, "." holds the last note, "-" is a rest, "|" is a bar line. ch = one chord per bar. beats:6 = a waltz bar.
 // Each track: a 4-bar intro, then A A B A C A (52 bars), looping without a gap. WLMusic.addArea(mood name, track, [Snow Kingdom regions that use it]).
 (() => {
@@ -107,4 +107,25 @@
     A:{ch:'Dm G Dm C Dm G Am Dm', mel:'A5 . . F5 A5 . D6 . | B5 . . G5 B5 . D6 . | F6 . E6 D6 . A5 . . | E6 . . C6 G5 . . . | A5 . . F5 A5 . F6 . | D6 . . B5 G5 . B5 . | C6 . A5 . E5 . C6 . | D6 . . . - - A5 .'},
     B:{ch:'F C G Dm F C Am Am', mel:'C6 . C6 A5 F5 . A5 . | G5 . G5 E5 C5 . E5 . | B5 . B5 G5 D5 . G5 . | A5 . . . F5 . D5 . | F5 . A5 C6 . F6 . . | E6 . C6 G5 . E5 . . | A5 . . C6 E6 . . . | A5 . . . - - - -'},
     C:{ch:'Am Dm G C Am Dm G G', mel:'E6 . . . C6 . A5 . | D6 . . . A5 . F5 . | B5 . D6 . G6 . D6 . | C6 . . . E6 . . . | E5 . A5 . C6 . E6 . | F6 . . D6 . . A5 . | B5 . . D6 . . G6 . | D6 . . . - - - -'}}, []);
+  // ---- batch 6: four outer regions, registered under their existing mood names ----
+  M.addArea('reg_mirror', {n:'Mirrormere', bpm:84, lead:'sine', arpW:'sine', bassW:'sine', arp:'arp', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
+    I:{ch:'C C F G', mel:'G6 . E6 . C6 . E6 . | G6 . E6 . C6 . G5 . | A6 . F6 . C6 . F6 . | G6 . D6 . B5 . . .'},
+    A:{ch:'C Em F C Am F G C', mel:'E6 . . C6 G5 . C6 . | B5 . . G5 E5 . G5 . | A5 . . C6 F6 . . . | E6 . . . C6 . . . | C6 . . A5 E5 . A5 . | A5 . . F5 C6 . A5 . | B5 . D6 . G6 . F6 . | E6 . . . . . - -'},
+    B:{ch:'F G Em Am Dm G C C', mel:'F6 . . . A6 . . G6 | D6 . . . G6 . . F6 | E6 . . . B5 . . G5 | A5 . . C6 E6 . . . | D6 . . . F6 . . E6 | D6 . . . B5 . . G5 | C6 . E6 . G6 . . . | C6 . . . . . - -'},
+    C:{ch:'Am Em F C Dm Am G G', mel:'C6 . B5 A5 . . E5 . | G5 . F#5 E5 . . B4 . | A5 . G5 F5 . . C5 . | E5 . . G5 C6 . . . | F6 . E6 D6 . . A5 . | E6 . D6 C6 . . A5 . | D6 . . B5 . . G5 . | D6 . . . . . - -'}}, []);
+  M.addArea('reg_north', {n:'Northwatch Cliffs', bpm:124, lead:'square', arpW:'square', bassW:'sawtooth', arp:'arp', bass:'root8', drums:'k.hsk.hs', echo:.15, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Em D C B', mel:'E5 E5 . B5 . . E6 . | D5 D5 . A5 . . D6 . | C5 C5 . G5 . . C6 . | B4 B4 . F#5 . . B5 .'},
+    A:{ch:'Em C D Em Em C B Em', mel:'E6 . D6 B5 . G5 B5 . | C6 . B5 G5 . E5 G5 . | A5 . F#5 D5 . F#5 A5 . | B5 . . . G5 . E5 . | E6 . D6 B5 . E6 G6 . | E6 . C6 G5 . C6 E6 . | D#6 . B5 F#5 . B5 D#6 . | E6 . . . - - B5 .'},
+    B:{ch:'G D Am Em C G B B', mel:'G6 . . D6 B5 . . G5 | F#6 . . D6 A5 . . F#5 | E6 . . C6 A5 . . E5 | G5 . B5 . E6 . . . | E6 . . C6 G5 . . E5 | D6 . . B5 G5 . . D5 | F#5 . B5 . D#6 . F#6 . | B5 . . . - - - -'},
+    C:{ch:'Am Em D G Am B Em Em', mel:'A5 C6 E6 . . C6 A5 . | G5 B5 E6 . . B5 G5 . | F#5 A5 D6 . . A5 F#5 . | G5 B5 D6 . . G6 . . | E6 C6 A5 . . C6 E6 . | D#6 B5 F#5 . . B5 D#6 . | E6 . . B5 G5 . E5 . | E5 . . . - - - -'}}, []);
+  M.addArea('reg_raven', {n:'Ravenwatch Woods', bpm:72, lead:'triangle', arpW:'sine', bassW:'sine', arp:'', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
+    I:{ch:'C#m C#m A G#', mel:'C#5 . . . . . G#5 . | E5 . . . . . . . | A5 . . . . . E5 . | D#5 . . . . . - -'},
+    A:{ch:'C#m A E B C#m F#m G# C#m', mel:'G#5 . . . E5 . C#5 . | - - A5 . . . E5 . | G#5 . . B5 . . E6 . | D#6 . . . . . B5 . | C#6 . . . G#5 . E5 . | - - F#5 . A5 . C#6 . | C6 . . . G#5 . D#5 . | C#5 . . . . . - -'},
+    B:{ch:'E B F#m C#m A E G# G#', mel:'B5 . . . . . G#5 . | F#5 . . . D#5 . . . | A5 . . . . . F#5 . | E5 . . . C#5 . . . | - - C#6 . . . A5 . | G#5 . . . E5 . B5 . | G#5 . . . . . C6 . | D#6 . . . . . - -'},
+    C:{ch:'F#m C#m B E F#m G# C#m C#m', mel:'- - A5 . C#6 . F#6 . | E6 . . . . . C#6 . | - - B5 . D#6 . F#6 . | G#6 . . . . . E6 . | C#6 . . A5 . . F#5 . | D#5 . . G#5 . . C6 . | C#6 . . . . . G#5 . | C#5 . . . . . - -'}}, []);
+  M.addArea('reg_ember', {n:'Ember Springs', bpm:112, lead:'sawtooth', arpW:'triangle', bassW:'triangle', arp:'off', bass:'funk', drums:'x.kkx.s.', echo:.1, form:['I','A','A','B','A','C','A'],
+    I:{ch:'D D G A', mel:'D5 - D5 - A5 . F#5 . | D5 - D5 - B5 . A5 . | G5 - G5 - D6 . B5 . | A5 . C#6 . E6 . . .'},
+    A:{ch:'D Bm G A D Bm A D', mel:'F#6 . . D6 A5 . D6 . | F#6 . . D6 B5 . . . | G6 . . D6 B5 . D6 . | E6 . . C#6 A5 . . . | F#6 . . D6 A5 . F#6 . | A6 . . F#6 D6 . . . | E6 . C#6 . A5 . C#6 . | D6 . . . - - A5 .'},
+    B:{ch:'G A F#m Bm Em A D D', mel:'B5 . D6 . G6 . . D6 | C#6 . E6 . A6 . . E6 | A5 . C#6 . F#6 . . C#6 | D6 . . . B5 . . . | G5 . B5 . E6 . . B5 | A5 . C#6 . G6 . . E6 | F#6 . . . A6 . . . | D6 . . . - - - -'},
+    C:{ch:'Bm F#m G D Em Bm A A', mel:'D6 - B5 - F#5 - B5 - | C#6 - A5 - F#5 - A5 - | B5 - G5 - D5 - G5 - | A5 . . . F#5 . . . | G5 - B5 - E6 - B5 - | F#5 - B5 - D6 - F#6 - | E6 . . C#6 A5 . . . | E6 . . . - - - -'}}, []);
 })();

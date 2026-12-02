@@ -36,7 +36,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 20 done (all old-map regions, 3 villages, reg_pine). NEXT by re-using the existing mood names (no other change needed): reg_mirror (bells, soft), reg_north, reg_raven (lonely solo lead), reg_ember (warm, drums); THEN reg_tundra, reg_marsh, reg_quarry + frontier realm moods (check snow-frontier.js); then raids (r_*), 'boss', 'danger', Dumpling (dump1-3), Sugar Siege (ss_*), arcade zones (floor, action, puzzle, space, mines, calm, story)
+- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 24 done. NEXT reg_tundra, reg_marsh, reg_quarry + one frontier realm mood (list them from snow-frontier.js / music.js first); THEN the other frontier realms; raids (r_library ... r_void, 10); 'boss', 'danger'; Dumpling (dump1-3, godchoir); 'abyss'; Sugar Siege (ss_build, ss_battle, ss_boss); arcade zones (floor, action, puzzle, space, mines, calm, story); Unmapped (um_*) and Act X ('actx') already have purpose-made moods: leave them unless Jonah asks
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
 - [ ] D4  Boss overhaul leftovers: per-boss mechanics in batches
@@ -106,3 +106,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1b batch 3: Coast, Ruins, Yeti Mountains, Hall of Paws · build 2026-12-22a
 - [x] D1b batch 4: Spirit Hollow, the Old Road, the Driveway Shrine, Storm Peak (+ haunted places may have their own tune) · build 2026-12-22c
 - [x] D1b batch 5: Frostpine Village, Pinecrest Village, Emberford, Pinecrest Hollow · build 2026-12-22d
+- [x] D1b batch 6: Mirrormere, Northwatch Cliffs, Ravenwatch Woods, Ember Springs · build 2026-12-22f
