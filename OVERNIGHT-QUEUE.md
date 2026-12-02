@@ -23,7 +23,6 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A11 ACT X chapter 5 "Mau Mau's Secret Stash" (snow-actx-ch5.js): the hidden snack stash, the choice (convince him to give it up / let him keep it: saved, changes the epilogue), Mau Mau's brave moment either way
 - [ ] A11b ACT X chapter 6 "Why Is He So Hungry?" (snow-actx-ch6.js): Archivist Pell the owl investigates; the sealed Gecko God power left an emptiness = hunger; Loki's ball is eaten; Little Mow's quiet scene with Dumpling (NOT Bau Bau's brother)
 - [ ] A12 ACT X chapters 7-8 (the belly dungeon, The Hunger boss 10+ phases, epilogue)
 - [ ] A9c ACT X: bites drawn in the world and on the map as bitten chunks, with anything standing there moved to a safe spot (today a bite is a named record only); Dumpling's four mood faces; a proper coloured Dumpling drawing; chomp theme music
@@ -80,3 +79,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A9b ACT X chapter 2 "The Great Snow Kingdom Food Drive" (fishing, loaves, donations, pies, feast, jobs, village leaderboard, the caravan race; title Food Drive Hero) · build 2026-12-20m
 - [x] A10 (part 1) ACT X chapter 3 "Feeding Frenzy Across the Realms" (8 realm caravans: road + raiders, ice-boat, fire; realm cauldrons; Feast Sled flag) · build 2026-12-20n
 - [x] A10b ACT X chapter 4 "The Cooking Contest of the Century" (Nell's Great Kitchen, the order game, judges, 3 legendary recipe notes; title Chef of the Century) · build 2026-12-20o
+- [x] A11 ACT X chapter 5 "Mau Mau's Secret Stash" (4 clues, the stash, the saved choice give/keep, the walk, the brave moment) · build 2026-12-20p
