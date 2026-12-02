@@ -9,10 +9,13 @@ Short on purpose: read in 2 minutes. The work list (shrinking) is OVERNIGHT-BIG.
 (filled in by P1)
 
 ## GECKO GOD ASCENDED SIM
-Preliminary (Dec 2, 1:50 am, dev-tests/ascended-sim.js, max PURE, never hit, 1.6 throws/s for 20 s; your numbers untouched):
-- Calm: 246,000 health, 10 phases; ~12 damage/s landed → ~5.6 hours. His small hit = 8 of 31 hearts, a big one = 20 (2 big hits = knockout).
-- Top tier (Threat 39): 492,000 health; ~9/s → ~15 hours. One small hit = all 31 hearts.
-- CAUTION: the damage rate looks too low (P1e-2 checks whether my throw loop missed). Even at 10× the rate it would be a 30-90 min fight with one-hit knockouts at the top tier.
+Checked (Dec 2, 2:10 am, dev-tests/ascended-sim.js; your numbers untouched). Max PURE (gear score 5,500, damage ×20.5), never hit, a 70%-charged throw every 0.6 s for 20 s, never out of snowballs:
+- About 56% of throws land on him (he moves); each landed hit does ~10 (your ~35 × his 0.4 Godfrost resist ×  the phase rules). So ~10 damage per second.
+- Calm: 246,000 health, 10 phases → about 7 hours of perfect play. His small hit takes 8 of 31 hearts, a big one 20.
+- Top tier (Threat 39): 492,000 health → about 16 hours. Any hit knocks you out.
+- Even with every throw landing at full charge and every stun window used (about 3× better), Calm is still 2+ hours.
+- Classic (Ascended off) for comparison: 1/10 the health and no 0.4 resist → roughly 15-20 minutes.
+SUGGESTIONS ONLY (I changed nothing): if you want it beatable by a very good player in about 20-30 minutes at Calm, health ×10 → ×2, or keep ×10 and remove the 0.4 resist and the vampire. Admin sliders already let you try this (W.ggTune) without a new build. The rematch was not measured separately (same ×10).
 
 ## SPEED
 (filled in by P7a)
