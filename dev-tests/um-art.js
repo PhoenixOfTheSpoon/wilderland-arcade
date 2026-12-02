@@ -13,3 +13,9 @@ const L = require('./lib.js');
  ok('a Blank tile next to the world gets an inked torn edge', r.dark > 150, r.dark);
  ok('the roaming Blank has a warmer sheet and a rim', r.rimOk && /240,228,196/.test(r.blob), r.blob);
  ok('no errors', errs.filter(e => !e.includes('Failed to load')).length == 0, errs.filter(e => !e.includes('Failed to load')).slice(0, 3)); await b.close(); })();
+// A7d2: THE UNDRAWN's three forms draw without error and differ from each other
+(async()=>{ const {b, p, errs} = await L.start({ctx:{viewport:{width:900, height:500}}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
+ const r = await p.evaluate(() => { const U = window.ARC.snowUmArt, out = []; for (let f = 1; f <= 3; f++) { const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d'); U.undrawn(g, {x:150, y:190, ph:2}, 1.5, f); const d = g.getImageData(0, 0, 300, 300).data; let n = 0, red = 0, sum = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 40) { n++; sum = (sum + d[i]*3 + d[i + 1]*5 + d[i + 2]*7 + i) % 1000003; if (d[i] > 180 && d[i + 1] < 90 && d[i + 2] < 80) red++; } } out.push({n, red, sum}); } return out; });
+ ok('the three forms of THE UNDRAWN all draw', r.every(q => q.n > 3000), r.map(q => q.n));
+ ok('each form is a different drawing (the Second Page is the widest, the Last Draft has red corrections)', r[0].sum != r[1].sum && r[1].sum != r[2].sum && r[1].n > r[0].n*1.5 && r[2].red > r[0].red + 100, r);
+ ok('no errors (forms)', errs.filter(e => !e.includes('Failed to load')).length == 0); await b.close(); })();
