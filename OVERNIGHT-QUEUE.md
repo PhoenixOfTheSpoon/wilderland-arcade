@@ -40,7 +40,18 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] D2c2 Music: (waits for Jonah's ears, MORNING-REPORT 98) roll the instrument colours out to more tracks, better drums (toms, shakers, timpani for bosses), a soft reverb
 - [ ] D3b Dumpling fight 6 rework: PARKED until Jonah answers MORNING-REPORT 100-101 (the spec text is not in the repo; today it already has 10 phases and per-phase checkpoints; missing: black-ice dome, Give up, reload = inside + knockout, and whether the 10 phases are to be replaced)
 - [ ] D4b Per-boss mechanics (3+ each) + raid Threat extras: PARKED until Jonah answers MORNING-REPORT 102 (no spec text in the repo; every mechanic is new boss design)
-- [ ] D5b Side quests: the other 4 named quests, 2 per wake-up (snow-fq-heart.js): Sam's Night Watch, Rocco's Shady Deals, The Chao Chao Sightings, The Whisperwood Watcher
+- [ ] G BOUNCE UP: SKYWARD (Jonah, Dec 2 1:39 pm, with the full request in specs/bounce-skyward-request.md: "don't wait just go" = build it WITHOUT waiting for a go; still write the plan, the story, the endings and the RPG numbers down in specs/bounce-skyward.md so he can change them). Arcade game Bounce Up (games-more.js, id 'bounce'), NOT the Snow Kingdom. New files only (bounce-rpg*.js), games-more.js gets only a small mode picker; Classic stays exactly as it is. DO THIS BEFORE the rest of D (it is his newest ask). One part per wake-up, each split further if it is too big for one:
+  - [ ] G0 read Bounce Up in games-more.js + the api.snap/resume system; write specs/bounce-skyward.md (parts, world map sketch, RPG formulas, ticket cap, hero name proposal, story outline, 3-4 endings); no game change
+  - [ ] G1 mode picker (Classic / Skyward) + Skyward engine (chunks, two-way camera, bird-nest checkpoints, 3 save slots) + RPG core (levels 1-50, 5 stats, hearts max 20) + house-style hero art + dev-tests/bounce-rpg.js (Classic unchanged)
+  - [ ] G2 Treetop Meadows + Puffton hub + combat (stomp, dodge, HP bars, statuses) + first boss (the Big Crow) + the 4 classes and skill trees
+  - [ ] G3 loot, gear (6 slots, 5 rarities, sets, Legendaries), inventory, crafting, shops
+  - [ ] G4 Windy Heights + Rainbow Rapids + their dungeons and bosses + movement unlocks + balloon stations + map screen
+  - [ ] G5 companions (6, party of 2), dialogue choices, side quests, day and night
+  - [ ] G6 Thunder Peaks, the Kite Kingdom, Aurora Fields + dungeons + bosses
+  - [ ] G7 the Starfall Belt, the Moon, the Moon Keeper, the endings and epilogue, Beyond the Moon teaser
+  - [ ] G8 endgame: Endless Sky Tower, New Game+, bounties, hard bosses, Skyward leaderboards (leaderboards need Firestore rules: PREPARE ONLY, helper-chat review, stay off), achievements, Learn owl
+  - [ ] G9 admin controls (Bounce Up only), full tests, speed pass, screenshots
+- [ ] D5b Side quests: the last 2 named quests (snow-fq-heart.js): Rocco's Shady Deals, The Chao Chao Sightings
 - [ ] D5c Side quests: polish the 6 old chains (one new step type each, clearer journal entry, a short epilogue)
 - [ ] D5d Side quests: village boards with 3 daily jobs (overlaps NEW IDEAS part 13: wait for Jonah), village reputation (overlaps part 25: wait), NPC schedules, companion banter
 - [ ] D5e Room cap 111: PARKED until Jonah answers MORNING-REPORT 103 (no numbers anywhere)
@@ -136,3 +147,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D5b part 3: The Frozen Letters + Maya's Map · build 2026-12-23c (Maya's Map pays the normal reward; the spec's "map upgrade" is question 105)
 - [x] D5b part 4: Oswald's Nine Lives + Mau Mau's Diet · build 2026-12-23d
 - [x] D5b part 5: Ava's Snowball League + Echoes in the Glacier · build 2026-12-23e
+- [x] D5b part 6: Sam's Night Watch + The Whisperwood Watcher · build 2026-12-23f

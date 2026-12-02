@@ -28,7 +28,7 @@ const L = require('./lib.js');
  await D(`${H} fq('tpGiver', 'ht_lanterns'); d.foes().length = 0; for (let i = 0; i < 5; i++) d.update(.05)`); await p.waitForTimeout(300); await p.screenshot({path:__dirname + '/art/fq-heart.png'});
  await D('wm.dbg().p3.save()'); await p.reload(); await p.waitForTimeout(5500); await world(); ok('finished state survives a reload', await D('const s = wm.adm.fq("state", "ht_lanterns"); return !!(s && s.d)'));
  // every OTHER Heartland quest: spots on open ground and in their own region, 56 px from things already there, playable start to finish, pays the normal reward once
- const REGOF = {h_shrine:'shrine', h_village:'village', h_aurora:'aurora', h_meadow:'meadow', h_pass:'pass', h_caves:'caves', h_south:'meadow', h_lake:'lake', h_forest:'forest'};
+ const REGOF = {h_shrine:'shrine', h_village:'village', h_aurora:'aurora', h_meadow:'meadow', h_pass:'pass', h_east:'meadow', h_wood:'forest', h_caves:'caves', h_south:'meadow', h_lake:'lake', h_forest:'forest'};
  const gb = await D(`${H} d.W.bau = 0; fq('tpGiver', 'ht_portrait'); d.foes().length = 0; const before = things().some(q => /Portrait/.test(q.n)); d.W.bau = 1; const after = things().some(q => /Portrait/.test(q.n)); return {before, after, throne:JSON.stringify(wm.dbg().p3.THRONE || 0)}`); ok('the Royal Portrait is only offered once Bau Bau is back on his throne', !gb.before && gb.after, gb);
  const gm = await D(`${H} d.W.mau = 0; d.W.saga.flags.oswaldHome = 0; d.p.x = 52*48; d.p.y = 97*48; const b1 = things().some(q => /Diet/.test(q.n)); d.p.x = 35*48; d.p.y = 116*48; const b2 = things().some(q => /Nine Lives/.test(q.n)); d.W.mau = 1; d.W.saga.flags.oswaldHome = 1; const a2 = things().some(q => /Nine Lives/.test(q.n)); d.p.x = 52*48; d.p.y = 97*48; const a1 = things().some(q => /Diet/.test(q.n)); return {b1, b2, a1, a2}`); ok('Mau Mau’s Diet needs Mau Mau freed; Oswald’s Nine Lives needs Oswald home (Cat Gone Missing finished)', !gm.b1 && !gm.b2 && gm.a1 && gm.a2, gm);
  for (const id of (await D(`${H} return window.Arcade.snowFQ.REALM.heart`)).filter(i => i != 'ht_lanterns')) {
@@ -47,6 +47,8 @@ const L = require('./lib.js');
     if (k == 'track') return useAt(P(S.pts[r.n | 0])) ? k : 'no:' + k;
     if (k == 'chase') { tick(1); const r2 = fq('rt', id); d.p.x = r2.x; d.p.y = r2.y; tick(1); return k; }
     if (k == 'stealth') { const a = P(S.at); d.p.x = a.x; d.p.y = a.y; tick(1); return k; }
+    if (k == 'defend') { if (!r.on) return useAt(P(S.at)) ? k : 'no:' + k; r.t = Math.min(r.t, .3); tick(10); return k; }
+    if (k == 'follow') { if (!r.on) return useAt(P(S.pts[0])) ? k : 'no:' + k; d.p.x = r.x; d.p.y = r.y + 40; tick(20); return k; }
     if (k == 'photo') { const a = P(S.at); d.p.x = a.x; d.p.y = a.y; tick(90, .05); return k; }
     if (k == 'course') { const a = P(S.pts[r.i | 0]); d.p.x = a.x; d.p.y = a.y; tick(1); return k; }
     return 'unknown:' + k`); await skip(); if (process.env.DBG) console.log(id, r); if (r == 'done') { fin = true; break; } if (/^no|unknown/.test(r)) { console.log('  stuck', id, r); break; } }

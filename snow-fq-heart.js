@@ -17,6 +17,8 @@ A.snowFQHeart = {marks:[
   {id:'h_forest', x:13, y:63, n:'Frostpine Forest'},   /* a clearing; open ground: x 5..20, y 61..66 (not 9,62) */
   {id:'h_south', x:52, y:97, n:'Camp Cocoa South Gate'},   /* the meadow strip under the camp; open ground: x 36..61, y 94..99 (workbench, dummy and Quilla are at x 39..42) */
   {id:'h_caves', x:10, y:7, n:'Crystal Caves'},   /* the north chamber; open ground: x 5..16, y 3..9 (not 4,5), widening at y 10 */
+  {id:'h_east', x:60, y:86, n:'Camp Cocoa East Fence'},   /* a narrow meadow strip outside the camp; open ground: x 58..61, y 78..93 */
+  {id:'h_wood', x:18, y:48, n:'Whisperpine Clearing'},   /* forest; open ground: x 12..25, y 46..50 (row 50 only to x 23) */
   {id:'h_pass', x:51, y:18, n:'Howling Pass'}]};   /* a slope: open ground x 44..57 at y 10..13, widening to x 40..58 by y 18..25 */
 A.snowFQ.add('heart', [
 // ---------- The Driveway Shrine ----------
@@ -129,6 +131,28 @@ A.snowFQ.add('heart', [
     {k:'puzzle', g:'The glacier answers BACKWARDS. Ring its answer', at:[2, 1], names:['the low pillar', 'the middle pillar', 'the high pillar'], order:[1, 2, 0], hint:'An echo comes back the other way round: low, high, middle becomes middle, high, low.'},
     {k:'go', g:'Stand in the middle of the chamber and listen', at:[-1, 3], act:'Listen', say:['You stand still. For a moment there is nothing.', 'Then the whole chamber rings: all three notes at once, low and middle and high, like a chord.', 'It fades. A little snow falls from the ceiling. Somewhere deep in the ice, something settles, comfortably, and is quiet.']}],
   done:['All three at once? It has never done that. Not once in all my days of listening.', ['I think it was saying thank you. Or good night. With a glacier it is hard to tell. I am writing down both.', 'happy']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Camp Cocoa East Fence ----------
+// Sam is one of the four teammates. Nothing here says where he is from (that is still open). The scare is kid-safe and it is NOT about Chao Chao.
+// Outside the camp on purpose: the defend step brings real enemies.
+{id:'ht_watch', r:'h_east', n:'Sam’s Night Watch', e:'◆', tone:'tense', who:'Watch-Captain Sigrun', col:'#5a6a8a', at:[-1, -5],
+  intro:['You. Good. Sam took the night watch on the east fence. First time. He did it properly. He did not fall asleep once.', 'At midnight he came and woke me. He said: “Something is walking the fence. It is big. It breathes. It has been round four times.”', ['He was right to wake me. I heard it too. I have not told him that part. Come and look before it gets dark again.', 'frightened']],
+  steps:[
+    {k:'investigate', g:'Look for signs along the east fence (3 signs)', pts:[[0, -3, 'Scratch marks on the gate post. Low down. Whatever made them was pushing, not clawing. Pushing with its whole side.'], [1, 2, 'Prints in the snow. Big ones. They go along the fence, turn at the corner, and come back. Again. And again. A path worn flat.'], [-2, 5, 'A frayed rope end, chewed soft, tied to nothing. It has been dragged a long way. There is grey fur on it.']]},
+    {k:'defend', g:'Night falls. Hold the east gate (25 s)', at:[0, 0], t:25, foes:['wisp', 'stormling']},
+    {k:'track', g:'It is back. Follow the big prints north', pts:[[1, -5], [1, -6], [1, -7]], act:'Lift the lantern'},
+    {k:'go', g:'Go back and tell Sam what it was', at:[-1, -4], act:'Tell Sam', say:['You lift the lantern. Two eyes shine back. Huge. Low to the ground. It breathes out, and the breath smokes.', 'Then it wags.', 'It is a sled dog. A very old, very large, very grey sled dog, with a chewed rope round his neck. He has been walking the fence every night, the way he was taught, long ago, by somebody.', 'Sam looks at the dog for a long time. Then he says: “He was doing the watch. He was doing MY watch.” He moves over. The dog sits down beside him.']}],
+  done:['A sled dog. Retired, by the look of him. Nobody told HIM that. He has been guarding this fence for nothing and for no one.', ['Not any more. Sam has asked for the night watch every night this week. He says he has a partner now. He has named him Barley.', 'happy']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Whisperpine Clearing (Frostpine Forest) ----------
+// The watcher is NOT Archivist Pell and not any story character: only a young snow lynx.
+{id:'ht_watcher', r:'h_wood', n:'The Whisperwood Watcher', e:'◆', tone:'hushed', who:'Woodcutter Pemberly', col:'#6a7a5a', at:[-5, 0],
+  intro:['Do not turn round. Keep looking at me. There. Up in the pines behind you. Do you feel that?', 'Something has been watching this clearing for nine days. I stack wood, it watches. I eat lunch, it watches. I sang yesterday. It LEFT. That was rude.', 'My two lads charge at every snapping twig and scare it off before anybody sees it. Go quietly. Go round them. See what it is.'],
+  steps:[
+    {k:'stealth', g:'Cross the clearing without the two jumpy woodcutters spotting you', at:[6, -2], from:[-4, 2], guards:[[0, 0, 90, 40], [3, 1, 90, 30]]},
+    {k:'follow', g:'There! Follow the watcher, and stay close', who:'the watcher', col:'#d8dce4', pts:[[6, -2], [7, 0], [5, 2], [2, 1]]},
+    {k:'go', g:'Look behind the last pine', at:[1, 2], act:'Look, very slowly', say:['Behind the pine there is a woodpile. A very small one. Twelve twigs, stacked the way Pemberly stacks his: badly, and with great care.', 'Beside it sits a snow lynx kitten, all ears and feet. It has been watching for nine days to learn how it is done.', 'It looks at you. It looks at its woodpile. It pushes one twig a little straighter, and looks at you again.']}],
+  done:['A kitten. A LYNX kitten. Copying ME. Nobody has ever copied me. My own lads do not copy me.', ['I have left it a proper log. A small one. It has added it to the pile. Sideways. We will work on that.', 'happy']],
   rw:{frost:60, flakes:4000, xp:150}}
 ]);
 })();
