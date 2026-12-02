@@ -25,7 +25,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
 
 ## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
-- [ ] B7  Frontier part 5: the final balance pass (covers the story too) + report
+- [ ] B7b Frontier balance TUNING (needs Jonah's answers to MORNING-REPORT 71-73 first; then update dev-tests/balance-sim.js for the 152 quests, The Unmapped and Act X, and look at map and travel prices)
 - [ ] B8  Burning Winter part 8: graphics leftovers not covered by the art overhaul
 
 ## C. CASTLE + UNDERGROUND
@@ -91,3 +91,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] B4 Frontier quests for the Silent Tundra (snow-fq-tundra.js, 19 quests) · build 2026-12-21h
 - [x] B5 Frontier quests for the Old Kingdoms (snow-fq-oldk.js, 19 quests) · build 2026-12-21i
 - [x] B6 Frontier quests for the Starfall Wastes (snow-fq-starfall.js, 19 quests); all 8 realms now have quests · build 2026-12-21j
+- [x] B7 Frontier balance measured and written up (FRONTIER-BALANCE.md, dev-tests/fq-balance.js); nothing tuned · no build
