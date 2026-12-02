@@ -485,7 +485,7 @@ A.snowWorld = function(X) {
   const bossHpFor = (k, B) => { const F = A.SB.fight, T2 = thr(), sec = A.SB.fightSec(k, B)*(T2 == 0 ? F.sec.calmScale : 1); return Math.max(30, Math.round(armAt(T2)*F.hitsPerSec*sec*A.D(.8, 1, 1.2))); };
   const phOf = (hp, max, np) => Math.min(np, 1 + Math.floor((1 - Math.max(0, hp)/max) * np));
   const spawnBoss = k => { W.bhp = W.bhp || {}; W.bhm = W.bhm || {}; const B = BOSS[k], H = LAIR[k], hpT = B.hp * A.D(.8, 1, 1.2) * (1 + .05*(X.lv() - 1)) * (k == 'loki' && W.loki ? 1.15 : 1) * (B.rd ? 1 : TM.bhp[thr()]),
-      hp = (B.rd || !A.SB ? hpT : bossHpFor(k, B))*(A.SAGA && A.SAGA.asc ? A.SAGA.asc.hpX(k) : 1);   /* THE GREAT BALANCE: health = your hit strength at this tier × hits/s × target fight length (snow-balance.js) */
+      hp = (B.rd || !A.SB ? hpT : bossHpFor(k, B))*(A.SAGA && A.SAGA.asc ? A.SAGA.asc.hpX(k) : 1)*(A.snowDealerStory ? A.snowDealerStory.hpX(k) : 1);   /* THE GREAT BALANCE: health = your hit strength at this tier × hits/s × target fight length (snow-balance.js) */
     const np = B.phases || 3, sv = W.bhp[k] != null && W.bhm[k] && !(W.bhpExact && W.bhpExact[k]) ? W.bhp[k]/W.bhm[k]*hp : W.bhp[k];   /* saved as a share of its health, so a new Threat tier keeps the same phase */
     // knocked out or left mid-fight: the boss refills to the TOP of the phase it was in (phases you beat stay beaten).
     // Saves from before this rule keep their exact health once.
@@ -517,6 +517,7 @@ A.snowWorld = function(X) {
       tornado = null; sticks = [];
       if (first) talk([['Loki the Evil Sorcerer', 'loki', 'Aroooo! My beautiful robe is SOAKED! Fine. FINE. You win... this time.', 'sad'], ['Loki the Evil Sorcerer', 'loki', '*Loki trots off into the snow. His tail is still wagging a tiny bit.*', 'smug'], [...MAUF, 'He dropped the cage key! Quick, open Lord Emperor Bau Bau’s cage! ...Is anyone else hungry?', 'happy']], save);
       else say('🐶 Loki the Evil Sorcerer runs away again! +15 Frost Crystals' + (it ? ' · ' + it.name : ''), 3.5); save(); return; }
+    if (A.snowDealerStory && A.snowDealerStory.down(B)) { save(); return; }
     W.down[B.k] = 1; const it = give({frost:RWD.regionBossFrost + RWD.regionBossFrostStep*Math.max(0, Object.keys(W.down).length - 1) + X.PU('frost'), flakes:300, xp:80, score:1500, gear:2});
     if (B.k == 'rufus') { W.mau = 1; mau.x = MAUCAGE.x; mau.y = MAUCAGE.y;
       talk([[...MAUF, 'Meow! Free at last! Royal Guard Mau Mau, at your service!'], [...MAUF, 'Loki is keeping Lord Emperor Bau Bau in his Shadow Castle. I have the guard key for the gate, but it’s sealed with 3 Moon Runes.'],
@@ -1347,7 +1348,7 @@ A.snowWorld = function(X) {
     saveT -= dt; if (saveT <= 0) { saveT = 15; save(); }
     // bosses wake up when you come close to their lair
     if (!boss) for (const k in LAIR) { if (RAIDS.some(R0 => R0.mini == k || R0.boss == k)) continue;   /* raid bosses only appear through the raid itself (they used to wake up again right after dying) */
-      if (BOSS[k] && BOSS[k].saga) { if (!SG || !SG.bossReady(k)) continue; if (!dlg && dist(p, LAIR[k]) < (BOSS[k].wake || 380)) { spawnBoss(k); break; } continue; } if (bossDone(k)) continue; if (k == 'loki' && !gateOpen()) continue; if ((BOSS[k].ai || k == 'chao') && !storyReady(k)) continue; if (dlg) break; if (dist(p, LAIR[k]) < 380) { spawnBoss(k); break; } }
+      if (BOSS[k] && BOSS[k].saga) { if (!SG || !SG.bossReady(k)) continue; if (!dlg && dist(p, LAIR[k]) < (BOSS[k].wake || 380)) { spawnBoss(k); break; } continue; } if (bossDone(k) && !(A.snowDealerStory && A.snowDealerStory.want(k))) continue; if (k == 'loki' && !gateOpen()) continue; if ((BOSS[k].ai || k == 'chao') && !storyReady(k)) continue; if (dlg) break; if (dist(p, LAIR[k]) < 380) { spawnBoss(k); break; } }
     if (fx2() && !raid && !inRealm()) FX.update(dt, true); if (kn2()) KN.update(dt);
     if (FU) FU.tick(dt); if (SH) SH.tick(dt); if (SDY) SDY.tick(dt); if (TUT) TUT.tick(dt); if (CART && !raid && !inRealm()) CART.tick(dt); if (ATL && !raid && !inRealm()) ATL.tick(dt); if (FQ && !raid && !inRealm()) FQ.tick(dt); if (QL) QL.tick(dt); if (QT) QT.tick(dt); if (UM && !raid && !inRealm()) { UM.tick(dt); if (BLK) BLK.tick(dt, t); const um2 = UM.mood() || (BLK && BLK.inZone() ? 'um_blank' : null); if (um2 != umMood) { umMood = um2; try { if (window.WLMusic && window.WLMusic.mood) window.WLMusic.mood(um2 || regMood || 'action'); } catch (e) {} } } treTick(dt); if (SQX && !raid && !inRealm()) SQX.tick(dt); if (PH && boss) PH.tick(dt); if (RD2 && !raid && !inRealm()) RD2.tick(dt);
     // 16v BOSS ARENA (user): an ice wall you can't walk through rings open-world boss fights, and only the boss's own minions (spawned during the fight) may be inside

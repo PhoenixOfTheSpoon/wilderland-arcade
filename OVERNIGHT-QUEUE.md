@@ -31,7 +31,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 ## C. CASTLE + UNDERGROUND
 - [ ] C2b Castle inside leftovers: find what draws the northern lights over the screen while indoors at level 12 and stop it indoors; gallery wall decor; phone-size pictures (needs a real phone viewport)
 - [ ] C3b Underground leftovers for ALL six layers: own area music per layer, admin menu rows (unlock + jump per layer), an Underground map on M, the Dealer's 'debts' in the market, and whether any layer should have fights (ask Jonah)
-- [ ] C7  Dealer leftovers that only need code: contracts on story bosses (rematch entry + 2 hooks), the "no gear" rule
+- [ ] C7b The Dealer's "no gear" rule: PARKED, needs Jonah's answer to MORNING-REPORT 83 (which gear: raid gear only, or loadout + pets + castle rooms too)
 - [ ] C8  THE DEAL + the Radiant Fort: FIRST write the real castle 11->12 numbers and the proposed level-13 perks into MORNING-REPORT (Jonah asked to see them before it is built); build only the parts that do not depend on those numbers
 
 ## D. OLDER QUEUE
@@ -97,3 +97,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] C6 Underground part 6d: the Echo Mines (snow-under-mines.js): the echo puzzle, the mine cart, the seam · build 2026-12-21s
 - [x] C6b Underground part 6e: the Lightless Lake (snow-under-lake.js): the crossing by listening and leaning, the far shore · build 2026-12-21t
 - [x] C6c Underground part 6f: the Vault + the sealed bottom door (snow-under-vault.js); every layer in the spec now exists; W.ug.all · build 2026-12-21u
+- [x] C7 Dealer story contracts (snow-dealer-story.js): the four first-story bosses come back heavier for chips; 3 hooks in the boss core · build 2026-12-21w
