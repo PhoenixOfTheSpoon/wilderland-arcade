@@ -11,7 +11,9 @@ const A = window.Arcade; if (!A || !A.snowFQ) return;
 A.snowFQHeart = {marks:[
   {id:'h_shrine', x:118, y:38, n:'The Driveway Shrine'},
   {id:'h_village', x:30, y:110, n:'Frostpine Village'},   /* open ground: x 16..41, y 100..122 */
-  {id:'h_aurora', x:62, y:116, n:'Aurora Fields'}]};   /* open ground: x 48..73, y 109..126 */
+  {id:'h_aurora', x:62, y:116, n:'Aurora Fields'},   /* open ground: x 48..73, y 109..126 */
+  {id:'h_meadow', x:46, y:74, n:'Snowy Meadows'},   /* the rise north of Camp Cocoa; open ground: x 36..61, y 70..78 */
+  {id:'h_pass', x:51, y:18, n:'Howling Pass'}]};   /* a slope: open ground x 44..57 at y 10..13, widening to x 40..58 by y 18..25 */
 A.snowFQ.add('heart', [
 // ---------- The Driveway Shrine ----------
 // Open once the shrine chapter of the main story is finished (W.sp >= 3: its three spirit lanterns are lit and stay as they are; these are small paper ones).
@@ -41,6 +43,26 @@ A.snowFQ.add('heart', [
     {k:'track', g:'Follow the small paw prints', pts:[[-4, 5], [0, 7], [5, 6]], act:'Look behind the snowdrift'},
     {k:'choice', g:'Tell Juna who moves her snowman', at:[6, 4], act:'Tell Juna', q:'Who is moving the snowman?', opts:[['A family of snow hares', 'Hares?! There is a burrow behind the drift? And they push him in front of it every night... to keep the wind out. He is their DOOR.'], ['The snowman walks at night', 'I KNEW it! ...Oh. No? Hares? A whole family? They push him in front of their burrow to keep the wind out? He is their DOOR?']]}],
   done:['He is a door. My snowman is a door for hares.', ['I am going to build them a second one. A proper one. With a bigger carrot.', 'happy']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Snowy Meadows (the rise north of Camp Cocoa) ----------
+// Only after the Lord Emperor is back on his throne (W.bau). Bau Bau himself stays where the story put him: he is quoted, never moved. He is a TABBY cat.
+{id:'ht_portrait', r:'h_meadow', n:'Bau Bau’s Royal Portrait', e:'◆', tone:'silly', who:'Court Painter Fennimore', col:'#c88a4a', at:[-3, 0], when:W => !!W.bau,
+  intro:['Ah. A person with arms. Excellent. I am Fennimore. As of this morning I am the Court Painter. I was not asked. I was TOLD.', 'The Lord Emperor has decreed a Royal Portrait. His exact words were: “Paint me. Make it accurate. Make it magnificent. These are the same thing.”', 'He then fell asleep. He has been asleep for the three sittings since. I need paint, and I need somebody to sit still who is not him.'],
+  steps:[
+    {k:'items', g:'Find Fennimore’s 3 paint pots on the rise', act:'Pick up the paint pot', pts:[[5, -3, 'Royal Orange. The label says: FOR STRIPES ONLY.'], [-8, 2, 'Stripe Brown. Also for stripes. A tabby is mostly stripes, it turns out.'], [8, 3, 'A very small pot labelled DIGNITY. It is nearly empty.']]},
+    {k:'photo', g:'Be the stand-in: stand perfectly still on the box', at:[0, -2], t:3.5},
+    {k:'choice', g:'Choose which portrait goes to the throne', at:[-2, 2], act:'Look at the two portraits', q:'Which portrait does the Lord Emperor get?', opts:[['The accurate one: a round tabby, mid-yawn', 'Brave. Very brave. ...A guard has just come back with his answer. He looked at it for one full minute and said: “Who is that handsome, well-rested cat. Hang it where I can see it.”'], ['The magnificent one: a striped lion on a mountain of fish', 'Safe. Very safe. ...A guard has just come back with his answer. He looked at it for one full minute and said: “Accurate. The fish are too small.”']]}],
+  done:['He approved it. He APPROVED it. I am to paint eleven more. One for every room he naps in.', ['He has also decreed that you stood “adequately still”. From him, I am told, that is a medal.', 'happy']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Howling Pass ----------
+// Leo is one of the four teammates. Nothing here says where he is from (that is still open); it is only about his sled.
+{id:'ht_sled', r:'h_pass', n:'Leo’s Lost Sled', e:'◆', tone:'fast', who:'Pass Warden Ossian', col:'#6a8ab0', at:[-4, -2],
+  intro:['You are with Leo, are you not? The loud one. The one who says “watch this” before things.', 'He rode his sled off the top of my pass this morning. He stopped. The sled did not. It has been going downhill by itself ever since.', 'It is a good sled. Fetch it back, and then, since you will be up there anyway, do the thing he was TRYING to do.'],
+  steps:[
+    {k:'track', g:'Follow the sled’s runner marks across the top', pts:[[-2, -7], [2, -8], [4, -5]], act:'Dig the sled out of the drift'},
+    {k:'course', g:'Ride the sled down the slope: hit all 5 flags before it stops', t:40, pts:[[1, -4], [0, -1], [-2, 1], [0, 3], [3, 5]]},
+    {k:'go', g:'Bring the sled back to Ossian’s rack', at:[-6, 0], act:'Hang up the sled', say:['You hang the sled on the rack. Somebody has carved LEO into the front in very large letters.', 'Under that, smaller, in the same knife: “fastest sled in the kingdom (not tested)”.']}],
+  done:['All five flags. He has never done all five. Do not tell him. No. Do tell him. Tell him loudly.', ['The sled stays on my rack until he asks nicely. He will not ask nicely. I will give it back anyway.', 'happy']],
   rw:{frost:60, flakes:4000, xp:150}}
 ]);
 })();
