@@ -23,7 +23,8 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A9  ACT X chapters 1-2 (the Hunger bar, food from all sources)
+- [ ] A9b ACT X chapter 2 "The Great Snow Kingdom Food Drive" in snow-actx.js / a new snow-actx-ch2.js: the other food sources (fishing spots, Nell's bakery + village kitchens, village donations by reputation, group feasts), quest-board food jobs, the in-game village food leaderboard, set piece: the caravan race across the Heartland; title Food Drive Hero
+- [ ] A9c ACT X: bites drawn in the world and on the map as bitten chunks, with anything standing there moved to a safe spot (today a bite is a named record only); Dumpling's four mood faces; a proper coloured Dumpling drawing; chomp theme music
 - [ ] A10 ACT X chapters 3-4
 - [ ] A11 ACT X chapters 5-6 (bites move things to safe spots, always restored; Mau Mau's choice)
 - [ ] A12 ACT X chapters 7-8 (the belly dungeon, The Hunger boss 10+ phases, epilogue)
@@ -76,3 +77,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A7b3 Old friends in the 8 realms (choice-based visits, title Friend of Eight Realms) + the Keeper's map frame per ending · build 2026-12-20i
 - [x] A7c Restore the World (10 jobs, title World Restorer) + the rematch THE UNDRAWN · LAST DRAFT (local best time) · build 2026-12-20j
 - [x] A8  ACT X teaser "The Big Bite" (Quilla, clues, Mau Mau, the chase, the reveal, the bitten map) · build 2026-12-20k
+- [x] A9  ACT X: the Hunger bar, crops + cooking combo, moods, bites (records), CHAPTER 1 "Nowhere Else to Feed Him" · build 2026-12-20l
