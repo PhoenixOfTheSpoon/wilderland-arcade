@@ -44,5 +44,41 @@
     if (ph >= 3) { g.strokeStyle = 'rgba(47,138,216,' + (.5 + .3*Math.sin(t*6)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(0, -58, 24 + Math.sin(t*4)*2, 0, TAU); g.stroke(); }
     g.fillStyle = 'rgba(58,42,26,.5)'; for (let i = 0; i < 4 + ph; i++) { const a = t*.9 + i*1.7, r = 52 + (i % 3)*9; g.fillRect(Math.cos(a)*r - 2, -14 + Math.sin(a*1.3)*46 - 2, 4, 4); }
     g.restore(); return true; };
-  A.snowUmArt = {blank, PAPER, BLOB, rim, undrawn};
+  /* The eight old friends of The Unmapped (A7d3). friend(g, x, y, i, t, s) draws a bust: head, hair or hat, coat, one thing they carry.
+     Registered as dialogue portraits umf0..umf7 (same order as VIS in snow-um-after.js). Drawn people, house outline, no emojis. */
+  const FR = [
+    {n:'Ilsa Marrow', coat:'#6a8ab0', skin:'#f0c9a4', hair:'#7a4a2a', hat:'hood', prop:'rope'},
+    {n:'Bridge-keeper', coat:'#7a6ab0', skin:'#c98e62', hair:'#2a2018', hat:'cap', prop:'lantern'},
+    {n:'Tamsin', coat:'#b06a4a', skin:'#f0c9a4', hair:'#c8502a', hat:'scarf', prop:'none'},
+    {n:'Skipper Odalys Venn', coat:'#4a6a8a', skin:'#a8704a', hair:'#e8e4da', hat:'skipper', prop:'needle'},
+    {n:'Root-Warden Bryn Alder', coat:'#5a8a4a', skin:'#e2b48c', hair:'#5a3a1e', hat:'leaf', prop:'none'},
+    {n:'Herd-Mother Sunniva Orr', coat:'#9a8a5a', skin:'#d9a880', hair:'#d8c890', hat:'fur', prop:'crook'},
+    {n:'Archivist Ilse Corvane', coat:'#8a8a9a', skin:'#f0c9a4', hair:'#9a9aa6', hat:'bun', prop:'book'},
+    {n:'Stargazer Odile Marrow', coat:'#4a4a7a', skin:'#c98e62', hair:'#2a2018', hat:'star', prop:'scope'}];
+  const friend = (g, x, y, i, t, sc) => { const F = FR[i]; if (!F) return false; const s = sc || 1, bl = (Math.sin(t*.7 + i*2) > .96) ? 1 : 0; g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 2.2;
+    g.fillStyle = F.coat; g.beginPath(); g.moveTo(-24, 34); g.quadraticCurveTo(-26, 8, -10, 4); g.lineTo(10, 4); g.quadraticCurveTo(26, 8, 24, 34); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(-8, 5); g.lineTo(0, 16); g.lineTo(8, 5); g.closePath(); g.fill(); g.stroke();
+    if (F.hat == 'scarf') { g.fillStyle = '#f9bf01'; g.beginPath(); g.rect(-13, 1, 26, 8); g.fill(); g.stroke(); g.beginPath(); g.rect(6, 8, 7, 14); g.fill(); g.stroke(); }
+    if (F.hat == 'hood') { g.fillStyle = F.coat; g.beginPath(); g.arc(0, -12, 19, 0, TAU); g.fill(); g.stroke(); }
+    if (F.hat == 'fur') { g.fillStyle = '#f3ead6'; g.beginPath(); g.arc(0, -12, 19, 0, TAU); g.fill(); g.stroke(); }
+    g.fillStyle = F.hair; if (F.hat != 'hood' && F.hat != 'fur') { g.beginPath(); g.arc(0, -13, 16, 0, TAU); g.fill(); g.stroke(); }
+    if (F.hat == 'bun') { g.beginPath(); g.arc(0, -31, 6, 0, TAU); g.fill(); g.stroke(); }
+    g.fillStyle = F.skin; g.beginPath(); g.arc(0, -10, 13.5, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = F.hair; g.beginPath(); g.moveTo(-13.5, -12); g.quadraticCurveTo(-4, -26, 13.5, -12); g.quadraticCurveTo(4, -19, -13.5, -12); g.fill();
+    g.fillStyle = INK; if (bl) { g.fillRect(-7, -10, 5, 1.6); g.fillRect(2, -10, 5, 1.6); } else { g.beginPath(); g.arc(-4.5, -9.5, 1.9, 0, TAU); g.arc(4.5, -9.5, 1.9, 0, TAU); g.fill(); }
+    g.lineWidth = 1.6; g.beginPath(); g.arc(0, -5.5, 4.5, .25, Math.PI - .25); g.stroke(); g.fillStyle = 'rgba(232,120,110,.35)'; g.beginPath(); g.arc(-8.5, -5, 2.6, 0, TAU); g.arc(8.5, -5, 2.6, 0, TAU); g.fill(); g.lineWidth = 2.2;
+    if (F.hat == 'cap') { g.fillStyle = '#3a3a5a'; g.beginPath(); g.moveTo(-15, -17); g.quadraticCurveTo(0, -36, 15, -17); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.rect(-17, -19, 34, 4); g.fill(); g.stroke(); }
+    if (F.hat == 'skipper') { g.fillStyle = '#f3ead6'; g.beginPath(); g.moveTo(-14, -19); g.lineTo(-11, -30); g.lineTo(11, -30); g.lineTo(14, -19); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#24344a'; g.beginPath(); g.moveTo(-16, -18); g.lineTo(18, -18); g.lineTo(22, -14); g.lineTo(-16, -15); g.closePath(); g.fill(); g.stroke(); }
+    if (F.hat == 'leaf') { g.fillStyle = '#7ab04a'; for (const q of [[-9, -24, -.6], [0, -27, 0], [9, -24, .6]]) { g.save(); g.translate(q[0], q[1]); g.rotate(q[2]); g.beginPath(); g.ellipse(0, 0, 3.5, 7, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); } }
+    if (F.hat == 'star') { g.fillStyle = '#4a4a7a'; g.beginPath(); g.moveTo(-15, -18); g.lineTo(2, -44); g.lineTo(15, -18); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f9bf01'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k*TAU/10 - Math.PI/2, r = k % 2 ? 2 : 4.6; g[k ? 'lineTo' : 'moveTo'](1 + Math.cos(a)*r, -28 + Math.sin(a)*r); } g.closePath(); g.fill(); }
+    if (F.hat == 'fur') { g.fillStyle = '#f3ead6'; g.beginPath(); g.ellipse(0, -22, 15, 6, 0, 0, TAU); g.fill(); g.stroke(); }
+    if (F.prop == 'rope') { g.strokeStyle = '#c9a36a'; g.lineWidth = 3; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(17, 20 + k*3, 8, 5, 0, 0, TAU); g.stroke(); } }
+    if (F.prop == 'lantern') { g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(19, 4); g.lineTo(19, 12); g.stroke(); g.fillStyle = 'rgba(249,191,1,' + (.75 + .2*Math.sin(t*5)) + ')'; g.lineWidth = 2; g.beginPath(); g.rect(13, 12, 12, 14); g.fill(); g.stroke(); }
+    if (F.prop == 'needle') { g.strokeStyle = '#dfe6ee'; g.lineWidth = 2; g.beginPath(); g.moveTo(12, 26); g.lineTo(24, 10); g.stroke(); g.strokeStyle = '#f3ead6'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(24, 10); g.quadraticCurveTo(30, 20, 20, 30); g.stroke(); }
+    if (F.prop == 'crook') { g.strokeStyle = '#7a5a34'; g.lineWidth = 3; g.beginPath(); g.moveTo(21, 34); g.lineTo(21, -16); g.arc(15, -16, 6, 0, Math.PI, true); g.stroke(); }
+    if (F.prop == 'book') { g.fillStyle = '#7a3a3a'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.rect(-9, 16, 18, 14); g.fill(); g.stroke(); g.fillStyle = '#fbf7ec'; g.fillRect(-6, 19, 12, 2); }
+    if (F.prop == 'scope') { g.save(); g.translate(16, 16); g.rotate(-.6); g.fillStyle = '#c9a36a'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.rect(-12, -3, 16, 6); g.fill(); g.stroke(); g.beginPath(); g.rect(4, -4.5, 9, 9); g.fill(); g.stroke(); g.restore(); }
+    g.restore(); return true; };
+  const P = A.snowPortraits = A.snowPortraits || {}; FR.forEach((F, i) => { P['umf' + i] = (g, x, y, t) => friend(g, x, y + 6, i, t || 0, 1.25); });
+  A.snowUmArt = {blank, PAPER, BLOB, rim, undrawn, friend, FRIENDS:FR};
 })();

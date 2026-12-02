@@ -19,3 +19,9 @@ const L = require('./lib.js');
  ok('the three forms of THE UNDRAWN all draw', r.every(q => q.n > 3000), r.map(q => q.n));
  ok('each form is a different drawing (the Second Page is the widest, the Last Draft has red corrections)', r[0].sum != r[1].sum && r[1].sum != r[2].sum && r[1].n > r[0].n*1.5 && r[2].red > r[0].red + 100, r);
  ok('no errors (forms)', errs.filter(e => !e.includes('Failed to load')).length == 0); await b.close(); })();
+// A7d3: the eight old friends have a face
+(async()=>{ const {b, p, errs} = await L.start({ctx:{viewport:{width:900, height:500}}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
+ const r = await p.evaluate(() => { const U = window.ARC.snowUmArt, P = window.ARC.snowPortraits || {}, sums = []; for (let i = 0; i < 8; i++) { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); P['umf' + i] && P['umf' + i](g, 80, 80, 1); const d = g.getImageData(0, 0, 160, 160).data; let n = 0, sum = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 40) { n++; sum = (sum + d[k]*3 + d[k + 1]*5 + d[k + 2]*7 + k) % 1000003; } sums.push(n > 1500 ? sum : -1); } return {sums, names:U.FRIENDS.map(f => f.n)}; });
+ ok('all eight old friends have a dialogue portrait, each one different', r.sums.every(s => s >= 0) && new Set(r.sums).size == 8, r.sums);
+ ok('their names match the visits (Ilsa Marrow … Stargazer Odile Marrow)', r.names.length == 8 && r.names[0] == 'Ilsa Marrow' && r.names[2] == 'Tamsin' && r.names[7] == 'Stargazer Odile Marrow', r.names);
+ ok('no errors (friends)', errs.filter(e => !e.includes('Failed to load')).length == 0); await b.close(); })();
