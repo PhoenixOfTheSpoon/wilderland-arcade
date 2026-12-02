@@ -173,7 +173,7 @@ const bStats = (b) => { const T2 = BT[b.t], lv = b.lv, br = b.br; const k = lv +
     if (b.t == 'gumball') { if (br == 0) { s2.splash = 80; s2.dmg *= 2.2; s2.rate *= .7; } else { s2.multi = 3; s2.dmg *= 1.15; } }
     if (b.t == 'rock') { if (br == 0) { s2.chain = 2; s2.dmg *= 1.25; } else { s2.dmg *= 3; s2.rate *= .7; s2.shred = 1; } } }
   if (s2.dmg) s2.dmg *= dmgMul(); if (s2.rate) s2.rate *= rateMul(); if (s2.rng) s2.rng *= rngMul(); s2.k = k; return s2; };
-const bMaxHP = b => { const T2 = BT[b.t]; let h = .6*T2.hp*(1 + .35*(b.lv - 1))*(b.br != null ? 1.4 : 1); if (T2.gate) { h = .75*120*(1 + .6*(b.lv - 1)); if (b.br == 0) h *= 2; if (S('bastion')) h *= 1.5; } if (b.t == 'ginger' && b.br == 1) h *= 2; return Math.round(h); };   // buildings −40%, gates −25%
+const bMaxHP = b => { const T2 = BT[b.t]; let h = .6*T2.hp*(1 + .35*(b.lv - 1))*(b.br != null ? 1.4 : 1); if (T2.gate) { h = 160*(1 + .6*(b.lv - 1)); if (b.br == 0) h *= 2; if (S('bastion')) h *= 1.5; } if (b.t == 'ginger' && b.br == 1) h *= 2; return Math.round(h); };   // buildings −40%; gates 160 / 256 / 352 (23s: were 90 / 144 / 198)
 const spent = b => { let c = 0; for (let l = 1; l <= b.lv; l++) c += Math.round(BT[b.t].cost[l - 1]*(b.cm || 1)); if (b.br != null) c += Math.round(BT[b.t].br[b.br].cost*(b.cm || 1)); return c; };
 const nextCost = b => { if (!b) return null; const T2 = BT[b.t]; if (b.lv < 3) return Math.round(T2.cost[b.lv]*costMul(b.t)); return null; };
 const build = (i, type) => { const c = Math.round(BT[type].cost[0]*costMul(type)); if (R.coins < c) { sfx('bad'); say('Not enough Chocolate Coins'); return; } R.coins -= c;
@@ -226,6 +226,11 @@ const spawnBoss = s2 => { const B = BOSSES[R.n]; if (!B) return; const hpM = DIF
   enemies.push(boss); say('⚠ ' + B.n + ' joins the battle!', 3.4); mood(); sfx('bad'); };
 const tileOf = (x, y) => [clamp(Math.floor(x/TS), 0, GW - 1), clamp(Math.floor(y/TS), 0, GH - 1)];
 const walkable = (x, y) => { const [tx, ty] = tileOf(x, y), v = L.T[ty*GW + tx]; return v == G || v == BRG || v == RUB || v == KEEPT; };
+// a standing Taffy Gate on the tile at (x, y): its spot index, or -1. No enemy steps onto one; they chew it down first (23s: chasing the hero used to walk straight past).
+const gateOn = (x, y) => { const [tx, ty] = tileOf(x, y); for (let i = 0; i < L.spots.length; i++) { const b = R.spots[i], s2 = L.spots[i]; if (b && !b.rub && BT[b.t].gate && s2.x == tx && s2.y == ty) return i; } return -1; };
+const chewGate = (e, i, dt) => { const b = R.spots[i], E = e === boss ? null : EN[e.k], tier = e === boss ? 3 : E.tier; e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hurtB(i, (e === boss ? 40 : DMG.bld[tier]*(E && E.gateX ? E.gateX : 1)) + 1); if (b.br == 1 || b.lv >= 2) hurtE(e, b.br == 1 ? 6 : (b.lv - 1)*1.5); } };
+// move an enemy to (nx, ny) unless ground or a gate is in the way (then it chews the gate); true if it moved
+const eStep = (e, nx, ny, dt) => { const gi = gateOn(nx, ny); if (gi >= 0 && gateOn(e.x, e.y) != gi) { chewGate(e, gi, dt); return false; } if (!walkable(nx, ny)) return false; e.x = nx; e.y = ny; return true; };
 const nextStep = (e, tank) => { const F = tank ? FT : FN, [tx, ty] = tileOf(e.x, e.y); let best = null, bd = F[ty*GW + tx];
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = tx + dx, ny = ty + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue; const v = F[ny*GW + nx]; if (dx && dy && (F[ty*GW + nx] >= 1e8 || F[ny*GW + tx] >= 1e8)) continue; if (v < bd) { bd = v; best = [nx, ny]; } }
   return best; };
@@ -254,15 +259,15 @@ const enemyAI = (e, dt) => { if (e.dead) return; const E = e === boss ? null : E
   if (e.block) { if (E && E.bomb) { e.block = null; } else { e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hitTroop(e.block, DMG.troop[tier]); } return; } }
   // chase the hero if he comes close
   const hd = hero.dead ? 1e9 : dist(hero, e), chase = !(E && (E.bomb || E.heal || E.tank)) && (hd < 95 || (e.chasing && hd < 190));
-  e.chasing = chase; if (chase) { if (hd > 18) { const a = Math.atan2(hero.y - e.y, hero.x - e.x), nx = e.x + Math.cos(a)*e.sp*slowM*dt, ny = e.y + Math.sin(a)*e.sp*slowM*dt; if (walkable(nx, ny)) { e.x = nx; e.y = ny; } }
+  e.chasing = chase; if (chase) { if (hd > 18) { const a = Math.atan2(hero.y - e.y, hero.x - e.x); eStep(e, e.x + Math.cos(a)*e.sp*slowM*dt, e.y + Math.sin(a)*e.sp*slowM*dt, dt); }
     else { e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hurtHero(DMG.hero[tier]); } } return; }
   // bombers run at the nearest gate or barracks
   if (E && E.bomb) { let tg = null, bd = 220; R.spots.forEach((b, i) => { if (!b || b.rub || !(BT[b.t].gate || BT[b.t].bar)) return; const s2 = L.spots[i], d2 = Math.hypot(s2.px - e.x, s2.py - e.y); if (d2 < bd) { bd = d2; tg = s2; } });
-    if (tg) { if (bd < 22) { bombGo(e); return; } const a = Math.atan2(tg.py - e.y, tg.px - e.x), nx = e.x + Math.cos(a)*e.sp*slowM*dt, ny = e.y + Math.sin(a)*e.sp*slowM*dt; if (walkable(nx, ny)) { e.x = nx; e.y = ny; return; } } }
+    if (tg) { if (bd < 22) { bombGo(e); return; } const a = Math.atan2(tg.py - e.y, tg.px - e.x), nx = e.x + Math.cos(a)*e.sp*slowM*dt, ny = e.y + Math.sin(a)*e.sp*slowM*dt, gi = gateOn(nx, ny); if (gi >= 0 && L.spots[gi] === tg) { bombGo(e); return; } if (eStep(e, nx, ny, dt) || gi >= 0) return; } }
   // at the keep: attack it
   if (Math.hypot(e.x - (KX + .5)*TS, e.y - (KY + .5)*TS) < 52) { e.cd -= dt; if (e.cd <= 0) { e.cd = e === boss ? 1.6 : 1; hurtKeep(e === boss ? 18 : DMG.keep[tier]); if (E && E.bomb) { hurtKeep(25); bombGo(e); } } return; }
   // a Taffy Gate in the way: chew through it (Spinach Brutes smash through fast)
-  for (let i = 0; i < L.spots.length; i++) { const b = R.spots[i]; if (!b || b.rub || !BT[b.t].gate) continue; const s2 = L.spots[i]; if (Math.hypot(s2.px - e.x, s2.py - e.y) < 22) { e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hurtB(i, (e === boss ? 40 : DMG.bld[tier]*(E && E.gateX ? E.gateX : 1)) + 1); if (b.br == 1 || b.lv >= 2) hurtE(e, b.br == 1 ? 6 : (b.lv - 1)*1.5); } return; } }
+  for (let i = 0; i < L.spots.length; i++) { const b = R.spots[i]; if (!b || b.rub || !BT[b.t].gate) continue; const s2 = L.spots[i]; if (Math.hypot(s2.px - e.x, s2.py - e.y) < 22) { chewGate(e, i, dt); return; } }
   // some enemies stop to attack buildings they brush past
   const smash = !!(E && (E.gateX || E.tank));   // Spinach Brutes and Avocado Tanks go after towers in their way
   if ((e.bully || smash) && !(E && E.heal) && (smash || (e.bullyT || 0) < 7)) for (let i = 0; i < L.spots.length; i++) { const b = R.spots[i]; if (!b || b.rub || BT[b.t].gate) continue; const s2 = L.spots[i], d2 = Math.hypot(s2.px - e.x, s2.py - e.y); if (d2 < (b.t == 'ginger' && b.br == 1 ? 70 : smash ? 62 : 40)) { e.bullyT = (e.bullyT || 0) + dt; e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hurtB(i, DMG.bld[tier]); } return; } }
@@ -270,8 +275,8 @@ const enemyAI = (e, dt) => { if (e.dead) return; const E = e === boss ? null : E
   const tank = !!((E && E.tank) || (e === boss && boss.B.tank)); const st = nextStep(e, tank); if (!st) return; const ti = st[1]*GW + st[0], tv = L.T[ti];
   if (tank && (tv == ROCK || tv == TREE || tv == CLIFF)) { e.chew += dt; if (e.chew > 2.4) { e.chew = 0; L.T[ti] = RUB; R.rub.push(ti); fieldDirty = true; fxBurst((st[0] + .5)*TS, (st[1] + .5)*TS, 16, '#d8a0c0'); sfx('hit'); } return; }
   const tx = (st[0] + .5)*TS, ty = (st[1] + .5)*TS, a = Math.atan2(ty - e.y, tx - e.x), spd = e.sp*slowM*(e.root > 0 ? 0 : 1);
-  e.x += Math.cos(a)*spd*dt; e.y += Math.sin(a)*spd*dt;
-  e.stk = (e.stk || 0) + dt; if (e.stk > 2) { if (Math.hypot(e.x - (e.lx || 0), e.y - (e.ly || 0)) < 6 && spd > 0) { e.x = tx; e.y = ty; } e.stk = 0; e.lx = e.x; e.ly = e.y; } };   /* never get stuck on a corner */
+  { const nx = e.x + Math.cos(a)*spd*dt, ny = e.y + Math.sin(a)*spd*dt, gi = gateOn(nx, ny); if (gi >= 0 && gateOn(e.x, e.y) != gi) { chewGate(e, gi, dt); return; } e.x = nx; e.y = ny; }
+  e.stk = (e.stk || 0) + dt; if (e.stk > 2) { if (Math.hypot(e.x - (e.lx || 0), e.y - (e.ly || 0)) < 6 && spd > 0 && gateOn(tx, ty) < 0) { e.x = tx; e.y = ty; } e.stk = 0; e.lx = e.x; e.ly = e.y; } };   /* never get stuck on a corner */
 // ---------- bosses ----------
 const bossAI = (B, dt) => { B.t += dt; const P = B.B, np = B.phases, ph = Math.min(np, 1 + Math.floor((1 - B.hp/B.max)*np)); if (ph > B.ph) { B.ph = ph; say('⚠ ' + B.n + ' · phase ' + ph + '!', 2.4); sfx('bad'); onPhase(B); }
   B.cd -= dt; if (B.tell) { B.tell.t -= dt; if (B.tell.t <= 0) { const T2 = B.tell; B.tell = null; doTell(B, T2); } return; }
