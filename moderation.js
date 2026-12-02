@@ -41,6 +41,11 @@ M.open = api => { const C = window.WLCloud; if (!C || !C.mod) { api && api.toast
     card.append(el('div', {cls:'wlm-sec'}, '💬 CHAT'), el('div', {cls:'wlm-row'}, el('b', null, off ? '🔴 Chat is OFF for everyone' : '🟢 Chat is ON'),
       el('button', {cls:'wlm-btn ' + (off ? '' : 'red'), onclick:() => act(off ? 'Chat turned on' : 'Chat turned off', () => C.setChatOff(!off))}, off ? 'Turn chat on' : 'Turn chat off for everyone'),
       el('button', {cls:'wlm-btn dark', onclick:() => { if (confirmArm('clear')) act('Messages cleared', () => C.mod.clearChat()); else render(); }}, armed == 'clear' ? 'Tap again to clear ALL chat' : 'Clear all chat messages')));
+    // block games and parts (blocks.js): closed for everyone except admins; saved online and applied instantly on every reload
+    const BK = window.Arcade && window.Arcade.blocks; if (BK) { const all = BK.all(), chip = (on, label, fn) => el('button', {cls:'wlm-btn ' + (on ? 'red' : 'alt'), onclick:fn}, (on ? '⛔ ' : '') + label), tog = (kind, key, label) => act((BK[kind == 'g' ? 'game' : 'part'](key) ? 'Reopened ' : 'Blocked ') + label, () => BK.toggle(kind, key));
+      card.append(el('div', {cls:'wlm-sec'}, '⛔ BLOCK GAMES & PARTS (' + (all.g.length + all.p.length) + ' blocked)'), el('div', {cls:'wlm-note'}, 'Red = closed for everyone except admins. Tap again to reopen. It applies right away, and instantly after a reload too.'),
+        el('div', {cls:'wlm-row'}, BK.PARTS.map(([k, n]) => chip(BK.part(k), n, () => tog('p', k, n)))),
+        el('div', {cls:'wlm-row', style:{maxHeight:'200px', overflow:'auto'}}, (api.gameList ? api.gameList() : api.games().map(g => [g, g])).map(([id, n]) => chip(BK.game(id), n, () => tog('g', id, n))))); }
     // reports
     card.append(el('div', {cls:'wlm-sec'}, '⚑ REPORTED MESSAGES' + (reports ? ' (' + reports.length + ')' : '')));
     if (!reports) card.append(el('div', {cls:'wlm-note'}, 'Loading…'));
