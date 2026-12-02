@@ -25,7 +25,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
 
 ## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
-- [ ] B1-B6  Frontier part 4: quest files for the 6 realms that have none yet (19 quests each, like snow-fq-glacier.js / snow-fq-reaches.js); one realm per run
+- [ ] B2-B6  Frontier part 4: quest files for the 5 realms that have none yet, in this order: badlands, fjords, tundra, oldk, starfall (19 quests each, copy the shape of snow-fq-aurora.js, no emojis); one realm per run
 - [ ] B7  Frontier part 5: the final balance pass (covers the story too) + report
 - [ ] B8  Burning Winter part 8: graphics leftovers not covered by the art overhaul
 
@@ -86,3 +86,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A7d2 THE UNDRAWN's three forms drawn properly + the Second Page band as torn paper · build 2026-12-20z
 - [x] A7d3 portraits and world figures for the eight old friends · build 2026-12-21a
 - [x] A9e Act X: the five landmarks stand in the world and show a real bite (snow-actx-bites.js); window.Arcade fix for the 20w-21a art modules · build 2026-12-21c
+- [x] B1 Frontier quests for the Aurora Highlands (snow-fq-aurora.js, 19 quests) · build 2026-12-21d
