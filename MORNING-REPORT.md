@@ -162,3 +162,7 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   48. The Heartland only has two villages besides Camp Cocoa (Pinecrest, Emberford), so the 'every village' leaderboard has three entries. The other villages on it would come with the realms in chapter 3.
   49. Fishing is one tap per hole with a 20 s rest (no fishing mini-game). 'Baking' is Nell handing over a loaf every 90 s. Cooking contests are left for chapter 4, which is all about cooking. Say if you want any of these deeper now.
   50. The caravan race has a clock but no enemies (the spec puts raiders in chapter 3). 120 seconds for 8 markers from Pinecrest to the south gate.
+- 20n · A10 part 1: ACT X chapter 3 is live (8 realm caravans). Chapters 4-8 not built. I moved the 'draw the bites / Dumpling art / music' item below the chapters, story first.
+  51. The raiders are existing Snow Goons with a joke line ('We are NOT with Rocco. We have never heard of Rocco. Rocco says hi.'). There is no raccoon enemy in the game to use, and I did not decide whether Rocco is behind it. Want real raccoon raiders drawn?
+  52. Only the Fjords (ice-boat) and the Badlands (fire) escorts are special. The Glacier escort is a normal road escort: the spec mentions glaciers but not what is different about them.
+  53. The 'Feast Sled' food-themed mount skin is a saved flag only (I have not touched the mount drawing).

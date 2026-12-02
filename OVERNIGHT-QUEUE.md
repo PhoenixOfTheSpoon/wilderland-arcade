@@ -23,10 +23,10 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A9c ACT X: bites drawn in the world and on the map as bitten chunks, with anything standing there moved to a safe spot (today a bite is a named record only); Dumpling's four mood faces; a proper coloured Dumpling drawing; chomp theme music
-- [ ] A10 ACT X chapters 3-4
+- [ ] A10b ACT X chapter 4 "The Cooking Contest of the Century" (snow-actx-ch4.js): Nell's giant kitchen at Camp Cocoa, a cooking mini-game (combine ingredients into dishes, faster and faster), judges incl. Mau Mau (10/10 for everything), legendary recipes found in lore notes across the world; title Chef of the Century
 - [ ] A11 ACT X chapters 5-6 (bites move things to safe spots, always restored; Mau Mau's choice)
 - [ ] A12 ACT X chapters 7-8 (the belly dungeon, The Hunger boss 10+ phases, epilogue)
+- [ ] A9c ACT X: bites drawn in the world and on the map as bitten chunks, with anything standing there moved to a safe spot (today a bite is a named record only); Dumpling's four mood faces; a proper coloured Dumpling drawing; chomp theme music
 - [ ] A7d THE UNMAPPED · art pass: the Blank's look on snow (too faint), a proper drawing for THE UNDRAWN's three forms (today one cut-out, scaled), portraits for the eight old friends
 
 ## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
@@ -78,3 +78,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A8  ACT X teaser "The Big Bite" (Quilla, clues, Mau Mau, the chase, the reveal, the bitten map) · build 2026-12-20k
 - [x] A9  ACT X: the Hunger bar, crops + cooking combo, moods, bites (records), CHAPTER 1 "Nowhere Else to Feed Him" · build 2026-12-20l
 - [x] A9b ACT X chapter 2 "The Great Snow Kingdom Food Drive" (fishing, loaves, donations, pies, feast, jobs, village leaderboard, the caravan race; title Food Drive Hero) · build 2026-12-20m
+- [x] A10 (part 1) ACT X chapter 3 "Feeding Frenzy Across the Realms" (8 realm caravans: road + raiders, ice-boat, fire; realm cauldrons; Feast Sled flag) · build 2026-12-20n
