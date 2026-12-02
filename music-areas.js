@@ -1,4 +1,4 @@
-// COMPOSED AREA MUSIC, batches 1-11 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
+// COMPOSED AREA MUSIC, batches 1-12 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
 // One token per eighth note: a note name, "." holds the last note, "-" is a rest, "|" is a bar line. ch = one chord per bar. beats:6 = a waltz bar.
 // Each track: a 4-bar intro, then A A B A C A (52 bars), looping without a gap. WLMusic.addArea(mood name, track, [Snow Kingdom regions that use it]).
 (() => {
@@ -226,4 +226,25 @@
     A:{ch:'Gm Cm D Gm Eb Cm D Gm', mel:'D6 . . . A#5 . G5 . | C6 . . . D#6 . G6 . | F#6 . . . D6 . A5 . | A#5 . . . . . D6 . | D#6 . . . G6 . A#6 . | G6 . . . D#6 . C6 . | D6 . . F#6 . . A6 . | G6 . . . . . - -'},
     B:{ch:'Bb F Gm Eb Cm Gm D D', mel:'F6 . . . D6 . A#5 . | A5 . . . C6 . F6 . | D6 . . . A#5 . G5 . | G5 . . . A#5 . D#6 . | D#6 . . . C6 . G5 . | A#5 . . . D6 . G6 . | F#6 . . . . . D6 . | A5 . . . . . - -'},
     C:{ch:'Eb Bb Cm Gm Eb D Gm Gm', mel:'A#5 . . D#6 . . G6 . | F6 . . D6 . . A#5 . | G5 . . C6 . . D#6 . | D6 . . . . . A#5 . | G6 . . D#6 . . A#5 . | A6 . . F#6 . . D6 . | G6 . . . D6 . A#5 . | G5 . . . . . - -'}}, []);
+  // ---- batch 12: Sugar Siege (it picks these three moods itself, no boss flag) and the shared story mood ----
+  M.addArea('ss_build', {n:'Blueprints and Frosting', bpm:100, lead:'triangle', arpW:'sine', bassW:'triangle', arp:'arp', bass:'walk', drums:'..h...h.', echo:.2, form:['I','A','A','B','A','C','A'],
+    I:{ch:'D A G A', mel:'F#5 . A5 . D6 . A5 . | E5 . A5 . C#6 . A5 . | D5 . G5 . B5 . G5 . | E5 . . A5 C#6 . . .'},
+    A:{ch:'D Bm G A D F#m G D', mel:'A5 . . F#5 D5 . F#5 A5 | B5 . . F#5 D5 . . . | B5 . . G5 D5 . G5 B5 | C#6 . . A5 E5 . . . | D6 . . A5 F#5 . A5 D6 | C#6 . . A5 F#5 . . . | B5 . D6 . G5 . B5 . | A5 . . . - - D5 .'},
+    B:{ch:'G D Em Bm G A D D', mel:'G5 B5 D6 . . B5 . G5 | F#5 A5 D6 . . A5 . F#5 | E5 G5 B5 . . G5 . E5 | F#5 . . B5 D6 . . . | G5 B5 D6 . . G6 . D6 | E6 . C#6 . A5 . E5 . | F#5 . A5 . D6 . . . | D6 . . . - - - -'},
+    C:{ch:'Bm F#m G D Em A A A', mel:'D6 . . . B5 . F#5 . | C#6 . . . A5 . F#5 . | B5 . . . G5 . D5 . | A5 . . F#5 . . D5 . | G5 . . B5 . . E6 . | E6 . . C#6 . . A5 . | C#6 . E6 . A6 . . . | E6 . . . - - - -'}}, []);
+  M.addArea('ss_battle', {n:'Hold the Gumdrop Line', bpm:140, lead:'square', arpW:'square', bassW:'sawtooth', arp:'stab', bass:'root8', drums:'k.kSk.kS', echo:0, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Cm Cm Bb G', mel:'C5 . G5 . C5 . G5 G5 | C5 . G5 . D#5 . G5 . | A#4 . F5 . A#4 . F5 F5 | G5 . B5 . D6 . . .'},
+    A:{ch:'Cm Ab Bb Cm Cm Fm G Cm', mel:'G5 . G5 . C6 . . D#6 | D#6 . C6 . G#5 . . . | F5 . F5 . A#5 . . D6 | D#6 . . D6 C6 . . . | G5 . G5 . C6 . . G6 | F6 . D#6 . C6 . G#5 . | G5 . B5 . D6 . F6 . | D#6 . C6 . - - G5 .'},
+    B:{ch:'Eb Bb Fm Cm Ab Eb G G', mel:'A#5 . . D#6 G6 . . . | F6 . . D6 A#5 . . . | G#5 . . C6 F6 . . . | D#6 . . C6 G5 . . . | G#5 . C6 . D#6 . G#6 . | G6 . . D#6 A#5 . . . | B5 . . D6 G6 . . . | D6 . . . - - - -'},
+    C:{ch:'Fm Cm Bb Eb Fm G Cm Cm', mel:'C6 . C6 G#5 F5 . . G#5 | C6 . C6 G5 D#5 . . G5 | A#5 . A#5 F5 D5 . . F5 | G5 . A#5 . D#6 . . . | G#5 . G#5 C6 F6 . . C6 | B5 . B5 D6 G6 . . D6 | D#6 . . C6 . . G5 . | C5 . . . - - - -'}}, []);
+  M.addArea('ss_boss', {n:'The Last Slice', bpm:160, lead:'sawtooth', arpW:'square', bassW:'sawtooth', arp:'arp', bass:'root8', drums:'xhxSxhxS', echo:0, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Am Am F E', mel:'A5 . E5 A5 . C6 . A5 | A5 . E5 A5 . E6 . . | A5 . F5 A5 . C6 . A5 | G#5 . B5 . E6 . . .'},
+    A:{ch:'Am F G E Am Dm E Am', mel:'E6 . . C6 A5 . . E6 | F6 . . C6 A5 . . . | D6 . . B5 G5 . . D6 | E6 . . . G#5 . B5 . | E6 . . C6 A5 . . A6 | F6 . . D6 A5 . . . | G#5 B5 E6 . D6 . B5 . | A5 . . . - - E5 .'},
+    B:{ch:'C G Dm Am F C E E', mel:'G6 . E6 . C6 . . . | G6 . D6 . B5 . . . | F6 . D6 . A5 . . . | E6 . C6 . A5 . . . | A5 C6 F6 . . . C6 . | G5 C6 E6 . . . C6 . | G#5 B5 E6 . G#6 . . . | E6 . . . - - - -'},
+    C:{ch:'Dm Am G C Dm E Am Am', mel:'A5 . D6 . F6 . D6 . | A5 . C6 . E6 . C6 . | G5 . B5 . D6 . B5 . | G5 . C6 . E6 . . . | F6 . . D6 . . A5 . | G#5 . . B5 . . E6 . | C6 . A5 . E5 . A5 . | A5 . . . - - - -'}}, []);
+  M.addArea('story', {n:'A Quiet Page', bpm:72, lead:'triangle', arpW:'sine', bassW:'sine', arp:'pad', bass:'whole', drums:'', echo:.4, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Dm Dm Bb C', mel:'A5 . . . . . F5 . | D5 . . . . . . . | D5 . . . F5 . A#5 . | G5 . . . E5 . . .'},
+    A:{ch:'Dm Bb F C Dm Gm C F', mel:'F5 . . A5 . . D6 . | D6 . . . A#5 . F5 . | A5 . . . C6 . . . | G5 . . . . . E5 . | F5 . . A5 . . D6 . | A#5 . . . G5 . D5 . | E5 . . G5 . . C6 . | A5 . . . . . - -'},
+    B:{ch:'F C Dm Am Bb F C C', mel:'C6 . . . A5 . . . | G5 . . . C6 . E6 . | D6 . . . A5 . F5 . | E5 . . . . . A5 . | A#5 . . . D6 . F6 . | C6 . . . A5 . F5 . | G5 . . . . . C6 . | E5 . . . . . - -'},
+    C:{ch:'Gm Dm Bb F Gm Am Dm Dm', mel:'D6 . . A#5 . . G5 . | A5 . . . . . F5 . | F5 . . A#5 . . D6 . | C6 . . . . . A5 . | G5 . . A#5 . . D6 . | E6 . . . C6 . A5 . | A5 . . . F5 . . . | D5 . . . . . - -'}}, []);
 })();
