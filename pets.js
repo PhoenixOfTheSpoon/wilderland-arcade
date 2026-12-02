@@ -772,7 +772,7 @@ H.mount = (root, api) => { H.ensureCss(); const wrap = E('div', {cls:'wlh'}); ro
       else card.appendChild(E('div', {style:{fontSize:'10px', color:'#AB2372', fontWeight:700}}, '🔒 '+m.how));
       mg.appendChild(card); });
     box.appendChild(mg); return box; };
-  const render = () => { if (!live) return; const y = body.scrollTop; renderHead(); body.innerHTML = ''; body.appendChild(({pets, dex, eggs, home, emotes}[tab] || pets)()); };
+  const render = () => { if (!live) return; const y = body.scrollTop; renderHead(); body.innerHTML = ''; body.appendChild(({pets, dex, eggs, home, emotes}[tab] || pets)()); try { const I = window.Arcade && window.Arcade.icon; if (I && I.swap) I.swap(wrap); } catch (e) {} };   /* P2g: emoji → hand-drawn icons (this panel is plain DOM) */
   render();
   // wandering pets move every few seconds (stopped in Performance mode)
   wanderIv = setInterval(() => { if (!live || lowFx() || tab != 'home') return; wrap.querySelectorAll('.wlh-wander').forEach(w => { const rm = w.parentElement; if (!rm) return; const W2 = rm.offsetWidth, H2 = rm.offsetHeight; w.style.left = (10 + Math.random()*(W2-60))+'px'; w.style.top = (50 + Math.random()*(H2-100))+'px'; }); }, 2600);
