@@ -4,7 +4,7 @@ const L = require('./lib.js');
  await world(); await p.evaluate(() => { window.Arcade.immortal = true; }); await D(`wm.adm.tutorial("skip"); d.W.met = 1; d.W.base = d.W.base || {}; d.W.base.tier = 11; d.W.base.rooms = d.W.base.rooms || {}; for (const id in window.Arcade.snowCastle.PLOTS) d.W.base.rooms[id] = 3; d.W.base.rooms.forge = 1`);
  const clean = () => p.evaluate(() => document.querySelectorAll('.wlw-pop, .wlq-ov').forEach(e => e.remove()));
  const H = `const I = (k, a, c) => wm.adm.interior(k, a, c), door = id => { const sp = window.Arcade.snowCastle.SPOTS[id]; d.p.x = (sp[0] + .5)*48; d.p.y = (sp[1] + 1.5)*48; d.foes().length = 0; d.update(.02); return d.p3.thingsNow().find(q => Math.hypot(q.x - (sp[0] + .5)*48, q.y - (sp[1] + .9)*48) < 4); }, pan = () => { const P = d.p3.panel(); return P ? (typeof P == 'function' ? P() : P) : null; }, step = n => { for (let i = 0; i < n; i++) d.update(.05); };`;
- const real = await D(`${H} return I('state').real`); ok('all 19 rooms and the keep have a first real-building level', Object.keys(real).length == 20 && Object.values(real).every(v => v >= 1 && v <= 4), real);
+ const real = await D(`${H} return I('state').real`); ok('all 21 rooms and the keep have a first real-building level', Object.keys(real).length == 22 && Object.values(real).every(v => v >= 1 && v <= 4), real);
  // below the real level: the panel opens as before, with the upgrade message
  const lo = await D(`${H} const t = door('forge'); t.f(); step(3); const P = pan(); const r = {in:I('state').in, title:P && P.title, sub:P && P.sub, note:I('note', 'forge')}; d.p3.closePanel(); return r`); ok('a level-1 Forge (an anvil, not a building) can’t be entered: E opens the panel with “Upgrade to Level 2 …”', !lo.in && /Forge/.test(lo.title) && /Upgrade to Level 2 to build a real Forge you can walk into/.test(lo.sub), lo);
  // a tap walks in
@@ -31,7 +31,7 @@ const L = require('./lib.js');
        if (seen.size < cols*rows*.3) bad.push([id, lv, fl, 'cramped', seen.size, cols*rows]);
        for (let a = 0; a < S.length; a++) for (let c = a + 1; c < S.length; c++) { const A2 = S[a], B2 = S[c]; if (A2[2] > 12 && B2[2] > 12 && A2[0] < B2[0] + B2[2] - 6 && A2[0] + A2[2] - 6 > B2[0] && A2[1] < B2[1] + B2[3] - 4 && A2[1] + A2[3] - 4 > B2[1]) bad.push([id, lv, fl, 'props overlap', a, c]); }
        if (!d.p3.thingsNow().length) bad.push([id, lv, fl, 'no things']); } } } I('leave'); return {n, ids:I('list').length, bad:bad.slice(0, 6), nb:bad.length}`);
- ok('all 20 interiors (19 rooms + the Throne Hall) at their first real level, 5, 9 and 12: every station, stair and door can be walked to, no furniture overlaps', all.ids == 20 && all.nb == 0, all);
+ ok('all 22 interiors (21 rooms + the Throne Hall) at their first real level, 5, 9 and 12: every station, stair and door can be walked to, no furniture overlaps', all.ids == 22 && all.nb == 0, all);
  // bigger at higher levels: back room at 5+, upstairs at 9+
  const big = []; for (const lv of [2, 5, 9, 12]) { await D(`${H} I('enter', 'forge', ${lv}); step(3)`); const s = await D(`${H} return I('state')`); big.push([lv, s.tier, s.floors, s.size[0]]); await p.waitForTimeout(350); await clean(); await p.screenshot({path:__dirname + '/art/int-forge-lv' + lv + '.png'}); }
  ok('the Forge grows inside: one room → back room at 5 → upstairs at 9', big.map(q => q[1] + ':' + q[2]).join() == '1:1,2:1,3:2,3:2' && big[3][3] > big[0][3], big);

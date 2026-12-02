@@ -13,7 +13,7 @@ const app = `(()=>{ const el = document.querySelector('header'); const k = Objec
  await skip(); for (let i = 0; i < 10; i++) { await p.waitForTimeout(150); if (await D('return !!d.bossNow()')) respawned = true; }
  console.log('dumpling respawned after defeat?', respawned, 'step', await D('return SG.SV.ch + ":" + SG.SV.step'));
  // raid floor 2 guardian
- await D('SG.leave(); wm.adm.raid(1)'); await skip(); await D('const R = d.p3.raid(); R.open = 1; const q = d.p3.rpx(20, 14); d.p.x = q.x; d.p.y = q.y + 60;'); for (let i=0;i<20;i++){ await p.waitForTimeout(150); await skip(); if (await D('return !!d.bossNow()')) break; }
+ await D('SG.leave(); wm.adm.raid(1)'); await skip(); await D('const R = d.p3.raid(); if (!R) return;   /* the old floor raids are gone (War Table raids now) */ R.open = 1; const q = d.p3.rpx(20, 14); d.p.x = q.x; d.p.y = q.y + 60;'); for (let i=0;i<20;i++){ await p.waitForTimeout(150); await skip(); if (await D('return !!d.bossNow()')) break; }
  console.log('guardian', await D('const B = d.bossNow(); return B && B.k'));
  await D('const B = d.bossNow(); if (B) { B.hp = 1; d.hurtBoss(5); }'); let again = false; for (let i = 0; i < 20; i++) { await p.waitForTimeout(150); await skip(); if (await D('return !!d.bossNow()')) again = true; }
  console.log('guardian respawned?', again, 'open', await D('return d.p3.raid() && d.p3.raid().open'));
