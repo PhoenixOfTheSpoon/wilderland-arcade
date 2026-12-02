@@ -260,3 +260,5 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   95. Boss music "Showdown" and last-life music "Last Heart": keep, or change (too fast, too harsh, too long)?
 - 22l · D1b music batch 11: Dumpling's theme is written out (one tune, three speeds) and the Gecko God has a slow tune. 44 tracks. Question 94 covers these too.
 - 22m · D1b music batch 12: Sugar Siege has three written tunes and the shared story tune is written out. 48 tracks. Question 94 covers these too.
+- 22o · D1b music batch 13: the arcade floor ("Wilderland Arcade"), the action games, the puzzle games and the space games have written tunes. 52 tracks. The floor tune is the first thing every player hears, so please listen to that one.
+  96. The arcade floor tune "Wilderland Arcade": keep or change? And 20 action games share one tune ("Go Go Go"): is that fine, or do you want some games (which?) to have their own?

@@ -1,4 +1,4 @@
-// COMPOSED AREA MUSIC, batches 1-12 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
+// COMPOSED AREA MUSIC, batches 1-13 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
 // One token per eighth note: a note name, "." holds the last note, "-" is a rest, "|" is a bar line. ch = one chord per bar. beats:6 = a waltz bar.
 // Each track: a 4-bar intro, then A A B A C A (52 bars), looping without a gap. WLMusic.addArea(mood name, track, [Snow Kingdom regions that use it]).
 (() => {
@@ -247,4 +247,25 @@
     A:{ch:'Dm Bb F C Dm Gm C F', mel:'F5 . . A5 . . D6 . | D6 . . . A#5 . F5 . | A5 . . . C6 . . . | G5 . . . . . E5 . | F5 . . A5 . . D6 . | A#5 . . . G5 . D5 . | E5 . . G5 . . C6 . | A5 . . . . . - -'},
     B:{ch:'F C Dm Am Bb F C C', mel:'C6 . . . A5 . . . | G5 . . . C6 . E6 . | D6 . . . A5 . F5 . | E5 . . . . . A5 . | A#5 . . . D6 . F6 . | C6 . . . A5 . F5 . | G5 . . . . . C6 . | E5 . . . . . - -'},
     C:{ch:'Gm Dm Bb F Gm Am Dm Dm', mel:'D6 . . A#5 . . G5 . | A5 . . . . . F5 . | F5 . . A#5 . . D6 . | C6 . . . . . A5 . | G5 . . A#5 . . D6 . | E6 . . . C6 . A5 . | A5 . . . F5 . . . | D5 . . . . . - -'}}, []);
+  // ---- batch 13: the arcade zones. 'floor' is the arcade floor itself; 'action', 'puzzle' and 'space' are shared by the arcade cabinets (MUSIC_MOOD in the html) ----
+  M.addArea('floor', {n:'Wilderland Arcade', bpm:112, lead:'square', arpW:'triangle', bassW:'triangle', arp:'arp', bass:'walk', drums:'k.h.s.h.', echo:.1, form:['I','A','A','B','A','C','A'],
+    I:{ch:'C F G G', mel:'G5 . C6 . E6 . C6 . | A5 . C6 . F6 . C6 . | B5 . D6 . G6 . D6 . | G6 . F6 . D6 . B5 .'},
+    A:{ch:'C Am F G C Em F C', mel:'E6 . E6 D6 C6 . G5 . | A5 . C6 . E6 . . C6 | A5 . A5 C6 F6 . E6 D6 | D6 . . B5 G5 . . . | E6 . E6 D6 C6 . E6 G6 | G6 . . E6 B5 . . . | A5 . C6 F6 . E6 D6 . | C6 . . . - - G5 .'},
+    B:{ch:'F G Em Am Dm G C C', mel:'F6 . . A6 . F6 C6 . | G6 . . B6 . G6 D6 . | E6 . . G6 . E6 B5 . | C6 . E6 . A6 . . . | D6 . . F6 . D6 A5 . | B5 . . D6 . G6 F6 . | E6 . C6 . G5 . C6 . | C6 . . . - - - -'},
+    C:{ch:'Am Em F C Dm Am G G', mel:'C6 . . A5 E6 . . C6 | B5 . . G5 E6 . . B5 | A5 . . F5 C6 . . A5 | G5 . C6 . E6 . . . | F6 . . D6 A6 . . F6 | E6 . . C6 A6 . . E6 | D6 . B5 . G5 . B5 D6 | G6 . . . - - - -'}}, []);
+  M.addArea('action', {n:'Go Go Go', bpm:138, lead:'square', arpW:'square', bassW:'sawtooth', arp:'arp', bass:'root8', drums:'k.hsk.hs', echo:0, form:['I','A','A','B','A','C','A'],
+    I:{ch:'F#m F#m D E', mel:'F#5 . C#6 . F#5 . C#6 . | F#5 . C#6 . A5 . C#6 . | D5 . A5 . D5 . A5 . | E5 . G#5 . B5 . E6 .'},
+    A:{ch:'F#m D A E F#m D C# F#m', mel:'C#6 . C#6 . F#6 . E6 C#6 | D6 . . A5 F#5 . A5 . | C#6 . C#6 . E6 . A6 . | G#6 . . E6 B5 . . . | C#6 . C#6 . F#6 . A6 G#6 | F#6 . . D6 A5 . D6 . | F6 . . C#6 G#5 . C#6 . | F#6 . . . - - C#6 .'},
+    B:{ch:'A E Bm F#m D A C# C#', mel:'A6 . E6 . C#6 . E6 . | G#6 . E6 . B5 . E6 . | F#6 . D6 . B5 . D6 . | C#6 . . . A5 . F#5 . | D6 . F#6 . A6 . F#6 . | C#6 . E6 . A6 . E6 . | C#6 . F6 . G#6 . . . | F6 . . . - - - -'},
+    C:{ch:'Bm F#m E A Bm C# F#m F#m', mel:'D6 D6 . B5 . F#5 B5 . | C#6 C#6 . A5 . F#5 A5 . | B5 B5 . G#5 . E5 G#5 . | A5 . C#6 . E6 . . . | D6 D6 . F#6 . B6 F#6 . | F6 F6 . C#6 . G#5 C#6 . | F#6 . . C#6 A5 . F#5 . | F#5 . . . - - - -'}}, []);
+  M.addArea('puzzle', {n:'Think It Through', bpm:90, lead:'triangle', arpW:'sine', bassW:'triangle', arp:'off', bass:'whole', drums:'', echo:.25, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Bb Eb Bb F', mel:'D5 . F5 . A#5 . . . | D#5 . G5 . A#5 . . . | D5 . F5 . A#5 . D6 . | C6 . . . A5 . . .'},
+    A:{ch:'Bb Gm Eb F Bb Dm Eb Bb', mel:'A#5 . . . D6 . C6 A#5 | G5 . . . A#5 . . . | G5 . . . C6 . A#5 G5 | F5 . . . A5 . . . | A#5 . . . D6 . F6 D6 | A5 . . . F5 . . . | G5 . A#5 . D#6 . D6 . | A#5 . . . . . - -'},
+    B:{ch:'Eb F Dm Gm Cm F Bb Bb', mel:'D#6 . . A#5 G5 . . . | C6 . . A5 F5 . . . | D6 . . A5 F5 . . . | A#5 . . G5 D5 . . . | C6 . . G5 D#5 . G5 . | A5 . . F5 C5 . F5 . | A#5 . . . D6 . . . | F6 . . . . . - -'},
+    C:{ch:'Gm Dm Eb Bb Cm Gm F F', mel:'G5 A#5 D6 . . . A#5 . | F5 A5 D6 . . . A5 . | D#5 G5 A#5 . . . G5 . | D5 F5 A#5 . . . . . | C6 . D#6 . G6 . D#6 . | A#5 . D6 . G6 . D6 . | A5 . C6 . F6 . . . | C6 . . . . . - -'}}, []);
+  M.addArea('space', {n:'Out Past the Moon', bpm:118, lead:'sawtooth', arpW:'sine', bassW:'sine', arp:'arp', bass:'root8', drums:'k...k.h.', echo:.35, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Ab Ab Db Eb', mel:'G#5 . . D#6 . . C6 . | G#5 . . D#6 . . G#6 . | C#6 . . F6 . . G#6 . | G6 . . D#6 . . A#5 .'},
+    A:{ch:'Ab Fm Db Eb Ab Cm Db Ab', mel:'C6 . D#6 . G#6 . . G6 | F6 . . C6 G#5 . . . | F6 . G#6 . C#6 . . F6 | D#6 . . A#5 G5 . . . | C6 . D#6 . G#6 . . C6 | D#6 . . G6 C6 . . . | C#6 . F6 . G#6 . F6 . | D#6 . . . - - G#5 .'},
+    B:{ch:'Db Eb Cm Fm Bbm Eb Ab Ab', mel:'G#6 . . F6 . . C#6 . | G6 . . D#6 . . A#5 . | D#6 . . C6 . . G5 . | G#5 . C6 . F6 . . . | F6 . . C#6 . . A#5 . | D#6 . . A#5 . . G5 . | G#5 . . C6 D#6 . . . | G#6 . . . - - - -'},
+    C:{ch:'Fm Cm Db Ab Bbm Fm Eb Eb', mel:'F5 . C6 . F6 . C6 . | D#5 . C6 . D#6 . C6 . | C#5 . G#5 . C#6 . G#5 . | C5 . G#5 . C6 . . . | A#5 . C#6 . F6 . A#6 . | G#6 . F6 . C6 . . . | G6 . . D#6 . . A#5 . | D#6 . . . - - - -'}}, []);
 })();

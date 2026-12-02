@@ -36,7 +36,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1b Music overhaul part 2, the LAST written tracks (music-areas.js; run node dev-tests/music-check.js): 48 done. LEFT: the arcade zones floor (the first tune everyone hears: friendly, take care), action, puzzle, space (next wake-up), then mines, calm (and tick D1b). bard1-6, festival, um_*, actx already have purpose-made moods: leave them
+- [ ] D1b Music overhaul part 2, the LAST two written tracks (music-areas.js; run node dev-tests/music-check.js): 52 done. LEFT: 'mines' (Deep Mines / the idle game) and 'calm' (words, farm, fishing, rootout, trace + three saga scenes). Then tick D1b. After that the remaining music items are D1c (8 Frontier realm tunes), D1d (boss families), D1e (the 20 action cabinets share one tune: split the busiest ones?) and D2
 - [ ] D1d Music: boss FAMILIES (spec: Loki, Chao Chao eerie, Dumpling fights, Gecko God choir each their own boss tune). Needs a way for a fight to name its boss mood (today every boss flag gives 'boss'): e.g. WLMusic.flags({boss:true, as:'boss_loki'})
 - [ ] D1c Music: the 8 Frontier realms share tunes with the outer regions (snow-frontier.js mood names). Give each realm its own mood name + track (8 tracks)
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
@@ -115,3 +115,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1b batch 10: Clockwork Glacier, Void Rift, the boss tune 'Showdown', the last-life tune 'Last Heart' · build 2026-12-22k
 - [x] D1b batch 11: Dumpling's theme (3 intensities) + the Gecko God · build 2026-12-22l
 - [x] D1b batch 12: Sugar Siege (build, battle, boss) + the story tune · build 2026-12-22m
+- [x] D1b batch 13: the arcade floor, action, puzzle and space tunes · build 2026-12-22o
