@@ -16,6 +16,8 @@ const MOODS = {
   mines:  {root:64, sc:MIN, bpm:100, prog:[0,3,6,4], lead:'triangle', arp:'square',   bass:'triangle', drums:1, seed:12, vol:1},
   calm:   {root:67, sc:PENT,bpm:84,  prog:[0,3,4,2], lead:'sine',     arp:'triangle', bass:'sine',     drums:0, seed:3,  vol:1.1},
   story:  {root:62, sc:MIN, bpm:76,  prog:[0,5,3,4], lead:'triangle', arp:'sine',     bass:'sine',     drums:0, seed:44, vol:1.1},
+  // The Frostlight Festival (an original tune made for the festival; plays near the Camp Cocoa festival tree while the festival is on)
+  festival:{root:65, sc:MAJ, bpm:104, prog:[0,3,4,0], lead:'triangle', arp:'sine', bass:'triangle', drums:1, seed:251, vol:1.05},
   // Wren the Frozen Bard's six songs (Snow Kingdom side story "The Frozen Bard")
   bard1:  {root:64, sc:MAJ, bpm:96,  prog:[0,3,4,0], lead:'triangle', arp:'sine',     bass:'triangle', drums:0, seed:101, vol:1.05},
   bard2:  {root:69, sc:PENT,bpm:72,  prog:[0,5,3,4], lead:'sine',     arp:'triangle', bass:'sine',     drums:0, seed:117, vol:1.1},

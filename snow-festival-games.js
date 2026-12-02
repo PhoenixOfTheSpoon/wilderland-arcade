@@ -5,7 +5,7 @@
   const PILES = () => { const c = F.FIRE; return [[c.x - 420, c.y + 260], [c.x + 10, c.y + 360], [c.x + 430, c.y + 250]]; }, STAND = () => { const c = F.FIRE; return {x:c.x + 20, y:c.y + 210}; };
   let R = null;   // the run: {k:'present'|'snowman', t0, W, got:{}, have, step}
   const sec = () => (performance.now() - R.t0)/1000;
-  const finish = () => { const W = R.W, k = R.k, s = sec(), api = F.api(); R = null; W.festBest = W.festBest || {}; const pb = !W.festBest[k] || s < W.festBest[k]; if (pb) W.festBest[k] = Math.round(s*10)/10;
+  const finish = () => { const W = R.W, k = R.k, s = sec(), api = F.api(); R = null; W.festBest = W.festBest || {}; const pb = !W.festBest[k] || s < W.festBest[k]; if (pb) W.festBest[k] = Math.max(.1, Math.round(s*10)/10);
     const day = new Date().toDateString(), pk = 'paid_' + k, paid = W.festBest[pk] == day; if (!paid) { W.festBest[pk] = day; api.give({flakes:3000, frost:30}); } api.save(); F.postScore(k == 'present' ? 'festPresents' : 'festSnowman', s);
     api.say((k == 'present' ? 'Present Race: ' : 'Snowman Contest: ') + F.fmtS(s) + (pb ? ' (your best!)' : '') + (paid ? '' : ' · 3,000 snowflakes + 30 Frost Crystals (once a day)'), 5); if (A.sfx) A.sfx('win'); };
   const start = (W, k) => { if (R || (F.run && F.run())) return; const api = F.api(); R = {k, t0:performance.now(), W, got:{}, have:k == 'present' ? 0 : -1, step:0, size:[0, 0, 0]}; if (api.closePanel) api.closePanel();
