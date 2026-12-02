@@ -23,7 +23,7 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A9c ACT X: bites drawn in the world and on the map as bitten chunks, with anything standing there moved to a safe spot (today a bite is a named record only); Dumpling's four mood faces; a proper coloured Dumpling drawing; chomp theme music
+- [ ] A9e ACT X: draw each bitten landmark as a real bitten chunk IN the world at a chosen real place (needs real places picked for the five landmarks; today a bite is a map label + a list entry)
 - [ ] A9d ACT X art: the belly is the open world under a pink overlay (trees, paths and a stray NPC show through): give it its own floor and walls
 - [ ] A7d THE UNMAPPED · art pass: the Blank's look on snow (too faint), a proper drawing for THE UNDRAWN's three forms (today one cut-out, scaled), portraits for the eight old friends
 
@@ -83,3 +83,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A12 ACT X chapter 7 "Into the Belly" (the swallow, the cave, tagging, acid tide, rumbles, food-blobs, the rope, the edge of the Hunger; title Belly Explorer) · build 2026-12-20r
 - [x] A12b ACT X chapter 8 "The Big Nap": THE HUNGER (2 forms, 10 phases), the feast, every bite restored, '…Snack later.' = ACT X CAN BE FINISHED · build 2026-12-20s
 - [x] A12c After Act X: sleeping Dumpling, the Sleeping King statue, the rematch THE HUNGER · SECOND HELPING (local best), admin jump-to-chapter · build 2026-12-20t
+- [x] A9c Act X art + sound: coloured Dumpling with 4 mood faces, coloured sleeper, bites labelled on the map screen, the chomp theme · build 2026-12-20v
