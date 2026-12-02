@@ -127,3 +127,7 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 26. Staggered bosses: I stopped the Fury system from dropping NEW zones while a boss is staggered or stunned (zones already on the ground still finish). If you also want those cleared the moment the stagger starts, say so.
 27. The Dealer's errands pay 20/20/10/40/40/30/10/60/100 Shady Chips (330 in all) plus one title and one Den decoration. My numbers. OK?
 28. Four Dealer things are NOT built because each needs your call or a change to core code: (a) the 'no gear' rule (needs one hook inside the damage / health formulas), (b) the 'mirror' rule (what exactly should a boss copy: throws, rolls, the ability?), (c) contracts on story bosses and areas (needs a rematch entry + two hooks in the boss code), (d) original music for the Den and the Table (boss fights always play the shared boss tune and indoors plays the softened area tune; changing that touches how music is picked for every boss). Say which you want.
+
+
+## Overnight queue (Dec 1 → 2)
+29. Act IV numbers are mine, in line with Act III: the Undertow has 620 base health and 4 phases; the act pays 900 Frost Crystals and 1,500 xp; the ice-boat is 50% faster than walking. The Landlord's Scale is a keepsake with no effect yet (kept for the finale). OK?

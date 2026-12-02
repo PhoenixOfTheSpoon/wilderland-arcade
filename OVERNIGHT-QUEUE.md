@@ -16,9 +16,11 @@ emojis for characters/pets/enemies/bosses · house art style · phones + school 
 area music · nothing in Firebase, DNS, GitHub settings or live rules · castle level = W.base.tier + 1 (never set tier 12 in a test) · one
 dialogue line = one string · every E-thing 56 px from the next · tests run REAL frames and check for console errors · new numbers = conservative
 and listed as a question in MORNING-REPORT.md · revert commit right away if a build breaks.
+ALSO (Jonah's ground rule from THE BIG ONE, 9:47 pm): NO EMOJIS IN ANYTHING NEW (plain text or a drawn icon; the functional story markers that acts 1-3
+already use stay until the other chat's icon pass replaces them). The other chat (Opus session) runs OVERNIGHT-BIG.md at the same time: tests, icons,
+the Frostlight Festival, Kingdom Progress, speed. Never edit its file; expect build-number collisions (re-read BUILD after every rebase).
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A1  THE UNMAPPED · ACT IV "The Drowned Fjords" (snow-um-act4.js, same shape as acts 1-3)
 - [ ] A2  THE UNMAPPED · ACT V "The Oldest Tree"
 - [ ] A3  THE UNMAPPED · ACT VI "The Long Silence"
 - [ ] A4  THE UNMAPPED · ACT VII "The Fallen Empire" (Chao Chao only as the mad ghost, never redeemed)
@@ -55,7 +57,7 @@ and listed as a question in MORNING-REPORT.md · revert commit right away if a b
 - [ ] D6  Deep Mines mega update (specs/deep-mines.md; nothing resets)
 - [ ] D7  Sprout Farm: seeds as a progression system (the plan sent Dec 1)
 - [ ] D8  Dumpling Saga re-theme (Ice Shrines / Aurora Statue / stamina wheel / heart reward), per the plan in HANDOFF
-- [ ] D9  Test catch-up: run the ~25 test files never run, fix the gecko test crash, update stale tests (19 rooms -> 21), raid-save check
+- [-] D9  Test catch-up: NOT MINE ANY MORE: the other chat's overnight list (OVERNIGHT-BIG.md, P1a-P1d) runs and fixes every dev-test. Do not duplicate.
 
 ## E. CANNOT BE FINISHED WITHOUT JONAH (prepare only; do not deploy)
 - [ ] E1  Bans (branch bans-wip): needs his "go" + 3 answers + the helper chat's review of firestore.rules
@@ -65,4 +67,4 @@ and listed as a question in MORNING-REPORT.md · revert commit right away if a b
 - [ ] E5  MORNING-REPORT questions 1-28
 
 ## DONE TONIGHT
-(none yet)
+- [x] A1  THE UNMAPPED · ACT IV "The Drowned Fjords" · build 2026-12-19y
