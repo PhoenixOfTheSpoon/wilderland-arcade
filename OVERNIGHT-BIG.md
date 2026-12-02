@@ -16,7 +16,6 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 
 ## THE LIST (first line = next)
 - P3d-3 (needs Jonah, see REPORT QUESTIONS 5) Festival outfit + trail on the arcade floor avatar.
-- P2f-2 The React shell itself ("Wilderland Arcade.dc.html": header, floor cards, menus, tickets pill): a React-side helper that renders '{icon}'/mapped emoji strings as text + <img> (A.icon.url); start with the top bar and the ticket count.
 - P2g Emoji batch 3d: help, the guide, admin panels, pets.js, games-more2.js.
 - P2h Emoji batch 4a: prize parts system (base shapes + parts + palettes) + old-emoji-id -> icon-name map for saves.
 - P2i Emoji batch 4b: hand-drawn icons for the ~200 most-seen prizes (split into runs of ~25).
