@@ -173,3 +173,6 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 - 20p · A11: ACT X chapter 5 is live (Mau Mau's stash + the choice). Chapters 6-8 not built.
   57. I wrote Mau Mau's reason for the stash: he has never eaten a crumb of it; it is 'for AFTER', for the day everyone has given everything and somebody small is still hungry. I kept Minccino out of it completely so nothing could hint at how he died. Change the reason if you had another in mind.
   58. Both choices end with the bar filled (give: the stash fills it; keep: Mau Mau guards the kingdom all night while every oven cooks). The difference is saved for the epilogue. Should 'keep' be harder for the player than 'give'?
+- 20q · A11b: ACT X chapter 6 is live (why he is hungry). Chapters 7-8 not built.
+  59. The old record only says his 'borrowed godhood was taken out of him and sealed away for good' at the end of the Gecko God saga. I did not open that saga's files to quote it, so if the saga words it differently, tell me the right wording.
+  60. Dumpling speaks three short lines to Little Mow ('…You too?', '…It is not the food. Is it.'). Little Mow only says 'Mow.' If Dumpling should stay wordless in that scene, say so.
