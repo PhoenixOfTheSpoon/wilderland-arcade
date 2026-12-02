@@ -19,6 +19,8 @@ and listed as a question in MORNING-REPORT.md · revert commit right away if a b
 ALSO (Jonah's ground rule from THE BIG ONE, 9:47 pm): NO EMOJIS IN ANYTHING NEW (plain text or a drawn icon; the functional story markers that acts 1-3
 already use stay until the other chat's icon pass replaces them). The other chat (Opus session) runs OVERNIGHT-BIG.md at the same time: tests, icons,
 the Frostlight Festival, Kingdom Progress, speed. Never edit its file; expect build-number collisions (re-read BUILD after every rebase).
+BUILD COLLISIONS: commit locally with the next build letter, then run `python3 dev-tests/rebase-mine.py` (rebases my one commit on origin/main; if the shared
+files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
 - [ ] A2  THE UNMAPPED · ACT V "The Oldest Tree"
