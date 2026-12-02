@@ -15,9 +15,9 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P3d-2 Festival outfits and trails (avatar parts / trail kept forever, via the shell's unlock system) + a castle-menu toggle for the garland (W.festKeep.garOff).
 - P3e Festival challenges with leaderboards: snowman-building contest, lantern-lighting run, present delivery race.
 - P3f Festival music (original, credited; area music still plays) + What's New "The Frostlight Festival".
+- P3d-3 (needs Jonah, see REPORT QUESTIONS 5) Festival outfit + trail on the arcade floor avatar.
 - P2c Emoji batch 2: currencies + HUD (tickets, snowflakes, Frost Crystals, Golden Stars, Shady Chips, hearts, stamina).
 - P2d Emoji batch 3a: buttons, panels, toasts in snow-world.js.
 - P2e Emoji batch 3b: games-more3.js, snow-raids.js.
