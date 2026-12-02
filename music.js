@@ -65,11 +65,13 @@ const MOODS = {
   um_a6:    {root:48, sc:MIN, bpm:132, prog:[0,6,5,6], lead:'triangle', arp:'square',   bass:'sawtooth', drums:2, seed:773, vol:.88},   /* The Unmapped, Act VI: the Long Silence */
   um_a7:    {root:51, sc:PHRY,bpm:84,  prog:[0,1,5,0], lead:'sine',     arp:'triangle', bass:'triangle', drums:0, seed:787, vol:.85},   /* The Unmapped, Act VII: the Fallen Empire */
   um_a8:    {root:57, sc:HARM,bpm:100, prog:[0,2,5,0], lead:'sine',     arp:'sine',     bass:'triangle', drums:1, seed:797, vol:.88},   /* The Unmapped, Act VIII: Starfall */
+  um_fin:   {root:50, sc:HARM,bpm:84,  prog:[0,5,3,6], lead:'sine',     arp:'triangle', bass:'sine',     drums:0, seed:811, vol:.85},   /* The Unmapped, Finale: the walk into the Blank */
   um_a4:    {root:55, sc:DOR, bpm:72,  prog:[0,5,3,6], lead:'sine',     arp:'triangle', bass:'sine',     drums:1, seed:739, vol:1},
   um_a5:    {root:60, sc:DOR, bpm:96,  prog:[0,3,4,6], lead:'triangle', arp:'sine',     bass:'triangle', drums:1, seed:743, vol:1},
   um_a6:    {root:64, sc:PENT,bpm:108, prog:[0,2,3,1], lead:'sine',     arp:'triangle', bass:'triangle', drums:2, seed:751, vol:.95},
   um_a7:    {root:50, sc:PHRY,bpm:90,  prog:[0,1,5,4], lead:'square',   arp:'sine',     bass:'sine',     drums:1, seed:757, vol:.9},
   um_a8:    {root:59, sc:HARM,bpm:140, prog:[0,5,6,1], lead:'sawtooth', arp:'square',   bass:'triangle', drums:2, seed:761, vol:.8},
+  um_fin:   {root:52, sc:HARM,bpm:148, prog:[0,6,5,3], lead:'sawtooth', arp:'square',   bass:'triangle', drums:2, seed:823, vol:.8},
   um_final: {root:50, sc:HARM,bpm:152, prog:[0,5,1,6], lead:'sawtooth', arp:'sawtooth', bass:'sawtooth', drums:3, seed:769, vol:.78},
   ss_build:  {root:65, sc:MAJ, bpm:100, prog:[0,3,4,0], lead:'triangle', arp:'sine',     bass:'triangle', drums:1, seed:503, vol:1},
   ss_battle: {root:57, sc:MIN, bpm:144, prog:[0,5,6,4], lead:'square',   arp:'square',   bass:'sawtooth', drums:2, seed:521, vol:.9},

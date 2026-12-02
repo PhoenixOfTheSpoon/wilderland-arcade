@@ -1,0 +1,122 @@
+// Wilderland Arcade · Snow Kingdom · THE UNMAPPED · FINALE "The Edge of the World" · PART 1 (snow-um-finale.js)
+// Load after snow-um-act8.js and before snow-unmapped.js (it is the 9th act, so the Main Story tab's "Finale" row is this file).
+// Part 1: the war council by Old Pip's fire → the last signpost, past the Heart of the Fall → THE WALK: eight stones out into the Blank,
+// one for each act; each stone remembers the CHOICE you made in that act and turns it into a page you carry (Ink or Warmth) →
+// THE UNDRAWN, phases 1 to 5 (the first half of the last fight; snow-phases.js gives every phase its own stagger, arena and attacks) → a checkpoint.
+// Choices matter once each: an Ink page makes every Quill outline on the boss last 1 s longer; Warmth pages mend hearts each time a new phase starts.
+// Keepsakes matter once each: the keepsake of act IV…VIII holds the boss still for a moment, once, in phase 1…5.
+// Part 2 (phases 6+, the endings, the epilogue) is NOT in this file yet: S.s stops at 4 and done() stays false, so nothing is skipped when it arrives.
+// Save: W.um.fin {s, m:{0..7}, pg:{0..7:'I'|'W'}, cp}. Lore: the sleeper who drew the world is never named or shown; the small careful hand is not shown.
+(function(){
+'use strict';
+const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
+// [act, first choice key, what the stone is, the line for the first choice, the line for the other, page for first, page for other]
+const MEM = [
+  ['a1', 'pip', 'a hearth-stone from Old Pip’s fire', 'You gave the expedition log back to Old Pip, because it was his story to read.', 'You gave the expedition log to the Guild, and Quilla copied every page so it could never be lost.', 'W', 'I'],
+  ['a2', 'people', 'a paving stone from Highcourt', 'When the sky bridges went, you saved the people and let the maps fall.', 'When the sky bridges went, you saved the great library, and every map in it.', 'W', 'I'],
+  ['a3', 'homes', 'a scorched brick from Cinderhold', 'You drew the firebreak round the homes.', 'You drew the firebreak round the Emberglass, so what it remembers would not burn.', 'W', 'I'],
+  ['a4', 'quiet', 'a harbour step from Hollow Isle', 'You let Hollow Isle keep its peace.', 'You told Hollow Isle that someone was missing. It was true, and it was hard.', 'W', 'I'],
+  ['a5', 'boughs', 'a knot of Eldertree root', 'You saved the boughs the villages hang from.', 'You saved the last seed of the first thing ever drawn.', 'W', 'I'],
+  ['a6', 'camp', 'a small standing stone', 'In the Long Quiet you held the winter camp.', 'In the Long Quiet you held the herd road, so there would still be a way through.', 'W', 'I'],
+  ['a7', 'rest', 'a floor tile from the Throneless City', 'You let the old empire rest.', 'You kept the copied page of the old empire.', 'W', 'I'],
+  ['a8', 'open', 'a piece of crystal with an hour in it', 'At Fallen Light you opened the hour and let it go.', 'At Fallen Light you inked the hour shut, so it could not come loose again.', 'W', 'I']];
+const KEEP = ['', 'The keepsake from the Drowned Fjords', 'The keepsake from the Eldertree', 'The keepsake from the Long Quiet', 'The keepsake from the Throneless City', 'The Stopped Glass'];
+const NS = 8, GAP = 7, RING = [2, 5, 7];
+// THE UNDRAWN: a tall paper cut-out of a figure that nobody has drawn yet. No face. It gets scribbled in, phase by phase.
+const UNDRAWN = (g, B, t) => { const ph = B.ph | 0, x = B.x, y = B.y, bob = Math.sin(t*2.2)*3, sw = Math.sin(t*1.4)*.05; g.save(); g.translate(x, y + bob); g.rotate(sw);
+  g.fillStyle = 'rgba(20,16,12,.18)'; g.beginPath(); g.ellipse(0, 40 - bob, 40, 9, 0, 0, TAU); g.fill();
+  const body = () => { g.beginPath(); g.moveTo(-26, 38); g.lineTo(-34, -6); g.quadraticCurveTo(-36, -34, -14, -38); g.lineTo(-10, -44); g.arc(0, -58, 17, Math.PI*.75, Math.PI*.25); g.lineTo(14, -38); g.quadraticCurveTo(36, -34, 34, -6); g.lineTo(26, 38); g.lineTo(10, 30); g.lineTo(0, 40); g.lineTo(-10, 30); g.closePath(); };
+  g.fillStyle = '#fbf7ec'; body(); g.fill();
+  g.save(); body(); g.clip(); g.strokeStyle = 'rgba(58,42,26,' + (.2 + .08*ph) + ')'; g.lineWidth = 1.4; const n = 5 + ph*5; for (let i = 0; i < n; i++) { const yy = -74 + i*(116/n) + Math.sin(t*3 + i)*2; g.beginPath(); g.moveTo(-40, yy); g.lineTo(40, yy + 14 + Math.sin(i*2.1)*8); g.stroke(); } g.restore();
+  g.strokeStyle = '#3a2a1a'; g.lineWidth = 2.5; g.setLineDash([9, 6]); g.lineDashOffset = -t*14; body(); g.stroke(); g.setLineDash([]);
+  for (let s = -1; s <= 1; s += 2) { g.save(); g.translate(s*33, -14); g.rotate(s*(.5 + Math.sin(t*2 + s)*.25)); g.fillStyle = '#fbf7ec'; g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(0, 0); g.lineTo(s*10, 34); g.lineTo(s*2, 38); g.lineTo(-s*6, 4); g.closePath(); g.fill(); g.stroke(); g.setLineDash([]); g.restore(); }
+  if (ph >= 3) { g.strokeStyle = 'rgba(47,138,216,' + (.5 + .3*Math.sin(t*6)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(0, -58, 22 + Math.sin(t*4)*2, 0, TAU); g.stroke(); }
+  g.fillStyle = 'rgba(58,42,26,.5)'; for (let i = 0; i < 4 + ph; i++) { const a = t*.9 + i*1.7, r = 50 + (i % 3)*9; g.fillRect(Math.cos(a)*r - 2, -10 + Math.sin(a*1.3)*44 - 2, 4, 4); }
+  g.restore(); };
+const STONE = (g, lit, t, i) => { g.fillStyle = 'rgba(20,16,12,.16)'; g.beginPath(); g.ellipse(0, 9, 26, 7, 0, 0, TAU); g.fill(); g.fillStyle = lit ? '#e9dfc8' : '#d9d2c2'; g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 24, 11, 0, 0, TAU); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(58,42,26,.45)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-12, -2); g.lineTo(-2, 3); g.lineTo(9, -3); g.stroke();
+  if (lit) { g.fillStyle = 'rgba(249,191,1,' + (.5 + .2*Math.sin(t*3 + i)) + ')'; g.beginPath(); g.arc(0, -4, 4, 0, TAU); g.fill(); } };
+const SIGN = g => { g.fillStyle = '#6b4a2a'; g.fillRect(-3, -40, 6, 48); g.fillStyle = '#c9a36a'; g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-34, -42); g.lineTo(22, -42); g.lineTo(22, -22); g.lineTo(-34, -22); g.lineTo(-44, -32); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#3a2a1a'; g.fillRect(-28, -36, 40, 2); g.fillRect(-28, -30, 30, 2); };
+(A.snowUmActs = A.snowUmActs || []).push(api => { const {U, C, TS, p, scene, clue, CLUES, NAR, PIP, QUILLA, BAU, W} = api;
+  const S = U.fin = U.fin || {s:0, m:{}, pg:{}}; S.m = S.m || {}; S.pg = S.pg || {}; U.ch = U.ch || {};
+  const MAU = ['Royal Guard Mau Mau', 'mau'], LOKI = ['Loki', 'loki'];
+  Object.assign(CLUES, {mapend:['·', 'Where the map ends', 'Past the last signpost there is no snow and no sky. It is not dark. It is paper nobody has written on, and the stones that lead across it are places you have already stood.'],
+    undrawn:['·', 'The Undrawn', 'What stands in the Blank is not a monster somebody drew. It is the shape of everything that has not been drawn yet, and it wants the pen so that nothing ever will be.']});
+  // ---- where things are: out past the Heart of the Fall (Act VIII's lair), heading away from the middle of the map ----
+  const M0 = () => { const m = C.FR.MARKS.find(q => q.id == 'f_starfall5') || C.FR.MARKS.filter(q => q.id.indexOf('f_starfall') == 0).pop(); return m; };
+  const good = (x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!C.open(x + a, y + b)) return false; return true; }, pc = {};
+  const spot = (x0, y0) => { const k = x0 + ',' + y0; if (pc[k]) return pc[k]; for (let r = 0; r <= 16; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) != r) continue; if (good(x0 + a, y0 + b)) return pc[k] = {x:(x0 + a + .5)*TS, y:(y0 + b + .5)*TS, tx:x0 + a, ty:y0 + b}; } const s = C.snap(x0, y0); return pc[k] = {x:(s.x + .5)*TS, y:(s.y + .5)*TS, tx:s.x, ty:s.y}; };
+  const dir = () => { const m = M0(), d = Math.hypot(m.x, m.y) || 1; return [m.x/d, m.y/d]; };
+  const base = () => { const m = M0(), u = dir(); return [Math.round(m.x + u[0]*16), Math.round(m.y + u[1]*16)]; };
+  const sign = () => { const b = base(); return spot(b[0], b[1]); };
+  const lair = () => { const b = base(), u = dir(); return spot(Math.round(b[0] + u[0]*(NS + 1)*GAP), Math.round(b[1] + u[1]*(NS + 1)*GAP)); };
+  let ST = null;   // the eight stones: along the line from the signpost to the arena, each on firm ground you can WALK to from the signpost (flood fill, once)
+  const stones = () => { if (ST) return ST; const a = sign(), u = dir(), GW = 170, H = 85, ox = Math.round(a.tx + u[0]*(NS + 1)*GAP/2) - H, oy = Math.round(a.ty + u[1]*(NS + 1)*GAP/2) - H, seen = new Uint8Array(GW*GW), sx = a.tx - ox, sy = a.ty - oy, q = [[sx, sy]]; seen[sy*GW + sx] = 1;
+    for (let h = 0; h < q.length; h++) { const [x, y] = q[h]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GW || seen[ny*GW + nx] || !C.open(nx + ox, ny + oy)) continue; seen[ny*GW + nx] = 1; q.push([nx, ny]); } }
+    const firm = (x, y) => { for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) { const X = x + c, Y = y + b; if (X < 0 || Y < 0 || X >= GW || Y >= GW || !seen[Y*GW + X]) return false; } return true; };
+    const L = []; for (let i = 0; i < NS; i++) { const w = [2, -2, 1, -2, 2, 0, -1, 1][i], gx = sx + u[0]*(i + 1)*GAP - u[1]*w, gy = sy + u[1]*(i + 1)*GAP + u[0]*w; let best = null, bd = 1e9;
+      for (const [x, y] of q) { const d = Math.hypot(x - gx, y - gy); if (d < bd && firm(x, y) && Math.hypot(x - sx, y - sy) >= 5 && L.every(o => Math.hypot(o.tx - x - ox, o.ty - y - oy) >= 5)) { bd = d; best = [x, y]; } }
+      const t = best || [Math.round(gx), Math.round(gy)]; L.push({x:(t[0] + ox + .5)*TS, y:(t[1] + oy + .5)*TS, tx:t[0] + ox, ty:t[1] + oy}); }
+    return ST = L; };
+  const nM = () => Object.keys(S.m).length, pages = k => Object.keys(S.pg).filter(i => S.pg[i] == k).length;
+  const ringAt = (q, tx, ty) => Math.max(Math.abs(tx - q.tx), Math.abs(ty - q.ty)) == 2;
+  const erased = (tx, ty) => { if (S.s != 2) return false; for (const i of RING) if (!S.m[i] && ringAt(stones()[i], tx, ty)) return true; return false; };
+  const GOAL = ['Old Pip’s fire is crowded tonight. Go and see why', 'Find the last signpost, out past the Heart of the Fall in the Starfall Wastes', 'Walk out into the Blank: stand on all eight stones', 'THE UNDRAWN is waiting where the stones stop', 'The page is holding. The rest of the Edge of the World is still being drawn: it arrives in a coming update'];
+  const goal = () => GOAL[S.s] || '';
+  const hud = () => ['Old Pip’s fire', 'Find the last signpost', 'THE WALK ' + nM() + '/8', 'THE UNDRAWN', 'The page is holding'][S.s] || '';
+  const set = n => { S.s = n; api.save(); C.say('The Unmapped: ' + goal(), 3.6); };
+  const s0 = () => scene([
+    [...NAR, 'Camp Cocoa is full tonight. Somebody has carried the war table out of the castle and set it down by Old Pip’s fire, because Old Pip does not leave his fire and everybody knows it.', ''],
+    [...BAU, 'Eight realms have sent reports, and they all say the same thing. The white does not start anywhere on our maps. It comes from past the Starfall Wastes, where the maps stop.', ''],
+    [...QUILLA, 'The Guild has a word for that place. We write it small, in the corner: “unmapped”. Nobody ever went to look, because there was nothing there to look at.', ''],
+    [...PIP, 'There is now. Something is standing in it.', ''],
+    [...MAU, 'Then I shall stand in front of it! SHIELD BELLY! ...Straight after supper. A guard marches on his stomach, my lord.', ''],
+    [...LOKI, 'I could simply magic the white into something el... is that a BALL? Who has a ball? Throw it. Throw it again.', ''],
+    [...BAU, 'Loki will be helping from here.', ''],
+    [...BAU, 'Mapmaker. Yours is the only pen that has drawn on that page and had the lines stay. I will not order you past the edge of my own maps. I am asking.', ''],
+    [...PIP, 'Go to the last signpost, out past the Heart of the Fall. After it, walk on what you remember. That is all a map ever was.', '']], () => set(1), C.pipAt());
+  const s1 = () => scene([
+    [...NAR, 'The signpost has one board, and it points back the way you came. Somebody has painted on it: HERE THE MAP ENDS.', ''],
+    [...NAR, 'Past it there is no snow, no sky and no ground. It is not dark. It is the colour of paper nobody has written on.', ''],
+    [...NAR, 'Eight flat stones lead out across it. You know every one of them. You have stood on each of them before.', '']], () => { clue('mapend'); set(2); }, sign());
+  const PG = {I:'a page of INK (your Quill outlines will last longer)', W:'a page of WARMTH (it will mend you when things turn)'};
+  const take = i => { const m = MEM[i], first = (U.ch[m[0]] || m[1]) == m[1], k = first ? m[5] : m[6];
+    scene([[...NAR, 'Stone ' + (i + 1) + ' is ' + m[2] + '. ' + (first ? m[3] : m[4]), ''], [...NAR, 'The stone gives it back to you as ' + PG[k] + '.', '']], () => { S.m[i] = 1; S.pg[i] = k; A.sfx && A.sfx('coin');
+      if (nM() >= NS) { api.save(); scene([[...NAR, 'Eight stones, eight choices. You carry ' + pages('I') + ' of ink and ' + pages('W') + ' of warmth. Nobody chose them for you.', ''], [...NAR, 'Ahead, where the stones stop, the white stands up.', '']], () => set(3), stones()[NS - 1]); }
+      else { api.save(); C.say('THE WALK: ' + nM() + ' / 8', 2.4); } }, stones()[i]); };
+  // ---- the fight: THE UNDRAWN, phases 1 to 5 ----
+  let F = {B:null, ph:0, kp:{}, t:0};
+  const warm = () => Math.min(4, Math.ceil(pages('W')/2));
+  const tick = dt => { if (S.s != 3) return; const B = C.boss(); if (!B || B.k != 'um_undrawn') { if (F.B) F = {B:null, ph:0, kp:{}, t:0}; return; }
+    if (F.B !== B) F = {B, ph:0, kp:F.kp || {}, t:0};
+    const ph = B.ph | 0; if (ph != F.ph) { const up = ph > F.ph && F.ph > 0; F.ph = ph; F.t = 0; if (up) { const h = warm(); if (h > 0 && p.hp > 0 && p.hp < p.max) { p.hp = Math.min(p.max, p.hp + h); C.say('Your pages of warmth mend ' + h + ' heart' + (h == 1 ? '' : 's'), 2.6); } } }
+    F.t += dt; const rk = 'a' + (3 + ph);   // the keepsake of act IV…VIII answers once, in phase 1…5, three seconds in
+    if (ph >= 1 && ph <= 5 && F.t > 3 && !F.kp[ph] && U.relics && U.relics[rk] && !(B.stunT > 0)) { F.kp[ph] = 1; B.stunT = Math.max(B.stunT || 0, 2.5); A.sfx && A.sfx('coin'); C.say(KEEP[ph] + ' holds it still. Now!', 2.6); } };
+  const bossEnd = () => scene([
+    [...NAR, 'The Undrawn folds, the way a page folds. For a moment it is only a sheet of paper lying on nothing.', ''],
+    [...NAR, 'Under your boots there is ground again: a rough circle of it, pencilled in, as far as your eight stones reach. It is holding.', ''],
+    [...NAR, 'Then the paper stirs. It is not finished, and neither are you. But this much of the world is drawn, and it will still be here when you come back.', '']],
+    () => { clue('undrawn'); C.give({frost:1500, xp:1500}); C.quill().addInk(999); S.cp = 1; S.s = 4; api.save(); C.stat('snowUnmapped', 10, 'max'); A.sfx && A.sfx('win'); C.say('CHECKPOINT: the first half of the Edge of the World is done and saved', 5); }, lair());
+  const pip = () => { if (S.s == 0) { s0(); return true; } return false; };
+  const things = L => { const s = S.s;
+    if (s == 1) { const a = sign(); L.push({x:a.x, y:a.y, n:'❕ The last signpost', f:s1}); }
+    if (s == 2) for (let i = 0; i < NS; i++) { if (S.m[i]) continue; const a = stones()[i]; L.push({x:a.x, y:a.y, n:'Stand on stone ' + (i + 1), f:() => take(i)}); } };
+  const target = () => { const s = S.s, T = a => ({x:a.x, y:a.y, n:'📜'}); if (s == 0) return T(C.pipAt()); if (s == 1) return T(sign()); if (s == 2) { for (let i = 0; i < NS; i++) if (!S.m[i]) return T(stones()[i]); } if (s == 3) return T(lair()); return null; };
+  const paper = (g, x, y, r, a) => { const gr = g.createRadialGradient(x, y, r*.25, x, y, r); gr.addColorStop(0, 'rgba(251,247,236,' + a + ')'); gr.addColorStop(1, 'rgba(251,247,236,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const drawWorld = (g, t) => { const s = S.s; if (s < 1) return; const a = sign();
+    if (s >= 2) { const P = stones(), l = lair();   // the Blank: the further out, the less of the world there is
+      for (let i = 0; i < NS; i++) { const q = P[i]; if (C.onScreen(q.x, q.y, 9*TS) && !(s >= 4)) paper(g, q.x, q.y, (5 + i*.5)*TS, S.m[i] ? .35 : .5 + i*.05); }
+      if (s < 4 && C.onScreen(l.x, l.y, 12*TS)) paper(g, l.x, l.y, 9*TS, s == 3 ? .5 : .9);
+      if (s >= 4 && C.onScreen(l.x, l.y, 9*TS)) { g.strokeStyle = 'rgba(58,42,26,.55)'; g.lineWidth = 2; g.setLineDash([10, 7]); g.beginPath(); g.arc(l.x, l.y, 5.5*TS, 0, TAU); g.stroke(); g.setLineDash([]); }
+      for (let i = 0; i < NS; i++) { const q = P[i]; if (!C.onScreen(q.x, q.y, 4*TS)) continue;
+        if (s == 2 && RING.includes(i) && !S.m[i]) { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) == 2) { g.fillStyle = '#fbf7ec'; g.fillRect((q.tx + dx)*TS - .5, (q.ty + dy)*TS - .5, TS + 1, TS + 1); } g.strokeStyle = 'rgba(58,42,26,' + (.4 + .2*Math.sin(t*5)) + ')'; g.lineWidth = 1.5; g.setLineDash([7, 5, 2, 5]); g.strokeRect((q.tx - 2)*TS, (q.ty - 2)*TS, 5*TS, 5*TS); g.setLineDash([]); }
+        g.save(); g.translate(q.x, q.y); STONE(g, !!S.m[i], t, i); g.restore();
+        if (i && S.m[i] && S.m[i - 1]) { const o = P[i - 1]; g.strokeStyle = 'rgba(58,42,26,.4)'; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(q.x, q.y); g.stroke(); g.setLineDash([]); } } }
+    if (C.onScreen(a.x, a.y, 120)) { g.save(); g.translate(a.x, a.y - 4); SIGN(g); g.restore(); } };
+  return {id:'fin', n:'Finale', boss:{k:'um_undrawn', quillPhase:3, at:() => lair(), draw:UNDRAWN, quillBonus:() => pages('I'),
+      def:{n:'THE UNDRAWN', hp:1150, r:42, phases:5, intro:'Where the stones stop, the white stands up. It is as tall as a watchtower and it has no face, only an outline, like something cut out of the page and not coloured in yet. It holds out both hands for the Quill.', ai:{walk:66, ring:4, spread:3, dash:1.2, summon:'wisp', summonT:8}}},
+    bossReady:() => S.s == 3, bossDown:() => bossEnd(), done:() => false, busy:() => false, goal, hud, target, things, tick, drawWorld, erased, pip, wantsPip:() => S.s == 0, mood:() => (S.s == 2 || S.s == 3) ? 'um_fin' : null,
+    progress:() => S.s >= 4 ? 'Part 1 done (saved) · part 2 is still being drawn' : S.s >= 1 ? 'In progress · part 1 of 2 · ' + ['', 'the signpost', 'the walk ' + nM() + '/8', 'the Undrawn'][S.s] : 'Not started',
+    recap:() => S.s >= 4 ? 'FINALE: you walked out past the last signpost on eight stones, one for every choice you made, and folded the Undrawn the first time. A circle of the world is holding. It is not over.' : S.s >= 1 ? 'FINALE: the war council met at Old Pip’s fire. The white comes from past where the maps stop, and something is standing in it.' : '',
+    adm:{state:() => ({...S, ink:pages('I'), warm:pages('W'), heal:warm(), kp:{...F.kp}, goal:goal(), hud:hud()}), step:n => { S.s = n | 0; return S.s; }, lair:() => lair(), pts:() => ({sign:sign(), stones:stones().slice(), lair:lair()}), erased:(x, y) => erased(x, y), mem:() => { for (let i = 0; i < NS; i++) if (!S.m[i]) { const m = MEM[i]; S.m[i] = 1; S.pg[i] = (U.ch[m[0]] || m[1]) == m[1] ? m[5] : m[6]; } return nM(); }, fight:() => ({ph:F.ph, t:F.t, kp:{...F.kp}})}}; });
+})();

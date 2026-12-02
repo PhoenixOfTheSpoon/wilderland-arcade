@@ -23,8 +23,9 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A6  THE UNMAPPED · FINALE "The Edge of the World" part 1 (the walk into the Blank + boss phases 1-5)
-- [ ] A7  THE UNMAPPED · FINALE part 2 (phases 6-10+, the 3 endings, epilogue, "Restore the World" list)
+- [ ] A7  THE UNMAPPED · FINALE part 2a: THE UNDRAWN's second half from the checkpoint (W.um.fin.s 4): phases 6-10, the arena being un-drawn and redrawn with the Quill, sketch-form
+- [ ] A7b THE UNMAPPED · FINALE part 2b: the 3 endings (from the 8 choices), the epilogue scene in every realm, world-map look per ending, rewards (title Keeper of the Map, Quill skin, Camp Cocoa statue), Little Mow's quiet scene, Minccino at the Driveway Shrine
+- [ ] A7c THE UNMAPPED · FINALE part 2c: post-credits "Restore the World" quest list + hard-mode rematch (leaderboard = prepare only, E3) + art pass on the Blank and the Undrawn
 - [ ] A8  ACT X teaser "The Big Bite" (unlocks after the finale; bites are visual only)
 - [ ] A9  ACT X chapters 1-2 (the Hunger bar, food from all sources)
 - [ ] A10 ACT X chapters 3-4
@@ -70,3 +71,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A3  THE UNMAPPED · ACT VI "The Long Silence" (kit option run.ahead) · build 2026-12-20a
 - [x] A4  THE UNMAPPED · ACT VII "The Fallen Empire" (kit options run.chaser + art.dark) · build 2026-12-20b
 - [x] A5  THE UNMAPPED · ACT VIII "Starfall" (kit option run.loop) = all 8 acts built · build 2026-12-20c
+- [x] A6  THE UNMAPPED · FINALE part 1 (war council, the walk on 8 stones, THE UNDRAWN phases 1-5, checkpoint) · build 2026-12-20d
