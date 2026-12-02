@@ -240,3 +240,9 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   87. "One rare item" in the price: which one? Options: (1) one PURE gear piece you pick, (2) one Mythic gear piece you pick, (3) nothing is taken and he just asks for the small crown you already used on the great door ("you do not have it? Pity. Sign anyway."). I lean to 3 because your spec says the deal must not take away anything the player owns by surprise.
   88. Requirements in (d): OK?
   When you answer 85-88 I build THE DEAL, the cutscene, the Radiant outside and the radiant rooms.
+- DEC 2 · F1: the plan for your 28 new ideas is in NEW-IDEAS-PLAN.md (a table, the problems I found, a few lines per part, and the four teammate backstory proposals). Nothing is built.
+  89. Are teammate Ava and Sam the same people as the two side-quest villagers called Ava (her dad went hunting) and Sam (the warm cabin window)?
+  90. The four teammate backstories in the plan: OK or change?
+  91. Where are the parent controls and the parent PIN? I only found a "locked by a parent or teacher" switch for Ghost Players.
+  92. Greenhouse (part 14) and Sprout Farm seeds (queue D7): one growing system or two?
+  93. Which parts do I build? Answer "go" with the numbers.
