@@ -31,8 +31,9 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 ## C. CASTLE + UNDERGROUND
 - [ ] C2b Castle inside leftovers: find what draws the northern lights over the screen while indoors at level 12 and stop it indoors; gallery wall decor; phone-size pictures (needs a real phone viewport)
 - [ ] C3b Undercroft leftovers: its own area music, an admin menu row (unlock + jump), an Underground map on M, something that moves down there (spec says each layer has its own enemies; ask Jonah whether the cellars should have fights at all)
-- [ ] C5  Underground part 6c: the Sunken Market
-- [ ] C6  Underground part 6d: the Echo Mines and the remaining layers in the spec
+- [ ] C6  Underground part 6d: the Echo Mines (below the market's Back Alley)
+- [ ] C6b Underground part 6e: the Lightless Lake (a boat crossing)
+- [ ] C6c Underground part 6f: the Vault of Forgotten Kings + the sealed bottom door (a tease only; name no king, nothing that contradicts the story)
 - [ ] C7  Dealer leftovers that only need code: contracts on story bosses (rematch entry + 2 hooks), the "no gear" rule
 - [ ] C8  THE DEAL + the Radiant Fort: FIRST write the real castle 11->12 numbers and the proposed level-13 perks into MORNING-REPORT (Jonah asked to see them before it is built); build only the parts that do not depend on those numbers
 
@@ -95,3 +96,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] C2 Castle part 7: every room photographed at levels 1, 6, 12 and checked (dev-tests/castle-floors.js); nothing broken · no build
 - [x] C3 Underground part 6a: the Undercroft (snow-under-croft.js): four rooms, waystone, Tallow, three errands · build 2026-12-21o
 - [x] C4 Underground part 6b: the Frozen Catacombs (snow-under-cata.js): lantern puzzle, glass floor, the lights and their bell · build 2026-12-21p
+- [x] C5 Underground part 6c: the Sunken Market (snow-under-market.js): Ladle, Pinny, Folio and the swap · build 2026-12-21q
