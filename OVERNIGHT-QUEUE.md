@@ -37,7 +37,6 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 
 ## D. OLDER QUEUE
 - [ ] D1e Music: 20 action cabinets share 'Go Go Go' and 14 share the puzzle tune. WAITS for Jonah's answer to MORNING-REPORT 96 (which games should get their own)
-- [ ] D2b Music: real crossfade between area tracks (about 1.5 s) and no restart when walking back and forth across a border (remember each track's position for a short while)
 - [ ] D2c Music: better synth (envelopes, a filter, more instrument colours such as bells, pads, plucks; better drums). Every existing track must stay valid
 - [ ] D2d Music: adaptive combat layer (drums and bass come in when enemies are close, fade out after); boss tracks more intense in later phases
 - [ ] D2e Music: admin 'Music test' list (Kingdom admin for Kingdom tracks, arcade admin for the rest: each game only its own admin controls)
@@ -123,3 +122,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1c Music: all 8 Frontier realms have their own tune (last: Silent Tundra, the Old Kingdoms, Starfall Wastes) · build 2026-12-22r
 - [x] D1d Music: boss families (Loki and Chao Chao have their own boss tunes; Dumpling's and the Gecko God's themes hold through their fights) · build 2026-12-22s
 - [x] D2a Music: 'Now playing' note + its Settings switch (separate Music / Sound effects sliders already existed) · build 2026-12-22t
+- [x] D2b Music: 1.5 s crossfade between written area tracks + a track you return to within 30 s carries on · build 2026-12-22u

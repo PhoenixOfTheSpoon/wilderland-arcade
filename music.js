@@ -187,19 +187,19 @@ const chordOf = nm => { const m = /^([A-G][#b]?)(m?)/.exec(nm); return {r:NOTE[m
 const compile = S => { const mel = [], ch = []; S.form.forEach(sec => { const P = S[sec]; P.mel.split(/\s+/).filter(x => x && x != '|').forEach(tk => mel.push(tk == '.' ? 'h' : tk == '-' ? null : pn(tk))); P.ch.split(/\s+/).filter(Boolean).forEach(c => ch.push(chordOf(c))); });
   for (let i = 0; i < 8; i++) mel.push(null); ch.push(ch[ch.length - 1]); return {S, mel, ch}; };
 let si = 0, sstep = 0, songC = null; try { si = Math.max(0, Math.min(SONGS.length - 1, +localStorage.getItem(KEY + '-song') || 0)); } catch(e){}
-let dly = null;
+let dly = null, bus = null;   /* bus: where notes are sent (null = straight to master; a written track's own gain while that track is being scheduled) */
 const ensure = () => { if (ctx) return true; try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = .0; master.connect(ctx.destination);
     dly = ctx.createDelay(1); dly.delayTime.value = .3; const fb = ctx.createGain(); fb.gain.value = .32; dly.connect(fb); fb.connect(dly); const wet = ctx.createGain(); wet.gain.value = .5; dly.connect(wet); wet.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * .2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; return true; } catch(e) { return false; } };
 const note = (f, t, d, type, v, fx) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(master); if (fx && dly) { const s2 = ctx.createGain(); s2.gain.value = fx; g.connect(s2); s2.connect(dly); } o.start(t); o.stop(t + d + .02); };
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(bus || master); if (fx && dly) { const s2 = ctx.createGain(); s2.gain.value = fx; g.connect(s2); s2.connect(dly); } o.start(t); o.stop(t + d + .02); };
 const hat = (t, v) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 7000;
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + .06); };
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05); s.connect(f); f.connect(g); g.connect(bus || master); s.start(t); s.stop(t + .06); };
 const kick = (t, v) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .12);
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .15); o.connect(g); g.connect(master); o.start(t); o.stop(t + .16); };
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .15); o.connect(g); g.connect(bus || master); o.start(t); o.stop(t + .16); };
 
 const snare = (t, v) => { const s2 = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s2.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = .8;
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .13); s2.connect(f); f.connect(g); g.connect(master); s2.start(t); s2.stop(t + .14); };
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .13); s2.connect(f); f.connect(g); g.connect(bus || master); s2.start(t); s2.stop(t + .14); };
 const songOk = i => !!SONGS[i] && rebirths >= (SONGS[i].need || 0);
 const nextSi = i => { for (let k = 1; k <= SONGS.length; k++) { const j = (i + k) % SONGS.length; if (songOk(j)) return j; } return 0; };
 const songStep = (SC, i) => { const {S, mel, ch} = SC, BB = S.beats || 8, e = 60 / S.bpm / 2, bar = Math.floor(i / BB), beat = i % BB, C = ch[Math.min(bar, ch.length - 1)], t = nextT + (beat % 2 ? e*(S.swing || 0) : 0);
@@ -217,8 +217,16 @@ const songStep = (SC, i) => { const {S, mel, ch} = SC, BB = S.beats || 8, e = 60
     const dr = (S.drums || '')[beat]; if (dr == 'k' || dr == 'x' || dr == 'S') kick(t, .12); if (dr == 'h' || dr == 'x') hat(t, .022); if (dr == 's' || dr == 'S') snare(t, .06);
     return e; };
 // COMPOSED AREA MUSIC (music-areas.js adds the tracks): a mood with a written track plays it on a loop instead of the generated 8-bar tune. Boss and last-life music still take over.
-const AREA = {}, AREA_OF = {}; let areaC = null, areaN = '', astep = 0;
-const scheduleArea = () => { if (areaN != moodName || !areaC) { areaC = compile(AREA[moodName]); areaN = moodName; astep = 0; } const end = areaC.mel.length - 8; while (nextT < ctx.currentTime + .25) { if (astep >= end) astep = 0; nextT += songStep(areaC, astep); astep++; } };
+const AREA = {}, AREA_OF = {}; let areaN = '', astep = 0;
+// Each written track plays through its own gain (a "voice") so two can overlap: walking from one area into another fades the old tune out and the new one in over XF seconds,
+// and a tune you come back to within KEEP seconds carries on from where it was instead of starting again.
+const VO = {}, XF = 1.5, KEEP = 30; let vOut = null, vOutEnd = 0;
+const voice = n => { let v = VO[n]; if (!v) { v = VO[n] = {n, g:ctx.createGain(), C:compile(AREA[n]), step:0, nextT:0, left:-999}; v.g.gain.value = 1; v.g.connect(master); } return v; };
+const runVoice = (v, now) => { if (v.nextT < now - .4) v.nextT = now + .05; const end = v.C.mel.length - 8; bus = v.g; nextT = v.nextT; while (nextT < now + .25) { if (v.step >= end) v.step = 0; nextT += songStep(v.C, v.step); v.step++; } v.nextT = nextT; bus = null; };
+const xfade = (from, to) => { const now = ctx.currentTime, o = voice(from), n = voice(to); o.left = now; o.g.gain.cancelScheduledValues(now); o.g.gain.setValueAtTime(o.g.gain.value, now); o.g.gain.linearRampToValueAtTime(0, now + XF); const wasOut = vOut === n; vOut = o; vOutEnd = now + XF;
+  if (now - n.left > KEEP) n.step = 0; n.nextT = now + .05; n.g.gain.cancelScheduledValues(now); n.g.gain.setValueAtTime(wasOut ? n.g.gain.value : 0, now); n.g.gain.linearRampToValueAtTime(1, now + XF); areaN = to; };
+const scheduleArea = () => { const now = ctx.currentTime, v = voice(moodName); if (areaN != moodName) { const p = VO[areaN]; if (p && p !== vOut) p.left = now; if (now - v.left > KEEP) v.step = 0; v.nextT = Math.max(nextT, now + .05); v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(1, now); vOut = null; areaN = moodName; }
+  if (vOut && (now >= vOutEnd || vOut === v)) vOut = null; if (vOut) runVoice(vOut, now); runVoice(v, now); astep = v.step; };
 const scheduleSong = () => { if (!songC) { if (track == 'player') { const j = songIdx(curId()); if (j >= 0) si = j; } else if (!songOk(si)) si = nextSi(si); songC = compile(SONGS[si]); }
   while (nextT < ctx.currentTime + .25) { if (sstep >= songC.mel.length) { sstep = 0;
       if (track == 'player') { if (!repeat1) advance(); if (isFileId(curId())) { songC = null; setTimeout(() => { stop(); run(); }, 0); return; } const j = songIdx(curId()); si = j >= 0 ? j : si; }
@@ -280,14 +288,15 @@ const stop = () => { stopChip(); pauseFile(); };
 
 let moodName = 'floor', baseMood = 'floor', flagsNow = {danger:false, boss:false}; let dramWas = false;
 const WLMusic = {
-  addArea(name, song, regions){ if (!name || !song || !song.form) return false; AREA[name] = song; if (!MOODS[name]) MOODS[name] = {root:60, sc:MAJ, bpm:song.bpm || 100, prog:[0,3,4,0], lead:'triangle', arp:'sine', bass:'triangle', drums:0, seed:name.length*31 + 5, vol:1}; (regions || []).forEach(r => { AREA_OF[r] = name; }); if (areaN == name) areaC = null; return true; },
-  areaFor: rg => AREA_OF[rg] || '', areas: () => Object.keys(AREA).map(k => ({id:k, n:AREA[k].n, bars:AREA[k].form.reduce((a, sec) => a + AREA[k][sec].ch.split(/\s+/).filter(Boolean).length, 0)})), _area: () => ({on:(tk() == 'chip' || dramatic()) && !!AREA[moodName], name:areaN, step:astep, mood:moodName}),
+  addArea(name, song, regions){ if (!name || !song || !song.form) return false; AREA[name] = song; if (!MOODS[name]) MOODS[name] = {root:60, sc:MAJ, bpm:song.bpm || 100, prog:[0,3,4,0], lead:'triangle', arp:'sine', bass:'triangle', drums:0, seed:name.length*31 + 5, vol:1}; (regions || []).forEach(r => { AREA_OF[r] = name; }); delete VO[name]; return true; },
+  areaFor: rg => AREA_OF[rg] || '', areas: () => Object.keys(AREA).map(k => ({id:k, n:AREA[k].n, bars:AREA[k].form.reduce((a, sec) => a + AREA[k][sec].ch.split(/\s+/).filter(Boolean).length, 0)})), _area: () => ({on:(tk() == 'chip' || dramatic()) && !!AREA[moodName], name:areaN, step:VO[areaN] ? VO[areaN].step : astep, mood:moodName, out:vOut && ctx && ctx.currentTime < vOutEnd ? vOut.n : '', gain:VO[areaN] ? +VO[areaN].g.gain.value.toFixed(2) : null, voices:Object.keys(VO).map(k => k + ':' + VO[k].step).join(' ')}),
   gameMusic: () => gm, setGameMusic(v){ gm = v == 'mine' ? 'mine' : 'area'; try { localStorage.setItem(KEY + '-gm', gm); } catch(e){} songC = null; this._apply(); stop(); if (on) { started = true; if (!cur) cur = build(moodName); run(); } },
   mood(name){ if (!MOODS[name]) name = 'floor'; const was = tk(); baseMood = name; if (tk() != was) { songC = null; stop(); } if (name == 'floor') flagsNow = {danger:false, boss:false}; this._apply(); },
   // games report "last life" (danger) and "boss fight" (boss); boss music wins over danger music
   flags(o){ flagsNow = {danger:!!o.danger, boss:o.boss ? (typeof o.boss == 'string' && MOODS[o.boss] ? o.boss : true) : false}; this._apply(); },   /* boss may be true (the shared boss tune) or the NAME of a mood (that boss's own tune) */
-  _apply(){ const name = flagsNow.boss ? (flagsNow.boss === true ? 'boss' : flagsNow.boss) : flagsNow.danger ? 'danger' : baseMood; if (name === moodName && cur) { dramWas = dramatic(); run(); return; } const wasFile = fileNow() && !dramWas; dramWas = dramatic(); moodName = name;
+  _apply(){ const prevM = moodName, prevDram = dramWas; const name = flagsNow.boss ? (flagsNow.boss === true ? 'boss' : flagsNow.boss) : flagsNow.danger ? 'danger' : baseMood; if (name === moodName && cur) { dramWas = dramatic(); run(); return; } const wasFile = fileNow() && !dramWas; dramWas = dramatic(); moodName = name;
     if (fileNow()) { cur = build(name); step = 0; stop(); run(); return; }
+    if (timer && !wasFile && ctx && audible() && AREA[prevM] && AREA[name] && areaN == prevM && !prevDram && !dramatic() && tk() == 'chip') { xfade(prevM, name); cur = build(name); step = 0; return; }   /* written track -> written track: overlap them, no gap */
     if (timer && !wasFile) { fade(0, .3); setTimeout(() => { cur = build(moodName); step = 0; if (ctx) nextT = ctx.currentTime + .05; if (audible()) fade(.5, .8); }, 320); } else { cur = build(name); step = 0; run(); } },
   setOn(v){ on = !!v; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch(e){} if (on) { started = true; if (!cur) cur = build(moodName); run(); } else stop(); },
   _state: () => ({ctx: ctx && ctx.state, playing: !!timer, mood: moodName, flags: flagsNow, file: !!(audio && !audio.paused)}),
