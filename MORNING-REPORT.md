@@ -176,3 +176,6 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 - 20q · A11b: ACT X chapter 6 is live (why he is hungry). Chapters 7-8 not built.
   59. The old record only says his 'borrowed godhood was taken out of him and sealed away for good' at the end of the Gecko God saga. I did not open that saga's files to quote it, so if the saga words it differently, tell me the right wording.
   60. Dumpling speaks three short lines to Little Mow ('…You too?', '…It is not the food. Is it.'). Little Mow only says 'Mow.' If Dumpling should stay wordless in that scene, say so.
+- 20r · A12: ACT X chapter 7 is live (into the belly). Only chapter 8 (the Hunger boss + the finale) is left of the act.
+  61. The belly is a round area of the normal open world a long way south of the Heartland (in the Evergreen Reaches on my test save), under a pink overlay. It PLAYS as a cave (stomach wall, acid, rumbles) but it LOOKS like a pink forest: trees, a frozen path and even a snowman show through. It needs its own floor and walls (queue A9d). Tell me if you would rather it be a real separate room like the castle interiors: that is a bigger job.
+  62. The acid and the rumbles never do damage (they only move you). Only the food-blobs can hurt. Too gentle for a dungeon?
