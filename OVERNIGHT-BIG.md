@@ -15,7 +15,7 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P3e Festival challenges with leaderboards: snowman-building contest, lantern-lighting run, present delivery race.
+- P3e-2 Festival challenges part 2: the Snowman Contest (build a snowman from 3 snowballs rolled to size, judged on size + speed; board 'festSnowman') and the Present Race (deliver presents to 5 houses in Frostpine Village; board 'festPresents'); then PUBLISH the festival batch (garland toggle + Lantern Run + these).
 - P3f Festival music (original, credited; area music still plays) + What's New "The Frostlight Festival".
 - P3d-3 (needs Jonah, see REPORT QUESTIONS 5) Festival outfit + trail on the arcade floor avatar.
 - P2c Emoji batch 2: currencies + HUD (tickets, snowflakes, Frost Crystals, Golden Stars, Shady Chips, hearts, stamina).
