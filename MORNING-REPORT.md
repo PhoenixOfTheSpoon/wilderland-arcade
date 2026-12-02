@@ -109,3 +109,10 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 - **19a** · Bug hunt and tidy-ups (2-3 pm): achievement pop-ups moved to the top (they covered the button bar); shelves and lookouts on the minimap; "caches left today"; teammates walk around shelves; phone ink bar no longer on top of the quest box. Hotkey audit: no clashes left. Bans: plan sent, waiting for your go (work parked on branch bans-wip, main untouched).
 - Test suite run (about 80 of 111 test files): no new game bugs. One stale test fixed (the inn check). Needs a look: `gecko` test crashes before it checks anything (not investigated yet); `fways` (2 fails) and `geckogod-ascended` (crashes) are from your other chat's work. Still not run: the last ~30 files.
 - The live arcade was in maintenance mode around 2:20 pm, so my automatic live check could only confirm the page loads with no errors, not that a game opens. 19a's own tests passed locally.
+
+
+## Underground, build 19n (Dec 2): questions for Jonah
+17. The Dealer's contract pay is my number: 10 / 20 / 35 / 60 Shady Chips for Normal / Heroic / Mythic / Nightmare, +50% per extra rule (so 15 to 270 a win). OK, or change?
+18. The Shady Chips shop only sells three titles so far (50, 150 and 400 chips). What should the bigger things cost (outfits, trails, Underground snowballs, pets, castle decorations)?
+19. Contracts are raids-with-extra-rules for now. The spec's own rules (one heart, no healing, x10 / x100 boss HP, mirror, darkness, NO CAP and so on) and contracts on story bosses need changes inside the boss code. OK to make those?
+20. In builds 19l and 19m the phrase could never work for a real level-12 castle (my bug: I compared against 12 where the game stores 11). Fixed in 19n.
