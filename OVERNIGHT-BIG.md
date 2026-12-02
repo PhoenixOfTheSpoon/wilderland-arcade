@@ -15,7 +15,6 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P3c Festival calendar: one door a day (existing calendar), small rewards.
 - P3d Festival items kept forever: snowball types (Arsenal), outfits, trails, titles, castle decorations; admin give items, jump calendar.
 - P3e Festival challenges with leaderboards: snowman-building contest, lantern-lighting run, present delivery race.
 - P3f Festival music (original, credited; area music still plays) + What's New "The Frostlight Festival".
