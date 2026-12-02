@@ -213,6 +213,10 @@ const snare = (t, v) => { const s2 = ctx.createBufferSource(), f = ctx.createBiq
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .13); s2.connect(f); f.connect(g); g.connect(bus || master); s2.start(t); s2.stop(t + .14); };
 const songOk = i => !!SONGS[i] && rebirths >= (SONGS[i].need || 0);
 const nextSi = i => { for (let k = 1; k <= SONGS.length; k++) { const j = (i + k) % SONGS.length; if (songOk(j)) return j; } return 0; };
+// ADAPTIVE LAYER: a game may report how tense things are (0 = calm, 1 = enemies close). While calm, a written area track plays without its drums and with a softer bass;
+// they come back over about two seconds when the game reports 1. Only written area tracks listen; boss and last-life music, the playlist and song files always play in full.
+// A report goes stale after 3 s, so a game that stops reporting (or was left) is back to full by itself. Setting 'wl-music-adapt' = 'off' turns it off.
+let dMul = 1, bMul = 1, drumsN = 0, inten = 1, intenTo = 1, intenAt = -99, adaptOn = true; try { adaptOn = localStorage.getItem('wl-music-adapt') !== 'off'; } catch(e){}
 const songStep = (SC, i) => { const {S, mel, ch} = SC, BB = S.beats || 8, e = 60 / S.bpm / 2, bar = Math.floor(i / BB), beat = i % BB, C = ch[Math.min(bar, ch.length - 1)], t = nextT + (beat % 2 ? e*(S.swing || 0) : 0);
     const m = mel[i]; if (m != null && m !== 'h') { let len = 1; while (mel[i + len] === 'h' && len < 8) len++; note(mtof(m), t, e*len*.92, S.lead, S.lead == 'sawtooth' ? .035 : S.lead == 'sine' ? .07 : .05, S.echo); }
     const tones = [C.r, C.r + (C.minor ? 3 : 4), C.r + 7];
@@ -220,12 +224,12 @@ const songStep = (SC, i) => { const {S, mel, ch} = SC, BB = S.beats || 8, e = 60
     else if (S.arp == 'pad' && beat == 0) tones.forEach(x => note(mtof(60 + x), t, e*(BB - .4), S.arpW, .016));
     else if ((S.arp == 'off' && beat % 2 == 1) || (S.arp == 'stab' && (beat == 2 || beat == 6)) || (S.arp == 'waltz' && (beat == 2 || beat == 4))) tones.forEach(x => note(mtof(60 + x), t, e*.55, S.arpW, .018));
     const b = 36 + C.r;
-    if (S.bass == 'root8') note(mtof(b + (beat % 2 ? 12 : 0)), t, e*.9, S.bassW, .06);
-    else if (S.bass == 'walk') { if (beat % 2 == 0) note(mtof(b + [0, 7, 12, 7][beat/2]), t, e*1.8, S.bassW, .07); }
-    else if (S.bass == 'funk') { const f2 = [0, null, 12, 0, null, 7, 10, 12][beat]; if (f2 != null) note(mtof(b + f2), t, e*.8, S.bassW, .065); }
-    else if (S.bass == 'waltz') { if (beat == 0) note(mtof(b), t, e*1.8, S.bassW, .08); }
-    else if (beat == 0 || beat == 4) note(mtof(b), t, e*3.8, S.bassW, .08);
-    const dr = (S.drums || '')[beat]; if (dr == 'k' || dr == 'x' || dr == 'S') kick(t, .12); if (dr == 'h' || dr == 'x') hat(t, .022); if (dr == 's' || dr == 'S') snare(t, .06);
+    if (S.bass == 'root8') note(mtof(b + (beat % 2 ? 12 : 0)), t, e*.9, S.bassW, .06*bMul);
+    else if (S.bass == 'walk') { if (beat % 2 == 0) note(mtof(b + [0, 7, 12, 7][beat/2]), t, e*1.8, S.bassW, .07*bMul); }
+    else if (S.bass == 'funk') { const f2 = [0, null, 12, 0, null, 7, 10, 12][beat]; if (f2 != null) note(mtof(b + f2), t, e*.8, S.bassW, .065*bMul); }
+    else if (S.bass == 'waltz') { if (beat == 0) note(mtof(b), t, e*1.8, S.bassW, .08*bMul); }
+    else if (beat == 0 || beat == 4) note(mtof(b), t, e*3.8, S.bassW, .08*bMul);
+    const dr = dMul > .05 ? (S.drums || '')[beat] : ''; if (dr) drumsN++; if (dr == 'k' || dr == 'x' || dr == 'S') kick(t, .12*dMul); if (dr == 'h' || dr == 'x') hat(t, .022*dMul); if (dr == 's' || dr == 'S') snare(t, .06*dMul);
     return e; };
 // COMPOSED AREA MUSIC (music-areas.js adds the tracks): a mood with a written track plays it on a loop instead of the generated 8-bar tune. Boss and last-life music still take over.
 const AREA = {}, AREA_OF = {}; let areaN = '', astep = 0;
@@ -233,10 +237,11 @@ const AREA = {}, AREA_OF = {}; let areaN = '', astep = 0;
 // and a tune you come back to within KEEP seconds carries on from where it was instead of starting again.
 const VO = {}, XF = 1.5, KEEP = 30; let vOut = null, vOutEnd = 0;
 const voice = n => { let v = VO[n]; if (!v) { v = VO[n] = {n, g:ctx.createGain(), C:compile(AREA[n]), step:0, nextT:0, left:-999}; v.g.gain.value = 1; v.g.connect(master); } return v; };
-const runVoice = (v, now) => { if (v.nextT < now - .4) v.nextT = now + .05; const end = v.C.mel.length - 8; bus = v.g; nextT = v.nextT; while (nextT < now + .25) { if (v.step >= end) v.step = 0; nextT += songStep(v.C, v.step); v.step++; } v.nextT = nextT; bus = null; };
+const runVoice = (v, now) => { if (v.nextT < now - .4) v.nextT = now + .05; const end = v.C.mel.length - 8; bus = v.g; nextT = v.nextT; dMul = flagsNow.boss || flagsNow.danger || !adaptOn ? 1 : inten; bMul = .5 + .5*dMul; while (nextT < now + .25) { if (v.step >= end) v.step = 0; nextT += songStep(v.C, v.step); v.step++; } v.nextT = nextT; bus = null; dMul = 1; bMul = 1; };
 const xfade = (from, to) => { const now = ctx.currentTime, o = voice(from), n = voice(to); o.left = now; o.g.gain.cancelScheduledValues(now); o.g.gain.setValueAtTime(o.g.gain.value, now); o.g.gain.linearRampToValueAtTime(0, now + XF); const wasOut = vOut === n; vOut = o; vOutEnd = now + XF;
   if (now - n.left > KEEP) n.step = 0; n.nextT = now + .05; n.g.gain.cancelScheduledValues(now); n.g.gain.setValueAtTime(wasOut ? n.g.gain.value : 0, now); n.g.gain.linearRampToValueAtTime(1, now + XF); areaN = to; };
 const scheduleArea = () => { const now = ctx.currentTime, v = voice(moodName); if (areaN != moodName) { const p = VO[areaN]; if (p && p !== vOut) p.left = now; if (now - v.left > KEEP) v.step = 0; v.nextT = Math.max(nextT, now + .05); v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(1, now); vOut = null; areaN = moodName; }
+  { const to = adaptOn && performance.now() - intenAt < 3000 ? intenTo : 1; inten += (to - inten)*.1; if (Math.abs(to - inten) < .02) inten = to; }
   if (vOut && (now >= vOutEnd || vOut === v)) vOut = null; if (vOut) runVoice(vOut, now); runVoice(v, now); astep = v.step; };
 const scheduleSong = () => { if (!songC) { if (track == 'player') { const j = songIdx(curId()); if (j >= 0) si = j; } else if (!songOk(si)) si = nextSi(si); songC = compile(SONGS[si]); }
   while (nextT < ctx.currentTime + .25) { if (sstep >= songC.mel.length) { sstep = 0;
@@ -300,7 +305,7 @@ const stop = () => { stopChip(); pauseFile(); };
 let moodName = 'floor', baseMood = 'floor', flagsNow = {danger:false, boss:false}; let dramWas = false;
 const WLMusic = {
   addArea(name, song, regions){ if (!name || !song || !song.form) return false; AREA[name] = song; if (!MOODS[name]) MOODS[name] = {root:60, sc:MAJ, bpm:song.bpm || 100, prog:[0,3,4,0], lead:'triangle', arp:'sine', bass:'triangle', drums:0, seed:name.length*31 + 5, vol:1}; (regions || []).forEach(r => { AREA_OF[r] = name; }); delete VO[name]; return true; },
-  areaFor: rg => AREA_OF[rg] || '', areas: () => Object.keys(AREA).map(k => ({id:k, n:AREA[k].n, bars:AREA[k].form.reduce((a, sec) => a + AREA[k][sec].ch.split(/\s+/).filter(Boolean).length, 0)})), _area: () => ({on:(tk() == 'chip' || dramatic()) && !!AREA[moodName], name:areaN, step:VO[areaN] ? VO[areaN].step : astep, mood:moodName, out:vOut && ctx && ctx.currentTime < vOutEnd ? vOut.n : '', gain:VO[areaN] ? +VO[areaN].g.gain.value.toFixed(2) : null, voices:Object.keys(VO).map(k => k + ':' + VO[k].step).join(' ')}),
+  areaFor: rg => AREA_OF[rg] || '', areas: () => Object.keys(AREA).map(k => ({id:k, n:AREA[k].n, bars:AREA[k].form.reduce((a, sec) => a + AREA[k][sec].ch.split(/\s+/).filter(Boolean).length, 0)})), _area: () => ({on:(tk() == 'chip' || dramatic()) && !!AREA[moodName], name:areaN, step:VO[areaN] ? VO[areaN].step : astep, mood:moodName, out:vOut && ctx && ctx.currentTime < vOutEnd ? vOut.n : '', gain:VO[areaN] ? +VO[areaN].g.gain.value.toFixed(2) : null, drums:drumsN, inten:+inten.toFixed(2), voices:Object.keys(VO).map(k => k + ':' + VO[k].step).join(' ')}),
   gameMusic: () => gm, setGameMusic(v){ gm = v == 'mine' ? 'mine' : 'area'; try { localStorage.setItem(KEY + '-gm', gm); } catch(e){} songC = null; this._apply(); stop(); if (on) { started = true; if (!cur) cur = build(moodName); run(); } },
   mood(name){ if (!MOODS[name]) name = 'floor'; const was = tk(); baseMood = name; if (tk() != was) { songC = null; stop(); } if (name == 'floor') flagsNow = {danger:false, boss:false}; this._apply(); },
   // games report "last life" (danger) and "boss fight" (boss); boss music wins over danger music
@@ -335,6 +340,7 @@ const WLMusic = {
   prev(){ if (track != 'player' || !queue.length) return; for (let k = 0; k < queue.length; k++) { qi = (qi - 1 + queue.length) % queue.length; if (idOk(queue[qi])) break; } saveQ(); songC = null; sstep = 0; stop(); run(); },
   _state: () => ({tk:tk(), track, gm, mood:baseMood, file:fileNow()}),
   audible: () => audible(),
+  intensity(x){ if (x == null) return inten; intenTo = Math.max(0, Math.min(1, +x || 0)); intenAt = performance.now(); return inten; }, adaptive: () => adaptOn, setAdaptive(v){ adaptOn = !!v; try { localStorage.setItem('wl-music-adapt', adaptOn ? 'on' : 'off'); } catch(e){} },
   colours: () => Object.keys(COL), _note: (type, secs) => { if (!ensure()) return false; note(440, ctx.currentTime + .05, secs || .4, type, .008, .1); return true; },
   nowPlaying: () => { if (!on) return {id:'', n:''}; if ((tk() == 'chip' || dramatic()) && AREA[moodName]) return {id:'area:' + moodName, n:AREA[moodName].n, credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; if (tk() == 'chip' && track != 'chip') return {id:'mood:' + baseMood, n:'Area music', credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; if (track == 'player') { const id = curId(), t = WLMusic.tracks().find(x => x.id == id); return t ? {id, n:t.n, credit:t.credit, by:t.by} : {id:'', n:''}; }
     if (track == 'playlist') return {id:'s:'+SONGS[si].n, n:SONGS[si].n, credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; const f = fileNow(); if (f) return {id:'f:'+f, n:FILES[f].n, credit:FILES[f].credit, by:'Kevin MacLeod (incompetech.com)'};

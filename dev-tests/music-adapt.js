@@ -1,0 +1,18 @@
+// ADAPTIVE LAYER (music.js intensity): calm = no drums in a written area track, enemies close = drums back; boss music ignores it; stale reports reset; the Settings switch works
+const L = require('./lib.js');
+(async()=>{ const {b, p, errs, D, world} = await L.start({ctx:{viewport:{width:1366, height:768}}, save:{econV:5, achV:2, founderChk:1}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
+ await p.mouse.click(300, 300); await p.evaluate(() => window.WLMusic.useChip()); await p.waitForTimeout(300);
+ const run = (fn) => p.evaluate(fn);
+ const r1 = await run(async () => { const M = window.WLMusic, w = ms => new Promise(q => setTimeout(q, ms)), hold = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { M.intensity(x); await w(200); } }; M.mood('kd_meadow'); await hold(1, 1500); const a = M._area(); await hold(1, 1500); const b = M._area(); await hold(0, 4500); const c = M._area(); await hold(0, 2000); const d = M._area(); await hold(1, 4000); const e = M._area(); await hold(1, 1500); const f = M._area(); return {full:b.drums - a.drums, calmI:c.inten, calm:d.drums - c.drums, backI:e.inten, back:f.drums - e.drums}; });
+ ok('with enemies close the drums play; when it has been calm for a few seconds they stop; when enemies come close again they return', r1.full > 0 && r1.calmI <= .1 && r1.calm == 0 && r1.backI >= .9 && r1.back > 0, r1);
+ const r2 = await run(async () => { const M = window.WLMusic, w = ms => new Promise(q => setTimeout(q, ms)); for (let i = 0; i < 20; i++) { M.intensity(0); await w(200); } const a = M._area(); M.flags({boss:true}); for (let i = 0; i < 8; i++) { M.intensity(0); await w(200); } const b2 = M._area(); M.flags({boss:false}); return {calm:a.inten, bossDrums:b2.drums - a.drums, mood:b2.mood}; });
+ ok('boss music always plays in full, even while the game says calm', r2.calm <= .1 && r2.mood == 'boss' && r2.bossDrums > 0, r2);
+ const r3 = await run(async () => { const M = window.WLMusic, w = ms => new Promise(q => setTimeout(q, ms)); M.mood('kd_meadow'); for (let i = 0; i < 15; i++) { M.intensity(0); await w(200); } const a = M._area().inten; await w(6500); return {a, after:M._area().inten}; });
+ ok('if the game stops reporting (you left it), the music is back to full within a few seconds', r3.a <= .1 && r3.after >= .9, r3);
+ const r4 = await run(async () => { const M = window.WLMusic, w = ms => new Promise(q => setTimeout(q, ms)); M.setAdaptive(false); for (let i = 0; i < 12; i++) { M.intensity(0); await w(200); } const a = M._area(); for (let i = 0; i < 8; i++) { M.intensity(0); await w(200); } const b2 = M._area(); return {off:!M.adaptive(), drums:b2.drums - a.drums, saved:localStorage.getItem('wl-music-adapt')}; });
+ ok('switched off in Settings: the drums keep playing while calm, and the choice is saved', r4.off && r4.drums > 0 && r4.saved == 'off', r4);
+ await run(() => window.WLMusic.setAdaptive(true));
+ await world(); await D('wm.adm.tutorial("skip")'); await p.waitForTimeout(3500);
+ const g = await D(`const M = window.WLMusic; return {inten:M._area().inten, foes:d.foes ? d.foes().length : -1}`); const g2 = await D(`d.p3.spawnFoe('pup', d.p.x + 60, d.p.y); for (let i = 0; i < 90; i++) wm.frame(.0167); return 1`); await p.waitForTimeout(3500); const g3 = await p.evaluate(() => window.WLMusic._area().inten);
+ ok('in the game: standing at Camp Cocoa with nobody around is calm, and a foe spawned next to you brings the music up', g.inten < .5 && g3 > .5, {calm:g.inten, near:g3});
+ const bad = errs.filter(e => !e.includes('Failed to load')); ok('no errors', bad.length == 0, bad.slice(0, 3)); await b.close(); })();
