@@ -15,6 +15,7 @@ A.snowFQHeart = {marks:[
   {id:'h_meadow', x:46, y:74, n:'Snowy Meadows'},   /* the rise north of Camp Cocoa; open ground: x 36..61, y 70..78 */
   {id:'h_lake', x:73, y:92, n:'Glimmer Lake'},   /* the south shore; open ground: x 63..83, y 83..97 */
   {id:'h_forest', x:13, y:63, n:'Frostpine Forest'},   /* a clearing; open ground: x 5..20, y 61..66 (not 9,62) */
+  {id:'h_south', x:52, y:97, n:'Camp Cocoa South Gate'},   /* the meadow strip under the camp; open ground: x 36..61, y 94..99 (workbench, dummy and Quilla are at x 39..42) */
   {id:'h_pass', x:51, y:18, n:'Howling Pass'}]};   /* a slope: open ground x 44..57 at y 10..13, widening to x 40..58 by y 18..25 */
 A.snowFQ.add('heart', [
 // ---------- The Driveway Shrine ----------
@@ -85,6 +86,27 @@ A.snowFQ.add('heart', [
     {k:'puzzle', g:'Mark the three spots on the map from north to south', at:[1, 1], names:['the spiral stone', 'the warm spring', 'the hollow tree'], order:[2, 1, 0], hint:'Finnick said: north to south. The hollow tree and the spring were up top. The stone was lowest.'},
     {k:'go', g:'Pin the finished sheet on Finnick’s map board', at:[5, -1], act:'Pin up the map', say:['You pin the sheet to the board. No holes.', 'In the corner, in Maya’s writing: “if you are reading this the map is done and I owe somebody a cocoa”.']}],
   done:['No holes! A map with no holes. Do you know how rare that is? I have been a surveyor for a long time and I have made exactly none.', ['I am telling her you found the stone. She will be up here by morning with a shovel.', 'happy']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Frostpine Village (south end) ----------
+// A follow-up to Cat Gone Missing: only once Oswald is home again (the saga's own flag, read only). Nell stays at her bakery. Oswald is Nell the Baker's cat.
+{id:'ht_ninelives', r:'h_village', n:'Oswald’s Nine Lives', e:'◆', tone:'chaotic', who:'Bell-Ringer Corwin', col:'#b08a5a', at:[5, 6], when:W => !!(((W.saga || {}).flags || {}).oswaldHome),
+  intro:['You are the one who brought Oswald home. Good. Then this is partly your fault.', 'A cat has nine lives. Everybody knows it. I have been keeping count for Nell on this slate. He has been home for one week.', 'The slate says he is on life number six. I need a witness. Go and look at what he did TODAY.'],
+  steps:[
+    {k:'investigate', g:'Look at what Oswald did today (3 places)', pts:[[-9, 8, 'A flour barrel, tipped over. A perfectly cat-shaped hole in the flour. Small white paw prints lead out of it, very calmly.'], [8, 7, 'The village bell is on the ground. There is a dent in the snow under it, and a note in Corwin’s writing: “he was ASLEEP in it. I rang it. I am sorry. He is not.”'], [-3, 10, 'A roof with one long, straight slide mark from the top to the edge. At the bottom: a snowdrift with a cat-shaped hole. A second, smaller hole where he climbed out to do it again.']]},
+    {k:'chase', g:'Catch Oswald before he tries the roof again (3 times)', at:[2, 9], n:3},
+    {k:'choice', g:'Tell Corwin how many lives to cross off', at:[6, 9], act:'Give your count', q:'How many lives did Oswald use today?', opts:[['Three. Barrel, bell, roof.', 'Three. That is what I had. So he is on... nine. NINE? ...No. Wait. Nell says the count starts over every time he gets home safe. She made that rule up this morning. I am not arguing with Nell.'], ['None. He landed on his feet every time.', 'None?! The barrel? The BELL? ...He did walk away from all of them, I suppose. Nell says the same. She says a life only counts if he looks sorry. He has never once looked sorry.']]}],
+  done:['I have wiped the slate. Life number one. Again.', ['He is on the bakery roof now. I can see him from here. He is looking at the chimney. Do not tell me what he does next.', 'surprised']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Camp Cocoa South Gate ----------
+// Not the Snack Heist (that one is a detective case about a thief). Here nothing is stolen: Mau Mau is on a diet he invented, and has asked to be stopped.
+// Royal Guard Mau Mau stays at his own post: he is quoted, never moved. Only after he is freed (W.mau).
+{id:'ht_diet', r:'h_south', n:'Mau Mau’s Diet', e:'◆', tone:'sneaky', who:'Pantry Helper Clove', col:'#c87a5a', at:[-4, 1], when:W => !!W.mau,
+  intro:['Shh. Shh! Is he looking? The Royal Guard is on a DIET. He announced it at breakfast. During breakfast. With his mouth full.', 'His orders, word for word: “Hide every snack. Do not tell me where. If I ask, I am a spy. If I ask nicely, I am a very good spy.”', 'He also hid three snacks of his own “for emergencies”. Find those first. Then help me carry the lot past his junior guards. They tell him EVERYTHING. He made them promise.'],
+  steps:[
+    {k:'items', g:'Find Mau Mau’s 3 emergency snacks', act:'Take the snack', pts:[[6, -1, 'A fish, inside a helmet. The helmet has a label: NOT A FISH.'], [-7, 0, 'Two cocoa biscuits under a loose flagstone. One has a bite out of it. The bite has been put back.'], [3, 2, 'A wheel of snow cheese disguised as a shield. It is a very good disguise. He has clearly used it before.']]},
+    {k:'stealth', g:'Carry the snacks to the locked cupboard without the junior guards seeing', at:[-6, 2], from:[8, 1], guards:[[3, 2, 90, 30], [-2, 2, 90, 30]]},
+    {k:'choice', g:'Mau Mau has sent a note. Answer it', at:[-2, -1], act:'Read the note', q:'The note says: “IS THERE CAKE. ANSWER HONESTLY. SIGNED, DEFINITELY NOT MAU MAU.”', opts:[['Write back: “There is no cake.”', 'A second note came back at once: “GOOD. I AM VERY STRONG. I DID NOT WANT CAKE. (IS THERE PIE.)”'], ['Write back: “There is cake. You said not to tell you.”', 'A second note came back at once: “CORRECT. YOU PASSED THE TEST. I AM PROUD. THE DIET IS GOING WELL. IT ENDS AT LUNCH.”']]}],
+  done:['He lasted until lunch. That is a record. The old record was “until he remembered”.', ['He says the diet was a complete success and he will do another one next year. He ate the shield.', 'happy']],
   rw:{frost:60, flakes:4000, xp:150}}
 ]);
 })();
