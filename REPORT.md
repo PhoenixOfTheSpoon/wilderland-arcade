@@ -9,7 +9,10 @@ Short on purpose: read in 2 minutes. The work list (shrinking) is OVERNIGHT-BIG.
 (filled in by P1)
 
 ## GECKO GOD ASCENDED SIM
-(filled in by P1e)
+Preliminary (Dec 2, 1:50 am, dev-tests/ascended-sim.js, max PURE, never hit, 1.6 throws/s for 20 s; your numbers untouched):
+- Calm: 246,000 health, 10 phases; ~12 damage/s landed → ~5.6 hours. His small hit = 8 of 31 hearts, a big one = 20 (2 big hits = knockout).
+- Top tier (Threat 39): 492,000 health; ~9/s → ~15 hours. One small hit = all 31 hearts.
+- CAUTION: the damage rate looks too low (P1e-2 checks whether my throw loop missed). Even at 10× the rate it would be a 30-90 min fight with one-hit knockouts at the top tier.
 
 ## SPEED
 (filled in by P7a)

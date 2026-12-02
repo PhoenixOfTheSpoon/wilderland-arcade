@@ -15,7 +15,7 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P1e Gecko God Ascended sim: max PURE, perfect dodging; fight length + knockouts at Threat 1 and the top tier, story + rematch, into REPORT.md (suggest, don't change his numbers).
+- P1e-2 Ascended sim, check the hit rate: dev-tests/ascended-sim.js measured only ~10 damage/s with max PURE (my throw loop may miss a moving boss, or PURE stats need a world reopen). Count balls that land, compare one landed charged hit with balance-sim.js, re-run, replace the numbers in REPORT.md. Also do the rematch (geckogodR).
 - P1f Smoke test 390x844 + 1366x768: arcade floor, every game ~10 s, Kingdom, castle, a raid, the Abyss. No console errors.
 - P2a Icon system: icons.js + icons-data.js (house style, canvas paths, cached per size, canvas + HTML use, one name per icon) + dev-tests/no-emoji.js (counts per file; old-save item check).
 - P2b Emoji batch 1: the PLAYER marker (the fox next to the player), characters, pets, enemies, bosses.
