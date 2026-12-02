@@ -250,3 +250,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   94. Do the four new tunes sound right (Camp Cocoa cosy, Meadows bright, Forest mysterious, Lake a gentle waltz)? If one is wrong, say which and how (faster, sadder, quieter...).
 - 21z · D1b music batch 2: Crystal Caves, Howling Pass, Loki's Shadow Lands and Aurora Fields have written tunes (8 places now). Still not heard by me: question 94 covers these four too.
 - 22a · D1b music batch 3: the Coast (a shanty), the Ruins (slow and heavy), the Yeti Mountains (a stomp) and the Hall of Paws (gentle). 12 places now. Question 94 covers these too.
+- 22c · D1b music batch 4: the four haunted places (Spirit Hollow, the Old Road, the Driveway Shrine, Storm Peak) each have their own quiet tune instead of sharing one. 16 places now. Question 94 covers these too; the Shrine one is the one I would most like you to listen to.
