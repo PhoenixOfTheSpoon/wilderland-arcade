@@ -1,5 +1,6 @@
 // Wilderland Arcade · BOUNCE UP: SKYWARD (bounce-rpg.js). Loaded only when Skyward is picked (bounce-mode.js). Plan: specs/bounce-skyward.md.
 // G1b: the ENGINE. Three save slots, a big sky made of chunks, Classic's exact jump feel, a camera that follows up and down, bird nests as checkpoints.
+// G2e: the Big Crow's arena and fight (bounce-rpg-boss.js), Double Jump.
 // G2d2: the twelve abilities on J K L and three round buttons (bounce-rpg-abil.js).
 // G2d: energy, skill trees and the Skills page (bounce-rpg-skills.js). Abilities come next.
 // G2c: Puffton's street, people to talk to (bounce-rpg-story.js), the inn, the four classes.
@@ -12,8 +13,8 @@
 (function(){
 'use strict';
 const A = window.Arcade; if (!A) return;
-const COMBAT = A.bounceCombat, ZONES = A.bounceZones, STORY = A.bounceStory, SKILLS = A.bounceSkills, ABIL = A.bounceAbil;
-const CORE = A.bounceCore; if (!CORE || !COMBAT || !ZONES || !STORY || !SKILLS || !ABIL) { console.error('[skyward] bounce-rpg-core.js is missing'); return; }
+const COMBAT = A.bounceCombat, ZONES = A.bounceZones, STORY = A.bounceStory, SKILLS = A.bounceSkills, ABIL = A.bounceAbil, BOSS = A.bounceBoss;
+const CORE = A.bounceCore; if (!CORE || !COMBAT || !ZONES || !STORY || !SKILLS || !ABIL || !BOSS) { console.error('[skyward] bounce-rpg-core.js is missing'); return; }
 const TAU = Math.PI*2, INK = '#121313', NAME = 'Sprig';   /* the hero's name: one constant (MORNING-REPORT question 107) */
 const VW = 480, VH = 560, CW = 480, CH = 560, SCREENS = 24, WW = CW*SCREENS, TOPC = 160;   /* world: 24 screens wide, 160 chunks (about 9,000 m) tall */
 const GRAV = 1300, JUMP = -580, SPRING = -980, ACC_K = 2200, ACC_D = 2600, VMAX = 420, VFALL = 1100, LONGFALL = 2400;   /* the first seven are Classic's own numbers */
@@ -31,8 +32,12 @@ const chunkAt = (cx, cy) => { const R = rng(seedOf(cx, cy)), x0 = cx*CW, yTop = 
       if (P.some(o => o.y == y && x < o.x + o.w + 70 && x + wd > o.x - 70)) continue;   /* no overlapping clouds in a row (moving ones need room) */
       P.push({x, y, w:wd, k, x0:x, ph:R()*TAU, sp:40 + R()*50}); } }
   const TW = ZONES.town(cx, cy); if (TW) { const sy = ZONES.TOWN.y; for (let i = P.length - 1; i >= 0; i--) if (P[i].y > sy - 170 && P[i].y < sy + 40) P.splice(i, 1); P.push({x:x0, y:sy, w:CW, k:'t'}); }   /* Puffton's street: one solid cloud across the chunk, nothing in the way above it */
+  if (ZONES.arena(cx, cy)) { const fy = ZONES.ARENA.y; for (let i = P.length - 1; i >= 0; i--) if (P[i].y < fy + 40) P.splice(i, 1); P.push({x:x0, y:fy, w:CW, k:'t'}); for (const [ox, oy] of [[70, -150], [300, -270]]) P.push({x:x0 + ox, y:fy + oy, w:110, k:'n', x0:x0 + ox, ph:0, sp:40}); }   /* the Big Crow's arena: a solid floor and two fixed clouds per screen, nothing else above it */
+  const NB = cy == ZONES.ARENA.cy - 1 && cx == ZONES.ARENA.cx0; if (NB) P.push({x:ZONES.ARENA.nest.x - 55, y:ZONES.ARENA.nest.y, w:110, k:'n', x0:ZONES.ARENA.nest.x - 55, ph:0, sp:40});   /* a cloud and a nest just below the arena */
   { const R2 = rng(seedOf(cx, cy) ^ 0xC0115); let ci = 0; for (const q of P) { if (q.k == 'g' || q.k == 't') continue; if (R2() < .2 && ci < 30) q.ci = ci++; } }
   let nest = null; if ((cx == Math.floor(START.x/CW) && cy == 0) || ((cx*7 + cy*13) % 5 == 0 && cy > 0)) { if (cy == 0) nest = {x:START.x - 90, y:0}; else { const q = P.filter(o => o.k == 'n' && o.w >= 84)[0]; if (q) nest = {x:q.x + q.w/2, y:q.y}; } }
+  if (ZONES.arena(cx, cy)) nest = null;
+  if (NB) nest = {x:ZONES.ARENA.nest.x, y:ZONES.ARENA.nest.y};
   if (TW) nest = cx == Math.floor(ZONES.TOWN.inn.x/CW) ? {x:ZONES.TOWN.inn.x, y:ZONES.TOWN.inn.y} : null;
   P.forEach((q, i) => { if (q.k == 'n' && q.w >= 84 && !(nest && nest.y == q.y && Math.abs(nest.x - (q.x + q.w/2)) < 1) && ZONES.mush(cx, cy, i)) q.k = 'u'; });   /* a few become bouncy mushrooms: decided by its own seed, after everything else, so nothing moves */
   return {cx, cy, key:cx + ',' + cy, plats:P, nest}; };
@@ -54,7 +59,8 @@ const mount = (host, api, nav) => {
   const {c, g, w, h} = A.canvas(host, VW, VH); c.style.touchAction = 'none';
   const load = () => { const d = (api.gdata && api.gdata().sky) || null; const s = d && d.v == 1 && Array.isArray(d.slots) ? d : {v:1, cur:0, slots:[null, null, null]}; while (s.slots.length < 3) s.slots.push(null); return s; };
   let zoneId = null; let SKY = load(), cur = SKY.cur | 0, S = null, st = 'slots', t = 0, keys = {}, dragX = null, p = null, camX = 0, camY = 0, live = new Map(), fall0 = null, msg = null, saveT = 0, ding = 0;
-  let CS = COMBAT.state(), AS = ABIL.state(), TALK = null;
+  let CS = COMBAT.state(), AS = ABIL.state(), BS = BOSS.state(), TALK = null;
+  const jump2 = () => { if (st == 'play' && S.moves && S.moves.dj && !p.dj && p.vy > -400) { p.dj = 1; p.vy = JUMP*J()*1.05; fall0 = null; A.tone && A.tone(560, .06, 'triangle', .04); } };   /* Double Jump: one extra jump in the air, back after any landing or stomp */
   const abil = k => { if (st == 'play') ABIL.use(AS, CS, ENV(p.y), k); };
   const talkTo = who => { if (!who || st != 'play') return; TALK = STORY.open(who, ENV(p.y)); st = 'talk'; dragX = null; persist(); };
   const talkNext = () => { if (!TALK || TALK.pick) return; TALK = STORY.advance(TALK); if (!TALK) st = 'play'; };
@@ -65,10 +71,10 @@ const mount = (host, api, nav) => {
   const say = (tx, sec) => { msg = {tx, t:sec || 2}; };
   const J = () => (1 + .05*(A.U ? A.U('spring') : 0))*(S ? CORE.jumpMul(S) : 1);
   const tune = m => { try { if (window.WLMusic && m) window.WLMusic.mood(m); } catch(e) {} };   /* each zone has its own written track (music-bounce.js); the arcade takes the music back when the game closes */
-  const ENV = oy => ({p, S, oy, live, t, J, gain, say, toNest, maxHp, persist, rest, abil:AS, spring:SPRING, fall:() => { fall0 = null; }});
+  const ENV = oy => ({p, S, oy, live, t, J, gain, say, toNest, maxHp, persist, rest, abil:AS, boss:BS, tune, spring:SPRING, fall:() => { fall0 = null; p.dj = 0; }});
   const dodge = () => { if (st == 'play') COMBAT.tryDodge(CS, ENV(p.y)); };
   const gain = (n, why) => { const up = CORE.addXp(S, n); if (up > 0) { ding = 1.2; S.hp = maxHp(); p.vy = SPRING*J()*1.1; fall0 = null; if (A.tone) { A.tone(660, .12, 'triangle', .06); setTimeout(() => A.tone && A.tone(990, .22, 'triangle', .06), 110); } persist(); } return up; };
-  const enter = i => { cur = i; S = CORE.migrate(SKY.slots[i] || {v:1, name:NAME, t:0, nest:{x:START.x - 90, y:0}, pos:null, nests:0}); S.sess = S.sess || 0; S.opt = S.opt || {dmg:1}; S.seen = S.seen || {}; S.sk = S.sk || {}; S.en = CORE.energy(S); zoneId = null; S.hp = Math.min(S.hp, maxHp()); if (S.hp < 1) S.hp = maxHp(); CS = COMBAT.state(); AS = ABIL.state(); const at = S.pos || {x:START.x, y:START.y}; p = {x:at.x, y:at.y, vx:0, vy:JUMP*J(), face:1}; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; fall0 = null; live.clear(); st = 'play'; persist(); };
+  const enter = i => { cur = i; S = CORE.migrate(SKY.slots[i] || {v:1, name:NAME, t:0, nest:{x:START.x - 90, y:0}, pos:null, nests:0}); S.sess = S.sess || 0; S.opt = S.opt || {dmg:1}; S.seen = S.seen || {}; S.sk = S.sk || {}; S.en = CORE.energy(S); zoneId = null; S.hp = Math.min(S.hp, maxHp()); if (S.hp < 1) S.hp = maxHp(); CS = COMBAT.state(); AS = ABIL.state(); BS = BOSS.state(); S.boss = S.boss || {}; S.moves = S.moves || {}; const at = S.pos || {x:START.x, y:START.y}; p = {x:at.x, y:at.y, vx:0, vy:JUMP*J(), face:1}; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; fall0 = null; live.clear(); st = 'play'; persist(); };
   const toNest = why => { p.x = S.nest.x; p.y = S.nest.y - 30; p.vx = 0; p.vy = JUMP*J(); fall0 = null; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; say(why || 'Back at the nest', 2.2); A.sfx && A.sfx('blip'); };
   const sync = () => { const cx = Math.floor((camX + w/2)/CW), cy = Math.floor(-(camY + h/2)/CH), want = new Set(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (cx + a) + ',' + (cy + b); want.add(k); if (!live.has(k)) live.set(k, chunkAt(cx + a, cy + b)); } for (const k of [...live.keys()]) if (!want.has(k)) live.delete(k); };
   const step = dt => { t += dt; if (msg && (msg.t -= dt) <= 0) msg = null; if (st != 'play') return; S.t += dt;
@@ -79,10 +85,10 @@ const mount = (host, api, nav) => {
     p.x += p.vx*dt; if (p.x < 16) { p.x = 16; p.vx = 0; } if (p.x > WW - 16) { p.x = WW - 16; p.vx = 0; }
     p.vy = Math.min(AS.fx.slam > 0 ? 1400 : AS.fx.feather > 0 ? 160 : VFALL, p.vy + GRAV*dt); if (AS.fx.lift > 0) { p.vy = -520; fall0 = null; } const oy = p.y; p.y += p.vy*dt;
     if (p.vy > 0 && fall0 == null) fall0 = oy; if (p.vy <= 0) fall0 = null;
-    sync(); COMBAT.update(CS, ENV(oy), dt); ABIL.update(AS, CS, ENV(oy), dt);
-    for (const q of AS.traps) if (p.vy > 0 && oy + 16 <= q.y && p.y + 16 >= q.y && p.x > q.x - 8 && p.x < q.x + q.w + 8) { p.y = q.y - 16; p.vy = SPRING*J(); fall0 = null; AS.fx.slam = 0; A.tone && A.tone(700, .06, 'triangle', .04); }
+    sync(); COMBAT.update(CS, ENV(oy), dt); ABIL.update(AS, CS, ENV(oy), dt); BOSS.update(BS, CS, ENV(oy), dt);
+    for (const q of AS.traps) if (p.vy > 0 && oy + 16 <= q.y && p.y + 16 >= q.y && p.x > q.x - 8 && p.x < q.x + q.w + 8) { p.y = q.y - 16; p.vy = SPRING*J(); fall0 = null; p.dj = 0; AS.fx.slam = 0; A.tone && A.tone(700, .06, 'triangle', .04); }
     for (const ck of live.values()) { for (const q of ck.plats) { if (q.sq > 0) q.sq -= dt; if (q.k == 'm') q.x = q.x0 + Math.sin(t*q.sp/40 + q.ph)*Math.min(60, (CW - q.w)/4);
-        if (p.vy > 0 && oy + 16 <= q.y && p.y + 16 >= q.y && p.x > q.x - 8 && p.x < q.x + q.w + 8) { p.y = q.y - 16; p.vy = (q.k == 'u' ? ZONES.MUSH : q.k == 's' ? SPRING : JUMP)*J(); if (q.k == 'u') q.sq = .22; fall0 = null; CS.combo = 0; AS.fx.slam = 0; A.tone && A.tone(q.k == 's' ? 700 : 420, .06, 'triangle', .04); }
+        if (p.vy > 0 && oy + 16 <= q.y && p.y + 16 >= q.y && p.x > q.x - 8 && p.x < q.x + q.w + 8) { p.y = q.y - 16; p.vy = (q.k == 'u' ? ZONES.MUSH : q.k == 's' ? SPRING : JUMP)*J(); if (q.k == 'u') q.sq = .22; fall0 = null; p.dj = 0; CS.combo = 0; AS.fx.slam = 0; A.tone && A.tone(q.k == 's' ? 700 : 420, .06, 'triangle', .04); }
         if (q.ci != null && !((S.got[ck.key] | 0) & (1 << q.ci)) && Math.hypot(p.x - (q.x + q.w/2), p.y - (q.y - 22)) < 22 + 14*(A.U ? A.U('magnet') : 0)) { S.got[ck.key] = (S.got[ck.key] | 0) | (1 << q.ci); S.coins++; A.sfx && A.sfx('coin'); } }
       const n = ck.nest; if (n && Math.abs(p.x - n.x) < 30 && Math.abs(p.y + 16 - n.y) < 26 && (S.nest.x != n.x || S.nest.y != n.y)) { S.nest = {x:n.x, y:n.y}; S.nests = (S.nests | 0) + 1; S.hp = maxHp(); S.bank = Math.max(S.bank, CORE.sessScore(S)); gain(15); persist(); say('Nest found. Progress saved', 2.2); A.sfx && A.sfx('win'); } }
     { const z = ZONES.zoneAt(p.y); if (z.id != zoneId) { zoneId = z.id; tune(z.mood); say(ZONES.banner(z), 3); if (!S.seen[z.id]) { S.seen[z.id] = 1; gain(15*z.i); persist(); } } }
@@ -90,10 +96,10 @@ const mount = (host, api, nav) => {
     if (p.y > 60) { p.y = -16; p.vy = JUMP*J(); }   /* the ground can never be fallen through */
     if (fall0 != null && p.y - fall0 > LONGFALL) toNest('A long fall. Back at the nest');
     const tx = Math.max(0, Math.min(WW - w, p.x - w/2)), ty = p.y - h*.55 + (p.vy > 300 ? Math.min(150, (p.vy - 300)*.25) : 0);
-    camX += (tx - camX)*Math.min(1, dt*8); camY += (ty - camY)*Math.min(1, dt*(p.vy > 300 ? 10 : 6)); if (camY > 60 - h) camY = 60 - h;
+    camX += (tx - camX)*Math.min(1, dt*8); camY += ((BS.f ? BOSS.FY - h + 70 : ty) - camY)*Math.min(1, dt*(p.vy > 300 ? 10 : 6));   /* in a boss fight the camera holds the whole arena */ if (camY > 60 - h) camY = 60 - h;
     saveT += dt; if (saveT > 20) { saveT = 0; persist(); } };
   // ---- drawing ----
-  const BTN = {pause:{x:w - 50, y:10, w:40, h:40}, dodge:{x:12, y:h - 68, w:56, h:56}}, MENU = [['Keep bouncing', () => { st = 'play'; }], ['Character', () => { st = 'char'; }], [() => 'Damage numbers: ' + (S.opt.dmg ? 'on' : 'off'), () => { S.opt.dmg = S.opt.dmg ? 0 : 1; persist(); }], ['Change save slot', () => { persist(true); S = null; st = 'slots'; SKY = load(); tune('action'); }], ['Play Classic', () => { persist(true); tune('action'); nav && nav.classic && nav.classic(); }]];
+  const BTN = {pause:{x:w - 50, y:10, w:40, h:40}, dodge:{x:12, y:h - 68, w:56, h:56}, up:{x:12, y:h - 132, w:56, h:56}}, MENU = [['Keep bouncing', () => { st = 'play'; }], ['Character', () => { st = 'char'; }], [() => 'Damage numbers: ' + (S.opt.dmg ? 'on' : 'off'), () => { S.opt.dmg = S.opt.dmg ? 0 : 1; persist(); }], ['Change save slot', () => { persist(true); S = null; st = 'slots'; SKY = load(); tune('action'); }], ['Play Classic', () => { persist(true); tune('action'); nav && nav.classic && nav.classic(); }]];
   const statBox = i => ({x:w - 84, y:150 + i*62, w:52, h:44}), backBox = {x:40, y:h - 70, w:180, h:46}, skBox = {x:260, y:h - 70, w:180, h:46};
   // ---- the Skills page: three branches side by side; tap a skill to read it, tap it again to learn it ----
   let skSel = null; const skCell = q => ({x:10 + q.branch*156, y:92 + q.row*54, w:148, h:48}), skBack = {x:14, y:h - 50, w:140, h:40}, skRe = {x:w - 214, y:h - 50, w:200, h:40};
@@ -126,8 +132,8 @@ const mount = (host, api, nav) => {
         if (q.ci != null && !((S.got[ck.key] | 0) & (1 << q.ci))) put(g, coinSpr(), q.x + q.w/2 - 10, q.y - 32 + (A.lowFx ? 0 : Math.sin(t*4 + q.x)*3)); }
       if (ck.nest) put(g, nestSpr(S.nest.x == ck.nest.x && S.nest.y == ck.nest.y), ck.nest.x - 25, ck.nest.y - 24); }
     g.fillStyle = '#e8dfcc'; g.strokeStyle = INK; g.lineWidth = 3; for (const ex of [-40, WW]) { g.fillRect(ex, camY - 20, 40, h + 40); g.beginPath(); g.moveTo(ex == WW ? WW : 0, camY - 20); g.lineTo(ex == WW ? WW : 0, camY + h + 20); g.stroke(); }
-    STORY.draw(g, camX, camY, w, h, t, p);
-    COMBAT.draw(g, CS, ENV(p.y)); ABIL.draw(g, AS, ENV(p.y));
+    STORY.draw(g, camX, camY, w, h, t, p, S);
+    COMBAT.draw(g, CS, ENV(p.y)); ABIL.draw(g, AS, ENV(p.y)); BOSS.draw(g, BS, ENV(p.y));
     { const s = heroSpr(), sq = Math.max(.82, Math.min(1.2, 1 - p.vy/3000)), bob = A.lowFx ? 0 : Math.sin(t*3)*.6; g.save(); g.translate(p.x, p.y + bob); g.scale(p.face/sq, sq); if (CS.inv > 0 && Math.floor(t*14) % 2) g.globalAlpha = .35; put(g, s, -22, -24); if (!(CS.inv > 0) && (t % 3.7) < .12) { g.fillStyle = '#3fa45c'; g.fillRect(-10, -12, 20, 7); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(-9, -8); g.lineTo(-4, -8); g.moveTo(3, -8); g.lineTo(8, -8); g.stroke(); } g.restore(); }
     g.restore();
     { const mh = maxHp(); for (let i = 0; i < mh; i++) put(g, heartSpr(i < S.hp), 10 + (i % 10)*19, 8 + Math.floor(i/10)*18); const y0 = 14 + Math.ceil(mh/10)*18;
@@ -137,7 +143,8 @@ const mount = (host, api, nav) => {
       g.font = '800 14px ' + A.font; const t1 = Math.max(0, Math.round(-p.y/10)) + ' m', w1 = g.measureText(t1).width, t2 = '' + S.coins, w2 = g.measureText(t2).width, tw = w1 + w2 + 54; g.fillStyle = '#fbf6ea'; rr(g, 10, y0 + 33, tw, 24, 10); g.fill(); g.stroke(); g.fillStyle = INK; g.fillText(t1, 18, y0 + 50); put(g, coinSpr(), 18 + w1 + 8, y0 + 35); g.fillText(t2, 18 + w1 + 32, y0 + 50); }
     if (CS.combo > 1) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 20px ' + A.font; g.fillText('x' + CS.combo, w/2, 34); }
     { const b = BTN.dodge, rdy = CS.chg == null || CS.chg > 0; g.globalAlpha = rdy ? 1 : .5; g.fillStyle = '#fbf6ea'; g.beginPath(); g.arc(b.x + b.w/2, b.y + b.h/2, b.w/2, 0, TAU); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(b.x + 15, b.y + b.h/2); g.lineTo(b.x + b.w - 15, b.y + b.h/2); g.moveTo(b.x + b.w - 23, b.y + b.h/2 - 8); g.lineTo(b.x + b.w - 15, b.y + b.h/2); g.lineTo(b.x + b.w - 23, b.y + b.h/2 + 8); g.stroke(); g.globalAlpha = 1; }
-    ABIL.buttons(g, AS, S, w, h);
+    ABIL.buttons(g, AS, S, w, h); BOSS.hud(g, BS, w, h);
+    if (S.moves && S.moves.dj) { const b = BTN.up; g.globalAlpha = p.dj ? .5 : 1; g.fillStyle = '#fbf6ea'; g.beginPath(); g.arc(b.x + b.w/2, b.y + b.h/2, b.w/2, 0, TAU); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(b.x + b.w/2, b.y + b.h - 15); g.lineTo(b.x + b.w/2, b.y + 15); g.moveTo(b.x + b.w/2 - 8, b.y + 23); g.lineTo(b.x + b.w/2, b.y + 15); g.lineTo(b.x + b.w/2 + 8, b.y + 23); g.stroke(); g.globalAlpha = 1; }
     if (ding > 0) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 22px ' + A.font; g.fillText('Ding.', p.x - camX, p.y - camY - 40 - (1.2 - ding)*14); }
     { const b = BTN.pause; g.fillStyle = '#fbf6ea'; rr(g, b.x, b.y, b.w, b.h, 12); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.fillRect(b.x + 12, b.y + 11, 5, 18); g.fillRect(b.x + 23, b.y + 11, 5, 18); }
     if (msg) { g.font = '800 15px ' + A.font; const tw = g.measureText(msg.tx).width + 28; g.fillStyle = '#fbf6ea'; rr(g, w/2 - tw/2, h - 112, tw, 34, 12); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.fillText(msg.tx, w/2, h - 90); }
@@ -158,16 +165,16 @@ const mount = (host, api, nav) => {
     if (st == 'char') { for (let i = 0; i < 5; i++) if (inB(q, statBox(i))) spendStat(i); if (inB(q, backBox)) st = 'pause'; else if (inB(q, skBox)) { st = 'skills'; skSel = null; } return; }
     if (st == 'skills') { if (inB(q, skBack)) { st = 'char'; return; } if (S.cls) { if (inB(q, skRe)) return skRespec(); for (const o of SKILLS.TREE[S.cls]) if (inB(q, skCell(o))) return skTap(o); } return; }
     if (st == 'pause') { for (let i = 0; i < MENU.length; i++) if (inB(q, menuBox(i))) { MENU[i][1](); break; } return; }
-    if (inB(q, BTN.pause)) return pause(); if (inB(q, BTN.dodge)) return dodge(); { const k = ABIL.btnAt(q, w, h); if (k && S.cls) return abil(k); } { const who = STORY.at(q.x + camX, q.y + camY); if (who && STORY.near(p) == who) return talkTo(who); } dragX = q.x; };
+    if (inB(q, BTN.pause)) return pause(); if (inB(q, BTN.dodge)) return dodge(); if (S.moves && S.moves.dj && inB(q, BTN.up)) return jump2(); { const k = ABIL.btnAt(q, w, h); if (k && S.cls) return abil(k); } { const who = STORY.at(q.x + camX, q.y + camY, S); if (who && STORY.near(p, S) == who) return talkTo(who); } dragX = q.x; };
   const move = e => { if (dragX != null) dragX = pt(e).x; }, up = () => { dragX = null; };
   c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  const offK = A.keys(e => { if (e.type != 'keydown') return; keys[e.key] = true; if (st == 'slots' && '123'.includes(e.key)) enter(+e.key - 1); else if (st == 'char' && '12345'.includes(e.key)) spendStat(+e.key - 1); else if (st == 'talk') { if ('1234'.includes(e.key)) talkPick(+e.key - 1); else if (e.key == 'e' || e.key == 'E' || e.key == ' ' || e.key == 'Enter') talkNext(); } else if ((e.key == 'e' || e.key == 'E') && st == 'play') talkTo(STORY.near(p)); else if (e.key == ' ') dodge(); else if ('jklJKL'.includes(e.key) && e.key.length == 1) abil('jkl'.indexOf(e.key.toLowerCase()) + 1); else if (e.key == 'p' || e.key == 'P') { if (st == 'skills') st = 'char'; else if (st == 'char') st = 'pause'; else pause(); } });
+  const offK = A.keys(e => { if (e.type != 'keydown') return; keys[e.key] = true; if (st == 'slots' && '123'.includes(e.key)) enter(+e.key - 1); else if (st == 'char' && '12345'.includes(e.key)) spendStat(+e.key - 1); else if (st == 'talk') { if ('1234'.includes(e.key)) talkPick(+e.key - 1); else if (e.key == 'e' || e.key == 'E' || e.key == ' ' || e.key == 'Enter') talkNext(); } else if ((e.key == 'e' || e.key == 'E') && st == 'play') talkTo(STORY.near(p, S)); else if (e.key == 'ArrowUp' || e.key == 'w' || e.key == 'W') jump2(); else if (e.key == ' ') dodge(); else if ('jklJKL'.includes(e.key) && e.key.length == 1) abil('jkl'.indexOf(e.key.toLowerCase()) + 1); else if (e.key == 'p' || e.key == 'P') { if (st == 'skills') st = 'char'; else if (st == 'char') st = 'pause'; else pause(); } });
   const ku = e => { keys[e.key] = false; if (e.key.length == 1) keys[e.key.toLowerCase()] = keys[e.key.toUpperCase()] = false; }; window.addEventListener('keyup', ku);
   const offL = A.loop(dt => { step(Math.min(dt, .05)); draw(); });
   api.snap && api.snap(() => (st != 'slots') ? (persist(), {v:'sky1', slot:cur}) : null);
   { const R0 = api.resume; if (R0 && R0.v == 'sky1' && SKY.slots[R0.slot | 0]) enter(R0.slot | 0); }
-  A.bounceSky.dbg = () => ({st:() => st, p:() => p, S:() => S, SKY:() => SKY, cur:() => cur, cam:() => ({x:camX, y:camY}), live:() => live.size, step:(n, dt) => { for (let i = 0; i < n; i++) step(dt || 1/60); }, draw, tp:(x, y) => { p.x = x; p.y = y; p.vx = 0; p.vy = 0; fall0 = null; camX = Math.max(0, Math.min(WW - w, x - w/2)); camY = y - h*.55; }, enter, persist, keys, chunkAt, WW, LONGFALL, gain, maxHp, ding:() => ding, spendStat, cs:() => CS, dodge, talk:() => TALK, abil:() => AS, use:abil, skCell, skTap, skRespec, talkTo, talkNext, talkPick, rest, zone:() => zoneId, msg:() => msg && msg.tx, live2:() => live, set:v => { st = v; }, fell:d2 => { fall0 = p.y - d2; p.vy = 400; }});
+  A.bounceSky.dbg = () => ({st:() => st, p:() => p, S:() => S, SKY:() => SKY, cur:() => cur, cam:() => ({x:camX, y:camY}), live:() => live.size, step:(n, dt) => { for (let i = 0; i < n; i++) step(dt || 1/60); }, draw, tp:(x, y) => { p.x = x; p.y = y; p.vx = 0; p.vy = 0; fall0 = null; camX = Math.max(0, Math.min(WW - w, x - w/2)); camY = y - h*.55; }, enter, persist, keys, chunkAt, WW, LONGFALL, gain, maxHp, ding:() => ding, spendStat, cs:() => CS, dodge, talk:() => TALK, abil:() => AS, use:abil, boss:() => BS, jump2, skCell, skTap, skRespec, talkTo, talkNext, talkPick, rest, zone:() => zoneId, msg:() => msg && msg.tx, live2:() => live, set:v => { st = v; }, fell:d2 => { fall0 = p.y - d2; p.vy = 400; }});
   return () => { try { if (S) persist(true); } catch(e) {} offK(); offL(); window.removeEventListener('keyup', ku); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); A.bounceSky.dbg = null; };
 };
-A.bounceSky = {mount, NAME, v:'g2d2', chunkAt, dbg:null};
+A.bounceSky = {mount, NAME, v:'g2e', chunkAt, dbg:null};
 })();

@@ -6,7 +6,7 @@
 const A = window.Arcade, CORE = A && A.bounceCore, SKILLS = A && A.bounceSkills, COMBAT = A && A.bounceCombat; if (!A || !CORE || !SKILLS || !COMBAT) return;
 const TAU = Math.PI*2, INK = '#121313';
 const state = () => ({cd:[0, 0, 0], fx:{slam:0, belly:0, feather:0, lift:0, adash:0, drone:0, droneT:0}, objs:[], traps:[], once:new Set(), gust:0});
-const foes = E => { const out = []; for (const ck of E.live.values()) if (ck.en) for (const e of ck.en) if (e.hp > 0) out.push(e); return out; };
+const foes = E => { const out = []; for (const ck of E.live.values()) if (ck.en) for (const e of ck.en) if (e.hp > 0) out.push(e); if (E.boss && E.boss.f) out.push(E.boss.f.body); return out; };   /* a boss in a fight can be hit by abilities too */
 const flyK = (S, e) => COMBAT.FAM[e.k].fly ? (CORE.cls(S).flyMul || 1) + CORE.BN(S).flyMul : 1;
 const RUN = {
   st_a1:(as, cs, E) => { E.p.vy = 1400; as.fx.slam = 2.5; },
@@ -21,7 +21,7 @@ const RUN = {
   ti_a1:(as, cs, E) => { as.traps.push({x:E.p.x - 42, y:E.p.y + 60, w:84, t:6}); if (as.traps.length > 3) as.traps.shift(); },
   ti_b1:(as, cs, E) => { as.objs.push({k:'bomb', x:E.p.x, y:E.p.y - 12, t:1.2}); if (as.objs.length > 4) as.objs.shift(); },
   ti_c1:(as) => { as.fx.drone = 12; as.fx.droneT = .8; }};
-const use = (as, cs, E, slot) => { const S = E.S, q = SKILLS.ability(S, slot); if (!q || !RUN[q.id] || as.cd[slot - 1] > 0 || S.en < q.cost) return false; S.en -= q.cost; as.cd[slot - 1] = q.cd; RUN[q.id](as, cs, E); A.tone && A.tone(360 + slot*120, .09, 'triangle', .05); return true; };
+const use = (as, cs, E, slot) => { const S = E.S, q = SKILLS.ability(S, slot); if (!q || !RUN[q.id] || as.cd[slot - 1] > 0 || S.en < q.cost) return false; S.en -= q.cost; as.cd[slot - 1] = q.cd; as.last = slot; RUN[q.id](as, cs, E); A.tone && A.tone(360 + slot*120, .09, 'triangle', .05); return true; };
 const update = (as, cs, E, dt) => { const p = E.p, S = E.S, F = as.fx; for (let i = 0; i < 3; i++) as.cd[i] = Math.max(0, as.cd[i] - dt); for (const k of ['slam', 'belly', 'feather', 'lift', 'adash', 'drone']) F[k] = Math.max(0, F[k] - dt); as.gust = Math.max(0, as.gust - dt);
   if (F.adash > 0) for (const e of foes(E)) if (!as.once.has(e.id) && Math.hypot(e.x - p.x, e.y - p.y) < COMBAT.FAM[e.k].r + 22) { as.once.add(e.id); COMBAT.hit(cs, E, e, CORE.stomp(S), false); }
   for (const o of as.objs) { o.t -= dt; o.y -= 80*dt; if (o.t <= 0) { for (const e of foes(E)) if (Math.hypot(e.x - o.x, e.y - o.y) <= 100) COMBAT.hit(cs, E, e, CORE.stomp(S)*1.5, false); A.tone && A.tone(160, .12, 'square', .05); } } if (as.objs.length) as.objs = as.objs.filter(o => o.t > 0);

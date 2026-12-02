@@ -40,5 +40,8 @@ const backdrop = (g, camX, camY, w, h, t, low) => { if (low) return; const m = -
 const TOWN = {cy:15, cx0:9, cx1:14, y:-8500, inn:{x:11*480 + 240, y:-8500}};   /* 850 m up, six screens wide */
 const town = (cx, cy) => cy == TOWN.cy && cx >= TOWN.cx0 && cx <= TOWN.cx1;
 const streetSpr = () => spr('street', 488, 40, g => { g.fillStyle = '#d9d0bd'; g.fillRect(0, 10, 488, 30); g.fillStyle = '#fbf6ea'; g.fillRect(0, 4, 488, 24); for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(28 + i*54, 6, 20, Math.PI, TAU); g.fill(); } g.beginPath(); g.moveTo(0, 4); g.lineTo(488, 4); g.stroke(); });
-A.bounceZones = {TOWN, town, streetSpr, Z, zoneAt, lvlAt, banner, leafy, mush, MUSH, leafSpr, mushSpr, backdrop, LEAF_TOP};
+// ---------- the Big Crow's arena: a hand-made band at the top of the Meadows ----------
+const ARENA = {cy:11, cx0:11, cx1:12, y:-6300, nest:{x:11*480 + 240, y:-6100}};   /* a solid floor two screens wide at 630 m; a nest 20 m below it */
+const arena = (cx, cy) => cy == ARENA.cy && cx >= ARENA.cx0 && cx <= ARENA.cx1;
+A.bounceZones = {ARENA, arena, TOWN, town, streetSpr, Z, zoneAt, lvlAt, banner, leafy, mush, MUSH, leafSpr, mushSpr, backdrop, LEAF_TOP};
 })();

@@ -51,7 +51,8 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
   - [x] G2c Puffton: the street at 850 m, five people, talking with choices (no typed text), the inn, the four classes with their effects and change cost · build 2026-12-23n (class is offered at once until the Big Crow exists; the shop and library only talk)
   - [x] G2d1 skill trees (80 skills: 20 per class, branches 7/7/6), passives wired into the rules, respec, class-change refund, 3 free points with the first class, energy + bar, the Skills page, one enemy-damage function COMBAT.hit · build 2026-12-23o
   - [x] G2d2 the 12 abilities (J K L + three round touch buttons, energy cost, cooldown sweep) · build 2026-12-23p
-  - [ ] G2e the Big Crow boss (boss rules) + Double Jump unlock; THEN set LIVE = true in bounce-mode.js and write a real What's New
+  - [x] G2e the Big Crow (boss runner + rules), his arena at 630 m, Double Jump, the class hall waits for him, Corvus in Puffton · build 2026-12-23q
+  - [ ] G2f GO PUBLIC: LIVE = true in bounce-mode.js, a real What's New titled 'Bounce Up: Skyward', fix dev-tests/bounce-rpg.js for a visible picker (Classic needs key 1 / a tap; a saved Classic run still skips the picker), a short first-time hint screen in Skyward (controls: steer, Space dodge, E talk, P pause, J K L), look at 1366 and 390 screenshots of the first minute
   - [ ] G3 loot, gear (6 slots, 5 rarities, sets, Legendaries), inventory, crafting, shops
   - [ ] G4 Windy Heights + Rainbow Rapids + their dungeons and bosses + movement unlocks + balloon stations + map screen
   - [ ] G5 companions (6, party of 2), dialogue choices, side quests, day and night

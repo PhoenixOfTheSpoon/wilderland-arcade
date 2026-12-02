@@ -13,7 +13,7 @@ const hitDmg = (base, maxHearts) => Math.max(1, Math.min(base, Math.floor(maxHea
 const baseDmg = L => L < 15 ? 1 : L < 35 ? 2 : 3;
 const dodgeCd = s => Math.max(.8, Math.max(1.2, 2.2 - .02*s.st.a) + CORE.BN(s).dodgeCd);
 // 0-2 enemies per chunk, none in the first screen, none within 300 px of a nest
-const spawn = (ck, dead) => { const out = []; if (!ck || ck.cy < 1 || !ck.plats.length) return out; if (A.bounceZones && A.bounceZones.zoneAt(-(ck.cy*560 + 280)).hub) return out;   /* a hub is a safe place */ const R = rng(((ck.cx*83492791) ^ (ck.cy*2971215073)) >>> 0), n = R() < .25 ? 0 : R() < .6 ? 1 : 2, L = lvlAt(ck.cy);
+const spawn = (ck, dead) => { const out = []; if (!ck || ck.cy < 1 || !ck.plats.length) return out; if (A.bounceZones && (A.bounceZones.zoneAt(-(ck.cy*560 + 280)).hub || A.bounceZones.arena(ck.cx, ck.cy))) return out;   /* a hub is a safe place */ const R = rng(((ck.cx*83492791) ^ (ck.cy*2971215073)) >>> 0), n = R() < .25 ? 0 : R() < .6 ? 1 : 2, L = lvlAt(ck.cy);
   const far = (x, y) => !ck.nest || Math.hypot(x - ck.nest.x, y - ck.nest.y) >= 300; const spots = ck.plats.filter(q => q.k == 'n' && q.w >= 84);
   for (let i = 0; i < n; i++) { const r = R(), k = r < .5 ? 'beetle' : r < .8 ? 'gnat' : 'burr', id = ck.key + ':' + i; let e = null;
     if (k == 'gnat') { const x = ck.cx*CW + 80 + R()*(CW - 160), y = -(ck.cy + 1)*CH + 90 + R()*(CH - 180); e = {x, y, x0:x, y0:y}; }
@@ -29,7 +29,8 @@ const art = k => spr('e' + k, 40, 36, g => { const C = FAM[k].col;
   else if (k == 'gnat') { g.fillStyle = '#fbf6ea'; g.beginPath(); g.ellipse(9, 12, 8, 5, -.5, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.ellipse(31, 12, 8, 5, .5, 0, TAU); g.fill(); g.stroke(); g.fillStyle = C[1]; g.beginPath(); g.arc(20, 20, 12, 0, TAU); g.fill(); g.fillStyle = C[0]; g.beginPath(); g.arc(19, 19, 10, 0, TAU); g.fill(); g.beginPath(); g.arc(20, 20, 12, 0, TAU); g.stroke(); face(g, 20, 19); }
   else { g.fillStyle = C[0]; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i/14*TAU - Math.PI/2, r = i % 2 ? 9 : 16; g.lineTo(20 + Math.cos(a)*r, 20 + Math.sin(a)*r*.9); } g.closePath(); g.fill(); g.stroke(); g.fillStyle = C[1]; g.beginPath(); g.arc(20, 21, 7, 0, TAU); g.fill(); face(g, 20, 20); } });
 // EVERY bit of damage to an enemy goes through here (stomps, abilities, gadgets), so kills, XP, coins and numbers are decided in one place
-const hit = (cs, E, e, dmg, cr) => { if (e.hp <= 0) return false; const S = E.S, top = e.y - FAM[e.k].r, K = CORE.cls(S); dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; e.hurt = .25; if (S.opt.dmg) floatTx(cs, e.x, top - 6, (cr ? 'Crit ' : '') + dmg, cr ? '#b5653a' : INK); A.tone && A.tone(cr ? 880 : 520, .07, 'square', .04);
+const hit = (cs, E, e, dmg, cr) => { if (e.boss) { if (A.bounceBoss && E.boss) A.bounceBoss.hitBody(E.boss, E, dmg); return false; }   /* a boss keeps its own book */
+  if (e.hp <= 0) return false; const S = E.S, top = e.y - FAM[e.k].r, K = CORE.cls(S); dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; e.hurt = .25; if (S.opt.dmg) floatTx(cs, e.x, top - 6, (cr ? 'Crit ' : '') + dmg, cr ? '#b5653a' : INK); A.tone && A.tone(cr ? 880 : 520, .07, 'square', .04);
   if (e.hp <= 0) { cs.dead.add(e.id); cs.kills++; const c = 1 + Math.floor(Math.random()*3) + (Math.random() < (K.coinLuck || 0) + CORE.BN(S).coinLuck ? 1 : 0), x = xpOf(e.lvl, S.lvl); S.coins += c; floatTx(cs, e.x, top - 26, '+' + x + ' XP', '#2f8a4c'); A.sfx && A.sfx('coin'); E.gain(x); return true; } return false; };
 const floatTx = (cs, x, y, tx, col) => { cs.floats.push({x, y, tx, col:col || INK, t:.9}); if (cs.floats.length > 12) cs.floats.shift(); };
 // ---------- update ----------
@@ -50,10 +51,12 @@ const update = (cs, E, dt) => { const p = E.p, S = E.S; cs.inv = Math.max(0, cs.
   if (near && !cs.atNest) { cs.atNest = 1; if (S.hp < E.maxHp() || cs.dead.size) { S.hp = E.maxHp(); cs.dead.clear(); for (const ck of E.live.values()) ck.en = null; E.say('Rested. Hearts full', 1.8); } } else if (!near) cs.atNest = 0; };
 const hurt = (cs, E, e, dx) => { const S = E.S, p = E.p, d0 = hitDmg(baseDmg(e.lvl), E.maxHp()), d = E.abil && E.abil.fx.belly > 0 ? Math.floor(d0/2) : d0; S.hp = Math.max(0, S.hp - d);   /* Iron Belly halves a hit (it can become 0) */ cs.inv = 1.2; cs.combo = 0; p.vx = (dx >= 0 ? 1 : -1)*300; if (p.vy > -200) p.vy = -350; A.sfx && A.sfx('bad');
   if (S.hp <= 0) { const lost = Math.min(200, Math.floor(S.coins*.05)); S.coins -= lost; S.hp = E.maxHp(); cs.dead.clear(); for (const ck of E.live.values()) ck.en = null; cs.inv = 2; E.toNest(lost ? 'Out of hearts. Back at the nest, ' + lost + ' coins dropped' : 'Out of hearts. Back at the nest'); E.persist(); } };
+// for bosses and their projectiles: the same hurt as any enemy touch (so the 40% rule holds), unless the hero is safe right now
+const hurtBy = (cs, E, lvl, x) => { if (cs.inv > 0 || cs.dodge > 0) return false; hurt(cs, E, {lvl}, E.p.x - x); return true; };
 const tryDodge = (cs, E) => { const N = CORE.cls(E.S).dodgeN || 1; if (cs.chg == null) cs.chg = N; if (cs.chg <= 0) return false; cs.chg--; if (cs.cd <= 0) cs.cd = dodgeCd(E.S); cs.dodge = .35; E.p.vx = E.p.face*640; if (E.p.vy > 0) E.p.vy *= .3; A.tone && A.tone(300, .08, 'sawtooth', .03); return true; };
 // ---------- draw (inside the world transform) ----------
 const draw = (g, cs, E) => { for (const ck of E.live.values()) { if (!ck.en) continue; for (const e of ck.en) { if (e.hp <= 0) continue; const s = art(e.k), bob = e.k == 'burr' ? 0 : Math.sin(E.t*5 + e.ph)*1.2; g.save(); g.translate(e.x, e.y + bob); if (e.hurt > 0) g.scale(1.15, .85); g.drawImage(s.c, -20, -20, s.w, s.h); g.restore();
       if (e.hp < e.mhp) { g.fillStyle = INK; g.fillRect(e.x - 17, e.y - 31, 34, 7); g.fillStyle = '#d2553f'; g.fillRect(e.x - 15, e.y - 29, 30*Math.max(0, e.hp/e.mhp), 3); } } }
   g.textAlign = 'center'; g.font = '900 15px ' + A.font; for (const f of cs.floats) { g.globalAlpha = Math.min(1, f.t*2.5); g.fillStyle = '#fbf6ea'; g.fillText(f.tx, f.x + 1, f.y + 1); g.fillStyle = f.col; g.fillText(f.tx, f.x, f.y); } g.globalAlpha = 1; };
-A.bounceCombat = {hit, FAM, lvlAt, hpOf, xpOf, hitDmg, baseDmg, dodgeCd, spawn, state, update, draw, tryDodge};
+A.bounceCombat = {hurtBy, hit, FAM, lvlAt, hpOf, xpOf, hitDmg, baseDmg, dodgeCd, spawn, state, update, draw, tryDodge};
 })();
