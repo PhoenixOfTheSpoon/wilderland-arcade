@@ -37,7 +37,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 
 ## D. OLDER QUEUE
 - [ ] D1d Music: boss FAMILIES (spec: Loki, Chao Chao eerie, Dumpling fights, Gecko God choir each their own boss tune). Needs a way for a fight to name its boss mood (today every boss flag gives 'boss'): e.g. WLMusic.flags({boss:true, as:'boss_loki'})
-- [ ] D1c Music: Frontier realms get their own tunes (change the realm's mood string in snow-frontier.js RL to 'fr_<id>' + one addArea). DONE glacier, fjords. LEFT (3 per wake-up): aurora 'Aurora Highlands', badlands 'Frostfire Badlands', reaches 'Evergreen Reaches'; then tundra 'Silent Tundra', oldk 'The Old Kingdoms' (Chao Chao's ghost is in its catacombs in Unmapped act 7: sombre, never warm), starfall 'Starfall Wastes'
+- [ ] D1c Music: Frontier realms get their own tunes (change the realm's mood string in snow-frontier.js RL to 'fr_<id>' + one addArea). DONE glacier, fjords, aurora, badlands, reaches. LEFT: tundra 'Silent Tundra' (like:'tundra', mood 'reg_tundra'), oldk 'The Old Kingdoms' (reg_raven; sombre, never warm), starfall 'Starfall Wastes' (reg_quarry). Then tick D1c
 - [ ] D1e Music: 20 action cabinets share 'Go Go Go' and 14 share the puzzle tune. WAITS for Jonah's answer to MORNING-REPORT 96 (which games should get their own)
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
@@ -117,3 +117,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1b batch 12: Sugar Siege (build, battle, boss) + the story tune · build 2026-12-22m
 - [x] D1b batch 13: the arcade floor, action, puzzle and space tunes · build 2026-12-22o
 - [x] D1b Music overhaul part 2: written tracks for every region, village, raid, zone, boss, last life, Dumpling, Sugar Siege (56 tracks) · last batch build 2026-12-22p
+- [x] D1c part 2: Aurora Highlands, Frostfire Badlands, Evergreen Reaches · build 2026-12-22q

@@ -290,4 +290,19 @@
     A:{ch:'D C G D Am C G D', mel:'F#5 . . A5 . . D6 . | E6 . . . C6 . G5 . | B5 . . . D6 . . . | A5 . . . . . F#5 . | E5 . . A5 . . C6 . | E6 . . . C6 . G5 . | B5 . . G5 . . D6 . | D6 . . . . . - -'},
     B:{ch:'G D Em C G Am D D', mel:'D6 . . . B5 . . G5 | A5 . . . . . F#5 . | G5 . . . B5 . . E6 | E6 . . . . . C6 . | B5 . . . D6 . . G6 | E6 . . . . . C6 . | A5 . . . D6 . . . | F#6 . . . . . - -'},
     C:{ch:'Am Em C G Am C D D', mel:'C6 . . . . . A5 . | B5 . . . . . G5 . | G5 . . . C6 . E6 . | D6 . . . . . B5 . | A5 . . . C6 . E6 . | G6 . . . E6 . C6 . | F#6 . . . . . D6 . | A5 . . . . . - -'}}, []);
+  M.addArea('fr_aurora', {n:'Aurora Highlands', bpm:96, lead:'sine', arpW:'triangle', bassW:'triangle', arp:'arp', bass:'whole', drums:'....h...', echo:.45, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Db Gb Db Ab', mel:'G#5 . C#6 . F6 . . . | A#5 . C#6 . F#6 . . . | G#5 . C#6 . F6 . G#6 . | D#6 . . . C6 . . .'},
+    A:{ch:'Db Bbm Gb Ab Db Fm Gb Db', mel:'F6 . . D#6 C#6 . . G#5 | A#5 . . C#6 F6 . . . | F#6 . . F6 D#6 . . A#5 | C6 . . D#6 G#6 . . . | F6 . . D#6 C#6 . . F6 | G#6 . . F6 C6 . . . | A#5 . C#6 . F#6 . D#6 . | C#6 . . . . . - -'},
+    B:{ch:'Gb Ab Fm Bbm Ebm Ab Db Db', mel:'C#6 . F#6 . A#6 . . F#6 | C6 . D#6 . G#6 . . D#6 | C6 . F6 . G#6 . . C6 | A#5 . . C#6 F6 . . . | A#5 . D#6 . F#6 . . A#6 | G#6 . . D#6 C6 . . . | F6 . . G#6 . . C#6 . | F6 . . . . . - -'},
+    C:{ch:'Bbm Fm Gb Db Ebm Bbm Ab Ab', mel:'C#6 . . . . . A#5 F5 | C6 . . . . . G#5 F5 | A#5 . . . . . F#5 C#5 | F5 . . G#5 C#6 . . . | F#6 . . . . . D#6 A#5 | F6 . . . . . C#6 A#5 | C6 . . D#6 . . G#6 . | D#6 . . . . . - -'}}, []);
+  M.addArea('fr_badlands', {n:'Frostfire Badlands', bpm:116, lead:'sawtooth', arpW:'triangle', bassW:'sawtooth', arp:'stab', bass:'funk', drums:'x..kx.s.', echo:.1, form:['I','A','A','B','A','C','A'],
+    I:{ch:'C#m C#m A G#', mel:'C#5 . . G#5 - C#5 E5 - | C#5 . . G#5 - C#6 . . | A4 . . E5 - A4 C#5 - | G#4 . C5 . D#5 . G#5 .'},
+    A:{ch:'C#m A B G# C#m F#m G# C#m', mel:'G#5 . . E5 - C#5 E5 G#5 | A5 . . E5 - C#5 . . | B5 . . F#5 - D#5 F#5 B5 | C6 . . G#5 - D#5 . . | C#6 . . G#5 - E5 G#5 C#6 | A5 . . F#5 - C#5 . . | G#5 . C6 . D#6 . C6 . | C#6 . . . - - G#5 -'},
+    B:{ch:'E B F#m C#m A E G# G#', mel:'B5 . G#5 . E5 . G#5 B5 | B5 . F#5 . D#5 . F#5 B5 | A5 . F#5 . C#5 . F#5 A5 | G#5 . . . E5 . C#5 . | E6 . C#6 . A5 . C#6 E6 | E6 . B5 . G#5 . . . | D#6 . . C6 G#5 . . . | D#6 . . . - - - -'},
+    C:{ch:'F#m C#m B E F#m G# C#m C#m', mel:'F#5 . . . A5 C#6 . . | E5 . . . G#5 C#6 . . | D#5 . . . F#5 B5 . . | E5 . G#5 . B5 . . . | A5 . . . C#6 F#6 . . | G#5 . . . C6 D#6 . . | E6 . . C#6 . . G#5 . | C#5 . . . - - - -'}}, []);
+  M.addArea('fr_reaches', {n:'Evergreen Reaches', bpm:138, beats:6, lead:'triangle', arpW:'triangle', bassW:'triangle', arp:'waltz', bass:'waltz', drums:'k..h..', echo:.2, form:['I','A','A','B','A','C','A'],
+    I:{ch:'F F Bb C', mel:'A5 . . C6 . . | F6 . . C6 . A5 | A#5 . . D6 . . | C6 . . . G5 .'},
+    A:{ch:'F Dm Bb C F Am Bb F', mel:'C6 . A5 F5 . A5 | D6 . A5 F5 . . | D6 . A#5 F5 . A#5 | E6 . C6 G5 . . | F6 . C6 A5 . C6 | E6 . C6 A5 . . | D6 . F6 A#5 . D6 | C6 . . . - -'},
+    B:{ch:'Dm Am Bb F Gm C F F', mel:'A5 D6 F6 . D6 . | A5 C6 E6 . C6 . | A#5 D6 F6 . . D6 | C6 . . A5 . . | G5 A#5 D6 . A#5 . | G5 C6 E6 . . C6 | F6 . . C6 . A5 | F5 . . . - -'},
+    C:{ch:'Bb F Gm Dm Bb C C C', mel:'F6 . . D6 . A#5 | C6 . . A5 . F5 | A#5 . . G5 . D5 | F5 . A5 D6 . . | D6 . . F6 . A#6 | G6 . . E6 . C6 | E6 . G6 . E6 . | C6 . . . - -'}}, []);
 })();
