@@ -5,7 +5,7 @@ const L = require('./lib.js');
  const clean = () => p.evaluate(() => document.querySelectorAll('.wlw-pop, .wlq-ov').forEach(e => e.remove()));
  const step = n => D(`d.foes().length = 0; for (let i = 0; i < ${n}; i++) d.update(.05)`);
  await D('d.p.x = 50*48; d.p.y = 88*48'); await step(4);
- const st = await D('return wm.adm.campdir("state")'); ok('the directory lists all 19 buildings plus the fire, Old Pip, the throne, the tent, the War Table, the keep and 4 gates', st.places.filter(q => q[3]).length == 19 && st.places.length == 29, st.places.length);
+ const st = await D('return wm.adm.campdir("state")'); ok('the directory lists all 21 buildings plus the fire, Old Pip, the throne, the tent, the War Table, the keep and 4 gates', st.places.filter(q => q[3]).length == 21 && st.places.length == 31, st.places.length);
  const post = await D(`const th = d.p3.thingsNow(), me = th.find(T => T.n == 'Camp Directory'); return me ? Math.round(Math.min(...th.filter(T => T !== me && !T.quiet).map(T => Math.hypot(T.x - me.x, T.y - me.y)))) : -1`); ok('the signpost has its own spot (nothing else within 1.5 tiles)', post >= 72, post);
  const stand = await D(`const m = window.Arcade._snowMap(); return wm.adm.campdir('state').places.filter(q => [2, 3, 6, 7, 12, 14, 15].includes(d.tileAt(Math.floor(q[1]), Math.floor(q[2])))).map(q => q[0])`); ok('every place in the directory is on open ground', stand.length == 0, stand);
  // show the way: every place has a trail from the fire

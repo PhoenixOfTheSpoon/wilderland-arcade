@@ -16,7 +16,7 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 
 ## THE LIST (first line = next)
 - P1d Fix the failures (the game, not the test, unless the test is wrong), one per run.
-  STILL FAILING (re-checked alone; the rest were timing flakes from running 6 at once): gecko.js crash (null .open); phases "icicle → stun"; camp-dir/camp-full/camp-layout/interiors (stale: expect 19 rooms, now 21); fways (stale: Travel rows changed by the map picker); forgemax (no-Forge-Max case); live-check (null dbg); saga-at (old save in a land beyond); thronecut (end state); unmapped (cutscene letterbox); geckogod-ascended ×4 check (flaky: 3→9 once).
+  STILL FAILING: gecko.js crash (null .open); phases (one check fails per run, a different one each time: icicle stun, then Reflect; look for a real bug); saga-at (an old save inside a land beyond reopens in the same spot); camp-full + interiors (still expect 19 rooms: update to 21 and check the bakery + museum plots).
 - P1e Gecko God Ascended sim: max PURE, perfect dodging; fight length + knockouts at Threat 1 and the top tier, story + rematch, into REPORT.md (suggest, don't change his numbers).
 - P1f Smoke test 390x844 + 1366x768: arcade floor, every game ~10 s, Kingdom, castle, a raid, the Abyss. No console errors.
 - P2a Icon system: icons.js + icons-data.js (house style, canvas paths, cached per size, canvas + HTML use, one name per icon) + dev-tests/no-emoji.js (counts per file; old-save item check).
