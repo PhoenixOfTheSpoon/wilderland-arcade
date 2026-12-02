@@ -25,7 +25,6 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
 
 ## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
-- [ ] B6  Frontier part 4: the last realm quest file, starfall (19 quests, copy the shape of snow-fq-oldk.js, no emojis, no reused names)
 - [ ] B7  Frontier part 5: the final balance pass (covers the story too) + report
 - [ ] B8  Burning Winter part 8: graphics leftovers not covered by the art overhaul
 
@@ -91,3 +90,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] B3 Frontier quests for the Drowned Fjords (snow-fq-fjords.js, 19 quests) · build 2026-12-21f
 - [x] B4 Frontier quests for the Silent Tundra (snow-fq-tundra.js, 19 quests) · build 2026-12-21h
 - [x] B5 Frontier quests for the Old Kingdoms (snow-fq-oldk.js, 19 quests) · build 2026-12-21i
+- [x] B6 Frontier quests for the Starfall Wastes (snow-fq-starfall.js, 19 quests); all 8 realms now have quests · build 2026-12-21j
