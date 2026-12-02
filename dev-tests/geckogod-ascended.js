@@ -24,20 +24,20 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  �
   await D('d.W.ggAscOff = 0'); ok(await fight(), 'Ascended fight starts');
   const B1 = await D('const B = d.bossNow(); return {max:B.max, hp:B.hp, ph:B.ph, np:B.phases}');
   ok(Math.abs(B1.max/m0 - 10) < .05, 'max health is 10× (' + Math.round(m0) + ' → ' + Math.round(B1.max) + ')');
-  ok(B1.hp/B1.max <= .73 + .001 && B1.hp/B1.max >= .69, 'saved fight kept its share (73% → phase top ' + (B1.hp/B1.max*100).toFixed(1) + '%)');
+  ok(B1.hp/B1.max <= Math.ceil(.73*B1.np)/B1.np + .001 && B1.hp/B1.max >= .69, 'saved fight kept its share, at most the top of its phase (checkpoint) (73% → phase top ' + (B1.hp/B1.max*100).toFixed(1) + '%)');
 
   console.log('damage ×4, no cap here, cap kept elsewhere');
   await D('window.Arcade.immortal = false; d.p.max = 400; d.p.hp = 400; d.p.inv = 0; d.p.shieldT = 0; d.p.over = 0;');
-  const lossA = await D('const h = d.p.hp; d.p.inv = 0; d.hurtMe(2); return h - d.p.hp');
-  await D('d.W.ggAscOff = 1'); const lossC = await D('d.p.hp = 400; const h = d.p.hp; d.p.inv = 0; d.hurtMe(2); return h - d.p.hp'); await D('d.W.ggAscOff = 0');
+  const lossA = await D('const h = d.p.hp; d.p.inv = 0; d.p3.hurtMe(2); return h - d.p.hp');
+  await D('d.W.ggAscOff = 1'); const lossC = await D('d.p.hp = 400; const h = d.p.hp; d.p.inv = 0; d.p3.hurtMe(2); return h - d.p.hp'); await D('d.W.ggAscOff = 0');
   ok(lossC > 0 && Math.abs(lossA/lossC - 4) < .6, 'his hit is ~4× (' + lossC + ' → ' + lossA + ' hearts)');
-  const bigA = await D('d.p.max = 20; d.p.hp = 20; d.p.inv = 0; d.hurtMe(30); return 20 - d.p.hp');
-  ok(bigA > 8, 'no 40% cap in this fight (a big hit took ' + bigA + ' of 20)');
+  const bigA = await D('d.p.max = 100; d.p.hp = 100; d.p.inv = 0; d.p3.hurtMe(12); const l = 100 - d.p.hp; d.p.max = 400; d.p.hp = 400; d.p.inv = 0; return l');   /* stays alive: a knockout would block every later hit */
+  ok(bigA > 40, 'no 40% cap in this fight (a big hit took ' + bigA + ' of 100)');
 
   console.log('vampire');
-  const v = await D('const B = d.bossNow(); const np = B.phases, top = B.max*(1 - (B.ph - 1)/np); B.hp = top - B.max*.05; const h0 = B.hp; d.p.max = 400; d.p.hp = 400; d.p.inv = 0; const before = d.p.hp; d.hurtMe(2); const lost = before - d.p.hp; return {gain:B.hp - h0, want:B.max*.003*lost, lost, top, hp:B.hp, ph:B.ph}');
+  const v = await D('const B = d.bossNow(); const np = B.phases, top = B.max*(1 - (B.ph - 1)/np); B.hp = top - B.max*.05; const h0 = B.hp; d.p.max = 400; d.p.hp = 400; d.p.inv = 0; const before = d.p.hp; d.p3.hurtMe(2); const lost = before - d.p.hp; return {gain:B.hp - h0, want:B.max*.003*lost, lost, top, hp:B.hp, ph:B.ph}');
   ok(v.gain > 0 && Math.abs(v.gain - v.want) <= v.want*.02 + 1, 'heals 0.3% of max per heart (' + v.lost + ' hearts → +' + Math.round(v.gain) + ', want ' + Math.round(v.want) + ')');
-  const v2 = await D('const B = d.bossNow(); const np = B.phases, ph = B.ph, top = B.max*(1 - (ph - 1)/np); B.hp = top - 1; for (let i = 0; i < 20; i++) { d.p.hp = 400; d.p.inv = 0; d.hurtMe(5); } return {hp:B.hp, top, ph0:ph, ph:B.ph}');
+  const v2 = await D('const B = d.bossNow(); const np = B.phases, ph = B.ph, top = B.max*(1 - (ph - 1)/np); B.hp = top - 1; for (let i = 0; i < 20; i++) { d.p.hp = 400; d.p.inv = 0; d.p3.hurtMe(5); } return {hp:B.hp, top, ph0:ph, ph:B.ph}');
   ok(v2.hp <= v2.top && v2.ph == v2.ph0, 'never heals past the phase top / never undoes a phase');
   ok(await D('return AS.perMin() > 0'), 'admin: heals in the last minute counts');
   const vr = await D('const B = d.bossNow(); const ph = B.ph; d.W.bhp.geckogod = B.hp; d.W.bhm.geckogod = B.max; d.save && d.save(); return ph');
@@ -59,7 +59,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  �
 
   console.log('other bosses keep the 40% cap');
   await D('d.W.ggAscOff = 0; wm.adm.boss && wm.adm.boss("grumble")'); await p.waitForTimeout(800);
-  const capOther = await D('const B = d.bossNow(); if (!B || window.Arcade.SAGA.asc.on(B)) return -1; d.p.max = 20; d.p.hp = 20; d.p.inv = 0; d.hurtMe(30); return 20 - d.p.hp');
+  const capOther = await D('const B = d.bossNow(); if (!B || window.Arcade.SAGA.asc.on(B)) return -1; d.p.max = 20; d.p.hp = 20; d.p.inv = 0; d.p3.hurtMe(30); return 20 - d.p.hp');
   ok(capOther == -1 || capOther <= 8, 'a different boss still caps at 40% (' + capOther + ')');
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
