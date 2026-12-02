@@ -54,7 +54,7 @@ const progress = (kind, I) => { switch (kind) {
   case 'museum': return {n:Math.min(16, Math.floor((I.balls || 0)/10)), piece:'plaque', c2:'#9fe8ff'};
   default: return null; } };
 // ---------- the paint pass (into the room cache; floor f, room pixels, back wall from y = -72 to 0) ----------
-const paint = (g, f, kind, lv, fl, I) => { const s = stage(lv), T = THEME[kind] || ['#2f5fd0', '#F9BF01'], c = T[0], c2 = T[1], kit = KIT[kind] || ['frame', 'clock'];
+const paint = (g, f, kind, lv, fl, I) => { if (f && f.bare) return;   /* a room that paints all of itself (the cellars): no windows, clocks or pictures */ const s = stage(lv), T = THEME[kind] || ['#2f5fd0', '#F9BF01'], c = T[0], c2 = T[1], kit = KIT[kind] || ['frame', 'clock'];
   const winX = []; { const nW = Math.max(1, Math.floor(f.w/260)); for (let i = 0; i < nW; i++) { const wx = f.w*(i + 1)/(nW + 1) + 90; if (wx <= f.w - 50) winX.push(wx); } }
   const partX = (f.parts || []).map(w => w.x), free = x => winX.every(w => Math.abs(w - x) > 40) && partX.every(w => Math.abs(w - x) > 22);
   // 1. the floor: an inlaid border (3+), a runner from the door (6+), gold edging (12)
@@ -77,7 +77,7 @@ const paint = (g, f, kind, lv, fl, I) => { const s = stage(lv), T = THEME[kind] 
   if (kind == 'vault' && fl == 0) { const n = Math.max(0, Math.min(8, Math.floor(Math.log10((I.frost || 0) + 1)) - 1)); for (let i = 0; i < n; i++) { const x = f.w - 22, y = 70 + i*26; if (y > f.h - 40) break; g.fillStyle = i % 2 ? '#F9BF01' : '#9fe8ff'; g.beginPath(); g.ellipse(x, y, 13, 7, 0, 0, TAU); g.fill(); ol(g, 1.2); g.stroke(); circ(g, x - 4, y - 5, 4, i % 2 ? '#ffd24a' : '#c8f0ff'); circ(g, x + 4, y - 4, 3.5, i % 2 ? '#e8b020' : '#9fe8ff'); } }
 };
 // the little moving bits, added to a room's live list once (window light from 3+, dust from 6+, candle flames from 3+, a chandelier glow from 9+)
-const live = (f, kind, lv, L, low) => { const s = stage(lv); if (!s || low()) return; const winX = []; { const nW = Math.max(1, Math.floor(f.w/260)); for (let i = 0; i < nW; i++) { const wx = f.w*(i + 1)/(nW + 1) + 90; if (wx <= f.w - 50) winX.push(wx); } }
+const live = (f, kind, lv, L, low) => { if (f && f.bare) return; const s = stage(lv); if (!s || low()) return; const winX = []; { const nW = Math.max(1, Math.floor(f.w/260)); for (let i = 0; i < nW; i++) { const wx = f.w*(i + 1)/(nW + 1) + 90; if (wx <= f.w - 50) winX.push(wx); } }
   L.push((g, t) => { if (low()) return; for (const wx of winX) { g.fillStyle = 'rgba(255,250,220,' + (.07 + .02*Math.sin(t*.7 + wx)) + ')'; g.beginPath(); g.moveTo(wx - 22, 0); g.lineTo(wx + 22, 0); g.lineTo(wx + 52, 120); g.lineTo(wx + 2, 120); g.closePath(); g.fill();
       if (s >= 2) { g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 4; i++) { const q = (t*.08 + i*.25 + wx*.001) % 1; g.fillRect(wx - 10 + i*10 + q*30, q*110, 1.6, 1.6); } } }
     for (const wx of winX) for (const dx of [-36, 36]) { const x = wx + dx, k = .6 + .4*Math.sin(t*9 + x); g.fillStyle = 'rgba(255,170,70,' + (.55 + .3*k) + ')'; g.beginPath(); g.ellipse(x, -WALL + 22 - 2*k, 2.6, 4 + 2*k, 0, 0, TAU); g.fill(); }

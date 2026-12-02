@@ -30,7 +30,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 
 ## C. CASTLE + UNDERGROUND
 - [ ] C2b Castle inside leftovers: find what draws the northern lights over the screen while indoors at level 12 and stop it indoors; gallery wall decor; phone-size pictures (needs a real phone viewport)
-- [ ] C3  Underground part 6a: the Undercroft (first layer below the Long Stair) + its errands
+- [ ] C3b Undercroft leftovers: its own area music, an admin menu row (unlock + jump), an Underground map on M, something that moves down there (spec says each layer has its own enemies; ask Jonah whether the cellars should have fights at all)
 - [ ] C4  Underground part 6b: the Frozen Catacombs
 - [ ] C5  Underground part 6c: the Sunken Market
 - [ ] C6  Underground part 6d: the Echo Mines and the remaining layers in the spec
@@ -94,3 +94,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] B8 Burning Winter graphics checked against the spec; the player's footprints in snow built (snow-tracks.js) · build 2026-12-21k
 - [x] C1 Castle part 6: the level-12 keep's own outside drawing (snow-castle-keep12.js) · build 2026-12-21m
 - [x] C2 Castle part 7: every room photographed at levels 1, 6, 12 and checked (dev-tests/castle-floors.js); nothing broken · no build
+- [x] C3 Underground part 6a: the Undercroft (snow-under-croft.js): four rooms, waystone, Tallow, three errands · build 2026-12-21o
