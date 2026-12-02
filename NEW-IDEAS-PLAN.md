@@ -50,7 +50,7 @@ Wait on the helper chat: **19, 20, 21**, and the leaderboards inside 2, 15 and 2
 ## Problems I found while checking
 
 1. **Parent controls (parts 8, 21, 28).** HANDOFF says the arcade has parent controls, but the only thing I found in the code is one "Locked off by a parent or teacher" switch for Ghost Players. I found no parent PIN screen and no saved play time per day. Either it lives somewhere I did not search well, or parts 8 and 28 need a parent PIN and a play-time counter built first (size M, and it only counts from the day it ships).
-2. **Teammate names (part 5).** Maya, Leo, Ava and Sam are the first four names of a list of ten in the Snowball arcade game. In the Kingdom, two side-quest villagers are ALSO called Ava (her dad went hunting in Ravenwatch) and Sam (the warm cabin window). So either teammate Ava and Sam ARE those villagers (nice, and then their stories already started), or they are different people who share a name and I must not mix them up. You choose.
+2. **Teammate names (part 5). CORRECTED Dec 2:** Maya, Leo, Ava and Sam are the first four names of a list of ten in the Snowball arcade game. I first wrote here that two side-quest villagers are also called Ava and Sam. That was WRONG: the side quest file uses 'kid:Ava' and 'kid:Sam' only as PORTRAIT pictures for villagers with other names (Innkeeper Hazel, Old Fisher Tova, Woodcutter Juniper, Little Wick). There is no name clash, and the teammates have no story at all yet.
 3. **Weather (part 1).** The Kingdom already rolls a blizzard on a timer and one saga boss calls one. Part 1 should grow that one system, not add a second. "Enemies tougher" and "snowball range shorter" touch balance, so I will propose small numbers and keep them out of bosses and raids as you wrote.
 4. **Fishing (part 2).** There is an "Ice-Fishing Championship" side quest and Act X has three fishing holes. Part 2 should reuse those spots and keep the side quest working.
 5. **Greenhouse (part 14) and Sprout Farm seeds (queue D7).** Both are "seeds, grow, harvest". I suggest one growing system with two places, or you tell me they are separate on purpose.
@@ -124,11 +124,11 @@ These are NEW lore. They do not touch Bau Bau, Mau Mau, Minccino, Chao Chao, Lit
 
 - **Maya.** Grew up at the lighthouse on Mirrormere. Her grandmother kept the lamp and taught her to throw by skipping stones. The lamp went dark the winter Loki's storms came and her grandmother sent her to Camp Cocoa "until it is lit again". Afraid of: the dark over open water. Wants: to light the lamp herself. Sad note: her grandmother's letters stop arriving. (She is alive, just snowed in. The arc ends with the lamp lit and a letter.)
 - **Leo.** The youngest of a family of sled makers in Pinecrest. He broke the family's best sled showing off and ran to Camp Cocoa rather than say so. Loud, funny, never serious. Afraid of: going home. Wants: to build one sled good enough to bring back. Ends with him pulling it home himself.
-- **Ava.** If she is the villager from the side quest: her dad is the hunter who went missing in Ravenwatch, and her arc is what happened after he came home, quieter than before. Afraid of: people not coming back. Wants: to be the one who goes and finds them. If she is NOT that villager, I write a different one.
-- **Sam.** If he is the villager with the warm cabin window: he chops wood for everyone because being useful is how he stays. He came to Camp Cocoa alone and has never said from where. Afraid of: being asked to leave. Wants: a bunk with his name on it. His arc never tells where he came from. It ends with Old Pip carving his name on the bunk without being asked.
+- **Ava.** Her father is a hunter who once did not come home for three days, and came back quieter than before (a different family from Hunter Rowan's in the Missing Hunter quests). Afraid of: people not coming back. Wants: to be the one who goes and finds them.
+- **Sam.** He chops wood and carries things for everyone because being useful is how he stays. He came to Camp Cocoa alone and has never said from where. Afraid of: being asked to leave. Wants: a bunk with his name on it. His arc never tells where he came from. It ends with Old Pip carving his name on the bunk without being asked.
 
 Questions for you:
-- 89. Are teammate Ava and Sam the same people as the two villagers with those names?
+- 89. (Withdrawn: there are no villagers called Ava or Sam. My mistake.)
 - 90. Are the four backstories OK, or do you want to change any?
 - 91. Where are the parent controls and the parent PIN? I could not find them in the code.
 - 92. Greenhouse and Sprout Farm seeds: one growing system or two?
