@@ -36,7 +36,6 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1d Music: boss FAMILIES. The plan is in HANDOFF (line 'D1d PLAN'): let the boss flag carry a mood name (arcade-core.js A.mood, music.js flags/_apply), new snow-boss-tunes.js mapping Kingdom boss keys to moods (Loki, Chao Chao, Dumpling fights -> dump1-3, Gecko God -> godchoir), new tracks boss_loki and boss_chao. Build it next
 - [ ] D1e Music: 20 action cabinets share 'Go Go Go' and 14 share the puzzle tune. WAITS for Jonah's answer to MORNING-REPORT 96 (which games should get their own)
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
@@ -118,3 +117,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1b Music overhaul part 2: written tracks for every region, village, raid, zone, boss, last life, Dumpling, Sugar Siege (56 tracks) · last batch build 2026-12-22p
 - [x] D1c part 2: Aurora Highlands, Frostfire Badlands, Evergreen Reaches · build 2026-12-22q
 - [x] D1c Music: all 8 Frontier realms have their own tune (last: Silent Tundra, the Old Kingdoms, Starfall Wastes) · build 2026-12-22r
+- [x] D1d Music: boss families (Loki and Chao Chao have their own boss tunes; Dumpling's and the Gecko God's themes hold through their fights) · build 2026-12-22s

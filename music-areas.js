@@ -320,4 +320,15 @@
     A:{ch:'E C D E E C D E', mel:'G#6 . . E6 - - B5 . | G6 . . E6 - - C6 . | F#6 . . D6 - - A5 . | G#5 . B5 . E6 . . . | B6 . . G#6 - - E6 . | C6 . E6 . G6 . . . | A6 . . F#6 - - D6 . | E6 . . . - - B5 .'},
     B:{ch:'Am C G D Am C E E', mel:'E6 - C6 - A5 - C6 - | E6 - C6 - G5 - C6 - | D6 - B5 - G5 - B5 - | D6 - A5 - F#5 - A5 - | A5 - C6 - E6 - A6 - | G6 - E6 - C6 - - - | G#5 . . B5 . . E6 . | G#6 . . . - - - -'},
     C:{ch:'C D E E C D E E', mel:'G5 . . C6 . . E6 . | A5 . . D6 . . F#6 . | G#5 . . B5 . . E6 . | G#6 . . . . . - - | E6 . . C6 . . G5 . | F#6 . . D6 . . A5 . | G#6 . . E6 . . B5 . | E5 . . . . . - -'}}, []);
+  // ---- boss families (snow-boss-tunes.js picks these for Loki and Chao Chao) ----
+  M.addArea('boss_loki', {n:'The Great and Powerful Loki', bpm:160, lead:'square', arpW:'square', bassW:'sawtooth', arp:'off', bass:'walk', drums:'x.s.x.sS', echo:0, form:['I','A','A','B','A','C','A'],
+    I:{ch:'G G D D', mel:'G5 A5 B5 C6 D6 . B5 . | G5 A5 B5 C6 D6 . G6 . | F#5 G5 A5 B5 C6 . A5 . | D6 . C#6 . D6 . - -'},
+    A:{ch:'G Em C D G Em D G', mel:'B5 . D6 . G6 . F#6 G6 | E6 . . B5 G5 . . . | E6 . G6 . C6 . B5 C6 | D6 . . A5 F#5 . . . | B5 . D6 . G6 . A6 B6 | G6 . . E6 B5 . . . | A5 B5 C6 D6 E6 F#6 . . | G6 . . . - - D6 .'},
+    B:{ch:'C D Bm Em Am D G G', mel:'E6 E6 . C6 . G5 C6 E6 | F#6 F#6 . D6 . A5 D6 F#6 | D6 D6 . B5 . F#5 B5 D6 | E6 . G6 . B6 . . . | C6 C6 . A5 . E5 A5 C6 | D6 . C6 . A5 . F#5 . | G5 B5 D6 G6 . . D6 . | G6 . . . - - - -'},
+    C:{ch:'Em B Em Am D G B B', mel:'E6 . B5 . G5 . B5 . | D#6 . B5 . F#5 . B5 . | E6 . G6 . B6 . G6 . | A6 . . E6 C6 . . . | F#6 . D6 . A5 . D6 . | G6 . D6 . B5 . . . | B5 . D#6 . F#6 . A6 . | B6 . . . - - B5 .'}}, []);
+  M.addArea('boss_chao', {n:'The Fallen', bpm:132, lead:'sawtooth', arpW:'sine', bassW:'sawtooth', arp:'arp', bass:'root8', drums:'k..hk.hS', echo:.3, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Ebm Ebm B Bbm', mel:'D#5 . . . A#5 . . . | F#5 . . . D#5 . . . | B4 . . . F#5 . D#5 . | F5 . . . A#4 . . .'},
+    A:{ch:'Ebm B Abm Bbm Ebm B Bbm Ebm', mel:'A#5 . . F#5 D#5 . . F5 | F#5 . . D#5 B4 . . . | G#5 . . B5 D#6 . . C#6 | A#5 . . F5 C#5 . . . | A#5 . . D#6 F#6 . . F6 | D#6 . . B5 F#5 . . . | F5 . A#5 . C#6 . F6 . | D#6 . . . - - A#5 .'},
+    B:{ch:'Gb Db Abm Ebm B Gb Bbm Bbm', mel:'C#6 . A#5 . F#5 . . . | C#6 . G#5 . F5 . . . | B5 . G#5 . D#5 . . . | A#5 . F#5 . D#5 . . . | D#6 . B5 . F#5 . B5 . | C#6 . A#5 . F#5 . . . | F5 . . A#5 . . C#6 . | F6 . . . - - - -'},
+    C:{ch:'Abm Ebm B Bbm Abm B Bbm Ebm', mel:'D#6 . . B5 . G#5 . . | D#6 . . A#5 . F#5 . . | D#6 . . B5 . F#5 . . | C#6 . . A#5 . F5 . . | B5 . . G#5 . D#5 . G#5 | B5 . . F#5 . D#5 . F#5 | A#5 . . F5 . C#5 . F5 | D#5 . . . - - - -'}}, []);
 })();

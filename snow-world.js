@@ -1429,7 +1429,7 @@ A.snowWorld = function(X) {
         if (Math.hypot(b.x - p.x, b.y - (p.y - 8)) < 13 + b.r) { b.life = 0; hurtMe(b.dmg); continue; }
         for (const m of mates) if (!m.ko && Math.hypot(b.x - m.x, b.y - (m.y - 8)) < 12 + b.r) { b.life = 0; m.hp -= b.dmg; splat(m.x, m.y - 8, 6); if (m.hp <= 0) { m.ko = 10; say('💫 ' + m.name + ' is knocked out! Stand next to them to help them up faster', 2.2); } break; } } }
     balls = balls.filter(b => b.life > 0); if (AR) AR.tick(dt);
-    A.mood(() => ({danger:p.hp == 1, boss:!!boss}));
+    A.mood(() => ({danger:p.hp == 1, boss:boss ? (A.snowBossTune ? A.snowBossTune(boss.k) : true) : false}));
     { const RB = inRealm() ? SG.bounds() : null, lo = RB ? RB.x0 : raid ? RZ*TS : FRT ? FRT.X0*TS : 0, hi = RB ? RB.x1 : raid ? (RZ + 40)*TS : FRT ? FRT.X1*TS : WORLD, lo2 = RB || raid || !FRT ? 0 : FRT.X0*TS, hi2 = RB ? RB.y1 : raid || !FRT ? WORLD : FRT.X1*TS, fo = (cut && cut.cam && dlg ? cut.cam : null) || (SH && SH.camAt()) || p, tx = Math.max(lo, Math.min(hi - VW, fo.x - VW/2)), ty = Math.max(lo2, Math.min(hi2 - VH, fo.y - VH/2 - 20)); if (Math.abs(tx - cam.x) > 500 || Math.abs(ty - cam.y) > 500) { cam.x = tx; cam.y = ty; } else { const k = Math.min(1, dt*9); cam.x += (tx - cam.x)*k; cam.y += (ty - cam.y)*k; } }
     shakeV = Math.max(0, shakeV - dt*20); cheerT = Math.max(0, cheerT - dt); p.roll = Math.max(0, (p.roll||0) - dt); p.rollCd = Math.max(0, (p.rollCd||0) - dt); };
   // ---------- drawing ----------

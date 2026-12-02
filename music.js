@@ -278,15 +278,15 @@ const run = () => { if (!audible()) { stop(); return; }
 const stopChip = () => { if (!ctx) return; fade(0, .4); if (timer) { const tm = timer; timer = null; setTimeout(() => clearInterval(tm), 450); } };
 const stop = () => { stopChip(); pauseFile(); };
 
-let moodName = 'floor', baseMood = 'floor', flagsNow = {danger:false, boss:false};
+let moodName = 'floor', baseMood = 'floor', flagsNow = {danger:false, boss:false}; let dramWas = false;
 const WLMusic = {
   addArea(name, song, regions){ if (!name || !song || !song.form) return false; AREA[name] = song; if (!MOODS[name]) MOODS[name] = {root:60, sc:MAJ, bpm:song.bpm || 100, prog:[0,3,4,0], lead:'triangle', arp:'sine', bass:'triangle', drums:0, seed:name.length*31 + 5, vol:1}; (regions || []).forEach(r => { AREA_OF[r] = name; }); if (areaN == name) areaC = null; return true; },
   areaFor: rg => AREA_OF[rg] || '', areas: () => Object.keys(AREA).map(k => ({id:k, n:AREA[k].n, bars:AREA[k].form.reduce((a, sec) => a + AREA[k][sec].ch.split(/\s+/).filter(Boolean).length, 0)})), _area: () => ({on:(tk() == 'chip' || dramatic()) && !!AREA[moodName], name:areaN, step:astep, mood:moodName}),
   gameMusic: () => gm, setGameMusic(v){ gm = v == 'mine' ? 'mine' : 'area'; try { localStorage.setItem(KEY + '-gm', gm); } catch(e){} songC = null; this._apply(); stop(); if (on) { started = true; if (!cur) cur = build(moodName); run(); } },
   mood(name){ if (!MOODS[name]) name = 'floor'; const was = tk(); baseMood = name; if (tk() != was) { songC = null; stop(); } if (name == 'floor') flagsNow = {danger:false, boss:false}; this._apply(); },
   // games report "last life" (danger) and "boss fight" (boss); boss music wins over danger music
-  flags(o){ flagsNow = {danger:!!o.danger, boss:!!o.boss}; this._apply(); },
-  _apply(){ const name = flagsNow.boss ? 'boss' : flagsNow.danger ? 'danger' : baseMood; if (name === moodName && cur) { run(); return; } const wasFile = fileNow() && !['boss','danger'].includes(moodName); moodName = name;
+  flags(o){ flagsNow = {danger:!!o.danger, boss:o.boss ? (typeof o.boss == 'string' && MOODS[o.boss] ? o.boss : true) : false}; this._apply(); },   /* boss may be true (the shared boss tune) or the NAME of a mood (that boss's own tune) */
+  _apply(){ const name = flagsNow.boss ? (flagsNow.boss === true ? 'boss' : flagsNow.boss) : flagsNow.danger ? 'danger' : baseMood; if (name === moodName && cur) { dramWas = dramatic(); run(); return; } const wasFile = fileNow() && !dramWas; dramWas = dramatic(); moodName = name;
     if (fileNow()) { cur = build(name); step = 0; stop(); run(); return; }
     if (timer && !wasFile) { fade(0, .3); setTimeout(() => { cur = build(moodName); step = 0; if (ctx) nextT = ctx.currentTime + .05; if (audible()) fade(.5, .8); }, 320); } else { cur = build(name); step = 0; run(); } },
   setOn(v){ on = !!v; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch(e){} if (on) { started = true; if (!cur) cur = build(moodName); run(); } else stop(); },
