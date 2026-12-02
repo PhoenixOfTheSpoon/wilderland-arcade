@@ -225,7 +225,7 @@ const scheduleSong = () => { if (!songC) { if (track == 'player') { const j = so
       else si = nextSi(si);
       songC = compile(SONGS[si]); try { localStorage.setItem(KEY + '-song', si); } catch(e){} }
     nextT += songStep(songC, sstep); sstep++; } };
-const schedule = () => { if (!cur || !ctx) return; if ((tk() == 'playlist' || (tk() == 'player' && !isFileId(curId()))) && !dramatic()) { scheduleSong(); return; } if (tk() == 'chip' && AREA[moodName]) { scheduleArea(); return; } const {M, deg, mel} = cur, e = 60 / M.bpm / 2;   // one eighth note
+const schedule = () => { if (!cur || !ctx) return; if ((tk() == 'playlist' || (tk() == 'player' && !isFileId(curId()))) && !dramatic()) { scheduleSong(); return; } if ((tk() == 'chip' || dramatic()) && AREA[moodName]) { scheduleArea(); return; } const {M, deg, mel} = cur, e = 60 / M.bpm / 2;   // one eighth note
   while (nextT < ctx.currentTime + .25) { const i = step % mel.length, bar = Math.floor(i / 8) % 4, c = M.prog[bar], t = nextT, beat = i % 8, V = M.vol;
     // melody (hold = let the last note ring)
     const m = mel[i]; if (m && m !== 'h') { let len = 1; while (mel[(i+len) % mel.length] === 'h' && len < 4) len++; note(mtof(m), t, e*len*.95, M.lead, .05*V); }
@@ -281,7 +281,7 @@ const stop = () => { stopChip(); pauseFile(); };
 let moodName = 'floor', baseMood = 'floor', flagsNow = {danger:false, boss:false};
 const WLMusic = {
   addArea(name, song, regions){ if (!name || !song || !song.form) return false; AREA[name] = song; if (!MOODS[name]) MOODS[name] = {root:60, sc:MAJ, bpm:song.bpm || 100, prog:[0,3,4,0], lead:'triangle', arp:'sine', bass:'triangle', drums:0, seed:name.length*31 + 5, vol:1}; (regions || []).forEach(r => { AREA_OF[r] = name; }); if (areaN == name) areaC = null; return true; },
-  areaFor: rg => AREA_OF[rg] || '', areas: () => Object.keys(AREA).map(k => ({id:k, n:AREA[k].n, bars:AREA[k].form.reduce((a, sec) => a + AREA[k][sec].ch.split(/\s+/).filter(Boolean).length, 0)})), _area: () => ({on:tk() == 'chip' && !!AREA[moodName], name:areaN, step:astep, mood:moodName}),
+  areaFor: rg => AREA_OF[rg] || '', areas: () => Object.keys(AREA).map(k => ({id:k, n:AREA[k].n, bars:AREA[k].form.reduce((a, sec) => a + AREA[k][sec].ch.split(/\s+/).filter(Boolean).length, 0)})), _area: () => ({on:(tk() == 'chip' || dramatic()) && !!AREA[moodName], name:areaN, step:astep, mood:moodName}),
   gameMusic: () => gm, setGameMusic(v){ gm = v == 'mine' ? 'mine' : 'area'; try { localStorage.setItem(KEY + '-gm', gm); } catch(e){} songC = null; this._apply(); stop(); if (on) { started = true; if (!cur) cur = build(moodName); run(); } },
   mood(name){ if (!MOODS[name]) name = 'floor'; const was = tk(); baseMood = name; if (tk() != was) { songC = null; stop(); } if (name == 'floor') flagsNow = {danger:false, boss:false}; this._apply(); },
   // games report "last life" (danger) and "boss fight" (boss); boss music wins over danger music

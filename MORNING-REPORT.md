@@ -256,3 +256,5 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 - 22g · D1b music batch 7: the Tundra, the Marsh, the Quarry and the Abyss. Every Kingdom region now has a written tune (28). The 8 Frontier realms borrow tunes from the outer regions (that is how they were set up); giving each its own is on the list as D1c.
 - 22h · D1b music batch 8: the first four raids have written tunes on their normal floors (32 tracks now). Question 94 covers these too.
 - 22j · D1b music batch 9: four more raids have written tunes (36 tracks now). Question 94 covers these too.
+- 22k · D1b music batch 10: all ten raids now have written tunes, and there is a written boss tune ("Showdown") and last-life tune ("Last Heart"). These two play in EVERY arcade game that has a boss or a last life, not only the Kingdom, so they are the two I most need you to listen to.
+  95. Boss music "Showdown" and last-life music "Last Heart": keep, or change (too fast, too harsh, too long)?

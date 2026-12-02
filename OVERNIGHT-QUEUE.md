@@ -36,7 +36,8 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 36 done (every Kingdom region + 8 raids). NEXT r_clockwork (The Clockwork Glacier: ticking), r_void (The Void Rift) + 'boss' + 'danger' (picked by flags; addArea('boss', ...) should just work because scheduleArea looks at moodName: ADD A TEST that flags({boss:true}) plays the written boss track, and update the existing test line that expects the area player to be OFF during a boss); THEN Dumpling (dump1-3, godchoir); Sugar Siege (ss_build, ss_battle, ss_boss); arcade zones (floor, action, puzzle, space, mines, calm, story)
+- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 40 done (every Kingdom region, all 10 raids, boss, danger). NEXT Dumpling: dump1, dump2, dump3 (the SAME theme, more intense each time: write one theme and vary tempo/instruments/drums, the checker allows the same shape only if I add an allow-list for these three), godchoir; THEN Sugar Siege (ss_build, ss_battle, ss_boss) + 'story'; THEN arcade zones (floor, action, puzzle, space, mines, calm); bard1-6 and festival and um_* / actx already have purpose-made moods: leave them
+- [ ] D1d Music: boss FAMILIES (spec: Loki, Chao Chao eerie, Dumpling fights, Gecko God choir each their own boss tune). Needs a way for a fight to name its boss mood (today every boss flag gives 'boss'): e.g. WLMusic.flags({boss:true, as:'boss_loki'})
 - [ ] D1c Music: the 8 Frontier realms share tunes with the outer regions (snow-frontier.js mood names). Give each realm its own mood name + track (8 tracks)
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
@@ -111,3 +112,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1b batch 7: Starlight Tundra, Old Mill Marsh, Shiverstone Quarry, the Abyss · build 2026-12-22g
 - [x] D1b batch 8: raids 1 (Library, Catacombs, Labyrinth, Citadel) · build 2026-12-22h
 - [x] D1b batch 9: raids 2 (Vault, Nightmare Kitchen, Ice Temple, Gecko's Hollow) · build 2026-12-22j
+- [x] D1b batch 10: Clockwork Glacier, Void Rift, the boss tune 'Showdown', the last-life tune 'Last Heart' · build 2026-12-22k
