@@ -26,7 +26,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 
 ## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
 - [ ] B7b Frontier balance TUNING (needs Jonah's answers to MORNING-REPORT 71-73 first; then update dev-tests/balance-sim.js for the 152 quests, The Unmapped and Act X, and look at map and travel prices)
-- [ ] B8  Burning Winter part 8: graphics leftovers not covered by the art overhaul
+- [ ] B8b Burning Winter graphics, what is still missing from the spec: sled trails, trees that sway, the fireball in the sky growing by chapter, ice with reflections (each is its own run; the fireball touches the Burning Winter story, ask Jonah first)
 
 ## C. CASTLE + UNDERGROUND
 - [ ] C1  Castle interior part 6: the outside of the keep (grander level-12 drawing in a new file; guards, Mau Mau, name tag off the building)
@@ -92,3 +92,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] B5 Frontier quests for the Old Kingdoms (snow-fq-oldk.js, 19 quests) · build 2026-12-21i
 - [x] B6 Frontier quests for the Starfall Wastes (snow-fq-starfall.js, 19 quests); all 8 realms now have quests · build 2026-12-21j
 - [x] B7 Frontier balance measured and written up (FRONTIER-BALANCE.md, dev-tests/fq-balance.js); nothing tuned · no build
+- [x] B8 Burning Winter graphics checked against the spec; the player's footprints in snow built (snow-tracks.js) · build 2026-12-21k

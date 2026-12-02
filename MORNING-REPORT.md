@@ -205,3 +205,5 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   71. The Glacier's two wandering quests pay a little more than every other realm's (130 Frost Crystals against 105). Bring them down to match, bring the others up, or leave it?
   72. Questing now pays about as well as raids while the quests last (my estimate, not measured). Is that what you want, or should Frontier quests pay less Frost Crystals?
   73. Wilderland tier at about 82 hours instead of about 100: should I slow the late game down to hit 100, or is 82 fine?
+- 21k · B8: I checked the Burning Winter graphics list against the game. Most of it exists. Missing were: your own footprints (built now), sled trails, swaying trees, the fireball in the sky that grows each chapter, and ice with reflections. The footprints are quite faint on purpose.
+  74. The fireball in the sky growing chapter by chapter is part of the Burning Winter story. Do you still want it, and should it be visible from everywhere or only in the new lands?
