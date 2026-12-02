@@ -258,3 +258,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 - 22j · D1b music batch 9: four more raids have written tunes (36 tracks now). Question 94 covers these too.
 - 22k · D1b music batch 10: all ten raids now have written tunes, and there is a written boss tune ("Showdown") and last-life tune ("Last Heart"). These two play in EVERY arcade game that has a boss or a last life, not only the Kingdom, so they are the two I most need you to listen to.
   95. Boss music "Showdown" and last-life music "Last Heart": keep, or change (too fast, too harsh, too long)?
+- 22l · D1b music batch 11: Dumpling's theme is written out (one tune, three speeds) and the Gecko God has a slow tune. 44 tracks. Question 94 covers these too.

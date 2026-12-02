@@ -1,4 +1,4 @@
-// COMPOSED AREA MUSIC, batches 1-10 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
+// COMPOSED AREA MUSIC, batches 1-11 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
 // One token per eighth note: a note name, "." holds the last note, "-" is a rest, "|" is a bar line. ch = one chord per bar. beats:6 = a waltz bar.
 // Each track: a 4-bar intro, then A A B A C A (52 bars), looping without a gap. WLMusic.addArea(mood name, track, [Snow Kingdom regions that use it]).
 (() => {
@@ -212,4 +212,18 @@
     A:{ch:'Fm Db Eb C Fm Db C Fm', mel:'C6 . . G#5 F5 . G#5 C6 | C#6 . . G#5 F5 . G#5 C#6 | D#6 . . A#5 G5 . A#5 D#6 | E6 . . . C6 . G5 . | F6 . . C6 G#5 . C6 F6 | G#6 . F6 . C#6 . G#5 . | G5 . A#5 . C6 . E6 . | F6 . . . - - C6 .'},
     B:{ch:'Ab Eb Bbm Fm Db Ab C C', mel:'D#6 . C6 . G#5 . C6 . | D#6 . A#5 . G5 . A#5 . | C#6 . A#5 . F5 . A#5 . | C6 . . . G#5 . F5 . | F6 . C#6 . G#5 . C#6 . | D#6 . C6 . G#5 . C6 . | E6 . . G5 . . C6 . | E6 . . . - - - -'},
     C:{ch:'Bbm Fm Eb Ab Bbm C Fm Fm', mel:'F6 . C#6 A#5 . F5 A#5 C#6 | C6 . G#5 F5 . C5 F5 G#5 | A#5 . G5 D#5 . G5 A#5 D#6 | C6 . D#6 . G#6 . . . | A#5 . C#6 F6 . C#6 . A#5 | G5 . C6 E6 . C6 . G5 | G#5 . C6 . F6 . C6 . | F5 . . . - - - -'}}, []);
+  // ---- batch 11: Dumpling's theme (one tune, three intensities, as before) and the Gecko God ----
+  const DUMP = {form:['I','A','A','B','A','C','A'],
+    I:{ch:'Dm Dm Bb A', mel:'D5 . A5 . D5 . A5 . | D5 . A5 . F5 . D5 . | A#4 . F5 . A#4 . F5 . | A4 . C#5 . E5 . A5 .'},
+    A:{ch:'Dm Bb Gm A Dm Bb A Dm', mel:'D6 . C#6 D6 . A5 F5 . | D6 . C#6 D6 . A#5 F5 . | G5 . A5 A#5 . D6 . A#5 | A5 . . C#6 E6 . . . | D6 . C#6 D6 . F6 A6 . | G6 . F6 D6 . A#5 . . | A5 . C#6 . E6 . C#6 . | D6 . . . - - A5 .'},
+    B:{ch:'F C Gm Dm Bb F A A', mel:'F6 . . E6 F6 . C6 . | E6 . . D6 E6 . C6 . | D6 . . C6 D6 . A#5 . | A5 . D6 . F6 . . . | D6 . . C6 A#5 . F5 . | C6 . . A5 F5 . . . | E5 . A5 . C#6 . E6 . | A5 . . . - - - -'},
+    C:{ch:'Gm Dm A Dm Gm Bb A A', mel:'A#5 . G5 . D5 . G5 A#5 | A5 . F5 . D5 . F5 A5 | G5 . E5 . C#5 . E5 G5 | F5 . . . D5 . . . | G5 . A#5 . D6 . G6 . | F6 . D6 . A#5 . . . | E6 . . C#6 A5 . E5 . | C#6 . . . E6 . . .'}};
+  M.addArea('dump1', {...DUMP, n:'The Little King', bpm:128, lead:'square', arpW:'triangle', bassW:'square', arp:'arp', bass:'root8', drums:'k.h.s.h.', echo:.1}, []);
+  M.addArea('dump2', {...DUMP, n:'The Little King, Louder', bpm:148, lead:'sawtooth', arpW:'square', bassW:'sawtooth', arp:'stab', bass:'root8', drums:'k.hsk.hs', echo:0}, []);
+  M.addArea('dump3', {...DUMP, n:'The Little King, Loudest', bpm:170, lead:'sawtooth', arpW:'sawtooth', bassW:'sawtooth', arp:'arp', bass:'root8', drums:'xhxSxhxS', echo:0}, []);
+  M.addArea('godchoir', {n:'The Gecko God', bpm:84, lead:'sine', arpW:'triangle', bassW:'sine', arp:'pad', bass:'whole', drums:'k.......', echo:.5, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Gm Gm Eb D', mel:'G5 . . . . . . . | A#5 . . . . . D6 . | D#6 . . . . . A#5 . | A5 . . . F#5 . . .'},
+    A:{ch:'Gm Cm D Gm Eb Cm D Gm', mel:'D6 . . . A#5 . G5 . | C6 . . . D#6 . G6 . | F#6 . . . D6 . A5 . | A#5 . . . . . D6 . | D#6 . . . G6 . A#6 . | G6 . . . D#6 . C6 . | D6 . . F#6 . . A6 . | G6 . . . . . - -'},
+    B:{ch:'Bb F Gm Eb Cm Gm D D', mel:'F6 . . . D6 . A#5 . | A5 . . . C6 . F6 . | D6 . . . A#5 . G5 . | G5 . . . A#5 . D#6 . | D#6 . . . C6 . G5 . | A#5 . . . D6 . G6 . | F#6 . . . . . D6 . | A5 . . . . . - -'},
+    C:{ch:'Eb Bb Cm Gm Eb D Gm Gm', mel:'A#5 . . D#6 . . G6 . | F6 . . D6 . . A#5 . | G5 . . C6 . . D#6 . | D6 . . . . . A#5 . | G6 . . D#6 . . A#5 . | A6 . . F#6 . . D6 . | G6 . . . D6 . A#5 . | G5 . . . . . - -'}}, []);
 })();

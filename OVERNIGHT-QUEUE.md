@@ -36,7 +36,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 40 done (every Kingdom region, all 10 raids, boss, danger). NEXT Dumpling: dump1, dump2, dump3 (the SAME theme, more intense each time: write one theme and vary tempo/instruments/drums, the checker allows the same shape only if I add an allow-list for these three), godchoir; THEN Sugar Siege (ss_build, ss_battle, ss_boss) + 'story'; THEN arcade zones (floor, action, puzzle, space, mines, calm); bard1-6 and festival and um_* / actx already have purpose-made moods: leave them
+- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 44 done (every Kingdom region, 10 raids, boss, danger, Dumpling x3, Gecko God). NEXT Sugar Siege ss_build (calm), ss_battle (march), ss_boss + 'story' (the shared sad/story mood: gentle). THEN the arcade zones: floor (the arcade floor itself: friendly, the tune people hear first, take care), action, puzzle, space; then mines, calm. bard1-6, festival, um_*, actx already have purpose-made moods: leave them
 - [ ] D1d Music: boss FAMILIES (spec: Loki, Chao Chao eerie, Dumpling fights, Gecko God choir each their own boss tune). Needs a way for a fight to name its boss mood (today every boss flag gives 'boss'): e.g. WLMusic.flags({boss:true, as:'boss_loki'})
 - [ ] D1c Music: the 8 Frontier realms share tunes with the outer regions (snow-frontier.js mood names). Give each realm its own mood name + track (8 tracks)
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
@@ -113,3 +113,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1b batch 8: raids 1 (Library, Catacombs, Labyrinth, Citadel) · build 2026-12-22h
 - [x] D1b batch 9: raids 2 (Vault, Nightmare Kitchen, Ice Temple, Gecko's Hollow) · build 2026-12-22j
 - [x] D1b batch 10: Clockwork Glacier, Void Rift, the boss tune 'Showdown', the last-life tune 'Last Heart' · build 2026-12-22k
+- [x] D1b batch 11: Dumpling's theme (3 intensities) + the Gecko God · build 2026-12-22l

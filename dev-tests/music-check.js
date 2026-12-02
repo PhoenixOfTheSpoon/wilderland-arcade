@@ -8,6 +8,7 @@ global.window = {WLMusic:{addArea:(id, S, r) => { let bars = 0; const shape = []
     if (sec != 'I') { const notes = P.mel.split(/\s+/).filter(t => /^[A-G]/.test(t)).map(t => NOTE[t.slice(0, -1)] + 12*(+t.slice(-1))); shape.push(sec + ':' + notes.slice(1, 17).map((n, i) => n - notes[i]).join(',')); } }
   S.form.forEach(sec => { bars += S[sec].ch.split(/\s+/).filter(Boolean).length; }); if (bars < 32) say(id, 'only', bars, 'bars'); T.push({id, n:S.n, bars, bpm:S.bpm, r, shape}); }}};
 new Function(s)();
-const seen = {}; T.forEach(t => t.shape.forEach(sh => { const k = sh.slice(2); if (seen[k] && seen[k] != t.id) say('same melody shape in', seen[k], 'and', t.id, sh.slice(0, 1)); seen[k] = t.id; }));
+const fam = id => /^dump\d$/.test(id) ? 'dump' : id;   // Dumpling's three themes are ONE tune on purpose
+const seen = {}; T.forEach(t => t.shape.forEach(sh => { const k = sh.slice(2); if (seen[k] && seen[k] != fam(t.id)) say('same melody shape in', seen[k], 'and', t.id, sh.slice(0, 1)); seen[k] = fam(t.id); }));
 const names = new Set(T.map(t => t.n)), regs = T.flatMap(t => t.r); if (names.size != T.length) say('two tracks share a name'); if (new Set(regs).size != regs.length) say('a region has two tracks');
 console.log((bad ? 'FAIL ' : 'PASS ') + T.length + ' written tracks checked: ' + T.map(t => t.id + ' ' + t.bars + ' bars @' + t.bpm).join(' · '));
