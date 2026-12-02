@@ -12,7 +12,7 @@ const learn2 = (host, api, title, yes, no) => { if (!A.learnOn || !A.learnOn()) 
 // =====================================================================================================
 // BOUNCE UP — hop from cloud to cloud, as high as you can. ← → / A D / tilt by dragging.
 // =====================================================================================================
-A.register('bounce', { mount(host, api){
+A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { const off0 = A.bounceMode(host, api, this); if (off0) return off0; }   /* SKYWARD mode picker (bounce-mode.js): the only added line */
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
   const {c,g,w,h} = A.canvas(host, 480, 560); c.style.touchAction = 'none';
   let chutes = 0, jumpN = -580, jumpS = -980; let st = 'ready', p, plats, camY, score, best = 0, coins, keys = {}, dragX = null, parts = [], t = 0;
@@ -57,7 +57,7 @@ A.register('bounce', { mount(host, api){
       g.fillStyle = '#00B451'; rr(g, -14, -16, 28, 30, 12); g.fill(); g.fillStyle = '#D5F367'; rr(g, -9, -2, 18, 12, 6); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(-4, -7, 5, 0, TAU); g.arc(7, -7, 5, 0, TAU); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(-2.5, -7, 2.4, 0, TAU); g.arc(8.5, -7, 2.4, 0, TAU); g.fill(); }); g.restore(); }
     g.restore();
-    g.fillStyle = '#121313'; g.font = '700 18px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(score)+'  · 🪙 '+coins, 12, 26);
+    g.fillStyle = '#121313'; g.font = '700 18px '+A.font; g.textAlign = 'left'; { const s0 = A.fmt(score)+'  ·  '; A.FT(g, s0+'     '+coins, 12, 26); const cx = 12 + g.measureText(s0).width + 9; g.fillStyle = C.gold; g.beginPath(); g.arc(cx, 20, 7, 0, TAU); g.fill(); g.strokeStyle = '#121313'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#121313'; }   /* drawn coin (no emoji) */
     if (st == 'ready') A.overlayText(g, w, h, 'BOUNCE UP', __skip ? 'Saved game · tap or press Space to continue' : '← → or drag to steer · tap / Space to start');
     if (st == 'over') A.overlayText(g, w, h, 'YOU FELL!', A.fmt(score)+' points · tap to bounce again'); });
   reset(); st = 'ready';
