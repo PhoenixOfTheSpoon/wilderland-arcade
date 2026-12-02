@@ -494,9 +494,9 @@ A.register('idle', { mount(host, api){
         const gr = mg.createLinearGradient(0,y,0,y+rh); gr.addColorStop(0, reached ? D.b.a : '#1a1a1a'); gr.addColorStop(1, reached ? D.b.b : '#0e0e0e'); mg.fillStyle = gr; mg.fillRect(20, y+1, W-40, rh-2);
         if (i > 0 && DEPTHS[i-1].b !== D.b) { mg.fillStyle = reached ? D.b.ore : '#444'; mg.fillRect(20, y, W-40, 2); }
         if (here) { mg.strokeStyle = C.lime; mg.lineWidth = 3; mg.strokeRect(21, y+2, W-42, rh-4); }
-        if (rh >= 14) { mg.fillStyle = reached ? '#fff' : '#666'; mg.font = '700 '+Math.min(14, rh*.5)+'px '+A.font; mg.textAlign = 'left'; mg.fillText((i+1)+'  '+(reached ? D.b.e+' '+D.n : '???'), 30, y+rh*.65, 250);
-          mg.textAlign = 'right'; mg.fillText(here ? '⛏ YOU ARE HERE' : cleared ? '✓' : reached ? '' : '🔒 '+fmt(D.at)+' ore', W-30, y+rh*.65);
-          if (reached && !S.chests[i] && GL()>=5 && rh >= 18 && !here) { mg.fillStyle = C.gold; mg.fillText('◆ treasure', W-70, y+rh*.65); } }
+        if (rh >= 14) { mg.fillStyle = reached ? '#fff' : '#666'; mg.font = '700 '+Math.min(14, rh*.5)+'px '+A.font; mg.textAlign = 'left'; mA.FT(g, (i+1)+'  '+(reached ? D.b.e+' '+D.n : '???'), 30, y+rh*.65, 250);
+          mg.textAlign = 'right'; mA.FT(g, here ? '⛏ YOU ARE HERE' : cleared ? '✓' : reached ? '' : '🔒 '+fmt(D.at)+' ore', W-30, y+rh*.65);
+          if (reached && !S.chests[i] && GL()>=5 && rh >= 18 && !here) { mg.fillStyle = C.gold; mA.FT(g, '◆ treasure', W-70, y+rh*.65); } }
         if (i==LAST) { mg.fillStyle = 'rgba(255,58,26,'+(.25+.15*Math.sin(t*4))+')'; mg.fillRect(20, y+1, W-40, rh-2); } }
       mg.fillStyle = 'rgba(255,255,255,.5)'; mg.fillRect(8, 0, 4, MH); mg.fillStyle = C.lime; mg.fillRect(6, (d0/LAST)*MH - 4, 8, 8);
       requestAnimationFrame(drawMap); };
@@ -606,7 +606,7 @@ A.register('idle', { mount(host, api){
         case 'gumdrops': { g.fillStyle = o.c; g.beginPath(); g.ellipse(o.x, o.y, 13, 11, 0, Math.PI, 0); g.lineTo(o.x+13, o.y+4); g.lineTo(o.x-13, o.y+4); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; for (let k=0;k<4;k++) g.fillRect(o.x-8+k*5, o.y-6+(k%2)*3, 2, 2); break; }
         case 'vines': { const sx = o.x + Math.sin(t*2+o.ph)*20; g.strokeStyle = '#2f8a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(o.x, VIEW.y); g.quadraticCurveTo(o.x, VIEW.y+40, sx, VIEW.y+70); g.stroke(); g.fillStyle = '#3fae5a'; g.beginPath(); g.ellipse(sx-8, VIEW.y+56, 8, 4, .6, 0, TAU); g.fill(); g.fillStyle = ['#FF8A3C','#ffd23a','#ff6ad5'][Math.floor(o.ph)%3]; g.beginPath(); g.arc(sx, VIEW.y+78, 9, 0, TAU); g.fill(); break; }
         case 'sandworm': { for (let k=4;k>=0;k--) { g.fillStyle = k ? '#c8a060' : '#e0b878'; g.beginPath(); g.arc(o.x - k*16, o.y - 6 - Math.abs(Math.sin(t*5 - k))*8, 12 - k, 0, TAU); g.fill(); } g.fillStyle = '#121313'; g.beginPath(); g.arc(o.x+4, o.y-12, 2, 0, TAU); g.fill(); break; }
-        case 'notes': { g.fillStyle = '#ff9fe8'; g.font = '700 26px '+A.font; g.textAlign = 'center'; g.fillText(o.n, o.x, o.y + Math.sin(o.ph)*6); break; }
+        case 'notes': { g.fillStyle = '#ff9fe8'; g.font = '700 26px '+A.font; g.textAlign = 'center'; A.FT(g, o.n, o.x, o.y + Math.sin(o.ph)*6); break; }
         case 'islands': { g.fillStyle = '#8D5B1D'; g.beginPath(); g.moveTo(o.x-22, o.y); g.lineTo(o.x+22, o.y); g.lineTo(o.x+6, o.y+18); g.lineTo(o.x-6, o.y+18); g.fill(); g.fillStyle = '#7cc46a'; g.fillRect(o.x-22, o.y-4, 44, 6); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(o.x-4, o.y-4); g.lineTo(o.x, o.y-14); g.lineTo(o.x+4, o.y-4); g.fill(); break; }
         case 'portals': { g.translate(o.x, o.y); for (let k=0;k<3;k++) { g.rotate(t*(1+k*.5)); g.strokeStyle = ['#b48cff','#ff5fd2','#64CDF5'][k]; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 20 - k*5, 0, TAU*.75); g.stroke(); } break; }
         case 'circuit': break;
@@ -615,21 +615,21 @@ A.register('idle', { mount(host, api){
     // biome fixtures that are always on screen
     if (mech == 'chime') for (let k=0;k<4;k++) { const lit = objs.find(o => o.k == k), x = 70+k*60, y = VIEW.y+60+(k%2)*40; if (lit && !lowFx()) { g.fillStyle = 'rgba(159,216,255,'+(.35+.25*Math.sin(t*10))+')'; g.beginPath(); g.arc(x, y, 30, 0, TAU); g.fill(); }
       g.fillStyle = lit ? '#e8f8ff' : 'rgba(100,160,220,.7)'; g.beginPath(); g.moveTo(x, y-24); g.lineTo(x+11, y); g.lineTo(x, y+16); g.lineTo(x-11, y); g.fill(); }
-    if (mech == 'chime' && chimeN > 1) { g.fillStyle = '#9fd8ff'; g.font = '700 12px '+A.font; g.textAlign = 'left'; g.fillText('CHIME ×'+chimeN, 12, VIEW.y+VIEW.h-44); }
+    if (mech == 'chime' && chimeN > 1) { g.fillStyle = '#9fd8ff'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'CHIME ×'+chimeN, 12, VIEW.y+VIEW.h-44); }
     if (mech == 'circuit') { for (let cx=0; cx<6; cx++) for (let cy=0; cy<3; cy++) { const x = 60+cx*60, y = VIEW.y+50+cy*50, lit = objs.find(o => o.x == x && o.y == y); g.fillStyle = lit ? '#3affd5' : 'rgba(58,255,213,.18)'; g.beginPath(); g.arc(x, y, lit ? 11 : 6, 0, TAU); g.fill(); if (lit && !lowFx()) { g.strokeStyle = 'rgba(58,255,213,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 16 + Math.sin(t*14)*3, 0, TAU); g.stroke(); } }
-      if (chain > 1) { g.fillStyle = '#3affd5'; g.font = '700 12px '+A.font; g.textAlign = 'left'; g.fillText('POWER CHAIN ×'+chain, 12, VIEW.y+VIEW.h-44); } }
+      if (chain > 1) { g.fillStyle = '#3affd5'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'POWER CHAIN ×'+chain, 12, VIEW.y+VIEW.h-44); } }
     if (mech == 'gears') { g.save(); g.translate(GEAR.x, GEAR.y); g.rotate(t*1.6); g.fillStyle = '#b8862a'; g.beginPath(); g.arc(0,0,GEAR.r,0,TAU); g.fill(); for (let k=0;k<12;k++) { g.save(); g.rotate(k*TAU/12); g.fillRect(GEAR.r-2, -6, 10, 12); g.restore(); } g.fillStyle = '#4a3a28'; g.beginPath(); g.arc(0,0,12,0,TAU); g.fill();
       g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, -GEAR.r+10, 6, 0, TAU); g.fill(); g.restore(); g.fillStyle = gearHit() ? 'rgba(213,243,103,.9)' : 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(GEAR.x-8, GEAR.y-GEAR.r-18); g.lineTo(GEAR.x+8, GEAR.y-GEAR.r-18); g.lineTo(GEAR.x, GEAR.y-GEAR.r-8); g.fill(); }
     if (mech == 'dragon') { const awake = wakeT > 0; g.fillStyle = '#ffb03a'; g.beginPath(); g.ellipse(GOLD.x, GOLD.y+6, 60, 22, 0, Math.PI, 0); g.fill(); for (let k=0;k<9;k++) { g.fillStyle = k%2 ? '#ffe14f' : '#c48a00'; g.beginPath(); g.arc(GOLD.x-44+k*11, GOLD.y-4-Math.sin(k)*6, 4, 0, TAU); g.fill(); }
       const dx = GOLD.x + 70, dy = GOLD.y - 14; g.fillStyle = '#7a2a1a'; g.beginPath(); g.ellipse(dx, dy, 36, 20, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(dx+30, dy-12, 16, 12, 0, 0, TAU); g.fill(); g.fillStyle = '#ffb03a'; g.beginPath(); g.moveTo(dx+24, dy-22); g.lineTo(dx+28, dy-34); g.lineTo(dx+32, dy-22); g.fill();
       if (awake) { g.fillStyle = '#FF4539'; g.beginPath(); g.arc(dx+34, dy-14, 3.5, 0, TAU); g.fill(); if (!lowFx()) { g.fillStyle = 'rgba(255,122,60,'+(.4+.3*Math.sin(t*20))+')'; g.beginPath(); g.moveTo(dx+46, dy-10); g.lineTo(dx+90, dy-26); g.lineTo(dx+90, dy+6); g.fill(); } }
-      else { g.strokeStyle = '#121313'; g.lineWidth = 2; g.beginPath(); g.moveTo(dx+30, dy-14); g.lineTo(dx+38, dy-14); g.stroke(); g.fillStyle = '#9fd8ff'; g.font = '700 '+(10+Math.sin(t*2)*2)+'px '+A.font; g.textAlign = 'center'; g.fillText('z z z', dx+40, dy-34 - (t*8)%10); }
+      else { g.strokeStyle = '#121313'; g.lineWidth = 2; g.beginPath(); g.moveTo(dx+30, dy-14); g.lineTo(dx+38, dy-14); g.stroke(); g.fillStyle = '#9fd8ff'; g.font = '700 '+(10+Math.sin(t*2)*2)+'px '+A.font; g.textAlign = 'center'; A.FT(g, 'z z z', dx+40, dy-34 - (t*8)%10); }
       g.fillStyle = 'rgba(0,0,0,.5)'; rrect(g, GOLD.x-50, VIEW.y+VIEW.h-50, 100, 8, 4); g.fill(); g.fillStyle = noise > 1 ? '#FF4539' : '#F9BF01'; rrect(g, GOLD.x-50, VIEW.y+VIEW.h-50, 100*Math.min(1, noise/1.4), 8, 4); g.fill(); }
-    if (mech == 'glyphs') { GSTONES.forEach((s, k) => { g.fillStyle = '#8a8270'; rrect(g, s.x-18, s.y-20, 36, 36, 6); g.fill(); g.fillStyle = glyph ? '#F9BF01' : '#5a5040'; g.font = '700 20px '+A.font; g.textAlign = 'center'; g.fillText(glyph ? glyph.stones[k] : '·', s.x, s.y+6); });
-      if (glyph) { g.fillStyle = 'rgba(0,0,0,.55)'; rrect(g, W/2-90, VIEW.y+44, 180, 30, 10); g.fill(); g.font = '700 16px '+A.font; g.textAlign = 'center'; glyph.order.forEach((s, k) => { g.fillStyle = k < glyph.step ? C.lime : '#fff'; g.fillText(s, W/2-40+k*40, VIEW.y+65); }); } }
-    if (mech == 'pulse' && pulseOn()) { g.fillStyle = '#ffb03a'; g.font = '700 13px '+A.font; g.textAlign = 'center'; g.fillText('HOT! DIG NOW ×3', ROCK.x, ROCK.y + ROCK.r + 18); }
-    if (sporeN > 0) { g.fillStyle = '#9fffb0'; g.font = '700 12px '+A.font; g.textAlign = 'left'; g.fillText('SPORE BOOST ×2 · '+sporeN+' digs', 12, VIEW.y+VIEW.h-44); }
-    if (noteRun > 0) { g.fillStyle = '#ff9fe8'; g.font = '700 12px '+A.font; g.textAlign = 'left'; g.fillText('NOTES '+noteRun+'/4', 12, VIEW.y+VIEW.h-44); } };
+    if (mech == 'glyphs') { GSTONES.forEach((s, k) => { g.fillStyle = '#8a8270'; rrect(g, s.x-18, s.y-20, 36, 36, 6); g.fill(); g.fillStyle = glyph ? '#F9BF01' : '#5a5040'; g.font = '700 20px '+A.font; g.textAlign = 'center'; A.FT(g, glyph ? glyph.stones[k] : '·', s.x, s.y+6); });
+      if (glyph) { g.fillStyle = 'rgba(0,0,0,.55)'; rrect(g, W/2-90, VIEW.y+44, 180, 30, 10); g.fill(); g.font = '700 16px '+A.font; g.textAlign = 'center'; glyph.order.forEach((s, k) => { g.fillStyle = k < glyph.step ? C.lime : '#fff'; A.FT(g, s, W/2-40+k*40, VIEW.y+65); }); } }
+    if (mech == 'pulse' && pulseOn()) { g.fillStyle = '#ffb03a'; g.font = '700 13px '+A.font; g.textAlign = 'center'; A.FT(g, 'HOT! DIG NOW ×3', ROCK.x, ROCK.y + ROCK.r + 18); }
+    if (sporeN > 0) { g.fillStyle = '#9fffb0'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'SPORE BOOST ×2 · '+sporeN+' digs', 12, VIEW.y+VIEW.h-44); }
+    if (noteRun > 0) { g.fillStyle = '#ff9fe8'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'NOTES '+noteRun+'/4', 12, VIEW.y+VIEW.h-44); } };
   const drawRock = () => { const B = DEPTHS[depthIdx()].b, hot = pulseOn(), pulse = lowFx() ? 1 : 1 + Math.sin(t*2)*.02; g.save(); g.translate(ROCK.x, ROCK.y); g.scale(pulse, pulse);
     if (hot && !lowFx()) { g.fillStyle = 'rgba(255,140,40,.35)'; g.beginPath(); g.arc(0, 0, ROCK.r+18, 0, TAU); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(4, ROCK.r*.7, ROCK.r*.9, 10, 0, 0, TAU); g.fill();
@@ -650,19 +650,19 @@ A.register('idle', { mount(host, api){
     drawMech();
     // miners working on the ledge
     let k = 0; const shown = 9; for (let q=0;q<S.grid.length;q++) { const L = S.grid[q]; if (!L) continue; if (k < shown) drawMiner(g, 46 + k*24 + (mech=='dragon' ? 150 : 0)*0, LEDGE+20, L, .8, lowFx() ? 1.2 : t*6 + q); k++; }
-    if (k > shown) { g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'left'; g.fillText('+'+(k-shown), 46 + shown*24, LEDGE+18); }
-    if (!minerCount()) { g.fillStyle = '#ffb3ab'; g.font = '700 14px '+A.font; g.textAlign = 'center'; g.fillText('No miners! Hire one below', 140, LEDGE+14); }
+    if (k > shown) { g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'left'; A.FT(g, '+'+(k-shown), 46 + shown*24, LEDGE+18); }
+    if (!minerCount()) { g.fillStyle = '#ffb3ab'; g.font = '700 14px '+A.font; g.textAlign = 'center'; A.FT(g, 'No miners! Hire one below', 140, LEDGE+14); }
     // gems
     for (const gm of gems) { const gy = gm.y + Math.sin(t*3)*3, gl = .5 + .5*Math.sin(t*6), R = 22 + 1.6*GL(), col = gm.rare ? gm.rare.c : '#9fd8ff';
       g.fillStyle = gm.rare ? 'rgba(255,255,255,'+(.15+.15*gl)+')' : 'rgba(159,216,255,'+(.2+.2*gl)+')'; g.beginPath(); g.arc(gm.x, gy, R, 0, TAU); g.fill();
-      if (learn) { g.fillStyle = '#6b6f80'; g.beginPath(); g.arc(gm.x, gy, 16, 0, TAU); g.fill(); g.fillStyle = '#9fd8ff'; g.beginPath(); g.arc(gm.x+3, gy-2, 10, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'center'; g.fillText('+−×÷', gm.x+2, gy+4); }
+      if (learn) { g.fillStyle = '#6b6f80'; g.beginPath(); g.arc(gm.x, gy, 16, 0, TAU); g.fill(); g.fillStyle = '#9fd8ff'; g.beginPath(); g.arc(gm.x+3, gy-2, 10, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, '+−×÷', gm.x+2, gy+4); }
       else { g.fillStyle = col; g.beginPath(); g.moveTo(gm.x, gy-15); g.lineTo(gm.x+11, gy-4); g.lineTo(gm.x, gy+13); g.lineTo(gm.x-11, gy-4); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(gm.x, gy-15); g.lineTo(gm.x+4, gy-4); g.lineTo(gm.x-11, gy-4); g.fill(); }
       if (gm.life !== undefined) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(gm.x, gy, R-3, -Math.PI/2, -Math.PI/2 + TAU*Math.max(0, gm.life/gemLife())); g.stroke(); } }
     // golden cart rolling along the ledge
-    if (gcart) { const ty = LEDGE+10, gx = gcart.x; g.fillStyle = C.gold; rrect(g, gx-22, ty-16, 44, 20, 5); g.fill(); g.fillStyle = '#fff6b0'; g.beginPath(); g.ellipse(gx, ty-16, 18, 7, 0, Math.PI, 0); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(gx-12, ty+5, 4, 0, TAU); g.arc(gx+12, ty+5, 4, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'center'; g.fillText('TAP!', gx, ty-26); }
+    if (gcart) { const ty = LEDGE+10, gx = gcart.x; g.fillStyle = C.gold; rrect(g, gx-22, ty-16, 44, 20, 5); g.fill(); g.fillStyle = '#fff6b0'; g.beginPath(); g.ellipse(gx, ty-16, 18, 7, 0, Math.PI, 0); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(gx-12, ty+5, 4, 0, TAU); g.arc(gx+12, ty+5, 4, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, 'TAP!', gx, ty-26); }
     // hazard
-    if (hazard) { const f = hazard.fuse/hazard.max, pul = .5+.5*Math.sin(t*10); g.fillStyle = 'rgba(255,69,57,'+(.25+.25*pul)+')'; g.beginPath(); g.arc(hazard.x, hazard.y, 26, 0, TAU); g.fill(); g.fillStyle = '#FF4539'; g.beginPath(); g.moveTo(hazard.x, hazard.y-16); g.lineTo(hazard.x+15, hazard.y+11); g.lineTo(hazard.x-15, hazard.y+11); g.fill(); g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'center'; g.fillText('!', hazard.x, hazard.y+8);
-      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(hazard.x, hazard.y, 30, -Math.PI/2, -Math.PI/2 + TAU*f); g.stroke(); g.font = '700 11px '+A.font; g.fillText(hazard.n.toUpperCase(), hazard.x, hazard.y-36); }
+    if (hazard) { const f = hazard.fuse/hazard.max, pul = .5+.5*Math.sin(t*10); g.fillStyle = 'rgba(255,69,57,'+(.25+.25*pul)+')'; g.beginPath(); g.arc(hazard.x, hazard.y, 26, 0, TAU); g.fill(); g.fillStyle = '#FF4539'; g.beginPath(); g.moveTo(hazard.x, hazard.y-16); g.lineTo(hazard.x+15, hazard.y+11); g.lineTo(hazard.x-15, hazard.y+11); g.fill(); g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'center'; A.FT(g, '!', hazard.x, hazard.y+8);
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(hazard.x, hazard.y, 30, -Math.PI/2, -Math.PI/2 + TAU*f); g.stroke(); g.font = '700 11px '+A.font; A.FT(g, hazard.n.toUpperCase(), hazard.x, hazard.y-36); }
     // bosses at the dig face
     if (golem) { const sh = golem.hit ? (Math.random()-.5)*6 : 0, bob = Math.sin(t*3)*3; g.save(); g.translate(ROCK.x + sh, ROCK.y + bob); g.scale(.85, .85);
       g.fillStyle = '#5f6b68'; g.beginPath(); g.ellipse(0, 6, 58, 50, 0, 0, TAU); g.fill(); g.fillStyle = '#7d8a86'; g.beginPath(); g.ellipse(-8, -6, 40, 32, 0, 0, TAU); g.fill();
@@ -681,12 +681,12 @@ A.register('idle', { mount(host, api){
   const drawMole = (x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#6b4a3a'; g.beginPath(); g.arc(0, 4, 20, 0, TAU); g.fill(); g.fillStyle = '#ffb3c8'; g.beginPath(); g.arc(0, 10, 6, 0, TAU); g.fill();
     g.fillStyle = '#121313'; g.beginPath(); g.arc(-7, 0, 2.4, 0, TAU); g.arc(7, 0, 2.4, 0, TAU); g.fill(); g.fillStyle = '#e8d0c0'; g.beginPath(); g.ellipse(-12, 18, 6, 4, 0, 0, TAU); g.ellipse(12, 18, 6, 4, 0, 0, TAU); g.fill();
     g.fillStyle = C.gold; g.beginPath(); g.arc(0, -8, 17, Math.PI, 0); g.fill(); g.fillRect(-20, -9, 40, 4); g.fillStyle = '#fffbe0'; g.beginPath(); g.arc(0, -16, 4, 0, TAU); g.fill(); g.restore(); };
-  const wrapText = (txt, x, y, mw, lh) => { const words = txt.split(' '); let line = '', yy = y; for (const wd of words) { const test = line ? line+' '+wd : wd; if (g.measureText(test).width > mw && line) { g.fillText(line, x, yy); line = wd; yy += lh; } else line = test; } if (line) g.fillText(line, x, yy); };
+  const wrapText = (txt, x, y, mw, lh) => { const words = txt.split(' '); let line = '', yy = y; for (const wd of words) { const test = line ? line+' '+wd : wd; if (g.measureText(test).width > mw && line) { A.FT(g, line, x, yy); line = wd; yy += lh; } else line = test; } if (line) A.FT(g, line, x, yy); };
   const drawDialogue = () => { if (!dlg) return; const bx = 8, by = VIEW.y + VIEW.h - 92, bw = W - 16, bh = 84;
     g.fillStyle = 'rgba(20,14,8,.94)'; rrect(g, bx, by, bw, bh, 14); g.fill(); g.strokeStyle = C.gold; g.lineWidth = 2; rrect(g, bx, by, bw, bh, 14); g.stroke();
-    drawMole(bx + 36, by + 42 + (lowFx() ? 0 : Math.sin(t*6)*1.5), 1); g.fillStyle = C.gold; g.font = '700 11px '+A.font; g.textAlign = 'left'; g.fillText('DOT THE MOLE', bx + 66, by + 18);
+    drawMole(bx + 36, by + 42 + (lowFx() ? 0 : Math.sin(t*6)*1.5), 1); g.fillStyle = C.gold; g.font = '700 11px '+A.font; g.textAlign = 'left'; A.FT(g, 'DOT THE MOLE', bx + 66, by + 18);
     g.fillStyle = '#fff'; g.font = '600 13px '+A.font; wrapText(dlg.txt.slice(0, Math.floor(dlg.shown)), bx + 66, by + 36, bw - 80, 17);
-    if (dlg.shown >= dlg.txt.length) { g.fillStyle = 'rgba(213,243,103,'+(.5+.5*Math.sin(t*6))+')'; g.font = '700 11px '+A.font; g.textAlign = 'right'; g.fillText((dlgQ.length ? 'tap ▸' : 'tap ✓'), bx + bw - 10, by + bh - 8); } };
+    if (dlg.shown >= dlg.txt.length) { g.fillStyle = 'rgba(213,243,103,'+(.5+.5*Math.sin(t*6))+')'; g.font = '700 11px '+A.font; g.textAlign = 'right'; A.FT(g, (dlgQ.length ? 'tap ▸' : 'tap ✓'), bx + bw - 10, by + bh - 8); } };
   // the breakthrough: cracks → the floor gives way → the new layer slides up → title card
   const drawTransition = () => { const k = trans.t / trans.dur, from = trans.from, to = trans.to, B = DEPTHS[to].b;
     g.save(); g.beginPath(); g.rect(0, VIEW.y, W, VIEW.h); g.clip();
@@ -696,34 +696,34 @@ A.register('idle', { mount(host, api){
       drawScene(to, oy + VIEW.h + 60, false); if (!lowFx()) for (let q=0;q<14;q++) { g.fillStyle = q%2 ? '#8a6a44' : B.ore; g.fillRect((q*37 + t*90) % W, VIEW.y + ((q*53 + trans.t*400) % VIEW.h), 4, 4); } }
     else { drawScene(to, 0, false); const f = Math.min(1, (trans.t - 1.6)/.35), s = .6 + .4*f*(2 - f); g.globalAlpha = Math.min(1, (trans.dur - trans.t)/.4, 1);
       g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, VIEW.y, W, VIEW.h); g.save(); g.translate(W/2, VIEW.y + VIEW.h/2); g.scale(s, s); g.textAlign = 'center';
-      g.font = '700 40px '+A.font; g.fillText(B.e, 0, -40); g.fillStyle = B.ore; g.font = '700 14px '+A.font; g.fillText('LAYER '+(to+1)+' OF '+(LAST+1)+(trans.n > 1 ? ' · +'+trans.n+' LAYERS' : ''), 0, -8);
-      g.fillStyle = '#fff'; g.font = '700 26px '+A.font; g.fillText(DEPTHS[to].n.toUpperCase(), 0, 22); const tr = traitOf(to); g.fillStyle = C.lime; g.font = '600 13px '+A.font; g.fillText(tr ? 'Twist: '+tr.n+' · '+tr.d : B.n, 0, 44); g.restore(); g.globalAlpha = 1; }
+      g.font = '700 40px '+A.font; A.FT(g, B.e, 0, -40); g.fillStyle = B.ore; g.font = '700 14px '+A.font; A.FT(g, 'LAYER '+(to+1)+' OF '+(LAST+1)+(trans.n > 1 ? ' · +'+trans.n+' LAYERS' : ''), 0, -8);
+      g.fillStyle = '#fff'; g.font = '700 26px '+A.font; A.FT(g, DEPTHS[to].n.toUpperCase(), 0, 22); const tr = traitOf(to); g.fillStyle = C.lime; g.font = '600 13px '+A.font; A.FT(g, tr ? 'Twist: '+tr.n+' · '+tr.d : B.n, 0, 44); g.restore(); g.globalAlpha = 1; }
     g.restore(); };
   const draw = () => { const D = DEPTHS[depthIdx()], r = rate(), d = depthIdx();
     g.fillStyle = '#1b130c'; g.fillRect(0,0,w,h);
     g.save(); if (shake > 0 && !lowFx()) g.translate((Math.random()-.5)*8*shake/.15, (Math.random()-.5)*6*shake/.15);
     g.save(); g.beginPath(); g.rect(0, VIEW.y, W, VIEW.h); g.clip();
     if (trans) drawTransition(); else drawScene(d, 0, true);
-    if (trouble > 0) { g.fillStyle = 'rgba(255,69,57,.12)'; g.fillRect(0, VIEW.y, W, VIEW.h); g.fillStyle = '#ffb3ab'; g.font = '700 12px '+A.font; g.textAlign = 'center'; g.fillText('HAZARD! Miners digging at half speed · '+Math.ceil(trouble)+'s', W/2, VIEW.y+VIEW.h-46); }
-    if (!trans) { for (const b of BTN) { g.fillStyle = 'rgba(0,0,0,.6)'; rrect(g, b.x, b.y, b.w, b.h, 8); g.fill(); g.fillStyle = '#fff'; g.font = '700 15px '+A.font; g.textAlign = 'center'; g.fillText(b.t, b.x+b.w/2, b.y+20); }
-      if (combo > 2) { g.fillStyle = C.lime; g.font = '700 14px '+A.font; g.textAlign = 'left'; g.fillText('COMBO '+combo+' · ×'+comboMult().toFixed(2)+(comboMult()>=3?' MAX':''), 12, VIEW.y+VIEW.h-62); }
-      if (rushT > 0) { g.fillStyle = 'rgba(249,191,1,.9)'; rrect(g, 10, VIEW.y+8, 150, 24, 12); g.fill(); g.fillStyle = '#121313'; g.font = '700 12px '+A.font; g.textAlign = 'center'; g.fillText('GOLD RUSH ×3 · '+Math.ceil(rushT)+'s', 85, VIEW.y+24); }
+    if (trouble > 0) { g.fillStyle = 'rgba(255,69,57,.12)'; g.fillRect(0, VIEW.y, W, VIEW.h); g.fillStyle = '#ffb3ab'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'HAZARD! Miners digging at half speed · '+Math.ceil(trouble)+'s', W/2, VIEW.y+VIEW.h-46); }
+    if (!trans) { for (const b of BTN) { g.fillStyle = 'rgba(0,0,0,.6)'; rrect(g, b.x, b.y, b.w, b.h, 8); g.fill(); g.fillStyle = '#fff'; g.font = '700 15px '+A.font; g.textAlign = 'center'; A.FT(g, b.t, b.x+b.w/2, b.y+20); }
+      if (combo > 2) { g.fillStyle = C.lime; g.font = '700 14px '+A.font; g.textAlign = 'left'; A.FT(g, 'COMBO '+combo+' · ×'+comboMult().toFixed(2)+(comboMult()>=3?' MAX':''), 12, VIEW.y+VIEW.h-62); }
+      if (rushT > 0) { g.fillStyle = 'rgba(249,191,1,.9)'; rrect(g, 10, VIEW.y+8, 150, 24, 12); g.fill(); g.fillStyle = '#121313'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'GOLD RUSH ×3 · '+Math.ceil(rushT)+'s', 85, VIEW.y+24); }
       const boss = core || golem; if (boss) { const bw = 280, bx = (W-bw)/2 - 40, by = VIEW.y + 40; g.fillStyle = 'rgba(0,0,0,.75)'; rrect(g, bx-8, by, bw+16, 34, 10); g.fill();
-        g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'center'; g.fillText(core ? 'THE ARMAGEDDON CORE · PHASE '+core.phase : 'CAVE GOLEM · '+Math.ceil(golem.t)+'s', bx+bw/2, by+14);
+        g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, core ? 'THE ARMAGEDDON CORE · PHASE '+core.phase : 'CAVE GOLEM · '+Math.ceil(golem.t)+'s', bx+bw/2, by+14);
         g.fillStyle = '#3a1010'; g.fillRect(bx, by+19, bw, 9); g.fillStyle = core ? '#ff3a1a' : C.red; g.fillRect(bx, by+19, bw*Math.max(0, boss.hp/boss.max), 9); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(bx, by+19, bw, 9); }
       drawDialogue(); }
     g.restore(); g.restore();
     // ----- HUD: ore, rate, and the big bar to the next layer -----
     g.fillStyle = '#2a1d12'; g.fillRect(0, 0, w, HUD);
-    g.textAlign = 'left'; g.fillStyle = C.gold; g.font = '700 24px '+A.font; g.fillText('⛏ '+fmt(S.ore), 12, 28);
-    g.fillStyle = '#cfc6a8'; g.font = '600 11px '+A.font; g.fillText((Date.now()-(A.lastAct||0)<15000 ? '+'+fmt(r)+' ore/s' : 'Miners resting · tap to dig')+(d?' · +'+d*20+'% depth':''), 13, 46);
-    g.fillText('💎 '+fmt(S.gemBank||0)+(U('auto') ? ' · Foreman '+sec(foreInt(U('auto'))) : ''), 13, 58);
-    const nd = DEPTHS[d+1], mx = 200, mw = 266; g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'right'; g.fillText(D.b.e+' LAYER '+(d+1)+'/'+(LAST+1)+' · '+D.n.toUpperCase(), w-12, 16, mw);
+    g.textAlign = 'left'; g.fillStyle = C.gold; g.font = '700 24px '+A.font; A.FT(g, '⛏ '+fmt(S.ore), 12, 28);
+    g.fillStyle = '#cfc6a8'; g.font = '600 11px '+A.font; A.FT(g, (Date.now()-(A.lastAct||0)<15000 ? '+'+fmt(r)+' ore/s' : 'Miners resting · tap to dig')+(d?' · +'+d*20+'% depth':''), 13, 46);
+    A.FT(g, '💎 '+fmt(S.gemBank||0)+(U('auto') ? ' · Foreman '+sec(foreInt(U('auto'))) : ''), 13, 58);
+    const nd = DEPTHS[d+1], mx = 200, mw = 266; g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'right'; A.FT(g, D.b.e+' LAYER '+(d+1)+'/'+(LAST+1)+' · '+D.n.toUpperCase(), w-12, 16, mw);
     g.fillStyle = 'rgba(255,255,255,.12)'; rrect(g, mx, 24, mw, 14, 7); g.fill();
     if (nd) { const f = Math.max(0, Math.min(1, (S.life-D.at)/(nd.at-D.at))); const gr = g.createLinearGradient(mx, 0, mx+mw, 0); gr.addColorStop(0, D.b.ore); gr.addColorStop(1, nd.b.ore); g.fillStyle = gr; rrect(g, mx, 24, Math.max(10, mw*f), 14, 7); g.fill();
-      g.fillStyle = '#121313'; g.font = '700 10px '+A.font; g.textAlign = 'center'; g.fillText(Math.floor(f*100)+'% to '+nd.n, mx+mw/2, 35, mw-10); }
-    else { g.fillStyle = S.core300 ? C.lime : '#ff3a1a'; rrect(g, mx, 24, mw, 14, 7); g.fill(); g.fillStyle = '#121313'; g.font = '700 10px '+A.font; g.textAlign = 'center'; g.fillText(S.core300 ? 'ALL 300 LAYERS CLEARED!' : 'FINAL LAYER · CALM THE CORE', mx+mw/2, 35); }
-    const tr = trait(); g.fillStyle = '#cfc6a8'; g.font = '600 10px '+A.font; g.textAlign = 'right'; g.fillText((tr ? '✦ '+tr.n+' · ' : '')+D.b.n, w-12, 52, mw);
+      g.fillStyle = '#121313'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, Math.floor(f*100)+'% to '+nd.n, mx+mw/2, 35, mw-10); }
+    else { g.fillStyle = S.core300 ? C.lime : '#ff3a1a'; rrect(g, mx, 24, mw, 14, 7); g.fill(); g.fillStyle = '#121313'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, S.core300 ? 'ALL 300 LAYERS CLEARED!' : 'FINAL LAYER · CALM THE CORE', mx+mw/2, 35); }
+    const tr = trait(); g.fillStyle = '#cfc6a8'; g.font = '600 10px '+A.font; g.textAlign = 'right'; A.FT(g, (tr ? '✦ '+tr.n+' · ' : '')+D.b.n, w-12, 52, mw);
     g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(mx, 56, mw, 3); g.fillStyle = C.lime; g.fillRect(mx, 56, mw*(d+1)/(LAST+1), 3);
     // ----- miner grid -----
     g.fillStyle = '#140e08'; g.fillRect(0, GY-8, w, h-GY+8);
@@ -732,21 +732,21 @@ A.register('idle', { mount(host, api){
       g.fillStyle = L ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.03)'; rrect(g, p.x, p.y, CW, CH, 10); g.fill();
       const canDrop = (drag && drag.moved && drag.i!==i && S.grid[drag.i]===L && L) || (sel>=0 && sel!==i && S.grid[sel]===L && L);
       g.lineWidth = canDrop ? 3 : sel===i ? 3 : 1.5; g.strokeStyle = canDrop ? C.lime : sel===i ? '#fff' : L ? LV[L].c : 'rgba(255,255,255,.08)'; g.globalAlpha = L && !canDrop && sel!==i ? .45 : 1; rrect(g, p.x, p.y, CW, CH, 12); g.stroke(); g.globalAlpha = 1;
-      if (!L) { g.fillStyle = 'rgba(255,255,255,.12)'; g.font = '700 22px '+A.font; g.textAlign = 'center'; g.fillText('+', p.x+CW/2, p.y+CH/2+8); continue; }
+      if (!L) { g.fillStyle = 'rgba(255,255,255,.12)'; g.font = '700 22px '+A.font; g.textAlign = 'center'; A.FT(g, '+', p.x+CW/2, p.y+CH/2+8); continue; }
       if (dragging) continue;
       const tx = small ? p.x+CW*.56 : p.x+62; drawMiner(g, small ? p.x+CW*.3 : p.x+34, p.y+CH/2+6*sc, L, 1.05*sc, lowFx() ? 1.2 : t*6 + i);
       const tw = p.x+CW-5-tx, rt = fmt(lvRate(L)*mult())+'/s';
-      g.textAlign = 'left'; g.fillStyle = LV[L].c; g.font = '700 '+(String(L).length > 3 ? (small?13:15) : (small?16:18))+'px '+A.font; g.fillText(L, tx, p.y+26*sc, tw);
-      if (small) { g.fillStyle = 'rgba(0,0,0,.55)'; rrect(g, p.x+3, p.y+CH-17, CW-6, 14, 6); g.fill(); g.textAlign = 'center'; g.fillStyle = '#e8dfc0'; g.font = '600 9px '+A.font; g.fillText(rt, p.x+CW/2, p.y+CH-6.5, CW-10); g.textAlign = 'left'; }
-      else { g.fillStyle = '#cfc6a8'; g.font = '600 10px '+A.font; g.fillText(rt, tx, p.y+43*sc, tw); }
-      if (canDrop) { g.fillStyle = C.lime; g.font = '700 10px '+A.font; g.fillText('MERGE', tx, p.y+(small?40:56)*sc, tw); } }
+      g.textAlign = 'left'; g.fillStyle = LV[L].c; g.font = '700 '+(String(L).length > 3 ? (small?13:15) : (small?16:18))+'px '+A.font; A.FT(g, L, tx, p.y+26*sc, tw);
+      if (small) { g.fillStyle = 'rgba(0,0,0,.55)'; rrect(g, p.x+3, p.y+CH-17, CW-6, 14, 6); g.fill(); g.textAlign = 'center'; g.fillStyle = '#e8dfc0'; g.font = '600 9px '+A.font; A.FT(g, rt, p.x+CW/2, p.y+CH-6.5, CW-10); g.textAlign = 'left'; }
+      else { g.fillStyle = '#cfc6a8'; g.font = '600 10px '+A.font; A.FT(g, rt, tx, p.y+43*sc, tw); }
+      if (canDrop) { g.fillStyle = C.lime; g.font = '700 10px '+A.font; A.FT(g, 'MERGE', tx, p.y+(small?40:56)*sc, tw); } }
     if (drag && drag.moved) { const L = S.grid[drag.i]; if (L) { g.globalAlpha = .9; drawMiner(g, drag.x, drag.y, L, 1.3, t*10); g.globalAlpha = 1; } }
-    g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.4)'; g.font = '600 11px '+A.font; g.fillText('Tap the mine to dig and grab things · drag matching miners together to merge', w/2, h-8);
+    g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.4)'; g.font = '600 11px '+A.font; A.FT(g, 'Tap the mine to dig and grab things · drag matching miners together to merge', w/2, h-8);
     // ----- particles / floats / message -----
     for (const p of parts) { g.globalAlpha = Math.max(0, Math.min(1, p.t*2)); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); } g.globalAlpha = 1;
-    for (const f of floats) { g.globalAlpha = Math.max(0, f.t); g.fillStyle = f.col; g.font = '700 15px '+A.font; g.textAlign = 'center'; g.fillText(f.txt, f.x, f.y); } g.globalAlpha = 1;
+    for (const f of floats) { g.globalAlpha = Math.max(0, f.t); g.fillStyle = f.col; g.font = '700 15px '+A.font; g.textAlign = 'center'; A.FT(g, f.txt, f.x, f.y); } g.globalAlpha = 1;
     if (msg && !dlg && !trans) { g.globalAlpha = Math.min(1, msg.t*2); g.fillStyle = 'rgba(20,14,8,.92)'; rrect(g, 24, VIEW.y+76, w-48, msg.sub?54:36, 14); g.fill(); g.textAlign = 'center';
-      g.fillStyle = msg.col; g.font = '700 15px '+A.font; g.fillText(msg.txt, w/2, VIEW.y+99, w-70); if (msg.sub) { g.fillStyle = '#EDE9D8'; g.font = '500 12px '+A.font; g.fillText(msg.sub, w/2, VIEW.y+119, w-70); } g.globalAlpha = 1; } };
+      g.fillStyle = msg.col; g.font = '700 15px '+A.font; A.FT(g, msg.txt, w/2, VIEW.y+99, w-70); if (msg.sub) { g.fillStyle = '#EDE9D8'; g.font = '500 12px '+A.font; A.FT(g, msg.sub, w/2, VIEW.y+119, w-70); } g.globalAlpha = 1; } };
 
   // ---------- loop ----------
   let barT = 0, scT = 0, drawErr = 0;

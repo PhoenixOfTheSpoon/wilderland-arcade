@@ -57,7 +57,7 @@ A.register('bounce', { mount(host, api){
       g.fillStyle = '#00B451'; rr(g, -14, -16, 28, 30, 12); g.fill(); g.fillStyle = '#D5F367'; rr(g, -9, -2, 18, 12, 6); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(-4, -7, 5, 0, TAU); g.arc(7, -7, 5, 0, TAU); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(-2.5, -7, 2.4, 0, TAU); g.arc(8.5, -7, 2.4, 0, TAU); g.fill(); }); g.restore(); }
     g.restore();
-    g.fillStyle = '#121313'; g.font = '700 18px '+A.font; g.textAlign = 'left'; g.fillText(A.fmt(score)+'  · 🪙 '+coins, 12, 26);
+    g.fillStyle = '#121313'; g.font = '700 18px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(score)+'  · 🪙 '+coins, 12, 26);
     if (st == 'ready') A.overlayText(g, w, h, 'BOUNCE UP', __skip ? 'Saved game · tap or press Space to continue' : '← → or drag to steer · tap / Space to start');
     if (st == 'over') A.overlayText(g, w, h, 'YOU FELL!', A.fmt(score)+' points · tap to bounce again'); });
   reset(); st = 'ready';
@@ -107,13 +107,13 @@ A.register('gems', { mount(host, api){
           else if (!anyMove()) fill(); } } } }
     for (const q of pops) q.t -= dt; pops = pops.filter(q => q.t > 0);
     g.fillStyle = '#1a1030'; g.fillRect(0,0,w,h); g.fillStyle = '#2a1a4a'; rr(g, OX-6, OY-6, N*S+12, N*S+12, 12); g.fill();
-    g.fillStyle = '#fff'; g.font = '700 18px '+A.font; g.textAlign = 'left'; g.fillText('Score '+A.fmt(score), 24, 30); g.textAlign = 'right'; g.fillText('Moves '+moves, w-24, 30);
-    g.font = '600 12px '+A.font; g.fillStyle = '#d8c8ff'; g.textAlign = 'center'; g.fillText('Level '+level+' · reach '+A.fmt(target)+' for +20 moves', w/2, 54);
+    g.fillStyle = '#fff'; g.font = '700 18px '+A.font; g.textAlign = 'left'; A.FT(g, 'Score '+A.fmt(score), 24, 30); g.textAlign = 'right'; A.FT(g, 'Moves '+moves, w-24, 30);
+    g.font = '600 12px '+A.font; g.fillStyle = '#d8c8ff'; g.textAlign = 'center'; A.FT(g, 'Level '+level+' · reach '+A.fmt(target)+' for +20 moves', w/2, 54);
     if (B) for (let y=0;y<N;y++) for (let x=0;x<N;x++) { const cell = B[y][x]; if (!cell) continue; const px = OX+x*S, py = OY+y*S - (cell.dy||0); if (py < OY-S) continue;
       const on = sel && sel[0]==x && sel[1]==y; g.fillStyle = on ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.05)'; rr(g, px+2, py+2, S-4, S-4, 10); g.fill();
       const col = COL[cell.k] || '#fff', gr = g.createRadialGradient(px+S*.4, py+S*.35, 2, px+S/2, py+S/2, S*.45); gr.addColorStop(0, '#fff'); gr.addColorStop(.25, col); gr.addColorStop(1, col);
       g.fillStyle = gr; g.beginPath(); g.arc(px+S/2, py+S/2, S*.36 * (on ? 1 + .06*Math.sin(t*10) : 1), 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 16px '+A.font; g.textAlign = 'center'; g.fillText(SH[cell.k]||'', px+S/2, py+S/2+6);
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 16px '+A.font; g.textAlign = 'center'; A.FT(g, SH[cell.k]||'', px+S/2, py+S/2+6);
       if (cell.sp) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); if (cell.sp==1) { g.moveTo(px+8, py+S/2); g.lineTo(px+S-8, py+S/2); } else if (cell.sp==2) { g.moveTo(px+S/2, py+8); g.lineTo(px+S/2, py+S-8); } else g.arc(px+S/2, py+S/2, S*.42, 0, TAU); g.stroke(); } }
     for (const q of pops) { g.globalAlpha = q.t*2.5; g.strokeStyle = q.col; g.lineWidth = 4; g.beginPath(); g.arc(q.x, q.y, 26 - q.t*40, 0, TAU); g.stroke(); } g.globalAlpha = 1;
     if (st == 'ready') A.overlayText(g, w, h, 'GEM MATCH', __skip ? 'Saved game · tap or press Space to continue' : 'Tap a gem, then a neighbour to swap · tap to start');
@@ -170,7 +170,7 @@ A.register('maze', { mount(host, api){
         A.charAnim(g, gx, gy, {seed:qi*1.7, box:[-CW*.6, -CW*.7, CW*1.2, CW*1.3], feet:CW*.38}, performance.now()/1000, g => { g.translate(-gx, -gy);
         if (!q.dead) { g.fillStyle = scared ? (power < 2 && Math.sin(t*16) > 0 ? '#fff' : '#2f4aff') : q.col; g.beginPath(); g.arc(gx, gy-2, CW*.4, Math.PI, 0); g.lineTo(gx+CW*.4, gy+CW*.38); for (let k=0;k<4;k++) g.lineTo(gx+CW*.4 - (k+.5)*CW*.2, gy+CW*.38 - (k%2?0:4)); g.lineTo(gx-CW*.4, gy+CW*.38); g.fill(); }
         g.fillStyle = '#fff'; g.beginPath(); g.arc(gx-4, gy-3, 3.2, 0, TAU); g.arc(gx+4, gy-3, 3.2, 0, TAU); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(gx-4+q.dx*1.4, gy-3+q.dy*1.4, 1.5, 0, TAU); g.arc(gx+4+q.dx*1.4, gy-3+q.dy*1.4, 1.5, 0, TAU); g.fill(); }); }); }
-    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; g.fillText('Score '+A.fmt(score)+'   Level '+level, 10, R*CW+22); g.textAlign = 'right'; g.fillText('❤'.repeat(Math.max(0, Math.min(lives, 6))), w-10, R*CW+22);
+    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, 'Score '+A.fmt(score)+'   Level '+level, 10, R*CW+22); g.textAlign = 'right'; A.FT(g, '❤'.repeat(Math.max(0, Math.min(lives, 6))), w-10, R*CW+22);
     if (st == 'ready') A.overlayText(g, w, h, 'MAZE MUNCHER', __skip ? 'Saved game · tap or press Space to continue' : 'Arrows / WASD or swipe · eat the dots · tap to start');
     if (st == 'over') A.overlayText(g, w, h, 'CAUGHT!', A.fmt(score)+' points · level '+level+' · tap to play again'); });
   setup(false); st = 'ready';
@@ -215,7 +215,7 @@ A.register('comets', { mount(host, api){
     if (shots) { g.fillStyle = '#D5F367'; for (const s of shots) { g.beginPath(); g.arc(s.x, s.y, 2.6, 0, TAU); g.fill(); } }
     for (const q of parts) { g.globalAlpha = Math.min(1, q.t*2); g.fillStyle = q.col; g.fillRect(q.x, q.y, 3, 3); } g.globalAlpha = 1;
     if (ship && st == 'play' && !(inv > 0 && Math.sin(t*20) > 0)) { g.save(); g.translate(ship.x, ship.y); g.rotate(ship.a); A.charAnim(g, 0, 0, {seed:15, box:[-16, -16, 36, 32], feet:10}, t, g => {   /* ART 5 */ g.fillStyle = '#64CDF5'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, 0); g.lineTo(-10, -10); g.lineTo(-5, 0); g.lineTo(-10, 10); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(3, 0, 3, 0, TAU); g.fill(); }); g.restore(); }
-    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; g.fillText('Score '+A.fmt(score)+'   Wave '+wave, 10, 24); g.textAlign = 'right'; g.fillText('▲'.repeat(Math.max(0, Math.min(lives, 6))), w-10, 24);
+    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, 'Score '+A.fmt(score)+'   Wave '+wave, 10, 24); g.textAlign = 'right'; A.FT(g, '▲'.repeat(Math.max(0, Math.min(lives, 6))), w-10, 24);
     if (st == 'ready') A.overlayText(g, w, h, 'COMET DASH', __skip ? 'Saved game · tap or press Space to continue' : '← → turn · ↑ thrust · Space fire · or hold a finger where to fly');
     if (st == 'over') A.overlayText(g, w, h, 'SHIP LOST', A.fmt(score)+' points · wave '+wave+' · tap to fly again'); });
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
@@ -256,7 +256,7 @@ A.register('lumber', { mount(host, api){
     g.fillStyle = '#2f5d99'; g.fillRect(-11, -18, 9, 18); g.fillRect(2, -18, 9, 18); g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(0, -56, 10, 0, TAU); g.fill(); g.fillStyle = '#6b4226'; g.beginPath(); g.arc(0, -52, 9, 0, Math.PI); g.fill();
     g.save(); g.translate(12, -36); g.rotate(chopT > 0 ? .3 : -1.1); g.fillStyle = '#8D5B1D'; g.fillRect(0, -3, 34, 5); g.fillStyle = '#c9ccd1'; g.beginPath(); g.moveTo(30, -10); g.lineTo(42, -6); g.lineTo(42, 8); g.lineTo(30, 6); g.fill(); g.restore(); }); g.restore();
     g.fillStyle = 'rgba(0,0,0,.25)'; rr(g, w/2-100, 16, 200, 14, 7); g.fill(); g.fillStyle = time > .3 ? C.lime : C.red; rr(g, w/2-100, 16, 200*Math.max(0, time), 14, 7); g.fill();
-    g.fillStyle = '#121313'; g.font = '700 30px '+A.font; g.textAlign = 'center'; g.fillText(String(score), w/2, 70);
+    g.fillStyle = '#121313'; g.font = '700 30px '+A.font; g.textAlign = 'center'; A.FT(g, String(score), w/2, 70);
     if (st == 'ready') A.overlayText(g, w, h, 'LUMBER JUMP', __skip ? 'Saved game · tap or press Space to continue' : 'Tap left / right (or ← →) to chop · dodge branches');
     if (st == 'over') A.overlayText(g, w, h, 'TIMBER!', score+' logs · tap to chop again'); });
   // ---- save & resume (Save & leave, reloads, closing the browser) ----

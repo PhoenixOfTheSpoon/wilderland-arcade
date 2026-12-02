@@ -271,7 +271,7 @@ A.register('td', { w:720, mount(host, api){
     g.restore();
     if (lv>=5) { g.fillStyle = C.gold; const y0 = cy-half-s*.18; g.beginPath(); g.moveTo(cx-s*.18,y0+s*.14); g.lineTo(cx-s*.18,y0); g.lineTo(cx-s*.09,y0+s*.07); g.lineTo(cx,y0-s*.02); g.lineTo(cx+s*.09,y0+s*.07); g.lineTo(cx+s*.18,y0); g.lineTo(cx+s*.18,y0+s*.14); g.fill(); }
     // level pips (Gold Pans show the number)
-    if (t.type=='pan' && t.lvl>5) { g.fillStyle = '#121313'; g.font = '700 '+Math.max(9,T*.26|0)+'px '+A.font; g.textAlign = 'center'; g.fillText('Lv'+t.lvl, cx, y+T-2); }
+    if (t.type=='pan' && t.lvl>5) { g.fillStyle = '#121313'; g.font = '700 '+Math.max(9,T*.26|0)+'px '+A.font; g.textAlign = 'center'; A.FT(g, 'Lv'+t.lvl, cx, y+T-2); }
     else for (let i=0;i<t.lvl && i<5;i++) { g.fillStyle = i>=3 ? C.gold : C.lime; g.fillRect(cx-s*.4+i*s*.17, cy+half-s*.12, s*.13, Math.max(2,s*.06)); } };
   const drawEnemy = e => { const D = e.D, r = D.r*T, gh = isGhost(e), vis = visible(e);
     g.globalAlpha = gh ? (vis ? .85 : .12+.06*Math.sin(e.an)) : 1;
@@ -321,7 +321,7 @@ A.register('td', { w:720, mount(host, api){
       if (f.k=='line') { g.strokeStyle = f.c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(f.x,f.y); g.lineTo(f.a,f.b); g.stroke(); }
       else if (f.k=='ring') { g.strokeStyle = f.c; g.lineWidth = 2.5; g.beginPath(); g.arc(f.x,f.y,Math.max(1,f.a*(1-f.t/f.t0*.7)),0,TAU); g.stroke(); }
       else if (f.k=='spark') { const k = 1 - f.t/f.t0; g.fillStyle = f.c; g.fillRect(f.x+Math.cos(f.a)*f.b*k, f.y+Math.sin(f.a)*f.b*k, 3, 3); }
-      else if (f.k=='txt') { g.fillStyle = f.c; g.font = '700 12px '+A.font; g.textAlign = 'center'; g.fillText(f.s,f.x,f.y-(1-f.t/f.t0)*18); } }
+      else if (f.k=='txt') { g.fillStyle = f.c; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, f.s,f.x,f.y-(1-f.t/f.t0)*18); } }
     g.globalAlpha = 1;
     if (freezeT>0) { g.fillStyle = 'rgba(100,205,245,.12)'; g.fillRect(0,0,W,H); }
     if (revealT>0) { g.fillStyle = 'rgba(217,200,255,.08)'; g.fillRect(0,0,W,H); }
@@ -329,21 +329,21 @@ A.register('td', { w:720, mount(host, api){
     if (flash>0) { g.fillStyle = 'rgba(255,69,57,'+flash+')'; g.fillRect(0,0,W,H); }
     // HUD
     if (state!='menu') { g.fillStyle = 'rgba(18,19,19,.72)'; rrect(g,6,H-32,430,26,13); g.fill(); g.fillStyle = '#fff'; g.font = '700 13px '+A.font; g.textAlign = 'left';
-      g.fillText('WAVE '+wave+'   ♥ '+lives+'   ● '+gold+' gold   👾 '+(state=='wave' ? (queue.length-qi+enemies.length)+' left' : '0 left')+'   '+spd+'×'+(perf?'   ⚡perf':''),16,H-14);
-      if (state=='build' && wave>0) { g.textAlign = 'right'; g.fillStyle = C.lime; g.fillText('Next wave in '+Math.ceil(between)+'s',W-12,H-14); } }
+      A.FT(g, 'WAVE '+wave+'   ♥ '+lives+'   ● '+gold+' gold   👾 '+(state=='wave' ? (queue.length-qi+enemies.length)+' left' : '0 left')+'   '+spd+'×'+(perf?'   ⚡perf':''),16,H-14);
+      if (state=='build' && wave>0) { g.textAlign = 'right'; g.fillStyle = C.lime; A.FT(g, 'Next wave in '+Math.ceil(between)+'s',W-12,H-14); } }
     // ON-SCREEN BUTTONS: abilities, speed and next wave are always on the map, even on small screens
     if (state=='build' || state=='wave') { CB.forEach(b => { const cd = AB[b.id] ? cds[b.id] : 0, ready = AB[b.id] ? cd <= 0 : true, on = b.id == 'meteor' && aim == 'meteor';
         g.fillStyle = on ? C.lime : ready ? 'rgba(18,19,19,.78)' : 'rgba(18,19,19,.45)'; g.beginPath(); g.arc(b.x, b.y, 19, 0, TAU); g.fill();
         if (AB[b.id] && cd > 0) { g.strokeStyle = C.gold; g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, 19, -Math.PI/2, -Math.PI/2 + TAU*(1 - cd/abCd(b.id))); g.stroke(); }
-        g.fillStyle = on ? C.forest : '#fff'; g.font = (b.small ? '700 11px ' : '17px ')+A.font; g.textAlign = 'center'; g.fillText(b.id == 'speed' ? spd+'×' : b.id == 'next' ? (state=='build' ? '▶' : '…') : b.e, b.x, b.y + (b.small ? 4 : 6));
-        if (AB[b.id] && cd > 0) { g.font = '700 10px '+A.font; g.fillStyle = C.gold; g.fillText(Math.ceil(cd)+'s', b.x, b.y + 31); } }); }
+        g.fillStyle = on ? C.forest : '#fff'; g.font = (b.small ? '700 11px ' : '17px ')+A.font; g.textAlign = 'center'; A.FT(g, b.id == 'speed' ? spd+'×' : b.id == 'next' ? (state=='build' ? '▶' : '…') : b.e, b.x, b.y + (b.small ? 4 : 6));
+        if (AB[b.id] && cd > 0) { g.font = '700 10px '+A.font; g.fillStyle = C.gold; A.FT(g, Math.ceil(cd)+'s', b.x, b.y + 31); } }); }
     // BOSS BAR (big, with name) — strongest living boss
     let boss = null; for (const e of enemies) if (e.D.boss && (!boss || e.hp > boss.hp)) boss = e;
     if (boss) { const bw = Math.min(460, W-40), bx = (W-bw)/2; g.fillStyle = 'rgba(18,19,19,.8)'; rrect(g,bx-8,6,bw+16,38,10); g.fill();
-      g.fillStyle = '#fff'; g.font = '700 13px '+A.font; g.textAlign = 'center'; g.fillText(boss.D.boss.toUpperCase()+(boss.D.phantom && boss.inv ? ' · INVISIBLE' : '')+(boss.D.armor ? ' · ARMOR '+boss.D.armor : ''), W/2, 21);
+      g.fillStyle = '#fff'; g.font = '700 13px '+A.font; g.textAlign = 'center'; A.FT(g, boss.D.boss.toUpperCase()+(boss.D.phantom && boss.inv ? ' · INVISIBLE' : '')+(boss.D.armor ? ' · ARMOR '+boss.D.armor : ''), W/2, 21);
       g.fillStyle = '#3a1010'; g.fillRect(bx,26,bw,10); g.fillStyle = boss.D.phantom ? '#b48cff' : boss.hp/boss.max > .3 ? C.red : '#ff8a3c'; g.fillRect(bx,26,bw*Math.max(0,boss.hp/boss.max),10); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(bx,26,bw,10); }
     if (banner && banner.t>0 && state!='menu') { g.globalAlpha = Math.min(1,banner.t); g.fillStyle = 'rgba(1,86,64,.88)'; rrect(g,W/2-220,H/2-40,440,banner.sub?72:46,14); g.fill();
-      g.fillStyle = C.lime; g.textAlign = 'center'; g.font = '700 22px '+A.font; g.fillText(banner.txt,W/2,H/2-9); if (banner.sub) { g.fillStyle = '#fff'; g.font = '500 13px '+A.font; g.fillText(banner.sub,W/2,H/2+15,420); } g.globalAlpha = 1; }
+      g.fillStyle = C.lime; g.textAlign = 'center'; g.font = '700 22px '+A.font; A.FT(g, banner.txt,W/2,H/2-9); if (banner.sub) { g.fillStyle = '#fff'; g.font = '500 13px '+A.font; A.FT(g, banner.sub,W/2,H/2+15,420); } g.globalAlpha = 1; }
     if (state=='menu') A.overlayText(g,W,H,'TRAILHEAD DEFENSE','Pick a trail below — the big ones have several entrances.');
     if (state=='over') A.overlayText(g,W,H,'CAMP OVERRUN','Reached wave '+wave+' on '+MAPS[map].name+' ('+M().n+') · score '+A.fmt(Math.round(score*M().mult))+' · click to play again');
   };

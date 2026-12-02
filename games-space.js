@@ -151,23 +151,23 @@ A.register('space', { mount(host, api){
     if (boss) drawBoss();
     for (const b of bullets) { g.fillStyle = pw.rapid > 0 ? '#F9BF01' : '#D5F367'; g.fillRect(b.x-1.5, b.y-7, 3, 10); }
     for (const b of ebul) { g.fillStyle = b.big ? '#EA55AB' : '#FF8A3C'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; if (b.big) { g.beginPath(); g.arc(b.x,b.y,7,0,TAU); g.fill(); g.stroke(); } else { g.beginPath(); g.arc(b.x, b.y, 4.5, 0, TAU); g.fill(); g.stroke(); } }
-    for (const d of drops) { const P = POW[d.k]; g.fillStyle = P.c; g.beginPath(); g.arc(d.x,d.y,11,0,TAU); g.fill(); g.fillStyle = '#121313'; g.font = '700 12px '+A.font; g.textAlign = 'center'; g.fillText(P.e, d.x, d.y+4); }
+    for (const d of drops) { const P = POW[d.k]; g.fillStyle = P.c; g.beginPath(); g.arc(d.x,d.y,11,0,TAU); g.fill(); g.fillStyle = '#121313'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, P.e, d.x, d.y+4); }
     if (state=='play' || state=='clear' || state=='quiz') { if (!(ship.inv > 0 && Math.floor(ship.inv*10)%2)) { drawShip(ship.x, ship.y, 1); if (wing) drawShip(ship.x+30, ship.y+4, .75); }
       if (shield > 0) { g.strokeStyle = 'rgba(213,243,103,'+(.5+.2*Math.sin(performance.now()/120))+')'; g.lineWidth = 2; g.beginPath(); g.arc(ship.x, ship.y, 26, 0, TAU); g.stroke(); } }
     for (const p of parts) { g.globalAlpha = Math.max(0, p.t); g.fillStyle = p.c; g.fillRect(p.x, p.y, 3, 3); } g.globalAlpha = 1;
     g.restore();
     // HUD
     g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, H-26, W, 26); g.fillStyle = '#fff'; g.font = '700 14px '+A.font; g.textAlign = 'left';
-    g.fillText('WAVE '+wave+'   '+A.fmt(score), 10, H-8); g.textAlign = 'right'; g.fillText((shield ? '◯×'+shield+'  ' : '')+'♥ '.repeat(Math.max(0,Math.min(lives,6)))+(lives>6?'+'+(lives-6):''), W-10, H-8);
-    let px = 10; for (const k of ['double','spread','rapid']) if (pw[k] > 0) { g.fillStyle = POW[k].c; g.fillRect(px, H-36, 70*(pw[k]/POW[k].t), 5); g.fillStyle = '#fff'; g.font = '600 10px '+A.font; g.textAlign = 'left'; g.fillText(POW[k].n, px, H-40); px += 84; }
-    if (combo >= 5) { g.fillStyle = C.gold; g.font = '700 16px '+A.font; g.textAlign = 'right'; g.fillText('COMBO ×'+combo, W-10, H-40); }
-    if (boss) { const bw = 360, bx = (W-bw)/2; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(bx-8, 6, bw+16, 34); g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'center'; g.fillText(boss.n.toUpperCase()+(boss.kind=='big' ? ' · PHASE '+boss.phase : ''), W/2, 20);
+    A.FT(g, 'WAVE '+wave+'   '+A.fmt(score), 10, H-8); g.textAlign = 'right'; A.FT(g, (shield ? '◯×'+shield+'  ' : '')+'♥ '.repeat(Math.max(0,Math.min(lives,6)))+(lives>6?'+'+(lives-6):''), W-10, H-8);
+    let px = 10; for (const k of ['double','spread','rapid']) if (pw[k] > 0) { g.fillStyle = POW[k].c; g.fillRect(px, H-36, 70*(pw[k]/POW[k].t), 5); g.fillStyle = '#fff'; g.font = '600 10px '+A.font; g.textAlign = 'left'; A.FT(g, POW[k].n, px, H-40); px += 84; }
+    if (combo >= 5) { g.fillStyle = C.gold; g.font = '700 16px '+A.font; g.textAlign = 'right'; A.FT(g, 'COMBO ×'+combo, W-10, H-40); }
+    if (boss) { const bw = 360, bx = (W-bw)/2; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(bx-8, 6, bw+16, 34); g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, boss.n.toUpperCase()+(boss.kind=='big' ? ' · PHASE '+boss.phase : ''), W/2, 20);
       g.fillStyle = '#3a1010'; g.fillRect(bx, 25, bw, 9); g.fillStyle = boss.kind=='big' ? '#a64be0' : C.red; g.fillRect(bx, 25, bw*Math.max(0, boss.hp/boss.max), 9); g.strokeStyle = '#fff'; g.strokeRect(bx, 25, bw, 9); }
-    if (banner && banner.life > 0) { g.globalAlpha = Math.min(1, banner.life); g.fillStyle = 'rgba(1,86,64,.88)'; g.fillRect(40, H/2-50, W-80, banner.s ? 70 : 44); g.fillStyle = C.lime; g.font = '700 22px '+A.font; g.textAlign = 'center'; g.fillText(banner.t, W/2, H/2-20);
-      if (banner.s) { g.fillStyle = '#fff'; g.font = '500 13px '+A.font; g.fillText(banner.s, W/2, H/2+4, W-100); } g.globalAlpha = 1; }
+    if (banner && banner.life > 0) { g.globalAlpha = Math.min(1, banner.life); g.fillStyle = 'rgba(1,86,64,.88)'; g.fillRect(40, H/2-50, W-80, banner.s ? 70 : 44); g.fillStyle = C.lime; g.font = '700 22px '+A.font; g.textAlign = 'center'; A.FT(g, banner.t, W/2, H/2-20);
+      if (banner.s) { g.fillStyle = '#fff'; g.font = '500 13px '+A.font; A.FT(g, banner.s, W/2, H/2+4, W-100); } g.globalAlpha = 1; }
     if (state=='menu') { A.overlayText(g, W, H, 'STAR RANGER', 'Press Space or tap to launch'); g.fillStyle = '#fff'; g.font = '500 13px '+A.font; g.textAlign = 'center';
-      ['← → / A D or drag to move · Space or hold to fire', 'Power-ups: II double · ≋ spread · » rapid · ◯ shield · ✈ wing mate', 'Mini-boss every 5 waves · big boss every 10'].forEach((t,i) => g.fillText(t, W/2, H/2+56+i*20));
-      if (api.resume && (api.resume.wave || api.resume.v3)) { g.fillStyle = C.gold; g.fillText('Saved run: wave '+(api.resume.wave+1)+' — press R or tap “Resume” below', W/2, H/2+124); } }
+      ['← → / A D or drag to move · Space or hold to fire', 'Power-ups: II double · ≋ spread · » rapid · ◯ shield · ✈ wing mate', 'Mini-boss every 5 waves · big boss every 10'].forEach((t,i) => A.FT(g, t, W/2, H/2+56+i*20));
+      if (api.resume && (api.resume.wave || api.resume.v3)) { g.fillStyle = C.gold; A.FT(g, 'Saved run: wave '+(api.resume.wave+1)+' — press R or tap “Resume” below', W/2, H/2+124); } }
     if (state=='over') A.overlayText(g, W, H, 'GAME OVER', 'Wave '+wave+' · '+A.fmt(score)+' points · accuracy '+(shots ? Math.round(hits/shots*100) : 0)+'% · tap to play again'); };
   // ---------------- input ----------------
   const offK = A.keys(e => { const k = e.key.length==1 ? e.key.toLowerCase() : e.key; keys[k] = true;

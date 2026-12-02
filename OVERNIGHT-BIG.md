@@ -16,7 +16,7 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 
 ## THE LIST (first line = next)
 - P3d-3 (needs Jonah, see REPORT QUESTIONS 5) Festival outfit + trail on the arcade floor avatar.
-- P2g Emoji batch 3d: help, the guide, admin panels, pets.js, games-more2.js.
+- P2g-2 Emoji batch 3d continued: help, the guide, admin panels, pets.js (check if DOM is plain or React first).
 - P2h Emoji batch 4a: prize parts system (base shapes + parts + palettes) + old-emoji-id -> icon-name map for saves.
 - P2i Emoji batch 4b: hand-drawn icons for the ~200 most-seen prizes (split into runs of ~25).
 - P2j Emoji batch 4c: prizes2.js + prizes-more.js switched to icons (names, rarities, values unchanged).
