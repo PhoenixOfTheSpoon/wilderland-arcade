@@ -175,7 +175,7 @@ const building = (g, id, x, y, lv, t, low) => { const [bw, bh] = BOX[id] || [60,
   if (lv >= 10 && !low) { const k = .5 + .5*Math.sin(t*1.6); g.fillStyle = 'rgba(160,230,255,' + (.10 + .08*k) + ')'; g.beginPath(); g.ellipse(x, y - bh*.45*sc, bw*.85*sc, bh*.7*sc, 0, 0, TAU); g.fill(); }
   g.save(); g.translate(x, y); g.scale(sc, sc); ROOM[id](g, 0, 0, NEWB.includes(id) ? lv : Math.min(4, lv), t); dress(g, 0, 0, lv, t, low, bw, -bh); g.restore(); };
 // ---------- the keep (your castle's main building): grows through all 12 levels ----------
-const keep = (g, fx, fy, T, t, low) => { const L = WL[T], s2 = 1 + Math.min(T, 3)*.25; g.save(); g.translate(fx, fy); g.scale(s2, s2);
+const keep = (g, fx, fy, T, t, low) => { if (T >= 11 && A.snowKeep12 && A.snowKeep12.draw(g, fx, fy, t, low)) return; const L = WL[T], s2 = 1 + Math.min(T, 3)*.25; g.save(); g.translate(fx, fy); g.scale(s2, s2);
   const body = T >= 3 ? L.c : T >= 1 ? '#e8f4ff' : '#e8f4ff', spire = T >= 2 ? (L.spire || '#64CDF5') : '#9ec4e8';
   if (L.glow && !low && T >= 3) { g.fillStyle = 'rgba(' + L.glow + ',' + (.16 + .1*Math.sin(t*2)) + ')'; g.beginPath(); g.arc(0, -40, 58, 0, TAU); g.fill(); }
   g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(0, 4, 52, 10, 0, 0, TAU); g.fill(); g.fillStyle = body; rr(g, -44, -40, 88, 44, 6); g.fill(); g.strokeStyle = L.line; g.lineWidth = 2; rr(g, -44, -40, 88, 44, 6); g.stroke();

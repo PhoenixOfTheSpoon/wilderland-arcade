@@ -207,3 +207,5 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   73. Wilderland tier at about 82 hours instead of about 100: should I slow the late game down to hit 100, or is 82 fine?
 - 21k · B8: I checked the Burning Winter graphics list against the game. Most of it exists. Missing were: your own footprints (built now), sled trails, swaying trees, the fireball in the sky that grows each chapter, and ice with reflections. The footprints are quite faint on purpose.
   74. The fireball in the sky growing chapter by chapter is part of the Burning Winter story. Do you still want it, and should it be visible from everywhere or only in the new lands?
+- 21l · C1: the level-12 castle keep has its own grander drawing now (see it with the admin 'Preview level 12'). I kept it the same size as before so it covers nothing.
+  75. My queue note for this item said 'guards, Mau Mau, name tag off the building'. I took that to mean 'make sure they are not covered by the bigger castle', and added no new characters. If you meant 'add guards and Mau Mau standing outside the keep', tell me and I will.

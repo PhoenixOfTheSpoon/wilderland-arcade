@@ -29,7 +29,6 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] B8b Burning Winter graphics, what is still missing from the spec: sled trails, trees that sway, the fireball in the sky growing by chapter, ice with reflections (each is its own run; the fireball touches the Burning Winter story, ask Jonah first)
 
 ## C. CASTLE + UNDERGROUND
-- [ ] C1  Castle interior part 6: the outside of the keep (grander level-12 drawing in a new file; guards, Mau Mau, name tag off the building)
 - [ ] C2  Castle interior part 7: screenshots of every floor at levels 1, 6, 12 (phone + 1366x768); gallery wall decor if clean
 - [ ] C3  Underground part 6a: the Undercroft (first layer below the Long Stair) + its errands
 - [ ] C4  Underground part 6b: the Frozen Catacombs
@@ -93,3 +92,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] B6 Frontier quests for the Starfall Wastes (snow-fq-starfall.js, 19 quests); all 8 realms now have quests · build 2026-12-21j
 - [x] B7 Frontier balance measured and written up (FRONTIER-BALANCE.md, dev-tests/fq-balance.js); nothing tuned · no build
 - [x] B8 Burning Winter graphics checked against the spec; the player's footprints in snow built (snow-tracks.js) · build 2026-12-21k
+- [x] C1 Castle part 6: the level-12 keep's own outside drawing (snow-castle-keep12.js) · build 2026-12-21m
