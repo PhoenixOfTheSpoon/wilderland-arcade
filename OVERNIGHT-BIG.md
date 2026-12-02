@@ -15,7 +15,7 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P3d Festival items kept forever: snowball types (Arsenal), outfits, trails, titles, castle decorations; admin give items, jump calendar.
+- P3d-2 Festival outfits and trails (avatar parts / trail kept forever, via the shell's unlock system) + a castle-menu toggle for the garland (W.festKeep.garOff).
 - P3e Festival challenges with leaderboards: snowman-building contest, lantern-lighting run, present delivery race.
 - P3f Festival music (original, credited; area music still plays) + What's New "The Frostlight Festival".
 - P2c Emoji batch 2: currencies + HUD (tickets, snowflakes, Frost Crystals, Golden Stars, Shady Chips, hearts, stamina).

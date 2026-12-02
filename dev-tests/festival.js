@@ -18,6 +18,8 @@ const L = require('./lib.js');
   await fest(); ok('Nell asks for 5 frost sugar', (await tap('Frost sugar')) == 5); await fest(); ok('cookie, then Oswald is missing', await D('return d.W.festQ.s') == 4);
   ok('presents are not the cat', (await tap('A present')) == 2 && await D('return d.W.festQ.s') == 4); await tap('A box (it moved)'); await skip(); ok('Oswald found in the box', await D('return d.W.festQ.s') == 5);
   await fest(); ok('Wren: 3 frozen notes', (await tap('Frozen note')) == 3); await fest(); ok('song + title Frostlight Friend', await D('return d.W.festQ.s == 7 && !!d.W.titles["Frostlight Friend"]'));
+  ok('keepsakes: the Frostlight Ball is yours, the garland is kept', await D('const P = window.Arcade._dbg.snow().PERM; return !!(P.ar && P.ar.own && P.ar.own.frostlight) && !!(d.W.festKeep && d.W.festKeep.garland)'));
+  ok('the Frostlight Ball is never sold or dropped', await D('return !!(window.Arcade.snowBallData.STORY.frostlight)'));
   ok('calendar: 31 doors', await D(F + 'return F.DAYS.length') == 31);
   const di = await D(F + 'd.W.festDay = 0; const n = new Date(); const want = F.DAYS.findIndex(q => q[0] == 12 && q[1] == 3); const off = Math.round((new Date(n.getFullYear(), 11, 3) - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); wm.adm.festival("day", off); return [F.todayI(), want]');
   ok('admin can jump the calendar to Dec 3', di[0] == di[1] && di[0] == 0, di);
