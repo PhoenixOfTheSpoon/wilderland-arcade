@@ -142,3 +142,7 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   36. At the end of the second page the player sees 'a small, careful line' drawing the next ring, and never sees who draws it. That keeps the small hand unshown. If you answer questions 32-33 (who the small hand is), the endings in A7b will use your answer; if not, I will keep it unnamed and unshown in all three endings.
 - 20f · A7a2: the second page's phase 3 is now SKETCH-FORM and phase 5 is THE MAP (the floor is the eight realms; it rubs out one at a time).
   37. My reading of 'fight in sketch-form' was: you become a pencil sketch, the white cannot block you and the Quill never runs dry for that phase. If you meant something else (for example you fight AS a drawing with different attacks), tell me and I will rebuild that phase.
+- 20g · A7b: THE UNMAPPED CAN NOW BE FINISHED. Three endings (The Finished Map / The Open Map / The Shared Pen) decided by the eight choices, an epilogue at Old Pip's fire, the title Keeper of the Map, and two quiet visits (Little Mow, Minccino).
+  38. The ending is decided by the pages (6+ Ink, 6+ Warmth, or mixed), not by a last-minute pick. Do you want the player to CHOOSE the ending at the edge instead?
+  39. The statue and the Quill skin are saved as flags only (no drawing yet). Tell me what the statue should be for each ending, or I will propose three in A7b2.
+  40. In The Shared Pen, 'something takes the other end of the Quill; you do not see what'. That is as close as I let the small hand get. Say if that is too close.
