@@ -50,7 +50,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
   - [x] G2b2 music: music-bounce.js ('Treetop Hop' = sky_meadows, 'Puffton Afternoon' = sky_puffton), switched by zone, handed back on Classic / slot screen · build 2026-12-23m (NOT heard by anyone yet: MORNING-REPORT 113)
   - [x] G2c Puffton: the street at 850 m, five people, talking with choices (no typed text), the inn, the four classes with their effects and change cost · build 2026-12-23n (class is offered at once until the Big Crow exists; the shop and library only talk)
   - [x] G2d1 skill trees (80 skills: 20 per class, branches 7/7/6), passives wired into the rules, respec, class-change refund, 3 free points with the first class, energy + bar, the Skills page, one enemy-damage function COMBAT.hit · build 2026-12-23o
-  - [ ] G2d2 the 12 ABILITIES themselves (J K L + three drawn buttons bottom-right, energy cost, cooldown sweep): the skills exist and can be learned, but pressing J K L does nothing yet
+  - [x] G2d2 the 12 abilities (J K L + three round touch buttons, energy cost, cooldown sweep) · build 2026-12-23p
   - [ ] G2e the Big Crow boss (boss rules) + Double Jump unlock; THEN set LIVE = true in bounce-mode.js and write a real What's New
   - [ ] G3 loot, gear (6 slots, 5 rarities, sets, Legendaries), inventory, crafting, shops
   - [ ] G4 Windy Heights + Rainbow Rapids + their dungeons and bosses + movement unlocks + balloon stations + map screen
