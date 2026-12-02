@@ -16,6 +16,7 @@ const save = {econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, gdata:{sno
  await D(`d.p.x = 50*48; d.p.y = 86*48;`); await D(`const S = 0; window.Arcade._dbg.snow().wm().dbg(); `);
  const spawned = await D(`const f = d.foes(); return f.length`);
  await p.evaluate(()=>{ const d = window.Arcade._dbg.snow().wm().dbg(); d.p.x = 30*48; d.p.y = 60*48; }); await p.waitForTimeout(1500);
+ await D('if (!d.p3.autoTarget()) d.p3.spawnFoe("goon", d.p.x + 160, d.p.y - 40)'); await p.waitForTimeout(200);   /* the spot can be empty now: bring a foe */
  const tg = await D('const t2 = d.p3.autoTarget(); return t2 ? [Math.round(t2.x), Math.round(t2.y), Math.round(Math.hypot(t2.x - d.p.x, t2.y - d.p.y))] : null');
  const vw = await p.evaluate(()=>{ const cs = [...document.querySelectorAll('canvas')].find(c => c._lw) || document.querySelector('canvas'); return cs._lw || 600; });
  const a0 = await D('return d.p.ammo'); await ev('pointerdown', 9, vw - 96, 620 - 100); await p.waitForTimeout(150); await p.screenshot({path:'./ipad2.png'}); await ev('pointerup', 9, vw - 96, 620 - 100); await p.waitForTimeout(50);
