@@ -35,6 +35,8 @@ const EPI = [
   ['a8', 'open', 'In the Starfall Wastes the hour moves on like any other, and Odile Marrow has finally seen what comes after the afternoon.', 'In the Starfall Wastes one hour sits inked shut in a crystal on Odile Marrow’s desk. She winds a clock beside it, so it has company.']];
 const PIPEND = {ink:'Every line where it should be. I shall never have an excuse to get lost again. ...I suppose I can bear it.', warm:'Soft at the edges, is it? Good. An expedition needs somewhere to go.', both:'You handed it the pen. And it handed the pen back. ...I should have liked to see that. No. I am glad nobody did.'};
 A.snowUmEnding = ctx => { const {api, S, lair, pages, set} = ctx, {U, C, W, scene, NAR, PIP, BAU} = api, MAU = ['Royal Guard Mau Mau', 'mau'], MOW = ['Little Mow', 'mowG'], MINC = ['Minccino', 'mincG'];
+  if (A.snowUmAfter) A.snowUmAfter.bind({U, C, TS:api.TS, S});
+  const AF = A.snowUmAfter || null;
   const which = () => { const i = pages('I'), w = pages('W'); return i >= 6 ? 'ink' : w >= 6 ? 'warm' : 'both'; };
   const story = () => (C.sp ? C.sp() : 0) >= 6, hall = () => C.hallAt && C.hallAt(), shrine = () => C.shrineAt && C.shrineAt();
   const edge = () => { const k = which(), e = END[k];
@@ -65,10 +67,11 @@ A.snowUmEnding = ctx => { const {api, S, lair, pages, set} = ctx, {U, C, W, scen
   const goal = () => S.s == 6 ? 'Both pages are folded. Step to the edge of the pencilled circle' : S.s == 7 ? 'The way home is drawn. Old Pip’s fire is waiting' : (story() && (!S.mow || !S.minc)) ? 'The Unmapped is finished. Two quiet visits are left if you want them: ' + [!S.mow && 'the Hall of Paws', !S.minc && 'the Driveway Shrine'].filter(Boolean).join(' and ') : 'The Unmapped is finished. The map is yours to keep, Keeper';
   const hud = () => S.s == 6 ? 'The edge of the circle' : S.s == 7 ? 'Go home to Old Pip' : '';
   const things = L => { if (S.s == 6) { const a = lair(); L.push({x:a.x, y:a.y, n:'❕ The edge of the circle', f:edge}); }
+    if (S.s >= 8 && AF) AF.things(L);
     if (S.s >= 8 && story()) { const h = hall(), m = shrine(); if (h && !S.mow) L.push({x:h.x, y:h.y + 40, n:'❕ Little Mow', f:mow}); if (m && !S.minc) L.push({x:m.x, y:m.y, n:'❕ Minccino', f:minc}); } };
   const target = () => { const T = a => ({x:a.x, y:a.y, n:'📜'}); if (S.s == 6) return T(lair()); if (S.s == 7) return T(C.pipAt()); if (S.s >= 8 && story()) { const h = hall(), m = shrine(); if (h && !S.mow) return T(h); if (m && !S.minc) return T(m); } return null; };
-  return {goal, hud, things, target, pip:() => { if (S.s == 7) { home(); return true; } return false; }, wantsPip:() => S.s == 7, done:() => S.s >= 8,
+  return {drawWorld:(g, t) => { if (S.s >= 8 && AF) AF.drawWorld(g, t); }, goal, hud, things, target, pip:() => { if (S.s == 7) { home(); return true; } return false; }, wantsPip:() => S.s == 7, done:() => S.s >= 8,
     progress:() => S.s >= 8 ? 'Done · ending: ' + END[S.end || which()][0] : S.s == 7 ? 'The ending is chosen · go home to Old Pip' : 'Both pages folded (saved) · step to the edge of the circle',
     recap:() => S.s >= 7 ? 'FINALE: you walked out on eight stones, folded the Undrawn twice, and at the edge of the circle the map became ' + END[S.end || which()][0] + '.' + (S.s >= 8 ? ' You are the Keeper of the Map.' : '') : '',
-    adm:{which, state:() => ({end:S.end, mow:S.mow, minc:S.minc, story:story(), skin:U.skin, statue:U.statue}), names:() => Object.keys(END).map(k => END[k][0])}}; };
+    adm:{after:(k, a) => { if (!AF) return null; const q = String(k).split(':'); return AF.adm[q[0]](q.length > 1 ? q[1] : a); },   /* 'set:ink' */ which, state:() => ({end:S.end, mow:S.mow, minc:S.minc, story:story(), skin:U.skin, statue:U.statue}), names:() => Object.keys(END).map(k => END[k][0])}}; };
 })();

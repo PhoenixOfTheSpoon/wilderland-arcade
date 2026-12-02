@@ -146,3 +146,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   38. The ending is decided by the pages (6+ Ink, 6+ Warmth, or mixed), not by a last-minute pick. Do you want the player to CHOOSE the ending at the edge instead?
   39. The statue and the Quill skin are saved as flags only (no drawing yet). Tell me what the statue should be for each ending, or I will propose three in A7b2.
   40. In The Shared Pen, 'something takes the other end of the Quill; you do not see what'. That is as close as I let the small hand get. Say if that is too close.
+- 20h · A7b2: the Keeper's Statue stands at Camp Cocoa after the ending (three versions, with a plaque), and the Quill's lines take the ending's colour. This answers my own question 39 with a first proposal: change any of the three statues if you like.
