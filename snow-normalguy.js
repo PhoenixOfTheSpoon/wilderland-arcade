@@ -49,5 +49,6 @@
   // the journal (J, side quests tab): everything he has said so far
   const journal = W => { const n = finds(W); if (!n) return []; const rows = [{e:'▤', n:'Things the Totally Normal Guy said', d:n + ' of 12 times found' + (n < 12 ? '. He is somewhere in the castle' + (last && last.cur() < 0 ? ', once the castle is level ' + (n + 1) : '') + '.' : '.'), btn:' ', ok:false}];
     for (let i = 0; i < n; i++) rows.push({e:'·', n:'Find ' + (i + 1), d:'“' + LINES[i][1].replace(' Find me again.', '') + '”' + (i == 11 ? ' “Ask him, slowly and exactly: ' + said() + '”' : ''), btn:' ', ok:false}); return rows; };
+  (A.snowPortraits = A.snowPortraits || {}).guy = (g, x, y, t) => { g.save(); g.translate(x, y + 26); g.scale(1.5, 1.5); art(g, 0, 0, t, false); g.restore(); };   /* his face in the dialogue box */
   A.snowNormalGuy = {place, journal, finds, adm:{hint:k => last ? last.hint(k) : null, state:() => last ? {finds:finds(last.W), room:last.cur() < 0 ? null : HIDE[last.cur()][0], lv:last.lv} : null, rooms:() => HIDE.map(q => q[0]), set:n => { if (last) { last.W.ug.guy = Math.max(0, Math.min(12, n | 0)); } return true; }, talk:() => { if (!last || last.cur() < 0) return false; last.sts[last.cur()].fn(); return true; }}};
 })();

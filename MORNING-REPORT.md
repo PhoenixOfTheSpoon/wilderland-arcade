@@ -122,3 +122,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 21. The Weekly Deal should have a leaderboard (spec). An online board needs a new Firestore rule, which has to go through your helper chat. Until then it only shows your own best time. Want me to write the rule for review?
 22. Bonus per Dealer rule is my number: +50% each, but One heart / x10 boss health / Fury maxed / NO CAP are +100% and x100 boss health is +300%. Daily Deal pays double, Weekly Deal triple. OK?
 23. The time-limit rule is 8 minutes (my number).
+24. Gauntlet pay is my number: 40 / 90 / 250 Shady Chips for 3 / 5 / 10 raid bosses in a row on Normal. New shop prices: Den decorations 120 / 200 / 300, titles 800 and 1,500. OK?
