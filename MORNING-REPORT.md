@@ -254,3 +254,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 - 22d · D1b music batch 5: the three villages each have their own tune (they shared one) and Pinecrest Hollow has a written one. 20 places now. Question 94 covers these too.
 - 22f · D1b music batch 6: Mirrormere, Northwatch Cliffs, Ravenwatch Woods and Ember Springs have written tunes. 24 places now. Question 94 covers these too.
 - 22g · D1b music batch 7: the Tundra, the Marsh, the Quarry and the Abyss. Every Kingdom region now has a written tune (28). The 8 Frontier realms borrow tunes from the outer regions (that is how they were set up); giving each its own is on the list as D1c.
+- 22h · D1b music batch 8: the first four raids have written tunes on their normal floors (32 tracks now). Question 94 covers these too.

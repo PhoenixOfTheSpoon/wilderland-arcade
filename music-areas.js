@@ -1,4 +1,4 @@
-// COMPOSED AREA MUSIC, batches 1-7 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
+// COMPOSED AREA MUSIC, batches 1-8 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
 // One token per eighth note: a note name, "." holds the last note, "-" is a rest, "|" is a bar line. ch = one chord per bar. beats:6 = a waltz bar.
 // Each track: a 4-bar intro, then A A B A C A (52 bars), looping without a gap. WLMusic.addArea(mood name, track, [Snow Kingdom regions that use it]).
 (() => {
@@ -149,4 +149,25 @@
     A:{ch:'Bm C Bm Am Bm C Em Bm', mel:'F#5 . . . D5 . B4 . | C5 . . E5 . . G5 . | F#5 . . . . . D5 . | E5 . . C5 A4 . . . | B4 . D5 . F#5 . . B5 | G5 . . . E5 . C5 . | E5 . . G5 B5 . . . | B4 . . . . . - -'},
     B:{ch:'G Am Em Bm C G Bm Bm', mel:'D5 . . G5 . . B5 . | A5 . . E5 . . C5 . | B4 . . E5 . . G5 . | F#5 . . . D5 . . . | E5 . . G5 . . C6 . | B5 . . G5 . . D5 . | F#5 . . . B5 . . . | F#5 . . . . . - -'},
     C:{ch:'Em C Am Bm Em C Bm Bm', mel:'G5 . B5 . E6 . . . | C6 . . . G5 . E5 . | A5 . C6 . E6 . . . | D6 . . . F#5 . . . | E5 . . . B5 . G5 . | C5 . . . G5 . E5 . | D5 . . . F#5 . B5 . | B4 . . . . . - -'}}, []);
+  // ---- batch 8: the first four raids (their existing mood names) ----
+  M.addArea('r_library', {n:'Quiet Shelves', bpm:104, lead:'triangle', arpW:'sine', bassW:'triangle', arp:'off', bass:'walk', drums:'..h.k.h.', echo:.2, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Em A Em A', mel:'E5 - G5 - B5 - C#6 - | A5 - C#6 - E6 - - - | B5 - G5 - E5 - G5 - | A5 . . . C#6 . . .'},
+    A:{ch:'Em A D G Em A Bm Em', mel:'B5 - B5 C#6 D6 - B5 - | A5 - A5 B5 C#6 - A5 - | F#5 - A5 - D6 - F#6 - | D6 . B5 . G5 . - - | B5 - B5 C#6 D6 - E6 - | C#6 - E6 - A6 - E6 - | D6 - B5 - F#5 - B5 - | E5 . . . - - B4 -'},
+    B:{ch:'G D A Em G D Bm Bm', mel:'D6 . B5 . G5 - B5 D6 | A5 . F#5 . D5 - F#5 A5 | E6 . C#6 . A5 - C#6 E6 | B5 . . . G5 . E5 . | G5 - B5 - D6 - G6 - | F#6 - D6 - A5 - D6 - | B5 . D6 . F#6 . . . | B5 . . . - - - -'},
+    C:{ch:'A Em D Bm A Em D D', mel:'C#6 . . E6 . A5 - - | B5 . . E6 . G5 - - | A5 . . D6 . F#5 - - | F#5 . . B5 . D6 - - | E6 . . C#6 . A5 - - | G5 . . B5 . E6 - - | F#6 . E6 . D6 . A5 . | D6 . . . - - - -'}}, []);
+  M.addArea('r_catacombs', {n:'Cold Stone', bpm:70, lead:'sine', arpW:'triangle', bassW:'sawtooth', arp:'pad', bass:'whole', drums:'k.......', echo:.5, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Dm Dm Eb Dm', mel:'A4 . . . D5 . . . | - - F5 . . . D5 . | D#5 . . . G5 . A#5 . | A5 . . . . . - -'},
+    A:{ch:'Dm Eb Dm Cm Dm Bb Eb Dm', mel:'D5 . . . . . A5 . | G5 . . D#5 . . A#4 . | A4 . . D5 . . F5 . | D#5 . . . C5 . G4 . | A4 . D5 . F5 . A5 . | A#5 . . . F5 . D5 . | D#5 . . G5 . . A#5 . | A5 . . . . . - -'},
+    B:{ch:'Gm Dm Eb Bb Gm Dm Eb Eb', mel:'A#5 . . . G5 . D5 . | F5 . . . D5 . A4 . | G5 . . . D#5 . A#4 . | D5 . . F5 . . A#5 . | D6 . . . A#5 . G5 . | A5 . . . F5 . D5 . | D#5 . . . G5 . . . | A#5 . . . . . - -'},
+    C:{ch:'Cm Gm Bb Dm Cm Eb Dm Dm', mel:'C5 . D#5 . G5 . . . | G5 . A#5 . D6 . . . | F5 . A#5 . D6 . F6 . | A5 . . . . . F5 . | D#5 . . C5 . . G4 . | A#4 . . D#5 . . G5 . | F5 . . . D5 . A4 . | D5 . . . . . - -'}}, []);
+  M.addArea('r_labyrinth', {n:'Every Turn', bpm:160, beats:6, lead:'square', arpW:'square', bassW:'triangle', arp:'waltz', bass:'waltz', drums:'k.hk.h', echo:.15, form:['I','A','A','B','A','C','A'],
+    I:{ch:'F#m F#m D C#', mel:'F#5 G#5 A5 G#5 F#5 C#5 | F#5 G#5 A5 B5 C#6 A5 | D5 F#5 A5 F#5 D5 A4 | C#5 F5 G#5 . . .'},
+    A:{ch:'F#m E D C# F#m A C# F#m', mel:'C#6 B5 A5 G#5 A5 F#5 | E5 G#5 B5 G#5 E5 B4 | D5 F#5 A5 D6 A5 F#5 | F5 G#5 C#6 . G#5 . | F#5 A5 C#6 F#6 C#6 A5 | E6 C#6 A5 E5 A5 C#6 | C#6 G#5 F5 G#5 C#6 F6 | F#6 . . . - -'},
+    B:{ch:'A E Bm F#m D A C# C#', mel:'E6 . C#6 A5 . C#6 | B5 . G#5 E5 . G#5 | D6 . B5 F#5 . B5 | C#6 . A5 F#5 . . | F#5 A5 D6 . A5 F#5 | E5 A5 C#6 . A5 E5 | F5 G#5 C#6 . F6 . | C#6 . . . - -'},
+    C:{ch:'Bm F#m E A Bm C# F#m F#m', mel:'B5 C#6 D6 B5 F#5 B5 | A5 B5 C#6 A5 F#5 A5 | G#5 A5 B5 G#5 E5 G#5 | A5 . C#6 E6 . . | D6 C#6 B5 F#5 B5 D6 | C#6 . G#5 F5 . G#5 | F#5 A5 C#6 A5 F#5 C#5 | F#5 . . . - -'}}, []);
+  M.addArea('r_citadel', {n:'Storm the Walls', bpm:144, lead:'sawtooth', arpW:'square', bassW:'sawtooth', arp:'stab', bass:'root8', drums:'x.xsx.xs', echo:0, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Dm Dm C A', mel:'D5 - A5 - D6 . . . | F6 . E6 . D6 . A5 . | C6 - G5 - C5 . . . | A5 . C#6 . E6 . . .'},
+    A:{ch:'Dm Bb C A Dm Bb A Dm', mel:'D6 . . A5 D6 . F6 . | D6 . . A#5 F5 . A#5 . | E6 . . C6 E6 . G6 . | E6 . . C#6 A5 . . . | D6 . . A5 D6 . A6 . | G6 . F6 . D6 . A#5 . | A5 . C#6 . E6 . G6 . | F6 . D6 . - - A5 .'},
+    B:{ch:'F C Gm Dm Bb F A A', mel:'A5 . C6 F6 . . C6 . | G5 . C6 E6 . . C6 . | G5 . A#5 D6 . . A#5 . | A5 . D6 . F6 . . . | F6 . D6 A#5 . . D6 . | C6 . A5 F5 . . A5 . | C#6 . E6 . A6 . . . | E6 . . . - - - -'},
+    C:{ch:'Gm Dm C F Gm A Dm Dm', mel:'A#5 . A5 G5 . D5 G5 . | A5 . G5 F5 . D5 F5 . | G5 . F5 E5 . C5 E5 . | F5 . A5 . C6 . . . | D6 . C6 A#5 . G5 A#5 . | C#6 . A5 E5 . A5 C#6 . | D6 . . F6 . . A6 . | D6 . . . - - - -'}}, []);
 })();
