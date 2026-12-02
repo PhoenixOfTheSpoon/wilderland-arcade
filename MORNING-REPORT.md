@@ -226,3 +226,17 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   82. Story contract numbers are MY guess, please confirm or change: Heavy = health ×1.5 for 8 chips, Heavier = ×2 for 14, Heaviest = ×3 for 24. (A Normal raid contract pays 10 plus bonuses.) They do not count toward the contracts needed for the Dealer's Table.
   83. The "no gear" rule is NOT built. "Gear" in the game is four things: raid gear (mittens, boots, helm, scarf, pack), the arcade loadout, pets, and castle room bonuses. Which of these should the rule switch off? Raid gear only is the small, safe version. All four means touching the damage and health formulas where your numbers live, so I will not do that without your yes.
   84. At Threat 13 and above, every open-world boss kill has your 10% chance of a top-grade gear drop. A story contract kill gets that roll too (same as a Loki rematch). Keep it, or no gear roll on contract kills?
+- DEC 2 · C8 step 1 (numbers only, nothing built, no build change): THE DEAL and the Radiant Fort. You asked to see the numbers before level 13 exists.
+  WHAT 11 -> 12 REALLY IS IN THE GAME TODAY: price 463,000 Frost Crystals + 38,300,000 snowflakes (every level from 5 up costs about x2.5 the one before). What it gives: every castle room may grow one level higher (room cap 11 -> 12), the grander outside, and the one-time reward of 10,000 Frost Crystals + the Winter Kingdom Crown hat. There is no flat "+X% damage" for a castle level: the power comes from the rooms being allowed one more level.
+  MY PROPOSAL FOR 13 (same shape as 11 -> 12, nothing new invented):
+    a. Perk: room cap 12 -> 13 (each room may be bought one level higher, at the normal room prices). No other power.
+    b. One-time gift: the title "Lord of the Radiant Fort", a Radiant outfit + light trail (looks only), the name tag "The Radiant Fort · Lv 13". No Frost Crystal gift (the price below is the point).
+    c. THE DEAL price: 1,160,000 Frost Crystals + 95,800,000 snowflakes (exactly the next x2.5 step) + 1,000 Shady Chips + one rare item.
+    d. To be offered THE DEAL you need: castle level 12, all 9 errands done, the Dealer's Table beaten, and the plain wooden box in the vault opened (every layer walked).
+    e. The castle panel keeps saying 12 / 12 and shows nothing about 13 until the deal is signed.
+    f. If the castle later goes past 12 the normal way (the level-111 plan): the Radiant Fort stays its own switch (`W.base.radiant`), not a number in the normal ladder. It would give its one extra room level on top of whatever the normal cap is, and the gold look would sit over any level.
+  85. Is "room cap 12 -> 13 and nothing else" the right perk for level 13? (yes / you want a different one)
+  86. THE DEAL price: 1.16M Frost Crystals + 95.8M snowflakes + 1,000 Shady Chips. OK, or other numbers? (All contracts and errands together pay a few hundred chips so far, so 1,000 means a lot of contracts.)
+  87. "One rare item" in the price: which one? Options: (1) one PURE gear piece you pick, (2) one Mythic gear piece you pick, (3) nothing is taken and he just asks for the small crown you already used on the great door ("you do not have it? Pity. Sign anyway."). I lean to 3 because your spec says the deal must not take away anything the player owns by surprise.
+  88. Requirements in (d): OK?
+  When you answer 85-88 I build THE DEAL, the cutscene, the Radiant outside and the radiant rooms.
