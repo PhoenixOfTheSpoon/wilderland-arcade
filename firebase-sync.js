@@ -28,7 +28,7 @@ if (EMU) { connectFirestoreEmulator(db, '127.0.0.1', 8085); connectAuthEmulator(
 const CTRL = doc(db, 'config', 'control'), LEGACY = doc(db, 'usernames', '~admin');
 const ctrlGet = async () => { const c = await getDoc(CTRL); if (c.exists()) return c; return getDoc(LEGACY); };
 let SEASON = 's2', RESET_AT = 0, FROZEN = false, DOWN = {until:0, msg:''}, MUTES = [], C = {};
-const setDown = d => { MUTES = d.mutes || []; DOWN = {until: d.downUntil || 0, msg: d.downMsg || ''}; window.dispatchEvent(new CustomEvent('wl-down', {detail: DOWN})); };
+const setDown = d => { MUTES = d.mutes || []; DOWN = {until: d.downUntil || 0, msg: d.downMsg || ''}; try { localStorage.setItem('wl-down', JSON.stringify(DOWN)); localStorage.setItem('wl-blocks', JSON.stringify(d.blocks || {g:[], p:[]})); } catch (e) {} /* 23b: mirrored so a reload closes things instantly */ window.dispatchEvent(new CustomEvent('wl-down', {detail: DOWN})); };
 try { const c = await Promise.race([ctrlGet(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 4000))]); if (c && c.exists()) { C = c.data(); if (C.season) SEASON = C.season; RESET_AT = C.resetAt || 0; DOWN = {until: C.downUntil || 0, msg: C.downMsg || ''}; MUTES = C.mutes || []; } } catch (e) {}
 const board = game => collection(db, 'boards', game + '@' + SEASON, 'scores');
 
@@ -111,6 +111,7 @@ WLCloud.takeAdjust = async uid => null; // (old path, kept so older pages don't 
 WLCloud.resetAt = () => RESET_AT;
 WLCloud.resetEveryone = async () => { const now = Date.now(), season = 's' + now.toString(36); await ctrlSet({ season, resetAt: now, hiddenScores: [], adj: {} }); return season; };
 WLCloud.reloadEveryone = () => ctrlSet({ reloadAt: Date.now() });
+WLCloud.setBlocks = bl => ctrlSet({ blocks: { g: [...new Set((bl && bl.g) || [])], p: [...new Set((bl && bl.p) || [])] } });   // 23b: blocked games/parts (lists, so unblocking really removes)
 // Live: shutdown, reloads, resets and adjustments reach every open tab within a second or two.
 let RELOAD_AT = null;
 let CTRL_OK = false, CTRL_AT = 0, ctrlRetry = 0;
