@@ -125,3 +125,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 24. Gauntlet pay is my number: 40 / 90 / 250 Shady Chips for 3 / 5 / 10 raid bosses in a row on Normal. New shop prices: Den decorations 120 / 200 / 300, titles 800 and 1,500. OK?
 25. The Dealer's Table unlocks after 10 contracts won; first win pays 150 Shady Chips and the title 'Beat the House', later wins 25. My numbers. OK?
 26. Staggered bosses: I stopped the Fury system from dropping NEW zones while a boss is staggered or stunned (zones already on the ground still finish). If you also want those cleared the moment the stagger starts, say so.
+27. The Dealer's errands pay 20/20/10/40/40/30/10/60/100 Shady Chips (330 in all) plus one title and one Den decoration. My numbers. OK?
