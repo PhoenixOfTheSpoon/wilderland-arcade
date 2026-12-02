@@ -27,5 +27,24 @@ const L = require('./lib.js');
  await p.keyboard.press('8'); await p.waitForTimeout(200); const j = await D('const P = wm.dbg().p3.panel(); if (!P) return null; let rows = []; for (let i = 0; i < 12; i++) { const o = P(); rows.push(o.rows[0].n); if (/Heartland/.test(o.rows[0].n)) break; o.rows[0].fn(); } return rows'); ok('the journal has a Heartland filter', j && j.some(r => /Heartland/.test(r)), j && j.slice(-2)); await p.keyboard.press('8');
  await D(`${H} fq('tpGiver', 'ht_lanterns'); d.foes().length = 0; for (let i = 0; i < 5; i++) d.update(.05)`); await p.waitForTimeout(300); await p.screenshot({path:__dirname + '/art/fq-heart.png'});
  await D('wm.dbg().p3.save()'); await p.reload(); await p.waitForTimeout(5500); await world(); ok('finished state survives a reload', await D('const s = wm.adm.fq("state", "ht_lanterns"); return !!(s && s.d)'));
+ // every OTHER Heartland quest: spots on open ground and in their own region, 56 px from things already there, playable start to finish, pays the normal reward once
+ const REGOF = {h_shrine:'shrine', h_village:'village', h_aurora:'aurora'};
+ for (const id of (await D(`${H} return window.Arcade.snowFQ.REALM.heart`)).filter(i => i != 'ht_lanterns')) {
+  const sq = await D(`${H} const q = QS['${id}'], pts = fq('pts', '${id}'); fq('tpGiver', '${id}'); d.foes().length = 0; const T = things().filter(t => !t.n.includes(q.n)); let bad = 0, off = 0, close = []; const want = ${JSON.stringify(REGOF)}[q.r]; for (const a of pts) { const tx = Math.floor(a.x/48), ty = Math.floor(a.y/48), v = d.tileAt(tx, ty); if (![0, 1, 4, 5, 10, 11, 12].includes(v)) bad++; if (d.regionAt(tx, ty) != want) off++; for (const t of T) { const dd = Math.hypot(a.x - t.x, a.y - t.y); if (dd < 56) close.push([t.n, Math.round(dd)]); } } return {n:pts.length, bad, off, close, kinds:[...new Set(q.steps.map(s => s.k))].length, rw:q.rw}`);
+  ok(id + ': spots are on open ground, inside its own region and clear of other things; 2+ step kinds; normal reward', sq.bad == 0 && sq.off == 0 && sq.close.length == 0 && sq.kinds >= 2 && sq.rw.frost == 60 && !sq.rw.gear && !sq.rw.title, sq);
+  const fr0 = await D('return window.Arcade._dbg.snow().PERM.frost'); let fin = false;
+  for (let n = 0; n < 90; n++) { const r = await D(`${H} const id = '${id}', q = QS[id], s = fq('state', id); d.foes().forEach(f => { f.dead = 1; }); const tick = (k, dt) => { for (let i = 0; i < k; i++) d.update(dt || .02); };
+    if (s && s.d) return 'done'; if (!s) { fq('tpGiver', id); return useAt({x:d.p.x, y:d.p.y - 34}, /❕|❔/) ? 'start' : 'nogiver'; }
+    if (s.s >= q.steps.length) { fq('tpGiver', id); return useAt({x:d.p.x, y:d.p.y - 34}, /✔/) ? 'finish' : 'nofinish'; }
+    const S = q.steps[s.s], r = fq('rt', id) || {}, P = o => fq('pt', id, o), k = S.k;
+    if (k == 'go') return useAt(P(S.at), new RegExp(S.act)) ? k : 'no:' + k;
+    if (k == 'items' || k == 'investigate' || k == 'talk') { const i = S.pts.findIndex((_, j) => !r['i' + j]); return useAt(P(S.pts[i])) ? k : 'no:' + k; }
+    if (k == 'puzzle') { const a = P(S.at), i = S.order[r.n | 0]; return useAt({x:a.x + (i - 1)*58, y:a.y}, /Touch/) ? k : 'no:' + k; }
+    if (k == 'timed') { if (!r.on) return useAt(P(S.at), new RegExp(S.act)) ? k : 'no:' + k; const a = P(S.to); d.p.x = a.x; d.p.y = a.y; tick(3); return k; }
+    if (k == 'choice') { if (!useAt(P(S.at), new RegExp(S.act))) return 'no:' + k; wm.dbg().p3.panel()().rows[0].fn(); return k; }
+    if (k == 'track') return useAt(P(S.pts[r.n | 0])) ? k : 'no:' + k;
+    return 'unknown:' + k`); await skip(); if (r == 'done') { fin = true; break; } if (/^no|unknown/.test(r)) { console.log('  stuck', id, r); break; } }
+  ok(id + ': playable start to finish, pays 60 Frost Crystals', fin && (await D('return window.Arcade._dbg.snow().PERM.frost')) - fr0 == 60);
+ }
  const src = require('fs').readFileSync(__dirname + '/../snow-fq-heart.js', 'utf8'); ok('no emojis in the new file', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(src));
  ok('no errors', errs.filter(e => !e.includes('Failed to load')).length == 0, errs.slice(0, 3)); await b.close(); })();
