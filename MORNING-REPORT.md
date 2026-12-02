@@ -248,3 +248,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   93. Which parts do I build? Answer "go" with the numbers.
 - 21x · D1a music: "Hex Pup Hustle everywhere" was already fixed in 14p and I re-tested it (still fixed). The other half of your complaint, "it all sounds the same", had a simple cause: almost every old region had no tune of its own and fell back to one shared short loop. Camp Cocoa, the Snowy Meadows, Frostpine Forest and Glimmer Lake now each have a written 52-bar tune. I CANNOT HEAR SOUND, so please listen and tell me.
   94. Do the four new tunes sound right (Camp Cocoa cosy, Meadows bright, Forest mysterious, Lake a gentle waltz)? If one is wrong, say which and how (faster, sadder, quieter...).
+- 21z · D1b music batch 2: Crystal Caves, Howling Pass, Loki's Shadow Lands and Aurora Fields have written tunes (8 places now). Still not heard by me: question 94 covers these four too.

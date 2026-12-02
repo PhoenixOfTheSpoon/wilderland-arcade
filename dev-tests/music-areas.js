@@ -1,8 +1,8 @@
 // COMPOSED AREA MUSIC (music-areas.js): the first Kingdom regions play a written track of their own, never the playlist, and boss music still takes over
 const L = require('./lib.js');
 (async()=>{ const {b, p, errs, D, world, app} = await L.start({ctx:{viewport:{width:1366, height:768}}, save:{econV:5, achV:2, founderChk:1}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
- const ar = await p.evaluate(() => window.WLMusic.areas()); ok('four written tracks, each 32 bars or longer, each with its own name', ar.length >= 4 && ar.every(q => q.bars >= 32 && q.n) && new Set(ar.map(q => q.n)).size == ar.length && !ar.some(q => /Hex Pup/i.test(q.n)), ar);
- const map = await p.evaluate(() => ['camp', 'meadow', 'forest', 'lake', 'caves'].map(r => window.WLMusic.areaFor(r))); ok('Camp Cocoa, the Meadows, the Forest and the Lake each map to their own track; other regions keep the old tune for now', map.slice(0, 4).join() == 'kd_camp,kd_meadow,kd_forest,kd_lake' && map[4] === '', map);
+ const ar = await p.evaluate(() => window.WLMusic.areas()); ok('eight written tracks, each 32 bars or longer, each with its own name', ar.length >= 8 && ar.every(q => q.bars >= 32 && q.n) && new Set(ar.map(q => q.n)).size == ar.length && !ar.some(q => /Hex Pup/i.test(q.n)), ar);
+ const map = await p.evaluate(() => ['camp', 'meadow', 'forest', 'lake', 'ruins', 'caves', 'pass', 'castle', 'aurora'].map(r => window.WLMusic.areaFor(r))); ok('Camp Cocoa, the Meadows, the Forest and the Lake each map to their own track; other regions keep the old tune for now', map.slice(0, 4).join() == 'kd_camp,kd_meadow,kd_forest,kd_lake' && map[4] === '' && map.slice(5).join() == 'kd_caves,kd_pass,kd_shadow,kd_aurora', map);
  await p.evaluate(() => { localStorage.setItem('wl-music-track', 'playlist'); }); await p.mouse.click(300, 300);
  await world(); await D('wm.adm.tutorial("skip")'); await p.waitForTimeout(600);
  const st = async () => p.evaluate(() => ({...window.WLMusic._state(), a:window.WLMusic._area()}));
