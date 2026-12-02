@@ -36,7 +36,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1  Music overhaul part 2 (specs/music.md): find and fix "Hex Pup Hustle playing for everything"; composed tracks for the main areas
+- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js, one addArea call each; about 4 per wake-up): NEXT caves, pass, Loki's Shadow Lands, aurora; THEN coast, ruins, yeti, hollow; old road, shrine (gentle, sad), hall, Storm Peak (eerie); the 8 reg_* regions; villages; then raids, boss families, Dumpling, Sugar Siege, arcade zones
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
 - [ ] D4  Boss overhaul leftovers: per-boss mechanics in batches
@@ -101,3 +101,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] C7 Dealer story contracts (snow-dealer-story.js): the four first-story bosses come back heavier for chips; 3 hooks in the boss core · build 2026-12-21w
 - [x] C8 step 1: the real castle 11->12 numbers and the level-13 / DEAL proposal written into MORNING-REPORT (questions 85-88); nothing built · no build change
 - [x] F1 NEW IDEAS plan: all 28 parts rated in NEW-IDEAS-PLAN.md (questions 89-93); nothing built · no build change
+- [x] D1a Music: written tracks can replace the generated loops (music.js addArea) + the first four (Camp Cocoa, Meadows, Forest, Lake) · build 2026-12-21x

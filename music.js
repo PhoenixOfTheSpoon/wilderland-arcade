@@ -202,12 +202,7 @@ const snare = (t, v) => { const s2 = ctx.createBufferSource(), f = ctx.createBiq
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .13); s2.connect(f); f.connect(g); g.connect(master); s2.start(t); s2.stop(t + .14); };
 const songOk = i => !!SONGS[i] && rebirths >= (SONGS[i].need || 0);
 const nextSi = i => { for (let k = 1; k <= SONGS.length; k++) { const j = (i + k) % SONGS.length; if (songOk(j)) return j; } return 0; };
-const scheduleSong = () => { if (!songC) { if (track == 'player') { const j = songIdx(curId()); if (j >= 0) si = j; } else if (!songOk(si)) si = nextSi(si); songC = compile(SONGS[si]); }
-  while (nextT < ctx.currentTime + .25) { if (sstep >= songC.mel.length) { sstep = 0;
-      if (track == 'player') { if (!repeat1) advance(); if (isFileId(curId())) { songC = null; setTimeout(() => { stop(); run(); }, 0); return; } const j = songIdx(curId()); si = j >= 0 ? j : si; }
-      else si = nextSi(si);
-      songC = compile(SONGS[si]); try { localStorage.setItem(KEY + '-song', si); } catch(e){} }
-    const {S, mel, ch} = songC, BB = S.beats || 8, e = 60 / S.bpm / 2, i = sstep, bar = Math.floor(i / BB), beat = i % BB, C = ch[Math.min(bar, ch.length - 1)], t = nextT + (beat % 2 ? e*(S.swing || 0) : 0);
+const songStep = (SC, i) => { const {S, mel, ch} = SC, BB = S.beats || 8, e = 60 / S.bpm / 2, bar = Math.floor(i / BB), beat = i % BB, C = ch[Math.min(bar, ch.length - 1)], t = nextT + (beat % 2 ? e*(S.swing || 0) : 0);
     const m = mel[i]; if (m != null && m !== 'h') { let len = 1; while (mel[i + len] === 'h' && len < 8) len++; note(mtof(m), t, e*len*.92, S.lead, S.lead == 'sawtooth' ? .035 : S.lead == 'sine' ? .07 : .05, S.echo); }
     const tones = [C.r, C.r + (C.minor ? 3 : 4), C.r + 7];
     if (S.arp == 'arp') note(mtof(60 + [tones[0], tones[1], tones[2], tones[0] + 12][beat % 4]), t, e*.8, S.arpW, .02);
@@ -220,8 +215,17 @@ const scheduleSong = () => { if (!songC) { if (track == 'player') { const j = so
     else if (S.bass == 'waltz') { if (beat == 0) note(mtof(b), t, e*1.8, S.bassW, .08); }
     else if (beat == 0 || beat == 4) note(mtof(b), t, e*3.8, S.bassW, .08);
     const dr = (S.drums || '')[beat]; if (dr == 'k' || dr == 'x' || dr == 'S') kick(t, .12); if (dr == 'h' || dr == 'x') hat(t, .022); if (dr == 's' || dr == 'S') snare(t, .06);
-    nextT += e; sstep++; } };
-const schedule = () => { if (!cur || !ctx) return; if ((tk() == 'playlist' || (tk() == 'player' && !isFileId(curId()))) && !dramatic()) { scheduleSong(); return; } const {M, deg, mel} = cur, e = 60 / M.bpm / 2;   // one eighth note
+    return e; };
+// COMPOSED AREA MUSIC (music-areas.js adds the tracks): a mood with a written track plays it on a loop instead of the generated 8-bar tune. Boss and last-life music still take over.
+const AREA = {}, AREA_OF = {}; let areaC = null, areaN = '', astep = 0;
+const scheduleArea = () => { if (areaN != moodName || !areaC) { areaC = compile(AREA[moodName]); areaN = moodName; astep = 0; } const end = areaC.mel.length - 8; while (nextT < ctx.currentTime + .25) { if (astep >= end) astep = 0; nextT += songStep(areaC, astep); astep++; } };
+const scheduleSong = () => { if (!songC) { if (track == 'player') { const j = songIdx(curId()); if (j >= 0) si = j; } else if (!songOk(si)) si = nextSi(si); songC = compile(SONGS[si]); }
+  while (nextT < ctx.currentTime + .25) { if (sstep >= songC.mel.length) { sstep = 0;
+      if (track == 'player') { if (!repeat1) advance(); if (isFileId(curId())) { songC = null; setTimeout(() => { stop(); run(); }, 0); return; } const j = songIdx(curId()); si = j >= 0 ? j : si; }
+      else si = nextSi(si);
+      songC = compile(SONGS[si]); try { localStorage.setItem(KEY + '-song', si); } catch(e){} }
+    nextT += songStep(songC, sstep); sstep++; } };
+const schedule = () => { if (!cur || !ctx) return; if ((tk() == 'playlist' || (tk() == 'player' && !isFileId(curId()))) && !dramatic()) { scheduleSong(); return; } if (tk() == 'chip' && AREA[moodName]) { scheduleArea(); return; } const {M, deg, mel} = cur, e = 60 / M.bpm / 2;   // one eighth note
   while (nextT < ctx.currentTime + .25) { const i = step % mel.length, bar = Math.floor(i / 8) % 4, c = M.prog[bar], t = nextT, beat = i % 8, V = M.vol;
     // melody (hold = let the last note ring)
     const m = mel[i]; if (m && m !== 'h') { let len = 1; while (mel[(i+len) % mel.length] === 'h' && len < 4) len++; note(mtof(m), t, e*len*.95, M.lead, .05*V); }
@@ -276,6 +280,8 @@ const stop = () => { stopChip(); pauseFile(); };
 
 let moodName = 'floor', baseMood = 'floor', flagsNow = {danger:false, boss:false};
 const WLMusic = {
+  addArea(name, song, regions){ if (!name || !song || !song.form) return false; AREA[name] = song; if (!MOODS[name]) MOODS[name] = {root:60, sc:MAJ, bpm:song.bpm || 100, prog:[0,3,4,0], lead:'triangle', arp:'sine', bass:'triangle', drums:0, seed:name.length*31 + 5, vol:1}; (regions || []).forEach(r => { AREA_OF[r] = name; }); if (areaN == name) areaC = null; return true; },
+  areaFor: rg => AREA_OF[rg] || '', areas: () => Object.keys(AREA).map(k => ({id:k, n:AREA[k].n, bars:AREA[k].form.reduce((a, sec) => a + AREA[k][sec].ch.split(/\s+/).filter(Boolean).length, 0)})), _area: () => ({on:tk() == 'chip' && !!AREA[moodName], name:areaN, step:astep, mood:moodName}),
   gameMusic: () => gm, setGameMusic(v){ gm = v == 'mine' ? 'mine' : 'area'; try { localStorage.setItem(KEY + '-gm', gm); } catch(e){} songC = null; this._apply(); stop(); if (on) { started = true; if (!cur) cur = build(moodName); run(); } },
   mood(name){ if (!MOODS[name]) name = 'floor'; const was = tk(); baseMood = name; if (tk() != was) { songC = null; stop(); } if (name == 'floor') flagsNow = {danger:false, boss:false}; this._apply(); },
   // games report "last life" (danger) and "boss fight" (boss); boss music wins over danger music

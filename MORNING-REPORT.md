@@ -246,3 +246,5 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   91. Where are the parent controls and the parent PIN? I only found a "locked by a parent or teacher" switch for Ghost Players.
   92. Greenhouse (part 14) and Sprout Farm seeds (queue D7): one growing system or two?
   93. Which parts do I build? Answer "go" with the numbers.
+- 21x · D1a music: "Hex Pup Hustle everywhere" was already fixed in 14p and I re-tested it (still fixed). The other half of your complaint, "it all sounds the same", had a simple cause: almost every old region had no tune of its own and fell back to one shared short loop. Camp Cocoa, the Snowy Meadows, Frostpine Forest and Glimmer Lake now each have a written 52-bar tune. I CANNOT HEAR SOUND, so please listen and tell me.
+  94. Do the four new tunes sound right (Camp Cocoa cosy, Meadows bright, Forest mysterious, Lake a gentle waltz)? If one is wrong, say which and how (faster, sadder, quieter...).
