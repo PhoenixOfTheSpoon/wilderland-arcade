@@ -1,5 +1,5 @@
 // Offline check of every written track in music-areas.js: bar lengths, token names, chord names, no hold after a rest, and no two tracks sharing a melody (also when transposed)
-const s = require('fs').readFileSync(__dirname + '/../music-areas.js', 'utf8'); const T = []; let bad = 0; const say = (...a) => { bad++; console.log('FAIL', ...a); };
+const s = ['music-areas.js', 'music-bounce.js'].map(f => require('fs').readFileSync(__dirname + '/../' + f, 'utf8')).join('\n');   /* music-bounce.js = the Bounce Up: Skyward tracks */ const T = []; let bad = 0; const say = (...a) => { bad++; console.log('FAIL', ...a); };
 const NOTE = {C:0, 'C#':1, D:2, 'D#':3, E:4, F:5, 'F#':6, G:7, 'G#':8, A:9, 'A#':10, B:11};
 global.window = {WLMusic:{addArea:(id, S, r) => { let bars = 0; const shape = [];
   for (const sec of new Set(S.form)) { const P = S[sec], ch = P.ch.split(/\s+/).filter(Boolean), bs = P.mel.split('|').map(b => b.trim().split(/\s+/)); if (bs.length != ch.length) say(id, sec, 'bars', bs.length, 'chords', ch.length);

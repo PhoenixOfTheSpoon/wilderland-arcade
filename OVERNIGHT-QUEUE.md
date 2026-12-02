@@ -47,7 +47,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
   - [x] G1c RPG core (levels, 5 stats, hearts cap 20 with chutes, ticket-cap helpers), coins, XP, level-up "Ding.", HUD, Character page · build 2026-12-23j
   - [x] G1d + G2a: phone-size touch run, nest rest, hero blink; enemies (Leaf Beetle, Meadow Gnat, Thorn Burr), stomp + crit + combo, hurt + invulnerability, out-of-hearts rule, dodge, HP bars, damage numbers toggle · build 2026-12-23k (ticket payout still BLOCKED on MORNING-REPORT 112; no music yet)
   - [x] G2b zones by height (10 zones, banner, first-visit XP, zone enemy levels, Puffton safe), the Meadows look (trees, leaf platforms, bouncy mushrooms, birds), sky colour per zone · build 2026-12-23l
-  - [ ] G2b2 music: music-bounce.js with written tracks 'sky_meadows' and 'sky_puffton' (SONGS format, music-check.js), Skyward asks WLMusic.mood(zone.mood) while playing (the arcade sets WLMusic.mood(MUSIC_MOOD[game] || 'action') on open and 'floor' on close: find how music-areas.js registers a new track name) and the arcade takes the music back on leave / Classic
+  - [x] G2b2 music: music-bounce.js ('Treetop Hop' = sky_meadows, 'Puffton Afternoon' = sky_puffton), switched by zone, handed back on Classic / slot screen · build 2026-12-23m (NOT heard by anyone yet: MORNING-REPORT 113)
   - [ ] G2c Puffton hub: people to talk to (E / tap), the class hall and the 4 classes, inn (rest), shops shell
   - [ ] G2d skill trees (20 skills x 4 classes, 3 branches, respec) + abilities on J K L and drawn buttons + energy
   - [ ] G2e the Big Crow boss (boss rules) + Double Jump unlock; THEN set LIVE = true in bounce-mode.js and write a real What's New

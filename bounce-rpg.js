@@ -1,5 +1,6 @@
 // Wilderland Arcade · BOUNCE UP: SKYWARD (bounce-rpg.js). Loaded only when Skyward is picked (bounce-mode.js). Plan: specs/bounce-skyward.md.
 // G1b: the ENGINE. Three save slots, a big sky made of chunks, Classic's exact jump feel, a camera that follows up and down, bird nests as checkpoints.
+// G2b2: each zone asks for its own music (music-bounce.js).
 // G2b: zones by height (bounce-rpg-zones.js), the Meadows look, bouncy mushrooms.
 // G2a: enemies, stomping, hearts lost, the dodge (bounce-rpg-combat.js).
 // G1c: levels, stats, hearts, coins, the HUD and the Character page (rules live in bounce-rpg-core.js).
@@ -53,6 +54,7 @@ const mount = (host, api, nav) => {
   const persist = flush => { if (S) { S.pos = {x:Math.round(p.x), y:Math.round(p.y)}; S.t = (S.t || 0); SKY.slots[cur] = S; } SKY.cur = cur; try { api.setGdata && api.setGdata({sky:SKY}); if (flush && api.flush) api.flush(); } catch(e) { console.error('[skyward] save failed', e); } };
   const say = (tx, sec) => { msg = {tx, t:sec || 2}; };
   const J = () => (1 + .05*(A.U ? A.U('spring') : 0))*(S ? CORE.jumpMul(S) : 1);
+  const tune = m => { try { if (window.WLMusic && m) window.WLMusic.mood(m); } catch(e) {} };   /* each zone has its own written track (music-bounce.js); the arcade takes the music back when the game closes */
   const ENV = oy => ({p, S, oy, live, t, J, gain, say, toNest, maxHp, persist, fall:() => { fall0 = null; }});
   const dodge = () => { if (st == 'play') COMBAT.tryDodge(CS, ENV(p.y)); };
   const gain = (n, why) => { const up = CORE.addXp(S, n); if (up > 0) { ding = 1.2; S.hp = maxHp(); p.vy = SPRING*J()*1.1; fall0 = null; if (A.tone) { A.tone(660, .12, 'triangle', .06); setTimeout(() => A.tone && A.tone(990, .22, 'triangle', .06), 110); } persist(); } return up; };
@@ -72,7 +74,7 @@ const mount = (host, api, nav) => {
         if (p.vy > 0 && oy + 16 <= q.y && p.y + 16 >= q.y && p.x > q.x - 8 && p.x < q.x + q.w + 8) { p.y = q.y - 16; p.vy = (q.k == 'u' ? ZONES.MUSH : q.k == 's' ? SPRING : JUMP)*J(); if (q.k == 'u') q.sq = .22; fall0 = null; CS.combo = 0; A.tone && A.tone(q.k == 's' ? 700 : 420, .06, 'triangle', .04); }
         if (q.ci != null && !((S.got[ck.key] | 0) & (1 << q.ci)) && Math.hypot(p.x - (q.x + q.w/2), p.y - (q.y - 22)) < 22 + 14*(A.U ? A.U('magnet') : 0)) { S.got[ck.key] = (S.got[ck.key] | 0) | (1 << q.ci); S.coins++; A.sfx && A.sfx('coin'); } }
       const n = ck.nest; if (n && Math.abs(p.x - n.x) < 30 && Math.abs(p.y + 16 - n.y) < 26 && (S.nest.x != n.x || S.nest.y != n.y)) { S.nest = {x:n.x, y:n.y}; S.nests = (S.nests | 0) + 1; S.hp = maxHp(); S.bank = Math.max(S.bank, CORE.sessScore(S)); gain(15); persist(); say('Nest found. Progress saved', 2.2); A.sfx && A.sfx('win'); } }
-    { const z = ZONES.zoneAt(p.y); if (z.id != zoneId) { zoneId = z.id; say(ZONES.banner(z), 3); if (!S.seen[z.id]) { S.seen[z.id] = 1; gain(15*z.i); persist(); } } }
+    { const z = ZONES.zoneAt(p.y); if (z.id != zoneId) { zoneId = z.id; tune(z.mood); say(ZONES.banner(z), 3); if (!S.seen[z.id]) { S.seen[z.id] = 1; gain(15*z.i); persist(); } } }
     { const row = Math.floor(-p.y/CH); if (row > S.top && p.vy < 0) { gain(15*(row - S.top)); S.top = row; } }
     if (p.y > 60) { p.y = -16; p.vy = JUMP*J(); }   /* the ground can never be fallen through */
     if (fall0 != null && p.y - fall0 > LONGFALL) toNest('A long fall. Back at the nest');
@@ -80,7 +82,7 @@ const mount = (host, api, nav) => {
     camX += (tx - camX)*Math.min(1, dt*8); camY += (ty - camY)*Math.min(1, dt*(p.vy > 300 ? 10 : 6)); if (camY > 60 - h) camY = 60 - h;
     saveT += dt; if (saveT > 20) { saveT = 0; persist(); } };
   // ---- drawing ----
-  const BTN = {pause:{x:w - 50, y:10, w:40, h:40}, dodge:{x:12, y:h - 68, w:56, h:56}}, MENU = [['Keep bouncing', () => { st = 'play'; }], ['Character', () => { st = 'char'; }], [() => 'Damage numbers: ' + (S.opt.dmg ? 'on' : 'off'), () => { S.opt.dmg = S.opt.dmg ? 0 : 1; persist(); }], ['Change save slot', () => { persist(true); S = null; st = 'slots'; SKY = load(); }], ['Play Classic', () => { persist(true); nav && nav.classic && nav.classic(); }]];
+  const BTN = {pause:{x:w - 50, y:10, w:40, h:40}, dodge:{x:12, y:h - 68, w:56, h:56}}, MENU = [['Keep bouncing', () => { st = 'play'; }], ['Character', () => { st = 'char'; }], [() => 'Damage numbers: ' + (S.opt.dmg ? 'on' : 'off'), () => { S.opt.dmg = S.opt.dmg ? 0 : 1; persist(); }], ['Change save slot', () => { persist(true); S = null; st = 'slots'; SKY = load(); tune('action'); }], ['Play Classic', () => { persist(true); tune('action'); nav && nav.classic && nav.classic(); }]];
   const statBox = i => ({x:w - 84, y:150 + i*62, w:52, h:44}), backBox = {x:w/2 - 90, y:h - 70, w:180, h:46};
   const spendStat = i => { if (CORE.spend(S, CORE.STATS[i])) { S.hp = Math.min(maxHp(), S.hp + (CORE.STATS[i] == 'h' ? 1 : 0)); persist(); A.sfx && A.sfx('blip'); } };
   const menuBox = i => ({x:w/2 - 130, y:170 + i*64, w:260, h:50}), slotBox = i => ({x:40, y:150 + i*120, w:w - 80, h:100});

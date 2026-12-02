@@ -15,5 +15,13 @@ const L = require('./lib.js'), fs = require('fs'), crypto = require('crypto');
  ok('a bouncy mushroom throws the hero higher than a spring (-980); mushrooms only grow low down; leaves below 300 m', mu.n > 10 && mu.hi == 0 && mu.v < -1100 && mu.mush < -980 && mu.leafLow && !mu.leafHigh, mu);
  await E('(()=>{ const d = ' + DB + '; d.cs().inv = 0; d.tp(d.WW/2 - 60, -120); d.step(3); d.draw(); })()'); await W(300); await p.screenshot({path:__dirname + '/art/bounce-sky-meadows.png'});
  const fp = await (async () => { const t0 = Date.now(); await E('(()=>{ const d = ' + DB + '; for (let i = 0; i < 600; i++) { d.step(1); d.draw(); } })()'); return Date.now() - t0; })(); ok('600 update + draw steps near the ground (trees, birds, enemies) stay fast', fp < 6000, fp);
+ // music: each zone asks for its own written track, and the arcade gets the music back
+ const MU = 'window.WLMusic._area().mood';
+ const mz = await E('(()=>{ const d = ' + DB + '; d.tp(d.WW/2, -300); d.step(2); const a = ' + MU + '; d.tp(d.WW/2, -8000); d.step(2); const b2 = ' + MU + '; d.tp(d.WW/2, -300); d.step(2); return {a, b:b2, c:' + MU + ', names:[window.WLMusic.areas ? 1 : 0]}; })()');
+ ok('music: Treetop Meadows plays its own track, Puffton plays another, and it changes back on the way down', mz.a == 'sky_meadows' && mz.b == 'sky_puffton' && mz.c == 'sky_meadows', mz);
+ await p.keyboard.press('p'); await W(300); { const r = await E('(()=>{ const c = document.querySelector("canvas").getBoundingClientRect(); return {x:c.left + c.width/2, y:c.top + c.height*(451/560)}; })()'); await p.mouse.click(r.x, r.y); } await W(700);
+ const mc = await E(MU); ok('music: going back to Classic hands the music back (no Skyward track)', !/^sky_/.test(mc), mc);
+ { const out = require('child_process').execSync('node ' + __dirname + '/music-check.js').toString(); ok('music: both new tracks pass the written-music check (bars, notes, chords, not a copy of another tune)', /^PASS/.test(out) && /sky_meadows 52 bars/.test(out) && /sky_puffton 52 bars/.test(out), out.slice(0, 30)); }
+ { const ms = fs.readFileSync(__dirname + '/../music-bounce.js', 'utf8'); ok('music: no emoji and no Hex Pup Hustle in the music file', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(ms) && !/hex pup/i.test(ms)); }
  const src = fs.readFileSync(__dirname + '/../bounce-rpg-zones.js', 'utf8'); ok('no emoji in the zones file', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(src));
  { const bad = errs.filter(e => !e.includes('Failed to load')); ok('no errors', bad.length == 0, bad.slice(0, 3)); } await b.close(); })();
