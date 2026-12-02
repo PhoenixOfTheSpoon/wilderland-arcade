@@ -62,6 +62,7 @@ const MOODS = {
   um_a3:    {root:53, sc:HARM,bpm:124, prog:[0,4,1,5], lead:'square',   arp:'triangle', bass:'sawtooth', drums:2, seed:733, vol:.82},
   um_a4:    {root:50, sc:DOR, bpm:108, prog:[0,5,3,4], lead:'triangle', arp:'sine',     bass:'triangle', drums:1, seed:757, vol:.9},   /* The Unmapped, Act IV: the Drowned Fjords */
   um_a5:    {root:55, sc:PENT,bpm:96,  prog:[0,3,4,2], lead:'sine',     arp:'triangle', bass:'triangle', drums:1, seed:769, vol:.9},   /* The Unmapped, Act V: the Oldest Tree */
+  um_a6:    {root:48, sc:MIN, bpm:132, prog:[0,6,5,6], lead:'triangle', arp:'square',   bass:'sawtooth', drums:2, seed:773, vol:.88},   /* The Unmapped, Act VI: the Long Silence */
   um_a4:    {root:55, sc:DOR, bpm:72,  prog:[0,5,3,6], lead:'sine',     arp:'triangle', bass:'sine',     drums:1, seed:739, vol:1},
   um_a5:    {root:60, sc:DOR, bpm:96,  prog:[0,3,4,6], lead:'triangle', arp:'sine',     bass:'triangle', drums:1, seed:743, vol:1},
   um_a6:    {root:64, sc:PENT,bpm:108, prog:[0,2,3,1], lead:'sine',     arp:'triangle', bass:'triangle', drums:2, seed:751, vol:.95},

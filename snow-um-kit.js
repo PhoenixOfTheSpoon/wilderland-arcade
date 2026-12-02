@@ -6,7 +6,7 @@
 // cfg: id 'a5', n, realm 'reaches', marks {guide, objs, report, lair} (sub-region numbers), who [name, pic], col (guide's coat), elder [name, pic],
 //   goal[8], hudBits {pip, find, objs, report, board, run, choice, boss}, s0/s1/s3 (lines: ['P'|'G'|'N'|'M'|'E', text, mood?]), OBJ[3], objName, objCount,
 //   objClue, guard [foe kinds], ring (bool), goName, goSay, won (lines), wonClue, choice {title, sub, a:[key, name, what], b:[…]}, after {a:lines, b:lines},
-//   afterClue, bossEnd(ch) → lines, endClue, clues {…}, run {NP, ISL, SPEED, HEAD, BOOST, caught, mark, cut}, art {obj, post, ride(g, x, y, f, t), front(g, a, fr, t),
+//   afterClue, bossEnd(ch) → lines, endClue, clues {…}, run {NP, ISL, SPEED, HEAD, BOOST, caught, mark, cut, ahead (bool: every marker is cut off as you ride for it)}, art {obj, post, ride(g, x, y, f, t), front(g, a, fr, t),
 //   scene?(g, t, s, pts)}, boss {k, quillPhase, draw, def}, mood, reward {frost, xp, lv, title, stat, relic, extra?(W, U)}, recap {mid, end(ch)}, chapters
 (function(){
 'use strict';
@@ -30,7 +30,7 @@ A.snowUmKit = cfg => (A.snowUmActs = A.snowUmActs || []).push(api => { const {U,
       if (sc < bestS) { bestS = sc; PO = L; } } return PO; };   /* tries east, south, north, west and keeps the straightest course */
   const post = i => posts()[i];
   const front = () => R ? Math.max(0, (R.t - HEAD)*SPEED) : 0, nOb = () => Object.keys(S.ob).length, ringAt = (q, tx, ty) => Math.max(Math.abs(tx - q.tx), Math.abs(ty - q.ty)) == 2;
-  const erased = (tx, ty) => { if (S.s == 2) { if (!cfg.ring) return false; for (let i = 0; i < 3; i++) if (!S.ob[i] && ringAt(obj(i), tx, ty)) return true; return false; } if (S.s != 4 && S.s != 5) return false; for (const i of ISL) if (ringAt(post(i), tx, ty)) return true; return false; };
+  const erased = (tx, ty) => { if (S.s == 2) { if (!cfg.ring) return false; for (let i = 0; i < 3; i++) if (!S.ob[i] && ringAt(obj(i), tx, ty)) return true; return false; } if (S.s != 4 && S.s != 5) return false; if (RN.ahead) return !!R && R.i < NP && ringAt(post(R.i), tx, ty);   /* run.ahead: the ground is erased AHEAD of you: the marker you are riding for is always cut off */ for (const i of ISL) if (ringAt(post(i), tx, ty)) return true; return false; };
   const set = n => { S.s = n; api.save(); C.say('The Unmapped: ' + goal(), 3.6); };
   const goal = () => cfg.goal[S.s] || '', HB = cfg.hudBits;
   const hud = () => [HB.pip, HB.find, HB.objs + ' (' + nOb() + '/3)', HB.report, HB.board, R ? HB.run + ' ' + (R.i + 1) + '/' + NP : HB.board, HB.choice, HB.boss][S.s] || '';
@@ -55,7 +55,7 @@ A.snowUmKit = cfg => (A.snowUmActs = A.snowUmActs || []).push(api => { const {U,
     if (s == 2) for (let i = 0; i < 3; i++) { if (S.ob[i] || woke[i]) continue; const a = obj(i); if (Math.hypot(p.x - a.x, p.y - a.y) < 7*TS) { woke[i] = 1; for (let k = 0; k < 2 + i; k++) C.spawn(cfg.guard[k % cfg.guard.length], a.x + Math.cos(k*2.2)*6*TS, a.y + Math.sin(k*2.2)*6*TS); C.say(cfg.guardSay, 2.4); } }
     if (S.s != 5 || !R) return; R.t += dt;
     { const nx = p.x + p.vx*BOOST*dt, ny = p.y + p.vy*BOOST*dt, tx = Math.floor(nx/TS), ty = Math.floor(ny/TS); if (C.open(tx, ty) && !erased(tx, ty)) { p.x = nx; p.y = ny; } }   // the ride: faster than on foot, on clear ground
-    const s0p = start(), a = post(R.i); if (Math.hypot(p.x - a.x, p.y - a.y) < 58) { R.i++; A.sfx && A.sfx('coin'); if (R.i >= NP) { won(); return; } C.say(RN.mark + ' ' + R.i + ' of ' + NP + (ISL.includes(R.i) ? ' · ' + RN.cut : ''), 1.6); }
+    const s0p = start(), a = post(R.i); if (Math.hypot(p.x - a.x, p.y - a.y) < 58) { R.i++; A.sfx && A.sfx('coin'); if (R.i >= NP) { won(); return; } C.say(RN.mark + ' ' + R.i + ' of ' + NP + (RN.ahead || ISL.includes(R.i) ? ' · ' + RN.cut : ''), 1.6); }
     if (Math.hypot(p.x - s0p.x, p.y - s0p.y) < front() - 24) { R = null; S.s = 4; p.x = s0p.x; p.y = s0p.y + 40; C.say(RN.caught, 5); A.sfx && A.sfx('bad'); } };
   const target = () => { const s = S.s, T = a => ({x:a.x, y:a.y, n:'📜'}); if (s == 0) return T(C.pipAt()); if (s == 1) return T(guide()); if (s == 2) { for (let i = 0; i < 3; i++) if (!S.ob[i]) return T(obj(i)); } if (s == 3) return T(camp()); if (s == 4) return T(start()); if (s == 5 && R) return T(post(R.i)); if (s == 6) return T(town()); if (s == 7) return T(lair()); return null; };
   const prop = (g, k, box, x, y, d) => { if (A.HS && A.HS.prop) A.HS.prop(g, k, box, x, y, d); else { g.save(); g.translate(x, y); d(g); g.restore(); } };
@@ -66,7 +66,7 @@ A.snowUmKit = cfg => (A.snowUmActs = A.snowUmActs || []).push(api => { const {U,
     if (s == 6) { const a = town(); if (C.onScreen(a.x, a.y, 160)) { AR.ride(g, a.x + 64, a.y + 6, 1, 0); C.kid(a.x - 34, a.y, cfg.col); C.kid(a.x + 26, a.y - 22, cfg.col2 || '#8a7a5a'); } }
     if (s == 2) for (let i = 0; i < 3; i++) { const q = obj(i); if (!C.onScreen(q.x, q.y, 4*TS)) continue; if (cfg.ring && !S.ob[i]) ringArt(g, q, t); prop(g, 'um' + cfg.id + ':obj', AR.objBox, q.x, q.y, AR.obj); if (!S.ob[i]) { g.fillStyle = 'rgba(159,232,255,' + (.3 + .25*Math.sin(t*4 + i)) + ')'; g.beginPath(); g.arc(q.x, q.y - 16, 8, 0, TAU); g.fill(); } }
     if (s == 4 || s == 5) { const a = start(); if (s == 4 && C.onScreen(a.x, a.y, 160)) { AR.ride(g, a.x, a.y + 4, 1, 0); C.kid(a.x - 44, a.y - 6, cfg.col); }
-      for (let i = 0; i < NP; i++) { const q = post(i); if (!C.onScreen(q.x, q.y, 4*TS)) continue; if (ISL.includes(i)) ringArt(g, q, t); prop(g, 'um' + cfg.id + ':post', AR.postBox, q.x, q.y, AR.post); if (R && R.i == i) { g.strokeStyle = 'rgba(249,191,1,' + (.5 + .3*Math.sin(t*6)) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, 30 + Math.sin(t*5)*3, 0, TAU); g.stroke(); } }
+      for (let i = 0; i < NP; i++) { const q = post(i); if (!C.onScreen(q.x, q.y, 4*TS)) continue; if (ISL.includes(i) || (RN.ahead && R && R.i == i)) ringArt(g, q, t); prop(g, 'um' + cfg.id + ':post', AR.postBox, q.x, q.y, AR.post); if (R && R.i == i) { g.strokeStyle = 'rgba(249,191,1,' + (.5 + .3*Math.sin(t*6)) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, 30 + Math.sin(t*5)*3, 0, TAU); g.stroke(); } }
       if (R) { const fr = front(); if (fr > 0) AR.front(g, a, fr, t); AR.ride(g, p.x, p.y - 2, p.vx < -10 ? -1 : 1, t); } } };
   const CP = cfg.chapters || 6;
   return {id:cfg.id, n:cfg.n, boss:{k:cfg.boss.k, quillPhase:cfg.boss.quillPhase, at:() => lair(), draw:cfg.boss.draw, def:cfg.boss.def},
