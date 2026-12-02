@@ -33,6 +33,8 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] C3b Underground leftovers for ALL six layers: own area music per layer, admin menu rows (unlock + jump per layer), an Underground map on M, the Dealer's 'debts' in the market, and whether any layer should have fights (ask Jonah)
 - [ ] C7b The Dealer's "no gear" rule: PARKED, needs Jonah's answer to MORNING-REPORT 83 (which gear: raid gear only, or loadout + pets + castle rooms too)
 - [ ] C8  THE DEAL + the Radiant Fort: FIRST write the real castle 11->12 numbers and the proposed level-13 perks into MORNING-REPORT (Jonah asked to see them before it is built); build only the parts that do not depend on those numbers
+- [ ] F1  NEW IDEAS, 28 parts (specs/new-ideas-28.md, added by Jonah Dec 2 8:24 am): PLAN ONLY. For each part check the repo for what already exists, then rate it (how big, how fun, problems with his rules or the existing game, what it depends on) in NEW-IDEAS-PLAN.md and send him the short version. BUILD NOTHING from it until he answers "go" with part numbers. Do this right after C8.
+- [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
 - [ ] D1  Music overhaul part 2 (specs/music.md): find and fix "Hex Pup Hustle playing for everything"; composed tracks for the main areas
