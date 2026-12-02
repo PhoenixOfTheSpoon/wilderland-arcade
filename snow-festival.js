@@ -14,9 +14,9 @@
   const lights = (g, t, x0, y0, x1, y1, n, sag, k) => { g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1)/2, (y0 + y1)/2 + sag, x1, y1); g.stroke();
     for (let i = 1; i < n; i++) { const u = i/n, x = (1 - u)*(1 - u)*x0 + 2*(1 - u)*u*(x0 + x1)/2 + u*u*x1, y = (1 - u)*(1 - u)*y0 + 2*(1 - u)*u*((y0 + y1)/2 + sag) + u*u*y1, c = BULB[(i + k) % BULB.length], tw = .55 + .45*Math.sin(t*3 + i*1.7 + k);
       g.globalAlpha = .35*tw; g.fillStyle = c; g.beginPath(); g.arc(x, y + 3, 7, 0, TAU); g.fill(); g.globalAlpha = 1; g.beginPath(); g.ellipse(x, y + 3, 2.6, 3.4, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); } };
-  const post = (g, t, x, y, i) => { g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(x, y + 2, 9, 3, 0, 0, TAU); g.fill();
+  const post = (g, t, x, y, i, dark) => { g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(x, y + 2, 9, 3, 0, 0, TAU); g.fill();
     g.fillStyle = '#5a3a1a'; g.strokeStyle = INK; g.lineWidth = 2; g.fillRect(x - 2.5, y - 44, 5, 46); g.strokeRect(x - 2.5, y - 44, 5, 46);
-    const fl = .7 + .3*Math.sin(t*5 + i*2.1); g.globalAlpha = .28*fl; g.fillStyle = '#ffd36b'; g.beginPath(); g.arc(x, y - 52, 22, 0, TAU); g.fill(); g.globalAlpha = 1;
+    const fl = dark ? 0 : .7 + .3*Math.sin(t*5 + i*2.1); g.globalAlpha = .28*fl; g.fillStyle = '#ffd36b'; g.beginPath(); g.arc(x, y - 52, 22, 0, TAU); g.fill(); g.globalAlpha = 1;
     g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(x - 7, y - 58); g.lineTo(x + 7, y - 58); g.lineTo(x + 8, y - 44); g.lineTo(x - 8, y - 44); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#fff6c8'; g.globalAlpha = fl; g.fillRect(x - 2.5, y - 55, 5, 8); g.globalAlpha = 1; g.fillStyle = INK; g.fillRect(x - 5, y - 61, 10, 3); };
   const tree = (g, t, x, y) => { g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.ellipse(x, y + 3, 30, 8, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.2; g.lineJoin = 'round';
@@ -31,7 +31,7 @@
   const drawWorld = (g, t, W, onScreen) => { lastW = W; if (!on(W)) return; if (onScreen(VILLAGE.x, VILLAGE.y, 320)) village(g, t); if (!onScreen(FIRE.x, FIRE.y, 320)) return; const x = FIRE.x, y = FIRE.y; g.save();
     const P = [[x - 150, y - 70], [x + 150, y - 70], [x + 150, y + 110], [x - 150, y + 110]];
     for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; lights(g, t, a[0], a[1] - 50, b[0], b[1] - 50, 9, 18, i*3); }
-    P.forEach((q, i) => post(g, t, q[0], q[1], i)); tree(g, t, x + 230, y - 40); g.restore(); };
+    P.forEach((q, i) => post(g, t, q[0], q[1], i, unlit(W, i))); tree(g, t, x + 230, y - 40); g.restore(); };
   // the arcade floor: a string of lights along the top of the floor box (pointer-events none), checked every few seconds
   const floor = () => { try { const box = document.querySelector('.wl-floorbox'); let el = document.getElementById('wl-fest-floor'); const want = !!box && on(lastW);
     if (!want) { if (el) el.remove(); return; } if (el && el.parentNode === box) return; if (el) el.remove(); if (getComputedStyle(box).position == 'static') box.style.position = 'relative';
@@ -39,5 +39,21 @@
     el = document.createElement('div'); el.id = 'wl-fest-floor'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:absolute;left:0;right:0;top:0;height:26px;pointer-events:none;z-index:3';
     el.innerHTML = '<svg width="100%" height="26" style="display:block;overflow:visible"><path d="M0 6 ' + Array.from({length:6}, (_, k) => 'Q' + ((k + .5)/6*100) + ' 16 ' + ((k + 1)/6*100) + ' 6').join(' ') + '" fill="none" stroke="' + INK + '" stroke-width="1.5" vector-effect="non-scaling-stroke" transform="scale(1 1)"/>' + b + '</svg>'; box.appendChild(el); } catch (e) {} };
   setInterval(floor, 3000); setTimeout(floor, 800);
-  A.snowFestival = {NAME, DATES, on, inDates, adm, drawWorld, room, FIRE, VILLAGE};
+  // ---------- P3b part 1: the festival story at Camp Cocoa (W.festQ = {s:step, lit:{0..3}, y:year done}) ----------
+  // Step 0: Old Pip at the festival tree asks you to light the four lantern posts (E on each). Step 1 (all lit): back to the tree: the gift exchange
+  // with Lord Emperor Bau Bau (a tabby, deadpan gift) and Royal Guard Mau Mau (a chubby orange tabby, eats half of his). Reward once per festival year.
+  let API = null; const Q = W => { const y = new Date().getFullYear() - (new Date().getMonth() == 0 ? 1 : 0); let q = W.festQ; if (!q || q.yr != y) q = W.festQ = {yr:y, s:0, lit:{}}; q.lit = q.lit || {}; return q; };
+  const POSTS = () => [[FIRE.x - 150, FIRE.y - 70], [FIRE.x + 150, FIRE.y - 70], [FIRE.x + 150, FIRE.y + 110], [FIRE.x - 150, FIRE.y + 110]];
+  const TREE = () => ({x:FIRE.x + 230, y:FIRE.y - 40});
+  const litN = W => Object.keys(Q(W).lit).length;
+  const story = W => { const q = Q(W), T = API.talk, P = API.PIPF, B = API.BAUF, M = API.MAUF;
+    if (q.s == 0 && !q.met) return T([[...P, 'Ah, the Frostlight Festival! Every winter we light the lanterns and swap gifts by the tree.'], [...P, 'My old flippers cannot reach the lanterns any more. Would you light the four posts around the fire?'], [...P, 'Walk up to each post and press E. I will wait right here by the tree. Patiently. Mostly.']], () => { q.met = 1; API.save(); });
+    if (q.s == 0 && litN(W) < 4) return T([[...P, litN(W) + ' of 4 lanterns lit. The cold ones are still dark. Off you go!']]);
+    if (q.s == 0) return T([[...P, 'All four! Look at that glow. Now: the gift exchange. Everyone brings one gift.'], [...B, 'I have brought a gift.'], [...B, 'It is a rock.'], [...B, 'It is a good rock.'], [...M, 'I ALSO brought a gift! A whole fish pie! For the hero!'], [...M, '...it was a whole fish pie. Now it is half a fish pie. The road was long.'], [...P, 'And from all of us, for lighting the lanterns: something warm for the road.']], () => { q.s = 2; API.give({frost:150, flakes:5000, xp:300}); W.titles = W.titles || {}; W.titles['Lantern Lighter'] = 1; API.save(); API.say('Festival gift: Frost Crystals, snowflakes and the title Lantern Lighter', 4); });
+    return T([[...P, 'Happy Frostlight! Stay warm. The lanterns stay lit until the new year.']]); };
+  const things = (L, W) => { if (!API || !on(W)) return; const q = Q(W), tr = TREE(); L.push({x:tr.x - 30, y:tr.y + 20, n:q.s >= 2 ? 'Festival' : 'Festival (Old Pip)', f:() => story(W)});
+    if (q.met && q.s == 0) POSTS().forEach(([x, y], i) => { if (!q.lit[i]) L.push({x, y:y - 10, n:'Light the lantern', f:() => { q.lit[i] = 1; API.save(); API.say('Lantern lit (' + litN(W) + ' of 4)', 2); if (A.sfx) A.sfx('coin'); }}); }); };
+  const init = api => { API = api; };
+  const unlit = (W, i) => { if (!W || !on(W)) return false; const q = Q(W); return q.s == 0 && !q.lit[i]; };
+  A.snowFestival = {NAME, DATES, on, inDates, adm, drawWorld, room, FIRE, VILLAGE, init, things, Q, POSTS};
 })();
