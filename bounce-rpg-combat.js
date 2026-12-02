@@ -31,7 +31,8 @@ const art = k => spr('e' + k, 40, 36, g => { const C = FAM[k].col;
 const floatTx = (cs, x, y, tx, col) => { cs.floats.push({x, y, tx, col:col || INK, t:.9}); if (cs.floats.length > 12) cs.floats.shift(); };
 // ---------- update ----------
 // E: {p, S, oy (hero y before this step), live (Map of chunks), t, J(), gain(n), say(tx), toNest(why), maxHp(), persist()}
-const update = (cs, E, dt) => { const p = E.p, S = E.S; cs.inv = Math.max(0, cs.inv - dt); cs.cd = Math.max(0, cs.cd - dt); cs.dodge = Math.max(0, cs.dodge - dt); if (cs.comboT > 0 && (cs.comboT -= dt) <= 0) cs.combo = 0;
+const update = (cs, E, dt) => { const p = E.p, S = E.S; cs.inv = Math.max(0, cs.inv - dt);
+  { const N = CORE.cls(S).dodgeN || 1; if (cs.chg == null || cs.chg > N) cs.chg = N; if (cs.chg < N) { cs.cd -= dt; if (cs.cd <= 0) { cs.chg++; cs.cd = cs.chg < N ? dodgeCd(S) : 0; } } else cs.cd = 0; }   /* dodge charges: 1, or 2 for a Skydancer; one comes back per cooldown */ cs.dodge = Math.max(0, cs.dodge - dt); if (cs.comboT > 0 && (cs.comboT -= dt) <= 0) cs.combo = 0;
   for (const f of cs.floats) { f.t -= dt; f.y -= 34*dt; } if (cs.floats.length && cs.floats[0].t <= 0) cs.floats = cs.floats.filter(f => f.t > 0);
   let near = 0;
   for (const ck of E.live.values()) { if (!ck.en) ck.en = spawn(ck, cs.dead);
@@ -40,14 +41,14 @@ const update = (cs, E, dt) => { const p = E.p, S = E.S; cs.inv = Math.max(0, cs.
       if (e.k == 'beetle') { const span = Math.max(0, e.q.w/2 - 16); e.x = e.q.x + e.q.w/2 + Math.sin(E.t*1.4 + e.ph)*span; e.y = e.q.y - 13; } else if (e.k == 'gnat') { e.x = e.x0 + Math.sin(E.t*.8 + e.ph)*60; e.y = e.y0 + Math.sin(E.t*1.3 + e.ph)*18; } else { e.x = e.q.x + e.q.w/2; e.y = e.q.y - 13; }
       const dx = p.x - e.x, top = e.y - F.r;
       if (p.vy > 0 && E.oy + 16 <= top + 8 && p.y + 16 >= top && Math.abs(dx) < F.r + 12) {
-        if (F.stomp) { const cr = Math.random() < CORE.crit(S), dmg = Math.round(CORE.stomp(S)*(1 + .1*Math.min(5, cs.combo))*(cr ? 1.75 : 1)); e.hp -= dmg; e.hurt = .25; cs.combo++; cs.comboT = 3; p.y = top - 16; p.vy = -760*E.J(); E.fall(); if (S.opt.dmg) floatTx(cs, e.x, top - 6, (cr ? 'Crit ' : '') + dmg, cr ? '#b5653a' : INK); A.tone && A.tone(cr ? 880 : 520, .07, 'square', .04);
-          if (e.hp <= 0) { cs.dead.add(e.id); cs.kills++; const c = 1 + Math.floor(Math.random()*3), x = xpOf(e.lvl, S.lvl); S.coins += c; floatTx(cs, e.x, top - 26, '+' + x + ' XP', '#2f8a4c'); A.sfx && A.sfx('coin'); E.gain(x); } continue; }
+        if (F.stomp) { const cr = Math.random() < CORE.crit(S), K = CORE.cls(S), dmg = Math.round(CORE.stomp(S)*(F.fly ? (K.flyMul || 1) : 1)*(1 + .1*Math.min(5, cs.combo))*(cr ? 1.75 : 1)); e.hp -= dmg; e.hurt = .25; cs.combo++; cs.comboT = 3*(K.comboWin || 1); p.y = top - 16; p.vy = -760*E.J(); E.fall(); if (S.opt.dmg) floatTx(cs, e.x, top - 6, (cr ? 'Crit ' : '') + dmg, cr ? '#b5653a' : INK); A.tone && A.tone(cr ? 880 : 520, .07, 'square', .04);
+          if (e.hp <= 0) { cs.dead.add(e.id); cs.kills++; const c = 1 + Math.floor(Math.random()*3) + (Math.random() < (K.coinLuck || 0) ? 1 : 0), x = xpOf(e.lvl, S.lvl); S.coins += c; floatTx(cs, e.x, top - 26, '+' + x + ' XP', '#2f8a4c'); A.sfx && A.sfx('coin'); E.gain(x); } continue; }
         if (cs.inv <= 0 && cs.dodge <= 0) { hurt(cs, E, e, dx); p.vy = -620*E.J(); E.fall(); } continue; }
       if (cs.inv <= 0 && cs.dodge <= 0 && Math.hypot(dx, p.y - e.y) < F.r + 13) hurt(cs, E, e, dx); } }
   if (near && !cs.atNest) { cs.atNest = 1; if (S.hp < E.maxHp() || cs.dead.size) { S.hp = E.maxHp(); cs.dead.clear(); for (const ck of E.live.values()) ck.en = null; E.say('Rested. Hearts full', 1.8); } } else if (!near) cs.atNest = 0; };
 const hurt = (cs, E, e, dx) => { const S = E.S, p = E.p, d = hitDmg(baseDmg(e.lvl), E.maxHp()); S.hp = Math.max(0, S.hp - d); cs.inv = 1.2; cs.combo = 0; p.vx = (dx >= 0 ? 1 : -1)*300; if (p.vy > -200) p.vy = -350; A.sfx && A.sfx('bad');
   if (S.hp <= 0) { const lost = Math.min(200, Math.floor(S.coins*.05)); S.coins -= lost; S.hp = E.maxHp(); cs.dead.clear(); for (const ck of E.live.values()) ck.en = null; cs.inv = 2; E.toNest(lost ? 'Out of hearts. Back at the nest, ' + lost + ' coins dropped' : 'Out of hearts. Back at the nest'); E.persist(); } };
-const tryDodge = (cs, E) => { if (cs.cd > 0) return false; cs.cd = dodgeCd(E.S); cs.dodge = .35; E.p.vx = E.p.face*640; if (E.p.vy > 0) E.p.vy *= .3; A.tone && A.tone(300, .08, 'sawtooth', .03); return true; };
+const tryDodge = (cs, E) => { const N = CORE.cls(E.S).dodgeN || 1; if (cs.chg == null) cs.chg = N; if (cs.chg <= 0) return false; cs.chg--; if (cs.cd <= 0) cs.cd = dodgeCd(E.S); cs.dodge = .35; E.p.vx = E.p.face*640; if (E.p.vy > 0) E.p.vy *= .3; A.tone && A.tone(300, .08, 'sawtooth', .03); return true; };
 // ---------- draw (inside the world transform) ----------
 const draw = (g, cs, E) => { for (const ck of E.live.values()) { if (!ck.en) continue; for (const e of ck.en) { if (e.hp <= 0) continue; const s = art(e.k), bob = e.k == 'burr' ? 0 : Math.sin(E.t*5 + e.ph)*1.2; g.save(); g.translate(e.x, e.y + bob); if (e.hurt > 0) g.scale(1.15, .85); g.drawImage(s.c, -20, -20, s.w, s.h); g.restore();
       if (e.hp < e.mhp) { g.fillStyle = INK; g.fillRect(e.x - 17, e.y - 31, 34, 7); g.fillStyle = '#d2553f'; g.fillRect(e.x - 15, e.y - 29, 30*Math.max(0, e.hp/e.mhp), 3); } } }

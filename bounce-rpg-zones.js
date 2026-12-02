@@ -36,5 +36,9 @@ const birdSpr = () => spr('bird', 34, 24, g => { g.fillStyle = '#e9c46a'; g.begi
 // behind the world (screen space): trees near the ground, friendly birds low in the Meadows. Skipped in low effects.
 const backdrop = (g, camX, camY, w, h, t, low) => { if (low) return; const m = -camY/10; if (m < 160) { const s = treeSpr(), base = 60 - camY*.9; for (let i = -1; i < 4; i++) { const x = ((i*300 - camX*.5) % 1200 + 1200) % 1200 - 260; g.globalAlpha = .55; g.drawImage(s.c, x, base - 300 + (i % 2)*30, s.w, s.h); } g.globalAlpha = 1; }
   if (m < 640) { const s = birdSpr(); for (let i = 0; i < 3; i++) { const x = ((t*(26 + i*9) + i*230 - camX*.3) % (w + 120) + (w + 120)) % (w + 120) - 60, y = 110 + i*120 + Math.sin(t*1.7 + i)*10 - ((camY*.15) % 80); g.drawImage(s.c, x, y, s.w, s.h); } } };
-A.bounceZones = {Z, zoneAt, lvlAt, banner, leafy, mush, MUSH, leafSpr, mushSpr, backdrop, LEAF_TOP};
+// ---------- Puffton's street: a hand-made band of chunks ----------
+const TOWN = {cy:15, cx0:9, cx1:14, y:-8500, inn:{x:11*480 + 240, y:-8500}};   /* 850 m up, six screens wide */
+const town = (cx, cy) => cy == TOWN.cy && cx >= TOWN.cx0 && cx <= TOWN.cx1;
+const streetSpr = () => spr('street', 488, 40, g => { g.fillStyle = '#d9d0bd'; g.fillRect(0, 10, 488, 30); g.fillStyle = '#fbf6ea'; g.fillRect(0, 4, 488, 24); for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(28 + i*54, 6, 20, Math.PI, TAU); g.fill(); } g.beginPath(); g.moveTo(0, 4); g.lineTo(488, 4); g.stroke(); });
+A.bounceZones = {TOWN, town, streetSpr, Z, zoneAt, lvlAt, banner, leafy, mush, MUSH, leafSpr, mushSpr, backdrop, LEAF_TOP};
 })();

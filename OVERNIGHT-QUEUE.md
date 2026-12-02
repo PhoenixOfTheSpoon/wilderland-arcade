@@ -48,7 +48,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
   - [x] G1d + G2a: phone-size touch run, nest rest, hero blink; enemies (Leaf Beetle, Meadow Gnat, Thorn Burr), stomp + crit + combo, hurt + invulnerability, out-of-hearts rule, dodge, HP bars, damage numbers toggle · build 2026-12-23k (ticket payout still BLOCKED on MORNING-REPORT 112; no music yet)
   - [x] G2b zones by height (10 zones, banner, first-visit XP, zone enemy levels, Puffton safe), the Meadows look (trees, leaf platforms, bouncy mushrooms, birds), sky colour per zone · build 2026-12-23l
   - [x] G2b2 music: music-bounce.js ('Treetop Hop' = sky_meadows, 'Puffton Afternoon' = sky_puffton), switched by zone, handed back on Classic / slot screen · build 2026-12-23m (NOT heard by anyone yet: MORNING-REPORT 113)
-  - [ ] G2c Puffton hub: people to talk to (E / tap), the class hall and the 4 classes, inn (rest), shops shell
+  - [x] G2c Puffton: the street at 850 m, five people, talking with choices (no typed text), the inn, the four classes with their effects and change cost · build 2026-12-23n (class is offered at once until the Big Crow exists; the shop and library only talk)
   - [ ] G2d skill trees (20 skills x 4 classes, 3 branches, respec) + abilities on J K L and drawn buttons + energy
   - [ ] G2e the Big Crow boss (boss rules) + Double Jump unlock; THEN set LIVE = true in bounce-mode.js and write a real What's New
   - [ ] G3 loot, gear (6 slots, 5 rarities, sets, Legendaries), inventory, crafting, shops
