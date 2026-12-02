@@ -37,7 +37,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 
 ## D. OLDER QUEUE
 - [ ] D1e Music: 20 action cabinets share 'Go Go Go' and 14 share the puzzle tune. WAITS for Jonah's answer to MORNING-REPORT 96 (which games should get their own)
-- [ ] D2c Music: better synth (envelopes, a filter, more instrument colours such as bells, pads, plucks; better drums). Every existing track must stay valid
+- [ ] D2c2 Music: (waits for Jonah's ears, MORNING-REPORT 98) roll the instrument colours out to more tracks, better drums (toms, shakers, timpani for bosses), a soft reverb
 - [ ] D2d Music: adaptive combat layer (drums and bass come in when enemies are close, fade out after); boss tracks more intense in later phases
 - [ ] D2e Music: admin 'Music test' list (Kingdom admin for Kingdom tracks, arcade admin for the rest: each game only its own admin controls)
 - [ ] D2f Music: lazy-load track data with the game or area that uses it; pause when the tab is hidden (check: audible() already does)
@@ -123,3 +123,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1d Music: boss families (Loki and Chao Chao have their own boss tunes; Dumpling's and the Gecko God's themes hold through their fights) · build 2026-12-22s
 - [x] D2a Music: 'Now playing' note + its Settings switch (separate Music / Sound effects sliders already existed) · build 2026-12-22t
 - [x] D2b Music: 1.5 s crossfade between written area tracks + a track you return to within 30 s carries on · build 2026-12-22u
+- [x] D2c Music: five instrument colours (bell, pad, pluck, flute, sub) and eight tracks that use them · build 2026-12-22v

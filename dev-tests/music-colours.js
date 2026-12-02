@@ -1,0 +1,11 @@
+// INSTRUMENT COLOURS (music.js COL): every colour plays without an audio error, unknown names still play, and the tracks that use them still run
+const L = require('./lib.js');
+(async()=>{ const {b, p, errs} = await L.start({ctx:{viewport:{width:1000, height:700}}, save:{econV:5, achV:2, founderChk:1}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
+ await p.mouse.click(300, 300); await p.evaluate(() => window.WLMusic.useChip()); await p.waitForTimeout(400);
+ const cols = await p.evaluate(() => window.WLMusic.colours()); ok('five instrument colours: bell, pad, pluck, flute, sub', ['bell', 'pad', 'pluck', 'flute', 'sub'].every(k => cols.includes(k)), cols);
+ const r = await p.evaluate(async () => { const M = window.WLMusic, out = {}; for (const c of [...M.colours(), 'square', 'sine', 'not-a-colour']) { try { out[c] = M._note(c, .3); out[c + ':short'] = M._note(c, .04); out[c + ':long'] = M._note(c, 3); } catch (e) { out[c] = 'ERR ' + e.message; } } await new Promise(q => setTimeout(q, 900)); return out; });
+ ok('every colour, the raw waves and an unknown name all play (short, normal and long notes) without throwing', Object.values(r).every(v => v === true), r);
+ const used = await p.evaluate(async () => { const M = window.WLMusic, w = ms => new Promise(q => setTimeout(q, ms)), out = {}; for (const m of ['reg_mirror', 'kd_caves', 'kd_shrine', 'fr_tundra', 'r_void', 'r_library', 'godchoir', 'abyss']) { M.mood(m); await w(1300); const a = M._area(); out[m] = a.name == m && a.step > 0; } return out; });
+ ok('the eight tracks that use the new colours all play and advance', Object.values(used).every(Boolean), used);
+ const src = require('fs').readFileSync(__dirname + '/../music-areas.js', 'utf8'), names = [...src.matchAll(/(?:lead|arpW|bassW):'([a-z-]+)'/g)].map(q => q[1]), known = ['square', 'triangle', 'sawtooth', 'sine', ...cols]; ok('no track names an instrument that does not exist', names.every(n => known.includes(n)), [...new Set(names.filter(n => !known.includes(n)))]);
+ const bad = errs.filter(e => !e.includes('Failed to load')); ok('no errors in the page', bad.length == 0, bad.slice(0, 3)); await b.close(); })();

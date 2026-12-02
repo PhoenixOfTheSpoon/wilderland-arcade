@@ -24,7 +24,7 @@
     B:{ch:'D A Bm F#m D E A A', mel:'F#6 . . D6 . A5 | E6 . . C#6 . A5 | D6 . . B5 . F#5 | C#6 . . A5 . . | A5 . D6 F#6 . . | G#6 . . E6 . B5 | C#6 . . E6 . . | A6 . . . - -'},
     C:{ch:'F#m C#m D A Bm E E E', mel:'A5 . . C#6 . F#6 | E6 . . . C#6 . | D6 . . F#6 . A6 | E6 . . . C#6 . | B5 . D6 . F#6 . | E6 . . B5 . G#5 | B5 . . . D6 . | E6 . . . - -'}}, ['lake']);
   // ---- batch 2 ----
-  M.addArea('kd_caves', {n:'Crystal Echoes', bpm:84, lead:'sine', arpW:'triangle', bassW:'sine', arp:'pad', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
+  M.addArea('kd_caves', {n:'Crystal Echoes', bpm:84, lead:'bell', arpW:'triangle', bassW:'sine', arp:'pad', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
     I:{ch:'Em Em C C', mel:'B5 - - - E6 - - - | - - G5 - - - - - | G5 - - - C6 - - - | - - E5 - - - - -'},
     A:{ch:'Em G C B Em G Am B', mel:'E5 - B5 - G5 - - - | D6 - - B5 - - G5 - | E6 - C6 - G5 - - - | F#5 - - B5 - - D#6 - | E6 . . . B5 - G5 - | B5 - D6 - G6 . . . | E6 - C6 - A5 - E5 - | F#5 . . . - - - -'},
     B:{ch:'C D Em Em Am B Em Em', mel:'G5 . E5 . C5 . E5 G5 | A5 . F#5 . D5 . F#5 A5 | B5 . . . G5 . E5 . | - - B4 - E5 - - - | C6 . A5 . E5 . A5 C6 | B5 . F#5 . D#5 . F#5 B5 | E6 . . . . . . . | - - - - B5 - - -'},
@@ -76,7 +76,7 @@
     A:{ch:'F#m D A E F#m D C# F#m', mel:'F#5 . A5 . C#6 . B5 A5 | F#5 . . D5 F#5 . A5 . | E5 . A5 . C#6 . E6 . | B5 . . G#5 E5 . . . | F#5 . A5 . C#6 . F#6 . | D6 . . A5 F#5 . D6 . | C#6 . . G#5 F5 . G#5 . | F#5 . . . . . C#5 .'},
     B:{ch:'A E Bm F#m D A C# C#', mel:'C#6 . . B5 A5 . E5 . | B5 . . G#5 E5 . . . | D6 . . B5 F#5 . B5 . | C#6 . A5 . F#5 . . . | F#5 . A5 . D6 . F#6 . | E6 . . C#6 A5 . . . | G#5 . . C#6 . . F6 . | C#6 . . . . . - -'},
     C:{ch:'Bm F#m E A Bm C# F#m F#m', mel:'F#5 . B5 . D6 . . B5 | A5 . . C#6 . . F#5 . | G#5 . B5 . E6 . . B5 | C#6 . . . A5 . E5 . | D6 . . . B5 . F#5 . | G#5 . . F5 . . C#5 . | F#5 . A5 . C#6 . A5 . | F#5 . . . . . - -'}}, ['oldroad']);
-  M.addArea('kd_shrine', {n:'The Driveway Shrine', bpm:66, lead:'sine', arpW:'sine', bassW:'sine', arp:'pad', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
+  M.addArea('kd_shrine', {n:'The Driveway Shrine', bpm:66, lead:'flute', arpW:'pad', bassW:'sine', arp:'pad', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
     I:{ch:'G G Em Em', mel:'B5 . . . . . . . | D6 . . . . . B5 . | G5 . . . . . . . | E5 . . . . . - -'},
     A:{ch:'G Em C G Am Em D G', mel:'B5 . . . D6 . . . | B5 . . G5 . . E5 . | E5 . . . G5 . . . | D5 . . . . . - - | C6 . . . E6 . . . | B5 . . G5 . . E5 . | F#5 . . . A5 . . . | G5 . . . . . - -'},
     B:{ch:'Em Bm C G Am Em D D', mel:'G5 . . B5 . . E6 . | D6 . . . . . B5 . | E5 . . G5 . . C6 . | B5 . . . . . - - | A5 . . C6 . . E6 . | G6 . . . . . E6 . | D6 . . . A5 . . . | F#5 . . . . . - -'},
@@ -108,7 +108,7 @@
     B:{ch:'F C G Dm F C Am Am', mel:'C6 . C6 A5 F5 . A5 . | G5 . G5 E5 C5 . E5 . | B5 . B5 G5 D5 . G5 . | A5 . . . F5 . D5 . | F5 . A5 C6 . F6 . . | E6 . C6 G5 . E5 . . | A5 . . C6 E6 . . . | A5 . . . - - - -'},
     C:{ch:'Am Dm G C Am Dm G G', mel:'E6 . . . C6 . A5 . | D6 . . . A5 . F5 . | B5 . D6 . G6 . D6 . | C6 . . . E6 . . . | E5 . A5 . C6 . E6 . | F6 . . D6 . . A5 . | B5 . . D6 . . G6 . | D6 . . . - - - -'}}, []);
   // ---- batch 6: four outer regions, registered under their existing mood names ----
-  M.addArea('reg_mirror', {n:'Mirrormere', bpm:84, lead:'sine', arpW:'sine', bassW:'sine', arp:'arp', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
+  M.addArea('reg_mirror', {n:'Mirrormere', bpm:84, lead:'bell', arpW:'sine', bassW:'sine', arp:'arp', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
     I:{ch:'C C F G', mel:'G6 . E6 . C6 . E6 . | G6 . E6 . C6 . G5 . | A6 . F6 . C6 . F6 . | G6 . D6 . B5 . . .'},
     A:{ch:'C Em F C Am F G C', mel:'E6 . . C6 G5 . C6 . | B5 . . G5 E5 . G5 . | A5 . . C6 F6 . . . | E6 . . . C6 . . . | C6 . . A5 E5 . A5 . | A5 . . F5 C6 . A5 . | B5 . D6 . G6 . F6 . | E6 . . . . . - -'},
     B:{ch:'F G Em Am Dm G C C', mel:'F6 . . . A6 . . G6 | D6 . . . G6 . . F6 | E6 . . . B5 . . G5 | A5 . . C6 E6 . . . | D6 . . . F6 . . E6 | D6 . . . B5 . . G5 | C6 . E6 . G6 . . . | C6 . . . . . - -'},
@@ -144,13 +144,13 @@
     A:{ch:'Am G F E Am G E Am', mel:'A5 A5 - E5 A5 - C6 - | B5 B5 - G5 D5 - G5 - | A5 A5 - F5 C5 - F5 - | G#5 . B5 . E5 - - - | A5 A5 - C6 E6 - C6 - | D6 D6 - B5 G5 - B5 - | E6 - D6 - B5 - G#5 - | A5 . . . - - E5 -'},
     B:{ch:'F G C Am Dm G E E', mel:'C6 . A5 F5 - A5 C6 - | D6 . B5 G5 - B5 D6 - | E6 . G6 E6 - C6 - - | A5 . C6 . E6 . - - | F6 . D6 A5 - D6 F6 - | G6 . D6 B5 - D6 - - | E6 . . . G#5 . B5 . | E6 . . . - - - -'},
     C:{ch:'Dm Am G C Dm E Am Am', mel:'D5 F5 A5 - D6 - A5 - | C5 E5 A5 - C6 - A5 - | B4 D5 G5 - B5 - G5 - | C5 E5 G5 - C6 - - - | D6 - A5 - F5 - A5 - | B5 - G#5 - E5 - G#5 - | A5 . . E5 C5 . - - | A4 . . . - - - -'}}, []);
-  M.addArea('abyss', {n:'The Abyss', bpm:80, lead:'sawtooth', arpW:'sine', bassW:'sawtooth', arp:'pad', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
+  M.addArea('abyss', {n:'The Abyss', bpm:80, lead:'sawtooth', arpW:'sine', bassW:'sub', arp:'pad', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
     I:{ch:'Bm Bm C Bm', mel:'B4 . . . . . C5 . | B4 . . . . . F#4 . | C5 . . . E5 . G5 . | F#5 . . . . . - -'},
     A:{ch:'Bm C Bm Am Bm C Em Bm', mel:'F#5 . . . D5 . B4 . | C5 . . E5 . . G5 . | F#5 . . . . . D5 . | E5 . . C5 A4 . . . | B4 . D5 . F#5 . . B5 | G5 . . . E5 . C5 . | E5 . . G5 B5 . . . | B4 . . . . . - -'},
     B:{ch:'G Am Em Bm C G Bm Bm', mel:'D5 . . G5 . . B5 . | A5 . . E5 . . C5 . | B4 . . E5 . . G5 . | F#5 . . . D5 . . . | E5 . . G5 . . C6 . | B5 . . G5 . . D5 . | F#5 . . . B5 . . . | F#5 . . . . . - -'},
     C:{ch:'Em C Am Bm Em C Bm Bm', mel:'G5 . B5 . E6 . . . | C6 . . . G5 . E5 . | A5 . C6 . E6 . . . | D6 . . . F#5 . . . | E5 . . . B5 . G5 . | C5 . . . G5 . E5 . | D5 . . . F#5 . B5 . | B4 . . . . . - -'}}, []);
   // ---- batch 8: the first four raids (their existing mood names) ----
-  M.addArea('r_library', {n:'Quiet Shelves', bpm:104, lead:'triangle', arpW:'sine', bassW:'triangle', arp:'off', bass:'walk', drums:'..h.k.h.', echo:.2, form:['I','A','A','B','A','C','A'],
+  M.addArea('r_library', {n:'Quiet Shelves', bpm:104, lead:'pluck', arpW:'sine', bassW:'triangle', arp:'off', bass:'walk', drums:'..h.k.h.', echo:.2, form:['I','A','A','B','A','C','A'],
     I:{ch:'Em A Em A', mel:'E5 - G5 - B5 - C#6 - | A5 - C#6 - E6 - - - | B5 - G5 - E5 - G5 - | A5 . . . C#6 . . .'},
     A:{ch:'Em A D G Em A Bm Em', mel:'B5 - B5 C#6 D6 - B5 - | A5 - A5 B5 C#6 - A5 - | F#5 - A5 - D6 - F#6 - | D6 . B5 . G5 . - - | B5 - B5 C#6 D6 - E6 - | C#6 - E6 - A6 - E6 - | D6 - B5 - F#5 - B5 - | E5 . . . - - B4 -'},
     B:{ch:'G D A Em G D Bm Bm', mel:'D6 . B5 . G5 - B5 D6 | A5 . F#5 . D5 - F#5 A5 | E6 . C#6 . A5 - C#6 E6 | B5 . . . G5 . E5 . | G5 - B5 - D6 - G6 - | F#6 - D6 - A5 - D6 - | B5 . D6 . F#6 . . . | B5 . . . - - - -'},
@@ -197,7 +197,7 @@
     A:{ch:'Gm Eb Bb D Gm Cm D Gm', mel:'G5 - A#5 - D6 - A#5 - | G5 - A#5 - D#6 - A#5 - | F5 - A#5 - D6 - F6 - | F#6 - D6 - A5 - - - | G6 - D6 - A#5 - D6 - | G6 - D#6 - C6 - D#6 - | A5 - D6 - F#6 - A6 - | G6 . . . - - D6 -'},
     B:{ch:'Bb F Cm Gm Eb Bb D D', mel:'D6 D6 - F6 - D6 A#5 - | C6 C6 - F6 - C6 A5 - | D#6 D#6 - G6 - D#6 C6 - | D6 D6 - G6 - D6 A#5 - | A#5 A#5 - D#6 - G6 - - | F6 F6 - D6 - A#5 - - | A5 - C6 - D6 - F#6 - | D6 . . . - - - -'},
     C:{ch:'Cm Gm F Bb Cm D Gm Gm', mel:'C6 - G5 - D#5 - G5 - | D6 - A#5 - G5 - A#5 - | C6 - A5 - F5 - A5 - | D6 - A#5 - F5 - - - | D#6 - C6 - G5 - C6 - | F#6 - D6 - A5 - D6 - | G6 - - D6 - - A#5 - | G5 . . . - - - -'}}, []);
-  M.addArea('r_void', {n:'The Void Rift', bpm:78, lead:'sine', arpW:'sine', bassW:'sine', arp:'pad', bass:'whole', drums:'', echo:.55, form:['I','A','A','B','A','C','A'],
+  M.addArea('r_void', {n:'The Void Rift', bpm:78, lead:'sine', arpW:'pad', bassW:'sine', arp:'pad', bass:'whole', drums:'', echo:.55, form:['I','A','A','B','A','C','A'],
     I:{ch:'Am Eb Am Eb', mel:'A5 . . . . . E6 . | D#6 . . . . . A#5 . | A5 . . . C6 . . . | G5 . . . . . D#5 .'},
     A:{ch:'Am Eb Gm Db Am Eb Db Am', mel:'E5 . . . A5 . . . | A#5 . . . . . G5 . | D5 . . . G5 . A#5 . | G#5 . . . . . F5 . | E5 . . A5 . . C6 . | D#6 . . . A#5 . . . | C#6 . . . G#5 . F5 . | E5 . . . . . - -'},
     B:{ch:'Gm Db Eb Am Gm Db Am Am', mel:'A#5 . . . D6 . . . | C#6 . . . . . G#5 . | G5 . . A#5 . . D#6 . | C6 . . . . . A5 . | D6 . . . A#5 . G5 . | F5 . . . G#5 . C#6 . | C6 . . . . . E5 . | A5 . . . . . - -'},
@@ -221,7 +221,7 @@
   M.addArea('dump1', {...DUMP, n:'The Little King', bpm:128, lead:'square', arpW:'triangle', bassW:'square', arp:'arp', bass:'root8', drums:'k.h.s.h.', echo:.1}, []);
   M.addArea('dump2', {...DUMP, n:'The Little King, Louder', bpm:148, lead:'sawtooth', arpW:'square', bassW:'sawtooth', arp:'stab', bass:'root8', drums:'k.hsk.hs', echo:0}, []);
   M.addArea('dump3', {...DUMP, n:'The Little King, Loudest', bpm:170, lead:'sawtooth', arpW:'sawtooth', bassW:'sawtooth', arp:'arp', bass:'root8', drums:'xhxSxhxS', echo:0}, []);
-  M.addArea('godchoir', {n:'The Gecko God', bpm:84, lead:'sine', arpW:'triangle', bassW:'sine', arp:'pad', bass:'whole', drums:'k.......', echo:.5, form:['I','A','A','B','A','C','A'],
+  M.addArea('godchoir', {n:'The Gecko God', bpm:84, lead:'sine', arpW:'pad', bassW:'sine', arp:'pad', bass:'whole', drums:'k.......', echo:.5, form:['I','A','A','B','A','C','A'],
     I:{ch:'Gm Gm Eb D', mel:'G5 . . . . . . . | A#5 . . . . . D6 . | D#6 . . . . . A#5 . | A5 . . . F#5 . . .'},
     A:{ch:'Gm Cm D Gm Eb Cm D Gm', mel:'D6 . . . A#5 . G5 . | C6 . . . D#6 . G6 . | F#6 . . . D6 . A5 . | A#5 . . . . . D6 . | D#6 . . . G6 . A#6 . | G6 . . . D#6 . C6 . | D6 . . F#6 . . A6 . | G6 . . . . . - -'},
     B:{ch:'Bb F Gm Eb Cm Gm D D', mel:'F6 . . . D6 . A#5 . | A5 . . . C6 . F6 . | D6 . . . A#5 . G5 . | G5 . . . A#5 . D#6 . | D#6 . . . C6 . G5 . | A#5 . . . D6 . G6 . | F#6 . . . . . D6 . | A5 . . . . . - -'},
@@ -305,7 +305,7 @@
     A:{ch:'F Dm Bb C F Am Bb F', mel:'C6 . A5 F5 . A5 | D6 . A5 F5 . . | D6 . A#5 F5 . A#5 | E6 . C6 G5 . . | F6 . C6 A5 . C6 | E6 . C6 A5 . . | D6 . F6 A#5 . D6 | C6 . . . - -'},
     B:{ch:'Dm Am Bb F Gm C F F', mel:'A5 D6 F6 . D6 . | A5 C6 E6 . C6 . | A#5 D6 F6 . . D6 | C6 . . A5 . . | G5 A#5 D6 . A#5 . | G5 C6 E6 . . C6 | F6 . . C6 . A5 | F5 . . . - -'},
     C:{ch:'Bb F Gm Dm Bb C C C', mel:'F6 . . D6 . A#5 | C6 . . A5 . F5 | A#5 . . G5 . D5 | F5 . A5 D6 . . | D6 . . F6 . A#6 | G6 . . E6 . C6 | E6 . G6 . E6 . | C6 . . . - -'}}, []);
-  M.addArea('fr_tundra', {n:'Silent Tundra', bpm:64, lead:'sine', arpW:'sine', bassW:'sine', arp:'', bass:'whole', drums:'', echo:.55, form:['I','A','A','B','A','C','A'],
+  M.addArea('fr_tundra', {n:'Silent Tundra', bpm:64, lead:'flute', arpW:'sine', bassW:'sine', arp:'', bass:'whole', drums:'', echo:.55, form:['I','A','A','B','A','C','A'],
     I:{ch:'Eb Eb Ab Bb', mel:'A#5 . . . . . . . | - - - - G5 . . . | G#5 . . . . . . . | - - - - F5 . . .'},
     A:{ch:'Eb Cm Ab Bb Eb Gm Ab Eb', mel:'G5 . . . . . A#5 . | - - - - D#6 . . . | C6 . . . . . G#5 . | - - - - F5 . . . | G5 . . . . . D#6 . | - - - - D6 . A#5 . | C6 . . . . . G#5 . | G5 . . . . . - -'},
     B:{ch:'Ab Bb Gm Cm Fm Bb Eb Eb', mel:'D#6 . . . C6 . . . | - - D6 . . . A#5 . | - - - - G5 . . . | D#5 . . . . . G5 . | G#5 . . . C6 . . . | - - A#5 . . . F5 . | G5 . . . . . . . | - - - - A#5 . . .'},
