@@ -46,7 +46,8 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
   - [x] G1b Skyward engine: 3 save slots, chunked sky, Classic feel, two-way camera, nests, pause menu, reload goes back into Skyward · build 2026-12-23i (still hidden: LIVE = false)
   - [x] G1c RPG core (levels, 5 stats, hearts cap 20 with chutes, ticket-cap helpers), coins, XP, level-up "Ding.", HUD, Character page · build 2026-12-23j
   - [x] G1d + G2a: phone-size touch run, nest rest, hero blink; enemies (Leaf Beetle, Meadow Gnat, Thorn Burr), stomp + crit + combo, hurt + invulnerability, out-of-hearts rule, dodge, HP bars, damage numbers toggle · build 2026-12-23k (ticket payout still BLOCKED on MORNING-REPORT 112; no music yet)
-  - [ ] G2b bounce-rpg-zones.js: zones by height (Treetop Meadows 0-700 m, Puffton 700-1500 m ...), the Meadows look (leaves, bouncy mushrooms, friendly birds), zone name banner, a written music track per zone in music-bounce.js (find how an arcade game asks WLMusic for a track)
+  - [x] G2b zones by height (10 zones, banner, first-visit XP, zone enemy levels, Puffton safe), the Meadows look (trees, leaf platforms, bouncy mushrooms, birds), sky colour per zone · build 2026-12-23l
+  - [ ] G2b2 music: music-bounce.js with written tracks 'sky_meadows' and 'sky_puffton' (SONGS format, music-check.js), Skyward asks WLMusic.mood(zone.mood) while playing (the arcade sets WLMusic.mood(MUSIC_MOOD[game] || 'action') on open and 'floor' on close: find how music-areas.js registers a new track name) and the arcade takes the music back on leave / Classic
   - [ ] G2c Puffton hub: people to talk to (E / tap), the class hall and the 4 classes, inn (rest), shops shell
   - [ ] G2d skill trees (20 skills x 4 classes, 3 branches, respec) + abilities on J K L and drawn buttons + energy
   - [ ] G2e the Big Crow boss (boss rules) + Double Jump unlock; THEN set LIVE = true in bounce-mode.js and write a real What's New

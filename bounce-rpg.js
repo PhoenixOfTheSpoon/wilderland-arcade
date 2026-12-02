@@ -1,5 +1,6 @@
 // Wilderland Arcade · BOUNCE UP: SKYWARD (bounce-rpg.js). Loaded only when Skyward is picked (bounce-mode.js). Plan: specs/bounce-skyward.md.
 // G1b: the ENGINE. Three save slots, a big sky made of chunks, Classic's exact jump feel, a camera that follows up and down, bird nests as checkpoints.
+// G2b: zones by height (bounce-rpg-zones.js), the Meadows look, bouncy mushrooms.
 // G2a: enemies, stomping, hearts lost, the dodge (bounce-rpg-combat.js).
 // G1c: levels, stats, hearts, coins, the HUD and the Character page (rules live in bounce-rpg-core.js).
 // TICKETS: Skyward must NEVER call api.over: the arcade's finish() writes the Classic best score and the Classic leaderboard. Skyward only banks a capped score in the slot (S.bank) until the arcade page gets its own safe payout call.
@@ -7,8 +8,8 @@
 (function(){
 'use strict';
 const A = window.Arcade; if (!A) return;
-const COMBAT = A.bounceCombat;
-const CORE = A.bounceCore; if (!CORE || !COMBAT) { console.error('[skyward] bounce-rpg-core.js is missing'); return; }
+const COMBAT = A.bounceCombat, ZONES = A.bounceZones;
+const CORE = A.bounceCore; if (!CORE || !COMBAT || !ZONES) { console.error('[skyward] bounce-rpg-core.js is missing'); return; }
 const TAU = Math.PI*2, INK = '#121313', NAME = 'Sprig';   /* the hero's name: one constant (MORNING-REPORT question 107) */
 const VW = 480, VH = 560, CW = 480, CH = 560, SCREENS = 24, WW = CW*SCREENS, TOPC = 160;   /* world: 24 screens wide, 160 chunks (about 9,000 m) tall */
 const GRAV = 1300, JUMP = -580, SPRING = -980, ACC_K = 2200, ACC_D = 2600, VMAX = 420, VFALL = 1100, LONGFALL = 2400;   /* the first seven are Classic's own numbers */
@@ -27,6 +28,7 @@ const chunkAt = (cx, cy) => { const R = rng(seedOf(cx, cy)), x0 = cx*CW, yTop = 
       P.push({x, y, w:wd, k, x0:x, ph:R()*TAU, sp:40 + R()*50}); } }
   { const R2 = rng(seedOf(cx, cy) ^ 0xC0115); let ci = 0; for (const q of P) { if (q.k == 'g') continue; if (R2() < .2 && ci < 30) q.ci = ci++; } }
   let nest = null; if ((cx == Math.floor(START.x/CW) && cy == 0) || ((cx*7 + cy*13) % 5 == 0 && cy > 0)) { if (cy == 0) nest = {x:START.x - 90, y:0}; else { const q = P.filter(o => o.k == 'n' && o.w >= 84)[0]; if (q) nest = {x:q.x + q.w/2, y:q.y}; } }
+  P.forEach((q, i) => { if (q.k == 'n' && q.w >= 84 && !(nest && nest.y == q.y && Math.abs(nest.x - (q.x + q.w/2)) < 1) && ZONES.mush(cx, cy, i)) q.k = 'u'; });   /* a few become bouncy mushrooms: decided by its own seed, after everything else, so nothing moves */
   return {cx, cy, key:cx + ',' + cy, plats:P, nest}; };
 // ---------- house-style sprites, drawn once ----------
 const SPR = {}; const spr = (key, w, h, fn) => { if (SPR[key]) return SPR[key]; const c = document.createElement('canvas'); c.width = w*2; c.height = h*2; const g = c.getContext('2d'); g.scale(2, 2); g.lineWidth = 3; g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round'; fn(g, w, h); return (SPR[key] = {c, w, h}); };
@@ -45,7 +47,7 @@ const heartSpr = full => spr('heart' + (full ? 1 : 0), 18, 17, g => { g.lineWidt
 const mount = (host, api, nav) => {
   const {c, g, w, h} = A.canvas(host, VW, VH); c.style.touchAction = 'none';
   const load = () => { const d = (api.gdata && api.gdata().sky) || null; const s = d && d.v == 1 && Array.isArray(d.slots) ? d : {v:1, cur:0, slots:[null, null, null]}; while (s.slots.length < 3) s.slots.push(null); return s; };
-  let SKY = load(), cur = SKY.cur | 0, S = null, st = 'slots', t = 0, keys = {}, dragX = null, p = null, camX = 0, camY = 0, live = new Map(), fall0 = null, msg = null, saveT = 0, ding = 0;
+  let zoneId = null; let SKY = load(), cur = SKY.cur | 0, S = null, st = 'slots', t = 0, keys = {}, dragX = null, p = null, camX = 0, camY = 0, live = new Map(), fall0 = null, msg = null, saveT = 0, ding = 0;
   let CS = COMBAT.state();
   const chutes = () => Math.max(0, A.U ? A.U('life') : 0), maxHp = () => CORE.maxHearts(S, chutes());
   const persist = flush => { if (S) { S.pos = {x:Math.round(p.x), y:Math.round(p.y)}; S.t = (S.t || 0); SKY.slots[cur] = S; } SKY.cur = cur; try { api.setGdata && api.setGdata({sky:SKY}); if (flush && api.flush) api.flush(); } catch(e) { console.error('[skyward] save failed', e); } };
@@ -54,7 +56,7 @@ const mount = (host, api, nav) => {
   const ENV = oy => ({p, S, oy, live, t, J, gain, say, toNest, maxHp, persist, fall:() => { fall0 = null; }});
   const dodge = () => { if (st == 'play') COMBAT.tryDodge(CS, ENV(p.y)); };
   const gain = (n, why) => { const up = CORE.addXp(S, n); if (up > 0) { ding = 1.2; S.hp = maxHp(); p.vy = SPRING*J()*1.1; fall0 = null; if (A.tone) { A.tone(660, .12, 'triangle', .06); setTimeout(() => A.tone && A.tone(990, .22, 'triangle', .06), 110); } persist(); } return up; };
-  const enter = i => { cur = i; S = CORE.migrate(SKY.slots[i] || {v:1, name:NAME, t:0, nest:{x:START.x - 90, y:0}, pos:null, nests:0}); S.sess = S.sess || 0; S.opt = S.opt || {dmg:1}; S.hp = Math.min(S.hp, maxHp()); if (S.hp < 1) S.hp = maxHp(); CS = COMBAT.state(); const at = S.pos || {x:START.x, y:START.y}; p = {x:at.x, y:at.y, vx:0, vy:JUMP*J(), face:1}; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; fall0 = null; live.clear(); st = 'play'; persist(); };
+  const enter = i => { cur = i; S = CORE.migrate(SKY.slots[i] || {v:1, name:NAME, t:0, nest:{x:START.x - 90, y:0}, pos:null, nests:0}); S.sess = S.sess || 0; S.opt = S.opt || {dmg:1}; S.seen = S.seen || {}; zoneId = null; S.hp = Math.min(S.hp, maxHp()); if (S.hp < 1) S.hp = maxHp(); CS = COMBAT.state(); const at = S.pos || {x:START.x, y:START.y}; p = {x:at.x, y:at.y, vx:0, vy:JUMP*J(), face:1}; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; fall0 = null; live.clear(); st = 'play'; persist(); };
   const toNest = why => { p.x = S.nest.x; p.y = S.nest.y - 30; p.vx = 0; p.vy = JUMP*J(); fall0 = null; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; say(why || 'Back at the nest', 2.2); A.sfx && A.sfx('blip'); };
   const sync = () => { const cx = Math.floor((camX + w/2)/CW), cy = Math.floor(-(camY + h/2)/CH), want = new Set(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (cx + a) + ',' + (cy + b); want.add(k); if (!live.has(k)) live.set(k, chunkAt(cx + a, cy + b)); } for (const k of [...live.keys()]) if (!want.has(k)) live.delete(k); };
   const step = dt => { t += dt; if (msg && (msg.t -= dt) <= 0) msg = null; if (st != 'play') return; S.t += dt;
@@ -66,10 +68,11 @@ const mount = (host, api, nav) => {
     p.vy = Math.min(VFALL, p.vy + GRAV*dt); const oy = p.y; p.y += p.vy*dt;
     if (p.vy > 0 && fall0 == null) fall0 = oy; if (p.vy <= 0) fall0 = null;
     sync(); COMBAT.update(CS, ENV(oy), dt);
-    for (const ck of live.values()) { for (const q of ck.plats) { if (q.k == 'm') q.x = q.x0 + Math.sin(t*q.sp/40 + q.ph)*Math.min(60, (CW - q.w)/4);
-        if (p.vy > 0 && oy + 16 <= q.y && p.y + 16 >= q.y && p.x > q.x - 8 && p.x < q.x + q.w + 8) { p.y = q.y - 16; p.vy = (q.k == 's' ? SPRING : JUMP)*J(); fall0 = null; CS.combo = 0; A.tone && A.tone(q.k == 's' ? 700 : 420, .06, 'triangle', .04); }
+    for (const ck of live.values()) { for (const q of ck.plats) { if (q.sq > 0) q.sq -= dt; if (q.k == 'm') q.x = q.x0 + Math.sin(t*q.sp/40 + q.ph)*Math.min(60, (CW - q.w)/4);
+        if (p.vy > 0 && oy + 16 <= q.y && p.y + 16 >= q.y && p.x > q.x - 8 && p.x < q.x + q.w + 8) { p.y = q.y - 16; p.vy = (q.k == 'u' ? ZONES.MUSH : q.k == 's' ? SPRING : JUMP)*J(); if (q.k == 'u') q.sq = .22; fall0 = null; CS.combo = 0; A.tone && A.tone(q.k == 's' ? 700 : 420, .06, 'triangle', .04); }
         if (q.ci != null && !((S.got[ck.key] | 0) & (1 << q.ci)) && Math.hypot(p.x - (q.x + q.w/2), p.y - (q.y - 22)) < 22 + 14*(A.U ? A.U('magnet') : 0)) { S.got[ck.key] = (S.got[ck.key] | 0) | (1 << q.ci); S.coins++; A.sfx && A.sfx('coin'); } }
       const n = ck.nest; if (n && Math.abs(p.x - n.x) < 30 && Math.abs(p.y + 16 - n.y) < 26 && (S.nest.x != n.x || S.nest.y != n.y)) { S.nest = {x:n.x, y:n.y}; S.nests = (S.nests | 0) + 1; S.hp = maxHp(); S.bank = Math.max(S.bank, CORE.sessScore(S)); gain(15); persist(); say('Nest found. Progress saved', 2.2); A.sfx && A.sfx('win'); } }
+    { const z = ZONES.zoneAt(p.y); if (z.id != zoneId) { zoneId = z.id; say(ZONES.banner(z), 3); if (!S.seen[z.id]) { S.seen[z.id] = 1; gain(15*z.i); persist(); } } }
     { const row = Math.floor(-p.y/CH); if (row > S.top && p.vy < 0) { gain(15*(row - S.top)); S.top = row; } }
     if (p.y > 60) { p.y = -16; p.vy = JUMP*J(); }   /* the ground can never be fallen through */
     if (fall0 != null && p.y - fall0 > LONGFALL) toNest('A long fall. Back at the nest');
@@ -82,8 +85,9 @@ const mount = (host, api, nav) => {
   const spendStat = i => { if (CORE.spend(S, CORE.STATS[i])) { S.hp = Math.min(maxHp(), S.hp + (CORE.STATS[i] == 'h' ? 1 : 0)); persist(); A.sfx && A.sfx('blip'); } };
   const menuBox = i => ({x:w/2 - 130, y:170 + i*64, w:260, h:50}), slotBox = i => ({x:40, y:150 + i*120, w:w - 80, h:100});
   const button = (b, tx, col) => { g.fillStyle = INK; rr(g, b.x, b.y + 4, b.w, b.h, 14); g.fill(); g.fillStyle = col || '#fbf6ea'; rr(g, b.x, b.y, b.w, b.h, 14); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 17px ' + A.font; g.fillText(tx, b.x + b.w/2, b.y + b.h/2 + 6); };
-  const zoneSky = () => { const m = Math.max(0, -camY)/10, night = Math.max(0, Math.min(1, (m - 4800)/800)); const top = night > .5 ? '#1b2450' : '#6fc3e6', bot = night > .5 ? '#3d2f66' : '#cfeaf5'; const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    if (!A.lowFx) { g.fillStyle = 'rgba(255,255,255,.4)'; for (let i = 0; i < 7; i++) { const yy = (((i*131 - camY*.25) % (h + 80)) + h + 80) % (h + 80) - 40, xx = (((i*173 - camX*.25) % (w + 160)) + w + 160) % (w + 160) - 80; g.beginPath(); g.ellipse(xx, yy, 46, 13, 0, 0, TAU); g.fill(); } } };
+  const zoneSky = () => { const z = ZONES.zoneAt(camY + h/2), gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, z.sky[0]); gr.addColorStop(1, z.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    if (!A.lowFx) { g.fillStyle = z.night ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.4)'; for (let i = 0; i < 7; i++) { const yy = (((i*131 - camY*.25) % (h + 80)) + h + 80) % (h + 80) - 40, xx = (((i*173 - camX*.25) % (w + 160)) + w + 160) % (w + 160) - 80; g.beginPath(); if (z.night) g.arc(xx, yy, 1.6, 0, TAU); else g.ellipse(xx, yy, 46, 13, 0, 0, TAU); g.fill(); } }
+    ZONES.backdrop(g, camX, camY, w, h, t, !!A.lowFx); };
   const draw = () => { zoneSky();
     if (st == 'slots') { g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 30px ' + A.font; g.fillText('SKYWARD', w/2, 70); g.font = '700 14px ' + A.font; g.fillText('Pick a save (tap, or keys 1 2 3)', w/2, 100);
       for (let i = 0; i < 3; i++) { const b = slotBox(i), s = SKY.slots[i]; g.fillStyle = INK; rr(g, b.x, b.y + 5, b.w, b.h, 16); g.fill(); g.fillStyle = s ? '#fbf6ea' : '#e8dfcc'; rr(g, b.x, b.y, b.w, b.h, 16); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
@@ -93,7 +97,8 @@ const mount = (host, api, nav) => {
     g.save(); g.translate(-Math.round(camX), -Math.round(camY));
     for (const ck of live.values()) { for (const q of ck.plats) { if (q.y < camY - 40 || q.y > camY + h + 40) continue;
         if (q.k == 'g') { g.fillStyle = '#5a9a4a'; g.fillRect(q.x, q.y, q.w, 70); g.fillStyle = '#7ab85a'; g.fillRect(q.x, q.y, q.w, 10); g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + q.w, q.y); g.stroke(); }
-        else put(g, platSpr(q.k, q.w), q.x - 4, q.y - 6);
+        else if (q.k == 'u') { const s2 = ZONES.mushSpr(q.w), k = q.sq > 0 ? 1 - Math.sin(Math.min(1, q.sq/.22)*Math.PI)*.28 : 1; g.save(); g.translate(q.x + q.w/2, q.y + 38); g.scale(2 - k, k); g.drawImage(s2.c, -s2.w/2, -40, s2.w, s2.h); g.restore(); }
+        else put(g, q.k == 'n' && ZONES.leafy(q.y) ? ZONES.leafSpr(q.w) : platSpr(q.k, q.w), q.x - 4, q.y - 6);
         if (q.ci != null && !((S.got[ck.key] | 0) & (1 << q.ci))) put(g, coinSpr(), q.x + q.w/2 - 10, q.y - 32 + (A.lowFx ? 0 : Math.sin(t*4 + q.x)*3)); }
       if (ck.nest) put(g, nestSpr(S.nest.x == ck.nest.x && S.nest.y == ck.nest.y), ck.nest.x - 25, ck.nest.y - 24); }
     g.fillStyle = '#e8dfcc'; g.strokeStyle = INK; g.lineWidth = 3; for (const ex of [-40, WW]) { g.fillRect(ex, camY - 20, 40, h + 40); g.beginPath(); g.moveTo(ex == WW ? WW : 0, camY - 20); g.lineTo(ex == WW ? WW : 0, camY + h + 20); g.stroke(); }
@@ -108,7 +113,7 @@ const mount = (host, api, nav) => {
     { const b = BTN.dodge, rdy = CS.cd <= 0; g.globalAlpha = rdy ? 1 : .5; g.fillStyle = '#fbf6ea'; g.beginPath(); g.arc(b.x + b.w/2, b.y + b.h/2, b.w/2, 0, TAU); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(b.x + 15, b.y + b.h/2); g.lineTo(b.x + b.w - 15, b.y + b.h/2); g.moveTo(b.x + b.w - 23, b.y + b.h/2 - 8); g.lineTo(b.x + b.w - 15, b.y + b.h/2); g.lineTo(b.x + b.w - 23, b.y + b.h/2 + 8); g.stroke(); g.globalAlpha = 1; }
     if (ding > 0) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 22px ' + A.font; g.fillText('Ding.', p.x - camX, p.y - camY - 40 - (1.2 - ding)*14); }
     { const b = BTN.pause; g.fillStyle = '#fbf6ea'; rr(g, b.x, b.y, b.w, b.h, 12); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.fillRect(b.x + 12, b.y + 11, 5, 18); g.fillRect(b.x + 23, b.y + 11, 5, 18); }
-    if (msg) { g.font = '800 15px ' + A.font; const tw = g.measureText(msg.tx).width + 28; g.fillStyle = '#fbf6ea'; rr(g, w/2 - tw/2, 60, tw, 34, 12); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.fillText(msg.tx, w/2, 82); }
+    if (msg) { g.font = '800 15px ' + A.font; const tw = g.measureText(msg.tx).width + 28; g.fillStyle = '#fbf6ea'; rr(g, w/2 - tw/2, h - 112, tw, 34, 12); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.fillText(msg.tx, w/2, h - 90); }
     if (st == 'char') { g.fillStyle = '#e8dfcc'; g.fillRect(0, 0, w, h); g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 24px ' + A.font; g.fillText((S.name || NAME) + ' · Level ' + S.lvl, w/2, 54); g.font = '700 14px ' + A.font;
       g.fillText(S.lvl >= CORE.MAXL ? 'Top level' : S.xp + ' / ' + CORE.xpNeed(S.lvl) + ' XP to the next level', w/2, 80); g.fillText(S.pts > 0 ? S.pts + ' points to spend (tap +, or keys 1 to 5)' : 'Level up to earn stat points', w/2, 104); g.fillText('Hearts ' + S.hp + ' / ' + maxHp() + (chutes() ? ' · chutes ' + chutes() : '') + ' · skill points ' + S.sp, w/2, 126);
       CORE.STATS.forEach((k, i) => { const b = statBox(i); g.fillStyle = '#fbf6ea'; rr(g, 28, b.y, w - 56, b.h, 12); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'left'; g.font = '800 16px ' + A.font; g.fillText(CORE.SNAME[k] + '  ' + S.st[k], 42, b.y + 20); g.font = '600 12px ' + A.font; g.fillText(CORE.SHELP[k], 42, b.y + 37);
@@ -130,8 +135,8 @@ const mount = (host, api, nav) => {
   const offL = A.loop(dt => { step(Math.min(dt, .05)); draw(); });
   api.snap && api.snap(() => (st == 'play' || st == 'pause' || st == 'char') ? (persist(), {v:'sky1', slot:cur}) : null);
   { const R0 = api.resume; if (R0 && R0.v == 'sky1' && SKY.slots[R0.slot | 0]) enter(R0.slot | 0); }
-  A.bounceSky.dbg = () => ({st:() => st, p:() => p, S:() => S, SKY:() => SKY, cur:() => cur, cam:() => ({x:camX, y:camY}), live:() => live.size, step:(n, dt) => { for (let i = 0; i < n; i++) step(dt || 1/60); }, draw, tp:(x, y) => { p.x = x; p.y = y; p.vx = 0; p.vy = 0; fall0 = null; camX = Math.max(0, Math.min(WW - w, x - w/2)); camY = y - h*.55; }, enter, persist, keys, chunkAt, WW, LONGFALL, gain, maxHp, ding:() => ding, spendStat, cs:() => CS, dodge, live2:() => live, set:v => { st = v; }, fell:d2 => { fall0 = p.y - d2; p.vy = 400; }});
+  A.bounceSky.dbg = () => ({st:() => st, p:() => p, S:() => S, SKY:() => SKY, cur:() => cur, cam:() => ({x:camX, y:camY}), live:() => live.size, step:(n, dt) => { for (let i = 0; i < n; i++) step(dt || 1/60); }, draw, tp:(x, y) => { p.x = x; p.y = y; p.vx = 0; p.vy = 0; fall0 = null; camX = Math.max(0, Math.min(WW - w, x - w/2)); camY = y - h*.55; }, enter, persist, keys, chunkAt, WW, LONGFALL, gain, maxHp, ding:() => ding, spendStat, cs:() => CS, dodge, zone:() => zoneId, msg:() => msg && msg.tx, live2:() => live, set:v => { st = v; }, fell:d2 => { fall0 = p.y - d2; p.vy = 400; }});
   return () => { try { if (S) persist(true); } catch(e) {} offK(); offL(); window.removeEventListener('keyup', ku); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); A.bounceSky.dbg = null; };
 };
-A.bounceSky = {mount, NAME, v:'g2a', chunkAt, dbg:null};
+A.bounceSky = {mount, NAME, v:'g2b', chunkAt, dbg:null};
 })();

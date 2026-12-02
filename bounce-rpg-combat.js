@@ -7,13 +7,13 @@ const A = window.Arcade, CORE = A && A.bounceCore; if (!A || !CORE) return;
 const TAU = Math.PI*2, INK = '#121313', CW = 480, CH = 560;
 const rng = s => { s = (s ^ 0x7f4a7c15) >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s/4294967296; }; };
 const FAM = {beetle:{n:'Leaf Beetle', r:14, stomp:1, col:['#b5653a', '#8a4526']}, gnat:{n:'Meadow Gnat', r:12, stomp:1, fly:1, col:['#8fa3b8', '#667a90']}, burr:{n:'Thorn Burr', r:14, stomp:0, col:['#7d8f4e', '#58683a']}};
-const lvlAt = cy => Math.max(1, Math.min(8, 1 + Math.floor(cy/2)));
+const lvlAt = cy => A.bounceZones ? A.bounceZones.lvlAt(cy) : Math.max(1, Math.min(8, 1 + Math.floor(cy/2)));   /* the zone decides how strong its enemies are */
 const hpOf = L => 20 + 9*L, xpOf = (L, heroL) => { const x = 6 + 2*L; return heroL - L >= 6 ? Math.floor(x/2) : x; };
 const hitDmg = (base, maxHearts) => Math.max(1, Math.min(base, Math.floor(maxHearts*.4)));
 const baseDmg = L => L < 15 ? 1 : L < 35 ? 2 : 3;
 const dodgeCd = s => Math.max(1.2, 2.2 - .02*s.st.a);
 // 0-2 enemies per chunk, none in the first screen, none within 300 px of a nest
-const spawn = (ck, dead) => { const out = []; if (!ck || ck.cy < 1 || !ck.plats.length) return out; const R = rng(((ck.cx*83492791) ^ (ck.cy*2971215073)) >>> 0), n = R() < .25 ? 0 : R() < .6 ? 1 : 2, L = lvlAt(ck.cy);
+const spawn = (ck, dead) => { const out = []; if (!ck || ck.cy < 1 || !ck.plats.length) return out; if (A.bounceZones && A.bounceZones.zoneAt(-(ck.cy*560 + 280)).hub) return out;   /* a hub is a safe place */ const R = rng(((ck.cx*83492791) ^ (ck.cy*2971215073)) >>> 0), n = R() < .25 ? 0 : R() < .6 ? 1 : 2, L = lvlAt(ck.cy);
   const far = (x, y) => !ck.nest || Math.hypot(x - ck.nest.x, y - ck.nest.y) >= 300; const spots = ck.plats.filter(q => q.k == 'n' && q.w >= 84);
   for (let i = 0; i < n; i++) { const r = R(), k = r < .5 ? 'beetle' : r < .8 ? 'gnat' : 'burr', id = ck.key + ':' + i; let e = null;
     if (k == 'gnat') { const x = ck.cx*CW + 80 + R()*(CW - 160), y = -(ck.cy + 1)*CH + 90 + R()*(CH - 180); e = {x, y, x0:x, y0:y}; }

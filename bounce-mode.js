@@ -10,7 +10,7 @@ const A = window.Arcade; if (!A) return;
 const KEY = 'wl-sky-preview', LIVE = false;   /* LIVE: set true when Skyward is ready for everybody */
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e) { return null; } };
 const shown = () => LIVE || ls(KEY) == '1';
-const FILES = ['bounce-rpg-core.js', 'bounce-rpg-combat.js', 'bounce-rpg.js'];
+const FILES = ['bounce-rpg-core.js', 'bounce-rpg-zones.js', 'bounce-rpg-combat.js', 'bounce-rpg.js'];
 let loading = null;
 const load = () => loading || (loading = FILES.reduce((pr, f) => pr.then(() => new Promise((ok, no) => { const e = document.createElement('script'); e.src = f + '?v=' + (window.WL_BUILD || ''); e.onload = ok; e.onerror = () => no(new Error(f)); document.head.appendChild(e); })), Promise.resolve()).catch(e => { loading = null; throw e; }));
 const el = (tag, css, txt) => { const e = document.createElement(tag); e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
