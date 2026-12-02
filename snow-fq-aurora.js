@@ -1,6 +1,6 @@
 // Wilderland Arcade · Snow Kingdom · FRONTIER PART 4 · quests of the AURORA HIGHLANDS (snow-fq-aurora.js)
 // 19 quests: 2 per region (12), the realm chain "The Missing Colour" (3), 2 hidden, 2 wandering. Data only; the engine is snow-fquests.js.
-// Spots are [dx, dy] in tiles from the region's stone. New cast for this realm: Lampwright Odo, Little Bryony, Bridge-Sergeant Kell, Kitemaker Sorrel,
+// Spots are [dx, dy] in tiles from the region's stone. New cast for this realm: Lampwright Barnaby, Little Bryony, Bridge-Sergeant Kell, Kitemaker Sorrel,
 // Clerk Pennywhistle, Judge Amberly Frost, Weaver Linnet, Old Tobias Grey, Hornblower Magda, Goatherd Finn, Summit-Keeper Aldous, Sister Evening,
 // Skywatcher Captain Ione Hartwell, Tea-Seller Pemberton, Mender Quince.
 // No emojis in this file: every quest uses the plain diamond as its journal mark.
@@ -9,10 +9,10 @@
 const A = window.Arcade; if (!A || !A.snowFQ) return;
 A.snowFQ.add('aurora', [
 // ---------- Lantern Foothills ----------
-{id:'au_wick', r:'f_aurora0', n:'Four Cold Lanterns', e:'◆', tone:'funny', who:'Lampwright Odo', col:'#c8961a', at:[7, 4],
+{id:'au_wick', r:'f_aurora0', n:'Four Cold Lanterns', e:'◆', tone:'funny', who:'Lampwright Barnaby', col:'#c8961a', at:[7, 4],
   intro:['Welcome to the Lantern Foothills, where every lantern is lit! Except four. Because a wisp keeps eating my wicks.', 'Fetch me the four spare wicks I dropped on the hill, and then help me brew a pot of lamp oil. It smells like oranges. Nobody knows why.'],
   steps:[{k:'items', g:'Collect the 4 spare wicks', act:'Pick up the wick', pts:[[11, 7], [4, 10], [10, -2], [2, -4, 'A tiny wisp is sitting on this one, glowing guiltily. It hiccups a spark and floats off.']]},
-    {k:'cook', g:'Brew lamp oil at Odo’s kettle', at:[8, 5], dish:'Lamp oil', recipe:['Snowberry seeds', 'Warm water', 'A slow stir'], opts:['Warm water', 'A mitten', 'Snowberry seeds', 'A slow stir', 'Gravel']}],
+    {k:'cook', g:'Brew lamp oil at Barnaby’s kettle', at:[8, 5], dish:'Lamp oil', recipe:['Snowberry seeds', 'Warm water', 'A slow stir'], opts:['Warm water', 'A mitten', 'Snowberry seeds', 'A slow stir', 'Gravel']}],
   done:['There! Four flames, steady as you like.', ['Take a pocket lantern, hero. It never goes out. Mostly never.', 'happy']], rw:{frost:50, flakes:4000, xp:150}},
 {id:'au_kite', r:'f_aurora0', n:'Bryony’s Runaway Kite', e:'◆', tone:'warm', who:'Little Bryony', col:'#c85a8a', at:[-6, 5],
   intro:['My kite got away! It is green with a yellow tail and it is the best kite in the whole Highlands.', 'It went up the hill and I am not allowed past the last lantern. Will you catch it? It is very fast. It thinks it is a bird.'],
