@@ -25,9 +25,11 @@
     const sy = y - 92, sp = 1 + .08*Math.sin(t*3); g.fillStyle = '#F9BF01'; g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 4 : 10)*sp, a = -Math.PI/2 + i*Math.PI/5; g.lineTo(x + Math.cos(a)*r, sy + Math.sin(a)*r); } g.closePath(); g.fill(); g.stroke(); };
   const VILLAGE = {x:28.5*48, y:115.5*48};   // Frostpine Village bell (snow-world BELL)
   const village = (g, t) => { const x = VILLAGE.x, y = VILLAGE.y; g.save(); post(g, t, x - 95, y - 120, 7); post(g, t, x + 95, y - 120, 8); lights(g, t, x - 95, y - 170, x + 95, y - 170, 11, 22, 5); tree(g, t, x - 215, y - 10); tree(g, t, x + 215, y - 10); g.restore(); };
-  const drawWorld = (g, t, W, onScreen) => { if (!on(W)) return; if (onScreen(VILLAGE.x, VILLAGE.y, 320)) village(g, t); if (!onScreen(FIRE.x, FIRE.y, 320)) return; const x = FIRE.x, y = FIRE.y; g.save();
+  let lastW = null;   /* the castle rooms have no W: remember the Kingdom's */
+  const room = (f, kind, L) => { if (!f || !(f.w > 200)) return; L.push((g, t) => { if (!on(lastW)) return; g.save(); const n = Math.max(2, Math.round(f.w/220)); for (let i = 0; i < n; i++) { const x0 = 30 + (f.w - 60)*i/n, x1 = 30 + (f.w - 60)*(i + 1)/n; lights(g, t, x0, 24, x1, 24, 7, 16, i*2); } g.restore(); }); };
+  const drawWorld = (g, t, W, onScreen) => { lastW = W; if (!on(W)) return; if (onScreen(VILLAGE.x, VILLAGE.y, 320)) village(g, t); if (!onScreen(FIRE.x, FIRE.y, 320)) return; const x = FIRE.x, y = FIRE.y; g.save();
     const P = [[x - 150, y - 70], [x + 150, y - 70], [x + 150, y + 110], [x - 150, y + 110]];
     for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; lights(g, t, a[0], a[1] - 50, b[0], b[1] - 50, 9, 18, i*3); }
     P.forEach((q, i) => post(g, t, q[0], q[1], i)); tree(g, t, x + 230, y - 40); g.restore(); };
-  A.snowFestival = {NAME, DATES, on, inDates, adm, drawWorld, FIRE, VILLAGE};
+  A.snowFestival = {NAME, DATES, on, inDates, adm, drawWorld, room, FIRE, VILLAGE};
 })();
