@@ -23,9 +23,11 @@
     for (let k = 0; k < 3; k++) { const w = 34 - k*8, yb = y - 10 - k*22; g.fillStyle = k % 2 ? '#0c7a4e' : '#015640'; g.beginPath(); g.moveTo(x - w, yb); g.lineTo(x, yb - 36); g.lineTo(x + w, yb); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f4fbff'; g.beginPath(); g.moveTo(x - w + 4, yb - 2); g.quadraticCurveTo(x, yb - 9, x + w - 4, yb - 2); g.lineTo(x + w - 7, yb + 1); g.quadraticCurveTo(x, yb - 5, x - w + 7, yb + 1); g.closePath(); g.fill(); }
     for (let i = 0; i < 9; i++) { const a = i*2.4, r = 6 + (i % 4)*6, yy = y - 18 - (i % 4)*18 - (i > 4 ? 6 : 0), xx = x + Math.cos(a)*r*.9, c = BULB[i % BULB.length]; g.globalAlpha = .6 + .4*Math.sin(t*4 + i); g.fillStyle = c; g.beginPath(); g.arc(xx, yy, 3, 0, TAU); g.fill(); g.globalAlpha = 1; g.lineWidth = 1; g.stroke(); }
     const sy = y - 92, sp = 1 + .08*Math.sin(t*3); g.fillStyle = '#F9BF01'; g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 4 : 10)*sp, a = -Math.PI/2 + i*Math.PI/5; g.lineTo(x + Math.cos(a)*r, sy + Math.sin(a)*r); } g.closePath(); g.fill(); g.stroke(); };
-  const drawWorld = (g, t, W, onScreen) => { if (!on(W) || !onScreen(FIRE.x, FIRE.y, 320)) return; const x = FIRE.x, y = FIRE.y; g.save();
+  const VILLAGE = {x:28.5*48, y:115.5*48};   // Frostpine Village bell (snow-world BELL)
+  const village = (g, t) => { const x = VILLAGE.x, y = VILLAGE.y; g.save(); post(g, t, x - 95, y - 120, 7); post(g, t, x + 95, y - 120, 8); lights(g, t, x - 95, y - 170, x + 95, y - 170, 11, 22, 5); tree(g, t, x - 215, y - 10); tree(g, t, x + 215, y - 10); g.restore(); };
+  const drawWorld = (g, t, W, onScreen) => { if (!on(W)) return; if (onScreen(VILLAGE.x, VILLAGE.y, 320)) village(g, t); if (!onScreen(FIRE.x, FIRE.y, 320)) return; const x = FIRE.x, y = FIRE.y; g.save();
     const P = [[x - 150, y - 70], [x + 150, y - 70], [x + 150, y + 110], [x - 150, y + 110]];
     for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; lights(g, t, a[0], a[1] - 50, b[0], b[1] - 50, 9, 18, i*3); }
     P.forEach((q, i) => post(g, t, q[0], q[1], i)); tree(g, t, x + 230, y - 40); g.restore(); };
-  A.snowFestival = {NAME, DATES, on, inDates, adm, drawWorld, FIRE};
+  A.snowFestival = {NAME, DATES, on, inDates, adm, drawWorld, FIRE, VILLAGE};
 })();
