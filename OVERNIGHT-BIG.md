@@ -16,7 +16,6 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 
 ## THE LIST (first line = next)
 - P3d-3 (needs Jonah, see REPORT QUESTIONS 5) Festival outfit + trail on the arcade floor avatar.
-- P2c-2 Emoji batch 2 continued: the folded HUD line (W.hudMin, '♥ … ⚪ …'), the Threat pill, loot lines / toasts that show currencies (❄ 🔷 ⭐ 🎟 ♠ Shady Chips) in snow-world.js using iClip / {token}s; the arcade top bar ticket count in the shell. Then publish.
 - P2d Emoji batch 3a: buttons, panels, toasts in snow-world.js.
 - P2e Emoji batch 3b: games-more3.js, snow-raids.js.
 - P2f Emoji batch 3c: qol.js (What's New old entries too), Wilderland Arcade.dc.html, live-events.js, achievements.js.
