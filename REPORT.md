@@ -2,6 +2,35 @@
 
 Short on purpose: read in 2 minutes. The work list (shrinking) is OVERNIGHT-BIG.md.
 
+## MORNING SUMMARY (Dec 2, 10:35 am)
+
+**Shipped overnight (all live):**
+- Bug first: the Shady Chips code (690 chips, 19x). The reset was the page reloading for a new build. Raid runs save every floor, so Resume at the War Table works.
+- Tests (P1): every dev-test runs without a server now. 1,079 checks run, and every test passes when run 2 to 3 at a time. 9 tests were out of date and are updated. No game bugs found. smoke: all 41 games + Kingdom, castle, raid and Abyss on phone and Chromebook, no errors.
+- The Frostlight Festival (P3), Dec 3 to Jan 2 (one date constant, admin start/stop/extend/move day/give items):
+  - lights and trees at Camp Cocoa, Frostpine Village, every castle room and the arcade floor (20u, 20x)
+  - the story with Old Pip, Bau Bau's rock, Mau Mau's half fish pie, Nell, Oswald in the box and Wren (21b)
+  - the 31-door calendar and keepsakes (Frostlight Ball snowball, Frostlight Garland) (21g)
+  - 3 challenges with boards: Lantern Run, Present Race, Snowman Contest (21l)
+  - its own tune (21n)
+  - festival.js 26/26
+- Icons instead of emojis (P2): 64 hand-drawn icons, plus helpers for canvas text, menus and pop-ups:
+  - the Kingdom HUD, menus, prices and pop-up numbers (21r, 21v)
+  - the Snowball menus, raids and game screen (21y)
+  - pop-ups and What's New (22b)
+  - the arcade page's bars and buttons (22e)
+  - text inside all arcade games (22i)
+  - Pets and Home (22n)
+- Gecko God Ascended sim: about 10 damage/s with max PURE gear. That works out to about 7 hours at Calm and about 16 hours at the top tier, where one hit is a knockout. Your numbers are unchanged; ideas are below.
+
+**Your questions (QUESTIONS section below):** 1 chat emoji, 2 festival name/dates, 3 new arcade games, 4 festival order, 5 the festival outfit and trail for your arcade avatar (needs the avatar code; not built yet).
+
+**Left (OVERNIGHT-BIG.md):** P2g-3 (admin panels, guide), P2h-P2k (prizes: the biggest emoji pile, ~1,800, and the rest), P3d-3 (your call), P4 Progress page, P5a-b new-player path + "since you last played", P6a-b arcade audit, P7a-b speed pass, P8a-b plans (next chapter, raid groups).
+
+**Noticed:**
+- What's New lists "Someone is waiting in the castle." twice. That comes from the other session's entries, and it may hint at the castle secret.
+- The icons have a dark outline that is faint on dark panels; a light-outline version would read better there.
+
 ## SHIPPED
 - 19w (bug, before the list): Wilderland Wonders + Founder prizes vanished on reload. The save only writes a fixed field list and `wonders` (plus 16 other fields: Rebirth Road, rebirth timers/streak, favourites, recently played, floor theme, music lists…) was never on it. Added; new dev-tests/save-fields.js fails if any setP field is ever left off again.
 
