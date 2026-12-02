@@ -1103,6 +1103,8 @@ A.register('snowball', { mount(host, api){
     {label:'Kingdom: 📊 Show damage per snowball type (table)', run:() => { if (!wm) openWorld(); wm && wm.adm.balls('table'); }},
     {label:'Kingdom: 🧱 Show collision (toggle)', run:() => { if (!wm) openWorld(); wm && wm.adm.colShow(); }},
     {label:'Kingdom: 🔲 Show chunk borders (toggle)', run:() => { if (!wm) openWorld(); wm && wm.adm.chunkShow(); }},
+    {label:'Kingdom: Music test: list the tracks (numbers for the next button)', run:() => { if (!wm) openWorld(); wm && wm.adm.music('list'); }},
+    {label:'Kingdom: Music test: play track number (0 = back to normal)', num:1, min:0, max:99, run:n => { if (!wm) openWorld(); wm && wm.adm.music(n); }},
     {label:'Kingdom: 🗿 Landmarks: list (numbers for the next button)', run:() => { if (!wm) openWorld(); wm && wm.adm.lmList(); }},
     {label:'Kingdom: 🗿 Teleport to landmark (1-48)', num:1, min:1, max:48, run:n => { if (!wm) openWorld(); wm && wm.adm.lmTp(n); }},
     {label:'Kingdom: 🕳 Abyssal Descent: start at floor (1-200)', num:1, min:1, max:200, run:n => { if (!wm) openWorld(); wm && wm.adm.abyss('abyss', n); }},

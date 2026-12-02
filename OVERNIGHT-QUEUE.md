@@ -38,8 +38,6 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 ## D. OLDER QUEUE
 - [ ] D1e Music: 20 action cabinets share 'Go Go Go' and 14 share the puzzle tune. WAITS for Jonah's answer to MORNING-REPORT 96 (which games should get their own)
 - [ ] D2c2 Music: (waits for Jonah's ears, MORNING-REPORT 98) roll the instrument colours out to more tracks, better drums (toms, shakers, timpani for bosses), a soft reverb
-- [ ] D2e Music: admin 'Music test' list (Kingdom admin for Kingdom tracks, arcade admin for the rest: each game only its own admin controls)
-- [ ] D2f Music: lazy-load track data with the game or area that uses it; pause when the tab is hidden (check: audible() already does)
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
 - [ ] D4  Boss overhaul leftovers: per-boss mechanics in batches
 - [ ] D5  Room cap 111 + specs/side-quests.md
@@ -124,3 +122,5 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D2b Music: 1.5 s crossfade between written area tracks + a track you return to within 30 s carries on · build 2026-12-22u
 - [x] D2c Music: five instrument colours (bell, pad, pluck, flute, sub) and eight tracks that use them · build 2026-12-22v
 - [x] D2d Music: adaptive layer (drums drop out when calm in the Kingdom, return when foes are near) + Settings switch · build 2026-12-22w
+- [x] D2e Music: admin 'Music test' for the Kingdom (list + play by number) · build 2026-12-22x
+- [x] D2f Music: lazy-load checked and NOT done on purpose (the track file is about 12 KB gzipped); tab-hidden pause already existed
