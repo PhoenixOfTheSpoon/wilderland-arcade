@@ -1,0 +1,68 @@
+# OVERNIGHT QUEUE (Jonah, Tue Dec 1, 9:39 pm Denver)
+
+Jonah: "You have a lot of updates to do so list them all out and then do them overnight with each one telling the remaining updates and slowly
+going down the list (scheduled tasks) in a way that you can get all the work done up to even act X and catch up to everything. Okay?"
+
+HOW THIS RUNS: every wake-up reads this file + HANDOFF.md (top to the newest build line), takes the FIRST unticked item, builds it as one build,
+tests, publishes, live-checks, ticks it here ([x] + build number), then tells Jonah what was done and lists EVERYTHING still unticked, then
+schedules ONE wake-up 2 minutes out for the next item. If an item is too big for one run, ship a complete smaller piece, split the rest into
+a new line right below it, and carry on. If an item fails twice, mark it [!] with the reason and move to the next one.
+
+RULES (all of HANDOFF's still apply): fetch + rebase before every push, never force-push, never undo the other chat's work · EVERY publish bumps
+BUILD (twice in the .dc.html; the offline cache depends on it) + WN.v + a What's New item (the Underground stays secret: no item) · never reset
+progress · never change Jonah's fixed numbers (knockout rule, Fury x2.5, Threat tiers, Forge Max, Abyssal Descent, group raids, Arena) · boss
+rules (telegraphs >= 0.6 s, safe gaps, 2 s breathers, projectile cap, every phase different, no hit over 40% of max hearts) · lore exact · no
+emojis for characters/pets/enemies/bosses · house art style · phones + school Chromebooks · area music always plays, never Hex Pup Hustle as
+area music · nothing in Firebase, DNS, GitHub settings or live rules · castle level = W.base.tier + 1 (never set tier 12 in a test) · one
+dialogue line = one string · every E-thing 56 px from the next · tests run REAL frames and check for console errors · new numbers = conservative
+and listed as a question in MORNING-REPORT.md · revert commit right away if a build breaks.
+
+## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
+- [ ] A1  THE UNMAPPED · ACT IV "The Drowned Fjords" (snow-um-act4.js, same shape as acts 1-3)
+- [ ] A2  THE UNMAPPED · ACT V "The Oldest Tree"
+- [ ] A3  THE UNMAPPED · ACT VI "The Long Silence"
+- [ ] A4  THE UNMAPPED · ACT VII "The Fallen Empire" (Chao Chao only as the mad ghost, never redeemed)
+- [ ] A5  THE UNMAPPED · ACT VIII "Starfall"
+- [ ] A6  THE UNMAPPED · FINALE "The Edge of the World" part 1 (the walk into the Blank + boss phases 1-5)
+- [ ] A7  THE UNMAPPED · FINALE part 2 (phases 6-10+, the 3 endings, epilogue, "Restore the World" list)
+- [ ] A8  ACT X teaser "The Big Bite" (unlocks after the finale; bites are visual only)
+- [ ] A9  ACT X chapters 1-2 (the Hunger bar, food from all sources)
+- [ ] A10 ACT X chapters 3-4
+- [ ] A11 ACT X chapters 5-6 (bites move things to safe spots, always restored; Mau Mau's choice)
+- [ ] A12 ACT X chapters 7-8 (the belly dungeon, The Hunger boss 10+ phases, epilogue)
+
+## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
+- [ ] B1-B6  Frontier part 4: quest files for the 6 realms that have none yet (19 quests each, like snow-fq-glacier.js / snow-fq-reaches.js); one realm per run
+- [ ] B7  Frontier part 5: the final balance pass (covers the story too) + report
+- [ ] B8  Burning Winter part 8: graphics leftovers not covered by the art overhaul
+
+## C. CASTLE + UNDERGROUND
+- [ ] C1  Castle interior part 6: the outside of the keep (grander level-12 drawing in a new file; guards, Mau Mau, name tag off the building)
+- [ ] C2  Castle interior part 7: screenshots of every floor at levels 1, 6, 12 (phone + 1366x768); gallery wall decor if clean
+- [ ] C3  Underground part 6a: the Undercroft (first layer below the Long Stair) + its errands
+- [ ] C4  Underground part 6b: the Frozen Catacombs
+- [ ] C5  Underground part 6c: the Sunken Market
+- [ ] C6  Underground part 6d: the Echo Mines and the remaining layers in the spec
+- [ ] C7  Dealer leftovers that only need code: contracts on story bosses (rematch entry + 2 hooks), the "no gear" rule
+- [ ] C8  THE DEAL + the Radiant Fort: FIRST write the real castle 11->12 numbers and the proposed level-13 perks into MORNING-REPORT (Jonah asked to see them before it is built); build only the parts that do not depend on those numbers
+
+## D. OLDER QUEUE
+- [ ] D1  Music overhaul part 2 (specs/music.md): find and fix "Hex Pup Hustle playing for everything"; composed tracks for the main areas
+- [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
+- [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
+- [ ] D4  Boss overhaul leftovers: per-boss mechanics in batches
+- [ ] D5  Room cap 111 + specs/side-quests.md
+- [ ] D6  Deep Mines mega update (specs/deep-mines.md; nothing resets)
+- [ ] D7  Sprout Farm: seeds as a progression system (the plan sent Dec 1)
+- [ ] D8  Dumpling Saga re-theme (Ice Shrines / Aurora Statue / stamina wheel / heart reward), per the plan in HANDOFF
+- [ ] D9  Test catch-up: run the ~25 test files never run, fix the gecko test crash, update stale tests (19 rooms -> 21), raid-save check
+
+## E. CANNOT BE FINISHED WITHOUT JONAH (prepare only; do not deploy)
+- [ ] E1  Bans (branch bans-wip): needs his "go" + 3 answers + the helper chat's review of firestore.rules
+- [ ] E2  Ghost Players go-live + Multiplayer: he must create the Realtime Database and have database.rules.json reviewed
+- [ ] E3  Online leaderboards (Weekly Deal, gauntlets, Unmapped / Hunger rematch): need a Firestore rule through the helper chat. Prepare the rule text + emulator test only.
+- [ ] E4  The Dealer's "mirror" rule: he must say what a boss copies
+- [ ] E5  MORNING-REPORT questions 1-28
+
+## DONE TONIGHT
+(none yet)
