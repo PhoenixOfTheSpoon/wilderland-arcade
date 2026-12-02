@@ -15,8 +15,6 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P2b Emoji batch 1: the PLAYER marker (the fox next to the player), characters, pets, enemies, bosses.
-  Search so far (2:58 am): no 🦊 is drawn in any snow-*.js file; the Kingdom player for a new save has no fox beside it (screenshot); companions Little Mow / Minccino are custom art. Candidates: the arcade-floor player + pet (pets.js), the avatar, the Golden Critters (🦊 in pets.js/economy.js/achievements.js). Next: screenshot the arcade floor with a pet equipped; grep emoji drawn with fillText in games-more3.js/pets.js; then convert characters/pets/enemies/bosses found.
 - P3a Festival core: "The Frostlight Festival", Dec 3 to Jan 2 (one constant), on/off by date + admin start/stop/extend; decorations in Camp Cocoa, the villages, the castle, the arcade floor.
 - P3b Festival story quests: Bau Bau (tabby), Mau Mau (chubby orange tabby), Old Pip, Nell the Baker, Oswald, Wren the Frozen Bard; the gift exchange (deadpan Bau Bau gift, Mau Mau eats half).
 - P3c Festival calendar: one door a day (existing calendar), small rewards.
