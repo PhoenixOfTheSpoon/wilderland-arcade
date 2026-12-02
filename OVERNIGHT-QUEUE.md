@@ -38,8 +38,8 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 ## D. OLDER QUEUE
 - [ ] D1e Music: 20 action cabinets share 'Go Go Go' and 14 share the puzzle tune. WAITS for Jonah's answer to MORNING-REPORT 96 (which games should get their own)
 - [ ] D2c2 Music: (waits for Jonah's ears, MORNING-REPORT 98) roll the instrument colours out to more tracks, better drums (toms, shakers, timpani for bosses), a soft reverb
-- [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
-- [ ] D4  Boss overhaul leftovers: per-boss mechanics in batches
+- [ ] D3b Dumpling fight 6 rework: PARKED until Jonah answers MORNING-REPORT 100-101 (the spec text is not in the repo; today it already has 10 phases and per-phase checkpoints; missing: black-ice dome, Give up, reload = inside + knockout, and whether the 10 phases are to be replaced)
+- [ ] D4b Per-boss mechanics (3+ each) + raid Threat extras: PARKED until Jonah answers MORNING-REPORT 102 (no spec text in the repo; every mechanic is new boss design)
 - [ ] D5  Room cap 111 + specs/side-quests.md
 - [ ] D6  Deep Mines mega update (specs/deep-mines.md; nothing resets)
 - [ ] D7  Sprout Farm: seeds as a progression system (the plan sent Dec 1)
@@ -124,3 +124,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D2d Music: adaptive layer (drums drop out when calm in the Kingdom, return when foes are near) + Settings switch · build 2026-12-22w
 - [x] D2e Music: admin 'Music test' for the Kingdom (list + play by number) · build 2026-12-22x
 - [x] D2f Music: lazy-load checked and NOT done on purpose (the track file is about 12 KB gzipped); tab-hidden pause already existed
+- [x] D3 / D4 investigated: what exists, what is missing, questions 100-102 written; nothing built · no build change
