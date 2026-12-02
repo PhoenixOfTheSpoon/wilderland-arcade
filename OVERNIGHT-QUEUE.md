@@ -23,7 +23,7 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A12b ACT X chapter 8 "The Big Nap" (snow-actx-ch8.js): THE HUNGER boss via C.addBoss + snow-phases (10+ phases over two forms like the Undrawn; special staggers: feed a legendary dish, Quill-draw a lid, Mau Mau's SHIELD BELLY blocks the slurp, Loki's ball comes back); the Feast at the End of the World; every bite restored; '…Snack later.'; Mau Mau's epilogue from ax2.c5.ch; title Dumpling's Dinner Bell, sleeping-Dumpling statue, Bottomless Lunchbox flag; rematch local only
+- [ ] A12c ACT X leftovers: the hard-mode rematch of THE HUNGER (local best time; leaderboard prepare-only, E3), draw the sleeping-Dumpling statue at Camp Cocoa (ax2.nap) and Dumpling curled up asleep after the act, give the Bottomless Lunchbox (ax2.lunchbox) an effect once Jonah says what 'cooked food buffs' are, a Snow-admin 'jump to chapter n' for Act X, per-chapter reward items the spec lists that are still flags or missing (legendary recipes as items, cooking gear, Feast Sled drawing)
 - [ ] A9c ACT X: bites drawn in the world and on the map as bitten chunks, with anything standing there moved to a safe spot (today a bite is a named record only); Dumpling's four mood faces; a proper coloured Dumpling drawing; chomp theme music
 - [ ] A9d ACT X art: the belly is the open world under a pink overlay (trees, paths and a stray NPC show through): give it its own floor and walls
 - [ ] A7d THE UNMAPPED · art pass: the Blank's look on snow (too faint), a proper drawing for THE UNDRAWN's three forms (today one cut-out, scaled), portraits for the eight old friends
@@ -82,3 +82,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A11 ACT X chapter 5 "Mau Mau's Secret Stash" (4 clues, the stash, the saved choice give/keep, the walk, the brave moment) · build 2026-12-20p
 - [x] A11b ACT X chapter 6 "Why Is He So Hungry?" (Pell's investigation, the emptiness, Loki's ball, Little Mow, the plan) · build 2026-12-20q
 - [x] A12 ACT X chapter 7 "Into the Belly" (the swallow, the cave, tagging, acid tide, rumbles, food-blobs, the rope, the edge of the Hunger; title Belly Explorer) · build 2026-12-20r
+- [x] A12b ACT X chapter 8 "The Big Nap": THE HUNGER (2 forms, 10 phases), the feast, every bite restored, '…Snack later.' = ACT X CAN BE FINISHED · build 2026-12-20s
