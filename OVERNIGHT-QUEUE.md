@@ -29,7 +29,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] B8b Burning Winter graphics, what is still missing from the spec: sled trails, trees that sway, the fireball in the sky growing by chapter, ice with reflections (each is its own run; the fireball touches the Burning Winter story, ask Jonah first)
 
 ## C. CASTLE + UNDERGROUND
-- [ ] C2  Castle interior part 7: screenshots of every floor at levels 1, 6, 12 (phone + 1366x768); gallery wall decor if clean
+- [ ] C2b Castle inside leftovers: find what draws the northern lights over the screen while indoors at level 12 and stop it indoors; gallery wall decor; phone-size pictures (needs a real phone viewport)
 - [ ] C3  Underground part 6a: the Undercroft (first layer below the Long Stair) + its errands
 - [ ] C4  Underground part 6b: the Frozen Catacombs
 - [ ] C5  Underground part 6c: the Sunken Market
@@ -93,3 +93,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] B7 Frontier balance measured and written up (FRONTIER-BALANCE.md, dev-tests/fq-balance.js); nothing tuned · no build
 - [x] B8 Burning Winter graphics checked against the spec; the player's footprints in snow built (snow-tracks.js) · build 2026-12-21k
 - [x] C1 Castle part 6: the level-12 keep's own outside drawing (snow-castle-keep12.js) · build 2026-12-21m
+- [x] C2 Castle part 7: every room photographed at levels 1, 6, 12 and checked (dev-tests/castle-floors.js); nothing broken · no build
