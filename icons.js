@@ -33,6 +33,13 @@
   // swap(root): in plain-DOM panels (NOT React-managed nodes), mapped emoji inside text become <img> icons sized to the text
   const swap = root => { if (!root || !root.ownerDocument) return 0; const tw = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; let n; while ((n = tw.nextNode())) if (HAS.test(n.nodeValue) && !(n.parentNode && /^(INPUT|TEXTAREA|SCRIPT|STYLE)$/.test(n.parentNode.nodeName))) L.push(n);
     for (const t of L) { const px = Math.round(parseFloat(getComputedStyle(t.parentNode).fontSize) || 14), f = root.ownerDocument.createDocumentFragment(); split(t.nodeValue).forEach((q, i) => { if (i % 2) f.appendChild(el(q, Math.round(px*1.15))); else if (q) f.appendChild(root.ownerDocument.createTextNode(q)); }); t.parentNode.replaceChild(f, t); } return L.length; };
+  // Pop-ups that plain-DOM modules add straight to <body> (What's New, toasts, event banners, achievement pops): icons swapped in automatically,
+  // also when their text changes later. Anything React renders is left alone (React must own its own text nodes).
+  const isReact = n => { try { for (const k in n) if (k.startsWith('__react')) return true; } catch (e) {} return !!(n.querySelector && [...n.querySelectorAll('*')].slice(0, 40).some(c => Object.keys(c).some(k => k.startsWith('__react')))); };
+  const watch = n => { if (n.nodeType != 1 || n._wlIco || /^(SCRIPT|STYLE|LINK|CANVAS|IFRAME)$/.test(n.nodeName) || isReact(n)) return; n._wlIco = 1; let q = 0, mo = null; const go = () => { q = 0; if (isReact(n)) { if (mo) mo.disconnect(); return; } try { swap(n); } catch (e) {} }; go();
+    mo = new MutationObserver(() => { if (!q) { q = 1; Promise.resolve().then(go); } }); mo.observe(n, {childList:true, subtree:true, characterData:true}); };
+  const startBody = () => { if (!document.body) return; [...document.body.children].forEach(watch); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(watch))).observe(document.body, {childList:true}); };
+  if (typeof document != 'undefined') { const later = () => setTimeout(startBody, 2500); if (document.readyState == 'complete') later(); else window.addEventListener('load', later); }   /* after React has mounted, so its root is recognised and skipped */
   // A.FT(g, s, x, y, maxW): drop-in for g.fillText that shows mapped emoji as icons (plain text draws exactly as before)
   A.FT = (g, s, x, y, mw) => { if (typeof s == 'string' && HAS.test(s)) return text(g, s, x, y, mw); return mw === undefined ? g.fillText(s, x, y) : g.fillText(s, x, y, mw); };
   A.icon = {swap, has2:s => HAS.test(String(s)), width, text, draw, canvas, url, html, el, has:n => !!(A.ICON_DATA || {})[n], list:() => Object.keys(A.ICON_DATA || {}), clear:() => { cache.clear(); urls.clear(); }};
