@@ -100,6 +100,8 @@ Paste this whole file into a new chat (or attach it) and say "continue the queue
 
 ### 21v (Opus, overnight P2d): Kingdom panel row icons (r2.e), panel titles and floating numbers (addNum) go through A.icon.text when the emoji has an icon. 53 icons (+ sled cocoa paw shield hammer candle castle pick crown cookie bulb map swords bell flame ice tent cart reindeer snowmobile globe shop chest key door flag mitten).
 
+### 21y (Opus, overnight P2e): `A.icon.swap(root)` (plain-DOM text → <img> icons; games-more3 openPanel runs it after building) and `A.FT(g, s, x, y, mw)` = drop-in for g.fillText that draws mapped emoji as icons (all g.fillText in snow-raids.js and games-more3.js now go through A.FT). A.icon.text respects textBaseline. smoke.js 41/41, smoke-areas clean.
+
 ## 3. Recently finished (don't redo)
 - **Sugar Siege** (Dec 14c): `sugar-siege.js`, an EXTRA game (not a cabinet), lazy-loaded by `openSugar()` from ☰ Menu → Extras. No tickets/prizes/Workshop. Own save `localStorage 'wl-sugar-v1:'+profKey`, own achievements, leaderboard game id `sugarsiege` (score cap `SCORE_MAX` = 490,500). 24 generated levels (`genLevel(n)`, seeded), flow fields (`field`, Dijkstra, Float64!), hero wand, 8 enemy types, 8 bosses, 8 building types to lv3 + 2 branches, troops, keep lv1–5 with 12 specializations, Easy/Normal/Hard, mid-wave reload restarts the wave. Music moods `ss_build/ss_battle/ss_boss` in music.js. Debug: `window.WLSugar._dbg()`.
 - Base to Level 12 (Dec 14): 12 tiers, rooms to 12, 9 new rooms (Lodge, Armory, Map Room, Infirmary, Beacon, Mine, War Room, Royal Hall, Spirit Vault), milestone rewards, Upgrade all + red dot, Level 12 celebration + Castle Builder diamond + Winter Kingdom Crown (Wilderland hat), admin set base/room levels.

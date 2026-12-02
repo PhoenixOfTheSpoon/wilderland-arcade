@@ -16,7 +16,6 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 
 ## THE LIST (first line = next)
 - P3d-3 (needs Jonah, see REPORT QUESTIONS 5) Festival outfit + trail on the arcade floor avatar.
-- P2e-2 Emoji batch 3b continued: snow-raids.js (its canvas text: route through A.icon.text where emoji are mapped; new icons for raid words: skull, dungeon key, potion, rune…), the Snowball game's own canvas HUD in games-more3 (fillText with emoji), then PUBLISH (P2e part 1 is committed, not live).
 - P2f Emoji batch 3c: qol.js (What's New old entries too), Wilderland Arcade.dc.html, live-events.js, achievements.js.
 - P2g Emoji batch 3d: help, the guide, admin panels, pets.js, games-more2.js.
 - P2h Emoji batch 4a: prize parts system (base shapes + parts + palettes) + old-emoji-id -> icon-name map for saves.
