@@ -36,7 +36,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js, one addArea call each; about 4 per wake-up; run node dev-tests/music-check.js): 8 done (camp, meadow, forest, lake, caves, pass, castle, aurora). NEXT coast, ruins, yeti, hollow; THEN old road, shrine (gentle, sad), hall, Storm Peak (eerie); the 8 reg_* regions; villages ('calm'); then raids, boss families, Dumpling, Sugar Siege, arcade zones
+- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 12 done (camp, meadow, forest, lake, caves, pass, castle, aurora, coast, ruins, yeti, hall). NEXT the four haunted places, which need a 2-place change in snow-world.js so areaFor wins over 'story' (see HANDOFF): Spirit Hollow, the Old Road, the Driveway Shrine (gentle, sad), Storm Peak (eerie). THEN Frostpine Village + the two expanse villages; the 8 reg_* regions; then raids, boss families, Dumpling, Sugar Siege, arcade zones
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
 - [ ] D4  Boss overhaul leftovers: per-boss mechanics in batches
@@ -103,3 +103,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] F1 NEW IDEAS plan: all 28 parts rated in NEW-IDEAS-PLAN.md (questions 89-93); nothing built · no build change
 - [x] D1a Music: written tracks can replace the generated loops (music.js addArea) + the first four (Camp Cocoa, Meadows, Forest, Lake) · build 2026-12-21x
 - [x] D1b batch 2: Crystal Caves, Howling Pass, Loki's Shadow Lands, Aurora Fields · build 2026-12-21z
+- [x] D1b batch 3: Coast, Ruins, Yeti Mountains, Hall of Paws · build 2026-12-22a
