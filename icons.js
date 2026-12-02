@@ -19,5 +19,11 @@
   const url = (name, size) => { const k = name + '|' + (size || 24); let u = urls.get(k); if (!u) { u = canvas(name, size).toDataURL(); urls.set(k, u); } return u; };
   const html = (name, size) => '<img alt="" draggable="false" src="' + url(name, size) + '" style="width:' + (size || 24) + 'px;height:' + (size || 24) + 'px;vertical-align:-0.2em">';
   const el = (name, size) => { const i = document.createElement('img'); i.alt = ''; i.draggable = false; i.src = url(name, size); i.style.cssText = 'width:' + (size || 24) + 'px;height:' + (size || 24) + 'px;vertical-align:-0.2em'; return i; };
-  A.icon = {draw, canvas, url, html, el, has:n => !!(A.ICON_DATA || {})[n], list:() => Object.keys(A.ICON_DATA || {}), clear:() => { cache.clear(); urls.clear(); }};
+  // A.icon.text(g, 'Hello {star} 12', x, y, maxW): draws text with {name} icons inline (sized to the font, left aligned); shrinks like wrapClip when too wide.
+  const TOK = /\{([a-z]+)\}/g;
+  const text = (g, s, x, y, mw) => { s = s == null ? '' : String(s); const f0 = g.font, m = /(\d+(?:\.\d+)?)px/.exec(f0); let px = m ? +m[1] : 12; const parts = s.split(TOK);
+    const width = () => parts.reduce((w, q, i) => w + (i % 2 ? px*1.15 : g.measureText(q).width), 0); let w = width(); if (mw && w > mw && m) { px = Math.max(px*.7, px*mw/w); g.font = f0.replace(m[0], px + 'px'); w = width(); }
+    const al = g.textAlign; g.textAlign = 'left'; let cx = al == 'center' ? x - w/2 : al == 'right' ? x - w : x;
+    parts.forEach((q, i) => { if (i % 2) { draw(g, q, cx + px*.55, y - px*.36, px*1.05); cx += px*1.15; } else if (q) { g.fillText(q, cx, y); cx += g.measureText(q).width; } }); g.textAlign = al; g.font = f0; };
+  A.icon = {text, draw, canvas, url, html, el, has:n => !!(A.ICON_DATA || {})[n], list:() => Object.keys(A.ICON_DATA || {}), clear:() => { cache.clear(); urls.clear(); }};
 })();
