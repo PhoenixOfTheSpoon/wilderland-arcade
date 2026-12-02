@@ -16,6 +16,7 @@ A.snowFQHeart = {marks:[
   {id:'h_lake', x:73, y:92, n:'Glimmer Lake'},   /* the south shore; open ground: x 63..83, y 83..97 */
   {id:'h_forest', x:13, y:63, n:'Frostpine Forest'},   /* a clearing; open ground: x 5..20, y 61..66 (not 9,62) */
   {id:'h_south', x:52, y:97, n:'Camp Cocoa South Gate'},   /* the meadow strip under the camp; open ground: x 36..61, y 94..99 (workbench, dummy and Quilla are at x 39..42) */
+  {id:'h_caves', x:10, y:7, n:'Crystal Caves'},   /* the north chamber; open ground: x 5..16, y 3..9 (not 4,5), widening at y 10 */
   {id:'h_pass', x:51, y:18, n:'Howling Pass'}]};   /* a slope: open ground x 44..57 at y 10..13, widening to x 40..58 by y 18..25 */
 A.snowFQ.add('heart', [
 // ---------- The Driveway Shrine ----------
@@ -107,6 +108,27 @@ A.snowFQ.add('heart', [
     {k:'stealth', g:'Carry the snacks to the locked cupboard without the junior guards seeing', at:[-6, 2], from:[8, 1], guards:[[3, 2, 90, 30], [-2, 2, 90, 30]]},
     {k:'choice', g:'Mau Mau has sent a note. Answer it', at:[-2, -1], act:'Read the note', q:'The note says: “IS THERE CAKE. ANSWER HONESTLY. SIGNED, DEFINITELY NOT MAU MAU.”', opts:[['Write back: “There is no cake.”', 'A second note came back at once: “GOOD. I AM VERY STRONG. I DID NOT WANT CAKE. (IS THERE PIE.)”'], ['Write back: “There is cake. You said not to tell you.”', 'A second note came back at once: “CORRECT. YOU PASSED THE TEST. I AM PROUD. THE DIET IS GOING WELL. IT ENDS AT LUNCH.”']]}],
   done:['He lasted until lunch. That is a record. The old record was “until he remembered”.', ['He says the diet was a complete success and he will do another one next year. He ate the shield.', 'happy']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Aurora Fields (north-east corner) ----------
+// Ava is one of the four teammates. Nothing here says where she is from (that is still open). A friendly tournament: nobody is hurt, no enemies are spawned.
+{id:'ht_league', r:'h_aurora', n:'Ava’s Snowball League', e:'◆', tone:'sporty', who:'Referee Rudi', col:'#c85a5a', at:[5, -5],
+  intro:['Welcome to the Aurora Fields Snowball League! Founded by Ava. This morning. She has already made a trophy. It is a bucket.', 'Leo is in. Maya is in. Sam is in, but only as “moral support”. Half the village is in. Ava is winning. Ava is winning by a LOT.', 'Three rounds. I am the referee. I have a whistle and I am not afraid to use it. Ready?'],
+  steps:[
+    {k:'course', g:'Round 1, Targets: hit all 5 targets before the whistle', t:40, pts:[[8, -6], [10, -3], [8, 0], [5, -1], [4, -3]]},
+    {k:'timed', g:'Round 2, Relay: carry the snowball bucket to the far flag', at:[3, -6], act:'Grab the bucket', to:[10, 1], t:20},
+    {k:'photo', g:'Round 3, Statues: FREEZE. The last one to move wins', at:[7, -3], t:4},
+    {k:'choice', g:'The final: you and Ava are tied. Rudi needs a ruling', at:[9, -5], act:'Talk to the referee', q:'It is a tie. Ava says: “Your call. I am fine with either. (I am not fine with either.)”', opts:[['One more round. Winner takes the bucket.', 'TWEEEET! Sudden-death round! ...It is still a tie. Three more times. Ava says that is the best game she has ever played and you may hold the bucket on odd days.'], ['Share the trophy.', 'TWEEEET! Joint champions! Ava has written both your names on the bucket. Hers is slightly bigger. She says that is “just how the pen went”.']]}],
+  done:['That is the League, folks! Same time tomorrow. Ava has already changed the rules. There are now eleven rounds.', ['Leo wants a rematch. Maya wants the scores in writing. Sam wants to know when it is safe to come out.', 'happy']],
+  rw:{frost:60, flakes:4000, xp:150}},
+// ---------- Crystal Caves ----------
+{id:'ht_echoes', r:'h_caves', n:'Echoes in the Glacier', e:'◆', tone:'ringing', who:'Echo-Keeper Thora', col:'#7ab8c8', at:[-4, 1],
+  intro:['Quiet. ...There. Did you hear it? The ice in this chamber sings. Three notes. It has sung the same three notes since before the camp was built.', 'I write them down every day. Low, middle, high. But this week it has started singing something NEW, and my ears are not what they were.', 'Listen for me. Then sing it back on the pillars. The glacier only answers if you get it right.'],
+  steps:[
+    {k:'investigate', g:'Listen at the 3 singing cracks', pts:[[4, -3, 'A thin crack in the wall. You put your ear to it. A long, low hum, like a very large cat asleep far away.'], [-5, -2, 'A crack in the floor. A bright, HIGH ping, like a spoon on a glass. It comes right after the low one.'], [5, 2, 'A crack behind an icicle. A soft middle note, last of the three. Then the whole song starts over: low, high, middle.']]},
+    {k:'puzzle', g:'Ring the pillars the way the glacier sang it', at:[0, -2], names:['the low pillar', 'the middle pillar', 'the high pillar'], order:[0, 2, 1], hint:'The cracks sang: low first, then high, then middle.'},
+    {k:'puzzle', g:'The glacier answers BACKWARDS. Ring its answer', at:[2, 1], names:['the low pillar', 'the middle pillar', 'the high pillar'], order:[1, 2, 0], hint:'An echo comes back the other way round: low, high, middle becomes middle, high, low.'},
+    {k:'go', g:'Stand in the middle of the chamber and listen', at:[-1, 3], act:'Listen', say:['You stand still. For a moment there is nothing.', 'Then the whole chamber rings: all three notes at once, low and middle and high, like a chord.', 'It fades. A little snow falls from the ceiling. Somewhere deep in the ice, something settles, comfortably, and is quiet.']}],
+  done:['All three at once? It has never done that. Not once in all my days of listening.', ['I think it was saying thank you. Or good night. With a glacier it is hard to tell. I am writing down both.', 'happy']],
   rw:{frost:60, flakes:4000, xp:150}}
 ]);
 })();
