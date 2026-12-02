@@ -24,7 +24,6 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
 - [ ] A9e ACT X: draw each bitten landmark as a real bitten chunk IN the world at a chosen real place (needs real places picked for the five landmarks; today a bite is a map label + a list entry)
-- [ ] A9d ACT X art: the belly is the open world under a pink overlay (trees, paths and a stray NPC show through): give it its own floor and walls
 - [ ] A7d THE UNMAPPED · art pass: the Blank's look on snow (too faint), a proper drawing for THE UNDRAWN's three forms (today one cut-out, scaled), portraits for the eight old friends
 
 ## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
@@ -84,3 +83,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A12b ACT X chapter 8 "The Big Nap": THE HUNGER (2 forms, 10 phases), the feast, every bite restored, '…Snack later.' = ACT X CAN BE FINISHED · build 2026-12-20s
 - [x] A12c After Act X: sleeping Dumpling, the Sleeping King statue, the rematch THE HUNGER · SECOND HELPING (local best), admin jump-to-chapter · build 2026-12-20t
 - [x] A9c Act X art + sound: coloured Dumpling with 4 mood faces, coloured sleeper, bites labelled on the map screen, the chomp theme · build 2026-12-20v
+- [x] A9d Act X: the belly's own opaque floor and walls (snow-actx-belly.js) · build 2026-12-20w
