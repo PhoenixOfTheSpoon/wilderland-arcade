@@ -23,7 +23,6 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A5  THE UNMAPPED · ACT VIII "Starfall"
 - [ ] A6  THE UNMAPPED · FINALE "The Edge of the World" part 1 (the walk into the Blank + boss phases 1-5)
 - [ ] A7  THE UNMAPPED · FINALE part 2 (phases 6-10+, the 3 endings, epilogue, "Restore the World" list)
 - [ ] A8  ACT X teaser "The Big Bite" (unlocks after the finale; bites are visual only)
@@ -70,3 +69,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A2  THE UNMAPPED · ACT V "The Oldest Tree" (+ the act kit snow-um-kit.js for acts VI-VIII) · build 2026-12-19z
 - [x] A3  THE UNMAPPED · ACT VI "The Long Silence" (kit option run.ahead) · build 2026-12-20a
 - [x] A4  THE UNMAPPED · ACT VII "The Fallen Empire" (kit options run.chaser + art.dark) · build 2026-12-20b
+- [x] A5  THE UNMAPPED · ACT VIII "Starfall" (kit option run.loop) = all 8 acts built · build 2026-12-20c
