@@ -15,7 +15,6 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P1a Test harness: run the dev-tests headless WITHOUT a server (Playwright page.route serving the repo from disk). Report exactly what blocks the server.
 - P1b Fix dev-tests/geckogod-ascended.js ("d.hurtMe is not a function", 0 checks) and run it + saga, gecko, fury, abyss, phases, lick.
 - P1c Run EVERY dev-test, list pass/fail in REPORT.md.
 - P1d Fix the failures (the game, not the test, unless the test is wrong), one per run.

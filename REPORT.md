@@ -19,3 +19,5 @@ Short on purpose: read in 2 minutes. The work list (shrinking) is OVERNIGHT-BIG.
 2. Festival name and dates: "The Frostlight Festival", Dec 3 to Jan 2. Default: as written (one constant to change).
 3. New arcade games (I build only after your OK): (a) Sled Slope: endless downhill sled, steer past trees and moguls, grab cocoa, jumps; (b) Lantern Lines: connect each lantern pair without crossing (Learn mode: the pairs are sums); (c) Snowman Stack: drop snowballs to build the tallest wobbly snowman. Default: build (a) and (b).
 4. Festival order: built right after Part 1 + the icon system + emoji batch 1, before the other emoji batches, because it is time-limited.
+
+- P1a (Dec 2, 10:10 pm): dev-tests run with NO server now. dev-tests/disk-serve.js answers http://localhost:8770/ from disk through Playwright routes (service workers blocked in tests); run-set.sh uses it. What blocked the server: this session's permission check refuses starting `python3 -m http.server 8770` (it labels it "Undermining Oversight"), so nothing could listen on a port. Checked: whatsnew.js 5/5 pass in 7 s.
