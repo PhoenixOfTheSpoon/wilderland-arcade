@@ -40,7 +40,6 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] D2c2 Music: (waits for Jonah's ears, MORNING-REPORT 98) roll the instrument colours out to more tracks, better drums (toms, shakers, timpani for bosses), a soft reverb
 - [ ] D3b Dumpling fight 6 rework: PARKED until Jonah answers MORNING-REPORT 100-101 (the spec text is not in the repo; today it already has 10 phases and per-phase checkpoints; missing: black-ice dome, Give up, reload = inside + knockout, and whether the 10 phases are to be replaced)
 - [ ] D4b Per-boss mechanics (3+ each) + raid Threat extras: PARKED until Jonah answers MORNING-REPORT 102 (no spec text in the repo; every mechanic is new boss design)
-- [ ] D5a Side quests: let the Frontier quest engine (snow-fquests.js, 19 step kinds) place quests in the Heartland + the first named quest from specs/side-quests.md as data (Minccino's Lanterns: check W.lan / W.lanF from the main story first)
 - [ ] D5b Side quests: the other 14 named quests, 2-3 per wake-up: Nell's Bakery Rush, The Snowman Who Moved, Bau Bau's Royal Portrait, The Frozen Letters, Ava's Snowball League, Leo's Lost Sled, Sam's Night Watch, Maya's Map, Rocco's Shady Deals, Oswald's Nine Lives, The Chao Chao Sightings, Echoes in the Glacier, The Whisperwood Watcher, Mau Mau's Diet
 - [ ] D5c Side quests: polish the 6 old chains (one new step type each, clearer journal entry, a short epilogue)
 - [ ] D5d Side quests: village boards with 3 daily jobs (overlaps NEW IDEAS part 13: wait for Jonah), village reputation (overlaps part 25: wait), NPC schedules, companion banter
@@ -130,3 +129,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D2f Music: lazy-load checked and NOT done on purpose (the track file is about 12 KB gzipped); tab-hidden pause already existed
 - [x] D3 / D4 investigated: what exists, what is missing, questions 100-102 written; nothing built · no build change
 - [x] D5 investigated and split (the 12 new step types already exist in the Frontier engine; 15 named quests are missing) · no build change
+- [x] D5a Side quests: Heartland quests can use the Frontier quest engine (snow-fq-heart.js) + Minccino's Lanterns · build 2026-12-22y

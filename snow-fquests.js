@@ -16,28 +16,30 @@ const add = (realm, list) => { for (const q of list) { if (QS[q.id]) continue; q
 const TONE = {funny:'😄', warm:'💛', spooky:'👻', sad:'💧', brave:'⚔', mystery:'🔎'};
 const init = C => { const {W, FR, TS, p} = C, F = W.fr = W.fr || {v:1}; F.q = F.q || {};
   const hash = (a, b, s) => { let h = (a*374761393 + b*668265263 + s*982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const mark = q => FR.MARKS.find(m => m.id == q.r), pc = {};
+  /* HEARTLAND quests (snow-fq-heart.js): the same engine, anchored to fixed Heartland tiles instead of Frontier region stones */
+  const HM = A.snowFQHeart ? A.snowFQHeart.marks : [], HREG = {}; HM.forEach(m => { HREG[m.id] = {n:m.n}; }); const RG = r => FR.REG[r] || HREG[r] || {}, MK = r => FR.MARKS.find(m => m.id == r) || HM.find(m => m.id == r);
+  const mark = q => MK(q.r), pc = {};
   const offs = q => { const Lo = []; (q.wander || [q.at]).forEach(o => Lo.push(o)); q.steps.forEach(S => { ['at', 'to', 'from'].forEach(k => { if (S[k]) Lo.push(S[k]); }); (S.pts || []).forEach(o => Lo.push(o)); }); return Lo; };
   // every spot of a region is worked out together, in a fixed order, and kept 2+ tiles apart (and off the region stone and the cartographer), so two things never sit on top of each other
   // …and only on ground you can WALK to from the region stone (a flood fill of the 53×53 tiles around it), so nothing hides in a pocket of trees
   const regDone = {}, BX = 26;
-  const resolve = r => { if (regDone[r]) return; regDone[r] = 1; const m = FR.MARKS.find(m2 => m2.id == r); if (!m) return; const N2 = BX*2 + 1, reach = new Uint8Array(N2*N2), ix = (x, y) => (y - m.y + BX)*N2 + (x - m.x + BX), inB = (x, y) => Math.abs(x - m.x) <= BX && Math.abs(y - m.y) <= BX;
+  const resolve = r => { if (regDone[r]) return; regDone[r] = 1; const m = MK(r); if (!m) return; const N2 = BX*2 + 1, reach = new Uint8Array(N2*N2), ix = (x, y) => (y - m.y + BX)*N2 + (x - m.x + BX), inB = (x, y) => Math.abs(x - m.x) <= BX && Math.abs(y - m.y) <= BX;
     const s0 = C.snap(m.x, m.y + 1), qu = [[s0.x, s0.y]]; if (inB(s0.x, s0.y)) reach[ix(s0.x, s0.y)] = 1; for (let h = 0; h < qu.length; h++) { const [x, y] = qu[h]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (!inB(xx, yy) || reach[ix(xx, yy)] || !C.open(xx, yy)) continue; reach[ix(xx, yy)] = 1; qu.push([xx, yy]); } }
     const used = [{x:m.x, y:m.y}, C.snap(m.x + 2, m.y + 1), C.snap(m.x - 2, m.y)],   /* the stone, the cartographer, the waystone */ free = (x, y) => used.every(u => Math.max(Math.abs(u.x - x), Math.abs(u.y - y)) >= 2);
     const place = (x, y) => { for (let pass = 0; pass < 2; pass++) for (let rr = 0; rr <= 22; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) != rr) continue; const xx = x + dx, yy = y + dy; if (!free(xx, yy)) continue; if (pass == 0 ? inB(xx, yy) && reach[ix(xx, yy)] : C.open(xx, yy)) return {x:xx, y:yy}; } return C.snap(x, y); };
     for (const id of ORDER) { const q = QS[id]; if (q.r != r) continue; for (const o of offs(q)) { const k = id + ':' + o[0] + ',' + o[1]; if (pc[k]) continue; const s = place(m.x + o[0], m.y + o[1]); used.push(s); pc[k] = {x:(s.x + .5)*TS, y:(s.y + .5)*TS}; } } };
   const pt = (q, o) => { resolve(q.r); const k = q.id + ':' + o[0] + ',' + o[1]; if (pc[k]) return pc[k]; const m = mark(q), s = C.snap(m.x + o[0], m.y + o[1]); return pc[k] = {x:(s.x + .5)*TS, y:(s.y + .5)*TS}; };
   const st = q => F.q[q.id], done = id => !!(F.q[id] && F.q[id].d), cur = q => { const s = st(q); return s && !s.d ? q.steps[s.s] : null; };
-  const avail = q => !st(q) && (q.need || []).every(done);
+  const avail = q => !st(q) && (q.need || []).every(done) && (!q.when || !!q.when(W));
   const day = () => Math.floor(Date.now()/864e5), giverAt = q => pt(q, q.wander ? q.wander[(day() + q.id.length) % q.wander.length] : q.at);
-  const WHO = q => [q.who, 'kid:' + q.who], L = (q, x) => Array.isArray(x) ? [...WHO(q), x[0], x[1] || ''] : [...WHO(q), x, ''], NAR = ['', 'snow'];
+  const WHO = q => [q.who, q.face || 'kid:' + q.who], L = (q, x) => Array.isArray(x) ? [...WHO(q), x[0], x[1] || ''] : [...WHO(q), x, ''], NAR = ['', 'snow'];
   // timers stretch to fit the real walk (spots get nudged onto open ground, so a fixed number could be unfair): never less than the written time
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), need = (q, S) => Math.ceil(Math.max(S.t, (S.k == 'course' ? S.pts.reduce((n, o, i) => i ? n + dist(pt(q, S.pts[i - 1]), pt(q, o)) : 0, 0) : dist(pt(q, S.at), pt(q, S.to)))/110));
   const R = {};   // runtime per quest id (this step only)
   const rt = q => R[q.id] || (R[q.id] = {});
   const near = (a, d) => Math.hypot(p.x - a.x, p.y - a.y) < d;
   const closeBy = q => { const m = mark(q); return m && Math.abs(m.x - p.x/TS) < 110 && Math.abs(m.y - p.y/TS) < 110; };
-  const active = () => ORDER.map(id => QS[id]).filter(q => FR.REG[q.r] && closeBy(q));
+  const active = () => ORDER.map(id => QS[id]).filter(q => (FR.REG[q.r] || HREG[q.r]) && closeBy(q));
   const advance = q => { const s = st(q); delete R[q.id]; s.s++; A.sfx && A.sfx('coin'); if (s.s >= q.steps.length) { C.say('📗 ' + q.n + ': go back to ' + q.who, 2.8); } else C.say('📗 ' + q.steps[s.s].g, 3); C.save(); };
   const finish = q => { const s = st(q), rw = q.rw || {}; C.talk((q.done || ['Thank you!']).map(x => L(q, x)), () => { s.d = 1; delete s.s; const it = C.give({frost:rw.frost || 60, flakes:rw.flakes || 4000, xp:rw.xp || 150, gear:rw.gear});
       if (rw.title) { W.titles = W.titles || {}; W.titles[rw.title] = 1; } if (F.qt == q.id) { F.qt = null; F.pin = 0; } C.stat('snowFQ', count().done, 'max'); C.save(); A.sfx && A.sfx('win');
@@ -121,19 +123,19 @@ const init = C => { const {W, FR, TS, p} = C, F = W.fr = W.fr || {v:1}; F.q = F.
   // 18m: Frontier quests in the J journal + a pinned track (F.pin) that wins over the main story until you pick something else
   const goalOf = q => { const s = st(q); return !s || s.d ? '' : s.s >= q.steps.length ? 'Go back to ' + q.who : q.steps[s.s].g; };
   const pinned = () => F.pin ? target() : null, pinGoal = () => { const q = F.pin && F.qt && QS[F.qt]; return q && !done(q.id) ? q.n + ': ' + (st(q) ? goalOf(q) : 'talk to ' + q.who + ' to start it') : ''; };
-  const brief = () => ORDER.map(id => QS[id]).filter(q => st(q) && !done(q.id)).map(q => ({id:q.id, n:q.n, who:q.who, e:TONE[q.tone] || q.e || '📗', where:(FR.REG[q.r] || {}).n || '', g:goalOf(q), tracked:F.qt == q.id && !!F.pin}));
+  const brief = () => ORDER.map(id => QS[id]).filter(q => st(q) && !done(q.id)).map(q => ({id:q.id, n:q.n, who:q.who, e:TONE[q.tone] || q.e || '📗', where:RG(q.r).n || '', g:goalOf(q), tracked:F.qt == q.id && !!F.pin}));
   const track = id => { if (QS[id] && st(QS[id]) && !done(id)) { F.qt = id; F.pin = 1; C.save(); return true; } return false; }, unpin = () => { F.pin = 0; };
   const count = () => { let d = 0, on = 0; for (const id of ORDER) { const s = F.q[id]; if (s && s.d) d++; else if (s) on++; } return {done:d, active:on, total:ORDER.length}; };
   const regionDone = r => ORDER.filter(id => QS[id].r == r && !QS[id].chain && done(id)).length, regionHas = r => ORDER.filter(id => QS[id].r == r && !QS[id].chain && !QS[id].hidden).length;
-  let filt = 0, show = 0, find = ''; const RLs = () => ['all', ...FR.RL.filter(r => REALM[r.id]).map(r => r.id)];
+  let filt = 0, show = 0, find = ''; const RLs = () => ['all', ...(REALM.heart ? ['heart'] : []), ...FR.RL.filter(r => REALM[r.id]).map(r => r.id)];
   const recommended = () => ORDER.map(id => QS[id]).filter(q => avail(q) && !q.hidden).map(q => ({q, d:Math.hypot(mark(q).x - p.x/TS, mark(q).y - p.y/TS)})).sort((a, b) => a.d - b.d).slice(0, 3);
-  const open = () => C.openPanel(() => { const rl = RLs()[filt % RLs().length], c = count(), nm = id => (FR.RL.find(r => r.id == id) || {}).n;
-    const list = ORDER.map(id => QS[id]).filter(q => (rl == 'all' || q.realm == rl) && (!q.hidden || st(q)) && (show == 0 ? !done(q.id) : show == 1 ? st(q) && !done(q.id) : done(q.id)) && (!find || (q.n + ' ' + q.who + ' ' + (FR.REG[q.r] || {}).n).toLowerCase().includes(find)));
+  const open = () => C.openPanel(() => { const rl = RLs()[filt % RLs().length], c = count(), nm = id => id == 'heart' ? 'The Heartland' : (FR.RL.find(r => r.id == id) || {}).n;
+    const list = ORDER.map(id => QS[id]).filter(q => (rl == 'all' || q.realm == rl) && (!q.hidden || st(q)) && (show == 0 ? !done(q.id) : show == 1 ? st(q) && !done(q.id) : done(q.id)) && (!find || (q.n + ' ' + q.who + ' ' + RG(q.r).n).toLowerCase().includes(find)));
     return {title:'📗 Frontier journal', sub:c.done + ' / ' + c.total + ' done · ' + c.active + ' in progress. Keys: 8 closes.',
       rows:[{e:'🌍', n:'Realm: ' + (rl == 'all' ? 'All realms' : nm(rl)), d:'', btn:'Next', ok:true, fn:() => { filt++; }}, {e:'🔖', n:'Showing: ' + ['to do', 'in progress', 'finished'][show], d:find ? 'Search: “' + find + '”' : '', btn:'Change', ok:true, fn:() => { show = (show + 1) % 3; }},
         {e:'🔎', n:find ? 'Search: ' + find : 'Search by name', d:'', btn:find ? 'Clear' : 'Search', ok:true, fn:() => { if (find) { find = ''; return; } let t = null; try { t = window.prompt('Search quests (name, person or region):', ''); } catch (e) {} find = String(t || '').toLowerCase().replace(/[^a-z0-9 ']/g, '').slice(0, 20); }},
-        ...(show == 0 && !find ? recommended().map(o => ({e:'⭐', n:'Recommended next: ' + o.q.n, d:(FR.REG[o.q.r] || {}).n + ' · about ' + Math.round(o.d) + ' tiles away', btn:'Track', ok:true, fn:() => { F.qt = o.q.id; F.pin = 1; C.save(); }})) : []),
-        ...list.map(q => { const s = st(q), on = s && !s.d; return {e:done(q.id) ? '✅' : (TONE[q.tone] || q.e || '📗'), n:(F.qt == q.id ? '📍 ' : '') + q.n + ' · ' + q.who, d:(FR.REG[q.r] || {}).n + (on ? ' · ' + (s.s >= q.steps.length ? 'go back to ' + q.who : q.steps[s.s].g) : done(q.id) ? '' : avail(q) ? ' · not started' : ' · locked: finish ' + (q.need || []).filter(i => !done(i)).map(i => '“' + QS[i].n + '”').join(', ')), btn:done(q.id) ? '' : F.qt == q.id ? 'Tracked' : 'Track', ok:!done(q.id) && (F.qt != q.id || !F.pin), fn:() => { F.qt = q.id; F.pin = 1; C.save(); }}; })]}; });
+        ...(show == 0 && !find ? recommended().map(o => ({e:'⭐', n:'Recommended next: ' + o.q.n, d:RG(o.q.r).n + ' · about ' + Math.round(o.d) + ' tiles away', btn:'Track', ok:true, fn:() => { F.qt = o.q.id; F.pin = 1; C.save(); }})) : []),
+        ...list.map(q => { const s = st(q), on = s && !s.d; return {e:done(q.id) ? '✅' : (TONE[q.tone] || q.e || '📗'), n:(F.qt == q.id ? '📍 ' : '') + q.n + ' · ' + q.who, d:RG(q.r).n + (on ? ' · ' + (s.s >= q.steps.length ? 'go back to ' + q.who : q.steps[s.s].g) : done(q.id) ? '' : avail(q) ? ' · not started' : ' · locked: finish ' + (q.need || []).filter(i => !done(i)).map(i => '“' + QS[i].n + '”').join(', ')), btn:done(q.id) ? '' : F.qt == q.id ? 'Tracked' : 'Track', ok:!done(q.id) && (F.qt != q.id || !F.pin), fn:() => { F.qt = q.id; F.pin = 1; C.save(); }}; })]}; });
   const key = k => { if (k == '8') { if (C.panelOpen()) C.closePanel(); else open(); return true; } return false; };
   return {things, tick, draw, hud, target, pinned, pinGoal, brief, track, unpin, open, key, regionDone, regionHas, count, QS, ORDER, done,
     adm:{start:id => { F.q[id] = {s:0}; F.qt = id; return QS[id]; }, step:id => { const q = QS[id]; if (!F.q[id]) F.q[id] = {s:0}; advance(q); return F.q[id]; }, finishNow:id => { const q = QS[id]; F.q[id] = {d:1}; return true; }, tp:id => { const q = QS[id], a = stepAt(q); p.x = a.x; p.y = a.y + 34; return a; }, tpGiver:id => { const a = giverAt(QS[id]); p.x = a.x; p.y = a.y + 34; return a; }, snap:(x, y) => C.snap(x, y), rt:id => R[id], pt:(id, o) => pt(QS[id], o), gate:r => [regionHas(r), regionDone(r)], state:id => F.q[id], pts:id => { const q = QS[id], out = [giverAt(q)]; q.steps.forEach(S => { ['at', 'to', 'from'].forEach(k => { if (S[k]) out.push(pt(q, S[k])); }); (S.pts || []).forEach(o => out.push(pt(q, o))); (S.guards || []).forEach(o => out.push(pt(q, o))); }); return out; }}}; };
