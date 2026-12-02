@@ -108,6 +108,8 @@ Paste this whole file into a new chat (or attach it) and say "continue the queue
 
 ### 22i (Opus, overnight P2g part 1): every g.fillText in games-action/edu/idle/more/more2/new/space/td and sugar-siege now goes through A.FT (mapped emoji → icons, plain text unchanged). smoke 41/41. The other session's snow-* files were left alone.
 
+### 22n (Opus, overnight P2g part 2): pets.js render() calls A.icon.swap(wrap) (Pets & Home is plain DOM).
+
 ## 3. Recently finished (don't redo)
 - **Sugar Siege** (Dec 14c): `sugar-siege.js`, an EXTRA game (not a cabinet), lazy-loaded by `openSugar()` from ☰ Menu → Extras. No tickets/prizes/Workshop. Own save `localStorage 'wl-sugar-v1:'+profKey`, own achievements, leaderboard game id `sugarsiege` (score cap `SCORE_MAX` = 490,500). 24 generated levels (`genLevel(n)`, seeded), flow fields (`field`, Dijkstra, Float64!), hero wand, 8 enemy types, 8 bosses, 8 building types to lv3 + 2 branches, troops, keep lv1–5 with 12 specializations, Easy/Normal/Hard, mid-wave reload restarts the wave. Music moods `ss_build/ss_battle/ss_boss` in music.js. Debug: `window.WLSugar._dbg()`.
 - Base to Level 12 (Dec 14): 12 tiers, rooms to 12, 9 new rooms (Lodge, Armory, Map Room, Infirmary, Beacon, Mine, War Room, Royal Hall, Spirit Vault), milestone rewards, Upgrade all + red dot, Level 12 celebration + Castle Builder diamond + Winter Kingdom Crown (Wilderland hat), admin set base/room levels.

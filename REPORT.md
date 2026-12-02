@@ -63,3 +63,4 @@ SUGGESTIONS ONLY (I changed nothing): if you want it beatable by a very good pla
 - P2f done (Dec 2, 9:30 am, build 2026-12-22e, PUBLISHED): the arcade page's own markup (top bars, buttons, section titles: 30 places) shows icons; 64 icons. smoke 41/41, no 404s. Still emoji: values the shell computes in code (zone names, card labels) and prizes (P2h-j).
 - P2g part 1 (Dec 2, 9:50 am, build 2026-12-22i, PUBLISHED): canvas text in all the arcade games (221 fillText calls in 9 files) goes through A.FT, so mapped emoji show as icons. smoke 41/41.
 - P2g part 2 (Dec 2, 10:05 am): the Pets & Home panel (plain DOM inside its own box) swaps emoji for icons on every render: 16 icons on the My Pets tab (screenshot dev-tests/pets-icons.png). Not published yet.
+- P2g part 2 PUBLISHED (Dec 2, 10:20 am, build 2026-12-22n).
