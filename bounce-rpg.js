@@ -1,5 +1,6 @@
 // Wilderland Arcade · BOUNCE UP: SKYWARD (bounce-rpg.js). Loaded only when Skyward is picked (bounce-mode.js). Plan: specs/bounce-skyward.md.
 // G1b: the ENGINE. Three save slots, a big sky made of chunks, Classic's exact jump feel, a camera that follows up and down, bird nests as checkpoints.
+// G2d: energy, skill trees and the Skills page (bounce-rpg-skills.js). Abilities come next.
 // G2c: Puffton's street, people to talk to (bounce-rpg-story.js), the inn, the four classes.
 // G2b2: each zone asks for its own music (music-bounce.js).
 // G2b: zones by height (bounce-rpg-zones.js), the Meadows look, bouncy mushrooms.
@@ -10,8 +11,8 @@
 (function(){
 'use strict';
 const A = window.Arcade; if (!A) return;
-const COMBAT = A.bounceCombat, ZONES = A.bounceZones, STORY = A.bounceStory;
-const CORE = A.bounceCore; if (!CORE || !COMBAT || !ZONES || !STORY) { console.error('[skyward] bounce-rpg-core.js is missing'); return; }
+const COMBAT = A.bounceCombat, ZONES = A.bounceZones, STORY = A.bounceStory, SKILLS = A.bounceSkills;
+const CORE = A.bounceCore; if (!CORE || !COMBAT || !ZONES || !STORY || !SKILLS) { console.error('[skyward] bounce-rpg-core.js is missing'); return; }
 const TAU = Math.PI*2, INK = '#121313', NAME = 'Sprig';   /* the hero's name: one constant (MORNING-REPORT question 107) */
 const VW = 480, VH = 560, CW = 480, CH = 560, SCREENS = 24, WW = CW*SCREENS, TOPC = 160;   /* world: 24 screens wide, 160 chunks (about 9,000 m) tall */
 const GRAV = 1300, JUMP = -580, SPRING = -980, ACC_K = 2200, ACC_D = 2600, VMAX = 420, VFALL = 1100, LONGFALL = 2400;   /* the first seven are Classic's own numbers */
@@ -65,12 +66,12 @@ const mount = (host, api, nav) => {
   const ENV = oy => ({p, S, oy, live, t, J, gain, say, toNest, maxHp, persist, rest, fall:() => { fall0 = null; }});
   const dodge = () => { if (st == 'play') COMBAT.tryDodge(CS, ENV(p.y)); };
   const gain = (n, why) => { const up = CORE.addXp(S, n); if (up > 0) { ding = 1.2; S.hp = maxHp(); p.vy = SPRING*J()*1.1; fall0 = null; if (A.tone) { A.tone(660, .12, 'triangle', .06); setTimeout(() => A.tone && A.tone(990, .22, 'triangle', .06), 110); } persist(); } return up; };
-  const enter = i => { cur = i; S = CORE.migrate(SKY.slots[i] || {v:1, name:NAME, t:0, nest:{x:START.x - 90, y:0}, pos:null, nests:0}); S.sess = S.sess || 0; S.opt = S.opt || {dmg:1}; S.seen = S.seen || {}; zoneId = null; S.hp = Math.min(S.hp, maxHp()); if (S.hp < 1) S.hp = maxHp(); CS = COMBAT.state(); const at = S.pos || {x:START.x, y:START.y}; p = {x:at.x, y:at.y, vx:0, vy:JUMP*J(), face:1}; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; fall0 = null; live.clear(); st = 'play'; persist(); };
+  const enter = i => { cur = i; S = CORE.migrate(SKY.slots[i] || {v:1, name:NAME, t:0, nest:{x:START.x - 90, y:0}, pos:null, nests:0}); S.sess = S.sess || 0; S.opt = S.opt || {dmg:1}; S.seen = S.seen || {}; S.sk = S.sk || {}; S.en = CORE.energy(S); zoneId = null; S.hp = Math.min(S.hp, maxHp()); if (S.hp < 1) S.hp = maxHp(); CS = COMBAT.state(); const at = S.pos || {x:START.x, y:START.y}; p = {x:at.x, y:at.y, vx:0, vy:JUMP*J(), face:1}; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; fall0 = null; live.clear(); st = 'play'; persist(); };
   const toNest = why => { p.x = S.nest.x; p.y = S.nest.y - 30; p.vx = 0; p.vy = JUMP*J(); fall0 = null; camX = Math.max(0, Math.min(WW - w, p.x - w/2)); camY = p.y - h*.55; say(why || 'Back at the nest', 2.2); A.sfx && A.sfx('blip'); };
   const sync = () => { const cx = Math.floor((camX + w/2)/CW), cy = Math.floor(-(camY + h/2)/CH), want = new Set(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (cx + a) + ',' + (cy + b); want.add(k); if (!live.has(k)) live.set(k, chunkAt(cx + a, cy + b)); } for (const k of [...live.keys()]) if (!want.has(k)) live.delete(k); };
   const step = dt => { t += dt; if (msg && (msg.t -= dt) <= 0) msg = null; if (st != 'play') return; S.t += dt;
     const ax = (keys.ArrowLeft || keys.a ? -1 : 0) + (keys.ArrowRight || keys.d ? 1 : 0);
-    const AM = CORE.airMul(S); if (ding > 0) ding -= dt;
+    const AM = CORE.airMul(S); if (ding > 0) ding -= dt; S.en = Math.min(CORE.energy(S), (S.en >= 0 ? S.en : 0) + CORE.regen(S)*dt);
     if (dragX != null) p.vx += Math.max(-1, Math.min(1, (dragX + camX - p.x)/60))*ACC_D*AM*dt; else p.vx += ax*ACC_K*AM*dt;
     p.vx *= Math.pow(.02, dt); { const VM = CS.dodge > 0 ? 640 : VMAX; p.vx = Math.max(-VM, Math.min(VM, p.vx)); } if (Math.abs(p.vx) > 4 && CS.dodge <= 0) p.face = Math.sign(p.vx);
     p.x += p.vx*dt; if (p.x < 16) { p.x = 16; p.vx = 0; } if (p.x > WW - 16) { p.x = WW - 16; p.vx = 0; }
@@ -90,7 +91,17 @@ const mount = (host, api, nav) => {
     saveT += dt; if (saveT > 20) { saveT = 0; persist(); } };
   // ---- drawing ----
   const BTN = {pause:{x:w - 50, y:10, w:40, h:40}, dodge:{x:12, y:h - 68, w:56, h:56}}, MENU = [['Keep bouncing', () => { st = 'play'; }], ['Character', () => { st = 'char'; }], [() => 'Damage numbers: ' + (S.opt.dmg ? 'on' : 'off'), () => { S.opt.dmg = S.opt.dmg ? 0 : 1; persist(); }], ['Change save slot', () => { persist(true); S = null; st = 'slots'; SKY = load(); tune('action'); }], ['Play Classic', () => { persist(true); tune('action'); nav && nav.classic && nav.classic(); }]];
-  const statBox = i => ({x:w - 84, y:150 + i*62, w:52, h:44}), backBox = {x:w/2 - 90, y:h - 70, w:180, h:46};
+  const statBox = i => ({x:w - 84, y:150 + i*62, w:52, h:44}), backBox = {x:40, y:h - 70, w:180, h:46}, skBox = {x:260, y:h - 70, w:180, h:46};
+  // ---- the Skills page: three branches side by side; tap a skill to read it, tap it again to learn it ----
+  let skSel = null; const skCell = q => ({x:10 + q.branch*156, y:92 + q.row*54, w:148, h:48}), skBack = {x:14, y:h - 50, w:140, h:40}, skRe = {x:w - 214, y:h - 50, w:200, h:40};
+  const skTap = q => { if (skSel == q.id) { if (SKILLS.learn(S, q.id)) { S.hp = Math.min(maxHp(), S.hp + (q.e && q.e.hearts ? q.e.hearts : 0)); persist(); A.sfx && A.sfx('win'); } else A.sfx && A.sfx('bad'); } else skSel = q.id; };
+  const skRespec = () => { if (SKILLS.respec(S)) { S.hp = Math.min(S.hp, maxHp()); persist(); A.sfx && A.sfx('blip'); } else A.sfx && A.sfx('bad'); };
+  const drawSkills = () => { g.fillStyle = '#e8dfcc'; g.fillRect(0, 0, w, h); g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 20px ' + A.font; g.fillText(CORE.cls(S).n + ' skills · ' + S.sp + ' point' + (S.sp == 1 ? '' : 's'), w/2, 34);
+    if (!S.cls) { g.font = '700 15px ' + A.font; g.fillText('Choose a class at the Class Hall in Puffton first.', w/2, 200); button(skBack, 'Back', '#fbf6ea'); return; }
+    const BR = SKILLS.branches(S.cls); g.font = '800 14px ' + A.font; BR.forEach((n, i) => g.fillText(n, 10 + i*156 + 74, 78));
+    for (const q of SKILLS.TREE[S.cls]) { const b = skCell(q), has = SKILLS.knows(S, q.id), can = SKILLS.canLearn(S, q.id); g.fillStyle = has ? '#7ab85a' : can ? '#e9b93a' : '#fbf6ea'; rr(g, b.x, b.y, b.w, b.h, 10); g.fill(); g.lineWidth = skSel == q.id ? 5 : 3; g.strokeStyle = INK; g.stroke(); g.globalAlpha = has || can ? 1 : .55; g.fillStyle = INK; g.textAlign = 'left'; g.font = '800 12.5px ' + A.font; g.fillText(q.n, b.x + 8, b.y + 20); g.font = '600 11px ' + A.font; g.fillText(q.kind == 'active' ? 'Ability · key ' + 'JKL'[q.slot - 1] : has ? 'Learned' : can ? 'Can learn' : 'Locked', b.x + 8, b.y + 37); g.globalAlpha = 1; }
+    const sel = skSel && SKILLS.BY[skSel]; g.fillStyle = INK; g.textAlign = 'center'; g.font = '700 12.5px ' + A.font; g.fillText(sel ? sel.n + ': ' + sel.d + (sel.kind == 'active' ? ' (' + sel.cost + ' energy)' : '') : 'Tap a skill to read it. Tap it again to learn it.', w/2, h - 62, w - 20);
+    button(skBack, 'Back', '#fbf6ea'); button(skRe, 'Respec · ' + SKILLS.respecCost(S) + ' coins', '#fbf6ea'); };
   const spendStat = i => { if (CORE.spend(S, CORE.STATS[i])) { S.hp = Math.min(maxHp(), S.hp + (CORE.STATS[i] == 'h' ? 1 : 0)); persist(); A.sfx && A.sfx('blip'); } };
   const menuBox = i => ({x:w/2 - 130, y:170 + i*64, w:260, h:50}), slotBox = i => ({x:40, y:150 + i*120, w:w - 80, h:100});
   const button = (b, tx, col) => { g.fillStyle = INK; rr(g, b.x, b.y + 4, b.w, b.h, 14); g.fill(); g.fillStyle = col || '#fbf6ea'; rr(g, b.x, b.y, b.w, b.h, 14); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 17px ' + A.font; g.fillText(tx, b.x + b.w/2, b.y + b.h/2 + 6); };
@@ -119,7 +130,8 @@ const mount = (host, api, nav) => {
     { const mh = maxHp(); for (let i = 0; i < mh; i++) put(g, heartSpr(i < S.hp), 10 + (i % 10)*19, 8 + Math.floor(i/10)*18); const y0 = 14 + Math.ceil(mh/10)*18;
       const BW = (S.pts > 0 ? 236 : 150) + (S.cls ? 70 : 0); g.fillStyle = '#fbf6ea'; rr(g, 10, y0, BW, 22, 9); g.fill(); g.fillStyle = '#7ab85a'; const fr = S.lvl >= CORE.MAXL ? 1 : Math.min(1, S.xp/CORE.xpNeed(S.lvl)); if (fr > .04) { rr(g, 10, y0, BW*fr, 22, 9); g.fill(); } g.lineWidth = 3; g.strokeStyle = INK; rr(g, 10, y0, BW, 22, 9); g.stroke();
       g.fillStyle = INK; g.textAlign = 'left'; g.font = '800 13px ' + A.font; g.fillText('Level ' + S.lvl + (S.cls ? ' ' + CORE.cls(S).n : '') + (S.pts > 0 ? '  ·  ' + S.pts + ' points to spend' : ''), 18, y0 + 16);
-      g.font = '800 14px ' + A.font; const t1 = Math.max(0, Math.round(-p.y/10)) + ' m', w1 = g.measureText(t1).width, t2 = '' + S.coins, w2 = g.measureText(t2).width, tw = w1 + w2 + 54; g.fillStyle = '#fbf6ea'; rr(g, 10, y0 + 28, tw, 24, 10); g.fill(); g.stroke(); g.fillStyle = INK; g.fillText(t1, 18, y0 + 45); put(g, coinSpr(), 18 + w1 + 8, y0 + 30); g.fillText(t2, 18 + w1 + 32, y0 + 45); }
+      if (S.cls) { const ef = Math.max(0, Math.min(1, S.en/CORE.energy(S))); g.fillStyle = INK; rr(g, 10, y0 + 23, BW, 6, 3); g.fill(); g.fillStyle = '#6fb6d9'; if (ef > .03) { rr(g, 11, y0 + 24, (BW - 2)*ef, 4, 2); g.fill(); } }
+      g.font = '800 14px ' + A.font; const t1 = Math.max(0, Math.round(-p.y/10)) + ' m', w1 = g.measureText(t1).width, t2 = '' + S.coins, w2 = g.measureText(t2).width, tw = w1 + w2 + 54; g.fillStyle = '#fbf6ea'; rr(g, 10, y0 + 33, tw, 24, 10); g.fill(); g.stroke(); g.fillStyle = INK; g.fillText(t1, 18, y0 + 50); put(g, coinSpr(), 18 + w1 + 8, y0 + 35); g.fillText(t2, 18 + w1 + 32, y0 + 50); }
     if (CS.combo > 1) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 20px ' + A.font; g.fillText('x' + CS.combo, w/2, 34); }
     { const b = BTN.dodge, rdy = CS.chg == null || CS.chg > 0; g.globalAlpha = rdy ? 1 : .5; g.fillStyle = '#fbf6ea'; g.beginPath(); g.arc(b.x + b.w/2, b.y + b.h/2, b.w/2, 0, TAU); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(b.x + 15, b.y + b.h/2); g.lineTo(b.x + b.w - 15, b.y + b.h/2); g.moveTo(b.x + b.w - 23, b.y + b.h/2 - 8); g.lineTo(b.x + b.w - 15, b.y + b.h/2); g.lineTo(b.x + b.w - 23, b.y + b.h/2 + 8); g.stroke(); g.globalAlpha = 1; }
     if (ding > 0) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 22px ' + A.font; g.fillText('Ding.', p.x - camX, p.y - camY - 40 - (1.2 - ding)*14); }
@@ -129,7 +141,8 @@ const mount = (host, api, nav) => {
       g.fillText(S.lvl >= CORE.MAXL ? 'Top level' : S.xp + ' / ' + CORE.xpNeed(S.lvl) + ' XP to the next level', w/2, 80); g.fillText(S.pts > 0 ? S.pts + ' points to spend (tap +, or keys 1 to 5)' : 'Level up to earn stat points', w/2, 104); g.fillText(CORE.cls(S).n + ' · hearts ' + S.hp + ' / ' + maxHp() + (chutes() ? ' · chutes ' + chutes() : '') + ' · skill points ' + S.sp, w/2, 126);
       CORE.STATS.forEach((k, i) => { const b = statBox(i); g.fillStyle = '#fbf6ea'; rr(g, 28, b.y, w - 56, b.h, 12); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'left'; g.font = '800 16px ' + A.font; g.fillText(CORE.SNAME[k] + '  ' + S.st[k], 42, b.y + 20); g.font = '600 12px ' + A.font; g.fillText(CORE.SHELP[k], 42, b.y + 37);
         if (S.pts > 0 && S.st[k] < CORE.SMAX) { g.fillStyle = '#e9b93a'; rr(g, b.x, b.y + 5, b.w - 6, b.h - 10, 10); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 22px ' + A.font; g.fillText('+', b.x + (b.w - 6)/2, b.y + 31); } });
-      button(backBox, 'Back', '#fbf6ea'); return; }
+      button(backBox, 'Back', '#fbf6ea'); button(skBox, 'Skills' + (S.sp > 0 ? ' (' + S.sp + ')' : ''), '#e9b93a'); return; }
+    if (st == 'skills') { drawSkills(); return; }
     if (st == 'talk' && TALK) STORY.drawTalk(g, TALK, w, h);
     if (st == 'pause') { g.fillStyle = 'rgba(18,19,19,.45)'; g.fillRect(0, 0, w, h); g.fillStyle = '#fbf6ea'; g.textAlign = 'center'; g.font = '900 28px ' + A.font; g.fillText('PAUSED', w/2, 140); MENU.forEach((m, i) => button(menuBox(i), typeof m[0] == 'function' ? m[0]() : m[0], i == 0 ? '#e9b93a' : '#fbf6ea')); } };
   // ---- input ----
@@ -138,18 +151,19 @@ const mount = (host, api, nav) => {
   const down = e => { const q = pt(e);
     if (st == 'slots') { for (let i = 0; i < 3; i++) if (inB(q, slotBox(i))) return enter(i); if (inB(q, {x:w/2 - 90, y:h - 60, w:180, h:44})) nav && nav.classic && nav.classic(); return; }
     if (st == 'talk') { if (TALK && TALK.pick) { const n = TALK.opts.length; for (let i = 0; i < n; i++) if (inB(q, STORY.optBox(w, h, i, n))) return talkPick(i); return; } return talkNext(); }
-    if (st == 'char') { for (let i = 0; i < 5; i++) if (inB(q, statBox(i))) spendStat(i); if (inB(q, backBox)) st = 'pause'; return; }
+    if (st == 'char') { for (let i = 0; i < 5; i++) if (inB(q, statBox(i))) spendStat(i); if (inB(q, backBox)) st = 'pause'; else if (inB(q, skBox)) { st = 'skills'; skSel = null; } return; }
+    if (st == 'skills') { if (inB(q, skBack)) { st = 'char'; return; } if (S.cls) { if (inB(q, skRe)) return skRespec(); for (const o of SKILLS.TREE[S.cls]) if (inB(q, skCell(o))) return skTap(o); } return; }
     if (st == 'pause') { for (let i = 0; i < MENU.length; i++) if (inB(q, menuBox(i))) { MENU[i][1](); break; } return; }
     if (inB(q, BTN.pause)) return pause(); if (inB(q, BTN.dodge)) return dodge(); { const who = STORY.at(q.x + camX, q.y + camY); if (who && STORY.near(p) == who) return talkTo(who); } dragX = q.x; };
   const move = e => { if (dragX != null) dragX = pt(e).x; }, up = () => { dragX = null; };
   c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  const offK = A.keys(e => { if (e.type != 'keydown') return; keys[e.key] = true; if (st == 'slots' && '123'.includes(e.key)) enter(+e.key - 1); else if (st == 'char' && '12345'.includes(e.key)) spendStat(+e.key - 1); else if (st == 'talk') { if ('1234'.includes(e.key)) talkPick(+e.key - 1); else if (e.key == 'e' || e.key == 'E' || e.key == ' ' || e.key == 'Enter') talkNext(); } else if ((e.key == 'e' || e.key == 'E') && st == 'play') talkTo(STORY.near(p)); else if (e.key == ' ') dodge(); else if (e.key == 'p' || e.key == 'P') { if (st == 'char') st = 'pause'; else pause(); } });
+  const offK = A.keys(e => { if (e.type != 'keydown') return; keys[e.key] = true; if (st == 'slots' && '123'.includes(e.key)) enter(+e.key - 1); else if (st == 'char' && '12345'.includes(e.key)) spendStat(+e.key - 1); else if (st == 'talk') { if ('1234'.includes(e.key)) talkPick(+e.key - 1); else if (e.key == 'e' || e.key == 'E' || e.key == ' ' || e.key == 'Enter') talkNext(); } else if ((e.key == 'e' || e.key == 'E') && st == 'play') talkTo(STORY.near(p)); else if (e.key == ' ') dodge(); else if (e.key == 'p' || e.key == 'P') { if (st == 'skills') st = 'char'; else if (st == 'char') st = 'pause'; else pause(); } });
   const ku = e => { keys[e.key] = false; if (e.key.length == 1) keys[e.key.toLowerCase()] = keys[e.key.toUpperCase()] = false; }; window.addEventListener('keyup', ku);
   const offL = A.loop(dt => { step(Math.min(dt, .05)); draw(); });
-  api.snap && api.snap(() => (st == 'play' || st == 'pause' || st == 'char' || st == 'talk') ? (persist(), {v:'sky1', slot:cur}) : null);
+  api.snap && api.snap(() => (st != 'slots') ? (persist(), {v:'sky1', slot:cur}) : null);
   { const R0 = api.resume; if (R0 && R0.v == 'sky1' && SKY.slots[R0.slot | 0]) enter(R0.slot | 0); }
-  A.bounceSky.dbg = () => ({st:() => st, p:() => p, S:() => S, SKY:() => SKY, cur:() => cur, cam:() => ({x:camX, y:camY}), live:() => live.size, step:(n, dt) => { for (let i = 0; i < n; i++) step(dt || 1/60); }, draw, tp:(x, y) => { p.x = x; p.y = y; p.vx = 0; p.vy = 0; fall0 = null; camX = Math.max(0, Math.min(WW - w, x - w/2)); camY = y - h*.55; }, enter, persist, keys, chunkAt, WW, LONGFALL, gain, maxHp, ding:() => ding, spendStat, cs:() => CS, dodge, talk:() => TALK, talkTo, talkNext, talkPick, rest, zone:() => zoneId, msg:() => msg && msg.tx, live2:() => live, set:v => { st = v; }, fell:d2 => { fall0 = p.y - d2; p.vy = 400; }});
+  A.bounceSky.dbg = () => ({st:() => st, p:() => p, S:() => S, SKY:() => SKY, cur:() => cur, cam:() => ({x:camX, y:camY}), live:() => live.size, step:(n, dt) => { for (let i = 0; i < n; i++) step(dt || 1/60); }, draw, tp:(x, y) => { p.x = x; p.y = y; p.vx = 0; p.vy = 0; fall0 = null; camX = Math.max(0, Math.min(WW - w, x - w/2)); camY = y - h*.55; }, enter, persist, keys, chunkAt, WW, LONGFALL, gain, maxHp, ding:() => ding, spendStat, cs:() => CS, dodge, talk:() => TALK, skCell, skTap, skRespec, talkTo, talkNext, talkPick, rest, zone:() => zoneId, msg:() => msg && msg.tx, live2:() => live, set:v => { st = v; }, fell:d2 => { fall0 = p.y - d2; p.vy = 400; }});
   return () => { try { if (S) persist(true); } catch(e) {} offK(); offL(); window.removeEventListener('keyup', ku); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); A.bounceSky.dbg = null; };
 };
-A.bounceSky = {mount, NAME, v:'g2c', chunkAt, dbg:null};
+A.bounceSky = {mount, NAME, v:'g2d', chunkAt, dbg:null};
 })();
