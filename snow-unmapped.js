@@ -68,6 +68,7 @@ A.snowUnmapped = C => { const {W, TS, p} = C, U = W.um = W.um || {v:1, s:0}; U.s
     return {title:'📜 The Unmapped', sub:'The Frontier’s main story. ' + got.length + ' / ' + ks.length + ' clues so far. The big question: who drew the world, and who is erasing it?',
       rows:[{e:'▶️', n:'Now: ' + (goal() || 'Talk to Old Pip'), d:'The compass points the way', btn:'Recap', ok:!!RECAP[U.s], fn:() => { C.closePanel(); C.talk([['', 'snow', 'So far: ' + RECAP.slice(1, U.s + 1).join(' ') + acts.map(a => a.recap ? ' ' + a.recap() : '').join(''), '']]); }},
         ...ACTS.map((a, i) => ({e:i == 0 ? (U.s >= 7 ? '✅' : '▶️') : acts[i - 1] && U.s >= 7 ? (acts[i - 1].done() ? '✅' : act() === acts[i - 1] ? '▶️' : '⬜') : '⬜', n:a[0] + ' · “' + a[1] + '”', d:i == 0 ? (U.s >= 7 ? 'Done' : 'In progress · step ' + Math.min(6, U.s) + ' of 6') : acts[i - 1] && U.s >= 7 ? acts[i - 1].progress() : a[2]})),
+        ...(aft() && aft().rows ? aft().rows() : []),
         ...(U.s >= 7 ? [{e:'✒', n:'The Blank in the Frontier', d:'Held back today: ' + (B ? B.count() : 0) + ' patch' + ((B ? B.count() : 0) == 1 ? '' : 'es') + ' · maps bought: ' + (C.mapsN ? C.mapsN() : 0) + ' / 48'}] : []),
         {e:'🔎', n:'CLUE BOARD', d:got.length ? 'Tap a clue to read it' : 'Nothing yet'}, ...ks.map(k => U.clues[k] ? {e:CLUES[k][0], n:CLUES[k][1], d:'', btn:'Read', ok:true, fn:() => { C.closePanel(); C.talk([['', 'snow', '🔎 ' + CLUES[k][1] + ': ' + CLUES[k][2], '']], () => open()); }} : {e:'❔', n:'???', d:'Not found yet'})]}; });
   let shapes = [], nudged = false;
