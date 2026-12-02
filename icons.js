@@ -30,5 +30,8 @@
     const al = g.textAlign; g.textAlign = 'left'; let cx = al == 'center' ? x - w/2 : al == 'right' ? x - w : x;
     parts.forEach((q, i) => { if (i % 2) { draw(g, q, cx + px*.55, y - px*.36, px*1.05); cx += px*1.15; } else if (q) { g.fillText(q, cx, y); cx += g.measureText(q).width; } }); g.textAlign = al; g.font = f0; };
   const width = (g, s) => { const m = /(\d+(?:\.\d+)?)px/.exec(g.font), px = m ? +m[1] : 12; return split(String(s == null ? '' : s)).reduce((w, q, i) => w + (i % 2 ? px*1.15 : g.measureText(q).width), 0); };
-  A.icon = {has2:s => HAS.test(String(s)), width, text, draw, canvas, url, html, el, has:n => !!(A.ICON_DATA || {})[n], list:() => Object.keys(A.ICON_DATA || {}), clear:() => { cache.clear(); urls.clear(); }};
+  // swap(root): in plain-DOM panels (NOT React-managed nodes), mapped emoji inside text become <img> icons sized to the text
+  const swap = root => { if (!root || !root.ownerDocument) return 0; const tw = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; let n; while ((n = tw.nextNode())) if (HAS.test(n.nodeValue) && !(n.parentNode && /^(INPUT|TEXTAREA|SCRIPT|STYLE)$/.test(n.parentNode.nodeName))) L.push(n);
+    for (const t of L) { const px = Math.round(parseFloat(getComputedStyle(t.parentNode).fontSize) || 14), f = root.ownerDocument.createDocumentFragment(); split(t.nodeValue).forEach((q, i) => { if (i % 2) f.appendChild(el(q, Math.round(px*1.15))); else if (q) f.appendChild(root.ownerDocument.createTextNode(q)); }); t.parentNode.replaceChild(f, t); } return L.length; };
+  A.icon = {swap, has2:s => HAS.test(String(s)), width, text, draw, canvas, url, html, el, has:n => !!(A.ICON_DATA || {})[n], list:() => Object.keys(A.ICON_DATA || {}), clear:() => { cache.clear(); urls.clear(); }};
 })();
