@@ -15,7 +15,6 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P1f Smoke test 390x844 + 1366x768: arcade floor, every game ~10 s, Kingdom, castle, a raid, the Abyss. No console errors.
 - P2a Icon system: icons.js + icons-data.js (house style, canvas paths, cached per size, canvas + HTML use, one name per icon) + dev-tests/no-emoji.js (counts per file; old-save item check).
 - P2b Emoji batch 1: the PLAYER marker (the fox next to the player), characters, pets, enemies, bosses.
 - P3a Festival core: "The Frostlight Festival", Dec 3 to Jan 2 (one constant), on/off by date + admin start/stop/extend; decorations in Camp Cocoa, the villages, the castle, the arcade floor.
