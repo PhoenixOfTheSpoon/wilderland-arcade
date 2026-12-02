@@ -116,3 +116,9 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 18. The Shady Chips shop only sells three titles so far (50, 150 and 400 chips). What should the bigger things cost (outfits, trails, Underground snowballs, pets, castle decorations)?
 19. Contracts are raids-with-extra-rules for now. The spec's own rules (one heart, no healing, x10 / x100 boss HP, mirror, darkness, NO CAP and so on) and contracts on story bosses need changes inside the boss code. OK to make those?
 20. In builds 19l and 19m the phrase could never work for a real level-12 castle (my bug: I compared against 12 where the game stores 11). Fixed in 19n.
+
+
+## Dealer update, build 19r (Dec 1 evening)
+21. The Weekly Deal should have a leaderboard (spec). An online board needs a new Firestore rule, which has to go through your helper chat. Until then it only shows your own best time. Want me to write the rule for review?
+22. Bonus per Dealer rule is my number: +50% each, but One heart / x10 boss health / Fury maxed / NO CAP are +100% and x100 boss health is +300%. Daily Deal pays double, Weekly Deal triple. OK?
+23. The time-limit rule is 8 minutes (my number).
