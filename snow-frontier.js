@@ -19,13 +19,13 @@ const fbm = (x, y, sc, s) => vn(x, y, sc, s)*.62 + vn(x, y, sc/2.3, s + 7)*.28 +
 // ---------- realms (clockwise from the north) ----------
 // like = the existing scenery set the realm's trees and ground decorations borrow until Part 4 gives every realm its own art
 const RL = [
-  {id:'glacier', ang:-Math.PI/2, n:'Shattered Glacier Expanse', tint:'#e8f0fa', tree:'#2a4a5a', like:'peak', mood:'reg_north', wx:'wind', pool:['yeti', 'golem', 'bat', 'stormling'],
+  {id:'glacier', ang:-Math.PI/2, n:'Shattered Glacier Expanse', tint:'#e8f0fa', tree:'#2a4a5a', like:'peak', mood:'fr_glacier', wx:'wind', pool:['yeti', 'golem', 'bat', 'stormling'],
     subs:['Crevasse Fields', 'The Blue Teeth', 'Hollowfrost Shelf', 'The Ice Palaces', 'Whitewind Steppe', 'The Shattered Crown']},
   {id:'aurora', ang:-Math.PI/4, n:'Aurora Highlands', tint:'#eef0fb', tree:'#2a5a6a', like:'aurora', mood:'reg_tundra', wx:'aurora', pool:['wisp', 'stormling', 'golem', 'hound'],
     subs:['Lantern Foothills', 'Skybridge Pass', 'The High Courts', 'Vale of Ribbons', 'Thunderhorn Peaks', 'The Last Summit']},
   {id:'badlands', ang:0, n:'Frostfire Badlands', tint:'#f1e8e2', tree:'#4a3a30', like:'ember', mood:'reg_ember', wx:'steam', pool:['imp', 'golem', 'goon', 'hound'],
     subs:['Cinder Flats', 'The Geyser Fields', 'Ashfall Canyons', 'Smoulder Mesa', 'The Glass Desert', 'Emberheart Caldera']},
-  {id:'fjords', ang:Math.PI/4, n:'Drowned Fjords', tint:'#e4eef4', tree:'#2a4a4a', like:'coast', mood:'reg_mirror', wx:'fog', pool:['goon', 'bat', 'wisp', 'hound'],
+  {id:'fjords', ang:Math.PI/4, n:'Drowned Fjords', tint:'#e4eef4', tree:'#2a4a4a', like:'coast', mood:'fr_fjords', wx:'fog', pool:['goon', 'bat', 'wisp', 'hound'],
     subs:['Whalebone Shore', 'The Sunken Isles', 'Grey Sound', 'Saltglass Coves', 'The Drowned Bells', 'Leviathan Deep']},
   {id:'reaches', ang:Math.PI/2, n:'Evergreen Reaches', tint:'#e6efe6', tree:'#1e4a2e', like:'forest', mood:'reg_pine', wx:'snow', pool:['pup', 'hound', 'goon', 'shade'],
     subs:['Needlewood', 'The Giant Pines', 'Mossmere', 'Druid Circles', 'The Green Dark', 'Eldertree Heart']},

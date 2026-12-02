@@ -36,9 +36,9 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1b Music overhaul part 2, the LAST two written tracks (music-areas.js; run node dev-tests/music-check.js): 52 done. LEFT: 'mines' (Deep Mines / the idle game) and 'calm' (words, farm, fishing, rootout, trace + three saga scenes). Then tick D1b. After that the remaining music items are D1c (8 Frontier realm tunes), D1d (boss families), D1e (the 20 action cabinets share one tune: split the busiest ones?) and D2
 - [ ] D1d Music: boss FAMILIES (spec: Loki, Chao Chao eerie, Dumpling fights, Gecko God choir each their own boss tune). Needs a way for a fight to name its boss mood (today every boss flag gives 'boss'): e.g. WLMusic.flags({boss:true, as:'boss_loki'})
-- [ ] D1c Music: the 8 Frontier realms share tunes with the outer regions (snow-frontier.js mood names). Give each realm its own mood name + track (8 tracks)
+- [ ] D1c Music: Frontier realms get their own tunes (change the realm's mood string in snow-frontier.js RL to 'fr_<id>' + one addArea). DONE glacier, fjords. LEFT (3 per wake-up): aurora 'Aurora Highlands', badlands 'Frostfire Badlands', reaches 'Evergreen Reaches'; then tundra 'Silent Tundra', oldk 'The Old Kingdoms' (Chao Chao's ghost is in its catacombs in Unmapped act 7: sombre, never warm), starfall 'Starfall Wastes'
+- [ ] D1e Music: 20 action cabinets share 'Go Go Go' and 14 share the puzzle tune. WAITS for Jonah's answer to MORNING-REPORT 96 (which games should get their own)
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
 - [ ] D4  Boss overhaul leftovers: per-boss mechanics in batches
@@ -116,3 +116,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1b batch 11: Dumpling's theme (3 intensities) + the Gecko God · build 2026-12-22l
 - [x] D1b batch 12: Sugar Siege (build, battle, boss) + the story tune · build 2026-12-22m
 - [x] D1b batch 13: the arcade floor, action, puzzle and space tunes · build 2026-12-22o
+- [x] D1b Music overhaul part 2: written tracks for every region, village, raid, zone, boss, last life, Dumpling, Sugar Siege (56 tracks) · last batch build 2026-12-22p

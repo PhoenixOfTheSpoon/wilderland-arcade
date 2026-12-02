@@ -1,4 +1,4 @@
-// COMPOSED AREA MUSIC, batches 1-13 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
+// COMPOSED AREA MUSIC, batches 1-14 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
 // One token per eighth note: a note name, "." holds the last note, "-" is a rest, "|" is a bar line. ch = one chord per bar. beats:6 = a waltz bar.
 // Each track: a 4-bar intro, then A A B A C A (52 bars), looping without a gap. WLMusic.addArea(mood name, track, [Snow Kingdom regions that use it]).
 (() => {
@@ -268,4 +268,26 @@
     A:{ch:'Ab Fm Db Eb Ab Cm Db Ab', mel:'C6 . D#6 . G#6 . . G6 | F6 . . C6 G#5 . . . | F6 . G#6 . C#6 . . F6 | D#6 . . A#5 G5 . . . | C6 . D#6 . G#6 . . C6 | D#6 . . G6 C6 . . . | C#6 . F6 . G#6 . F6 . | D#6 . . . - - G#5 .'},
     B:{ch:'Db Eb Cm Fm Bbm Eb Ab Ab', mel:'G#6 . . F6 . . C#6 . | G6 . . D#6 . . A#5 . | D#6 . . C6 . . G5 . | G#5 . C6 . F6 . . . | F6 . . C#6 . . A#5 . | D#6 . . A#5 . . G5 . | G#5 . . C6 D#6 . . . | G#6 . . . - - - -'},
     C:{ch:'Fm Cm Db Ab Bbm Fm Eb Eb', mel:'F5 . C6 . F6 . C6 . | D#5 . C6 . D#6 . C6 . | C#5 . G#5 . C#6 . G#5 . | C5 . G#5 . C6 . . . | A#5 . C#6 . F6 . A#6 . | G#6 . F6 . C6 . . . | G6 . . D#6 . . A#5 . | D#6 . . . - - - -'}}, []);
+  // ---- batch 14: the last two arcade zones ----
+  M.addArea('mines', {n:'Down the Shaft', bpm:100, lead:'triangle', arpW:'triangle', bassW:'sawtooth', arp:'arp', bass:'walk', drums:'k..hk.h.', echo:.25, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Em Em C D', mel:'E5 . B5 . G5 . B5 . | E5 . B5 . G5 . E6 . | C5 . G5 . E5 . G5 . | D5 . A5 . F#5 . . .'},
+    A:{ch:'Em G D Em C G Bm Em', mel:'G5 . . E5 G5 . B5 . | D6 . . B5 G5 . . . | A5 . . F#5 A5 . D6 . | B5 . . . G5 . E5 . | E6 . . C6 G5 . C6 . | D6 . . B5 G5 . D5 . | F#5 . B5 . D6 . F#6 . | E6 . . . - - B5 .'},
+    B:{ch:'C D G Em Am D Em Em', mel:'E6 . G6 . E6 . C6 . | F#6 . A6 . F#6 . D6 . | G6 . . D6 B5 . G5 . | B5 . E6 . G6 . . . | C6 . E6 . A6 . E6 . | D6 . F#6 . A6 . F#6 . | G6 . . E6 B5 . . . | E6 . . . - - - -'},
+    C:{ch:'Am Em D G Am Bm Em Em', mel:'A5 . . C6 . . E6 . | G5 . . B5 . . E6 . | F#5 . . A5 . . D6 . | G5 . B5 . D6 . . . | C6 . . A5 . . E5 . | D6 . . B5 . . F#5 . | G5 . . B5 E6 . . . | E5 . . . - - - -'}}, []);
+  M.addArea('calm', {n:'Warm Afternoon', bpm:84, lead:'sine', arpW:'sine', bassW:'triangle', arp:'arp', bass:'whole', drums:'', echo:.3, form:['I','A','A','B','A','C','A'],
+    I:{ch:'A D A E', mel:'C#6 . . . A5 . E5 . | D6 . . . A5 . F#5 . | C#6 . . . A5 . C#6 . | B5 . . . G#5 . . .'},
+    A:{ch:'A F#m D E A C#m D A', mel:'E5 . A5 . C#6 . . . | C#6 . . A5 F#5 . . . | F#5 . A5 . D6 . . . | B5 . . . G#5 . E5 . | E5 . A5 . C#6 . E6 . | E6 . . C#6 G#5 . . . | F#5 . . A5 D6 . C#6 B5 | A5 . . . . . - -'},
+    B:{ch:'D E C#m F#m Bm E A A', mel:'F#6 . . . D6 . A5 . | E6 . . . B5 . G#5 . | E6 . . . C#6 . G#5 . | A5 . . . C#6 . . . | D6 . . . B5 . F#5 . | B5 . . . G#5 . E5 . | A5 . C#6 . E6 . . . | A5 . . . . . - -'},
+    C:{ch:'F#m C#m D A Bm F#m E E', mel:'A5 . . . C#6 . F#6 . | G#5 . . . C#6 . E6 . | F#5 . . . A5 . D6 . | C#6 . . . . . A5 . | B5 . . . D6 . F#6 . | C#6 . . . A5 . F#5 . | G#5 . . B5 . . E6 . | B5 . . . . . - -'}}, []);
+  // ---- Frontier realms get tunes of their own (snow-frontier.js names the mood per realm). Realms not listed here still borrow an outer region's tune. ----
+  M.addArea('fr_glacier', {n:'Shattered Glacier Expanse', bpm:108, beats:6, lead:'sawtooth', arpW:'sine', bassW:'sawtooth', arp:'waltz', bass:'waltz', drums:'k.....', echo:.4, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Cm Cm Ab G', mel:'G5 . . C6 . . | D#6 . . . D6 . | C6 . . G#5 . . | G5 . . B5 . .'},
+    A:{ch:'Cm Ab Eb Bb Cm Fm G Cm', mel:'C6 . D6 D#6 . G6 | D#6 . . C6 . G#5 | A#5 . . G5 . D#5 | F5 . . D5 . A#4 | C5 . D#5 G5 . C6 | G#5 . . F5 . C5 | D5 . . G5 . B5 | C6 . . . - -'},
+    B:{ch:'Eb Bb Fm Cm Ab Eb G G', mel:'G6 . . D#6 . A#5 | F6 . . D6 . A#5 | G#5 . C6 F6 . . | D#6 . . C6 . G5 | C6 . . G#5 . D#5 | A#5 . . G5 . D#5 | G5 . B5 D6 . . | G6 . . . - -'},
+    C:{ch:'Fm Cm Bb Eb Fm G Cm Cm', mel:'G#5 . . C6 . F6 | D#6 . . C6 . G5 | D6 . . A#5 . F5 | G5 . . A#5 . D#6 | C6 . . G#5 . F5 | B5 . . D6 . G6 | D#6 . . C6 . G5 | C5 . . . - -'}}, []);
+  M.addArea('fr_fjords', {n:'Drowned Fjords', bpm:78, lead:'sine', arpW:'triangle', bassW:'sine', arp:'pad', bass:'whole', drums:'', echo:.5, form:['I','A','A','B','A','C','A'],
+    I:{ch:'D C G D', mel:'A5 . . . . . F#5 . | G5 . . . . . E5 . | D5 . . . G5 . B5 . | A5 . . . . . - -'},
+    A:{ch:'D C G D Am C G D', mel:'F#5 . . A5 . . D6 . | E6 . . . C6 . G5 . | B5 . . . D6 . . . | A5 . . . . . F#5 . | E5 . . A5 . . C6 . | E6 . . . C6 . G5 . | B5 . . G5 . . D6 . | D6 . . . . . - -'},
+    B:{ch:'G D Em C G Am D D', mel:'D6 . . . B5 . . G5 | A5 . . . . . F#5 . | G5 . . . B5 . . E6 | E6 . . . . . C6 . | B5 . . . D6 . . G6 | E6 . . . . . C6 . | A5 . . . D6 . . . | F#6 . . . . . - -'},
+    C:{ch:'Am Em C G Am C D D', mel:'C6 . . . . . A5 . | B5 . . . . . G5 . | G5 . . . C6 . E6 . | D6 . . . . . B5 . | A5 . . . C6 . E6 . | G6 . . . E6 . C6 . | F#6 . . . . . D6 . | A5 . . . . . - -'}}, []);
 })();
