@@ -43,7 +43,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] G BOUNCE UP: SKYWARD (Jonah, Dec 2 1:39 pm, with the full request in specs/bounce-skyward-request.md: "don't wait just go" = build it WITHOUT waiting for a go; still write the plan, the story, the endings and the RPG numbers down in specs/bounce-skyward.md so he can change them). Arcade game Bounce Up (games-more.js, id 'bounce'), NOT the Snow Kingdom. New files only (bounce-rpg*.js), games-more.js gets only a small mode picker; Classic stays exactly as it is. DO THIS BEFORE the rest of D (it is his newest ask). One part per wake-up, each split further if it is too big for one:
   - [x] G0 plan, numbers, story and endings written: specs/bounce-skyward.md (no game change)
   - [x] G1a mode picker + lazy load + Classic-unchanged test + drawn coin · build 2026-12-23g (the picker is hidden behind the Bounce Up admin control 'Skyward preview' until Skyward is playable)
-  - [ ] G1b Skyward engine: chunks, two-way camera, platform basics, bird-nest checkpoints, 3 save slots in gdata.bounce.sky, snap {v:'sky1'}, touch buttons
+  - [x] G1b Skyward engine: 3 save slots, chunked sky, Classic feel, two-way camera, nests, pause menu, reload goes back into Skyward · build 2026-12-23i (still hidden: LIVE = false)
   - [ ] G1c RPG core (bounce-rpg-core.js: XP curve, 5 stats, hearts cap 20 with chutes, ticket cap) + house-style hero art + level-up moment + HUD + pause menu shell
   - [ ] G2 Treetop Meadows + Puffton hub + combat (stomp, dodge, HP bars, statuses) + first boss (the Big Crow) + the 4 classes and skill trees
   - [ ] G3 loot, gear (6 slots, 5 rarities, sets, Legendaries), inventory, crafting, shops
