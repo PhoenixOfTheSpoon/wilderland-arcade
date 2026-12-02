@@ -166,3 +166,7 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
   51. The raiders are existing Snow Goons with a joke line ('We are NOT with Rocco. We have never heard of Rocco. Rocco says hi.'). There is no raccoon enemy in the game to use, and I did not decide whether Rocco is behind it. Want real raccoon raiders drawn?
   52. Only the Fjords (ice-boat) and the Badlands (fire) escorts are special. The Glacier escort is a normal road escort: the spec mentions glaciers but not what is different about them.
   53. The 'Feast Sled' food-themed mount skin is a saved flag only (I have not touched the mount drawing).
+- 20o · A10b: ACT X chapter 4 is live (the cooking contest). Chapters 5-8 not built.
+  54. The cooking game is a panel with buttons (it works with taps and the mouse; I did not add keyboard shortcuts for the six ingredients). A heat is 8 orders, the clock goes from 11 s down to 4 s. Tell me if it should be faster, longer, or a full-screen game instead of a panel.
+  55. The three judges are Quilla (counts plates), Bau Bau (always 7) and Mau Mau (always 10). You only named Mau Mau: swap the other two if you like.
+  56. The three legendary recipes are my own (Glacier-Glazed Fish, Old Pip's Expedition Stew, Nell's Thousand-Layer Pie) on three notes I placed. The spec says 'found in lore notes across the world': if you meant the existing lore notes, tell me which ones.
