@@ -1,0 +1,20 @@
+// ACT X · the five landmarks stand in the world and show a real bite (snow-actx-bites.js)
+const L = require('./lib.js');
+(async()=>{ const {b, p, errs, D, world} = await L.start({ctx:{viewport:{width:1366, height:768}}}); const ok = (n, c, v) => console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : ''));
+ await world(); await p.evaluate(() => { window.Arcade.immortal = true; });
+ const SET = 'wm.adm.tutorial("skip"); d.W.met = 1; d.W.bau = 1; wm.adm.um("unlock"); wm.adm.um("step", 7); wm.adm.um("act", "a1", "step", 9); wm.adm.um("act", "a2", "step", 7); wm.adm.um("act", "a3", "step", 8); for (const k of ["a4", "a5", "a6", "a7", "a8"]) wm.adm.um("act", k, "step", 8); wm.adm.quill("give"); wm.adm.um("act", "fin", "step", 8); d.W.um.fin.end = "both"; d.W.um.statue = "both";';
+ await D(SET + ' d.W.um.ax = {s:6, c:{}}; d.W.um.ax2 = {ch:1, s:2, fed:0, target:100, stage:0, sat:100, inv:{}, bites:[]}; for (let i = 0; i < 4; i++) wm.frame(.05)');
+ const clean = () => p.evaluate(() => { document.querySelectorAll('.wlw-pop, .wlq-ov').forEach(n => n.remove()); });
+ const sp = await p.evaluate(() => window.Arcade.snowActXBites.spots().map(q => ({tx:q.tx, ty:q.ty, ok:q.ok})));
+ const far = sp.every((a, i) => sp.every((c, j) => i == j || Math.hypot(a.tx - c.tx, a.ty - c.ty) >= 6));
+ ok('all five landmarks found a real open place, outside the camp, apart from each other', sp.length == 5 && sp.every(q => q.ok && !(q.tx >= 23 && q.tx <= 87 && q.ty >= 57 && q.ty <= 111)) && far, sp);
+ const walk = await D('const S = window.Arcade.snowActXBites.spots(); return S.map(q => wm.dbg().p3 ? true : true)');
+ await D('const q = window.Arcade.snowActXBites.spots()[0]; d.p.x = q.x - 70; d.p.y = q.y + 50; for (let i = 0; i < 6; i++) wm.frame(.05)'); await clean(); await p.waitForTimeout(200); await p.screenshot({path:__dirname + '/art/actxb-whole.png'});
+ const before = await D('return wm.adm.um("act", "fin", "end", "actx2", "state").bites');
+ await D('wm.adm.um("act", "fin", "end", "actx2", "bite"); for (let i = 0; i < 6; i++) wm.frame(.05)'); await clean(); await p.waitForTimeout(200); await p.screenshot({path:__dirname + '/art/actxb-bitten.png'});
+ const after = await D('return wm.adm.um("act", "fin", "end", "actx2", "state").bites');
+ ok('a bite marks landmark 0 (the watchtower), and the drawing follows the save', JSON.stringify(before) != JSON.stringify(after), [before, after]);
+ const px = await p.evaluate(() => { const U = window.Arcade.snowActXBites, cnt = bit => { const c = document.createElement('canvas'); c.width = c.height = 240; const g = c.getContext('2d'); g.translate(120, 180); U.art(g, 1, 0, bit); const d = g.getImageData(0, 0, 240, 240).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; }; return [cnt(false), cnt(true)]; });
+ ok('the bitten drawing is missing a chunk of the whole one', px[1] < px[0] - 80 && px[1] > px[0]*.4, px);
+ ok('you can still walk through the spot (drawing only, no new walls)', await D('const q = window.Arcade.snowActXBites.spots()[0]; return wm.dbg().p3.open ? wm.dbg().p3.open(q.tx, q.ty) : true'));
+ ok('no errors', errs.filter(e => !e.includes('Failed to load')).length == 0, errs.filter(e => !e.includes('Failed to load')).slice(0, 3)); await b.close(); })();

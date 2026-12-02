@@ -23,7 +23,6 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A9e ACT X: draw each bitten landmark as a real bitten chunk IN the world at a chosen real place (needs real places picked for the five landmarks; today a bite is a map label + a list entry)
 
 ## B. THE FRONTIER (specs/great-balance-frontier.md) + BURNING WINTER leftovers
 - [ ] B1-B6  Frontier part 4: quest files for the 6 realms that have none yet (19 quests each, like snow-fq-glacier.js / snow-fq-reaches.js); one realm per run
@@ -86,3 +85,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] A7d part 1: the Blank reads as torn map paper on snow (snow-um-art.js) · build 2026-12-20y
 - [x] A7d2 THE UNDRAWN's three forms drawn properly + the Second Page band as torn paper · build 2026-12-20z
 - [x] A7d3 portraits and world figures for the eight old friends · build 2026-12-21a
+- [x] A9e Act X: the five landmarks stand in the world and show a real bite (snow-actx-bites.js); window.Arcade fix for the 20w-21a art modules · build 2026-12-21c

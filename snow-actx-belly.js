@@ -3,7 +3,7 @@
    so the open world underneath (snow, paths, trees) no longer shows through.
    cv.grid = {ox, oy, seen, GW}: seen[] marks the tiles the player can walk on. */
 (function () {
-  const A = window.ARC = window.ARC || {}, TAU = Math.PI*2;
+  const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
   const FLOOR = ['#d98a96', '#d27f8c', '#dc929d'], WALL = '#6e1e34', WALL2 = '#571427', RIM = '#f0b4bc', DARK = '#2a0a16';
   const h = (x, y) => { let n = (x*73856093) ^ (y*19349663); n = (n ^ (n >>> 13))*1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
   const draw = (g, t, cv, RAD, TS, onScreen) => {

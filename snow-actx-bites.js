@@ -1,0 +1,31 @@
+/* Act X: the five landmarks Dumpling can bite are real things standing in the world (A9e).
+   A.snowActXBites.draw(g, t, C, TS, bites) draws each landmark whole, or as a bitten chunk with tooth marks while its index is in bites.
+   spots(C, TS) picks a real, open place for each one near Camp Cocoa (searched once, then kept). Drawing only: nothing here blocks or moves anyone.
+   Order matches LAND in snow-actx.js: 0 watchtower, 1 little bridge, 2 stand of pines, 3 shepherd's hut, 4 milestone. */
+(function () {
+  const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2, INK = '#3a2a1a';
+  const WANT = [[45, 53], [17, 96], [72, 116], [91, 62], [45, 114]], CAMP = (x, y) => x >= 23 && x <= 87 && y >= 57 && y <= 111;   /* the camp and the Kingdom's building plots: nothing of mine stands in there */
+  const NAMES = ['The old watchtower', 'The little bridge', 'The nameless pines', 'The shepherd’s hut', 'The Camp Cocoa milestone'];
+  let SP = null;
+  const spots = (C, TS) => { if (SP) return SP; const out = [];
+    WANT.forEach(w => { let pick = null; for (let r = 0; r <= 14 && !pick; r++) for (let b = -r; b <= r && !pick; b++) for (let a = -r; a <= r && !pick; a++) { if (Math.max(Math.abs(a), Math.abs(b)) != r) continue; const tx = w[0] + a, ty = w[1] + b; if (CAMP(tx, ty) || Math.hypot(tx - 92, ty - 91) < 10) continue; let ok = true; for (let yy = -1; yy <= 1 && ok; yy++) for (let xx = -1; xx <= 1; xx++) if (!C.open(tx + xx, ty + yy)) { ok = false; break; } if (ok && out.every(o => Math.hypot(o.tx - tx, o.ty - ty) >= 6)) pick = [tx, ty]; }
+      const q = pick || w; out.push({tx:q[0], ty:q[1], x:(q[0] + .5)*TS, y:(q[1] + .5)*TS, ok:!!pick}); });
+    return SP = out; };
+  const sh = (g, w) => { g.fillStyle = 'rgba(20,16,12,.16)'; g.beginPath(); g.ellipse(0, 6, w, w*.28, 0, 0, TAU); g.fill(); };
+  const pine = (g, x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#6b4a2a'; g.fillRect(-3, -8, 6, 12); g.fillStyle = '#2f6b4a'; g.strokeStyle = INK; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-18 + i*4, -8 - i*14); g.lineTo(0, -34 - i*14); g.lineTo(18 - i*4, -8 - i*14); g.closePath(); g.fill(); g.stroke(); } g.fillStyle = '#fbf7ec'; g.beginPath(); g.moveTo(-6, -54); g.lineTo(0, -62); g.lineTo(6, -54); g.closePath(); g.fill(); g.restore(); };
+  const WHOLE = [
+    (g, t) => { sh(g, 30); g.strokeStyle = INK; g.lineWidth = 2.2; g.fillStyle = '#9a9488'; g.beginPath(); g.rect(-15, -66, 30, 70); g.fill(); g.stroke(); g.fillStyle = '#857f74'; for (let i = 0; i < 4; i++) g.fillRect(-15 + (i % 2)*12, -58 + i*16, 14, 5); g.fillStyle = '#6b4a2a'; g.beginPath(); g.moveTo(-22, -66); g.lineTo(0, -92); g.lineTo(22, -66); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#2a2018'; g.fillRect(-5, -52, 10, 13); g.beginPath(); g.rect(-6, -14, 12, 18); g.fill(); },
+    (g, t) => { sh(g, 44); g.fillStyle = 'rgba(90,150,210,.55)'; g.beginPath(); g.ellipse(0, 2, 44, 13, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.2; g.fillStyle = '#b08a5a'; g.beginPath(); g.moveTo(-42, 4); g.quadraticCurveTo(0, -30, 42, 4); g.lineTo(34, 8); g.quadraticCurveTo(0, -16, -34, 8); g.closePath(); g.fill(); g.stroke(); for (let i = -2; i <= 2; i++) { const x = i*14, y = -12 + Math.abs(i)*5; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 12); g.stroke(); } g.beginPath(); g.moveTo(-30, -9); g.quadraticCurveTo(0, -34, 30, -9); g.stroke(); },
+    (g, t) => { sh(g, 46); pine(g, -26, 0, .85); pine(g, 26, 2, .9); pine(g, 0, -10, .8); pine(g, 0, 8, 1.05); },
+    (g, t) => { sh(g, 36); g.strokeStyle = INK; g.lineWidth = 2.2; g.fillStyle = '#c9a36a'; g.beginPath(); g.rect(-24, -30, 48, 34); g.fill(); g.stroke(); g.fillStyle = '#fbf7ec'; g.beginPath(); g.moveTo(-30, -30); g.lineTo(0, -56); g.lineTo(30, -30); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#6b4a2a'; g.beginPath(); g.rect(-7, -18, 14, 22); g.fill(); g.stroke(); g.fillStyle = '#2a2018'; g.fillRect(11, -22, 9, 9); g.fillStyle = '#857f74'; g.fillRect(14, -52, 7, 12); },
+    (g, t) => { sh(g, 16); g.strokeStyle = INK; g.lineWidth = 2.2; g.fillStyle = '#d9d2c2'; g.beginPath(); g.moveTo(-11, 4); g.lineTo(-11, -22); g.quadraticCurveTo(0, -36, 11, -22); g.lineTo(11, 4); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = 'rgba(58,42,26,.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-5, -18); g.lineTo(5, -18); g.moveTo(-5, -11); g.lineTo(3, -11); g.stroke(); }];
+  const BOX = [[-26, -94, 52, 102], [-48, -40, 96, 58], [-50, -84, 100, 100], [-34, -60, 68, 70], [-16, -38, 32, 46]];
+  /* the bite: a round chunk taken out of the right-hand side, scalloped by teeth; crumbs fall beside it */
+  const bitten = (g, t, i) => { const b = BOX[i], R = Math.min(b[2], b[3])*.44, cx = b[0] + b[2]*.86, cy = b[1] + b[3]*.3, rr = a => R*(.86 + .14*Math.abs(Math.sin(a*4.5)));
+    g.save(); g.beginPath(); g.rect(b[0] - 14, b[1] - 14, b[2] + 28, b[3] + 34); for (let k = 0; k <= 48; k++) { const a = k/48*TAU; g[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a)*rr(a), cy + Math.sin(a)*rr(a)); } g.closePath(); g.clip('evenodd'); WHOLE[i](g, t); g.restore();
+    g.strokeStyle = INK; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath(); for (let k = 12; k <= 40; k++) { const a = k/48*TAU; g[k > 12 ? 'lineTo' : 'moveTo'](cx + Math.cos(a)*rr(a), cy + Math.sin(a)*rr(a)); } g.stroke();
+    g.fillStyle = '#b8b0a0'; g.strokeStyle = INK; g.lineWidth = 1.2; for (let k = 0; k < 5; k++) { const h = Math.sin(k*12.9 + i*7)*.5 + .5; g.beginPath(); g.arc(b[0] + b[2] + 2 + h*16, 3 + (k % 2)*5 - h*4, 2 + h*2.4, 0, TAU); g.fill(); g.stroke(); }
+    g.fillStyle = 'rgba(200,64,47,' + (.75 + .2*Math.sin(t*3 + i)) + ')'; g.font = '800 10px ' + (A.font || 'sans-serif'); g.textAlign = 'center'; g.fillText('BITTEN', 0, b[1] - 16); g.textAlign = 'left'; };
+  const draw = (g, t, C, TS, bites) => { const L = spots(C, TS), B = bites || []; for (let i = 0; i < L.length; i++) { const q = L[i]; if (!q.ok || !C.onScreen(q.x, q.y, 140)) continue; g.save(); g.translate(q.x, q.y); if (B.includes(i)) bitten(g, t, i); else WHOLE[i](g, t); g.restore(); } };
+  A.snowActXBites = {draw, spots, NAMES, art:(g, t, i, bit) => bit ? bitten(g, t, i) : WHOLE[i](g, t), reset:() => { SP = null; }};
+})();

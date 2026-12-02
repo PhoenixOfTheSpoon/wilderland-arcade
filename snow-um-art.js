@@ -3,7 +3,7 @@
    pencil grid, a few fibres, and a torn inked edge with a shadow wherever the next tile is still world.
    isBlank(tx, ty) says whether a neighbour is erased too. Drawing only: nothing here changes where you can walk. */
 (function () {
-  const A = window.ARC = window.ARC || {};
+  const A = window.Arcade = window.Arcade || {};
   const PAPER = ['#ecdcb4', '#e8d6aa', '#f0e2bd'], INK = '#3a2a1a';
   const h = (x, y, k) => { let n = (x*73856093) ^ (y*19349663) ^ ((k || 0)*83492791); n = (n ^ (n >>> 13))*1274126177; return ((n ^ (n >>> 16)) >>> 0)/4294967295; };
   const edge = (g, x0, y0, x1, y1, nx, ny, tx, ty, k) => { const N = 6; 
