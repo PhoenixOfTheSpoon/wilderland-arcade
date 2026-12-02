@@ -29,11 +29,11 @@ const RL = [
     subs:['Whalebone Shore', 'The Sunken Isles', 'Grey Sound', 'Saltglass Coves', 'The Drowned Bells', 'Leviathan Deep']},
   {id:'reaches', ang:Math.PI/2, n:'Evergreen Reaches', tint:'#e6efe6', tree:'#1e4a2e', like:'forest', mood:'fr_reaches', wx:'snow', pool:['pup', 'hound', 'goon', 'shade'],
     subs:['Needlewood', 'The Giant Pines', 'Mossmere', 'Druid Circles', 'The Green Dark', 'Eldertree Heart']},
-  {id:'tundra', ang:Math.PI*3/4, n:'Silent Tundra', tint:'#eceef2', tree:'#3a4a44', like:'tundra', mood:'reg_tundra', wx:'calm', pool:['hound', 'yeti', 'pup', 'golem'],
+  {id:'tundra', ang:Math.PI*3/4, n:'Silent Tundra', tint:'#eceef2', tree:'#3a4a44', like:'tundra', mood:'fr_tundra', wx:'calm', pool:['hound', 'yeti', 'pup', 'golem'],
     subs:['Nomad Plains', 'The Standing Stones', 'Herdlands', 'Whispering Flats', 'The Long Quiet', 'Stonewatch Rise']},
-  {id:'oldk', ang:Math.PI, n:'The Old Kingdoms', tint:'#e8e6e8', tree:'#3a3438', like:'ruins', mood:'reg_raven', wx:'dark', pool:['shade', 'golem', 'imp', 'wisp'],
+  {id:'oldk', ang:Math.PI, n:'The Old Kingdoms', tint:'#e8e6e8', tree:'#3a3438', like:'ruins', mood:'fr_oldk', wx:'dark', pool:['shade', 'golem', 'imp', 'wisp'],
     subs:['Fallen Gate', 'The Empty Streets', 'Catacomb Hills', 'The Broken Aqueduct', 'Throneless City', 'The Crownless Keep']},
-  {id:'starfall', ang:-Math.PI*3/4, n:'Starfall Wastes', tint:'#ece8f6', tree:'#3a2a5a', like:'caves', mood:'reg_quarry', wx:'aurora', pool:['wisp', 'stormling', 'imp', 'golem'],
+  {id:'starfall', ang:-Math.PI*3/4, n:'Starfall Wastes', tint:'#ece8f6', tree:'#3a2a5a', like:'caves', mood:'fr_starfall', wx:'aurora', pool:['wisp', 'stormling', 'imp', 'golem'],
     subs:['Cinderstar Craters', 'The Glimmering', 'Crystal Storm Flats', 'Fallen Light', 'The Humming Waste', 'Heart of the Fall']}];
 const RIX = Object.fromEntries(RL.map((r, i) => [r.id, i]));
 // one REG entry per region (snow-world merges these into its REG): 'f_<realm><0..5>' + the World's Edge

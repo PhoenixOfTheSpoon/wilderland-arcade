@@ -305,4 +305,19 @@
     A:{ch:'F Dm Bb C F Am Bb F', mel:'C6 . A5 F5 . A5 | D6 . A5 F5 . . | D6 . A#5 F5 . A#5 | E6 . C6 G5 . . | F6 . C6 A5 . C6 | E6 . C6 A5 . . | D6 . F6 A#5 . D6 | C6 . . . - -'},
     B:{ch:'Dm Am Bb F Gm C F F', mel:'A5 D6 F6 . D6 . | A5 C6 E6 . C6 . | A#5 D6 F6 . . D6 | C6 . . A5 . . | G5 A#5 D6 . A#5 . | G5 C6 E6 . . C6 | F6 . . C6 . A5 | F5 . . . - -'},
     C:{ch:'Bb F Gm Dm Bb C C C', mel:'F6 . . D6 . A#5 | C6 . . A5 . F5 | A#5 . . G5 . D5 | F5 . A5 D6 . . | D6 . . F6 . A#6 | G6 . . E6 . C6 | E6 . G6 . E6 . | C6 . . . - -'}}, []);
+  M.addArea('fr_tundra', {n:'Silent Tundra', bpm:64, lead:'sine', arpW:'sine', bassW:'sine', arp:'', bass:'whole', drums:'', echo:.55, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Eb Eb Ab Bb', mel:'A#5 . . . . . . . | - - - - G5 . . . | G#5 . . . . . . . | - - - - F5 . . .'},
+    A:{ch:'Eb Cm Ab Bb Eb Gm Ab Eb', mel:'G5 . . . . . A#5 . | - - - - D#6 . . . | C6 . . . . . G#5 . | - - - - F5 . . . | G5 . . . . . D#6 . | - - - - D6 . A#5 . | C6 . . . . . G#5 . | G5 . . . . . - -'},
+    B:{ch:'Ab Bb Gm Cm Fm Bb Eb Eb', mel:'D#6 . . . C6 . . . | - - D6 . . . A#5 . | - - - - G5 . . . | D#5 . . . . . G5 . | G#5 . . . C6 . . . | - - A#5 . . . F5 . | G5 . . . . . . . | - - - - A#5 . . .'},
+    C:{ch:'Cm Gm Ab Eb Fm Cm Bb Bb', mel:'- - G5 . . . C6 . | D6 . . . . . - - | - - D#6 . . . C6 . | A#5 . . . . . - - | - - C6 . . . G#5 . | G5 . . . . . D#5 . | F5 . . . . . A#5 . | D6 . . . . . - -'}}, []);
+  M.addArea('fr_oldk', {n:'The Old Kingdoms', bpm:68, lead:'triangle', arpW:'sine', bassW:'sawtooth', arp:'pad', bass:'whole', drums:'k.......', echo:.45, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Am Am Bb Am', mel:'E5 . . . . . A4 . | C5 . . . . . E5 . | F5 . . . D5 . A#4 . | A4 . . . . . - -'},
+    A:{ch:'Am Bb Am Dm Am Gm Bb Am', mel:'A5 . . . E5 . . C5 | D5 . . . F5 . A#5 . | A5 . . . . . E5 . | F5 . . . D5 . A4 . | C5 . . E5 . . A5 . | A#5 . . . G5 . D5 . | F5 . . . . . D5 . | E5 . . . . . - -'},
+    B:{ch:'Dm Am Gm Dm Bb Am Bb Am', mel:'D6 . . . A5 . F5 . | E5 . . . . . C6 . | A#5 . . . G5 . D5 . | F5 . . . . . A5 . | A#5 . . D6 . . F6 . | E6 . . . C6 . A5 . | A#5 . . . . . D5 . | E5 . . . . . - -'},
+    C:{ch:'Gm Dm Am Am Gm Bb Am Am', mel:'G5 . . A#5 . . D6 . | A5 . . . . . F5 . | E5 . . A5 . . C6 . | B5 . . . . . E5 . | D5 . . G5 . . A#5 . | D6 . . . A#5 . F5 . | E5 . . C5 . . A4 . | A4 . . . . . - -'}}, []);
+  M.addArea('fr_starfall', {n:'Starfall Wastes', bpm:104, lead:'sine', arpW:'sine', bassW:'triangle', arp:'arp', bass:'whole', drums:'..h..h..', echo:.5, form:['I','A','A','B','A','C','A'],
+    I:{ch:'E C D E', mel:'B5 . E6 . G#6 . E6 . | C6 . E6 . G6 . E6 . | D6 . F#6 . A6 . F#6 . | E6 . . . B5 . . .'},
+    A:{ch:'E C D E E C D E', mel:'G#6 . . E6 - - B5 . | G6 . . E6 - - C6 . | F#6 . . D6 - - A5 . | G#5 . B5 . E6 . . . | B6 . . G#6 - - E6 . | C6 . E6 . G6 . . . | A6 . . F#6 - - D6 . | E6 . . . - - B5 .'},
+    B:{ch:'Am C G D Am C E E', mel:'E6 - C6 - A5 - C6 - | E6 - C6 - G5 - C6 - | D6 - B5 - G5 - B5 - | D6 - A5 - F#5 - A5 - | A5 - C6 - E6 - A6 - | G6 - E6 - C6 - - - | G#5 . . B5 . . E6 . | G#6 . . . - - - -'},
+    C:{ch:'C D E E C D E E', mel:'G5 . . C6 . . E6 . | A5 . . D6 . . F#6 . | G#5 . . B5 . . E6 . | G#6 . . . . . - - | E6 . . C6 . . G5 . | F#6 . . D6 . . A5 . | G#6 . . E6 . . B5 . | E5 . . . . . - -'}}, []);
 })();
