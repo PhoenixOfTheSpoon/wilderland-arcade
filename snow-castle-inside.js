@@ -25,7 +25,7 @@ const grandStairs = (g, x) => { for (const s of [-1, 1]) { g.fillStyle = '#b9c2d
     ol(g, 3); g.strokeStyle = '#7a5230'; g.beginPath(); g.moveTo(x + s*132, -30); g.lineTo(x + s*36, -WALL + 10); g.stroke(); rbox(g, x + s*132 - 4, -38, 8, 38, '#7a5230', 3); } };
 const BC = ['#2f5fd0', '#F9BF01', '#c8102e', '#9fe8ff', '#b9a8ff', '#5a8a5a'];
 let last = null, unlockAll = false;
-const build = (lv, P, api) => { const D = A.snowCastleData, W = api.W, R = {}; D.ROOMS.forEach(q => { R[q[0]] = {k:q[0], n:q[1], fl:q[2], lv:q[3], par:q[4], dx:q[5], built:!!q[6]}; });
+const build = (lv, P, api0) => { const api = {...api0, talk:L => api0.talk(L.flatMap(q => Array.isArray(q[2]) ? q[2].map(t => [q[0], q[1], t]) : [q]))};   /* a list of texts = one dialogue line each */ const D = A.snowCastleData, W = api.W, R = {}; D.ROOMS.forEach(q => { R[q[0]] = {k:q[0], n:q[1], fl:q[2], lv:q[3], par:q[4], dx:q[5], built:!!q[6]}; });
   const open = k => R[k].built && (unlockAll || lv >= R[k].lv), lockTxt = k => !R[k].built ? 'Being built' : 'Opens at castle level ' + R[k].lv, why = k => !R[k].built ? R[k].n + ' is still being built. It opens in a later update.' : R[k].n + ' opens at castle level ' + R[k].lv + '.';
   const FL = [], idx = {}, keys = []; const add = (k, f) => { idx[k] = FL.length; keys.push(k); FL.push({parts:[], ex:[], live:[], actors:[], stations:[], props:[], kind:'hall', name:R[k].n, ...f}); return FL[idx[k]]; };
   const S = W.cin = W.cin && W.cin.v ? W.cin : {v:1, at:'', seen:{}}; S.seen = S.seen || {};
@@ -140,9 +140,10 @@ const build = (lv, P, api) => { const D = A.snowCastleData, W = api.W, R = {}; D
     return {title:'Castle map', sub:'Castle level ' + lv + ' / 12 · ' + nOpen + ' of ' + D.ROOMS.length + ' rooms open. Press Go to walk straight to a room’s door. New rooms open as the castle levels up.', rows}; });
   // ---------- where you are after loading ----------
   const resuming = !!(W.ins && W.ins.id == 'keep'); if (!resuming) { S.at = 'ent'; S.seen.ent = 1; } else { const want = S.at && idx[S.at] != null ? S.at : 'throne'; if (idx[want] != (W.ins.fl | 0)) setTimeout(() => { if (last && last.go === go && W.ins && W.ins.id == 'keep') go(want); }, 0); else { S.at = want; S.seen[want] = 1; } }
-  last = {lv, api, keys, idx, go, map, open, R, here, shown, PZ, TR, solve, GLOBES};
+  last = {lv, api, keys, idx, go, map, open, R, here, shown, PZ, TR, solve, GLOBES, FL};
   return {name:'Wilderland Castle', tier:P.tier, floors:FL}; };
-A.snowCastleInside = {build, fed:W => !!(W && W.cin && W.cin.fed && W.cin.fed.until > Date.now()),
+A.snowCastleInside = {build, actor:k => { if (!last) return null; const f = last.FL[last.idx[last.here()]]; return (f && (f.actors || []).find(q => q.k == k)) || null; },   /* where Bau Bau / Mau Mau stands in the room you are in (snow-bautalk.js) */
+  fed:W => !!(W && W.cin && W.cin.fed && W.cin.fed.until > Date.now()),
   mapKey:W => { if (!last || !(W && W.ins && W.ins.id == 'keep')) return false; last.map(); return true; },   /* M inside the castle opens the castle map */
   adm:{state:() => last ? {lv:last.lv, at:last.here(), rooms:last.keys.slice(), total:A.snowCastleData.ROOMS.length, open:A.snowCastleData.ROOMS.filter(q => last.open(q[0])).map(q => q[0]), unlockAll} : null, room:k => last ? last.go(k) : false, map:() => last ? (last.map(), true) : false, unlock:v => (unlockAll = !!v), solve:w => { if (last) (w === true ? ['a', 'b'] : [w]).forEach(q => last.solve(q, 'Solved')); return last ? {...last.PZ} : null; }, hunt:() => last ? {found:Object.keys(last.TR), n:last.GLOBES.length, pz:{...last.PZ}} : null, huntReset:() => { if (last) { const c = last.api.W.cin; delete c.pz; delete c.tr; } return true; }, fedReset:() => { if (last) { delete last.api.W.cin.fed; } return true; },
     doors:() => { const L = []; if (last) last.keys.forEach((k, i) => A.snowCastleData.ROOMS.filter(q => q[4] == k).forEach(q => L.push({room:k, to:q[0], x:q[5], open:last.open(q[0]) && last.shown(q[0])}))); return L; }}};
