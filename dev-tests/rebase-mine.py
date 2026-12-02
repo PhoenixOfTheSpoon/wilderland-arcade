@@ -56,7 +56,7 @@ if r.returncode:
 h=open(HTML).read(); cur=re.search(r"var B = '([^']+)'", h).group(1)
 # next free build: one letter after the highest of (theirs now in file)
 def nxt(b):
-    m=re.match(r'(.*-\d+)([a-z])$', b); return m.group(1)+chr(ord(m.group(2))+1)
+    m=re.match(r'(.*-)(\d+)([a-z])$', b); return (m.group(1)+m.group(2)+chr(ord(m.group(3))+1)) if m.group(3) != 'z' else (m.group(1)+str(int(m.group(2))+1)+'a')   # …19y, 19z, 20a
 theirs=sh(f"git show origin/main:'{HTML}'").stdout; tB=re.search(r"var B = '([^']+)'", theirs).group(1)
 newB=nxt(tB)
 h=h.replace(cur,newB); assert h.count(newB)==2; open(HTML,'w').write(h)

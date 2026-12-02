@@ -23,7 +23,6 @@ BUILD COLLISIONS: commit locally with the next build letter, then run `python3 d
 files conflict it takes theirs, re-applies my loader entries / What's New items / HANDOFF lines and picks the next free build letter), re-run one test, push at once.
 
 ## A. THE STORY, UP TO ACT X (specs/the-unmapped.md, specs/act-x-big-bite.md, specs/act-x-full.md)
-- [ ] A2  THE UNMAPPED · ACT V "The Oldest Tree"
 - [ ] A3  THE UNMAPPED · ACT VI "The Long Silence"
 - [ ] A4  THE UNMAPPED · ACT VII "The Fallen Empire" (Chao Chao only as the mad ghost, never redeemed)
 - [ ] A5  THE UNMAPPED · ACT VIII "Starfall"
@@ -70,3 +69,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 
 ## DONE TONIGHT
 - [x] A1  THE UNMAPPED · ACT IV "The Drowned Fjords" · build 2026-12-19y
+- [x] A2  THE UNMAPPED · ACT V "The Oldest Tree" (+ the act kit snow-um-kit.js for acts VI-VIII) · build 2026-12-19z

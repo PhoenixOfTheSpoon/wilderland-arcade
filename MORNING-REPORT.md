@@ -131,3 +131,4 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 
 ## Overnight queue (Dec 1 → 2)
 29. Act IV numbers are mine, in line with Act III: the Undertow has 620 base health and 4 phases; the act pays 900 Frost Crystals and 1,500 xp; the ice-boat is 50% faster than walking. The Landlord's Scale is a keepsake with no effect yet (kept for the finale). OK?
+30. Act V numbers are mine: the Rootless has 680 base health and 4 phases; the act pays 1,000 Frost Crystals and 1,700 xp. OK?
