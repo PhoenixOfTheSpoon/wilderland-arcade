@@ -3,6 +3,8 @@
 //  - W.um.statue 'ink' | 'warm' | 'both' → THE KEEPER'S STATUE at Camp Cocoa (tile 55.9, 89.5, south-east of Old Pip's fire), a different statue per ending,
 //    with a plaque you can read (S.plq = 1 the first time).
 //  - W.um.skin 'keeper_ink' | 'keeper_warm' | 'keeper_both' → the colour of the lines your Quill leaves (snow-quill.js asks A.snowUmAfter.ink()).
+//  - old friends: one visit in each of the 8 realms (S.vis {0..7}), +300 Frost Crystals each, title 'Friend of Eight Realms' for all eight.
+//  - the world map gets a frame for the ending (mapFrame: drawn over the map screen, map data untouched).
 // House style: flat shapes, dark outline, no emojis. The statue is of the player's mapmaker (a small figure with a quill), never of either hand.
 (function(){
 'use strict';
@@ -36,11 +38,37 @@ const statue = (g, k, t) => { g.lineJoin = 'round';
   else { g.beginPath(); g.moveTo(11, -46); g.lineTo(26, -46); g.stroke(); g.lineWidth = 2.5; g.fillStyle = STONE; g.beginPath(); g.moveTo(24, -49); g.lineTo(50, -50); g.lineTo(50, -44); g.lineTo(24, -43); g.closePath(); g.fill(); g.stroke();   // quill held out sideways by one end
     g.fillStyle = 'rgba(255,200,80,' + (.75 + .25*Math.sin(t*8)) + ')'; g.beginPath(); g.ellipse(52, -27, 2.5, 4.5, 0, 0, TAU); g.fill(); g.fillStyle = '#f2e8d0'; g.fillRect(50, -24, 4, 5); }   // the candle people leave at the empty end
   g.lineCap = 'butt'; g.strokeStyle = LINE; g.lineWidth = 6; g.beginPath(); g.moveTo(-11, -46); g.lineTo(-17, -32); g.stroke(); };
+// ---- old friends: after the ending, one short visit in each of the eight realms; what they say depends on the choice you made there ----
+// [realm id, act, first choice key, who is there (narrator line), what they say for the first choice, for the other, coat colour]
+const VIS = [
+  ['glacier', 'a1', 'pip', 'Ilsa Marrow is coiling rope at the edge of the Shattered Glacier.', '“He reads me a page of the log every time I visit. He does the voices. He is terrible at mine.”', '“Quilla let me read the Guild copy. My name is in it eleven times. I counted. Then I counted again.”', '#6a8ab0'],
+  ['aurora', 'a2', 'people', 'A bridge-keeper is hanging lanterns along the first sky bridge of the Aurora Highlands.', '“Nobody up here owns a map any more. We ask each other the way. It takes longer, and now we know each other’s names.”', '“The library is full of beds. The head librarian shushes people in their sleep.”', '#7a6ab0'],
+  ['badlands', 'a3', 'homes', 'Tamsin is waxing the runners of her sled in the Frostfire Badlands.', '“Cinderhold has a chimney for every family again. I count them from the sled. I count them every time.”', '“They built the new houses facing the Emberglass. Nobody decided to. It is just where you want to look.”', '#b06a4a'],
+  ['fjords', 'a4', 'quiet', 'Skipper Odalys Venn is mending a sail in the Drowned Fjords.', '“Hollow Isle is content. I sail past and I do not ring. That was the bargain, and I keep it.”', '“They gave the missing one a name of their own, since nobody knows the real one. They chose Wren. I think it is a good name.”', '#4a8a9a'],
+  ['reaches', 'a5', 'boughs', 'Root-Warden Bryn Alder is checking knots under the Eldertree.', '“We have roped off the oldest bough. Children are allowed to hug it. One at a time. Gently.”', '“Three leaves now. THREE. Do not breathe on it.”', '#5a8a4a'],
+  ['tundra', 'a6', 'camp', 'Herd-Mother Sunniva Orr is counting calves in the Long Quiet.', '“The herd came round the long way and found us anyway. They always know where the fire is.”', '“You can see the road from the hill. It is the first straight thing these plains have ever had. The calves race on it.”', '#9a8a5a'],
+  ['oldk', 'a7', 'rest', 'Archivist Ilse Corvane is sitting on a fallen pillar in the Throneless City, writing.', '“I have catalogued the grass. Forty kinds. The empire never managed forty of anything that got along so well.”', '“People come to see the copied page, and they whisper. Nobody told them to whisper. I find that I approve.”', '#8a7a6a'],
+  ['starfall', 'a8', 'open', 'Stargazer Odile Marrow has her telescope pointed the wrong way round in the Starfall Wastes, on purpose.', '“It is evening here now. I had forgotten evening. It has colours I did not write down the first time.”', '“The hour in the crystal ticks, if you hold it to your ear. I do not do it often. Only when I miss it.”', '#6a5a9a']];
+const vpc = {};
+const vspot = i => { if (vpc[i]) return vpc[i]; const C = X.C, m = C.FR.MARKS.find(q => q.id == 'f_' + VIS[i][0] + '0'); if (!m) return null; const x0 = m.x + 4, y0 = m.y + 6, good = (x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!C.open(x + a, y + b)) return false; return true; };
+  for (let r = 0; r <= 16; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) != r) continue; if (good(x0 + a, y0 + b)) return vpc[i] = {x:(x0 + a + .5)*X.TS, y:(y0 + b + .5)*X.TS}; } const s = C.snap(x0, y0); return vpc[i] = {x:(s.x + .5)*X.TS, y:(s.y + .5)*X.TS}; };
+const vdone = i => !!(X.S.vis && X.S.vis[i]), vleft = () => X && kind() ? VIS.filter((v, i) => !vdone(i)).length : 0;
+const visit = i => { const v = VIS[i], first = ((X.U.ch || {})[v[1]] || v[2]) == v[2]; X.scene([[...X.NAR, v[3], ''], [...X.NAR, first ? v[4] : v[5], ''], [...X.NAR, '“Safe roads, Keeper.”', '']], () => { X.S.vis = X.S.vis || {}; X.S.vis[i] = 1; X.C.give({frost:300, xp:300}); const n = 8 - vleft(); if (n >= 8) { X.W.titles = X.W.titles || {}; X.W.titles['Friend of Eight Realms'] = 1; X.C.say('All eight realms visited. New title: Friend of Eight Realms', 5); } else X.C.say('Old friends visited: ' + n + ' / 8', 2.6); X.C.save(); }, vspot(i)); };
+// ---- the world map wears the ending: a frame round the map (drawing only; the map itself is not changed) ----
+const mapFrame = (g, VW, TY) => { const k = kind(); if (!k) return; const S = Math.min(VW - 40, 640 - TY - 96), x = VW/2 - S/2, y = TY + 70; g.save(); g.lineJoin = 'round';
+  if (k == 'ink') { g.strokeStyle = '#10182e'; g.lineWidth = 5; g.strokeRect(x - 5, y - 5, S + 10, S + 10); g.lineWidth = 1.5; g.strokeRect(x - 9, y - 9, S + 18, S + 18); g.fillStyle = '#10182e'; for (const [cx, cy] of [[x - 8, y - 8], [x + S + 8, y - 8], [x - 8, y + S + 8], [x + S + 8, y + S + 8]]) { g.beginPath(); g.moveTo(cx, cy - 7); g.lineTo(cx + 7, cy); g.lineTo(cx, cy + 7); g.lineTo(cx - 7, cy); g.closePath(); g.fill(); } }
+  else if (k == 'warm') { g.strokeStyle = '#b5541c'; g.lineWidth = 2.5; g.setLineDash([10, 7, 3, 7]); g.strokeRect(x - 6, y - 6, S + 12, S + 12); g.setLineDash([]); g.lineWidth = 1.5; for (const [cx, cy, a] of [[x - 6, y - 6, 0], [x + S + 6, y - 6, 1], [x + S + 6, y + S + 6, 2], [x - 6, y + S + 6, 3]]) { g.beginPath(); g.arc(cx, cy, 9, a*Math.PI/2 + Math.PI/2, a*Math.PI/2 + Math.PI*2); g.stroke(); } }
+  else { g.strokeStyle = '#10182e'; g.lineWidth = 4; g.strokeRect(x - 5, y - 5, S + 10, S + 10); g.strokeStyle = '#2f6a8a'; g.lineWidth = 1.6; g.setLineDash([3, 4]); g.strokeRect(x - 9, y - 9, S + 18, S + 18); g.setLineDash([]); }
+  g.font = '800 11px ' + (A.font || 'sans-serif'); g.textAlign = 'center'; const tx = 'Keeper’s map · ' + PLQ[k][0], tw = g.measureText(tx).width + 18; g.fillStyle = '#fbf7ec'; g.fillRect(VW/2 - tw/2, y + S - 22, tw, 16); g.strokeStyle = '#3a2a1a'; g.lineWidth = 1; g.strokeRect(VW/2 - tw/2, y + S - 22, tw, 16); g.fillStyle = '#3a2a1a'; g.fillText(tx, VW/2, y + S - 10); g.textAlign = 'left'; g.restore(); };
 A.snowUmAfter = {
   bind:ctx => { X = ctx; },
   ink:() => (X && X.U.skin && INK[X.U.skin]) || null,
   at:() => X ? pos() : null, kind,
-  things:L => { const k = kind(); if (!k) return; const a = pos(); L.push({x:a.x, y:a.y + 34, n:'Read the plaque', f:() => { X.C.talk([['', 'snow', 'THE KEEPER’S STATUE (' + PLQ[k][0] + '). ' + PLQ[k][1], '']], () => { if (!X.S.plq) { X.S.plq = 1; X.C.save(); } }); }}); },
-  drawWorld:(g, t) => { const k = kind(); if (!k) return; const a = pos(); if (!X.C.onScreen(a.x, a.y, 160)) return; g.save(); g.translate(a.x, a.y); statue(g, k, t); g.restore(); },
-  adm:{set:k => { if (X) { X.U.statue = k; X.U.skin = 'keeper_' + k; } return kind(); }, state:() => X ? {statue:X.U.statue, skin:X.U.skin, ink:A.snowUmAfter.ink(), at:pos(), plq:X.S.plq} : null}};
+  things:L => { const k = kind(); if (!k) return; const a = pos(); L.push({x:a.x, y:a.y + 34, n:'Read the plaque', f:() => { X.C.talk([['', 'snow', 'THE KEEPER’S STATUE (' + PLQ[k][0] + '). ' + PLQ[k][1], '']], () => { if (!X.S.plq) { X.S.plq = 1; X.C.save(); } }); }});
+    for (let i = 0; i < VIS.length; i++) { if (vdone(i)) continue; const q = vspot(i); if (q) L.push({x:q.x, y:q.y + 30, n:'❕ An old friend', f:() => visit(i)}); } },
+  left:vleft, mapFrame,
+  target:() => { if (!kind()) return null; for (let i = 0; i < VIS.length; i++) if (!vdone(i)) { const q = vspot(i); if (q) return {x:q.x, y:q.y, n:'📜'}; } return null; },
+  drawWorld:(g, t) => { const k = kind(); if (!k) return; A.snowUmAfter.drawFriends(); const a = pos(); if (!X.C.onScreen(a.x, a.y, 160)) return; g.save(); g.translate(a.x, a.y); statue(g, k, t); g.restore(); },
+  drawFriends:() => { if (!kind()) return; for (let i = 0; i < VIS.length; i++) { if (vdone(i)) continue; const q = vspot(i); if (q && X.C.onScreen(q.x, q.y, 80)) X.C.kid(q.x, q.y, VIS[i][6]); } },
+  adm:{set:k => { if (X) { X.U.statue = k; X.U.skin = 'keeper_' + k; } return kind(); }, spots:() => VIS.map((v, i) => vspot(i)), state:() => X ? {statue:X.U.statue, skin:X.U.skin, ink:A.snowUmAfter.ink(), at:pos(), plq:X.S.plq, left:vleft(), vis:{...(X.S.vis || {})}} : null}};
 })();
