@@ -31,7 +31,7 @@ A.snowActXCh7 = api => { const {S, big, P, X} = api; const x = () => X(), PELL =
       const t = best || [Math.round(gx), Math.round(gy)]; L.push({...IT[i], x:(t[0] + ox + .5)*TS, y:(t[1] + oy + .5)*TS, tx:t[0] + ox, ty:t[1] + oy}); }
     let dn = null, bd2 = 1e9; for (const [qx, qy] of q) { const d = Math.hypot(qx - H, qy - (H - 13)); if (d < bd2 && firm(qx, qy) && L.every(o => Math.hypot(o.tx - qx - ox, o.ty - qy - oy) >= 3)) { bd2 = d; dn = [qx, qy]; } } dn = dn || [H, H - 6];
     return G = {c:{x:(c[0] + .5)*TS, y:(c[1] + .5)*TS, tx:c[0], ty:c[1]}, list:L, down:{x:(dn[0] + ox + .5)*TS, y:(dn[1] + oy + .5)*TS}, n:pick.n}; };
-  const K8 = () => S().ch == 8;   /* chapter 8 borrows this cave */
+  const K8 = () => S().ch == 8;   /* (and the rematch after the act, which is still chapter 8) */   /* chapter 8 borrows this cave */
   const inside = () => { if (K8()) { const g = cave(), p = x().p; return Math.hypot(p.x - g.c.x, p.y - g.c.y) < (RAD + 4)*x().TS; } if (!on() || S().s < 2) return false; const g = cave(), p = x().p; return Math.hypot(p.x - g.c.x, p.y - g.c.y) < (RAD + 4)*x().TS; };
   const phase = () => { const u = tide % (T_LOW + T_WARN + T_HIGH); return u < T_LOW ? 'low' : u < T_LOW + T_WARN ? 'rising' : 'high'; };
   const erased = (tx, ty) => { if (!on() || S().s != 2 || !G) return false; const d = Math.hypot(tx - G.c.tx, ty - G.c.ty); if (d >= RAD && d < RAD + 2) return true; return phase() == 'high' && d < RAD && ty >= G.c.ty + ACID; };   /* the stomach wall, and the acid at high tide */

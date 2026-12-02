@@ -1,0 +1,39 @@
+// Wilderland Arcade · Snow Kingdom · ACT X · after the act (snow-actx-after.js) — A.snowActXAfter(api)
+// Load BEFORE snow-actx.js (which creates it after the chapter modules). Active when the act is done (W.um.ax2.ch == 8, s >= 5).
+//  - THE NAP: east of the walls Dumpling is drawn curled up asleep (tail over his nose, a very small ghost asleep on the end of it).
+//  - THE STATUE (ax2.nap): a stone sleeping Dumpling at Camp Cocoa, tile (59.5, 95.6), with a plaque to read.
+//  - THE REMATCH: 'THE HUNGER · SECOND HELPING' (boss um_hunger3: more health, faster). Wake it or call it off at the statue; climb in at his mouth
+//    (he does not wake up); the best time is kept on this save only: ax2.c8.rm {n, best seconds}, ax2.c8.rmOn. No leaderboard. It changes nothing else.
+//    It goes through the same A.snowUmGuest hook as the chapter-8 boss (this file wraps the hook chapter 8 set up).
+(function(){
+'use strict';
+const A = window.Arcade = window.Arcade || {}, TAU = Math.PI*2;
+const STAT = [59.5, 95.6], LIES = [92, 91], DARK = '#1a1420';
+A.snowActXAfter = api => { const {S, P, X} = api; const x = () => X(), on = () => S().ch == 8 && S().s >= 5, C8 = () => { const s = S(); s.c8 = s.c8 || {}; return s.c8; };
+  const M7 = () => api.mod(7), pts = () => M7().adm.pts(), RM = () => on() && !!C8().rmOn; let reg = false, RT = 0;
+  const maw = (g, B, t) => { const R = 70 + Math.sin(t*2.4)*4; g.save(); g.translate(B.x, B.y - 10); g.fillStyle = 'rgba(40,6,18,.35)'; g.beginPath(); g.ellipse(0, R*.9, R*1.1, R*.28, 0, 0, TAU); g.fill(); g.fillStyle = '#8a2a1a'; g.beginPath(); for (let i = 0; i <= 32; i++) { const a = i/32*TAU, r = R + 10 + Math.sin(a*9 + t*4)*6 + (i % 2)*5; g.lineTo(Math.cos(a)*r, Math.sin(a)*r*.86); } g.closePath(); g.fill();
+    g.fillStyle = '#08030a'; g.beginPath(); g.ellipse(0, 0, R, R*.86, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(232,148,58,.4)'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { const rr = R*(1 - ((t*.35 + i/6) % 1)); g.beginPath(); g.ellipse(0, 0, rr, rr*.86, 0, t*.8 + i, t*.8 + i + 4.4); g.stroke(); } g.restore(); };
+  const B3 = {k:'um_hunger3', quillPhase:4, at:() => pts().down, draw:maw, def:{n:'THE HUNGER · SECOND HELPING', hp:3000, r:52, phases:5, intro:'He is asleep, and he is dreaming about supper. This is the dream.', ai:{walk:86, ring:7, spread:5, dash:2, summon:'wisp', summonT:6}}};
+  const ensure = () => { if (reg) return true; const C = x().C; if (!C.addBoss) return false; try { C.addBoss(B3.k, B3.def, B3.at()); reg = true; } catch (e) { console.error('[act x] rematch', e); } return reg; };
+  const inside = () => { const g = pts(), p = x().p; return Math.hypot(p.x - g.c.x, p.y - g.c.y) < 23*x().TS; };
+  const fmt = s => Math.floor(s/60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const win = () => { const sec = Math.max(1, Math.round(RT)), c = C8(), r = c.rm || {n:0, best:0}, first = !r.n; c.rm = {n:(r.n | 0) + 1, best:r.best ? Math.min(r.best, sec) : sec}; c.rmOn = 0; x().C.give({frost:first ? 1500 : 400, xp:first ? 1500 : 400}); x().C.save(); A.sfx && A.sfx('win'); try { M7().adm.out(); } catch (e) {} x().C.say('SECOND HELPING finished in ' + fmt(sec) + (c.rm.best == sec ? ' · your best time' : ' · best ' + fmt(c.rm.best)) + '. Dumpling smiles in his sleep', 6); };
+  { const base = A.snowUmGuest; A.snowUmGuest = {on:() => RM() ? ensure() : !!(base && base.on()), boss:() => RM() ? B3 : base.boss(), down:() => RM() ? win() : base.down()}; }
+  const panel = () => x().C.openPanel(() => { const c = C8(), r = c.rm || {n:0, best:0}; return {title:'The Sleeping King', sub:'The plaque reads: “DUMPLING, THE LITTLE KING. He was hungry. We fed him. He said: Snack later.” Somebody has left a biscuit on the plinth. One biscuit. It has not been touched.',
+    rows:[{e:'◇', n:'THE REMATCH · THE HUNGER · SECOND HELPING', d:(r.n ? 'Won ' + r.n + ' time' + (r.n == 1 ? '' : 's') + ' · best ' + fmt(r.best) : 'Not won yet') + ' · it is what he dreams about. More health, faster. Your knockout rule is the same as always', btn:c.rmOn ? 'Call it off' : 'Wake it', ok:true, fn:() => { c.rmOn = c.rmOn ? 0 : 1; RT = 0; x().C.save(); x().C.closePanel(); x().C.say(c.rmOn ? 'Somewhere in his sleep, Dumpling’s stomach rumbles. Climb in at his mouth, east of the walls. Quietly' : 'The rematch is called off. He sleeps on', 5); }}]}; });
+  const things = L => { if (!on()) return; const a = P(STAT); L.push({x:a.x, y:a.y + 34, n:'The Sleeping King', f:panel});
+    if (RM()) { const g = pts(); if (!inside()) L.push({x:g.mouth.x, y:g.mouth.y + 24, n:'❕ Climb in (quietly)', f:() => { M7().adm.drop(); RT = 0; x().C.say('Gulp. He did not wake up', 2.4); }}); else L.push({x:g.c.x, y:g.c.y, n:'Climb out (the rope)', f:() => M7().adm.out()}); } };
+  const tick = (dt, busy) => { if (!RM() || busy) return; const B = x().C.boss && x().C.boss(); if (B && B.k == 'um_hunger3') RT += Math.min(dt, .1); };
+  const dot = (g, px, py, r) => { g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill(); };
+  const curl = (g, t, col, spot, stone) => { const br = Math.sin(t*1.1)*2; g.fillStyle = col; g.strokeStyle = stone ? '#3a3428' : col; g.lineWidth = stone ? 2.5 : 1; g.lineJoin = 'round';
+    g.beginPath(); g.ellipse(0, 0, 92 + br, 54 + br*.6, 0, 0, TAU); g.fill(); if (stone) g.stroke();                                               // the body, curled round
+    g.beginPath(); g.moveTo(70, 34); g.quadraticCurveTo(20, 86, -70, 60); g.quadraticCurveTo(-118, 40, -112, 6); g.quadraticCurveTo(-96, 36, -60, 42); g.quadraticCurveTo(10, 60, 56, 20); g.closePath(); g.fill(); if (stone) g.stroke();   // the tail, wrapped right round to the nose
+    g.beginPath(); g.ellipse(-64, -8, 40, 26, -.3, 0, TAU); g.fill(); if (stone) g.stroke();                                                         // the head, tucked in
+    g.fillStyle = spot; for (const [sx, sy, r] of [[10, -20, 11], [44, 4, 9], [-8, 18, 8], [60, -24, 7], [24, 30, 6]]) dot(g, sx, sy, r);
+    g.strokeStyle = stone ? '#3a3428' : '#f2d24a'; g.lineWidth = 3; g.beginPath(); g.arc(-74, -12, 8, .15*Math.PI, .85*Math.PI); g.stroke(); };              // a closed eye
+  const sleeper = (g, t) => { const a = P(LIES), C = x().C; if (!C.onScreen(a.x, a.y, 420)) return; g.save(); g.translate(a.x, a.y); g.fillStyle = 'rgba(20,16,12,.2)'; g.beginPath(); g.ellipse(0, 70, 230, 34, 0, 0, TAU); g.fill(); g.scale(2.1, 2.1); curl(g, t, DARK, '#3a2c44', false); g.restore();
+    g.font = '900 22px ' + (A.font || 'sans-serif'); g.textAlign = 'left'; for (let i = 0; i < 3; i++) { const u = (t*.35 + i/3) % 1; g.fillStyle = 'rgba(255,255,255,' + (.8*(1 - u)) + ')'; g.fillText('z', a.x - 170 - u*40 + i*8, a.y - 80 - u*90); }
+    if (C.mowDraw) { try { C.mowDraw(a.x - 236, a.y + 28); } catch (e) {} } };
+  const drawWorld = (g, t) => { if (!on()) return; const C = x().C, a = P(STAT); if (C.onScreen(a.x, a.y, 140)) { g.save(); g.translate(a.x, a.y); g.fillStyle = 'rgba(20,16,12,.18)'; g.beginPath(); g.ellipse(0, 20, 62, 12, 0, 0, TAU); g.fill(); g.fillStyle = '#8f8a7c'; g.strokeStyle = '#3a3428'; g.lineWidth = 2.5; g.beginPath(); g.rect(-54, 4, 108, 18); g.fill(); g.stroke(); g.fillStyle = '#d8c58a'; g.beginPath(); g.rect(-18, 8, 36, 9); g.fill(); g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#3a3428'; g.fillRect(-12, 11, 24, 1.5); g.save(); g.translate(4, -20); g.scale(.46, .46); curl(g, 0, '#b9b4a6', '#9a9488', true); g.restore(); g.fillStyle = '#c9a36a'; g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(40, 2, 6, 3.5, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); } };
+  return {on, things, tick, drawWorld, sleeper, cave:() => RM(), adm:{state:() => ({on:on(), rmOn:!!C8().rmOn, rm:C8().rm || null, t:RT, reg, at:P(STAT)}), start:() => { C8().rmOn = 1; RT = 0; return true; }, stop:() => { C8().rmOn = 0; return true; }, time:n => { RT = +n; return RT; }, panel:() => { panel(); return true; }}}; };
+})();
