@@ -15,7 +15,7 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 "QUESTIONS" in REPORT.md with a suggested default, don't build them (new arcade games, the next story chapter, raid groups).
 
 ## THE LIST (first line = next)
-- P3a Festival core: "The Frostlight Festival", Dec 3 to Jan 2 (one constant), on/off by date + admin start/stop/extend; decorations in Camp Cocoa, the villages, the castle, the arcade floor.
+- P3a-2 Festival decorations in the villages, the castle (keep + Throne Hall), and the arcade floor; admin rows in the Kingdom admin panel (start/stop/auto/extend 7 days); then PUBLISH (festival + icons) before Dec 3.
 - P3b Festival story quests: Bau Bau (tabby), Mau Mau (chubby orange tabby), Old Pip, Nell the Baker, Oswald, Wren the Frozen Bard; the gift exchange (deadpan Bau Bau gift, Mau Mau eats half).
 - P3c Festival calendar: one door a day (existing calendar), small rewards.
 - P3d Festival items kept forever: snowball types (Arsenal), outfits, trails, titles, castle decorations; admin give items, jump calendar.
