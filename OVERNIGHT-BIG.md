@@ -16,7 +16,6 @@ Lore exact. Every publish: BUILD bump (twice), WN.v + one What's New item with a
 
 ## THE LIST (first line = next)
 - P3d-3 (needs Jonah, see REPORT QUESTIONS 5) Festival outfit + trail on the arcade floor avatar.
-- P2d-2 Emoji batch 3a continued: more icons for the panels (reindeer, snowmobile, snow globe, workshop/tools, chest, key, door, flags…) + the panel TITLE line (e.g. shop title emoji), toasts/say() lines and floating numbers (addNum) through A.icon.text; then publish with P2d part 1.
 - P2e Emoji batch 3b: games-more3.js, snow-raids.js.
 - P2f Emoji batch 3c: qol.js (What's New old entries too), Wilderland Arcade.dc.html, live-events.js, achievements.js.
 - P2g Emoji batch 3d: help, the guide, admin panels, pets.js, games-more2.js.
