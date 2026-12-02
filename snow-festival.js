@@ -7,8 +7,9 @@
   const FIRE = {x:50*48, y:87.3*48};   // the Camp Cocoa campfire (snow-campdir.js)
   const md = d => (d.getMonth() + 1)*100 + d.getDate();
   const inDates = (d = new Date()) => { const v = md(d), a = DATES.from[0]*100 + DATES.from[1], b = DATES.to[0]*100 + DATES.to[1]; return a <= b ? v >= a && v <= b : v >= a || v <= b; };
-  const on = W => { const f = (W && W.fest) || {}; if (f.mode == 'off') return false; if (f.mode == 'on') return true; if (f.until && Date.now() < f.until) return true; return inDates(); };
-  const adm = (W, c, n) => { W.fest = W.fest || {}; if (c == 'start') W.fest.mode = 'on'; else if (c == 'stop') W.fest.mode = 'off'; else if (c == 'auto') { W.fest.mode = null; W.fest.until = 0; } else if (c == 'extend') { W.fest.mode = null; W.fest.until = Math.max(Date.now(), W.fest.until || 0) + (n || 7)*864e5; } return {on:on(W), mode:W.fest.mode || 'by date', until:W.fest.until ? new Date(W.fest.until).toDateString() : null, dates:'Dec ' + DATES.from[1] + ' to Jan ' + DATES.to[1]}; };
+  const LS = () => { try { return JSON.parse(localStorage.getItem('wl-fest') || '{}') || {}; } catch (e) { return {}; } };   /* the arcade floor has no Kingdom save open: admin mirrors W.fest here */
+  const on = W => { const f = (W && W.fest) || LS(); if (f.mode == 'off') return false; if (f.mode == 'on') return true; if (f.until && Date.now() < f.until) return true; return inDates(); };
+  const adm = (W, c, n) => { W.fest = W.fest || {}; if (c == 'start') W.fest.mode = 'on'; else if (c == 'stop') W.fest.mode = 'off'; else if (c == 'auto') { W.fest.mode = null; W.fest.until = 0; } else if (c == 'extend') { W.fest.mode = null; W.fest.until = Math.max(Date.now(), W.fest.until || 0) + (n || 7)*864e5; } try { localStorage.setItem('wl-fest', JSON.stringify(W.fest)); } catch (e) {} floor(); return {on:on(W), mode:W.fest.mode || 'by date', until:W.fest.until ? new Date(W.fest.until).toDateString() : null, dates:'Dec ' + DATES.from[1] + ' to Jan ' + DATES.to[1]}; };
   const BULB = ['#FF4539', '#F9BF01', '#00B451', '#64CDF5', '#EA55AB'];
   const lights = (g, t, x0, y0, x1, y1, n, sag, k) => { g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1)/2, (y0 + y1)/2 + sag, x1, y1); g.stroke();
     for (let i = 1; i < n; i++) { const u = i/n, x = (1 - u)*(1 - u)*x0 + 2*(1 - u)*u*(x0 + x1)/2 + u*u*x1, y = (1 - u)*(1 - u)*y0 + 2*(1 - u)*u*((y0 + y1)/2 + sag) + u*u*y1, c = BULB[(i + k) % BULB.length], tw = .55 + .45*Math.sin(t*3 + i*1.7 + k);
@@ -31,5 +32,12 @@
     const P = [[x - 150, y - 70], [x + 150, y - 70], [x + 150, y + 110], [x - 150, y + 110]];
     for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; lights(g, t, a[0], a[1] - 50, b[0], b[1] - 50, 9, 18, i*3); }
     P.forEach((q, i) => post(g, t, q[0], q[1], i)); tree(g, t, x + 230, y - 40); g.restore(); };
+  // the arcade floor: a string of lights along the top of the floor box (pointer-events none), checked every few seconds
+  const floor = () => { try { const box = document.querySelector('.wl-floorbox'); let el = document.getElementById('wl-fest-floor'); const want = !!box && on(lastW);
+    if (!want) { if (el) el.remove(); return; } if (el && el.parentNode === box) return; if (el) el.remove(); if (getComputedStyle(box).position == 'static') box.style.position = 'relative';
+    const N = 22; let b = ''; for (let i = 0; i < N; i++) { const x = (i + .5)*100/N, y = 6 + 5*Math.sin((i + .5)/N*Math.PI*6 - Math.PI/2) + 5; b += '<circle cx="' + x + '%" cy="' + y + '" r="4" fill="' + BULB[i % 5] + '" stroke="' + INK + '" stroke-width="1.2"><animate attributeName="opacity" values="1;.45;1" dur="' + (1.6 + (i % 4)*.4) + 's" repeatCount="indefinite"/></circle>'; }
+    el = document.createElement('div'); el.id = 'wl-fest-floor'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:absolute;left:0;right:0;top:0;height:26px;pointer-events:none;z-index:3';
+    el.innerHTML = '<svg width="100%" height="26" style="display:block;overflow:visible"><path d="M0 6 ' + Array.from({length:6}, (_, k) => 'Q' + ((k + .5)/6*100) + ' 16 ' + ((k + 1)/6*100) + ' 6').join(' ') + '" fill="none" stroke="' + INK + '" stroke-width="1.5" vector-effect="non-scaling-stroke" transform="scale(1 1)"/>' + b + '</svg>'; box.appendChild(el); } catch (e) {} };
+  setInterval(floor, 3000); setTimeout(floor, 800);
   A.snowFestival = {NAME, DATES, on, inDates, adm, drawWorld, room, FIRE, VILLAGE};
 })();
