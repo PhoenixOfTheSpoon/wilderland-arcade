@@ -44,7 +44,8 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
   - [x] G0 plan, numbers, story and endings written: specs/bounce-skyward.md (no game change)
   - [x] G1a mode picker + lazy load + Classic-unchanged test + drawn coin · build 2026-12-23g (the picker is hidden behind the Bounce Up admin control 'Skyward preview' until Skyward is playable)
   - [x] G1b Skyward engine: 3 save slots, chunked sky, Classic feel, two-way camera, nests, pause menu, reload goes back into Skyward · build 2026-12-23i (still hidden: LIVE = false)
-  - [ ] G1c RPG core (bounce-rpg-core.js: XP curve, 5 stats, hearts cap 20 with chutes, ticket cap) + house-style hero art + level-up moment + HUD + pause menu shell
+  - [x] G1c RPG core (levels, 5 stats, hearts cap 20 with chutes, ticket-cap helpers), coins, XP, level-up "Ding.", HUD, Character page · build 2026-12-23j
+  - [ ] G1d left over from G1c: phone-size (390x844, touch) test run + screenshot; rest at a nest (heal); hero blink + landing squash hold; a written music track for Treetop Meadows; ticket payout is BLOCKED (see MORNING-REPORT 112)
   - [ ] G2 Treetop Meadows + Puffton hub + combat (stomp, dodge, HP bars, statuses) + first boss (the Big Crow) + the 4 classes and skill trees
   - [ ] G3 loot, gear (6 slots, 5 rarities, sets, Legendaries), inventory, crafting, shops
   - [ ] G4 Windy Heights + Rainbow Rapids + their dungeons and bosses + movement unlocks + balloon stations + map screen
