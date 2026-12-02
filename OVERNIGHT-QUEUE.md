@@ -36,7 +36,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] F2  NEW IDEAS: build the parts Jonah picks with "go <numbers>" (WAITS for his go; parts 20-21 and any new leaderboard also need the helper chat's rules review and stay OFF until then; part 5 needs his approval of the four backstories first)
 
 ## D. OLDER QUEUE
-- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 16 done (every old-map region except the village). NEXT Frostpine Village ('village', has mood 'calm' in REG: needs areaFor-first like the haunted fix, or a kd_village mood set in REG), Pinecrest Village and Emberford (snow-expanse.js, 'calm'), then the 8 reg_* regions (replace their generated moods: addArea('reg_pine', ...) with the SAME mood name works with no other change); then raids (r_*), 'boss', 'danger', Dumpling (dump1-3), Sugar Siege (ss_*), arcade zones (floor, action, puzzle, space, mines, calm, story)
+- [ ] D1b Music overhaul part 2, more written tracks (music-areas.js; about 4 per wake-up; run node dev-tests/music-check.js): 20 done (all old-map regions, 3 villages, reg_pine). NEXT by re-using the existing mood names (no other change needed): reg_mirror (bells, soft), reg_north, reg_raven (lonely solo lead), reg_ember (warm, drums); THEN reg_tundra, reg_marsh, reg_quarry + frontier realm moods (check snow-frontier.js); then raids (r_*), 'boss', 'danger', Dumpling (dump1-3), Sugar Siege (ss_*), arcade zones (floor, action, puzzle, space, mines, calm, story)
 - [ ] D2  Music overhaul parts 3-4: adaptive layers, separate volumes, Now playing toast, admin music test; the Den + Dealer's Table get their own tunes here
 - [ ] D3  Boss overhaul leftovers: Dumpling fight 6 rework (dome, 10 phases, Give up, reload inside)
 - [ ] D4  Boss overhaul leftovers: per-boss mechanics in batches
@@ -105,3 +105,4 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [x] D1b batch 2: Crystal Caves, Howling Pass, Loki's Shadow Lands, Aurora Fields · build 2026-12-21z
 - [x] D1b batch 3: Coast, Ruins, Yeti Mountains, Hall of Paws · build 2026-12-22a
 - [x] D1b batch 4: Spirit Hollow, the Old Road, the Driveway Shrine, Storm Peak (+ haunted places may have their own tune) · build 2026-12-22c
+- [x] D1b batch 5: Frostpine Village, Pinecrest Village, Emberford, Pinecrest Hollow · build 2026-12-22d

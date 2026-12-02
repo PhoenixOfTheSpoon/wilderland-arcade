@@ -1,4 +1,4 @@
-// COMPOSED AREA MUSIC, batches 1-4 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
+// COMPOSED AREA MUSIC, batches 1-5 (music overhaul part 2). Original tunes written note by note for Wilderland Arcade, in the same format as the playlist songs in music.js.
 // One token per eighth note: a note name, "." holds the last note, "-" is a rest, "|" is a bar line. ch = one chord per bar. beats:6 = a waltz bar.
 // Each track: a 4-bar intro, then A A B A C A (52 bars), looping without a gap. WLMusic.addArea(mood name, track, [Snow Kingdom regions that use it]).
 (() => {
@@ -86,4 +86,25 @@
     A:{ch:'Fm Db C Fm Bbm Fm C Fm', mel:'F5 . . G#5 . . C6 . | C#6 . . . G#5 . F5 . | E5 . . G5 . . A#5 . | G#5 . . . F5 . . . | A#5 . . C#6 . . F6 . | C6 . . . G#5 . F5 . | G5 . E5 . C5 . E5 . | F5 . . . . . - -'},
     B:{ch:'Ab Eb Bbm Fm Db Ab C C', mel:'G#5 . . . C6 . D#6 . | A#5 . . . . . G5 . | F5 . . A#5 . . C#6 . | C6 . G#5 . F5 . . . | C#6 . . . F6 . G#6 . | D#6 . . . . . C6 . | G5 . . C6 . . E6 . | C6 . . . . . - -'},
     C:{ch:'Bbm C Fm Db Bbm C Fm Fm', mel:'A#5 . C#6 . A#5 . F5 . | E5 . . . G5 . C6 . | G#5 . . F5 . . C5 . | F5 . . . C#6 . . . | F6 . . C#6 . . A#5 . | G5 . A#5 . E6 . . . | F6 . . . C6 . G#5 . | F5 . . . . . - -'}}, ['peak']);
+  // ---- batch 5: the three villages (snow-world.js asks areaFor before a region's own mood) and the first outer region (same mood name as before, so nothing else changes) ----
+  M.addArea('kd_village', {n:'Frostpine Village', bpm:108, lead:'square', arpW:'triangle', bassW:'triangle', arp:'off', bass:'walk', drums:'k.h.k.hs', echo:.1, form:['I','A','A','B','A','C','A'],
+    I:{ch:'F Bb F C', mel:'C5 . F5 . A5 . F5 . | D5 . F5 . A#5 . F5 . | C5 . F5 . A5 . C6 . | G5 . . E5 C5 . . .'},
+    A:{ch:'F Dm Bb C F Dm C F', mel:'A5 . A5 G5 F5 . C5 . | D5 . F5 . A5 . . F5 | A#5 . A#5 A5 G5 . D5 . | E5 . G5 . C6 . . . | A5 . A5 G5 F5 . A5 . | D6 . . C6 A5 . F5 . | G5 . A#5 . E5 . G5 . | F5 . . . - - C5 .'},
+    B:{ch:'Bb C Am Dm Gm C F F', mel:'D6 . . A#5 F5 . A#5 . | C6 . . G5 E5 . G5 . | A5 . C6 . E6 . C6 . | D6 . . . A5 . F5 . | G5 . A#5 . D6 . A#5 . | C6 . A#5 . G5 . E5 . | F5 . . A5 C6 . . . | F6 . . . - - - -'},
+    C:{ch:'Dm Am Bb F Gm Dm C C', mel:'F5 . . A5 D6 . . . | E6 . . C6 A5 . . . | D6 . . A#5 F5 . D5 . | C5 . F5 . A5 . . . | A#5 . . G5 D5 . G5 . | A5 . . F5 D5 . . . | E5 . G5 . C6 . E6 . | G5 . . . - - - -'}}, ['village']);
+  M.addArea('kd_pinev', {n:'Pinecrest Lanterns', bpm:100, lead:'triangle', arpW:'sine', bassW:'triangle', arp:'arp', bass:'whole', drums:'..h...h.', echo:.3, form:['I','A','A','B','A','C','A'],
+    I:{ch:'E E A B', mel:'G#5 . . B5 . . E6 . | D#6 . . B5 . . G#5 . | A5 . . C#6 . . E6 . | D#6 . . . B5 . . .'},
+    A:{ch:'E C#m A B E G#m A E', mel:'E5 . . G#5 B5 . . G#5 | E6 . . C#6 . . G#5 . | A5 . . C#6 E6 . . C#6 | B5 . . . F#5 . D#5 . | E5 . . G#5 B5 . . E6 | D#6 . . B5 . . G#5 . | A5 . C#6 . B5 . F#5 . | E5 . . . . . - -'},
+    B:{ch:'A B G#m C#m F#m B E E', mel:'C#6 . . . E6 . A6 . | F#6 . . . D#6 . B5 . | B5 . . . D#6 . G#6 . | E6 . . . C#6 . . . | A5 . . . C#6 . F#6 . | D#6 . . . B5 . F#5 . | G#5 . . B5 . . E6 . | E6 . . . . . - -'},
+    C:{ch:'C#m G#m A E F#m C#m B B', mel:'G#5 . C#6 . E6 . . . | D#6 . B5 . G#5 . . . | A5 . C#6 . E6 . A6 . | G#6 . . . E6 . B5 . | F#5 . A5 . C#6 . . . | E6 . C#6 . G#5 . . . | F#5 . . B5 D#6 . . . | F#6 . . . . . - -'}}, ['pinev']);
+  M.addArea('kd_emberford', {n:'Emberford Hearth', bpm:104, lead:'sawtooth', arpW:'triangle', bassW:'triangle', arp:'stab', bass:'root8', drums:'k..hs..h', echo:.15, form:['I','A','A','B','A','C','A'],
+    I:{ch:'A D A E', mel:'E5 . . A5 . C#6 . . | F#5 . . A5 . D6 . . | E5 . . A5 . C#6 E6 . | B5 . . . G#5 . E5 .'},
+    A:{ch:'A F#m D E A D E A', mel:'A5 . . C#6 . A5 E5 . | F#5 . . A5 . C#6 . . | D6 . . F#6 . D6 A5 . | G#5 . . B5 . E6 . . | A5 . . C#6 . E6 A6 . | F#6 . . D6 . A5 . . | B5 . . D6 . G#5 B5 . | A5 . . . - - E5 .'},
+    B:{ch:'D E C#m F#m Bm E A A', mel:'F#6 . E6 D6 . A5 . . | G#6 . F#6 E6 . B5 . . | E6 . D#6 C#6 . G#5 . . | A5 . C#6 . F#6 . . . | D6 . C#6 B5 . F#5 . . | E6 . D6 B5 . G#5 . . | A5 . C#6 . E6 . . . | A6 . . . - - - -'},
+    C:{ch:'F#m C#m D A Bm F#m E E', mel:'C#6 . . . A5 . F#5 . | G#5 . . . E5 . C#5 . | F#5 . . A5 D6 . . . | C#6 . . . E6 . . . | B5 . . . D6 . F#6 . | A5 . . . C#6 . F#6 . | E6 . . B5 G#5 . B5 . | E6 . . . - - - -'}}, ['emberford']);
+  M.addArea('reg_pine', {n:'Pinecrest Hollow', bpm:104, lead:'square', arpW:'triangle', bassW:'triangle', arp:'arp', bass:'walk', drums:'k.h.s.h.', echo:.2, form:['I','A','A','B','A','C','A'],
+    I:{ch:'Dm G Dm G', mel:'D5 . F5 . A5 . B5 . | G5 . B5 . D6 . B5 . | A5 . F5 . D5 . F5 . | G5 . . . B5 . . .'},
+    A:{ch:'Dm G Dm C Dm G Am Dm', mel:'A5 . . F5 A5 . D6 . | B5 . . G5 B5 . D6 . | F6 . E6 D6 . A5 . . | E6 . . C6 G5 . . . | A5 . . F5 A5 . F6 . | D6 . . B5 G5 . B5 . | C6 . A5 . E5 . C6 . | D6 . . . - - A5 .'},
+    B:{ch:'F C G Dm F C Am Am', mel:'C6 . C6 A5 F5 . A5 . | G5 . G5 E5 C5 . E5 . | B5 . B5 G5 D5 . G5 . | A5 . . . F5 . D5 . | F5 . A5 C6 . F6 . . | E6 . C6 G5 . E5 . . | A5 . . C6 E6 . . . | A5 . . . - - - -'},
+    C:{ch:'Am Dm G C Am Dm G G', mel:'E6 . . . C6 . A5 . | D6 . . . A5 . F5 . | B5 . D6 . G6 . D6 . | C6 . . . E6 . . . | E5 . A5 . C6 . E6 . | F6 . . D6 . . A5 . | B5 . . D6 . . G6 . | D6 . . . - - - -'}}, []);
 })();
