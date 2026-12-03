@@ -182,7 +182,8 @@ R.summary = info => queue(() => { let close; const P = api ? api.P() : {}, nx = 
     nx ? el('div', {cls:'wlr-nextbox'}, el('div', {style:{fontWeight:800, color:'#AB2372', fontSize:'12px', letterSpacing:'.1em'}}, 'NEXT ON THE ROAD · REBIRTH '+nx+' ('+(nx - rbOf(P))+' to go)'), R.lines(nx).slice(0, 4).map(ln => el('div', {style:{fontSize:'13px'}}, ln.e+' '+ln.t))) : null,
     (v.start || v.quick || v.keep) ? el('div', {style:{fontSize:'12px', color:'#015640', marginTop:'8px', fontWeight:700}}, 'Speed-ups this run: '+[v.start ? 'started with '+fmt(P.tickets||0)+' tickets' : '', v.quick ? 'Workshop Lv '+v.quick : '', v.keep ? 'kept '+v.keep+'% of expansions' : ''].filter(Boolean).join(' · ')) : null,
     el('div', {style:{display:'flex', gap:'8px', justifyContent:'center', flexWrap:'wrap', marginTop:'14px'}},
-      el('button', {cls:'wlr-btn', onclick:()=>close()}, 'Let’s go!'), el('button', {cls:'wlr-btn alt', onclick:()=>{ close(); R.open(); }}, '🛣️ Rebirth Road')));
+      el('button', {cls:'wlr-btn', onclick:()=>close()}, 'Let’s go!'), el('button', {cls:'wlr-btn alt', onclick:()=>{ close(); R.open(); }}, '🛣️ Rebirth Road')),
+    api ? el('button', {style:{marginTop:'10px', background:'none', border:'none', color:'#6a6a6a', fontSize:'12px', fontWeight:700, textDecoration:'underline', cursor:'pointer', fontFamily:'inherit'}, onclick:()=>{ api.setP({rbPopOff:true}); close(); api.toast('REBIRTH NOTIFICATIONS OFF · TURN THEM BACK ON IN SETTINGS'); }}, 'Turn off rebirth notifications') : null);   /* 24k */
   close = pop('', card, ['#F9BF01','#D5F367','#EA55AB','#64CDF5','#fff']);
   if (window.Arcade && window.Arcade.tone) [523,659,784,1046,1318,1568].forEach((f,i)=>window.Arcade.tone(f,.2,'triangle',.06,i*.1)); });
 
