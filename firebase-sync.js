@@ -111,6 +111,7 @@ WLCloud.takeAdjust = async uid => null; // (old path, kept so older pages don't 
 WLCloud.resetAt = () => RESET_AT;
 WLCloud.resetEveryone = async () => { const now = Date.now(), season = 's' + now.toString(36); await ctrlSet({ season, resetAt: now, hiddenScores: [], adj: {} }); return season; };
 WLCloud.reloadEveryone = () => ctrlSet({ reloadAt: Date.now() });
+WLCloud.sugarCmd = c => ctrlSet({ ssCmd: { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), to: String((c && c.to) || 'all').slice(0, 64), cmd: String((c && c.cmd) || '').slice(0, 12), a: c && c.a != null ? String(c.a).slice(0, 32) : null, at: Date.now() } });   // 24b: admin → Sugar Siege games (sugar-siege.js applies it once)
 WLCloud.setBlocks = bl => ctrlSet({ blocks: { g: [...new Set((bl && bl.g) || [])], p: [...new Set((bl && bl.p) || [])] } });   // 23b: blocked games/parts (lists, so unblocking really removes)
 // Live: shutdown, reloads, resets and adjustments reach every open tab within a second or two.
 let RELOAD_AT = null;
