@@ -64,12 +64,12 @@ const WLCloud = {
   // with one player's old rows and stopped showing everyone else.
   setTix(uid, row) { if (!row || !row.u) return Promise.resolve(); const key = String(row.u).toLowerCase();
     const now = Date.now(); if (now - (TIXAT[key] || 0) < 3500) return Promise.resolve(); TIXAT[key] = now;
-    return setDoc(doc(db, 'usernames', key), { uid, name: row.u, s: Math.min(Number(row.s) || 0, 9.99e299), av: row.av || '', al: row.al || 0, d: row.d || '', rb: row.rb || 0, db: row.db || 0, ov: Math.min(Number(row.ov) || 0, 9.99e299), ss: SEASON, at: now, ts: serverTimestamp() }, { merge: true }); },
+    return setDoc(doc(db, 'usernames', key), { uid, name: row.u, s: Math.min(Number(row.s) || 0, 9.99e299), av: row.av || '', al: row.al || 0, d: row.d || '', rb: row.rb || 0, db: row.db || 0, ov: Math.min(Number(row.ov) || 0, 9.99e299), ...(Number(row.fr) > 0 ? { fr: Math.round(Number(row.fr) * 1000) / 1000 } : {}), ss: SEASON, at: now, ts: serverTimestamp() }, { merge: true }); },   // 24l: fr = fastest Rebirth in seconds (to the ms)
   // Every player's progress row (rebirths, prestige, achievements) for the Overall / Rebirths / Diamond Stars / Achievements boards.
   // One shared fetch (cached a minute) feeds all of them, to keep reads low.
   async players() { if (PL.at && Date.now() - PL.at < 60000 && PL.rows) return PL.rows;
     const hs = new Set(C.hiddenScores || []), ht = C.hiddenTix || {}, hid = x => (hs.has(x.id) && !x.at) || (ht[x.id] && (x.at || 0) < ht[x.id]);
-    const qs = await Promise.allSettled(['ov', 'rb', 'al'].map(f => getDocs(query(collection(db, 'usernames'), orderBy(f, 'desc'), limit(100)))));
+    const qs = await Promise.allSettled([...['ov', 'rb', 'al'].map(f => getDocs(query(collection(db, 'usernames'), orderBy(f, 'desc'), limit(100)))), getDocs(query(collection(db, 'usernames'), orderBy('fr', 'asc'), limit(100)))]);   // 24l: + the 100 fastest Rebirths
     const by = {}; qs.forEach(q => { if (q.status == 'fulfilled') q.value.docs.forEach(d => { by[d.id] = { ...d.data(), id: d.id, u: d.data().name }; }); });
     PL.rows = Object.values(by).filter(x => x.uid && x.ss === SEASON && !hid(x) && x.id !== '~admin'); PL.at = Date.now(); return PL.rows; },
   async top(game, n = 100) { if (game == '_pl') return WLCloud.players(); const hs = new Set(C.hiddenScores || []);

@@ -16,6 +16,10 @@ const el = (tag, a, ...kids) => { const n = document.createElement(tag); a = a |
 const timeTxt = s => { s = Math.max(0, Math.round(s||0)); if (!s) return '—'; const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
   return d ? d+'d '+h+'h' : h ? h+'h '+m+'m' : m ? m+'m '+(x<10?'0':'')+x+'s' : x+'s'; };
 R.timeTxt = timeTxt;
+// 24l: Rebirth times to the thousandth of a second: 0.234 s · 1.353 s · 2m 05.120s · 1h 02m 03.000s
+const fastTxt = s => { s = Number(s) || 0; if (!(s > 0)) return '—'; const ms = Math.round(s*1000), h = Math.floor(ms/3600000), m = Math.floor(ms%3600000/60000), x = (ms%60000)/1000;
+  return h ? h+'h '+String(m).padStart(2,'0')+'m '+x.toFixed(3).padStart(6,'0')+'s' : m ? m+'m '+x.toFixed(3).padStart(6,'0')+'s' : x.toFixed(3)+' s'; };
+R.fastTxt = fastTxt;
 
 // ---------------- floor themes ----------------
 const CHECK = (a, b, size) => 'background-color:'+a+'; background-image:repeating-conic-gradient('+b+' 0 25%, '+a+' 0 50%); background-size:'+(size||80)+'px '+(size||80)+'px;';
@@ -134,7 +138,7 @@ const grantPatch = (P, list) => { const patch = {}; const H = window.WLH;
   }));
   const got = {...((P.road||{}).got||{})}; list.forEach(n => got[n] = Date.now()); patch.road = {...(P.road||{}), v:1, got}; return patch; };
 R.pending = P => { const got = (P.road||{}).got || {}, rb = rbOf(P); return R.miles(rb).filter(n => n <= rb && !got[n]); };
-R.claimAll = (silent) => { if (!api) return; const P = api.P(); const list = R.pending(P); if (!list.length) return; api.setP(grantPatch(P, list)); if (!silent) queue(() => celebrate(list)); refresh(); };
+R.claimAll = (silent) => { if (!api) return; const P = api.P(); const list = R.pending(P); if (!list.length) return; api.setP(grantPatch(P, list)); if (!silent && !P.rbPopOff) queue(() => celebrate(list)); refresh(); };   // 24l: rebirth notifications off = no milestone pop-up either
 
 // ---------------- overlays (one at a time, after any rebirth/diamond celebration) ----------------
 const Q = [];
@@ -174,8 +178,8 @@ R.summary = info => queue(() => { let close; const P = api ? api.P() : {}, nx = 
     el('div', {style:{fontSize:'13px', color:'#3d3d3d', marginBottom:'10px'}}, 'You have '+fmt(info.total)+' Golden Stars ('+fmt(info.free)+' to spend on Wilderland prizes) · every payout ×'+fmt(info.starMult)+' from stars'),
     el('div', {cls:'wlr-sts'},
       stat('Tickets earned this run', info.runT ? fmt(info.runT) : '—'),
-      stat('Time this run', timeTxt(info.runS), info.newRec ? el('div', {cls:'wlr-rec'}, '⚡ NEW RECORD!') : null),
-      stat('Fastest rebirth', timeTxt(info.fast)),
+      stat('Time this run', fastTxt(info.runS), info.newRec ? el('div', {cls:'wlr-rec'}, '⚡ NEW RECORD!') : null),
+      stat('Fastest rebirth', fastTxt(info.fast)),
       stat('Rebirth streak', ((P.rbStr||{}).n||1)+' day'+(((P.rbStr||{}).n||1)==1?'':'s')),
       stat('Diamond Star', toDia == 10 ? '💎 earned!' : (10 - toDia)+' / 10', el('div', {cls:'wlr-mini'}, el('div', {style:{width:((10 - toDia) % 10)*10+'%'}}))),
       stat('Rebirth multiplier', '×'+fmt(v.mult))),
@@ -320,7 +324,7 @@ const looksTab = (body, P) => { const pad = el('div', {cls:'wlr-pad'}), v = R.va
 
 // ---- Rebirth stats tab ----
 const statsTab = (body, P) => { const pad = el('div', {cls:'wlr-pad'}), rb = rbOf(P), v = R.vals(P), E = window.WLE, now = Date.now(), runS = P.rbAt ? (now - P.rbAt)/1000 : 0, runT = P.rbEarned != null ? Math.max(0, (P.earned||0) - P.rbEarned) : 0;
-  const rows = [['🔁 Total rebirths', fmt(rb)], ['⚡ Fastest rebirth', timeTxt(P.rbFast)], ['⏱️ Last rebirth took', timeTxt(P.rbLast)], ['🏃 This run so far', timeTxt(runS)], ['🎟️ Tickets earned this run', fmt(runT)],
+  const rows = [['🔁 Total rebirths', fmt(rb)], ['⚡ Fastest rebirth', fastTxt(P.rbFast)], ['⏱️ Last rebirth took', fastTxt(P.rbLast)], ['🏃 This run so far', timeTxt(runS)], ['🎟️ Tickets earned this run', fmt(runT)],
     ['🔥 Rebirth streak', ((P.rbStr||{}).n||0)+' day'+(((P.rbStr||{}).n||0)==1?'':'s')+' (best '+((P.rbStr||{}).best||0)+')'], ['💎 Diamond Stars', E ? E.diamonds(P)+' earned · next in '+E.toNextDia(P)+' rebirth'+(E.toNextDia(P)==1?'':'s') : '—'],
     ['🛣️ Milestones reached', R.reachedCount(P)+' (next: Rebirth '+R.next(P)+')'], ['✖️ Rebirth multiplier', '×'+fmt(v.mult)+' on every ticket'], ['🏷️ Rebirth titles', v.titles.join(', ') || '—']];
   pad.appendChild(el('div', {cls:'wlr-stats'}, rows.map(([k, val]) => el('div', {cls:'wlr-srow'}, el('span', null, k), el('b', null, val)))));
@@ -335,7 +339,7 @@ const tick = () => { if (!api) return; const P = api.P(); if (!P || (api.ready &
   if (!P.rbAt) { api.setP({rbAt:Date.now(), rbEarned:P.earned||0}); return; }
   // the catch-up welcome shows once per device, even if an old (cloud) copy of the save without the road ever loads again
   if (!P.road) { const list = R.pending(P); api.setP(grantPatch(P, list)); let seen = false; try { seen = localStorage.getItem('wl-road-welcomed') == '1'; localStorage.setItem('wl-road-welcomed', '1'); } catch(e) {} if (list.length && !seen) queue(() => welcome(list)); return; }
-  const pend = R.pending(P); if (pend.length && !(api.busy && api.busy())) { api.setP(grantPatch(P, pend)); queue(() => celebrate(pend)); refresh(); } };
+  const pend = R.pending(P); if (pend.length && !(api.busy && api.busy())) { api.setP(grantPatch(P, pend)); if (!P.rbPopOff) queue(() => celebrate(pend)); refresh(); } };
 R.debug = {celebrate, welcome, grantPatch, cum};
 
 // ---------------- styles ----------------
