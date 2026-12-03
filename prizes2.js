@@ -298,13 +298,23 @@ const GAME_UP = {n:'Machine Multiplier', max:Infinity, cost:l=>100*Math.pow(1.4,
 W.MSHOP = MSHOP;
 // 24g: auto-buy multipliers (a setting on the Multipliers tab, off by default). Every few seconds it buys the cheapest level
 // it can afford, spending at most a quarter of your tickets at a time, never a level that costs as much as your Rebirth.
+// 24i: how many levels each round buys (Settings → Auto-buy): q = 1 / 10 / 100 → up to q levels of EACH thing, cheapest first;
+// 'max' (default) → keep buying the cheapest level until the budget runs out. items: [{id, lv, max, cost:l=>tickets}] → {buy:{id:levels}, spent, n}.
+W.autoPlan = (items, budget, q, need) => { const buy = {}, lvl = {}; let spent = 0, n = 0; items.forEach(it => { lvl[it.id] = it.lv; buy[it.id] = 0; });
+  const next = it => { const L = lvl[it.id]; if (L >= it.max) return Infinity; const c = it.raw ? it.cost(L) : nice(it.cost(L)); return c < need ? c : Infinity; };
+  if (q === 'max' || !(q > 0)) { const cur = items.map(it => next(it)); while (n < 50000) { let b = -1; for (let k = 0; k < items.length; k++) if (cur[k] <= budget && (b < 0 || cur[k] < cur[b])) b = k; if (b < 0) break;
+      budget -= cur[b]; spent += cur[b]; n++; lvl[items[b].id]++; buy[items[b].id]++; cur[b] = next(items[b]); } }
+  else items.map(it => [it, next(it)]).sort((a, b) => a[1] - b[1]).forEach(([it]) => { for (let k = 0; k < q; k++) { const c = next(it); if (!(c <= budget)) break; budget -= c; spent += c; n++; lvl[it.id]++; buy[it.id]++; } });
+  return {buy, spent, n}; };
+W.autoShare = P => Math.min(1, Math.max(.05, +((P.autoMult||{}).s) || .25));
+W.autoQty = P => { const q = (P.autoMult||{}).q; return q == 1 || q == 10 || q == 100 ? q : 'max'; };
 W.autoMultTick = (P, gameIds) => { const A2 = P.autoMult || {}; if (!(A2.u || A2.m) || !(P.tickets > 0)) return null;
-  const mult = {...(P.mult||{})}, gm = {...(mult.game||{})}, need = W.rebirthNeed(P); let budget = P.tickets * Math.min(1, Math.max(.05, +A2.s || .25)), spent = 0, n = 0;
-  while (n < 1500) { let best = null;
-    if (A2.u) MSHOP.forEach(m => { const L = mult[m.k]|0; if (L >= m.max) return; const c = nice(m.cost(L)); if (c <= budget && c < need && (!best || c < best.c)) best = {c, k:m.k}; });
-    if (A2.m) (gameIds||[]).forEach(g => { const L = gm[g]|0; const c = nice(GAME_UP.cost(L)); if (c <= budget && c < need && (!best || c < best.c)) best = {c, g}; });
-    if (!best) break; if (best.k) mult[best.k] = (mult[best.k]|0) + 1; else gm[best.g] = (gm[best.g]|0) + 1; budget -= best.c; spent += best.c; n++; }
-  if (!n) return null; mult.game = gm; return {tickets:P.tickets - spent, mult}; };
+  const mult = {...(P.mult||{})}, gm = {...(mult.game||{})}, items = [];
+  if (A2.u) MSHOP.forEach(m => items.push({id:'u:' + m.k, lv:mult[m.k]|0, max:m.max, cost:m.cost}));
+  if (A2.m) (gameIds||[]).forEach(g => items.push({id:'m:' + g, lv:gm[g]|0, max:GAME_UP.max, cost:GAME_UP.cost}));
+  const pl = W.autoPlan(items, P.tickets * W.autoShare(P), W.autoQty(P), W.rebirthNeed(P)); if (!pl.n) return null;
+  Object.keys(pl.buy).forEach(id => { const v = pl.buy[id]; if (!v) return; const k = id.slice(2); if (id[0] == 'u') mult[k] = (mult[k]|0) + v; else gm[k] = (gm[k]|0) + v; });
+  mult.game = gm; return {tickets:P.tickets - pl.spent, mult}; };
 const lv = (P,k) => ((P.mult||{})[k])|0;
 const glv = (P,g) => (((P.mult||{}).game||{})[g])|0;
 // Golden Stars: every star you've ever EARNED counts (spending them on Wilderland prizes doesn't lower this).
