@@ -41,8 +41,15 @@ R.cabSkin = P => { const W = window.WLP; if (P.skin && (!W || !W.skinOk || W.ski
 
 // ---------------- milestones ----------------
 const BASE = [1,2,3,5,7,9,10,13,15,20,25,30,40,50,75,100,125,150,175,200,225,250];
-R.miles = upto => { const out = BASE.slice(); for (let n = 300; n <= Math.max(500, (upto||0) + 200); n += 50) out.push(n); if (!out.includes(1000)) out.push(1000); return out.sort((a, b) => a - b); };   // 24n: Rebirth 1000 is always shown as the big goal
-R.size = n => n == 1000 ? 'massive' : n == 100 || (n >= 300 && n % 100 == 0) ? 'huge' : [10,20,50,150,200,250].includes(n) ? 'big' : '';
+// 24o: TIERS above 'huge'. 1,000 to 9,000 = MASSIVE, 10,000 to 90,000 = COLOSSAL, and every tier after that starts 10× higher
+// (1 to 9 times its start: 10 times is the next tier). Each tier milestone is on the road; the next one above you is always shown.
+const TIERS = ['massive', 'colossal', 'titanic', 'astronomical', 'cosmic', 'infinite'];
+const tierOf = n => { if (!(n >= 1000)) return null; const k = Math.floor(Math.log10(n) + 1e-9) - 3, base = Math.pow(10, k + 3), d = n / base; return d >= 1 && d <= 9 && d === Math.floor(d) ? {k:Math.min(k, TIERS.length - 1), d, name:TIERS[Math.min(k, TIERS.length - 1)]} : null; };
+const tierMiles = upto => { const out = []; for (let k = 0; k < 12; k++) for (let d = 1; d <= 9; d++) { const m = d*Math.pow(10, k + 3); if (m <= (upto||0)) out.push(m); else { out.push(m); return out; } } return out; };
+R.tierOf = tierOf; R.TIERS = TIERS;
+R.miles = upto => { const out = BASE.slice(); for (let n = 300; n <= Math.max(500, (upto||0) + 200); n += 50) out.push(n); tierMiles(upto).forEach(m => { if (!out.includes(m)) out.push(m); }); return out.sort((a, b) => a - b); };   // 24n/24o: the next tier milestone is always shown as the big goal
+R.size = n => tierOf(n) ? tierOf(n).name : n == 100 || (n >= 300 && n % 100 == 0) ? 'huge' : [10,20,50,150,200,250].includes(n) ? 'big' : '';
+R.sizeLabel = sz => sz ? sz.toUpperCase() : '';
 const T = {
   1:   [{k:'title', v:'Reborn'}, {k:'song', v:'First Light'}],
   2:   [{k:'skin', id:'reborn', v:'Reborn Glow'}, {k:'start', v:1}],
@@ -69,6 +76,7 @@ const T = {
   250: [{k:'title', v:'Wilderland Immortal'}, {k:'pet', id:'prisma', v:'Prisma the Eternal Wisp (Wilderland)'}, {k:'avatar', v:'Immortal Starsuit (outfit)'}, {k:'keep', v:5}, {k:'mult', v:5}],
 };
 R.rewards = n => { if (T[n]) return T[n];
+  { const tr = tierOf(n); if (tr) return [{k:'title', v:n.toLocaleString('en-US') + ' Times Reborn'}, {k:'theme', id:'prism' + n, v:prismTheme(n).n}, {k:'mult', v:Math.pow(10, tr.k + 1)}, {k:'quick', v:1}, {k:'keep', v:5}]; }   // 24o: MASSIVE ×10 · COLOSSAL ×100 · each tier ×10 more
   if (n >= 300 && n % 100 == 0) { const t = prismTheme(n); return [{k:'title', v:'Reborn ×'+n}, {k:'theme', id:t.id, v:t.n}, {k:'mult', v:5}, {k:'quick', v:1}, {k:'keep', v:5}]; }
   if (n >= 300) return [{k:'mult', v:2}, {k:'start', v:.5}];
   return []; };
@@ -155,18 +163,18 @@ const pop = (cls, card, cols) => { ensureCss(); const o = el('div', {cls:'wlr-po
   const close = () => { o.remove(); document.removeEventListener('keydown', kd, true); setTimeout(pump, 50); }; const kd = e => { if (e.key == 'Escape' || e.key == 'Enter') { e.stopPropagation(); e.preventDefault(); close(); } }; document.addEventListener('keydown', kd, true); return close; };
 // a milestone (or a few at once) was just reached
 // 24n: Rebirth 1000 gets its own celebration, bigger than 'huge': a full-screen night sky, a ring of light, a long fanfare (twice) and 260 pieces of confetti
-const massive = () => { let close; const lines = R.lines(1000);
-  const card = el('div', {cls:'wlr-card wlr-massive'},
-    el('div', {cls:'wlr-m-ring'}, el('div', {cls:'wlr-m-num'}, '1000')),
-    el('div', {cls:'wlr-kick', style:{fontSize:'15px', letterSpacing:'.3em'}}, 'MASSIVE MILESTONE'),
-    el('div', {cls:'wlr-h1', style:{fontSize:'34px'}}, 'A thousand Rebirths'),
-    el('div', {style:{fontSize:'14px', color:'#3d3d3d', margin:'0 0 10px'}}, 'Almost nobody gets here. Every story and every world is open to you now.'),
+const massive = (n = 1000) => { let close; const lines = R.lines(n), tr = tierOf(n) || {k:0, name:'massive'}, big = tr.k > 0;
+  const card = el('div', {cls:'wlr-card wlr-massive' + (big ? ' wlr-colossal' : ''), style:big ? {filter:'hue-rotate(' + ((tr.k - 1)*55) + 'deg)'} : {}},
+    el('div', {cls:'wlr-m-ring' + (big ? ' big' : '')}, el('div', {cls:'wlr-m-num', style:{fontSize:n >= 10000 ? '30px' : '40px'}}, n.toLocaleString('en-US'))),
+    el('div', {cls:'wlr-kick', style:{fontSize:big ? '18px' : '15px', letterSpacing:'.3em'}}, tr.name.toUpperCase() + ' MILESTONE'),
+    el('div', {cls:'wlr-h1', style:{fontSize:big ? '38px' : '34px'}}, n == 1000 ? 'A thousand Rebirths' : n.toLocaleString('en-US') + ' Rebirths'),
+    el('div', {style:{fontSize:'14px', color:'#3d3d3d', margin:'0 0 10px'}}, n == 1000 ? 'Almost nobody gets here. Every story and every world is open to you now.' : big ? 'A ' + tr.name.toUpperCase() + ' milestone. There is nothing bigger on the road until the next tier.' : 'Another MASSIVE milestone. Next tier: COLOSSAL at 10,000.'),
     el('div', {cls:'wlr-rcs'}, lines.map(rewardCard)),
     el('div', {style:{display:'flex', gap:'8px', justifyContent:'center', flexWrap:'wrap', marginTop:'14px'}},
       el('button', {cls:'wlr-btn', onclick:()=>close()}, 'Go explore'), el('button', {cls:'wlr-btn alt', onclick:()=>{ close(); R.open(); }}, 'See the Rebirth Road')));
-  close = pop('wlr-massive-bg', card, ['#ff5fd2','#F9BF01','#00B451','#64CDF5','#b48cff','#fff','#ffe680']); const o = document.querySelector('.wlr-massive-bg'); if (o && !reduced()) confetti(o, 180, ['#F9BF01','#fff','#ffe680','#64CDF5']);
-  fanfare(true); setTimeout(() => fanfare(true), 1300); };
-const celebrate = list => { if (list.includes(1000)) { const rest = list.filter(m => m != 1000); massive(); if (rest.length) queue(() => celebrate(rest)); return; }
+  close = pop('wlr-massive-bg' + (big ? ' wlr-colossal-bg' : ''), card, ['#ff5fd2','#F9BF01','#00B451','#64CDF5','#b48cff','#fff','#ffe680']); const o = document.querySelector('.wlr-massive-bg'); if (o && !reduced()) confetti(o, big ? 320 : 180, ['#F9BF01','#fff','#ffe680','#64CDF5','#ff3a1a']);
+  fanfare(true); setTimeout(() => fanfare(true), 1300); if (big) setTimeout(() => fanfare(true), 2600); };
+const celebrate = list => { const tl = list.filter(m => tierOf(m)); if (tl.length) { const top = tl[tl.length - 1], rest = list.filter(m => m != top); massive(top); if (rest.length) queue(() => celebrate(rest)); return; }   // 24o: each tier milestone gets its own big screen
   const n = list[list.length - 1], size = R.size(n), lines = list.flatMap(m => R.lines(m)); let close;
   const card = el('div', {cls:'wlr-card'+(size ? ' wlr-'+size : '')},
     el('div', {cls:'wlr-badge'}, el('div', {cls:'wlr-badge-e'}, R.icon(n)), el('div', {cls:'wlr-badge-n'}, n)),
@@ -253,7 +261,7 @@ const roadTab = (body, P) => { const rb = rbOf(P), miles = R.miles(rb), narrow =
       el('div', {cls:'wlr-node-e'}, R.icon(n)), el('div', {cls:'wlr-node-n'}, n), done ? el('div', {cls:'wlr-node-ok'}, '✓') : !isNext ? el('div', {cls:'wlr-node-ok lk'}, '🔒') : null);
     wrap.appendChild(node);
     const left = narrow ? false : p.x > 50, card = el('div', {cls:'wlr-mc'+(done ? ' done' : isNext ? ' next' : ''), style: narrow ? {left:(p.x+9)+'%', right:'8px', top:(p.y-46)+'px'} : left ? {right:(100 - p.x + 7)+'%', top:(p.y-46)+'px', width:'38%'} : {left:(p.x + 7)+'%', top:(p.y-46)+'px', width:'38%'}},
-      el('div', {style:{display:'flex', alignItems:'center', gap:'6px', flexWrap:'wrap'}}, el('b', {style:{fontSize:'14px'}}, 'Rebirth '+n), size ? el('span', {cls:'wlr-tag '+size}, size == 'huge' ? 'HUGE' : 'BIG') : null,
+      el('div', {style:{display:'flex', alignItems:'center', gap:'6px', flexWrap:'wrap'}}, el('b', {style:{fontSize:'14px'}}, 'Rebirth '+n), size ? el('span', {cls:'wlr-tag '+size}, R.sizeLabel(size)) : null,
         done ? el('span', {cls:'wlr-tag ok'}, pending ? 'READY' : '✓ REACHED') : isNext ? el('span', {cls:'wlr-tag nx'}, (n - rb)+' to go') : null),
       R.lines(n).map(ln => el('div', {cls:'wlr-ml'}, el('span', null, ln.e), el('span', null, ln.t))),
       pending ? el('button', {cls:'wlr-btn sm', style:{marginTop:'4px'}, onclick:()=>R.claimAll()}, '🎁 Claim') : null);
@@ -396,6 +404,15 @@ const ensureCss = () => { if (cssDone) return; cssDone = true; const s = documen
 .wlr-ml{display:flex;gap:6px;line-height:1.3}.wlr-ml>span:first-child{flex-shrink:0}
 .wlr-tag{font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;background:#e6e2cf;color:#4a4a4a;letter-spacing:.04em;white-space:nowrap}
 .wlr-tag.big{background:#EA55AB;color:#fff}.wlr-tag.huge{background:linear-gradient(90deg,#ff5fd2,#F9BF01,#64CDF5);color:#121313}
+.wlr-tag.massive{background:linear-gradient(90deg,#7a2a8a,#F9BF01);color:#fff;font-size:11px;letter-spacing:.12em}
+.wlr-tag.colossal,.wlr-tag.titanic,.wlr-tag.astronomical,.wlr-tag.cosmic,.wlr-tag.infinite{background:linear-gradient(90deg,#3a0a0a,#ff3a1a,#F9BF01);color:#fff;font-size:12px;letter-spacing:.16em}
+.wlr-node.massive{width:104px;height:104px}
+.wlr-node.colossal,.wlr-node.titanic,.wlr-node.astronomical,.wlr-node.cosmic,.wlr-node.infinite{width:118px;height:118px}
+.wlr-node.massive.done,.wlr-node.colossal.done,.wlr-node.titanic.done,.wlr-node.astronomical.done,.wlr-node.cosmic.done,.wlr-node.infinite.done{background:conic-gradient(#F9BF01,#ff5fd2,#64CDF5,#00B451,#b48cff,#F9BF01);animation:wlrGlow 2s ease-in-out infinite}
+.wlr-massive-bg.wlr-colossal-bg{background:radial-gradient(circle at 50% 40%,rgba(255,120,40,.6),rgba(90,10,10,.94) 45%,rgba(4,2,2,.99))}
+.wlr-card.wlr-massive.wlr-colossal{border-color:#ff3a1a;box-shadow:0 0 0 7px #ff3a1a,0 0 0 14px #F9BF01,0 0 0 21px #fff,0 0 220px rgba(255,120,40,.95)}
+.wlr-m-ring.big{width:176px;height:176px}
+.wlr-m-ring.big .wlr-m-num{width:140px;height:140px}
 .wlr-tag.ok{background:#00B451;color:#fff}.wlr-tag.nx{background:#D5F367;color:#015640}
 .wlr-you{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .wlr-you img{width:44px;height:44px;filter:drop-shadow(0 0 6px #D5F367)}.wlr-you div{font-size:10px;font-weight:800;background:#D5F367;color:#015640;border-radius:999px;padding:1px 7px;margin-top:-4px}
