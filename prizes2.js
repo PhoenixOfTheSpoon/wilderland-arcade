@@ -299,8 +299,8 @@ W.MSHOP = MSHOP;
 // 24g: auto-buy multipliers (a setting on the Multipliers tab, off by default). Every few seconds it buys the cheapest level
 // it can afford, spending at most a quarter of your tickets at a time, never a level that costs as much as your Rebirth.
 W.autoMultTick = (P, gameIds) => { const A2 = P.autoMult || {}; if (!(A2.u || A2.m) || !(P.tickets > 0)) return null;
-  const mult = {...(P.mult||{})}, gm = {...(mult.game||{})}, need = W.rebirthNeed(P); let budget = P.tickets * .25, spent = 0, n = 0;
-  while (n < 500) { let best = null;
+  const mult = {...(P.mult||{})}, gm = {...(mult.game||{})}, need = W.rebirthNeed(P); let budget = P.tickets * Math.min(1, Math.max(.05, +A2.s || .25)), spent = 0, n = 0;
+  while (n < 1500) { let best = null;
     if (A2.u) MSHOP.forEach(m => { const L = mult[m.k]|0; if (L >= m.max) return; const c = nice(m.cost(L)); if (c <= budget && c < need && (!best || c < best.c)) best = {c, k:m.k}; });
     if (A2.m) (gameIds||[]).forEach(g => { const L = gm[g]|0; const c = nice(GAME_UP.cost(L)); if (c <= budget && c < need && (!best || c < best.c)) best = {c, g}; });
     if (!best) break; if (best.k) mult[best.k] = (mult[best.k]|0) + 1; else gm[best.g] = (gm[best.g]|0) + 1; budget -= best.c; spent += best.c; n++; }
@@ -651,7 +651,7 @@ W.mount = (root, api) => {
     box.appendChild(perkCard());
     box.appendChild(E('div', {cls:'wlp-h'}, 'UPGRADES · PAID IN TICKETS · RESET ON REBIRTH'));
     { const A2 = p.autoMult || {}, tg = (k, label) => E('button', {cls:'wlp-chip'+(A2[k] ? ' on' : ''), onclick:() => { const pp = P(); set({autoMult:{...(pp.autoMult||{}), [k]:!(pp.autoMult||{})[k]}}); render(); }}, label+': '+(A2[k] ? 'ON' : 'OFF'));
-      box.appendChild(E('div', {cls:'wlp-box', style:{marginBottom:'8px'}}, E('div', {style:{fontWeight:800, color:'#015640'}}, 'Auto-buy'), E('div', {cls:'wlp-small'}, 'Every few seconds, buys the cheapest level you can afford. It spends at most a quarter of your tickets at a time, so you always keep some for prizes.'),
+      box.appendChild(E('div', {cls:'wlp-box', style:{marginBottom:'8px'}}, E('div', {style:{fontWeight:800, color:'#015640'}}, 'Auto-buy'), E('div', {cls:'wlp-small'}, 'Every few seconds, buys the cheapest level you can afford. ' + ((A2.s || .25) >= 1 ? 'It may spend ALL of your tickets.' : 'It spends at most ' + ((A2.s || .25) == .25 ? 'a quarter' : (A2.s == .5 ? 'half' : '90%')) + ' of your tickets at a time.') + ' Change how much in Settings → Auto-buy.'),
         E('div', {style:{display:'flex', gap:'6px', flexWrap:'wrap', marginTop:'6px'}}, tg('u', 'These upgrades'), tg('m', 'Machine multipliers')))); }
     box.appendChild(qtyRow('levels at once'));
     // Bulk buy (×1 / ×10 / ×100 / Max at the top): how many levels you can afford now, and what they cost together
