@@ -161,6 +161,16 @@ service cloud.firestore {
       allow write: if isEventAdmin();
     }
     // "I'm online" pings: each signed-in player writes only their own (username, game, time). Only the admin can list them.
+    // 24e: a player's live Sugar Siege game, streamed only while the admin is watching. Only the admin can read it.
+    match /ssLive/{uid} {
+      allow read: if isAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['s', 'at'])
+        && request.resource.data.s is string && request.resource.data.s.size() < 200000
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     match /presence/{uid} {
       allow read: if isEventAdmin() || (request.auth != null && request.auth.uid == uid);
       allow create, update: if request.auth != null && request.auth.uid == uid
