@@ -24,7 +24,7 @@ A.snowUnmapped = C => { const {W, TS, p} = C, U = W.um = W.um || {v:1, s:0}; U.s
   // cutscenes: a "previously on" line first if you have been away from the story for most of a day
   const scene = (lines, done, cam) => { const away = U.last && Date.now() - U.last > 18*3600e3 && RECAP[U.s]; (C.cut || C.talk)([...(away ? [['', 'snow', 'Previously, on THE UNMAPPED: ' + RECAP[U.s], '']] : []), ...lines], done, cam); };
   const PIP = ['Old Pip', 'pip'], QUILLA = ['Guild Master Quilla', 'kid:Quilla'], BAU = ['Lord Emperor Bau Bau', 'bau'], NAR = ['', 'snow'];
-  const unlocked = () => !!((W.lit && W.lit.end) || U.force);
+  const unlocked = () => !!((W.lit && W.lit.end) || U.force || (A.allAccess && A.allAccess()));
   // where the village was: the first 11×11 square of plain open snow near the Heartland's south edge, away from chests (worked out once, then saved)
   const site = () => { if (U.at) return U.at; const okT = (x, y) => C.plain(x, y), far = (x, y) => C.clear(x, y, 9);
     for (let y = 258; y > 150; y -= 2) for (let k = 0; k < 90; k++) { const x = 140 + (k % 2 ? -1 : 1)*Math.ceil(k/2)*2; let good = far(x, y); for (let dy = -5; dy <= 5 && good; dy++) for (let dx = -5; dx <= 5; dx++) if (!okT(x + dx, y + dy)) { good = false; break; } if (good) return U.at = [x, y]; }

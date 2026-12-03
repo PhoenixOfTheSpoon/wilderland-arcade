@@ -102,7 +102,7 @@ A.snowSaga = S => {
   const W2T = q => ({x:(RX + q.x + .5)*TS, y:(q.y + .5)*TS});
   const inside = (x, y) => { const tx = Math.floor(x/TS) - RX, ty = Math.floor(y/TS); return !!C && tx >= 1 && ty >= 1 && tx < RW - 1 && ty < RH - 1 && !T0.SOLID[tl(tx + RX, ty)] && tl(tx + RX, ty) != SWIM; };
   A.sagaReg = (x, y) => C ? 'sg_' + C.id : 'raid';
-  const unlocked = id => { const st = story(); if (st && st.unlocked) return st.unlocked(id); return (W.sp|0) >= 6 && !REGIONS[RIDX[id]].post; };
+  const unlocked = id => { if ((A.allAccess && A.allAccess()) && REGIONS[RIDX[id]]) return true; const st = story(); if (st && st.unlocked) return st.unlocked(id); return (W.sp|0) >= 6 && !REGIONS[RIDX[id]].post; };
   // ---------- region fog + mini map ----------
   const FB = RW/2, FBH = RH/2;
   const loadFog = () => { rfog = new Uint8Array(FB*FBH); const s2 = SV.fog[cur] || ''; for (let i = 0; i < s2.length; i++) { const v = parseInt(s2[i], 16) || 0; for (let b = 0; b < 4; b++) if (v & (1 << b)) { const j = i*4 + b; if (j < rfog.length) rfog[j] = 1; } } };

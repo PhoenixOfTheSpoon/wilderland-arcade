@@ -314,3 +314,42 @@ Working on, in order: Heights part 2 (height levels), part 3 (first structures),
 - 23p · Bounce Up: Skyward has its twelve abilities, three per class, on J K L and three round touch buttons: Stomper (Ground Slam, Iron Belly, Big Bounce), Skydancer (Air Dash, Updraft Twirl, Feather Fall), Windcaller (Gust, Whirl, Lift), Tinkerer (Spring Trap, Balloon Bomb, Helper Drone). They cost energy and have cooldowns. Tested by keys and by touch at phone size. Still hidden behind the admin preview.
 - 23q · Bounce Up: Skyward has its first boss, the Big Crow, at 630 m: swoops you can see coming, then nets you can bounce back at him. Beating him gives Double Jump (Up, W or a button), opens the class hall, and he then sulks in Puffton. Every boss rule you listed is checked by a test. Still hidden behind the admin preview; the next step makes Skyward public.
 - 23r · BOUNCE UP: SKYWARD IS NOW PUBLIC. Opening Bounce Up asks every player to pick Classic or Skyward. Classic is unchanged. Skyward stops at 1,500 m (the top of Puffton) with a note, because the zones above are not built. It pays no tickets (question 112) and nobody has heard its music (113). To hide it again, tell me, or set LIVE = false in bounce-mode.js.
+
+## Rebirths: Deep Mines fix, more rebirths, the 1000 milestone (builds 24m + 24n, Dec 3)
+
+Jonah said to ignore the plan-first / wait / don't-publish rules and to let the 1000 reward open the Warm Below, so all three parts are built and published. Numbers below are mine: change any of them and I will update.
+
+**Part 1, the bug (24m).** Cause confirmed: my 24l change (Rebirth keeps you in your game). doRebirth resets P.saves and P.idle, but the open game still had its old state in memory and wrote it back (Deep Mines through store() when you close it; every game through the 5-second save). Fixed for all games: on Rebirth the open game is cut off from your save first, then restarts in place from the reset save. Checked every way a running game writes (store, setGdata, saveGame). dev-tests/rebirth-open-game.js fails on the old code and passes now.
+Deep Mines reset vs the doRebirth comment: they match. Reset: miners (grid), hired count, ore, mine upgrades. Kept: gems, deepest level (best), Gem Tree, geodes, codes. The Mines Workshop (Upgrade Workshop) also resets, as the comment says.
+
+**Part 2, more rebirths (24n).**
+- Milestones already continued past 250 (every 50 from 300, generic rewards). New: Rebirth 1000 is always on the Rebirth Road as the big goal.
+- The 1e300 cap: before, every Rebirth from 98 on cost exactly 1e300. Now: unchanged up to 97 (x1,000 each time), still 1e300 from 98 to 250, then it grows again slowly: x10 about every 108 Rebirths, so Rebirth 500 costs about 2e302 and Rebirth 1000 about 9.4e306. Capped at 1e307 after that (the biggest number the game can hold is 1.8e308). Nobody pays more than before until Rebirth 251. The live-events half-price wrapper still works.
+- Checked: rebirth counts in the hundreds/thousands show fine (pets.js and goals.js compare plain numbers; fmt handles them). Old saves keep their count and milestones (nothing is rewritten; the 1000 reward is added through the normal catch-up).
+
+**Part 3, the 1000 milestone (24n).**
+- New size 'massive' (R.size(1000)) and its own celebration: a full-screen night sky, a spinning ring of light around "1000", a longer double fanfare, extra confetti. Rewards: access to every story mode and open world, title "Thousandfold", the Prism Floor 8 theme, permanent x25 tickets, +5% kept expansions, +1 Quick Start level.
+- The words: "Every story mode and every open world in every game opens for you. Nothing is skipped: you still play each story yourself, from where you are." No hidden place is named anywhere.
+- Old saves past 1000 get it once through the normal Rebirth Road catch-up (tested with a 1,203-rebirth save: one celebration, nothing reset).
+- How access works: window.Arcade.allAccess() (new file rebirth-1000.js) is ORed into each gate. No saved story step is changed, no quest is finished, no errand is marked done.
+
+What the reward opens (file · what gates it today):
+1. snow-world.js · the shrine gate (W.sp >= 3 or W.lan >= 3), the castle gate (3 Moon Runes + Mau Mau's key, gateOpen) and the spirit veil (spiritsOpen, W.sp >= 1). Only the tiles open: Pip's lines, the quest arrow and Loki's fight still follow your real story.
+2. snow-world.js · the Expedition Gate (W.sp >= 6 or a land seen).
+3. snow-saga.js · every land on the Expedition Board (unlocked(id), saga progress).
+4. snow-lit.js · the Burning Winter can start (canUnlock: Snow God down + Oswald home). It starts at chapter 1, exactly as it does when you earn it.
+5. snow-unmapped.js · the Unmapped can start (unlocked: the Burning Winter's ending). It starts at the first step (Old Pip).
+6. snow-thronecut.js · the room under the throne (W.ug.open).
+7. snow-castle-inside.js · the sealed door to the Long Stair (no errand is marked done) and a new "old lift" in the Long Stair with one stop per deeper layer, down to the Lowest Stair. That is how the 1000 reward reaches the Warm Below: you stand at its door. The Warm Below's own first quest (the Long Carry) is still needed to open that door, and riding the lift does not count as walking the stairs for it. If you want the reward to open that door too, say so.
+
+Already open to everyone (nothing to unlock): Kingdom Quest itself, Endless Waves, Boss Rush and the Daily in Snowball Showdown, Bounce Up and Skyward (its zones are reached by climbing), the Frontier outside the Heartland.
+
+Not opened, and why (tell me if you want any of these):
+- Later chapters inside a story (Act X and its chapters, the Unmapped acts, the Underground layers' own doors, the Dealer's errands): those are story progress, not access. The lift gets you to each layer, but each layer's own puzzles still have to be done.
+- Raids, raid difficulties and the Abyss: challenge modes, not story modes.
+- The Radiant Fort is not built yet (parked), so there is nothing to open.
+- The Snow Kingdom's castle rooms still need their castle levels (building, not story).
+
+Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, ticket, outfit, pet, tools, palette, fox, headphones, x, house, clover, dancer, sparkles, crane, home, robot, rainbow), the road / star / gift icons on buttons and headers, and the emotes "Spin" and "Starburst" whose names end in an emoji. The new 1000 parts use none (its icon is a plain diamond shape).
+
+**Also fixed (Jonah, 4:17 pm): the Chimney Climb could not be climbed.** A jump rose about 100 px, but ledges were 110-150 px apart (the first one off the floor too). Now a jump rises about 142 px and every gap is at most 100 px. The ledges are in new places, so old best times are not comparable. dev-tests/chimney-climb.js: a bot climbs all the way up (34.5 s).

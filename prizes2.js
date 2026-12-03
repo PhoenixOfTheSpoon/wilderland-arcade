@@ -387,7 +387,9 @@ W.rollCap = rollCap;
 
 // ---------------- rebirth ----------------
 // 10M → 10B → 10T → 10Qa → 10Qi (10 quintillion) → 10Sx … ×1,000 each Rebirth
-W.rebirthNeed = P => Math.min(1e300, 1e7 * Math.pow(1000, P.rebirths||0));   // never Infinity, even after 100 Rebirths
+// 24n: up to Rebirth 97 ×1,000 each time (unchanged). 98 to 250 stay at 1e300 (as before). From 251 the cost grows again, slowly
+// (×10 every ~108 Rebirths), so Rebirth 1000 costs about 9.4e306, just under the biggest number the game can hold (1.8e308). Capped at 1e307.
+W.rebirthNeed = P => { const rb = P.rebirths||0; if (rb <= 250) return Math.min(1e300, 1e7 * Math.pow(1000, rb)); return Math.min(1e307, 1e300 * Math.pow(10, (rb - 250) * 0.0093)); };   // never Infinity
 // Stars come from ALL tickets ever earned: total stars = cube root of (lifetime tickets ÷ 1M). Each Rebirth gives at least 1.
 W.lifetimeStars = P => Math.floor(Math.cbrt(Math.max(0, P.earned||0) / 1e6));
 // Golden Stars per Rebirth: the lifetime-ticket formula, but never less than +25% of the stars you already have
@@ -403,7 +405,7 @@ W.doRebirth = P => { const stars = W.rebirthStars(P); if (!stars) return null;
   // Rebirth Road speed-ups: starting tickets, Quick Start Workshop levels, keep part of your Arcade Expansions
   const road = window.WLR ? window.WLR.head(P, upg, hs.exp) : {tickets:0, exp:hs.exp};
   return {stars, patch:{tickets:road.tickets, mult:{}, exp:road.exp, expUp:{}, combo:{}, stars:(P.stars||0)+stars, rebirths:(P.rebirths||0)+1, saves:{}, idle, upg, snowLeg:{}}}; };   // (old Snowball Workshop power ends with the Workshop levels it came from)
-W.rebirthCard = (stars, total, n) => ({n:'+'+W.fmt(stars)+' Golden Star'+(stars>1?'s':''), d:'Every ticket is now worth ×'+W.fmt(Math.pow(1.5,total))+'. Your next milestone is '+W.fmt(1e7*Math.pow(1000,n))+' tickets.', e:'⭐', r:7, colName:'Rebirth #'+n});
+W.rebirthCard = (stars, total, n) => ({n:'+'+W.fmt(stars)+' Golden Star'+(stars>1?'s':''), d:'Every ticket is now worth ×'+W.fmt(Math.pow(1.5,total))+'. Your next milestone is '+W.fmt(W.rebirthNeed({rebirths:n}))+' tickets.', e:'⭐', r:7, colName:'Rebirth #'+n});
 const SKINS = [{id:'',n:'Classic',stars:0},{id:'gold',n:'Gold Trim',stars:1},{id:'neon',n:'Neon Glow',stars:3},{id:'galaxy',n:'Galaxy',stars:6},{id:'rainbow',n:'Wilderland Rainbow',stars:10},{id:'reborn',n:'Reborn Glow',stars:0,rb:2},{id:'goldcab',n:'Golden Arcade',stars:0,rb:50}];
 const skinOk = (P, s) => s.rb ? (P.rebirths||0) >= s.rb : (P.stars||0) >= s.stars;
 W.skinOk = skinOk;

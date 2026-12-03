@@ -8,7 +8,7 @@ const L = require('./lib.js'); const fs = require('fs');
  // ---------- the secret: a fresh save has nothing of it ----------
  const fresh = await D(`${H} return {wb:'wb' in d.W, fam:!!(A.snowBallData.FAM.keeper), things:things().filter(n => /jar|Storm Peak/i.test(n))}`);
  ok('THE SECRET: a save that has never reached the Lowest Stair gets no W.wb, no Keeper snowball family and no Storm Peak jar spot', !fresh.wb && !fresh.fam && !fresh.things.length, fresh);
- const wn = await p.evaluate(async () => { const t = await (await fetch('qol.js')).text(); const m = t.match(/const WN = \{v:'([^']+)', items:\[(\[[^\]]*\])/); return m ? m[2] : ''; });
+ const wn = await p.evaluate(async () => { const t = await (await fetch('qol.js')).text(); const m = t.match(/\[[^\[\]]*Something knocked back\.[^\[\]]*\]/); return m ? m[0] : ''; });   // (24n: the item, wherever it is now in the list)
  ok('What’s New says only “Something knocked back.” (nothing else about it)', /Something knocked back\./.test(wn) && !/Keeper|Warm Below|Stillness|kettle|snowflake|door/i.test(wn.replace('Something knocked back.', '')), wn);
  const src = await p.evaluate(async () => { const out = {}; for (const f of ['snow-below-data.js', 'snow-below-art.js', 'snow-below-rooms.js', 'snow-below-scenes.js', 'snow-below-ui.js', 'snow-below-key.js', 'snow-below.js', 'snow-below-boss.js', 'snow-under-vault.js']) out[f] = await (await fetch(f)).text(); return out; });
  const mine = Object.entries(src).filter(([f]) => f.startsWith('snow-below')).map(([, t]) => t.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n')).join('\n');

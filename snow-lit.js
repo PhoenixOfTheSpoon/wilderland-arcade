@@ -10,7 +10,7 @@ A.snowLit = (S, SG0) => {
   // ---------- save ----------
   const L = W.lit = Object.assign({v:1, on:0, ch:1, st:0, heat:0, sc:{}, rs:{}, rd:{}, cl:{}, sight:0, sT:0, seen:0}, W.lit || {});
   const SV = () => (W.saga && W.saga.flags) || {};
-  const canUnlock = () => !!(SV().godDown && SV().oswaldHome);
+  const canUnlock = () => !!(SV().godDown && SV().oswaldHome) || (A.allAccess && A.allAccess());
   // ---------- places (tiles; snapped to the nearest open tile) ----------
   const open = (tx, ty) => { for (let r = 0; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) != r) continue; const x = tx + dx, y = ty + dy, v = S.tileAt(x, y);
       if (v != T.WATER && v != T.DEEP && v != T.HOLE && !S.solidAt((x + .5)*TS, (y + .5)*TS)) return {x:(x + .5)*TS, y:(y + .5)*TS}; } return {x:(tx + .5)*TS, y:(ty + .5)*TS}; };

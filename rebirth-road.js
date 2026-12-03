@@ -41,8 +41,8 @@ R.cabSkin = P => { const W = window.WLP; if (P.skin && (!W || !W.skinOk || W.ski
 
 // ---------------- milestones ----------------
 const BASE = [1,2,3,5,7,9,10,13,15,20,25,30,40,50,75,100,125,150,175,200,225,250];
-R.miles = upto => { const out = BASE.slice(); for (let n = 300; n <= Math.max(500, (upto||0) + 200); n += 50) out.push(n); return out; };
-R.size = n => n == 100 || (n >= 300 && n % 100 == 0) ? 'huge' : [10,20,50,150,200,250].includes(n) ? 'big' : '';
+R.miles = upto => { const out = BASE.slice(); for (let n = 300; n <= Math.max(500, (upto||0) + 200); n += 50) out.push(n); if (!out.includes(1000)) out.push(1000); return out.sort((a, b) => a - b); };   // 24n: Rebirth 1000 is always shown as the big goal
+R.size = n => n == 1000 ? 'massive' : n == 100 || (n >= 300 && n % 100 == 0) ? 'huge' : [10,20,50,150,200,250].includes(n) ? 'big' : '';
 const T = {
   1:   [{k:'title', v:'Reborn'}, {k:'song', v:'First Light'}],
   2:   [{k:'skin', id:'reborn', v:'Reborn Glow'}, {k:'start', v:1}],
@@ -65,14 +65,15 @@ const T = {
   175: [{k:'song', v:'Starforge Funk'}, {k:'avatar', v:'Rebirth Nebula (background)'}, {k:'start', v:1}, {k:'mult', v:2}],
   200: [{k:'title', v:'Double Century'}, {k:'pet', id:'aurum', v:'Aurum the Golden Phoenix (Wilderland)'}, {k:'decor', id:'rbarch', v:'Golden Rebirth Arch'}, {k:'quick', v:1}, {k:'mult', v:5}],
   225: [{k:'song', v:'Wilderland Forever'}, {k:'theme', id:'candy', v:'Candy Clouds'}, {k:'mult', v:2}],
+  1000: [{k:'access'}, {k:'title', v:'Thousandfold'}, {k:'theme', id:'prism1000', v:'Prism Floor 8'}, {k:'mult', v:25}, {k:'keep', v:5}, {k:'quick', v:1}],   // 24n: THE MASSIVE MILESTONE
   250: [{k:'title', v:'Wilderland Immortal'}, {k:'pet', id:'prisma', v:'Prisma the Eternal Wisp (Wilderland)'}, {k:'avatar', v:'Immortal Starsuit (outfit)'}, {k:'keep', v:5}, {k:'mult', v:5}],
 };
 R.rewards = n => { if (T[n]) return T[n];
   if (n >= 300 && n % 100 == 0) { const t = prismTheme(n); return [{k:'title', v:'Reborn ×'+n}, {k:'theme', id:t.id, v:t.n}, {k:'mult', v:5}, {k:'quick', v:1}, {k:'keep', v:5}]; }
   if (n >= 300) return [{k:'mult', v:2}, {k:'start', v:.5}];
   return []; };
-const ICON = {title:'🏷️', song:'🎵', skin:'🕹️', start:'🎟️', avatar:'👕', pet:'🐾', quick:'🛠️', theme:'🎨', critter:'🦊', player:'🎧', mult:'✖️', decor:'🏠', charm:'🍀', emote:'💃', aura:'✨', keep:'🏗️', hometier:'🏡', autobuy:'🤖', rainbow:'🌈', statue:'🗽'};
-R.icon = n => { const r = R.rewards(n); const pri = ['statue','player','aura','pet','theme','song','title','mult']; for (const k of pri) { const x = r.find(y => y.k == k); if (x) return ICON[k]; } return r.length ? ICON[r[0].k] : '⭐'; };
+const ICON = {access:'◆', title:'🏷️', song:'🎵', skin:'🕹️', start:'🎟️', avatar:'👕', pet:'🐾', quick:'🛠️', theme:'🎨', critter:'🦊', player:'🎧', mult:'✖️', decor:'🏠', charm:'🍀', emote:'💃', aura:'✨', keep:'🏗️', hometier:'🏡', autobuy:'🤖', rainbow:'🌈', statue:'🗽'};
+R.icon = n => { const r = R.rewards(n); const pri = ['access', 'statue','player','aura','pet','theme','song','title','mult']; for (const k of pri) { const x = r.find(y => y.k == k); if (x) return ICON[k]; } return r.length ? ICON[r[0].k] : '⭐'; };
 // cumulative values (Quick Start levels, % kept, % starting tickets) at a rebirth count
 const cum = (k, rb) => { let v = 0; R.miles(rb).forEach(n => { if (n <= rb) R.rewards(n).forEach(x => { if (x.k == k) v += x.v; }); }); return v; };
 const CAP = {keep:50, start:10};
@@ -97,15 +98,16 @@ R.text = (x, n) => { switch (x.k) {
   case 'autobuy': return 'Auto-buy for the Upgrade Workshop (switch it on or off)';
   case 'rainbow': return 'An animated rainbow name on the leaderboards';
   case 'statue': return 'A golden statue of your avatar in the Hall of Fame';
+  case 'access': return 'Every story mode and every open world in every game opens for you. Nothing is skipped: you still play each story yourself, from where you are';
   default: return ''; } };
 R.lines = n => R.rewards(n).map(x => ({e:ICON[x.k] || '⭐', t:R.text(x, n), k:x.k}));
 
 // ---------------- what you have now ----------------
 let vc = {rb:-1, v:null};
-R.vals = P => { const rb = rbOf(P); if (vc.rb === rb) return vc.v; const v = {mult:1, critter:1, start:0, quick:0, keep:0, player:false, charm:false, aura:false, autobuy:false, rainbow:false, statue:false, titles:[]};
+R.vals = P => { const rb = rbOf(P); if (vc.rb === rb) return vc.v; const v = {mult:1, critter:1, start:0, quick:0, keep:0, player:false, charm:false, aura:false, autobuy:false, rainbow:false, statue:false, access:false, titles:[]};
   R.miles(rb).forEach(n => { if (n > rb) return; R.rewards(n).forEach(x => { switch (x.k) {
     case 'mult': v.mult *= x.v; break; case 'critter': v.critter *= x.v; break; case 'start': v.start += x.v; break; case 'quick': v.quick += x.v; break; case 'keep': v.keep += x.v; break;
-    case 'title': v.titles.push(x.v); break; case 'player': case 'charm': case 'aura': case 'autobuy': case 'rainbow': case 'statue': v[x.k] = true; break; } }); });
+    case 'title': v.titles.push(x.v); break; case 'player': case 'charm': case 'aura': case 'autobuy': case 'rainbow': case 'statue': case 'access': v[x.k] = true; break; } }); });
   v.start = Math.min(CAP.start, v.start); v.keep = Math.min(CAP.keep, v.keep); vc = {rb, v}; return v; };
 R.mult = P => Math.min(1e300, R.vals(P).mult);
 R.critter = P => R.vals(P).critter;
@@ -117,6 +119,7 @@ R.prev = P => { const r = R.miles(rbOf(P)).filter(n => n <= rbOf(P)); return r.l
 R.aura = P => { if (!R.vals(P).aura || P.auraOff) return ''; const h = (rbOf(P) * 37) % 360; return 'drop-shadow(0 0 5px hsl('+h+',100%,62%)) drop-shadow(0 0 12px hsl('+((h+40)%360)+',100%,60%))'; };
 R.rainbowCss = rb => (rb||0) >= 100 ? 'background:linear-gradient(90deg,#ff5fd2,#F9BF01,#00B451,#64CDF5,#b48cff,#ff5fd2); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:wlrRainbow 3s linear infinite;' : '';
 R.statue = P => R.vals(P).statue;
+R.access = P => R.vals(P).access;   // 24n: the 1000-Rebirth reward (read by window.Arcade.allAccess)
 R.autobuyOn = P => R.vals(P).autobuy && P.rbAutoBuy !== false;
 // Rebirth head start (called by the Prize Counter's Rebirth): tickets to start with, Quick Start levels, kept expansions
 let api = null;
@@ -151,7 +154,20 @@ const rewardCard = (ln, i) => el('div', {cls:'wlr-rc', style:{animationDelay:(re
 const pop = (cls, card, cols) => { ensureCss(); const o = el('div', {cls:'wlr-pop '+(cls||'')}); o.appendChild(card); confetti(o, cols ? 80 : 0, cols || []); document.body.appendChild(o);
   const close = () => { o.remove(); document.removeEventListener('keydown', kd, true); setTimeout(pump, 50); }; const kd = e => { if (e.key == 'Escape' || e.key == 'Enter') { e.stopPropagation(); e.preventDefault(); close(); } }; document.addEventListener('keydown', kd, true); return close; };
 // a milestone (or a few at once) was just reached
-const celebrate = list => { const n = list[list.length - 1], size = R.size(n), lines = list.flatMap(m => R.lines(m)); let close;
+// 24n: Rebirth 1000 gets its own celebration, bigger than 'huge': a full-screen night sky, a ring of light, a long fanfare (twice) and 260 pieces of confetti
+const massive = () => { let close; const lines = R.lines(1000);
+  const card = el('div', {cls:'wlr-card wlr-massive'},
+    el('div', {cls:'wlr-m-ring'}, el('div', {cls:'wlr-m-num'}, '1000')),
+    el('div', {cls:'wlr-kick', style:{fontSize:'15px', letterSpacing:'.3em'}}, 'MASSIVE MILESTONE'),
+    el('div', {cls:'wlr-h1', style:{fontSize:'34px'}}, 'A thousand Rebirths'),
+    el('div', {style:{fontSize:'14px', color:'#3d3d3d', margin:'0 0 10px'}}, 'Almost nobody gets here. Every story and every world is open to you now.'),
+    el('div', {cls:'wlr-rcs'}, lines.map(rewardCard)),
+    el('div', {style:{display:'flex', gap:'8px', justifyContent:'center', flexWrap:'wrap', marginTop:'14px'}},
+      el('button', {cls:'wlr-btn', onclick:()=>close()}, 'Go explore'), el('button', {cls:'wlr-btn alt', onclick:()=>{ close(); R.open(); }}, 'See the Rebirth Road')));
+  close = pop('wlr-massive-bg', card, ['#ff5fd2','#F9BF01','#00B451','#64CDF5','#b48cff','#fff','#ffe680']); const o = document.querySelector('.wlr-massive-bg'); if (o && !reduced()) confetti(o, 180, ['#F9BF01','#fff','#ffe680','#64CDF5']);
+  fanfare(true); setTimeout(() => fanfare(true), 1300); };
+const celebrate = list => { if (list.includes(1000)) { const rest = list.filter(m => m != 1000); massive(); if (rest.length) queue(() => celebrate(rest)); return; }
+  const n = list[list.length - 1], size = R.size(n), lines = list.flatMap(m => R.lines(m)); let close;
   const card = el('div', {cls:'wlr-card'+(size ? ' wlr-'+size : '')},
     el('div', {cls:'wlr-badge'}, el('div', {cls:'wlr-badge-e'}, R.icon(n)), el('div', {cls:'wlr-badge-n'}, n)),
     el('div', {cls:'wlr-kick'}, size == 'huge' ? 'HUGE MILESTONE!' : size == 'big' ? 'BIG MILESTONE!' : 'MILESTONE REACHED!'),
@@ -409,6 +425,12 @@ const ensureCss = () => { if (cssDone) return; cssDone = true; const s = documen
 .wlr-add{width:30px;height:30px;border-radius:50%;border:1.5px dashed #D5F367;background:transparent;color:#D5F367;cursor:pointer;flex-shrink:0}.wlr-add.on{background:#D5F367;color:#015640;border-style:solid}
 .wlr-pop{position:fixed;inset:0;z-index:9500;background:rgba(1,30,22,.86);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;overflow:hidden;font-family:"Uncut Sans","Inter",system-ui,sans-serif}
 .wlr-pop.wlr-huge-bg{background:radial-gradient(circle,rgba(90,20,90,.9),rgba(1,20,30,.95))}
+.wlr-massive-bg{background:radial-gradient(circle at 50% 40%,rgba(255,214,90,.55),rgba(60,10,90,.92) 45%,rgba(2,4,20,.98))}
+.wlr-massive{box-shadow:0 0 0 6px #F9BF01,0 0 0 12px #ff5fd2,0 0 0 18px #64CDF5,0 0 180px rgba(255,214,90,.95);animation:wlrZoom .9s cubic-bezier(.2,1.4,.4,1)}
+.wlr-m-ring{width:150px;height:150px;margin:4px auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(#F9BF01,#ff5fd2,#64CDF5,#00B451,#b48cff,#F9BF01);animation:wlrSpinR 6s linear infinite,wlrGlow 2s ease-in-out infinite;box-shadow:0 0 60px rgba(255,214,90,.9)}
+.wlr-m-num{width:118px;height:118px;border-radius:50%;background:#fff8e6;display:flex;align-items:center;justify-content:center;font:900 40px "Uncut Sans",system-ui,sans-serif;color:#7a2a8a;animation:wlrSpinR 6s linear infinite reverse}
+@keyframes wlrSpinR{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.wlr-m-ring,.wlr-m-num,.wlr-massive{animation:none}}
 .wlr-card{position:relative;z-index:2;background:#fff;border-radius:22px;padding:22px 20px;max-width:560px;width:100%;text-align:center;max-height:92vh;overflow-y:auto;box-shadow:0 0 0 5px #F9BF01,0 0 80px rgba(249,191,1,.55);animation:wlrIn .35s ease-out;color:#121313}
 .wlr-card.wlr-huge{box-shadow:0 0 0 6px #ff5fd2,0 0 0 12px #F9BF01,0 0 120px rgba(255,95,210,.8)}
 .wlr-card.wlr-welcome{max-width:640px}

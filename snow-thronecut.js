@@ -50,5 +50,5 @@
     const key = k => { if (!on) return false; if (!first && (k == 'Backspace' || k == 'Delete')) finish(); return true; };
     const down = q => { if (!on) return false; if (!first && skipR && q.x >= skipR.x && q.x <= skipR.x + skipR.w && q.y >= skipR.y && q.y <= skipR.y + skipR.h) finish(); return true; };
     return {start, active:() => on, tick, draw, key, down, adm:{start, t:() => t, to:v => { t = +v; }, first:() => first, finish, state:() => ({on, t, first, ug:{...U()}})}}; };
-  A.snowThroneCut.stairs = stairs; A.snowThroneCut.rope = rope; A.snowThroneCut.open = W => !!(W && W.ug && W.ug.open);
+  A.snowThroneCut.stairs = stairs; A.snowThroneCut.rope = rope; A.snowThroneCut.open = W => !!(W && W.ug && W.ug.open) || !!(W && (A.allAccess && A.allAccess()));
 })();
