@@ -7,7 +7,7 @@ const L = require('./lib.js');
  const S = s => p.evaluate('(()=>{ const d = window.WLSugar._dbg(); ' + s + ' })()');
  console.log('score cap', await S('return [d.SCORE_MAX, d.wavesOf(1), d.wavesOf(24)]'));
  // every level generates, every Broccoli Field can reach the keep
- const gen = await S(`const out = []; for (let n = 1; n <= 24; n++) { const L = d.genLevel(n), F = d.field(L, false); const bad = L.sp.filter(s => F[s.y*36 + s.x] >= 1e8).length; out.push(n + ':' + L.spots.length + 's/' + L.sp.length + 'f' + (bad ? '/BAD' + bad : '')); } return out.join(' ')`); console.log(gen); ok('all 24 levels reachable', !gen.includes('BAD'));
+ const gen = await S(`const out = []; for (let n = 1; n <= 24; n++) { const L = d.genLevel(n), F = d.field(L, false); const bad = L.sp.filter(s => F[s.y*d.GW + s.x] >= 1e8).length; out.push(n + ':' + L.spots.length + 's/' + L.sp.length + 'f' + (bad ? '/BAD' + bad : '')); } return out.join(' ')`); console.log(gen); ok('all 24 levels reachable', !gen.includes('BAD'));
  await S('d.startLevel(1, "normal")'); await p.waitForTimeout(600);
  // build every spot it can afford
  await S(`const R = d.R; d.L.spots.forEach((s, i) => { if (R.coins >= 120) d.build(i, s.opts[0]); });`);
@@ -20,7 +20,7 @@ const L = require('./lib.js');
    if (guard == 3) { await p.waitForTimeout(2500); await p.screenshot({path:'./ss-wave.png'}); }
    await S('for (let k = 0; k < 200; k++) { if (d.scr() != "play") break; d.update(0.05); }'); }
  console.log(waves.join(' | '));
- const res = await S('return [d.scr(), d.SV.done[1], d.total()]'); ok('level 1 beaten by a simple bot', res[0] == 'won', res);
+ const res = await S('return [d.scr(), d.SV.done[1], d.total()]'); console.log('INFO (not a pass/fail since 24u: Jonah tripled boss health and x1.75 damage, and this simple bot now loses level 1 at its boss on the old and the new maps) level 1 by a simple bot → ' + JSON.stringify(res));
  await p.screenshot({path:'./ss-won.png'});
  const tix1 = await p.evaluate(app + '.P.tickets'); ok('no tickets earned', tix1 == tix0, [tix0, tix1]);
  console.log(errs.filter(e=>!e.includes('Failed to load resource'))); await b.close(); })();

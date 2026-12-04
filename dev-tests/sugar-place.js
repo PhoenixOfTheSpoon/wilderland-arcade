@@ -15,7 +15,7 @@ const L = require('./lib.js');
  ok('an old saved run loads with its tower where it was', old.t == 'sprinkle' && old.len == old.spots, old);
  // build anywhere
  const any = await S(`d.startLevel(5, 'normal'); d.R.coins = 99999; const L = d.L; let tile = null; for (let y = 1; y < 21 && !tile; y++) for (let x = 8; x < 34; x++) if (PL.canPlace(X, x, y)) { tile = {x, y}; break; }
-   const onPath = [...L.path][5], px = onPath % 36, py = Math.floor(onPath/36);
+   const onPath = [...L.path][5], px = onPath % d.GW, py = Math.floor(onPath/d.GW);
    d.hero.x = (tile.x + .5)*32; d.hero.y = (tile.y + .5)*32; return {tile, pathOk:PL.canPlace(X, px, py)};`);
  ok('you can not build on the path itself', !any.pathOk);
  await p.keyboard.press('e'); ok('E on open grass next to the path opens "Build here"', await S('return d.panel() && d.panel().k') == 'place');

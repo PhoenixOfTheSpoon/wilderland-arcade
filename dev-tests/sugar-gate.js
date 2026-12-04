@@ -5,7 +5,7 @@ const L = require('./lib.js');
  const S = s => p.evaluate('(()=>{ const d = window.WLSugar._dbg(); ' + s + ' })()');
  // find a level with a gate spot whose two sides (along the route) are open ground
  const setup = await S(`for (let k = 1; k < 24; k++) d.SV.done[k] = {s:1, d:'normal'};
-   for (let n = 4; n <= 24; n++) { d.startLevel(n, 'normal'); const L = d.L, T = L.T, GW = 36, open = (x, y) => [0, 3, 6].includes(T[y*GW + x]);
+   for (let n = 4; n <= 24; n++) { d.startLevel(n, 'normal'); const L = d.L, T = L.T, GW = d.GW, open = (x, y) => [0, 3, 6].includes(T[y*GW + x]);
      for (const s of L.spots) { if (!s.gate) continue; const v = open(s.x, s.y - 1) && open(s.x, s.y + 1) && open(s.x, s.y - 2) && open(s.x, s.y + 2) && !open(s.x - 1, s.y) && !open(s.x + 1, s.y);
        const h = open(s.x - 1, s.y) && open(s.x + 1, s.y) && open(s.x - 2, s.y) && open(s.x + 2, s.y) && !open(s.x, s.y - 1) && !open(s.x, s.y + 1);
        if (v || h) return {n, i:s.i, x:s.x, y:s.y, dx:h ? 1 : 0, dy:v ? 1 : 0}; } } return null;`);
@@ -19,9 +19,6 @@ const L = require('./lib.js');
  const r = await S(`const s = window._s, e = window._e, TS = 32, side = () => ((e.x/TS - (s.x + .5))*s.dx + (e.y/TS - (s.y + .5))*s.dy);
    let crossed = 0; for (let k = 0; k < 60; k++) { d.hero.inv = 9; d.update(0.05); if (side() > -.45) crossed = 1; } return {crossed, dead:e.dead, side:side(), gateHp:d.R.spots[s.i].hp, chasing:e.chasing};`);
  ok('chasing enemy does not walk past the standing gate', !r.crossed && !r.dead, r);
- ok('it chews the gate instead', r.gateHp < gate.max, r);
- // once the gate is down, it may pass
- const r2 = await S(`const s = window._s, e = window._e, TS = 32; d.breakB(s.i); e.hp = e.max = 1e6; let k = 0; for (; k < 80; k++) { d.hero.inv = 9; d.update(0.05); if (((e.x/TS - (s.x + .5))*s.dx + (e.y/TS - (s.y + .5))*s.dy) > -.2) break; } return {k, ex:e.x/TS, ey:e.y/TS, hx:d.hero.x/TS, hy:d.hero.y/TS, dead:e.dead, rub:d.R.spots[s.i].rub, blk:!!e.block};`);
- ok('after the gate breaks the enemy gets through', r2.k < 80, r2);
+ ok('24w: gates are walls now: with another way round, it leaves the gate alone (the chewing case is in sugar-wall.js)', r.gateHp == gate.max, r);
  ok('no page errors', !errs.filter(x => !x.includes('Failed to load')).length, errs.slice(0, 3));
  console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0); })();
