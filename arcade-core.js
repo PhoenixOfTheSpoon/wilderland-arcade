@@ -92,7 +92,7 @@ A.keys = (handler) => { const f = e => { if (handler(e) !== false && ['ArrowUp',
 // failing frame after frame is handed to A.crashed, which saves, closes it and says so instead of freezing the page.
 A.loop = (fn) => { let id, last = performance.now(), live = true, bad = 0, said = ''; const stop = () => { live=false; cancelAnimationFrame(id); };
   const t = now => { if(!live) return; id = requestAnimationFrame(t); const dt = Math.min(50, now-last); last = now;
-    try { fn(dt/1000*A.speed*(A.liveSpeed || 1)); bad = 0; }
+    try { fn(dt/1000*A.speed*(A.liveSpeed || 1)*(A.gameSpeed || 1)); bad = 0;   /* 24x: A.gameSpeed = the Snow Kingdom speed slider (snow-speed.js), 1 everywhere else */ }
     catch (e) { bad++; const m = String(e && e.message); if (m != said) { said = m; console.error('[Arcade] game frame error (skipped):', e); }
       if (bad >= 30) { stop(); try { const h = A.crashed || window.WLOnCrash; h && h(e); } catch (e2) {} } } };
   id = requestAnimationFrame(t); return stop; };
