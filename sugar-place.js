@@ -4,7 +4,7 @@
 // 3. Combo bonuses between buildings within NEAR px of each other (see COMBOS). 4. Range circles while you choose or look at a building.
 (function(){
 'use strict';
-const SS = window.WLSugar = window.WLSugar || {}, TAU = Math.PI*2, CUSTOM_MAX = 6, NEAR = 100;
+const SS = window.WLSugar = window.WLSugar || {}, TAU = Math.PI*2, CUSTOM_MAX = 999, NEAR = 100;   // 24v (Jonah: 'make sure you can build on EVERY tile'): no limit any more (was 6)
 const PL = SS.place = {CUSTOM_MAX, NEAR};
 const G = 0, BRG = 3;
 PL.COMBOS = [
@@ -27,10 +27,10 @@ PL.extraSpots = (L, at, GW, GH, X) => { const P = L.path, isP = (x, y) => x >= 0
     const k = added; mk(L, x, y, [ty[k % ty.length], ty[(k + 1) % ty.length], ty[(k + 2) % ty.length]].filter((v, j, a) => a.indexOf(v) == j), {good:1}); added++; break; } } };
 // 2. build anywhere
 PL.count = R => (R.custom || []).length;
-PL.canPlace = (X, tx, ty) => { const L = X.L, R = X.R, GW = X.GW; if (!L || !R || PL.count(R) >= CUSTOM_MAX) return false; if (tx < 6 || ty < 0 || tx >= GW || ty >= X.GH || L.T[ty*GW + tx] != G || L.path.has(ty*GW + tx)) return false;
-  let close = false; for (let dy = -2; dy <= 2 && !close; dy++) for (let dx = -2; dx <= 2; dx++) if (L.path.has((ty + dy)*GW + tx + dx)) { close = true; break; } if (!close) return false;
-  return !L.spots.some(o => Math.abs(o.x - tx) + Math.abs(o.y - ty) < 3); };
-PL.why = (X, tx, ty) => PL.count(X.R) >= CUSTOM_MAX ? 'You already made ' + CUSTOM_MAX + ' of your own spots on this level' : 'Walk up to a building spot, or stand on open grass next to the path, and press E';
+PL.canPlace = (X, tx, ty) => { const L = X.L, R = X.R, GW = X.GW; if (!L || !R || PL.count(R) >= CUSTOM_MAX) return false; if (tx < 0 || ty < 0 || tx >= GW || ty >= X.GH || L.T[ty*GW + tx] != G || L.path.has(ty*GW + tx)) return false;
+  if ((L.sp || []).some(s => Math.abs(s.x - tx) <= 1 && Math.abs(s.y - ty) <= 1)) return false;   // not on a Broccoli Field
+  return !L.spots.some(o => o.x == tx && o.y == ty); };   // 24v: every open grass tile that is not on the enemies' road (it used to need the road within 2 tiles and 3 tiles between spots)
+PL.why = (X, tx, ty) => 'You can build on any open grass that is not on the enemies’ road: stand on it and press E, or tap it';
 PL.add = (X, tx, ty) => { const L = X.L, R = X.R; if (!PL.canPlace(X, tx, ty)) return -1; (R.custom = R.custom || []).push({x:tx, y:ty}); const s = mk(L, tx, ty, types(L, X), {custom:1}); R.spots[s.i] = null; return s.i; };
 PL.remove = (X, i) => { const L = X.L, R = X.R, s = L.spots[i]; if (!s || !s.custom || R.spots[i] || i != L.spots.length - 1) return; L.spots.pop(); R.spots.length = L.spots.length; R.custom.pop(); };
 // called by startLevel: put back your own spots, and give older saved runs a place for the new spots
@@ -43,7 +43,7 @@ PL.draw = (g, panel, X, bStats) => { const L = X.L, R = X.R, t = X.t; if (!L || 
     if (b && !b.rub) { const st = bStats(b); if (st.rng) ringAt(s.px, s.py, st.rng, cols[0]); const i = panel.i; R.spots.forEach((o, j) => { if (!o || o.rub || j == i) return; const t2 = L.spots[j]; if (Math.hypot(t2.px - s.px, t2.py - s.py) > NEAR) return; if (!PL.COMBOS.some(C => C.ok(b, o, X) || C.ok(o, b, X))) return; g.strokeStyle = '#F9BF01'; g.lineWidth = 2.5; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(s.px, s.py - 10); g.lineTo(t2.px, t2.py - 10); g.stroke(); g.setLineDash([]); }); }
     else if (!b) { s.opts.filter(k => !X.BT[k].gate).slice(0, 3).forEach((k, n) => { const st = bStats({t:k, lv:1, br:null}); if (st.rng) ringAt(s.px, s.py, st.rng, cols[n % 3]); }); if (panel.k == 'place') { g.strokeStyle = '#F9BF01'; g.lineWidth = 2; g.strokeRect(panel.x*32 + 2, panel.y*32 + 2, 28, 28); } } } }
   // 23z+: show EVERY open-grass tile where you could make your own spot (faint gold squares), not only the one under the hero
-  if (!panel && PL.count(R) < CUSTOM_MAX) { const key = L.n + ':' + L.spots.length + ':' + PL.count(R); if (PL._ck != key || PL._cL !== L) { PL._ck = key; PL._cL = L; PL._c = []; for (let ty = 0; ty < X.GH; ty++) for (let tx = 6; tx < X.GW; tx++) if (PL.canPlace(X, tx, ty)) PL._c.push([tx, ty]); }
+  if (false && !panel && PL.count(R) < CUSTOM_MAX) { /* 24v: almost every tile is buildable now, so the gold squares are gone */ const key = L.n + ':' + L.spots.length + ':' + PL.count(R); if (PL._ck != key || PL._cL !== L) { PL._ck = key; PL._cL = L; PL._c = []; for (let ty = 0; ty < X.GH; ty++) for (let tx = 6; tx < X.GW; tx++) if (PL.canPlace(X, tx, ty)) PL._c.push([tx, ty]); }
     g.fillStyle = 'rgba(249,191,1,.13)'; g.strokeStyle = 'rgba(200,140,0,.45)'; g.lineWidth = 1.2; g.setLineDash([3, 3]); for (const [tx, ty] of PL._c) { g.fillRect(tx*32 + 4, ty*32 + 4, 24, 24); g.strokeRect(tx*32 + 4, ty*32 + 4, 24, 24); } g.setLineDash([]); }
   if (!panel && X.hero && !X.hero.dead) { const tx = Math.floor(X.hero.x/32), ty = Math.floor(X.hero.y/32); if (!L.spots.some(o => Math.hypot(o.px - X.hero.x, o.py - X.hero.y) < 70) && PL.canPlace(X, tx, ty)) { g.strokeStyle = 'rgba(249,191,1,' + (.5 + .3*Math.sin(t*4)) + ')'; g.lineWidth = 2; g.setLineDash([4, 4]); g.strokeRect(tx*32 + 3, ty*32 + 3, 26, 26); g.setLineDash([]); g.fillStyle = '#7a2a5a'; g.font = '800 9px ' + X.FONT; g.textAlign = 'center'; const A = window.Arcade; if (A && A.FT) A.FT(g, 'E: BUILD HERE', tx*32 + 16, ty*32 + 42); else g.fillText('E: BUILD HERE', tx*32 + 16, ty*32 + 42); } }
   g.restore(); };

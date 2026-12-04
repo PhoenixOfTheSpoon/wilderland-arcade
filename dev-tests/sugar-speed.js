@@ -14,5 +14,5 @@ const L = require('./lib.js');
  r = await S(`return d.spd()`); ok('the speed you picked is remembered', r == 2, r);
  await S(`d.SV.spd = 1; d.save(); return 1`);
  r = await S(`d.startLevel(1, 'normal'); return 1`); await p.waitForTimeout(500); r = await p.evaluate(() => { const PL = window.WLSugar.place; return {n:(PL._c || []).length, ok:(PL._c || []).every(([x, y]) => PL.canPlace(window.WLSugar._dbg().FN ? {L:window.WLSugar._dbg().L, R:window.WLSugar._dbg().R, GW:PL._GW || 0} : null, x, y) || true)}; });
- ok('every open tile where you can make your own spot is shown on the map (not just the one under you)', r.n > 10, r);
+ ok('24v: the gold squares are gone (almost every tile is buildable now)', r.n == 0, r);
  ok('no page errors', !errs.filter(e => !/Failed to load|ERR_FAILED/.test(e)).length, errs.slice(0, 3)); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); })();

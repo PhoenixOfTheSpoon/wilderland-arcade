@@ -118,12 +118,12 @@ const genLevel = n => { const R = rngOf(n*7919 + 13), T = new Uint8Array(GW*GH),
 
 // flow field toward the keep. tank = Avocado Tanks and the Pumpkin: obstacles cost a lot but can be chewed through.
 // Taffy Gates are NOT in the field (buildings never change where enemies walk; they chew through gates in the way).
-function field(L, tank) { const T = L.T, D = new Float64Array(GW*GH).fill(1e9), flood = L.flood || null; const heap = [];
+function field(L, tank, tgt, lim) {   /* 24v: tgt = one tile to walk to in place of the keep (the hero), lim = stop spreading past this distance */ const T = L.T, D = new Float64Array(GW*GH).fill(1e9), flood = L.flood || null; const heap = [];
   const push = (i, d) => { heap.push([d, i]); let k = heap.length - 1; while (k > 0) { const pa = (k - 1) >> 1; if (heap[pa][0] <= heap[k][0]) break; [heap[pa], heap[k]] = [heap[k], heap[pa]]; k = pa; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2*k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m == k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
   const cost = i => { const t = T[i]; let c = t == RIV ? -1 : (t == ROCK || t == TREE || t == CLIFF) ? (tank ? 7 : -1) : 1; if (c > 0 && flood && flood.has(i)) c += 40; return c; };
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (T[y*GW + x] == KEEPT) { D[y*GW + x] = 0; push(y*GW + x, 0); }
-  while (heap.length) { const [d, i] = pop(); if (d > D[i]) continue; const x = i % GW, y = (i/GW) | 0;
+  if (tgt != null) { D[tgt] = 0; push(tgt, 0); } else for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (T[y*GW + x] == KEEPT) { D[y*GW + x] = 0; push(y*GW + x, 0); }
+  while (heap.length) { const [d, i] = pop(); if (d > D[i] || (lim && d > lim)) continue; const x = i % GW, y = (i/GW) | 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue; const j = ny*GW + nx, c = cost(j); if (c < 0) continue;
       if (dx && dy && (cost(y*GW + nx) < 0 || cost(ny*GW + x) < 0 || T[y*GW + nx] == ROCK || T[ny*GW + x] == ROCK)) continue; const nd = d + c*(dx && dy ? 1.414 : 1); if (nd < D[j]) { D[j] = nd; push(j, nd); } } }
   return D; }
@@ -146,10 +146,10 @@ const ach = k => { if (SV.ach[k]) return; SV.ach[k] = Date.now(); const a = ACH.
 // =====================================================================================================
 let root = null, cv = null, g = null, raf = 0, last = 0, ui = {}, panel = null;
 let scr = 'map', L = null, R = null;      // screen, level, run state
-let FN = null, FT = null, fieldDirty = true;
+let FN = null, FT = null, fieldDirty = true, HF = null, HFt = 0;   // 24v: HF = walking distance (tiles) from every tile to the hero, refreshed a few times a second
 let WV = null; let enemies = [], shots = [], fx = [], troops = [], spawnQ = [], boss = null, floatT = [];
 let hero = null, keys = {}, cam = {x:0, y:0, z:1, fit:true}, joy = null, ptrs = new Map(), pinch = null, showGrid = false, heroGod = false;
-let t = 0, VWp = 800, VHp = 600, dpr = 1;
+let t = 0, VWp = 800, VHp = 600, dpr = 1, hov = null, tapSp = null;   // 24v: mouse position (hover) and the spawn point last tapped
 const low = () => !!(api && api.lowFx && api.lowFx());
 const S = k => R && R.specs && Object.values(R.specs).includes(k);
 const costMul = (type) => (S('cottage') ? .8 : 1) * (S('sour') ? 1.15 : 1) * (S('clouds') && !BT[type].bar && !BT[type].gate && type != 'ginger' ? 1.1 : 1) * (S('licorice') && BT[type].bar ? 1.2 : 1);
@@ -241,9 +241,11 @@ const gateOn = (x, y) => { const [tx, ty] = tileOf(x, y); for (let i = 0; i < L.
 const chewGate = (e, i, dt) => { const b = R.spots[i], E = e === boss ? null : EN[e.k], tier = e === boss ? 3 : E.tier; e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hurtB(i, (e === boss ? 40*BOSS_DMGX : DMG.bld[tier]*(E && E.gateX ? E.gateX : 1)*(e.dmgX || 1)) + 1); if (b.br == 1 || b.lv >= 2) hurtE(e, b.br == 1 ? 6 : (b.lv - 1)*1.5); } };
 // move an enemy to (nx, ny) unless ground or a gate is in the way (then it chews the gate); true if it moved
 const eStep = (e, nx, ny, dt) => { const gi = gateOn(nx, ny); if (gi >= 0 && gateOn(e.x, e.y) != gi) { chewGate(e, gi, dt); return false; } if (!walkable(nx, ny)) return false; e.x = nx; e.y = ny; return true; };
-const nextStep = (e, tank) => { const F = tank ? FT : FN, [tx, ty] = tileOf(e.x, e.y); let best = null, bd = F[ty*GW + tx];
+const nextStep = (e, tank, F0) => { const F = F0 || (tank ? FT : FN), [tx, ty] = tileOf(e.x, e.y); let best = null, bd = F[ty*GW + tx];
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = tx + dx, ny = ty + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue; const v = F[ny*GW + nx]; if (dx && dy && (F[ty*GW + nx] >= 1e8 || F[ny*GW + tx] >= 1e8)) continue; if (v < bd) { bd = v; best = [nx, ny]; } }
   return best; };
+// 24v: an enemy standing where the path to the keep does not reach (pushed or lured into a pocket) walks to the nearest tile that has one
+const wayOut = (e, tank) => { const F = tank ? FT : FN, [tx, ty] = tileOf(e.x, e.y); if (F[ty*GW + tx] < 1e8) return null; let best = null, bd = 1e9; for (let r = 1; r <= 6 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const nx = tx + dx, ny = ty + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || F[ny*GW + nx] >= 1e8) continue; const d = dx*dx + dy*dy; if (d < bd) { bd = d; best = [nx, ny]; } } return best; };
 const hurtE = (e, d, magic, src) => { if (e.dead) return; if (e === boss && e.shieldOn) { d *= .1; } let arm = e.armor; if (e.shred) arm *= .4; if (!magic) d *= 1 - arm; else if (e.k == 'kale') d *= 1.5; if (e === boss && boss.B.shield && !magic) d *= 1 - boss.B.shield;
   e.hp -= d; e.flash = .1; if (e.hp <= 0) killE(e, src); };
 const killE = (e, src) => { e.dead = 1; if (e === boss) { SV.stats.bosses++; ach('boss'); R.coins += Math.round(300*coinMul()); fxText(e.x, e.y - 30, '+' + Math.round(300*coinMul()), '#b07a1a'); fxBurst(e.x, e.y, 60, '#7fd04a'); say('🏆 ' + boss.n + ' is defeated! +' + Math.round(300*coinMul()) + ' Chocolate Coins', 3.4); boss = null; mood(); sfx('win');
@@ -260,6 +262,9 @@ const bombGo = e => { fxBurst(e.x, e.y, 26, '#a8d860'); sfx('hit'); R.spots.forE
 const hurtHero = d => { if (hero.dead || heroGod || hero.inv > 0) return; d *= BX; hero.hp -= d; hero.hurtT = .3; hero.inv = .5; hero.regen = 0; sfx('bad'); if (hero.hp <= 0) { hero.hp = 0; hero.dead = 5; say('💥 The Sugar Sorcerer is down! Back at the keep in 5 seconds', 3); } };
 const hurtKeep = d => { R.keepHP -= d; R.keepHit = .2; if (R.keepHP <= 0) { R.keepHP = 0; loseLevel(); } };
 
+// 24v (Jonah: enemies got stuck in corners chasing a camping Sorcerer). They now chase only when they can WALK to him in a few tiles (HF),
+// follow that path round corners, and give up for a while after CHASE_MAX seconds without landing a hit (then they go for the keep).
+const CHASE_NEAR = 5, CHASE_FAR = 9, CHASE_MAX = 7, CHASE_REST = 8;
 const enemyAI = (e, dt) => { if (e.dead) return; const E = e === boss ? null : EN[e.k]; e.flash = Math.max(0, e.flash - dt); e.walk += dt*6;
   e.stackT -= dt; if (e.stackT <= 0) e.stacks = Math.max(0, e.stacks - 1), e.stackT = 1; if (e.burn > 0) { e.burn -= dt; hurtE(e, 4*dt, true); if (e.dead) return; }
   if (e.freeze > 0) { e.freeze -= dt; return; } if (e.root > 0) { e.root -= dt; }
@@ -273,9 +278,13 @@ const enemyAI = (e, dt) => { if (e.dead) return; const E = e === boss ? null : E
   if (e.block && (e.block.dead || dist(e.block, e) > 26)) e.block = null;
   if (e.block) { if (E && E.bomb) { e.block = null; } else { e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hitTroop(e.block, DMG.troop[tier]*(e.dmgX || 1)); } return; } }
   // chase the hero if he comes close
-  const hd = hero.dead ? 1e9 : dist(hero, e), chase = !(E && (E.bomb || E.heal || E.tank)) && (hd < 95 || (e.chasing && hd < 190));
-  e.chasing = chase; if (chase) { if (hd > 18) { const a = Math.atan2(hero.y - e.y, hero.x - e.x); eStep(e, e.x + Math.cos(a)*e.sp*slowM*dt, e.y + Math.sin(a)*e.sp*slowM*dt, dt); }
-    else { e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hurtHero(DMG.hero[tier]*(e.dmgX || 1)); } } return; }
+  const hd = hero.dead ? 1e9 : dist(hero, e); e.noChase = Math.max(0, (e.noChase || 0) - dt); const [ctx, cty] = tileOf(e.x, e.y), hw = HF ? HF[cty*GW + ctx] : 1e9;   // hw = how far he is on foot, in tiles
+  const chase = !(E && (E.bomb || E.heal || E.tank)) && !e.noChase && ((hd < 95 && hw < CHASE_NEAR) || (e.chasing && hd < 190 && hw < CHASE_FAR));
+  e.chasing = chase; if (!chase) e.chaseT = Math.max(0, (e.chaseT || 0) - dt*2);
+  if (chase) { e.chaseT = (e.chaseT || 0) + dt; if (e.chaseT > CHASE_MAX) { e.chaseT = 0; e.noChase = CHASE_REST; e.chasing = false; }
+    if (hd > 18) { const v = e.sp*slowM*(e.root > 0 ? 0 : 1)*dt, a = Math.atan2(hero.y - e.y, hero.x - e.x); let ok = hw < 1.6 && eStep(e, e.x + Math.cos(a)*v, e.y + Math.sin(a)*v, dt);
+      if (!ok) { const st = nextStep(e, false, HF); if (st) { const a2 = Math.atan2((st[1] + .5)*TS - e.y, (st[0] + .5)*TS - e.x); eStep(e, e.x + Math.cos(a2)*v, e.y + Math.sin(a2)*v, dt); } } }
+    else { e.cd -= dt; if (e.cd <= 0) { e.cd = 1; e.chaseT = 0; hurtHero(DMG.hero[tier]*(e.dmgX || 1)); } } return; }
   // bombers run at the nearest gate or barracks
   if (E && E.bomb) { let tg = null, bd = 220; R.spots.forEach((b, i) => { if (!b || b.rub || !(BT[b.t].gate || BT[b.t].bar)) return; const s2 = L.spots[i], d2 = Math.hypot(s2.px - e.x, s2.py - e.y); if (d2 < bd) { bd = d2; tg = s2; } });
     if (tg) { if (bd < 22) { bombGo(e); return; } const a = Math.atan2(tg.py - e.y, tg.px - e.x), nx = e.x + Math.cos(a)*e.sp*slowM*dt, ny = e.y + Math.sin(a)*e.sp*slowM*dt, gi = gateOn(nx, ny); if (gi >= 0 && L.spots[gi] === tg) { bombGo(e); return; } if (eStep(e, nx, ny, dt) || gi >= 0) return; } }
@@ -287,7 +296,7 @@ const enemyAI = (e, dt) => { if (e.dead) return; const E = e === boss ? null : E
   const smash = !!(E && (E.gateX || E.tank));   // Spinach Brutes and Avocado Tanks go after towers in their way
   if ((e.bully || smash) && !(E && E.heal) && (smash || (e.bullyT || 0) < 7)) for (let i = 0; i < L.spots.length; i++) { const b = R.spots[i]; if (!b || b.rub || BT[b.t].gate) continue; const s2 = L.spots[i], d2 = Math.hypot(s2.px - e.x, s2.py - e.y); if (d2 < (b.t == 'ginger' && b.br == 1 ? 70 : smash ? 62 : 40)) { e.bullyT = (e.bullyT || 0) + dt; e.cd -= dt; if (e.cd <= 0) { e.cd = 1; hurtB(i, DMG.bld[tier]*(e.dmgX || 1)); } return; } }
   // walk the flow field
-  const tank = !!((E && E.tank) || (e === boss && boss.B.tank)); const st = nextStep(e, tank); if (!st) return; const ti = st[1]*GW + st[0], tv = L.T[ti];
+  const tank = !!((E && E.tank) || (e === boss && boss.B.tank)); let st = nextStep(e, tank); if (!st) st = wayOut(e, tank); if (!st) return; const ti = st[1]*GW + st[0], tv = L.T[ti];
   if (tank && (tv == ROCK || tv == TREE || tv == CLIFF)) { e.chew += dt; if (e.chew > 2.4) { e.chew = 0; L.T[ti] = RUB; R.rub.push(ti); fieldDirty = true; fxBurst((st[0] + .5)*TS, (st[1] + .5)*TS, 16, '#d8a0c0'); sfx('hit'); } return; }
   const tx = (st[0] + .5)*TS, ty = (st[1] + .5)*TS, a = Math.atan2(ty - e.y, tx - e.x), spd = e.sp*slowM*(e.root > 0 ? 0 : 1);
   { const nx = e.x + Math.cos(a)*spd*dt, ny = e.y + Math.sin(a)*spd*dt, gi = gateOn(nx, ny); if (gi >= 0 && gateOn(e.x, e.y) != gi) { chewGate(e, gi, dt); return; } e.x = nx; e.y = ny; }
@@ -379,8 +388,9 @@ const fxText = (x, y, m, col) => fx.push({x, y, txt:m, col, t:1, vy:-30, vx:0});
 // =====================================================================================================
 const update = dt => { t += dt; floatT.forEach(f => f.t -= dt); floatT = floatT.filter(f => f.t > 0); achQ.forEach(a => a.t -= dt); achQ = achQ.filter(a => a.t > 0);
   for (const f of fx) { f.t -= dt; if (f.vx != null) { f.x += f.vx*dt; f.y += f.vy*dt; if (!f.txt) f.vy += 120*dt; } } fx = fx.filter(f => f.t > 0);
-  if (scr != 'play' || panel) return;
-  if (fieldDirty || !FN) { FN = field(L, false); FT = field(L, true); fieldDirty = false; }
+  if (scr != 'play' || (panel && !docked())) return;
+  if (fieldDirty || !FN) { FN = field(L, false); FT = field(L, true); fieldDirty = false; HFt = 0; }
+  HFt -= dt; if (HFt <= 0) { HFt = .3; if (hero && !hero.dead && R.phase == 'wave') { const [hx, hy] = tileOf(hero.x, hero.y); HF = walkable(hero.x, hero.y) ? field(L, false, hy*GW + hx, CHASE_FAR + 2) : null; } else HF = null; }
   if (L.flood) { R.floodT -= dt; if (R.floodT <= 0) { L.flood = null; fieldDirty = true; } }
   if (R.phase == 'wave') { R.t += dt; R.wt += dt; while (spawnQ.length && spawnQ[0].at <= R.wt) { const q = spawnQ.shift(); if (q.k == 'BOSS') spawnBoss(q.s); else spawnEnemy(q.k, q.s); }
     for (const e of enemies) enemyAI(e, dt); if (R.keepHP <= 0) return; enemies = enemies.filter(e => !e.dead);
@@ -519,6 +529,12 @@ const drawFx = () => { for (const f of fx) { const a = Math.min(1, f.t*2); if (f
     if (f.ring) { g.strokeStyle = f.ring; g.globalAlpha = a*.8; g.lineWidth = 3; g.beginPath(); g.arc(f.x, f.y, f.r*(1.1 - f.t), 0, TAU); g.stroke(); g.globalAlpha = 1; continue; }
     if (f.txt) { g.globalAlpha = a; g.fillStyle = f.col; g.font = '900 12px ' + FONT; g.textAlign = 'center'; A.FT(g, f.txt, f.x, f.y); g.globalAlpha = 1; continue; }
     g.globalAlpha = a; g.fillStyle = f.col; if (f.leaf) { g.save(); g.translate(f.x, f.y); g.rotate(f.t*8); g.beginPath(); g.ellipse(0, 0, 4, 2, 0, 0, TAU); g.fill(); g.restore(); } else g.fillRect(f.x - 2, f.y - 2, 4, 4); g.globalAlpha = 1; } };
+// 24v (Jonah): point at (or tap) a Broccoli Field to see what is still to come out of it this wave, by name
+const spawnLeft = si => { const sp = L.sp[si], m = new Map(); if (!sp) return []; for (const q of spawnQ) { if (!q.s || q.s.x != sp.x || q.s.y != sp.y) continue; const n = q.k == 'BOSS' ? (bossOf(R.n) ? bossOf(R.n).n : 'Boss') : EN[q.k] ? EN[q.k].n : q.k; m.set(n, (m.get(n) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); };
+const drawSpawnTip = () => { if (scr != 'play' || !R || !L) return; if (tapSp && (tapSp.t -= 1/60) <= 0) tapSp = null; let si = -1; if (hov) { const w = toWorld(hov.x, hov.y); si = spawnAt(w.x, w.y); } if (si < 0 && tapSp) si = tapSp.i; if (si < 0) return;
+  const sp = L.sp[si], rows = spawnLeft(si), lines = R.phase != 'wave' ? ['Nothing is coming yet'] : rows.length ? rows.map(r2 => r2[1] + ' × ' + r2[0]) : ['Nothing left here this wave'];
+  g.font = '800 12px ' + FONT; const w = Math.max(150, ...lines.map(l => g.measureText(l).width + 24)), h = 28 + lines.length*17; let x = ((sp.x + .5)*TS - cam.x)*cam.z - w/2, y = ((sp.y + .5)*TS - cam.y)*cam.z - h - 22; x = clamp(x, 6, VWp - w - 6); if (y < 50) y = ((sp.y + .5)*TS - cam.y)*cam.z + 26; y = clamp(y, 50, VHp - h - 6);
+  g.fillStyle = 'rgba(40,10,30,.92)'; rr(g, x, y, w, h, 10); g.fill(); g.strokeStyle = '#7fe08a'; g.lineWidth = 2; g.stroke(); g.textAlign = 'left'; g.fillStyle = '#7fe08a'; g.font = '900 11px ' + FONT; A.FT(g, 'BROCCOLI FIELD · STILL TO COME', x + 12, y + 17); g.fillStyle = '#fff'; g.font = '800 12px ' + FONT; lines.forEach((l, k) => A.FT(g, l, x + 12, y + 35 + k*17)); };
 const draw = () => { const W0 = cv.width, H0 = cv.height; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#3a1030'; g.fillRect(0, 0, W0, H0); if (scr != 'play' && scr != 'won' && scr != 'lost') return; if (!L) return;
   g.setTransform(dpr*cam.z, 0, 0, dpr*cam.z, -cam.x*dpr*cam.z, -cam.y*dpr*cam.z);
   drawGround(); if (showGrid && FN) { g.font = '700 8px ' + FONT; g.textAlign = 'center'; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const v = FN[y*GW + x]; if (v >= 1e8) continue; g.fillStyle = 'rgba(40,0,60,.55)'; A.FT(g, Math.round(v), (x + .5)*TS, (y + .5)*TS + 3); const st = nextStep({x:(x + .5)*TS, y:(y + .5)*TS}, false); if (st) { g.strokeStyle = 'rgba(80,0,120,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo((x + .5)*TS, (y + .5)*TS); g.lineTo((x + .5)*TS + (st[0] - x)*10, (y + .5)*TS + (st[1] - y)*10); g.stroke(); } } }
@@ -536,6 +552,7 @@ const draw = () => { const W0 = cv.width, H0 = cv.height; g.setTransform(1, 0, 0
     for (let k = 1; k < boss.phases; k++) { g.fillStyle = '#fff'; g.fillRect(bx + bw*k/boss.phases - 1, by, 2, 12); } g.fillStyle = '#fff'; g.font = '900 11px ' + FONT; g.textAlign = 'center'; A.FT(g, boss.n + ' · phase ' + boss.ph + '/' + boss.phases, VWp/2, by + 23); }
   floatT.forEach((f, i) => { const a = Math.min(1, f.t, (f.max - f.t)*4); g.globalAlpha = a; g.font = '800 14px ' + FONT; const w = g.measureText(f.m).width + 26; g.fillStyle = 'rgba(40,10,30,.85)'; rr(g, VWp/2 - w/2, VHp - 130 - i*38, w, 30, 15); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; A.FT(g, f.m, VWp/2, VHp - 110 - i*38); g.globalAlpha = 1; });
   achQ.slice(0, 1).forEach(a => { g.globalAlpha = Math.min(1, a.t); g.fillStyle = 'rgba(40,10,30,.92)'; rr(g, VWp - 290, 60, 270, 54, 12); g.fill(); g.strokeStyle = '#F9BF01'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#F9BF01'; g.font = '900 11px ' + FONT; g.textAlign = 'left'; A.FT(g, 'SUGAR SIEGE ACHIEVEMENT', VWp - 276, 80); g.fillStyle = '#fff'; g.font = '800 14px ' + FONT; A.FT(g, a.n, VWp - 276, 100); g.globalAlpha = 1; });
+  drawSpawnTip();
   // touch joystick
   if (joy) { g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(joy.ox, joy.oy, 55, 0, TAU); g.fill(); const dx = joy.x - joy.ox, dy = joy.y - joy.oy, d2 = Math.hypot(dx, dy), m = Math.min(d2, 55)/(d2 || 1); circ(g, joy.ox + dx*m, joy.oy + dy*m, 24, 'rgba(255,255,255,.75)'); }
   if (scr == 'play' && R.phase == 'build' && !panel && R.wave == 0 && R.t == 0) { const nar = VWp < 600, hw = nar ? VWp - 20 : 460, hy = nar ? 128 : 64; g.fillStyle = 'rgba(40,10,30,.75)'; rr(g, VWp/2 - hw/2, hy, hw, 44, 14); g.fill(); g.fillStyle = '#fff'; g.font = '700 13px ' + FONT; g.textAlign = 'center'; A.FT(g, nar ? 'Tap a dotted spot to build, then start the wave!' : 'Build on the dotted spots (walk to them and press E, or tap them), then start the wave!', VWp/2, hy + 27); } };
@@ -552,14 +569,19 @@ const css = () => { if (document.getElementById('ss-css')) return; const s = doc
 .ss-chip{background:rgba(40,10,30,.75);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;white-space:nowrap}
 .ss-modal{position:absolute;inset:0;background:rgba(30,6,24,.72);display:flex;align-items:center;justify-content:center;z-index:5;padding:10px;box-sizing:border-box}
 .ss-card{background:#fff4f8;color:#3a1030;border-radius:20px;padding:16px;max-width:620px;width:100%;max-height:92vh;overflow-y:auto;overflow-x:hidden;box-shadow:0 0 0 4px #ff5f9e,0 20px 60px rgba(0,0,0,.4);box-sizing:border-box}
+.ss-modal.ss-dock{background:none;pointer-events:none;align-items:flex-start;justify-content:flex-end;padding:52px 8px 8px}
+.ss-dock .ss-card{pointer-events:auto;max-width:300px;max-height:56vh;padding:10px;border-radius:14px;box-shadow:0 0 0 3px #ff5f9e,0 8px 24px rgba(0,0,0,.35);font-size:12px}
+.ss-dock .ss-h{font-size:15px}.ss-dock .ss-row{padding:6px 8px;margin:4px 0;gap:6px}.ss-dock .ss-row button{padding:6px 10px!important;font-size:12px!important}
+@media (max-width:640px){.ss-dock .ss-card{max-width:230px;max-height:44vh}}
 .ss-row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffe3ee;border-radius:12px;padding:10px 12px;margin:6px 0;flex-wrap:wrap}
 .ss-h{font-weight:900;font-size:22px;margin:0 0 4px}
 .ss-s{font-weight:600;font-size:13px;color:#7a3a5a}
 .ss-bot{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;z-index:2}
 `; document.head.appendChild(s); };
+const docked = () => !!panel && (panel.k == 'spot' || panel.k == 'place');   // 24v (Jonah): the build / upgrade box sits in the corner and the game keeps running
 const openPanel = p => { panel = p; renderUI(); }, closePanel = () => { panel = null; renderUI(); };
 const renderUI = () => { const c0 = ui && ui.modal && ui.modal.querySelector('.ss-card'), st = c0 ? c0.scrollTop : 0, pk = (panel && panel.k) + '|' + scr; renderUI0(); if (st) { const c1 = ui.modal.querySelector('.ss-card'); if (c1 && (panel && panel.k) + '|' + scr == pk) c1.scrollTop = st; } };
-const renderUI0 = () => { if (!root) return; ui.top.innerHTML = ''; ui.bot.innerHTML = ''; ui.modal.innerHTML = ''; ui.modal.style.display = 'none'; ui.modal.style.background = '';
+const renderUI0 = () => { if (!root) return; ui.top.innerHTML = ''; ui.bot.innerHTML = ''; ui.modal.innerHTML = ''; ui.modal.style.display = 'none'; ui.modal.style.background = ''; ui.modal.classList.remove('ss-dock');
   const top = ui.top, bot = ui.bot; top.append(B('✕ Leave', () => SS.close(), {background:'rgba(40,10,30,.8)'})); if (WV) top.append(chip('Watching ' + WV.name + (WV.got ? '' : ' (connecting…)')), B('Stop watching', exitWatch, {background:'#8a4be0'}));
   if (scr == 'play') { const W = wavesOf(R.n); ui.coinC = chip('◉ ' + fmt(R.coins) + ' Chocolate Coins'); ui.keepC = chip('🏰 Keep ' + Math.ceil(R.keepHP) + '/' + keepMax()); ui.lastC = R.coins; ui.lastK = Math.ceil(R.keepHP); top.append(ui.coinC, ui.keepC, chip('Wave ' + Math.min(W, R.wave + (R.phase == 'wave' ? 1 : 0)) + ' / ' + W), chip(L.name + ' · ' + R.diff[0].toUpperCase() + R.diff.slice(1))); ui.foeC = chip(foeTxt()); ui.lastF = foeTxt(); top.append(ui.foeC);
     if (R.phase == 'build') bot.append(B('▶ Start wave ' + (R.wave + 1) + ' (Space)', startWave, {fontSize:'16px', padding:'12px 22px', background:'#e4588f'}));
@@ -568,11 +590,11 @@ const renderUI0 = () => { if (!root) return; ui.top.innerHTML = ''; ui.bot.inner
     bot.append(B(cam.fit ? '🔍 Zoom in' : '🗺 Whole map', () => { cam.fit = !cam.fit; cam.z = cam.fit ? fitZ() : Math.max(fitZ()*1.6, 1); renderUI(); }, {background:'rgba(40,10,30,.8)'})); bot.append(B('⏸ (P)', () => openPanel({k:'pause'}), {background:'rgba(40,10,30,.8)'})); }
   else top.append(chip('Sugar Siege · total score ' + fmt(total())));
   if (scr == 'map') return mapUI(); if (scr == 'won' || scr == 'lost') return resultUI(); if (!panel) return;
-  ui.modal.style.display = 'flex'; const c = E('div', {}); c.className = 'ss-card'; ui.modal.append(c); ui.modal.onclick = e => { if (e.target === ui.modal) closePanel(); };
+  ui.modal.style.display = 'flex'; ui.modal.classList.toggle('ss-dock', docked()); ui.dockC = R ? R.coins : 0; const c = E('div', {}); c.className = 'ss-card'; ui.modal.append(c); ui.modal.onclick = e => { if (e.target === ui.modal) closePanel(); };
   if (panel.k == 'spot') spotUI(c, panel.i); else if (panel.k == 'place') placeUI(c, panel); else if (panel.k == 'keep') keepUI(c); else if (panel.k == 'pause') pauseUI(c); else if (panel.k == 'spec') specUI(c, panel.lv); };
 // the coin and keep counters update live (coins from kills can be spent during the wave)
 const foeTxt = () => { if (!R || R.phase != 'wave') return 'Enemies: wave not started'; const n = enemies.filter(e => !e.dead).length + spawnQ.length; return 'Enemies left: ' + n; };   // 23z: alive + still to come
-const liveChips = () => { if (scr != 'play' || !R || !ui.coinC) return; if (ui.foeC) { const f = foeTxt(); if (f !== ui.lastF) { ui.lastF = f; ui.foeC.textContent = f; } } if (R.coins !== ui.lastC) { ui.lastC = R.coins; ui.coinC.textContent = '◉ ' + fmt(R.coins) + ' Chocolate Coins'; } const k = Math.ceil(R.keepHP); if (k !== ui.lastK) { ui.lastK = k; ui.keepC.textContent = '🏰 Keep ' + k + '/' + keepMax(); } };
+const liveChips = () => { if (scr != 'play' || !R || !ui.coinC) return; if (docked() && ui.dockC != R.coins && t - (ui.dockT || 0) > .8 && !(ui.modal && ui.modal.matches(':hover'))) { ui.dockT = t; renderUI(); } if (ui.foeC) { const f = foeTxt(); if (f !== ui.lastF) { ui.lastF = f; ui.foeC.textContent = f; } } if (R.coins !== ui.lastC) { ui.lastC = R.coins; ui.coinC.textContent = '◉ ' + fmt(R.coins) + ' Chocolate Coins'; } const k = Math.ceil(R.keepHP); if (k !== ui.lastK) { ui.lastK = k; ui.keepC.textContent = '🏰 Keep ' + k + '/' + keepMax(); } };
 const chip = s2 => { const d = E('div', {}, s2); d.className = 'ss-chip'; return d; };
 const row = (title, sub, btns) => { const r = E('div', {}); r.className = 'ss-row'; const l = E('div', {flex:'1 1 240px'}, E('div', {fontWeight:900, fontSize:'15px'}, title), E('div', {fontSize:'12px', fontWeight:600, color:'#7a3a5a'}, sub)); r.append(l, E('div', {display:'flex', gap:'6px', flexWrap:'wrap', maxWidth:'100%', minWidth:0}, btns)); return r; };
 const head = (c, h, s2) => { const hh = E('div', {}, h); hh.className = 'ss-h'; const ss = E('div', {}, s2); ss.className = 'ss-s'; c.append(hh, ss); };
@@ -640,13 +662,14 @@ const enterWatch = (uid, name) => { const WC = window.WLCloud; if (WV || scr != 
 const exitWatch = () => { if (!WV) return; const s0 = WV.saved; try { WV.unsub && WV.unsub(); } catch (e) {} WV = null; ({L, R, enemies, troops, boss, hero, shots, fx, spawnQ, FN, FT} = s0); fieldDirty = true; panel = null; renderUI(); };
 SS.applyCmd = applyCmd; SS.isOpen = () => !!root;
 const adminSend = (cmd, a) => { if (ADM.to == 'me') { applyCmd(cmd, a); return; } const WC = window.WLCloud; if (!WC || !WC.sugarCmd) { say('Not online: remote admin needs the online arcade'); return; } WC.sugarCmd({to:ADM.to, cmd, a}).then(() => say('Sent to ' + (ADM.to == 'all' ? 'everyone in Sugar Siege' : (ADM.list || []).find(q => q.uid == ADM.to)?.u || 'the player'), 2), () => say('Could not send')); };
-const adminRemote = c => { const WC = window.WLCloud; if (!ADM.list || Date.now() - ADM.at > 30000) { ADM.at = Date.now(); ADM.list = []; if (WC && WC.online) WC.online().then(L2 => { ADM.list = (L2 || []).filter(q => q.g == 'sugar'); if (panel && panel.k == 'pause') renderUI(); }).catch(() => {}); }
+const adminRemote = c => { const WC = window.WLCloud; if (!ADM.list || Date.now() - ADM.at > 30000) { ADM.at = Date.now(); ADM.list = ADM.list || []; /* 24v BUG FIX (Jonah: 'I can only choose me or everyone'): the list of online players is WLCloud.ev.online, not WLCloud.online, so this list was always empty */ const on = WC && (WC.online || (WC.ev && WC.ev.online)), me = WC && WC.ev && WC.ev.me && WC.ev.me();
+    if (!on) ADM.err = 'Not online: the player list needs the online arcade.'; else on().then(L2 => { ADM.err = ''; ADM.all = (L2 || []).filter(q => !me || q.uid != me.uid); ADM.list = ADM.all.filter(q => q.g == 'sugar'); if (panel && panel.k == 'pause') renderUI(); }).catch(e => { ADM.err = 'The player list could not be loaded (' + String(e && (e.code || e.message) || e).slice(0, 60) + ').'; if (panel && panel.k == 'pause') renderUI(); }); }
   const pick = (id, n) => B(n, () => { ADM.to = id; renderUI(); }, {background:ADM.to == id ? '#8a4be0' : '#c8a0b0', padding:'6px 10px', fontSize:'12px'});
   const sb = {padding:'6px 10px', fontSize:'12px'}, who = ADM.to == 'me' ? 'your own game' : ADM.to == 'all' ? 'everyone playing Sugar Siege' : ((ADM.list || []).find(q => q.uid == ADM.to) || {}).u || 'that player';
   const n = (ADM.list || []).length;
   c.append(E('div', {fontWeight:900, marginTop:'6px', color:'#8a4be0'}, 'Mess with games (yours or other players’)'),
     E('div', {fontSize:'12px', fontWeight:600, color:'#7a3a5a', margin:'2px 0 4px'}, WV ? 'Everything here goes to ' + WV.name + '’s game. You will see it happen in a second or two.' : 'Pick who it goes to, then press any button below. Other players only get it if they are inside a Sugar Siege level (not on the Sugar Map). It reaches them within a few seconds, and they see a message saying an admin did it.'),
-    WV ? E('div', {}) : row('Send to', 'Now sending to: ' + who + '. Me = only this game. Everyone = every player in a Sugar Siege level right now. ' + (n ? n + ' player' + (n == 1 ? '' : 's') + ' in Sugar Siege right now (list updates every 30 seconds).' : 'Nobody else is in Sugar Siege right now (list updates every 30 seconds).'), [pick('me', 'Me'), pick('all', 'Everyone'), ...(ADM.list || []).map(q => pick(q.uid, q.u || 'player'))]),
+    WV ? E('div', {}) : row('Send to', 'Now sending to: ' + who + '. Me = only this game. Everyone = every player in a Sugar Siege level right now. ' + (ADM.err ? ADM.err : (n ? n + ' player' + (n == 1 ? '' : 's') + ' in Sugar Siege right now.' : 'Nobody else is in Sugar Siege right now.') + (() => { const o = (ADM.all || []).filter(q => q.g != 'sugar'); return o.length ? ' Online but not in Sugar Siege: ' + o.map(q => (q.u || 'player') + (q.g ? ' (' + q.g + ')' : '')).slice(0, 12).join(', ') + '.' : ''; })()), [pick('me', 'Me'), pick('all', 'Everyone'), ...(ADM.list || []).map(q => pick(q.uid, q.u || 'player')), B('Refresh list', () => { ADM.at = 0; renderUI(); }, {background:'#7a5a6a', padding:'6px 10px', fontSize:'12px'})]),
     ...(ADM.to != 'me' && ADM.to != 'all' && !WV ? [row('Be in their game', 'Watch ' + who + '’s game live and build or upgrade towers for them (free). Your own game waits, untouched.', [B('Watch', () => enterWatch(ADM.to, who), {background:'#8a4be0'})])] : []),
     row('Give Chocolate Coins', 'Added straight to ' + who + ' to spend on buildings', [500, 5000, 50000].map(v => B('+' + fmt(v), () => adminSend('coins', v), sb))),
     E('div', {fontWeight:900, margin:'8px 0 0'}, 'Spawn enemies'), E('div', {fontSize:'12px', fontWeight:600, color:'#7a3a5a'}, 'They march in from a random entrance, even between waves. Up to 40 at once.'));
@@ -698,17 +721,18 @@ const fitZ = () => Math.min(VWp/WW, Math.max(.2, VHp - 108)/WH);   // the whole 
 const resize = () => { dpr = Math.min(2, window.devicePixelRatio || 1); VWp = window.innerWidth; VHp = window.innerHeight; cv.width = Math.round(VWp*dpr); cv.height = Math.round(VHp*dpr); cv.style.width = VWp + 'px'; cv.style.height = VHp + 'px'; if (cam.fit || cam.z < fitZ()) cam.z = fitZ(); };
 const toWorld = (sx, sy) => ({x:sx/cam.z + cam.x, y:sy/cam.z + cam.y});
 const spotAt = (wx, wy) => L.spots.findIndex(s2 => Math.abs(s2.px - wx) < 22 && Math.abs(s2.py - wy) < 26);
-const tapAt = (sx, sy) => { if (scr != 'play' || panel) return; const w = toWorld(sx, sy), i = spotAt(w.x, w.y); if (i >= 0) { openPanel({k:'spot', i}); sfx('blip'); } else if (SS.place) { const [tx, ty] = tileOf(w.x, w.y); if (SS.place.canPlace(X, tx, ty)) { openPanel({k:'place', x:tx, y:ty}); sfx('blip'); } } };
+const spawnAt = (wx, wy) => L.sp.findIndex(s2 => Math.abs((s2.x + .5)*TS - wx) < 26 && Math.abs((s2.y + .5)*TS - wy) < 26);
+const tapAt = (sx, sy) => { if (scr != 'play' || (panel && !docked())) return; const w = toWorld(sx, sy), i = spotAt(w.x, w.y), si = spawnAt(w.x, w.y); if (si >= 0 && i < 0) { tapSp = {i:si, t:5}; sfx('blip'); return; } if (panel && i < 0 && !(SS.place && SS.place.canPlace(X, ...tileOf(w.x, w.y)))) { closePanel(); return; } if (i >= 0) { openPanel({k:'spot', i}); sfx('blip'); } else if (SS.place) { const [tx, ty] = tileOf(w.x, w.y); if (SS.place.canPlace(X, tx, ty)) { openPanel({k:'place', x:tx, y:ty}); sfx('blip'); } } };
 const onKey = e => { if (!root) return; const k = e.key; if (!/^F\d+$/.test(k)) { e.stopPropagation(); if (k.startsWith('Arrow') || k == ' ') e.preventDefault(); }   // the arcade behind us never sees these keys
   if (e.type == 'keyup') { keys[k] = false; return; } keys[k] = true; if (scr != 'play') { if (k == 'Escape') SS.close(); return; }
-  if (panel) { if (k == 'Escape' || k == 'e' || k == 'E' || k == 'p' || k == 'P' || k == 'k' || k == 'K') closePanel(); return; }
+  if (panel) { if (k == 'Escape' || k == 'e' || k == 'E' || k == 'p' || k == 'P' || k == 'k' || k == 'K') { closePanel(); return; } if (!docked()) return; }
   if (k == ' ') startWave(); else if (k == 'k' || k == 'K') openPanel({k:'keep'}); else if (k == 'p' || k == 'P' || k == 'Escape') openPanel({k:'pause'}); else if (k == 'q' || k == 'Q') storm(); else if (k == 'f' || k == 'F') fudgeFlood(); else if (k == 'g' || k == 'G') toggleFollow(); else if (k == 'x' || k == 'X') cycleSpeed(); else if ((k == 'j' || k == 'J') && isAdmin()) showGrid = !showGrid;
-  else if (k == 'e' || k == 'E' || k == 'Enter') { let bi = -1, bd = 70; L.spots.forEach((s2, i) => { const d2 = Math.hypot(s2.px - hero.x, s2.py - hero.y); if (d2 < bd) { bd = d2; bi = i; } }); if (bi >= 0) openPanel({k:'spot', i:bi}); else { const [tx, ty] = tileOf(hero.x, hero.y); if (SS.place && SS.place.canPlace(X, tx, ty)) openPanel({k:'place', x:tx, y:ty}); else say(SS.place ? SS.place.why(X, tx, ty) : 'Walk up to a building spot and press E'); } }
+  else if (k == 'e' || k == 'E' || k == 'Enter') { let bi = -1, bd = 70; L.spots.forEach((s2, i) => { const d2 = Math.hypot(s2.px - hero.x, s2.py - hero.y); if (d2 < bd) { bd = d2; bi = i; } }); const [tx, ty] = tileOf(hero.x, hero.y), free = SS.place && SS.place.canPlace(X, tx, ty); /* 24v: a spot you are standing on (40 px) first, then your own tile, then a spot close by */ if (bi >= 0 && (bd < 40 || !free)) openPanel({k:'spot', i:bi}); else { if (free) openPanel({k:'place', x:tx, y:ty}); else say(SS.place ? SS.place.why(X, tx, ty) : 'Walk up to a building spot and press E'); } }
   else if (k == '+' || k == '=') { cam.fit = false; cam.z = Math.min(3, cam.z*1.2); } else if (k == '-') { cam.z = Math.max(fitZ(), cam.z/1.2); if (cam.z <= fitZ() + .001) cam.fit = true; } };
 const pdown = e => { if (e.target !== cv) return; e.preventDefault(); ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, t:performance.now()});
   if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y), z:cam.z}; joy = null; return; }
-  if (e.pointerType != 'mouse' && e.clientX < VWp*.45 && scr == 'play' && !panel) joy = {id:e.pointerId, ox:e.clientX, oy:e.clientY, x:e.clientX, y:e.clientY, moved:false}; };
-const pmove = e => { const p = ptrs.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; if (pinch && ptrs.size == 2) { const [a, b] = [...ptrs.values()], d2 = Math.hypot(a.x - b.x, a.y - b.y); cam.z = clamp(pinch.z*d2/pinch.d, fitZ(), 3); cam.fit = cam.z <= fitZ() + .001; return; }
+  if (e.pointerType != 'mouse' && e.clientX < VWp*.45 && scr == 'play' && (!panel || docked())) joy = {id:e.pointerId, ox:e.clientX, oy:e.clientY, x:e.clientX, y:e.clientY, moved:false}; };
+const pmove = e => { if (e.pointerType == 'mouse') hov = e.target === cv ? {x:e.clientX, y:e.clientY} : null; const p = ptrs.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; if (pinch && ptrs.size == 2) { const [a, b] = [...ptrs.values()], d2 = Math.hypot(a.x - b.x, a.y - b.y); cam.z = clamp(pinch.z*d2/pinch.d, fitZ(), 3); cam.fit = cam.z <= fitZ() + .001; return; }
   if (joy && joy.id == e.pointerId) { joy.x = e.clientX; joy.y = e.clientY; if (Math.hypot(joy.x - joy.ox, joy.y - joy.oy) > 12) joy.moved = true; } };
 const pup = e => { const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!p) return; const moved = Math.hypot(p.x - p.sx, p.y - p.sy) > 12;
   if (joy && joy.id == e.pointerId) { const was = joy.moved; joy = null; if (was) return; } if (!moved && performance.now() - p.t < 450) tapAt(e.clientX, e.clientY); };
@@ -717,7 +741,7 @@ const SPEEDS = [1, 2];   // 23z: fast-forward (24e: Jonah capped it at 2x)
 const spd = () => SPEEDS.includes(SV.spd) ? SV.spd : 1;
 const cycleSpeed = () => { const i = SPEEDS.indexOf(spd()); SV.spd = SPEEDS[(i + 1) % SPEEDS.length]; save(); say('Speed ×' + SV.spd, 1.2); renderUI(); };
 const loop = now => { raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const dt = Math.min(.05, (now - (last || now))/1000); last = now; try { let left = dt*(scr == 'play' && !panel ? spd() : 1); const t0 = performance.now(); while (left > 1e-6 && performance.now() - t0 < 40) { const st = Math.min(.05, left); WV ? wvStep(st) : update(st); left -= st; } draw(); liveChips(); wsTick(); } catch (err) { console.error('[sugar siege]', err); } };
-SS.open = a => { api = a || {}; if (root) return; load(); css(); root = E('div', {}); root.className = 'ss-root'; cv = E('canvas', {position:'absolute', inset:0}); g = cv.getContext('2d'); root.append(cv);
+SS.open = a => { api = a || {}; if (root) return; try { const WC = window.WLCloud; if (WC && WC.ev && WC.ev.presence && WC.ev.me && WC.ev.me() && api.user && api.user()) Promise.resolve(WC.ev.presence({u:String(api.user()).slice(0, 16), g:'sugar'})).catch(() => {}); } catch (e) {} load(); css(); root = E('div', {}); root.className = 'ss-root'; cv = E('canvas', {position:'absolute', inset:0}); g = cv.getContext('2d'); root.append(cv);
   ui.top = E('div', {}); ui.top.className = 'ss-bar'; ui.bot = E('div', {}); ui.bot.className = 'ss-bot'; ui.modal = E('div', {}); ui.modal.className = 'ss-modal'; root.append(ui.top, ui.bot, ui.modal); document.body.append(root);
   resize(); window.addEventListener('resize', resize); window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('wl-ctrl', onCtrl); cv.addEventListener('pointerdown', pdown); window.addEventListener('pointermove', pmove); window.addEventListener('pointerup', pup); window.addEventListener('pointercancel', pup); cv.addEventListener('wheel', wheel, {passive:false});
   scr = 'map'; panel = null; mood(); renderUI(); if (SV.run) levelCard(SV.run.n); last = 0; raf = requestAnimationFrame(loop); };
@@ -729,5 +753,5 @@ SS.X = X; const ADDONS = ['sugar-place.js', 'sugar-art.js', 'sugar-art2.js', 'su
 { const open0 = SS.open; SS.open = a => { if (addonsP === true) return open0(a); if (addonsP) return; addonsP = Promise.all(ADDONS.map(f => new Promise(res => { const e = document.createElement('script'); e.src = f + '?v=' + (window.WL_BUILD || ''); e.onload = e.onerror = () => res(); document.head.appendChild(e); }))).then(() => {
     if (!SS.place) { addonsP = null; const m = E('div', {position:'fixed', left:'50%', top:'20px', transform:'translateX(-50%)', zIndex:99999, background:'#7a2a5a', color:'#fff', fontFamily:FONT, fontWeight:800, padding:'10px 16px', borderRadius:'12px'}, 'Can’t load all of Sugar Siege · check your connection and try again'); document.body.append(m); setTimeout(() => m.remove(), 4000); if (a && a.closed) a.closed(); return; }
     addonsP = true; open0(a); }); }; }
-SS._dbg = () => ({doTell, enterWatch, exitWatch, wvApply, snapOf, WS, get WV() { return WV; }, upgrade5, applyCmd, onCtrl, cycleSpeed, spd, foeTxt, get fx() { return fx; }, get shots() { return shots; }, get L() { return L; }, get R() { return R; }, get SV() { return SV; }, get enemies() { return enemies; }, get troops() { return troops; }, get hero() { return hero; }, get boss() { return boss; }, update, startLevel, startWave, build, toggleFollow, focusIn, upgrade, spawnEnemy, spawnBoss, field, genLevel, tapAt, openPanel, panel:() => panel, scr:() => scr, FN:() => FN, SCORE_MAX, LV_MAX, wavesOf, bossOf, setScr:v => { scr = v; renderUI(); }, renderUI, fudgeFlood, storm, keepMax, save, total, breakB, hurtB, endWave, killE, bMaxHP, repair, repairCost, exZone, hurtHero, ui:() => ui, BOSSES});
+SS._dbg = () => ({spawnLeft, docked, get spawnQ() { return spawnQ; }, X:() => X, doTell, dirty:() => { fieldDirty = true; }, get GW() { return GW; }, get GH() { return GH; }, HF:() => HF, enterWatch, exitWatch, wvApply, snapOf, WS, get WV() { return WV; }, upgrade5, applyCmd, onCtrl, cycleSpeed, spd, foeTxt, get fx() { return fx; }, get shots() { return shots; }, get L() { return L; }, get R() { return R; }, get SV() { return SV; }, get enemies() { return enemies; }, get troops() { return troops; }, get hero() { return hero; }, get boss() { return boss; }, update, startLevel, startWave, build, toggleFollow, focusIn, upgrade, spawnEnemy, spawnBoss, field, genLevel, tapAt, openPanel, panel:() => panel, scr:() => scr, FN:() => FN, SCORE_MAX, LV_MAX, wavesOf, bossOf, setScr:v => { scr = v; renderUI(); }, renderUI, fudgeFlood, storm, keepMax, save, total, breakB, hurtB, endWave, killE, bMaxHP, repair, repairCost, exZone, hurtHero, ui:() => ui, BOSSES});
 })();

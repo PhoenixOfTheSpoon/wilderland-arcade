@@ -24,7 +24,7 @@ const L = require('./lib.js');
  const back = await S(`const run = JSON.parse(JSON.stringify(d.R)); d.startLevel(5, 'normal', run); const i = ${made.i}; return {t:d.R.spots[i] && d.R.spots[i].t, x:d.L.spots[i].x, custom:!!d.L.spots[i].custom};`);
  ok('it comes back after a reload', back.t == 'gumball' && back.x == any.tile.x && back.custom, back);
  const max = await S(`let n = PL.count(d.R); for (let y = 1; y < 21; y++) for (let x = 8; x < 34; x++) if (PL.add(X, x, y) >= 0) n++; return {n, more:PL.canPlace(X, 20, 10)};`);
- ok('at most 6 of your own spots per level', max.n == 6 && !max.more, max);
+ ok('24v: no limit on your own spots any more (was 6)', max.n > 100, max);
  // combos
  const cb = await S(`d.startLevel(9, 'normal'); d.R.coins = 99999; const L = d.L; const pair = (a, b2) => { for (const s of L.spots) for (const o of L.spots) if (s !== o && !s.gate && !o.gate && Math.hypot(s.px - o.px, s.py - o.py) <= PL.NEAR && !d.R.spots[s.i] && !d.R.spots[o.i]) return [s.i, o.i]; return null; };
    const [a, g2] = pair(); d.R.spots[a] = {t:'sprinkle', lv:1, br:null, hp:50}; const alone = X.bStats(d.R.spots[a]).dmg; d.R.spots[g2] = {t:'ginger', lv:1, br:null, hp:50}; const cheer = X.bStats(d.R.spots[a]).dmg;
