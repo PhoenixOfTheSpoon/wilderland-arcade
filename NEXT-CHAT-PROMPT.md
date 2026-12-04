@@ -5,17 +5,17 @@ I'm Jonah (admin: jonah@wilderland.academy). Continue building my Wilderland Arc
 - The live game is a Claude artifact: https://claude.ai/artifact/B1X4oZchACQBN16Q9TQcrR
   - slug 510dea48-1eb1-4d98-b9c8-3a2bb1d72796
   - publish with publish_files: shared_live "org", mode "patch", every file goes under project/<filename>
-  - last published version: 1796078687-f147 (call get_artifact first to get the current one)
+  - always call get_artifact first for the current version; artifact_title is "Arcade creation planning"; if a publish is refused because of outside guests, send the same call once more
 - It is also served at arcade.wilderland.academy from the repo.
 - "The Wilderland Arcade is a Claude artifact, NOT files on my computer. Do not search my computer or ask for folders."
 - Never reference hero@wilderland.academy.
 
 === READ FIRST ===
-1. HANDOFF.md, top to bottom. It has the architecture, every build note (latest is 23r), the balance report, lore and the queue.
+1. HANDOFF.md (search it for the part you are working on; it is long), OVERNIGHT-QUEUE.md (the to-do list, in order) and MORNING-REPORT.md (what was built + my open questions, numbered to 115).
 2. The spec file for whatever you're working on (specs/). The specs are my own words: follow them exactly.
 
 === EVERY PUBLISH ===
-- Bump BUILD. It appears TWICE in "Wilderland Arcade.dc.html". Latest is 2026-12-23r, so next is 2026-12-23s
+- Bump BUILD. It appears TWICE in "Wilderland Arcade.dc.html" (`var B = '...'` and `BUILD = '...'`). ALWAYS `git pull --rebase` and read the current `var B` first: other chats push builds too (it was 2026-12-24s on Dec 4). After z comes the next number + a.
 - Add a What's New entry in qol.js (WN.v + items). Every item needs a NEW title, because the popup only shows unseen titles. Never show the OG code or the admin PURE code (only their hashes are in the repo; never write either code anywhere).
 - Update HANDOFF.md.
 - Commit and push. End every commit message with the Co-Authored-By and Claude-Session lines this chat gives you.
@@ -73,27 +73,30 @@ Everything else:
 === KINGDOM KEYS IN USE (check before adding one) ===
 WASD/arrows move · Space/F/click throw · E use · Q ability · T auto-target · O target order · K skills · J journal · M map (W = world map, 1/2/3 zoom on it) · Y guide · U Loadout · X Class · 6 Arcade Tent · 7 Treasury · 1–5 Supply Post items · I bag · B Loki's Ball · G feed · V mount · C team hold · H HUD · L/Z/R/N fire tools · P seeds · Shift roll · Tab more. Free: 8, 9, 0.
 
-=== WHAT'S DONE (don't redo) ===
-- Art parts 1–5 (all of it, including keep towers and built walls).
-- Frontier Part 1 (balance), Part 2 (40× world engine, snow-frontier.js), Part 3 (parchment map, Cartographers' Guild, Realm Atlases, treasure maps, road trail: snow-maps.js, snow-cartographers.js, snow-atlas.js).
-- Tutorial (snow-tutorial.js), boss arena wall + minions only, respawn choice, auto-target order panel (snow-targets.js), Loadout/Class inside the Kingdom, Arcade Tent (snow-arcade.js), Y guide (snow-guide.js), 8 First Winter starter quests (snow-earlyquests.js).
-- Save safety fix (17c) and the admin-only PURE gear code + admin button.
-- Full details are in HANDOFF.md.
+=== OTHER CHATS WORK IN THIS REPO AT THE SAME TIME ===
+- git pull --rebase before every commit; small commits; never force-push, never stash, never undo their work, never publish their files (snow-festival*, snow-warm*, pets.js, icons*, blocks.js, moderation.js, sugar-*, the Rebirth / currency-ladder files).
+- After committing: git fetch, then python3 dev-tests/rebase-mine.py (it moves my build letter up if another chat took it), check there are no <<<<<<< markers and both BUILD strings match, then push.
+- After publishing: sleep 75, git pull --rebase, read `var B`, run `timeout 110 node dev-tests/live-check.js <that build>`.
 
-=== WAITING FOR MY WORD (plans were already sent; ask me which goes first) ===
-A. FRONTIER PART 4: fill the world, 150+ quests (specs/great-balance-frontier.md + the Burning Winter part 7 quests fold in). Needs a Frontier quest engine, about 20 quests per realm, villages/camps and chests.
-B. SNOWBALL ARSENAL: specs/snowball-arsenal.md, 7-part plan. Open decisions: belt keys (suggested Shift+1 to Shift+6 and 8 for the wheel); measure the Mega Boulder before touching anything.
-C. GHOST PLAYERS: specs/ghosts.md, 5-part plan. I must create the Realtime Database first and send the databaseURL; database.rules.json must be reviewed by my helper chat before I publish it.
+=== HOW THE LAST CHAT WORKED (keep doing it if I say "continue the queue") ===
+- It took the next unticked, unparked item in OVERNIGHT-QUEUE.md, built it, tested it, published it, ticked it, told me what was built and what was honestly not done or not checked, then scheduled ONE wake-up for itself 2 minutes later (send_later) to do the next item.
+- A wake-up is never my approval for anything new. Parked items wait for my answers in MORNING-REPORT.md.
+- The 28 new ideas (specs/new-ideas-28.md, plan in NEW-IDEAS-PLAN.md): build NOTHING from it until I send "go" with part numbers.
 
-=== STILL OPEN FROM THE SAVE RESET ===
-- I have not yet reported what is in my Firestore profile (data / bk / prev fields). If I ask, walk me through recovering it without overwriting anything.
-- Confirm with me that sign-in still works after 17c (the cloud read now uses getDocFromServer; it was not tested against real Firebase).
+=== WHERE THE LAST CHAT STOPPED (Dec 2, build 2026-12-23r) ===
+BOUNCE UP: SKYWARD (my request: specs/bounce-skyward-request.md; the plan and all numbers: specs/bounce-skyward.md). I said "don't wait just go": build it without waiting for a go.
+- It is PUBLIC since 23r: opening Bounce Up shows a Classic / Skyward picker (bounce-mode.js, LIVE = true; set LIVE = false to hide it again).
+- Classic Bounce Up must stay exactly as it is: dev-tests/bounce-rpg.js holds a sha256 of the Classic code. Skyward must NEVER call api.over (it would overwrite the Classic best score and leaderboard), so Skyward pays no tickets yet (my question 112).
+- Built: 3 save slots, a chunked sky 24 screens wide, Classic's jump feel, nests, levels 1-50, 5 stats, hearts (20 cap with chutes), coins, enemies and stomp combat, dodge, 10 zones by height (only Treetop Meadows and Puffton have their own look), two written music tracks (nobody has heard them: question 113), Puffton with 5 people and talking by choices, 4 classes, 80 skills, 12 abilities on J K L, the Big Crow boss (all boss rules tested), Double Jump, a first-time hint, a ceiling at 1,500 m until the zones above are built.
+- Files: bounce-mode.js (in the loader), then lazy-loaded in this order: music-bounce.js, bounce-rpg-core.js, bounce-rpg-skills.js, bounce-rpg-zones.js, bounce-rpg-story.js, bounce-rpg-combat.js, bounce-rpg-abil.js, bounce-rpg-boss.js, bounce-rpg.js. Tests: dev-tests/bounce-rpg.js, bounce-rpg2..7.js, bounce-public.js (all passing at 23r). HANDOFF lines "23g" to "23r" explain every part and the test lessons.
+- NOT VERIFIED: the live check for build 23r itself did not finish in that chat (later builds from other chats are live). Run the bounce tests once before building on.
+- NEXT for Skyward (queue G3a onward): items and loot (5 Skyward-only rarities, never arcade prize rarities; pay the Epic owed for the crow in S.owed), inventory and equip, the shop, crafting; then G4 Windy Heights + Rainbow Rapids, G5 companions and side quests, G6-G7 the upper zones and the endings, G8 endgame (leaderboards are PREPARE ONLY: Firestore rules go to my helper chat), G9 admin and tests.
+- Skyward rules: new files only; hero damage only through COMBAT.hitDmg / hurtBy (40% rule); enemy damage only through COMBAT.hit; boss damage only through BOSS.hit; hearts cap 20; no typed text; no emojis; never Escape; phones and Chromebooks; nothing resets (migrate forward only).
 
-=== THE REST OF THE QUEUE, IN MY ORDER (after A) ===
-5. THE UNMAPPED: specs/the-unmapped.md.
-6. ACT X TEASER: specs/act-x-big-bite.md.
-7. ACT X FULL: specs/act-x-full.md. Include Dumpling's [lick]/[savor]/[double]/[menace] cutscene markers and the giant-lick snow puffs (specs/dumpling-eye-lick.md).
-8. FRONTIER PART 5: the final balance pass (simulator: node dev-tests/balance-sim.js).
-9. Then: Burning Winter part 8 music, then the music overhaul (specs/music.md) · multiplayer (specs/multiplayer.md) · room cap 111 · Deep Mines (specs/deep-mines.md + SPEC D in HANDOFF) · the rest of the map revamp (specs/map-revamp.md) · the buildings/keeps art spec (specs/buildings-keeps-art.md) · Couch Co-op LAST (SPEC E in HANDOFF).
+SNOW KINGDOM, still on the queue after Skyward: D5b the last 2 named side quests (Rocco's Shady Deals, The Chao Chao Sightings; method in HANDOFF "D5b part 1..6"; 13 of 15 are done in snow-fq-heart.js), D5c polish the 6 old quest chains, D6 Deep Mines (specs/deep-mines.md), D7 Sprout Farm seeds, D8 Dumpling Saga re-theme.
 
-Start by reading HANDOFF.md, then ask me which of A, B or C to do first.
+PARKED until I answer (MORNING-REPORT.md): B7b, B8b, C2b, C3b, C7b, C8b, D1e, D2c2, D3b, D4b, D5d, D5e, F2. PREPARE ONLY, never deploy (needs my helper chat or my go): E1 bans, E2 ghosts / multiplayer, E3 online leaderboards, anything touching Firebase rules.
+
+SECRETS (never break): never show the OG code or the admin PURE code; the castle's Dealer / Underground work stays secret from players (its only What's New note is exactly "Someone is waiting in the castle." and its commit message is "Castle part: more rooms"); typed text is never saved or sent.
+
+Start by reading OVERNIGHT-QUEUE.md and the last HANDOFF lines, run the bounce tests, tell me in a few lines where things stand, then ask me: continue Skyward (G3a), or something else first?

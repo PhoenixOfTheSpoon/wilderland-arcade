@@ -70,7 +70,7 @@ files conflict it takes theirs, re-applies my loader entries / What's New items 
 - [ ] D6  Deep Mines mega update (specs/deep-mines.md; nothing resets)
 - [ ] D7  Sprout Farm: seeds as a progression system (the plan sent Dec 1)
 - [ ] D8  Dumpling Saga re-theme (Ice Shrines / Aurora Statue / stamina wheel / heart reward), per the plan in HANDOFF
-- [ ] Z1 LAST (Jonah, Dec 2 1:05 pm: "when you finish everything I want a prompt to transfer this chat"): when every unparked item above is ticked, bring NEXT-CHAT-PROMPT.md fully up to date and send it to Jonah in the chat as the transfer prompt (text in the reply, ready to paste)
+- [x] Z1 transfer prompt: Jonah asked for it early on Dec 4 ("new transfer prompt to new chat this takes too much"); NEXT-CHAT-PROMPT.md was rewritten and sent to him. Keep it up to date after every build.
 - [-] D9  Test catch-up: NOT MINE ANY MORE: the other chat's overnight list (OVERNIGHT-BIG.md, P1a-P1d) runs and fixes every dev-test. Do not duplicate.
 
 ## E. CANNOT BE FINISHED WITHOUT JONAH (prepare only; do not deploy)
