@@ -324,19 +324,25 @@ const colMult = P => { const d = P.colDone||{}; let m = 1; Object.keys(d).forEac
 const loginMult = P => 1 + Math.min(30, (P.login||{}).streak||0) * (lv(P,'daily') ? MSHOP[2].eff(lv(P,'daily')) : .01);
 const comboN = P => { const c = P.combo||{}, E2 = window.WLE, warm = E2 ? E2.comboWarmMs(P) : 300000; return c.t && Date.now() - c.t > warm ? 1 : (c.n||1); };
 const comboMult = P => { const E2 = window.WLE, cap = E2 ? E2.comboCap(P) : 10, str = E2 ? E2.comboStrength(P) : 1; return 1 + Math.min(cap, Math.max(0, comboN(P)-1)) * (lv(P,'combo') ? MSHOP[1].eff(lv(P,'combo')) : .01) * str; };
-W.globalMult = P => MSHOP[0].eff(lv(P,'global')) * starMult(P) * colMult(P) * loginMult(P) * W.perks(P).all * (window.WLE ? window.WLE.ptAll(P) : 1) * (window.WLA && window.WLA.bonus ? window.WLA.bonus(P) : 1) * (window.WLH ? window.WLH.petAll(P) * window.WLH.homeMult(P) : 1) * (window.WLR ? window.WLR.mult(P) : 1) * (window.WLW ? window.WLW.all(P) : 1);
-W.totalMult = (P, g) => W.globalMult(P) * comboMult(P) * (g ? GAME_UP.eff(glv(P,g)) * (W.perks(P).game[g]||1) * (window.WLE ? window.WLE.ptGame(P,g) : 1) * (window.WLH ? window.WLH.petGame(P,g) : 1) * (window.WLW ? window.WLW.games(P,g) : 1) : 1) * (window.WLE ? window.WLE.gameMult(P) : 1);
+// 24s: the multipliers as a list, so they can also be added up as powers of ten (no overflow, however big they get)
+const gmF = P => [MSHOP[0].eff(lv(P,'global')), starMult(P), colMult(P), loginMult(P), W.perks(P).all, window.WLE ? window.WLE.ptAll(P) : 1, window.WLA && window.WLA.bonus ? window.WLA.bonus(P) : 1, window.WLH ? window.WLH.petAll(P) * window.WLH.homeMult(P) : 1, window.WLR ? window.WLR.mult(P) : 1, window.WLW ? window.WLW.all(P) : 1];
+const tmF = (P, g) => [comboMult(P), ...(g ? [GAME_UP.eff(glv(P,g)), W.perks(P).game[g]||1, window.WLE ? window.WLE.ptGame(P,g) : 1, window.WLH ? window.WLH.petGame(P,g) : 1, window.WLW ? window.WLW.games(P,g) : 1] : []), window.WLE ? window.WLE.gameMult(P) : 1];
+const lg10 = x => { x = +x; return x > 0 ? Math.log10(Math.min(x, 1e300)) : (x === 0 ? -Infinity : 0); };
+W.globalMult = P => gmF(P).reduce((a, x) => a*x, 1);
+W.totalMult = (P, g) => W.globalMult(P) * tmF(P, g).reduce((a, x) => a*x, 1);
+W.globalMultLog = P => gmF(P).reduce((a, x) => a + lg10(x), 0);
+W.totalMultLog = (P, g) => W.globalMultLog(P) + tmF(P, g).reduce((a, x) => a + lg10(x), 0);
 W.breakdown = P => [['Ticket Multiplier', MSHOP[0].eff(lv(P,'global'))], ['Golden Stars ('+(P.stars||0)+')', starMult(P)], ['Collections ('+Object.keys(P.colDone||{}).length+')', colMult(P)], ['Login streak ('+(((P.login||{}).streak)||0)+' days)', loginMult(P)], ['Wilderland prizes', W.perks(P).all], ['Prestige Tree 💎', window.WLE ? window.WLE.ptAll(P) * window.WLE.pt(P).games : 1], ['Arcade Expansions', window.WLE ? window.WLE.allMult(P) : 1], ['Achievements (Platinum & Diamond)', window.WLA && window.WLA.bonus ? window.WLA.bonus(P) : 1], ['Combo streak ('+(((P.combo||{}).n)||0)+')', comboMult(P)]];
 
 // ---------------- hooks the arcade calls ----------------
 // A game paid out `tix` base tickets: apply multipliers, combo and lucky jackpots.
 W.payout = (P, g, tix) => { const lines = []; const prev = {...(P.combo||{}), n:comboN(P)}; const cap = window.WLE ? window.WLE.comboCap(P) : 10; const step = window.WLE && window.WLE.comboStep ? window.WLE.comboStep(P) : 1; const n = prev.g && prev.g !== g ? Math.min(cap,(prev.n||1)+step) : 1;
   const combo = {g, n, t:Date.now()}; const P2 = {...P, combo};
-  const m = W.totalMult(P2, g); let out = tix * m;
-  if (m > 1.01) lines.push('MULTIPLIER ×'+W.fmt(m));
+  const m = W.totalMult(P2, g); let out = tix * m, lgOut = Math.log10(Math.max(1, tix)) + W.totalMultLog(P2, g);   /* 24s: lgOut = the payout as a power of ten (used when it is ≥ 1e300) */
+  if (m > 1.01) lines.push('MULTIPLIER ×'+(isFinite(m) ? W.fmt(m) : '1e'+Math.floor(lgOut - Math.log10(Math.max(1, tix)))));
   if (n > 1) lines.push('COMBO ×'+n+' MACHINES');
-  const L = lv(P,'lucky'), lb = window.WLE ? window.WLE.luckBonus(P) : 0, jk = W.perks(P).jack * (window.WLE && window.WLE.jackMult ? window.WLE.jackMult(P) : 1); if (L || lb || jk > 1) { const o = MSHOP[4].eff(L); o.x10 += lb; if (jk > 1) { o.x10 = Math.min(.5, Math.max(o.x10, .01) * jk); o.x100 = Math.min(.05, Math.max(o.x100, .001) * jk); } const r = Math.random(); if (r < o.x100) { out *= 100; lines.push('JACKPOT ×100!!'); } else if (r < o.x100 + o.x10) { out *= 10; lines.push('LUCKY ×10!'); } }
-  return {tix: Math.max(1, Math.round(out)), lines, patch:{combo}}; };
+  const L = lv(P,'lucky'), lb = window.WLE ? window.WLE.luckBonus(P) : 0, jk = W.perks(P).jack * (window.WLE && window.WLE.jackMult ? window.WLE.jackMult(P) : 1); if (L || lb || jk > 1) { const o = MSHOP[4].eff(L); o.x10 += lb; if (jk > 1) { o.x10 = Math.min(.5, Math.max(o.x10, .01) * jk); o.x100 = Math.min(.05, Math.max(o.x100, .001) * jk); } const r = Math.random(); if (r < o.x100) { out *= 100; lgOut += 2; lines.push('JACKPOT ×100!!'); } else if (r < o.x100 + o.x10) { out *= 10; lgOut += 1; lines.push('LUCKY ×10!'); } }
+  return {tix: Math.max(1, Math.round(Math.min(out, 1e300))), lines, patch:{combo}, ...(lgOut >= 300 || !(out < 1e300) ? {lg:lgOut} : {})}; };
 W.learnBonus = P => Math.round((lv(P,'learn') ? MSHOP[3].eff(lv(P,'learn')) : 2) * W.globalMult(P) * (window.WLE ? window.WLE.learnMult(P) : 1) * W.perks(P).learn * (window.WLH ? window.WLH.petLearn(P) : 1) * (window.WLW ? window.WLW.learn(P) : 1));
 W.login = P => { const L = P.login||{}, t = today(); if (L.last === t) return null; const streak = L.last === yesterday() ? (L.streak||0)+1 : 1; return {login:{last:t, streak, best:Math.max(L.best||0, streak)}}; };
 
@@ -397,15 +403,20 @@ W.rebirthNeed = P => Math.min(1e300, 1e7 * Math.pow(1000, P.rebirths||0));   // 
 // Names for the ladder (each one = 1e300 of the one before): later steps add the higher ones to the wallet.
 const CUR = ['tickets', 'Night Stars', 'Yellow Corks', 'Power Coins', 'Gravedigger Sigils', 'W01ST Tokens', 'Phoenix Symbols', 'Infinity Tokens'];
 W.CUR = CUR; W.BANK = 1e300;
-W.curName = k => k < CUR.length ? CUR[k] : 'Infinity Tokens +' + (k - CUR.length + 1);
+W.curName = k => { if (k < CUR.length) return CUR[k]; const n = k - CUR.length + 1; return n < 1e6 ? 'Infinity Tokens +' + n : 'Infinity Tokens ++' + W.fmt(Math.floor(n/1e6)); };   // + hits its cap (a million) → ++
 W.fmtLog = lg => { if (!isFinite(lg)) return '0'; if (lg < 300) return W.fmt(Math.pow(10, lg)); const k = Math.floor(lg/300); return W.fmt(Math.pow(10, lg - 300*k)) + ' ' + W.curName(k); };
-W.wealthLog = P => { const ns = +((P.cur||{}).ns) || 0, t = Math.max(0, +P.tickets || 0); return ns > 0 ? 300 + Math.log10(ns + t/1e300) : (t > 0 ? Math.log10(t) : -Infinity); };
+const ladd = (a, b) => !isFinite(a) ? b : !isFinite(b) ? a : Math.max(a, b) + Math.log10(1 + Math.pow(10, -Math.abs(a - b)));
+W.ladd = ladd;
+W.highLog = P => { const c = P.cur || {}, ns = +c.ns || 0; let lg = typeof c.lg == 'number' ? c.lg : -Infinity; if (ns > 0) lg = ladd(lg, 300 + Math.log10(ns)); return lg; };   // everything above tickets, in tickets, as log10
+W.wealthLog = P => { const t = Math.max(0, +P.tickets || 0); return ladd(W.highLog(P), t > 0 ? Math.log10(t) : -Infinity); };
 W.needLogAt = (P, rb) => Math.log10(W.rebirthNeed({...P, rebirths:rb})) + (rb > 250 ? (rb - 250)*0.0093 : 0);
 W.needLog = P => W.needLogAt(P, P.rebirths||0);
 W.canRebirth = P => W.wealthLog(P) >= W.needLog(P) - 1e-9;
 W.rbFrac = P => Math.max(0, Math.min(1, Math.pow(10, W.wealthLog(P) - W.needLog(P))));
-// setP calls this: whole 1e300s of tickets go into Night Stars
-W.bank = (P, patch) => { const t = +patch.tickets; if (!(t >= 1e300)) return null; const n = Math.floor(t/1e300); return {tickets:Math.max(0, t - n*1e300), cur:{...(P.cur||{}), ...(patch.cur||{}), ns:((patch.cur||P.cur||{}).ns||0) + n}}; };
+// setP calls this: whole 1e300s of tickets go up the ladder (24s: into P.cur.lg; a 24r Night Star count is folded in)
+W.bank = (P, patch) => { const t = +patch.tickets; if (!(t >= 1e300)) return null; const n = Math.floor(t/1e300); return {tickets:Math.max(0, t - n*1e300), cur:{lg:ladd(W.highLog({...P, ...(patch.cur ? {cur:patch.cur} : {})}), 300 + Math.log10(n))}}; };
+// a payout that is already a power of ten (≥ 1e300) goes straight up the ladder
+W.bankLog = (P, lg) => ({cur:{lg:ladd(W.highLog(P), lg)}});
 // Overflow (Prestige Tree): how many Rebirths in a row your wealth pays for (each one costs the next price)
 W.overflowN = (P, max = 10000) => { const wl = W.wealthLog(P); let s = -Infinity, k = 0, rb = P.rebirths||0; while (k < max) { const c = W.needLogAt(P, rb + k), s2 = s == -Infinity ? c : Math.max(s, c) + Math.log10(1 + Math.pow(10, -Math.abs(s - c))); if (s2 > wl + 1e-9) break; s = s2; k++; } return k; };
 W.extraRebirths = (P, n) => { let have = P.stars||0, rb = P.rebirths||0; const life = W.lifetimeStars(P); for (let i = 0; i < n; i++) { have = Math.min(1e300, have + Math.max(life - have, Math.ceil(have*.25), 2 + rb)); rb++; } return {stars:have, rebirths:rb}; };
@@ -423,7 +434,7 @@ W.doRebirth = P => { const stars = W.rebirthStars(P); if (!stars) return null;
   const hs = W.headStart(P); Object.assign(upg, hs.upg); // Golden Star head starts survive
   // Rebirth Road speed-ups: starting tickets, Quick Start Workshop levels, keep part of your Arcade Expansions
   const road = window.WLR ? window.WLR.head(P, upg, hs.exp) : {tickets:0, exp:hs.exp};
-  return {stars, patch:{tickets:road.tickets, cur:{...(P.cur||{}), ns:0}, mult:{}, exp:road.exp, expUp:{}, combo:{}, stars:(P.stars||0)+stars, rebirths:(P.rebirths||0)+1, saves:{}, idle, upg, snowLeg:{}}}; };   // (old Snowball Workshop power ends with the Workshop levels it came from)
+  return {stars, patch:{tickets:road.tickets, cur:{}, mult:{}, exp:road.exp, expUp:{}, combo:{}, stars:(P.stars||0)+stars, rebirths:(P.rebirths||0)+1, saves:{}, idle, upg, snowLeg:{}}}; };   // (old Snowball Workshop power ends with the Workshop levels it came from)
 W.rebirthCard = (stars, total, n) => ({n:'+'+W.fmt(stars)+' Golden Star'+(stars>1?'s':''), d:'Every ticket is now worth ×'+W.fmt(Math.pow(1.5,total))+'. Your next milestone is '+W.fmt(W.rebirthNeed({rebirths:n}))+' tickets.', e:'⭐', r:7, colName:'Rebirth #'+n});
 const SKINS = [{id:'',n:'Classic',stars:0},{id:'gold',n:'Gold Trim',stars:1},{id:'neon',n:'Neon Glow',stars:3},{id:'galaxy',n:'Galaxy',stars:6},{id:'rainbow',n:'Wilderland Rainbow',stars:10},{id:'reborn',n:'Reborn Glow',stars:0,rb:2},{id:'goldcab',n:'Golden Arcade',stars:0,rb:50}];
 const skinOk = (P, s) => s.rb ? (P.rebirths||0) >= s.rb : (P.stars||0) >= s.stars;

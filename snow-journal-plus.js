@@ -33,9 +33,13 @@ const wbState = W => { const s = W && W.wb; if (!s || !s.note) return null; cons
   return {g, step:5, done:act >= 7 && !!s.niche}; };
 const PEAK = () => A.snowBelowKey && A.snowBelowKey.PEAK, CAMP = () => ({x:50*TS(), y:86*TS()});
 const wbTarget = W => { const st = wbState(W); if (!st || !st.at) return null; const a = st.at == 'peak' ? PEAK() : CAMP(); return a ? {x:a.x, y:a.y, n:'📗'} : null; };
-A.snowJournalExtra = W => { const st = wbState(W); if (!st) return []; const F = W.fr = W.fr || {v:1}, tr = F.xT && F.xT.id == 'wb' && F.pin;
+// 24s: the cartographer jobs in the regular Journal too (Jonah: 'catagropher quests don't show up so I can't track them')
+const cqRows = W => { const F = W.fr = W.fr || {v:1}, L = cqList(), x = F.xT && F.pin ? F.xT.id : null;
+  if (!L.length) return CART ? [{e:'▤', n:'Cartographers', d:'No map job yet. Talk to a cartographer at a tent in the Frontier ("!") to take one; it shows up here to track.', btn:'', ok:false, fn:() => {}}] : [];
+  return L.filter(q => !q.done).map(q => { const tr = x == q.id; return {e:'▤', n:(tr ? '📍 ' : '') + q.n + ' · ' + q.who, d:q.g, btn:tr ? 'Tracking' : 'Track', ok:!tr, fn:() => { F.xT = {id:q.id, qt:F.qt || null}; F.pin = 1; W.sqTrack = null; if (FC) FC.save(); else if (CC && CC.save) CC.save(); A.sfx && A.sfx('blip'); }}; }); };
+A.snowJournalExtra = W => { const st = wbState(W); if (!st) return cqRows(W); const F = W.fr = W.fr || {v:1}, tr = F.xT && F.xT.id == 'wb' && F.pin;
   return [{e:'◆', n:(tr ? '📍 ' : '') + (st.step <= 4 ? 'The Perfect Snowflake · the Last Keeper' : 'The Warm Below · Tansy'), d:(st.step <= 4 ? 'Step ' + st.step + ' of 4: ' : '') + st.g, btn:st.done ? 'Done' : st.at ? (tr ? 'Tracking' : 'Track') : '', ok:!st.done && !!st.at && !tr,
-    fn:() => { if (!st.at || !FQo) return; F.xT = {id:'wb', qt:F.qt || null}; F.pin = 1; W.sqTrack = null; if (FC) FC.save(); A.sfx && A.sfx('blip'); }}]; };
+    fn:() => { if (!st.at || !FQo) return; F.xT = {id:'wb', qt:F.qt || null}; F.pin = 1; W.sqTrack = null; if (FC) FC.save(); A.sfx && A.sfx('blip'); }}, ...cqRows(W)]; };
 // ---------- wrap the Frontier quest object ----------
 const myTrack = () => { if (!FC) return null; const F = FC.W.fr || {}; if (!F.xT || !F.pin || (F.qt || null) != (F.xT.qt || null)) return null; return F.xT; };
 const patchFQ = (r, C) => { FQo = r; FC = C; const W = C.W;
