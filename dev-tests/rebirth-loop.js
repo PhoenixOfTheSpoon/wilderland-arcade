@@ -12,4 +12,13 @@ const L = require('./lib.js');
  r = await p.evaluate(app + '.P.rebirths'); ok('…and it happens when you leave the game', r == rb1 + 1, {rb1, now:r});
  r = await p.evaluate(app + `.setP({tickets:Number.MAX_VALUE}); ` + app + `.checkRebirth(true); ` + app + '.P.rebirths'); await p.waitForTimeout(300); const r2 = await p.evaluate(app + '.P.rebirths');
  ok('the Rebirth button still works right away', r2 >= rb1 + 2, {r2});
+ await p.evaluate(app + '.openSettings()'); await p.waitForTimeout(300);
+ const setSl = v => p.evaluate(v => { const row = [...document.querySelectorAll('.wlq-row')].find(x => /Auto Rebirth speed/.test(x.textContent)); const r = row.querySelector('input[type=range]'); r.value = v; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); return row.querySelector('b:last-child').textContent; }, v);
+ const labs = []; for (const v of [0, 1, 100]) { labs.push(await setSl(v)); labs.push(await p.evaluate(app + '.P.rbEvery')); }
+ ok('Settings → Auto Rebirth speed slider: Instant, 0.1 s … 10 min', JSON.stringify(labs) == JSON.stringify(['Instant', 0, '0.1 s', 0.1, '10 min', 600]), labs);
+ await setSl(100); await p.evaluate(app + `._autoRbAt = Date.now() - 20000`); const a0 = await p.evaluate(app + '.P.rebirths');
+ await p.evaluate(app + `.setP({tickets:Number.MAX_VALUE})`); await p.waitForTimeout(1500); let a1 = await p.evaluate(app + '.P.rebirths');
+ ok('at 10 min: no auto Rebirth 20 s after the last one', a1 == a0, {a0, a1});
+ await setSl(0); await p.evaluate(app + `._autoRbAt = Date.now()`); await p.evaluate(app + `.setP({tickets:Number.MAX_VALUE})`); await p.waitForTimeout(800); a1 = await p.evaluate(app + '.P.rebirths');
+ ok('at Instant: auto Rebirth right away', a1 > a0, {a0, a1});
  ok('no page errors', !errs.filter(e => !/Failed to load|ERR_FAILED/.test(e)).length, errs.filter(e => !/Failed to load|ERR_FAILED/.test(e)).slice(0, 3)); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); })();
