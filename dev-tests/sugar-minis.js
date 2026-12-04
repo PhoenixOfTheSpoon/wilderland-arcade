@@ -14,7 +14,7 @@ const L = require('./lib.js');
  const bad = Object.entries(res).filter(([n, v]) => !v.killed || !v.z);
  ok('every mini-boss spawns, has a special zone attack and can be defeated', !bad.length, bad.length ? bad : Object.keys(res).length);
  const told = Object.values(res).filter(v => v.tell).length; ok('their special attacks telegraph in a real fight (most within 20 s)', told >= 12, told);
- ok('level 1 boss is gentle (under 300 health on Normal)', res[1].hp < 300, res[1].hp);
+ ok('level 1 boss is the gentlest (under 900 health on Normal; 24u: Jonah tripled every boss, it was under 300)', res[1].hp < 900, res[1].hp);
  // gallery of the art
  await p.evaluate(() => { const SS = window.WLSugar, cv = document.createElement('canvas'), Z = 2, keys = Object.values(SS.MINI); cv.width = 8*80*Z; cv.height = 2*90*Z; const g = cv.getContext('2d'); g.fillStyle = '#fbe4ef'; g.fillRect(0, 0, cv.width, cv.height); g.scale(Z, Z);
    const eyes = (ey, s) => {}, crown = (cy, s, c) => { g.fillStyle = c || '#F9BF01'; g.fillRect(-6, cy - 6, 12, 6); };
