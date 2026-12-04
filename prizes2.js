@@ -389,12 +389,31 @@ W.rollCap = rollCap;
 // 10M → 10B → 10T → 10Qa → 10Qi (10 quintillion) → 10Sx … ×1,000 each Rebirth
 // 24n: up to Rebirth 97 ×1,000 each time (unchanged). 98 to 250 stay at 1e300 (as before). From 251 the cost grows again, slowly
 // (×10 every ~108 Rebirths), so Rebirth 1000 costs about 9.4e306, just under the biggest number the game can hold (1.8e308). Capped at 1e307.
-W.rebirthNeed = P => { const rb = P.rebirths||0; if (rb <= 250) return Math.min(1e300, 1e7 * Math.pow(1000, rb)); return Math.min(1e307, 1e300 * Math.pow(10, (rb - 250) * 0.0093)); };   // never Infinity
+W.rebirthNeed = P => Math.min(1e300, 1e7 * Math.pow(1000, P.rebirths||0));   // 24r: the SCALE other things use (≤ 1e300); the real cost past 250 is W.needLog
+// ---------------- 24r: THE CURRENCY LADDER (step 1: Tickets → Night Stars) ----------------
+// Tickets stay below 1e300. Every 1e300 tickets becomes 1 Night Star (P.cur.ns), so nothing ever hits the number limit (1.8e308).
+// Wealth and Rebirth costs are compared as powers of ten (log10), so costs can keep growing: up to 97 ×1,000 each Rebirth,
+// 98-250 = 1e300, then ×10 every ~108 Rebirths, with no cap (Rebirth 1000 ≈ 9.4e306 tickets = 9.4 million Night Stars).
+// Names for the ladder (each one = 1e300 of the one before): later steps add the higher ones to the wallet.
+const CUR = ['tickets', 'Night Stars', 'Yellow Corks', 'Power Coins', 'Gravedigger Sigils', 'W01ST Tokens', 'Phoenix Symbols', 'Infinity Tokens'];
+W.CUR = CUR; W.BANK = 1e300;
+W.curName = k => k < CUR.length ? CUR[k] : 'Infinity Tokens +' + (k - CUR.length + 1);
+W.fmtLog = lg => { if (!isFinite(lg)) return '0'; if (lg < 300) return W.fmt(Math.pow(10, lg)); const k = Math.floor(lg/300); return W.fmt(Math.pow(10, lg - 300*k)) + ' ' + W.curName(k); };
+W.wealthLog = P => { const ns = +((P.cur||{}).ns) || 0, t = Math.max(0, +P.tickets || 0); return ns > 0 ? 300 + Math.log10(ns + t/1e300) : (t > 0 ? Math.log10(t) : -Infinity); };
+W.needLogAt = (P, rb) => Math.log10(W.rebirthNeed({...P, rebirths:rb})) + (rb > 250 ? (rb - 250)*0.0093 : 0);
+W.needLog = P => W.needLogAt(P, P.rebirths||0);
+W.canRebirth = P => W.wealthLog(P) >= W.needLog(P) - 1e-9;
+W.rbFrac = P => Math.max(0, Math.min(1, Math.pow(10, W.wealthLog(P) - W.needLog(P))));
+// setP calls this: whole 1e300s of tickets go into Night Stars
+W.bank = (P, patch) => { const t = +patch.tickets; if (!(t >= 1e300)) return null; const n = Math.floor(t/1e300); return {tickets:Math.max(0, t - n*1e300), cur:{...(P.cur||{}), ...(patch.cur||{}), ns:((patch.cur||P.cur||{}).ns||0) + n}}; };
+// Overflow (Prestige Tree): how many Rebirths in a row your wealth pays for (each one costs the next price)
+W.overflowN = (P, max = 10000) => { const wl = W.wealthLog(P); let s = -Infinity, k = 0, rb = P.rebirths||0; while (k < max) { const c = W.needLogAt(P, rb + k), s2 = s == -Infinity ? c : Math.max(s, c) + Math.log10(1 + Math.pow(10, -Math.abs(s - c))); if (s2 > wl + 1e-9) break; s = s2; k++; } return k; };
+W.extraRebirths = (P, n) => { let have = P.stars||0, rb = P.rebirths||0; const life = W.lifetimeStars(P); for (let i = 0; i < n; i++) { have = Math.min(1e300, have + Math.max(life - have, Math.ceil(have*.25), 2 + rb)); rb++; } return {stars:have, rebirths:rb}; };
 // Stars come from ALL tickets ever earned: total stars = cube root of (lifetime tickets ÷ 1M). Each Rebirth gives at least 1.
 W.lifetimeStars = P => Math.floor(Math.cbrt(Math.max(0, P.earned||0) / 1e6));
 // Golden Stars per Rebirth: the lifetime-ticket formula, but never less than +25% of the stars you already have
 // (plus a little more for every Rebirth), so a Rebirth always feels worth it — even for huge accounts.
-W.rebirthStars = P => { const need = W.rebirthNeed(P); if ((P.tickets||0) < need) return 0; const have = P.stars||0, rb = P.rebirths||0;
+W.rebirthStars = P => { if (!W.canRebirth(P)) return 0; const have = P.stars||0, rb = P.rebirths||0;
   return Math.min(1e300, Math.max(W.lifetimeStars(P) - have, Math.ceil(have*.25), 2 + rb)); };
 // Rebirth: tickets, Multiplier upgrades, Deep Mines (miners, ore, mine upgrades — depth, gems and the Gem Tree stay) and the Mines Workshop upgrades reset;
 // every saved game restarts. Returns the profile patch plus how many Golden Stars were earned.
@@ -404,7 +423,7 @@ W.doRebirth = P => { const stars = W.rebirthStars(P); if (!stars) return null;
   const hs = W.headStart(P); Object.assign(upg, hs.upg); // Golden Star head starts survive
   // Rebirth Road speed-ups: starting tickets, Quick Start Workshop levels, keep part of your Arcade Expansions
   const road = window.WLR ? window.WLR.head(P, upg, hs.exp) : {tickets:0, exp:hs.exp};
-  return {stars, patch:{tickets:road.tickets, mult:{}, exp:road.exp, expUp:{}, combo:{}, stars:(P.stars||0)+stars, rebirths:(P.rebirths||0)+1, saves:{}, idle, upg, snowLeg:{}}}; };   // (old Snowball Workshop power ends with the Workshop levels it came from)
+  return {stars, patch:{tickets:road.tickets, cur:{...(P.cur||{}), ns:0}, mult:{}, exp:road.exp, expUp:{}, combo:{}, stars:(P.stars||0)+stars, rebirths:(P.rebirths||0)+1, saves:{}, idle, upg, snowLeg:{}}}; };   // (old Snowball Workshop power ends with the Workshop levels it came from)
 W.rebirthCard = (stars, total, n) => ({n:'+'+W.fmt(stars)+' Golden Star'+(stars>1?'s':''), d:'Every ticket is now worth ×'+W.fmt(Math.pow(1.5,total))+'. Your next milestone is '+W.fmt(W.rebirthNeed({rebirths:n}))+' tickets.', e:'⭐', r:7, colName:'Rebirth #'+n});
 const SKINS = [{id:'',n:'Classic',stars:0},{id:'gold',n:'Gold Trim',stars:1},{id:'neon',n:'Neon Glow',stars:3},{id:'galaxy',n:'Galaxy',stars:6},{id:'rainbow',n:'Wilderland Rainbow',stars:10},{id:'reborn',n:'Reborn Glow',stars:0,rb:2},{id:'goldcab',n:'Golden Arcade',stars:0,rb:50}];
 const skinOk = (P, s) => s.rb ? (P.rebirths||0) >= s.rb : (P.stars||0) >= s.stars;
@@ -734,18 +753,18 @@ W.mount = (root, api) => {
       L.forEach(([e,n,v]) => g.append(E('span', null, e), E('span', {style:{fontWeight:600}}, n), E('b', {style:{color:'#015640'}}, v))); b.appendChild(g); }
     return b; };
   W._perkCard = perkCard;
-  const rebirth = () => { const p = P(), box = E('div'), need = W.rebirthNeed(p), stars = W.rebirthStars(p), pct = Math.min(100, (p.tickets||0)/need*100);
+  const rebirth = () => { const p = P(), box = E('div'), need = W.rebirthNeed(p), needTxt = W.fmtLog(W.needLog(p)), stars = W.rebirthStars(p), pct = W.rbFrac(p)*100;
     box.appendChild(E('div', {cls:'wlp-box', style:{border:'3px solid #F9BF01'}},
       E('div', {style:{fontWeight:800, fontSize:'20px', color:'#015640'}}, '⭐ Rebirth'),
       E('div', {cls:'wlp-small'}, 'When you reach the milestone you Rebirth automatically: your tickets and Multiplier upgrades reset, every game’s saved run restarts, the whole Upgrade Workshop resets, and Deep Mines clears its miners, ore and mine upgrades (you keep the depth you reached). In return you get Golden Stars: they boost every ticket forever (×'+W.fmt(starMult(p))+' right now), buy Star prizes with permanent powers and unlock Golden Hall prizes and cabinet skins — and Deep Mines’ max miner level grows 15% (now '+W.fmt((function(){ let m = 30; for (let i=0;i<(p.rebirths||0) && m < 1000;i++) m = Math.floor(m*1.15); return Math.min(1000, m); })())+'). You keep high scores, prizes, collections and achievements.'),
       E('div', {style:{marginTop:'10px', fontWeight:700}}, 'Rebirths: '+(p.rebirths||0)+' · Prestige '+(window.WLE?window.WLE.prestige(p):0)+' ('+(window.WLE?window.WLE.diaFree(p):0)+' 💎 to spend · Rebirth '+((p.rebirths||0)%10)+' / 10 to next Diamond Star) · Golden Stars earned: '+W.fmt(p.stars||0)+' ('+W.fmt(freeStars(p))+' to spend) · star bonus ×'+W.fmt(starMult(p))),
-      E('div', {style:{marginTop:'6px', fontSize:'13px'}}, 'Next milestone: '+W.fmt(need)+' tickets'),
-      E('div', {cls:'wlp-small'}, 'Milestones: '+[0,1,2,3,4,5].map(i=>W.fmt(1e7*Math.pow(1000,(p.rebirths||0)+i))).join(' → ')+' → …'),
+      E('div', {style:{marginTop:'6px', fontSize:'13px'}}, 'Next milestone: '+needTxt+(W.needLog(p) < 300 ? ' tickets' : '')+' · you have '+W.fmtLog(W.wealthLog(p))+(W.wealthLog(p) < 300 ? ' tickets' : '')),
+      E('div', {cls:'wlp-small'}, 'Milestones: '+[0,1,2,3,4,5].map(i=>W.fmtLog(W.needLogAt(p, (p.rebirths||0)+i))).join(' → ')+' → …'),
       E('div', {cls:'wlp-bar', style:{margin:'6px 0'}}, E('div', {style:{width:pct+'%', background:'#F9BF01'}})),
-      E('div', {style:{fontWeight:700, color:'#015640', fontSize:'13px'}}, (api.autoRb && !api.autoRb() ? 'Auto Rebirth is off — press Rebirth now when you reach '+W.fmt(need)+' tickets.' : 'No button needed — the Rebirth happens the moment you reach '+W.fmt(need)+' tickets.')+' You’ll earn about '+W.fmt(Math.max(1, W.lifetimeStars({...p, earned:Math.max(p.earned||0, need)}) - (p.stars||0)))+' Golden Star(s).')));
-    if (api.autoRb) { const on = api.autoRb(), ready = (p.tickets||0) >= need; const row = E('div', {style:{display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'center', margin:'0 0 10px'}});
+      E('div', {style:{fontWeight:700, color:'#015640', fontSize:'13px'}}, (api.autoRb && !api.autoRb() ? 'Auto Rebirth is off — press Rebirth now when you reach '+needTxt+'.' : 'No button needed — the Rebirth happens the moment you reach '+needTxt+'.')+' You’ll earn about '+W.fmt(Math.max(1, W.lifetimeStars({...p, earned:Math.max(p.earned||0, need)}) - (p.stars||0)))+' Golden Star(s).')));
+    if (api.autoRb) { const on = api.autoRb(), ready = W.canRebirth(p); const row = E('div', {style:{display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'center', margin:'0 0 10px'}});
       row.appendChild(E('button', {cls:'wlp-chip'+(on?' on':''), onclick:()=>{ api.setAutoRb(!on); api.sfx('blip'); render(); }}, 'Auto Rebirth: '+(on?'ON':'OFF')));
-      if (!on) { const b = E('button', {cls:'wlp-buy', style:{width:'auto', minWidth:'160px'}, onclick:()=>api.rebirthNow()}, ready ? '⭐ Rebirth now' : 'Rebirth at '+W.fmt(need)+' 🎟'); if (!ready) b.disabled = true; row.appendChild(b); }
+      if (!on) { const b = E('button', {cls:'wlp-buy', style:{width:'auto', minWidth:'160px'}, onclick:()=>api.rebirthNow()}, ready ? '⭐ Rebirth now' : 'Rebirth at '+needTxt); if (!ready) b.disabled = true; row.appendChild(b); }
       row.appendChild(E('span', {cls:'wlp-small'}, on ? 'You Rebirth the moment you reach the milestone.' : 'Auto Rebirth is off: your tickets keep stacking past the milestone until you press Rebirth now.')); box.appendChild(row); }
     box.appendChild(perkCard());
     box.appendChild(E('div', {cls:'wlp-h'}, 'CABINET SKINS (GOLDEN STARS · REBIRTH ROAD)'));

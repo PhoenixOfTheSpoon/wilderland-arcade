@@ -7,6 +7,8 @@
   const A = window.Arcade = window.Arcade || {};
   // the shell sets A._rbP = () => the live profile (one line in "Wilderland Arcade.dc.html")
   A.allAccess = () => { try { const P = A._rbP && A._rbP(), R = window.WLR; return !!(P && R && R.access && R.access(P)); } catch (e) { return false; } };
+  // 24r: Auto Cash Out (Prestige Tree node auto1 + Settings → Auto-buy switch P.autoCash[g])
+  A.autoCashOn = g => { try { const P = A._rbP && A._rbP(); return !!(P && (P.ptree||{}).auto1 && (P.autoCash||{})[g]); } catch (e) { return false; } };
   // A lift in the Long Stair: one stop per layer that exists, down to the deepest stair. Only for players with the reward.
   const STOPS = ['ucroft', 'cahall', 'mksq', 'mnhead', 'lknear', 'vkgal', 'vkdoor'];
   A.rb1000Lift = ({FL, idx, R, go, api}) => { if (!A.allAccess() || idx.ugstair == null) return; const f = FL[idx.ugstair]; if (!f || f.stations.some(q => q.rb1000)) return;

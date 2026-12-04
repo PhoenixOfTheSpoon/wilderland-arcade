@@ -62,8 +62,11 @@ const PT = [
   {id:'head2', b:'head',  t:1, n:'Builder’s Kit',     d:'Start every Rebirth with every Arcade Expansion at Lv 5',       fx:{expLv:5}},
   {id:'head3', b:'head',  t:2, n:'Fast Lane',         d:'Start every Rebirth with Ticket Booster Lv 20 on every machine',fx:{boost:20}},
   {id:'head4', b:'head',  t:3, n:'Mega Arcade',       d:'Start every Rebirth with every Arcade Expansion at Lv 25',      fx:{expLv:25}},
+  // 24r: automation (read by the shell: ptree.auto1 / ptree.over1)
+  {id:'auto1', b:'auto',  t:0, n:'Auto Cash Out',     d:'Deep Mines cashes out by itself whenever there is ore to sell (switch it in Settings → Auto-buy)', fx:{}},
+  {id:'over1', b:'auto',  t:1, n:'Overflow',          d:'One Rebirth uses everything you have: you Rebirth as many times in a row as your tickets and Night Stars pay for', fx:{}},
 ];
-const PBR = {tix:['💎','Tickets'], mach:['🕹️','Machines'], learn:['📚','Learning'], luck:['🍀','Combos & Luck'], head:['🚀','Head Starts']};
+const PBR = {tix:['💎','Tickets'], mach:['🕹️','Machines'], learn:['📚','Learning'], luck:['🍀','Combos & Luck'], head:['🚀','Head Starts'], auto:['◆','Automation']};
 E.PT = PT; E.DCOST = DCOST;
 const owns = (P,id) => !!(P.ptree||{})[id];
 E.ptCost = nd => DCOST[nd.t];

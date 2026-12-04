@@ -225,7 +225,7 @@ R.open = t => { if (!api) return; ensureCss(); if (t) tab = t; { const P = api.P
   ov = el('div', {cls:'wlr-ov'}); const box = el('div', {cls:'wlr'}); ov.appendChild(box); document.body.appendChild(ov); document.addEventListener('keydown', escK, true);
   ov.addEventListener('click', e => { if (e.target === ov) R.close(); });
   let lastRb = -1, scrolled = false;
-  const render = () => { const P = api.P(), rb = rbOf(P), nx = R.next(P), pv = R.prev(P), W = window.WLP, need = W ? W.rebirthNeed(P) : 1, tp = Math.min(1, (P.tickets||0) / need), pend = R.pending(P);
+  const render = () => { const P = api.P(), rb = rbOf(P), nx = R.next(P), pv = R.prev(P), W = window.WLP, need = W ? W.rebirthNeed(P) : 1, tp = W && W.rbFrac ? W.rbFrac(P) : Math.min(1, (P.tickets||0) / need), pend = R.pending(P);
     box.innerHTML = '';
     const head = el('div', {cls:'wlr-head'},
       el('div', {style:{display:'flex', alignItems:'center', gap:'10px', flexWrap:'wrap'}},

@@ -370,12 +370,13 @@ A.register('idle', { mount(host, api){
   const cashQuote = () => { const can = tixFor(S.ore), mk = 1+.1*GL2('market'), mul = (api.tixMul ? api.tixMul() : 1) * mk;
     const cap = api.tixCap ? Math.floor(api.tixCap() / mk) : Infinity, n = Math.max(0, Math.min(can, cap)), full = api.tixCap ? api.tixCap() : 0, max = api.tixMax ? api.tixMax() : 0;
     return {can, cap, n, capped: can > cap, got: Math.floor(n*mul), pct: max ? Math.round(100*Math.min(1, full*(api.tixMul ? api.tixMul() : 1)/max)) : 100}; };
-  const cashOut = () => { if (busy) return; if (!minerCount()) { say('YOU NEED AT LEAST ONE MINER TO CASH OUT', 'Hire a miner first (or try the code MINERRESCUE in Upgrades)', '#ffb3ab'); A.sfx('bad'); return; }
+  const cashOut = quiet => { if (busy) return; if (quiet === true) { if (!minerCount()) return; const q0 = cashQuote(); if (q0.can < 1 || q0.n < 1) return; }   /* 24r: Auto Cash Out calls cashOut(true): silent, only when there is something to sell */ if (!minerCount()) { say('YOU NEED AT LEAST ONE MINER TO CASH OUT', 'Hire a miner first (or try the code MINERRESCUE in Upgrades)', '#ffb3ab'); A.sfx('bad'); return; }
     const q = cashQuote();
     if (q.can < 1) { say('NOT ENOUGH ORE','9 ore = 1 ticket · it grows from there', '#ffb3ab'); A.sfx('bad'); return; }
     if (q.n < 1) { const w = api.tixWait ? api.tixWait() : 60; say('TICKET COUNTER IS EMPTY', 'It refills in about '+w+' s · your ore is safe and keeps piling up', '#ffb3ab'); A.sfx('bad'); return; }
     let got = q.n; try { got = api.tix ? api.tix(Math.floor(q.n*(1+.1*GL2('market'))), Math.floor(fin(S.ore)), 'DEEP MINES') : 0; } catch(e) { got = 0; }
     const used = S.ore; S.ore = 0; const td = new Date().toISOString().slice(0,10); if (S.tix.d != td) S.tix = {d:td, n:0}; S.tix.n += q.n;
+    if (quiet === true) { persist(); paintBar(); return; }
     say(got ? '+'+fmt(got)+' TICKETS' : 'NO TICKETS IN ADMIN MODE', 'Sold '+fmt(used)+' ore'+(q.capped ? ' · the Mines ticket counter pays up to 5% of a Rebirth at a time' : ''), C.gold); A.sfx(got?'win':'blip'); persist(); paintBar(); };
   // gems: Gem Sense makes them come sooner, last longer, glow wider and sometimes be rare
   const GL = () => Math.min(U('gem'), GEM_MAX);   // perks stop at Lv20; extra levels add ore in mult()
@@ -822,6 +823,7 @@ A.register('idle', { mount(host, api){
     {label:'Add ore', num:1e6, min:1, run:n => { S.ore = fin(S.ore + n); persist(); }},
     {label:'Add gems', num:100, min:1, run:n => { S.gemBank = (S.gemBank||0) + Math.floor(n); persist(); }},
     {label:'Give miner of level', num:50, min:1, max:100000, run:n => { const L = Math.max(1, Math.floor(n)), i = S.grid.indexOf(0); if (i < 0) return; ensureLV(L+1); S.grid[i] = L; if (L > (S.best||1)) S.best = L; persist(); }}];
-  return () => { persist(); offK(); offL(); window.removeEventListener('keyup', ku); if (shop) shop.remove(); if (mapO) mapO.remove(); if (gemO) gemO.remove(); A._mines = null; if (A.admins) delete A.admins.idle; };
+  const acT = setInterval(() => { try { if (A.autoCashOn && A.autoCashOn('idle')) cashOut(true); } catch (e) {} }, 1000);   // 24r: Auto Cash Out
+  return () => { clearInterval(acT); persist(); offK(); offL(); window.removeEventListener('keyup', ku); if (shop) shop.remove(); if (mapO) mapO.remove(); if (gemO) gemO.remove(); A._mines = null; if (A.admins) delete A.admins.idle; };
 }});
 })();

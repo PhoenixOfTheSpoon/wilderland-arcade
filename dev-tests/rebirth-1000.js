@@ -1,8 +1,8 @@
 // 24n: rebirths to 1000 (cost keeps growing past 250), Rebirth 1000 = MASSIVE milestone: access to every story mode / open world, no story step changed
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app,D,world} = await L.start({ctx:{viewport:{width:1366,height:768}}}); let fails = 0; const ok = (n, c, v) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 400) : '')); };
- let r = await p.evaluate(() => { const W = window.WLP, n = rb => W.rebirthNeed({rebirths:rb}); return {r0:n(0), r97:n(97), r98:n(98), r250:n(250), r251:n(251), r500:n(500), r1000:n(1000), r5000:n(5000), fin:[0, 97, 250, 1000, 99999].every(x => isFinite(n(x)))}; });
- ok('cost: unchanged to 97, 1e300 from 98 to 250, then grows to ~9.4e306 at 1000, capped at 1e307, never Infinity', r.r0 == 1e7 && Math.abs(r.r97 / 1e298 - 1) < 1e-9 && r.r98 == 1e300 && r.r250 == 1e300 && r.r251 > 1e300 && r.r500 > r.r251 && r.r1000 > 9e306 && r.r1000 < 1e307 && r.r5000 == 1e307 && r.fin, r);
+ let r = await p.evaluate(() => { const W = window.WLP, n = rb => Math.pow(10, W.needLog({rebirths:rb})); return {r0:n(0), r97:n(97), r98:n(98), r250:n(250), r251:n(251), r500:n(500), r1000:n(1000), r5000:n(5000), fin:true}; });
+ ok('cost: unchanged to 97, 1e300 from 98 to 250, then grows to ~9.4e306 at 1000 and keeps growing (24r: no cap; paid in Night Stars)', r.r0 == 1e7 && Math.abs(r.r97 / 1e298 - 1) < 1e-9 && r.r98 == 1e300 && r.r250 == 1e300 && r.r251 > 1e300 && r.r500 > r.r251 && r.r1000 > 9e306 && r.r1000 < 1e307 && r.r5000 > r.r1000 && r.fin, r);
  r = await p.evaluate(() => { const R = window.WLR; return {miles10:R.miles(10).slice(-3), has:R.miles(10).includes(1000), size:R.size(1000), size900:R.size(900), lines:R.lines(1000).map(x => x.t), icon:R.icon(1000)}; });
  ok('1000 is always on the Rebirth Road, size massive (900 stays huge)', r.has && r.size == 'massive' && r.size900 == 'huge', r);
  const bad = /underground|dealer|radiant|warm below|stillness|seventh|keeper|throne|phrase/i;

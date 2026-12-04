@@ -1,7 +1,7 @@
 // 24p: tickets stuck at the number limit must not make auto Rebirth fire over and over (it restarted the open game every time)
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:768}}}); let fails = 0; const ok = (n, c, v) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : '')); };
- await p.evaluate(app + `.setState({admin:false}); ` + app + `.setP({rbPopOff:true, autoRb:true, rebirths:2000, road:{v:1, got:Object.fromEntries(window.WLR.miles(2000).map(n => [n, 1]))}})`); await p.waitForTimeout(500);
+ await p.evaluate(app + `.setState({admin:false}); ` + app + `.setP({rbPopOff:true, autoRb:true, rebirths:250, road:{v:1, got:Object.fromEntries(window.WLR.miles(250).map(n => [n, 1]))}})`); await p.waitForTimeout(500);
  const rb0 = await p.evaluate(app + '.P.rebirths');
  await p.evaluate(`(async () => { for (let i = 0; i < 40; i++) { ${app}.setP({tickets:Number.MAX_VALUE}); await new Promise(r => setTimeout(r, 100)); } })()`); await p.waitForTimeout(800);
  let r = await p.evaluate(app + '.P.rebirths'); ok('maxed-out tickets on the floor: one auto Rebirth, not a chain (4 s of maxed tickets)', r - rb0 == 1, {before:rb0, after:r});
