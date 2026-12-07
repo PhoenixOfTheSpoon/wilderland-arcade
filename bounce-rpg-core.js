@@ -4,7 +4,7 @@
 'use strict';
 const A = window.Arcade; if (!A) return;
 const MAXL = 50, STATS = ['b', 'a', 'h', 'l', 'f'], SNAME = {b:'BOUNCE', a:'AGILITY', h:'HEART', l:'LUCK', f:'FOCUS'}, SMAX = 50, HEARTCAP = 20;
-const SHELP = {b:'Jump higher, stomp harder', a:'Steer better in the air', h:'More hearts (20 at most)', l:'More crits, coins and loot', f:'More ability energy'};
+const SHELP = {b:'Each point: jump 1.5% higher, stomp +2.2', a:'Each point: steer 2% faster in the air', h:'Each point: one more heart (20 at most)', l:'Each point: +1% crit chance', f:'Each point: +4 ability energy'};   /* 25g (Jonah: 'the hearts and points don't do anything'): every point now does something you can see, and the row says what */
 // the four classes (specs section 4; proposals). A class is chosen at the class hall in Puffton; changing later costs coins.
 const CLASSES = {
   stomper:{n:'Stomper', d:'Heavy stomps and two more hearts', stompMul:1.3, hearts:2},
@@ -23,9 +23,9 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
 // only ADDS what is missing: an older slot keeps everything it has
 const migrate = s => { if (!s) return s; if (!(s.lvl >= 1)) s.lvl = 1; if (!(s.xp >= 0)) s.xp = 0; s.st = s.st || {}; for (const k of STATS) if (!(s.st[k] >= 1)) s.st[k] = 1; if (!(s.pts >= 0)) s.pts = 0; if (!(s.sp >= 0)) s.sp = 0; if (!(s.coins >= 0)) s.coins = 0;
   s.got = s.got || {}; if (!(s.top >= 0)) s.top = 0; s.tix = s.tix || {day:'', n:0, last:0}; if (!(s.bank >= 0)) s.bank = 0; if (!(s.hp >= 0)) s.hp = maxHearts(s, 0); return s; };
-const jumpMul = s => 1 + .006*(s.st.b - 1) + BN(s).jump, stomp = s => (8 + 2.2*s.st.b)*(cls(s).stompMul || 1)*(1 + BN(s).stompMul), airMul = s => 1 + .008*(s.st.a - 1) + BN(s).air, crit = s => Math.min(.30, .03 + .005*s.st.l + BN(s).crit), energy = s => 50 + 4*s.st.f + BN(s).energy, regen = s => 4 + .1*s.st.f + BN(s).regen;
+const jumpMul = s => 1 + Math.min(.4, .015*(s.st.b - 1)) + BN(s).jump, stomp = s => (8 + 2.2*s.st.b)*(cls(s).stompMul || 1)*(1 + BN(s).stompMul), airMul = s => 1 + Math.min(.6, .02*(s.st.a - 1)) + BN(s).air, crit = s => Math.min(.30, .03 + .01*s.st.l + BN(s).crit), energy = s => 50 + 4*s.st.f + BN(s).energy, regen = s => 4 + .1*s.st.f + BN(s).regen;
 // hearts and chutes together never pass 20 (chutes are the Workshop "life" upgrade and count as lives)
-const maxHearts = (s, chutes) => Math.max(1, Math.min(HEARTCAP - Math.max(0, Math.min(HEARTCAP - 1, chutes | 0)), 3 + Math.floor(s.st.h/3) + (cls(s).hearts || 0) + BN(s).hearts));
+const maxHearts = (s, chutes) => Math.max(1, Math.min(HEARTCAP - Math.max(0, Math.min(HEARTCAP - 1, chutes | 0)), 3 + (s.st.h - 1) + (cls(s).hearts || 0) + BN(s).hearts));
 const addXp = (s, n) => { let up = 0; n = Math.max(0, Math.floor(n)); s.xp += n; s.sess = (s.sess || 0) + n; while (s.lvl < MAXL && s.xp >= xpNeed(s.lvl)) { s.xp -= xpNeed(s.lvl); s.lvl++; s.pts += 3; s.sp += 1; up++; } if (s.lvl >= MAXL) s.xp = Math.min(s.xp, xpNeed(MAXL)); return up; };
 const spend = (s, k) => { if (!STATS.includes(k) || s.pts < 1 || s.st[k] >= SMAX) return false; s.st[k]++; s.pts--; return true; };
 // tickets: a Skyward session is worth XP / 2, at most 3,000 (the game's own target); one payout per 10 minutes of play, six a day

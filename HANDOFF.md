@@ -931,3 +931,7 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - **Sugar Siege**: the three Keep upgrades are now Hero power / Hero reach / Hero speed and apply to every hero (sugar-heroes.js: reach x rng/140, cooldown x 2.2/rate; R.wand is unchanged so saves carry over; the Sorcerer's numbers are identical). Combo reach NEAR 100 → 170 in sugar-place.js (question 136). Test: dev-tests/sugar-fix25f.js.
 - **Plans only**: specs/achievements-tiers-secrets.md (two new tiers, goals table, three secrets). Questions 128 to 136.
 - Not done: Sugar Siege graphics pass (question 134), ticket leaderboard fix, Trailhead Defense graphics, tutorials.
+
+## DEC 7 · BUILD 25g · Skyward stat points
+- Jonah: "the hearts and points don't do anything". bounce-rpg-core.js: HEART = +1 heart per point (was 1 per 3; old saves never lose a heart), BOUNCE jump +1.5% per point (cap +40%; was 0.6%), AGILITY +2% (cap +60%; was 0.8%), LUCK crit +1% (was 0.5%; 30% cap unchanged). SHELP rows now state the number. Proposals (question 137).
+- WAITING FOR "go" (plan given in chat, over 150 lines): Skyward map with waystones, teleport between found nests, a goal arrow, and skills without walking to Puffton (pick a class from the Skills page). Saves today keep only the LAST nest (S.nest) and a count (S.nests): found nests must start being recorded (S.nl), and the last nest + Puffton seed the list for old saves.
