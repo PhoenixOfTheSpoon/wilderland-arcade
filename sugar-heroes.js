@@ -64,7 +64,7 @@
     else body(g, id, {walk:0, face:0}, 0, true); return c; };
   // ---------- the card that opens before a wave ----------
   const ui = (c, P) => { const E = (tag, st, ...kids) => { const n = document.createElement(tag); Object.assign(n.style, st || {}); kids.forEach(k => n.append(k)); return n; }; const cur = get(P.R.hero).id;
-    c.append(E('div', {fontWeight:'900', fontSize:'20px', color:'#a0306a'}, 'Who fights this wave?'), E('div', {fontSize:'12px', fontWeight:'700', margin:'2px 0 8px'}, 'Tap a hero, or press 1 to 4. Enter keeps ' + get(cur).n + '.'));
+    c.append(E('div', {fontWeight:'900', fontSize:'20px', color:'#a0306a'}, P.only ? 'Choose your hero' : 'Who fights this wave?'), E('div', {fontSize:'12px', fontWeight:'700', margin:'2px 0 8px'}, 'Tap a hero, or press 1 to 4. Enter keeps ' + get(cur).n + '. You can change before any wave with the Hero button at the bottom.'));
     LIST.forEach((h, i) => { const row = E('div', {display:'flex', gap:'10px', alignItems:'center', padding:'8px', margin:'6px 0', borderRadius:'12px', cursor:'pointer', background:h.id == cur ? '#ffd0e2' : '#fff', boxShadow:h.id == cur ? '0 0 0 3px #e4588f' : '0 0 0 2px #f0c8d8'},
         portrait(h.id), E('div', {flex:'1 1 auto', minWidth:'0'}, E('div', {fontWeight:'900', fontSize:'15px'}, (i + 1) + '. ' + h.n), E('div', {fontSize:'11px', fontWeight:'800', color:h.kind == 'MELEE' ? '#b0661a' : '#5a3ab0'}, h.kind + ' · ' + h.hp + ' hearts'), E('div', {fontSize:'12px', fontWeight:'600'}, h.d)));
       row.onclick = e => { e.stopPropagation(); P.pick(h.id); }; c.append(row); });

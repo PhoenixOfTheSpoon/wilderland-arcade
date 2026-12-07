@@ -35,7 +35,11 @@ const L = require('./lib.js');
  await p.evaluate(() => { const row = [...document.querySelectorAll('.ss-card .ss-row')].find(x => /Continue your run/.test(x.textContent)); row.querySelector('button').click(); }); await p.waitForTimeout(400);
  r = await S(`const a = {hero:d.R.hero, max:d.hmax(), hp:d.hero.hp, phase:d.R.phase, noPick:d.R.noPick}; d.askWave(); return {a, phase:d.R.phase, panel:d.panel() ? d.panel().k : null, hero:d.R.hero}`);
  ok('after a reload in the middle of a wave: still Mau Mau with 5 hearts, and Start wave does NOT offer a change for that wave', r.a.hero == 'mau' && r.a.max == 5 && r.a.hp == 5 && r.a.phase == 'build' && r.phase == 'wave' && r.panel == null && r.hero == 'mau', r);
- r = await S(`d.enemies.length = 0; d.spawnQ.length = 0; d.endWave(); d.askWave(); return {panel:d.panel() ? d.panel().k : null}`); ok('the wave after that offers the card again', r.panel == 'hero', r);
+ r = await S(`d.enemies.length = 0; d.spawnQ.length = 0; d.endWave(); return {noPick:d.R.noPick}`); await p.waitForTimeout(200);
+ r = await p.evaluate(() => { const d = window.WLSugar._dbg(); const bt = [...document.querySelectorAll('.ss-bot button')].find(x => /^Hero: /.test(x.textContent)); const txt = bt ? bt.textContent : null; if (bt) bt.click(); return {txt, panel:d.panel() ? d.panel().k : null, only:d.panel() && d.panel().only, phase:d.R.phase}; });
+ ok('25e: in the build phase the bottom bar has a Hero button that opens the card', /^Hero: Royal Guard Mau Mau · change/.test(r.txt || '') && r.panel == 'hero' && r.only == 1 && r.phase == 'build', r);
+ await p.keyboard.press('2'); await p.waitForTimeout(200); r = await S(`const a = {hero:d.R.hero, phase:d.R.phase, panel:!!d.panel(), hp:d.hero.hp}; d.askWave(); return {a, phase:d.R.phase, panel:!!d.panel()}`);
+ ok('picking there changes the hero WITHOUT starting the wave; Start wave then starts it with no card (the card opens by itself only before a run\'s first wave)', r.a.hero == 'donut' && r.a.phase == 'build' && !r.a.panel && r.a.hp == 2 && r.phase == 'wave' && !r.panel, r);
  // an old run with no hero field
  r = await S(`d.openPanel(null); const run = JSON.parse(JSON.stringify(d.R)); delete run.hero; delete run.noPick; run.reload = 0; d.startLevel(run.n, run.diff, run); return {hero:d.R.hero || null, max:d.hmax(), hp:d.hero.hp}`);
  ok('a run saved before this build (no hero field) is the Sugar Sorcerer', !r.hero && r.max == 2 && r.hp == 2, r);
