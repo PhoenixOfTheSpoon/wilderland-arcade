@@ -951,3 +951,8 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Secrets early / fullCircle / photo: stats.sum.early, .photo, .fullCircle (+ helpers .fcDay, .fcMask), set by WLA7.finish at the end of a game (one hook line in the main file, marked 25i). They pay NO tickets (taken out of eval's "newly", popup queued directly).
 - Admin row (class wla-admin7) on the Achievements page, admins only; it can only raise a tier.
 - Test: dev-tests/ach-tiers7.js. Still to do: Sugar Siege graphics (maps first), ticket leaderboard fix.
+
+## DEC 7 · BUILD 25j · Sugar Siege graphics, step 1 of 4: the maps
+- Jonah's order: maps, heroes, enemies, towers. This is maps. New file sugar-ground.js (last in ADDONS): SS.ground.draw(g, o) paints grass patches, flowers, the ROAD along L.path, water banks, bridges, the Keep yard and an edge shade into a hidden canvas, repainted only when a tile changes. drawGround in sugar-siege.js calls it (marked 25j) and keeps the old tile loop as the fallback. Rocks, trees, cliffs, floods and spawn fields are still drawn by the old code on top.
+- Look only: no tile, path or number changed (dev-tests/sugar-ground.js; sugar-maps / sugar-path / sugar-fix25e still pass). Screenshots: dev-tests/art/sugar-ground-creek.png, sugar-ground-eclipse.png.
+- NEXT in this pass: heroes, then enemies, then towers (and rocks / trees / cliffs could use the same care). Then the ticket leaderboard fix.
