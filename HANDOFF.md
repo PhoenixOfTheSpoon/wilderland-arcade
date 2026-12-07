@@ -943,3 +943,11 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Class: with no class the Skills page shows the four classes (tap, tap again). Bellows no longer says "Beat the Big Crow first" (the line is switched off with `false &&`, not deleted). Changing class still costs coins at the Class Hall. Journal text updated.
 - Jonah's answers (Dec 7): Sugar Siege graphics order = maps, heroes, enemies, towers. Wilds tiers = Bronze, Brass, Alloy, Azure, Sapphire, Ruby, Emerald, Diamond, Lowpre, Middlepre, Maxpre.01, Anomaly, Electric (13; NO stats given yet). Achievements tiers + secrets: "I dunno just do it" = build my proposals from specs/achievements-tiers-secrets.md.
 - QUEUE NOW: 1. achievements tiers 6 and 7 + three secrets (new file achievements-tiers7.js). 2. Sugar Siege graphics: maps first. 3. ticket leaderboard fix. The Wilds stays hidden (WILDS_IN_MENU = false).
+
+## DEC 7 · BUILD 25i · Achievements: tiers 6 and 7, three secrets, admin test row
+- New file achievements-tiers7.js (in the CORE list right after achievements.js). It wraps A.init / tixReward / bonusAt / eval / rewardText / mount; achievements.js itself got two small edits (A._add, the "tiers add" line). The old five tiers' numbers are untouched (test checks them).
+- Tiers: Obsidian (250,000 tickets, cap 8% of the Rebirth goal, +3%) and Aurora (1,000,000, 12%, +5%). All proposals.
+- Only growing counters got goals 6 and 7 (the OPEN list in the file, plus every *_plays and *_score family): 125 families have 7 tiers, 35 keep 5. Rule: repeat the Platinum→Diamond step (1.5x to 5x); scores 1.5x.
+- Secrets early / fullCircle / photo: stats.sum.early, .photo, .fullCircle (+ helpers .fcDay, .fcMask), set by WLA7.finish at the end of a game (one hook line in the main file, marked 25i). They pay NO tickets (taken out of eval's "newly", popup queued directly).
+- Admin row (class wla-admin7) on the Achievements page, admins only; it can only raise a tier.
+- Test: dev-tests/ach-tiers7.js. Still to do: Sugar Siege graphics (maps first), ticket leaderboard fix.

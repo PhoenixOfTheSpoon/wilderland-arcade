@@ -26,6 +26,7 @@ const T_BONUS = [0, 0, 0, .01, .02];              // Platinum +1% · Diamond +2%
 
 let FAM = [], BY = {};
 const add = (id, cat, e, name, desc, v, goals, x) => { const f = {id, cat, e, name, desc, v, goals: goals.map(Math.round), ...(x||{})}; FAM.push(f); BY[id] = f; };
+A._add = add;   /* 25i: achievements-tiers7.js adds its secrets through this */
 const GE = {space:'✦',snake:'🐍',breakout:'🧱',flappy:'🐦',pong:'🏓',memory:'🃏',whack:'🐹','2048':'🔢',tictactoe:'❌',reaction:'⚡',typing:'⌨️',simon:'🎵',mines:'💣',connect4:'🔴',td:'🏰',crossing:'🐸',stack:'🪵',rootout:'🌱',trace:'✏️',idle:'⛏️'};
 const GT = {space:'Space Ace',snake:'Snake Charmer',breakout:'Brick Smasher',flappy:'Sky Flapper',pong:'Paddle Pro',memory:'Elephant Brain',whack:'Gopher Hunter','2048':'Tile Tamer',tictactoe:'X Marks the Spot',reaction:'Quick Draw',typing:'Keyboard Kid',simon:'Echo Master',mines:'Bomb Squad',connect4:'Four in a Row',td:'Trail Guardian',crossing:'Road Ranger',stack:'Lumberjack',rootout:'Weed Warrior',trace:'Neat Writer',idle:'Deep Digger'};
 
@@ -251,7 +252,7 @@ A.mount = (root, api) => { ensureCss(); const mem = (() => { try { return JSON.p
     const pins = A.pins(p);
     wrap.appendChild(E('div', {cls:'wla-box', style:{display:'flex', gap:'14px', flexWrap:'wrap', alignItems:'center', marginBottom:'10px'}},
       E('div', {style:{flex:'1 1 200px', minWidth:0}}, E('div', {style:{fontWeight:800, fontSize:'22px', color:'#015640'}}, pct+'% complete'),
-        E('div', {cls:'wla-small'}, lvl+' of '+tot+' tiers unlocked · Platinum and Diamond tiers add +'+Math.round((A.bonus(p)-1)*100)+'% to all tickets'),
+        E('div', {cls:'wla-small'}, lvl+' of '+tot+' tiers unlocked · Platinum, Diamond, Obsidian and Aurora tiers add +'+Math.round((A.bonus(p)-1)*100)+'% to all tickets'),
         E('div', {cls:'wla-bar', style:{marginTop:'6px'}}, E('div', {style:{width:pct+'%', background:'linear-gradient(90deg,#00B451,#D5F367,#F9BF01)'}}))),
       E('div', {style:{flex:'1 1 200px', minWidth:0}}, E('div', {style:{fontSize:'11px', fontWeight:800, letterSpacing:'.12em', color:'#AB2372', marginBottom:'4px'}}, 'YOUR TITLE'), sel),
       E('div', {style:{flex:'1 1 180px', minWidth:0}}, E('div', {style:{fontSize:'11px', fontWeight:800, letterSpacing:'.12em', color:'#AB2372', marginBottom:'4px'}}, 'SHOWCASE (PIN UP TO 3 WITH ★)'),
