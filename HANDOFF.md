@@ -970,3 +970,9 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 
 ## DEC 7 · BUILD 25m · Overall leaderboard: achievements over rebirths
 - Jonah: "achievements should count for far more then rebirths cause rebirths are spamable rebirths should barely count for anything". ovScore (main file, anchor OV-SCORE) = achievement tiers x 1,000 + extra Diamond Stars x 500 + 50 x log10(1 + rebirths). The board recomputes from each row's rb / db / al, so every player is re-ranked at once. The weights are my numbers (question 141). The separate Rebirths board is unchanged.
+
+## DEC 7 · BUILD 25n · The Wilds W2 (first half): Saltgrass Flats (TOP view) and the dog
+- Jonah: "continue the wilds and make it so all levels are different (top down or updownleftright or platformer or etc) and add a random dog that appears in saltgrass flats and if you talk to him 12 times you gain a new abilitiy/attack".
+- View 'top' in the-wilds-play.js: 8-direction movement, facing P.fx / P.fy, rocks (A.solids) block, shots fly the way you face, Space hop dodges contact, enemies chase in 2D (Rail Hound locks a direction, glows, charges). Views so far: halt = flat, road = side, flats = top, lot = flat, room = flat inside. RULE going on: every new main area gets a view the one before it did not have (next: The Hollow Mill, SIDE going UP; ideas for later areas: a one-screen arena, a lane runner).
+- The dog (people id 'saltdog'): starts at a random one of 9 spots each visit, one line per talk, then trots to another spot (cannot be talked to while trotting). S.dogN counts; at 12 S.abil.dog = 1: Whistle (R, or the Dog button): he runs in and bites the nearest enemy within 240 px for 6, 8 s cooldown. Numbers are mine.
+- Tests: dev-tests/wilds-w2.js (both sizes), wilds-w1.js still passes. Not built yet from W2: gear and the bag, class abilities, the three side caves. The Flats' east gate ("The Hollow Mill") is still closed.

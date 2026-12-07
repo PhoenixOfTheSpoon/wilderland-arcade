@@ -14,9 +14,9 @@
   const load = () => { SVbad = false; let raw = null; try { raw = localStorage.getItem(KEY()); } catch (e) { SVbad = true; SV = fresh(); return; }
     if (raw == null) { SV = fresh(); return; }
     try { const o = JSON.parse(raw); if (!o || !Array.isArray(o.slots)) throw 0; SV = o; while (SV.slots.length < 3) SV.slots.push(null); for (const s of SV.slots) if (s) mig(s); } catch (e) { SVbad = true; SV = fresh(); } };   // unreadable: left exactly as it is, and never written over
-  const mig = s => { s.st = Object.assign({grit:0, edge:0, pace:0, wits:0}, s.st); s.seen = s.seen || {}; if (!W.CLASSES || !W.CLASSES[s.cls]) s.cls = s.cls || 'none'; s.lvl = s.lvl || 1; s.xp = s.xp || 0; s.pts = s.pts || 0; s.cin = s.cin || 0; s.at = s.at || {a:'halt', k:'spawn'}; return s; };
+  const mig = s => { s.st = Object.assign({grit:0, edge:0, pace:0, wits:0}, s.st); s.seen = s.seen || {}; if (!W.CLASSES || !W.CLASSES[s.cls]) s.cls = s.cls || 'none'; s.lvl = s.lvl || 1; s.xp = s.xp || 0; s.pts = s.pts || 0; s.cin = s.cin || 0; s.at = s.at || {a:'halt', k:'spawn'}; s.abil = s.abil || {}; s.dogN = s.dogN | 0; return s; };
   const save = () => { if (SVbad || !SV) return false; if (S) { S.t = Date.now(); SV.slots[SV.cur] = S; } try { localStorage.setItem(KEY(), JSON.stringify(SV)); return true; } catch (e) { return false; } };
-  const newWalk = () => ({v:1, lvl:1, xp:0, pts:0, st:{grit:0, edge:0, pace:0, wits:0}, cls:'none', hp:5, flask:2, cin:0, at:{a:'halt', k:'spawn'}, seen:{}, n:0, t:Date.now()});
+  const newWalk = () => ({v:1, lvl:1, xp:0, pts:0, st:{grit:0, edge:0, pace:0, wits:0}, cls:'none', hp:5, flask:2, cin:0, at:{a:'halt', k:'spawn'}, seen:{}, abil:{}, dogN:0, n:0, t:Date.now()});
   // ---- numbers (all proposals) ----
   const maxHp = s => Math.min(20, 5 + s.st.grit + ((W.CLASSES[s.cls] || {}).hearts || 0));
   const flaskMax = s => 2 + Math.floor(s.st.wits/2);
@@ -64,7 +64,7 @@
   let moodNow = '';
   const mood = () => { const m = scr == 'play' && W.play.area() ? W.play.area().tune : 'wilds_halt'; if (m != moodNow && window.WLMusic && window.WLMusic.mood) { moodNow = m; try { window.WLMusic.mood(m); } catch (e) {} } };
   // ---- input ---- one press() for keys, touch buttons and taps
-  const MAP = {ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', Space:'jump', KeyF:'hit', KeyJ:'hit', KeyE:'use', Enter:'use', KeyQ:'flask', KeyC:'me', Tab:'me'};
+  const MAP = {ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', Space:'jump', KeyF:'hit', KeyJ:'hit', KeyE:'use', Enter:'use', KeyQ:'flask', KeyC:'me', Tab:'me', KeyR:'abil'};
   const press = c => { if (!ready) return;
     if (scr == 'title') { if (c == 'left') sel = (sel + 2) % 3; if (c == 'right') sel = (sel + 1) % 3; if (c == 'use' || c == 'jump') begin(sel); return; }
     if (panel && panel.k == 'talk') { const n = panel.choices ? panel.choices.length : 0; if (n && c == 'up') sel = (sel + n - 1) % n; else if (n && c == 'down') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') pick(sel); return; }
@@ -80,7 +80,7 @@
     mk('Leave', 'leave', 'right:8px;top:46px;width:58px;height:30px;font-size:12px').addEventListener('pointerdown', leave);
     if (!touch) return;
     mk('<', 'left', 'left:12px;bottom:16px;width:60px;height:60px'); mk('>', 'right', 'left:82px;bottom:16px;width:60px;height:60px'); mk('Up', 'up', 'left:152px;bottom:50px;width:48px;height:32px;font-size:11px'); mk('Down', 'down', 'left:152px;bottom:12px;width:48px;height:32px;font-size:11px');
-    mk('Jump', 'jump', 'right:12px;bottom:16px;width:66px;height:60px'); mk('Hit', 'hit', 'right:86px;bottom:16px;width:60px;height:60px'); mk('E', 'use', 'right:154px;bottom:16px;width:46px;height:46px'); mk('Flask', 'flask', 'right:12px;bottom:84px;width:66px;height:32px;font-size:11px'); mk('You', 'me', 'right:86px;bottom:84px;width:60px;height:32px;font-size:11px'); };
+    mk('Jump', 'jump', 'right:12px;bottom:16px;width:66px;height:60px'); mk('Hit', 'hit', 'right:86px;bottom:16px;width:60px;height:60px'); mk('E', 'use', 'right:154px;bottom:16px;width:46px;height:46px'); mk('Flask', 'flask', 'right:12px;bottom:84px;width:66px;height:32px;font-size:11px'); mk('You', 'me', 'right:86px;bottom:84px;width:60px;height:32px;font-size:11px'); mk('Dog', 'abil', 'right:154px;bottom:70px;width:46px;height:32px;font-size:11px'); };
   // ---- open and leave ----
   const need1 = (src, cb) => { const e = document.createElement('script'); e.src = src + '?v=' + (window.WL_BUILD || ''); e.onload = cb; e.onerror = cb; document.head.appendChild(e); };
   const loadAll = cb => { let i = 0; const next = () => { if (i >= FILES.length) return cb(); need1(FILES[i++], next); }; next(); };

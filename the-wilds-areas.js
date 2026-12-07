@@ -17,7 +17,7 @@
     room:{n:'A Room', view:'flat', inside:1, w:480, h:270, tune:'wilds_halt', sky:['#3d3631', '#5a4c40'], gates:[{id:'door', x:60, lane:1, door:1, to:['lot', 'door'], label:'The Back Lot'}], fires:[], spawn:{x:110, lane:1}, people:[{id:'dude', n:'A cat in a hat', x:330, lane:1, look:'cat'}], foes:[]},
     // THE SUNK ROAD: a fallen viaduct. 9 screens wide, 2 high. Solid blocks (s), one-way planks (o), moving planks (m), campfires, a pit under everything.
     road:{n:'The Sunk Road', view:'side', w:4320, h:540, tune:'wilds_road', sky:['#5d5f66', '#9a8a78'],
-      gates:[{id:'west', x:24, y:440, to:['halt', 'east'], label:'Cinder Halt'}, {id:'east', x:4290, y:300, to:null, label:'Saltgrass Flats'}],
+      gates:[{id:'west', x:24, y:440, to:['halt', 'east'], label:'Cinder Halt'}, {id:'east', x:4290, y:300, to:['flats', 'west'], label:'Saltgrass Flats'}],
       fires:[{id:'road1', x:1500, y:440}, {id:'road2', x:3020, y:360}],
       spawn:{x:60, y:440},
       solids:[[0, 440, 520, 100], [600, 440, 300, 100], [980, 400, 200, 140], [1260, 440, 520, 100], [1860, 440, 160, 100], [2400, 440, 260, 100], [2740, 360, 420, 180], [3240, 420, 180, 120], [3760, 300, 560, 240],
@@ -26,6 +26,15 @@
       movers:[{x:2060, y:420, w:80, ax:1, ay:0, d:240, per:5}, {x:3440, y:420, w:70, ax:0, ay:1, d:-110, per:4}, {x:1700, y:250, w:70, ax:1, ay:0, d:260, per:6}],
       people:[],   // (until 25l the mage teacher sat on the high ledge here; Jonah moved him behind the Halt)
       foes:[['husk', 700, 440], ['husk', 1380, 440], ['moth', 1100, 330], ['hound', 1640, 440], ['husk', 2500, 440], ['moth', 2300, 300], ['hound', 2900, 360], ['moth', 3350, 280], ['husk', 3900, 300], ['hound', 4100, 300]]}};
+  // SALTGRASS FLATS (W2, 25n): TOP view, 3 x 3 screens of open marsh. You move in every direction; enemies come from all sides. solids = rocks and ruin walls (x, y, w, h).
+  // The dog (Jonah): he turns up at a random one of his spots, and trots off to another after every talk. Talk to him 12 times and he teaches you something.
+  AREAS.flats = {n:'Saltgrass Flats', view:'top', w:1440, h:810, tune:'wilds_road', sky:['#8f8a72', '#b9ae8e'],
+    gates:[{id:'west', x:24, y:405, to:['road', 'east'], label:'The Sunk Road'}, {id:'east', x:1410, y:405, to:null, label:'The Hollow Mill'}],
+    fires:[{id:'flats1', x:150, y:330}, {id:'flats2', x:1180, y:560}], spawn:{x:70, y:405},
+    solids:[[260, 180, 70, 40], [300, 220, 30, 60], [520, 90, 120, 26], [520, 116, 26, 90], [614, 116, 26, 50], [760, 300, 60, 50], [430, 470, 90, 34], [470, 504, 40, 50], [900, 120, 44, 44], [1010, 620, 130, 26], [1010, 646, 26, 80], [1114, 646, 26, 44], [640, 650, 56, 44], [1240, 250, 60, 60], [200, 640, 50, 40], [860, 470, 40, 40]],
+    pools:[[340, 330, 110, 60], [680, 180, 90, 50], [940, 330, 150, 70], [300, 720, 120, 50], [1180, 100, 110, 60], [720, 520, 100, 50]],
+    people:[{id:'saltdog', n:'A dog', x:420, y:260, look:'dog', roam:[[420, 260], [700, 120], [880, 560], [1130, 380], [560, 700], [1300, 700], [1000, 220], [240, 520], [760, 420]]}],
+    foes:[['husk', 420, 400], ['husk', 600, 300], ['moth', 700, 500], ['hound', 880, 250], ['husk', 980, 500], ['moth', 1100, 200], ['hound', 600, 600], ['husk', 1250, 420], ['moth', 350, 620], ['hound', 1200, 680], ['husk', 820, 700], ['moth', 1320, 150]]};
   W.AREAS = AREAS; W.LANES = LANES;
   // classes (Jonah, Dec 7): Archer, Warrior, Tank from the three teachers in the Halt; Mage from a man who is not where he is supposed to be. The choice is FOREVER.
   // Every number is a proposal. hearts = added max hearts; atk = the basic attack.
