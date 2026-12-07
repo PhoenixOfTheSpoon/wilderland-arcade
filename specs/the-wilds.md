@@ -101,3 +101,28 @@ Each area ends in gates (a doorway, a road sign, a stair). Walking into one fade
 
 ## Decided by Jonah (copied; not to be changed)
 A separate world with nothing from Wilderland. No tickets, prizes, Golden Stars, real money or ads. A classic RPG with its own rules. Real-time action: click or tap attacks, F also attacks. Move with arrows or WASD, jump with Space where there is gravity, abilities on their own keys, inventory on E, Down or S drops through a one-way platform. Three kinds of area (SIDE with gravity, TOP DOWN in 8 directions, FLAT in 4), switching at area edges. Every boss rule in the list. Nothing resets; saves migrate. No emojis. Phones, Chromebooks and touch. New files named the-wilds*.js.
+
+
+## Jonah's answers (Dec 7) — these replace anything above that disagrees
+1. Setting: yes (the Lowmarch, the Walker, "The Last Lamp").
+2. Classes (his words): "have it Be Archer, Warrior, and Tank, and then there's a dude who's totally not were he's SUPPOUSED to be that lets you be mage and once you lock in your classes its permeant and everything except the mage is like you sure you really sure and they all hint toward mage."
+   So: NO Warden / Fletch / Kindler, and NO changing class for cinders. A class ("trade" in the game's words) is forever.
+3. Space is jump, in every view.
+4. Three save slots.
+5. Public from the first part. (Later the same day his menu note said: the row sits behind WILDS_IN_MENU = false until he says go. The newer note wins: W1 is built and tested but NOT listed.)
+
+## Expansion (his note, Dec 7): class paths, tiers, lock-ins, boss art — PLAN
+- **Tiers.** Each class path climbs tiers. The first three are Bronze, Brass, Alloy. More are "to be named": by Jonah, not by me. No tier stats are invented: MORNING-REPORT question 128 asks for the full list and the numbers. W.TIERS holds the three names and nothing uses it yet.
+- **Permanent lock-ins.** Every choice that cannot be undone shows, on the same card, what you get and what closes for good, before the last yes. Built for the class choice in W1; the same card will be used for tier branches.
+- **Melee and ranged.** Every class gets both a melee and a ranged option. W1 has one attack each (Warrior and Tank melee, Archer and Mage ranged); the second option comes with the class abilities in W2 (proposal: Warrior a thrown hatchet, Archer a knife up close, Tank a shield shove and a thrown shield, Mage a lamp-fire touch).
+- **One build page.** One phone-sized page: class, tier, stats, and the next lock-in. W1's character page (C) is that page's first version.
+- **Boss art.** Aurel is a figure: body, head, arms holding the lamp, a different clear outline in each of the three phases. No boss is ever a single ellipse. (W4.)
+
+## W1 as built (build 25f)
+Files: the-wilds.js (shell, save, input, title, talk, character page), the-wilds-areas.js (areas, classes, enemies as data), the-wilds-art.js, the-wilds-story.js, the-wilds-play.js (FLAT and SIDE views), music-wilds.js. Opened by openWilds() in the main file; menu row behind WILDS_IN_MENU.
+- Cinder Halt (FLAT, 3 lanes, Space hops), the Sunk Road (SIDE: gravity, one-way planks, moving planks, a pit).
+- Husk, Ash Moth, Rail Hound (it glows red for 0.6 s before it charges).
+- 5 hearts (+1 per Grit, cap 20), flask 2 sips of 3 hearts (+1 sip per 2 Wits), Edge +10% damage, Pace +4% speed, 2 points a level, level need 20 + 14 per level.
+- No hit takes more than 40% of max hearts. At 0 hearts you wake at your last fire or gate and lose nothing. A fall costs 1 heart.
+- Save: localStorage wl-wilds-v1:<profile> = {v:1, cur, slots:[3]}. Saved at every fire, gate, level, point spent, class choice and on leaving. An unreadable save is never written over.
+- Differences from the plan above: the flask is 2 sips of 3 (plan said 3 of 2); the character page key is C because E is talk/rest.

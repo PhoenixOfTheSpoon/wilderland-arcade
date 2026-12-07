@@ -921,3 +921,13 @@ Bosses should feel like real raid fights, not just big enemies:
 - Everything saves and loads after a reload, including raid progress, keys and lockouts.
 
 Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammates don't stack; every raid room is decorated to its theme; all 10 raids are beatable on Normal; boss mechanics work (telegraphs, adds, interrupts, stack/spread, enrage); difficulties, weekly modifiers and raid keys work; loot, tokens and lockouts save; 4-player raids work with AI, online players and couch co-op; leaderboards update.
+
+
+## DEC 7 · BUILD 25f · THE WILDS W1 (built, hidden), Sugar hero upgrades + combos, achievements plan
+- **The Wilds W1 is built**: the-wilds.js, the-wilds-areas.js, the-wilds-art.js, the-wilds-story.js, the-wilds-play.js, music-wilds.js. Opened by openWilds() (main file, anchor WILDS-OPEN). **Not listed**: `const WILDS_IN_MENU = false` next to BUILD; the row (anchor WILDS-MENU) is the last EXTRAS row with the gold accent. Do NOT turn it on until Jonah says so, and do not announce it in What's New before then.
+- Classes are Jonah's: Warrior (Sergeant Holt), Archer (Wren), Tank (Big Marrow) in Cinder Halt, each asks "You sure?" then "Really sure?" with a hint toward the Mage; the Mage is taught by the man on the ledge high over the Sunk Road (reached by the high planks and the top moving plank), who asks once. A class is forever (S.cls is only ever set from 'none'). "What you get / what closes" is shown before the yes.
+- Debug: window.WLWilds._dbg() → {S, SV, SVbad, scr, panel, press, play:{P, A, foes, go, hurt, hitFoe, gain}} (play fields are getters). Test: dev-tests/wilds-w1.js (Chromebook and phone sizes), dev-tests/wilds-menu.js.
+- All Wilds numbers are proposals (specs/the-wilds.md, "W1 as built"). Tiers after Alloy and all tier stats wait for question 128. Next: W2 (Saltgrass Flats TOP view, gear, abilities with a melee AND a ranged option per class).
+- **Sugar Siege**: the three Keep upgrades are now Hero power / Hero reach / Hero speed and apply to every hero (sugar-heroes.js: reach x rng/140, cooldown x 2.2/rate; R.wand is unchanged so saves carry over; the Sorcerer's numbers are identical). Combo reach NEAR 100 → 170 in sugar-place.js (question 136). Test: dev-tests/sugar-fix25f.js.
+- **Plans only**: specs/achievements-tiers-secrets.md (two new tiers, goals table, three secrets). Questions 128 to 136.
+- Not done: Sugar Siege graphics pass (question 134), ticket leaderboard fix, Trailhead Defense graphics, tutorials.

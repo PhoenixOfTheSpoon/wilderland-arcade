@@ -365,3 +365,15 @@ Not opened, and why (tell me if you want any of these):
 Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, ticket, outfit, pet, tools, palette, fox, headphones, x, house, clover, dancer, sparkles, crane, home, robot, rainbow), the road / star / gift icons on buttons and headers, and the emotes "Spin" and "Starburst" whose names end in an emoji. The new 1000 parts use none (its icon is a plain diamond shape).
 
 **Also fixed (Jonah, 4:17 pm): the Chimney Climb could not be climbed.** A jump rose about 100 px, but ledges were 110-150 px apart (the first one off the floor too). Now a jump rises about 142 px and every gap is at most 100 px. The ledges are in new places, so old best times are not comparable. dev-tests/chimney-climb.js: a bot climbs all the way up (34.5 s).
+
+
+## The Wilds part 1, achievements plan, Sugar fixes (build 25f, Dec 7)
+  128. THE WILDS tiers: you named Bronze, Brass, Alloy. What are the tiers after Alloy, and what does each tier give each class (Warrior, Archer, Tank, Mage)? I have invented none. Until then classes have one attack each and no tiers.
+  129. ACHIEVEMENT TIERS: names for tiers 6 and 7? My proposal: Obsidian and Aurora (others: Ruby, Onyx, Opal, Starlight, Mythic).
+  130. ACHIEVEMENT TIERS: rewards. Proposal: tier 6 = 250,000 tickets, cap 8% of the Rebirth goal, +3% all tickets; tier 7 = 1,000,000, cap 12%, +5%. Too much, too little?
+  131. ACHIEVEMENT TIERS: the goal rule (repeat the Platinum to Diamond step twice): the full table is in specs/achievements-tiers-secrets.md. OK, or do you want to set some by hand?
+  132. NEW SECRETS: Early Bird, Full Circle, Photo Finish (titles only, no tickets). OK? And do you want a new item on the Secrets page? I proposed none.
+  133. THE WILDS is built (part 1) and tested but NOT in the menu: WILDS_IN_MENU = false, as your menu note says. Earlier today you said "public from first part". Say "turn the Wilds on" and it is one word to change.
+  134. SUGAR SIEGE "make the graphics so much better": which part first: the ground and maps, the towers, the enemies, or the heroes? I have not started so I do not redraw the wrong thing.
+  135. Menu icons that are emojis today (not changed, listed as you asked): Username, Avatar, Learn mode, Auto rebirth, Rebirth now, Rebirth Road, Prize Counter & Wonders, Upgrade Workshop, Achievements, Sugar Siege, Chat, Suggest an idea, Admin events, Settings panel, What's new, Hotkeys, Music, Music credits, Notifications, Performance mode. Not emojis: Classic grid, The Wilds (a plain diamond).
+  136. SUGAR SIEGE combos: I made the combo reach 170 px (about 5 tiles); it was 100, and on the new maps almost no two building spots were that close. Say if you want a different reach.

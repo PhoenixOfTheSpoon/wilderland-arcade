@@ -4,7 +4,7 @@
 // 3. Combo bonuses between buildings within NEAR px of each other (see COMBOS). 4. Range circles while you choose or look at a building.
 (function(){
 'use strict';
-const SS = window.WLSugar = window.WLSugar || {}, TAU = Math.PI*2, CUSTOM_MAX = 999, NEAR = 100;   // 24v (Jonah: 'make sure you can build on EVERY tile'): no limit any more (was 6)
+const SS = window.WLSugar = window.WLSugar || {}, TAU = Math.PI*2, CUSTOM_MAX = 999, NEAR = 170;   /* 25f (Jonah: 'the combos aren't working'): was 100, and on the new maps almost no two spots were that close */ //   // 24v (Jonah: 'make sure you can build on EVERY tile'): no limit any more (was 6)
 const PL = SS.place = {CUSTOM_MAX, NEAR};
 const G = 0, BRG = 3;
 PL.COMBOS = [

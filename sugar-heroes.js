@@ -24,8 +24,8 @@
   const inArc = (H, e, reach, deg) => { const dx = e.x - H.x, dy = e.y - H.y, d = Math.hypot(dx, dy); if (d > reach + (e.boss ? 14 : 6)) return false; let da = Math.atan2(dy, dx) - (H.face || 0); da = Math.atan2(Math.sin(da), Math.cos(da)); return Math.abs(da) <= deg/360*Math.PI || d < 14; };
   // turn to the nearest enemy in reach when striking, so a strike is never wasted on thin air right next to one
   const faceNear = (H, X2, reach) => { let best = null, bd = reach + 14; for (const e of X2.enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < bd) { bd = d; best = e; } } if (best) H.face = Math.atan2(best.y - H.y, best.x - H.x); return best; };
-  const strike = (H, X2) => { const R = X2.R, D = get(R.hero), W = X2.wandStats(); H.cd = D.cd; faceNear(H, X2, D.reach); sweep = {t:.18, a:H.face || 0, reach:D.reach, arc:D.arc, id:R.hero}; X2.tone(R.hero == 'mau' ? 260 : 420, .05, 'square', .03);
-    for (const e of X2.enemies.slice()) { if (e.dead || !inArc(H, e, D.reach, D.arc)) continue;
+  const strike = (H, X2) => { const R = X2.R, D = get(R.hero), W = X2.wandStats(), RCH = D.reach*W.rng/140; H.cd = D.cd*2.2/W.rate; /* 25f: Hero reach and Hero speed work for every hero */ faceNear(H, X2, RCH); sweep = {t:.18, a:H.face || 0, reach:RCH, arc:D.arc, id:R.hero}; X2.tone(R.hero == 'mau' ? 260 : 420, .05, 'square', .03);
+    for (const e of X2.enemies.slice()) { if (e.dead || !inArc(H, e, RCH, D.arc)) continue;
       if (R.hero == 'mau' && e !== X2.boss && !e.mush && (X2.EN[e.k] ? X2.EN[e.k].hp : 999) <= D.eatMax && e.hp <= e.max*D.eatAt) { swallow(H, e, X2); continue; }
       X2.hurtE(e, W.dmg*D.mul, false, 'hero'); } };
   const swallow = (H, e, X2) => { const R = X2.R, D = BY.mau, base = X2.EN[e.k] ? X2.EN[e.k].hp : 20, coins = 2 + Math.floor(base/15); X2.killE(e, 'hero'); if (!e.dead) return;   /* something that gets back up (a Mushroom) is only bitten */
@@ -33,7 +33,7 @@
     if (H.belly >= D.belly) { H.belly = 0; H.bellyT = D.armorT; X2.say('SHIELD BELLY!', 2); X2.fxBurst(H.x, H.y - 10, 18, '#f0a030'); X2.sfx('win'); } };
   // called every frame for a hero that is not the Sorcerer
   const tick = (H, dt, X2) => { X = X2; const R = X2.R, D = get(R.hero); H.cd = (H.cd || 0) - dt; if (H.bellyT > 0) H.bellyT -= dt; if (sweep && (sweep.t -= dt) <= 0) sweep = null;
-    if (R.hero == 'donut') { if (H.cd <= 0) { let tg = null, bd = D.rng; for (const e of X2.enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < bd) { bd = d; tg = e; } } if (tg) { H.cd = D.cd; H.aim = Math.atan2(tg.y - H.y, tg.x - H.x); donuts.push({x0:H.x, y0:H.y - 18, x1:tg.x, y1:tg.y, t:0}); X2.tone(520, .04, 'triangle', .02); } }
+    if (R.hero == 'donut') { if (H.cd <= 0) { const WD = X2.wandStats(); let tg = null, bd = D.rng*WD.rng/140; for (const e of X2.enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < bd) { bd = d; tg = e; } } if (tg) { H.cd = D.cd*2.2/WD.rate; H.aim = Math.atan2(tg.y - H.y, tg.x - H.x); donuts.push({x0:H.x, y0:H.y - 18, x1:tg.x, y1:tg.y, t:0}); X2.tone(520, .04, 'triangle', .02); } }
     } else if (H.cd <= 0 && (keyDown(X2, 'j', 'J') || touch.j) && !shieldUp(X2, H)) strike(H, X2);
     for (const q of donuts) { q.t += dt; if (q.t >= D.air || R.hero != 'donut') { q.done = 1; if (R.hero == 'donut') { const W = X2.wandStats(), S2 = BY.donut; X2.fxBurst(q.x1, q.y1, 10, '#ff8ab8'); for (const e of X2.enemies.slice()) if (!e.dead && Math.hypot(e.x - q.x1, e.y - q.y1) <= S2.splash) X2.hurtE(e, W.dmg*S2.mul, false, 'hero'); } } }
     if (donuts.length && donuts[0].done) donuts = donuts.filter(q => !q.done); };
