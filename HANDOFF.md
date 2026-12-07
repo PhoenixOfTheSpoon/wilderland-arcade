@@ -956,3 +956,10 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Jonah's order: maps, heroes, enemies, towers. This is maps. New file sugar-ground.js (last in ADDONS): SS.ground.draw(g, o) paints grass patches, flowers, the ROAD along L.path, water banks, bridges, the Keep yard and an edge shade into a hidden canvas, repainted only when a tile changes. drawGround in sugar-siege.js calls it (marked 25j) and keeps the old tile loop as the fallback. Rocks, trees, cliffs, floods and spawn fields are still drawn by the old code on top.
 - Look only: no tile, path or number changed (dev-tests/sugar-ground.js; sugar-maps / sugar-path / sugar-fix25e still pass). Screenshots: dev-tests/art/sugar-ground-creek.png, sugar-ground-eclipse.png.
 - NEXT in this pass: heroes, then enemies, then towers (and rocks / trees / cliffs could use the same care). Then the ticket leaderboard fix.
+
+## DEC 7 · BUILD 25k · The Wilds is ON, Trailhead Defense gold scaling
+- Jonah: "turn the Wilds on" → WILDS_IN_MENU = true (gold row, last in EXTRAS). What's New announces it.
+- Jonah on Wilds tiers: "every 3 milestones your class upgrades execpt for the 13th you upgrade there too" → upgrades at tiers 3, 6, 9, 12, 13. How a tier is reached and what an upgrade does are still open (question 139). Nothing built for tiers.
+- Jonah: use my numbers for the achievement tiers, combo reach and Skyward stats (questions 129-131, 136, 137 are closed).
+- Trailhead Defense (games-td.js, anchor GOLD-SCALE): goldMul() = the same wave curve as hpMul (without the mode's flat hp factor), applied to kill bounties, the wave-clear bonus, quiz gold and the early-call bonus. Score uses the unscaled bounty. Gold shown with A.fmt above a million. Test: dev-tests/td-gold.js.
+- NEXT: Sugar Siege heroes, enemies, towers art; The Wilds W2; ticket leaderboard fix; Trailhead graphics; tutorials.

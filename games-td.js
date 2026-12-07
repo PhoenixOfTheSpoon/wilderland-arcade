@@ -122,6 +122,8 @@ A.register('td', { w:720, mount(host, api){
   const FXMAX = () => perf ? 50 : 170;
   const tmp = {x:0,y:0};
   const hpMul = () => (1 + (wave-1)*.17 + Math.pow(Math.max(1,wave),1.7)*.012) * Math.pow(M().grow, Math.max(0,wave-1)) * M().hp * A.D(.8,1,1.25) * (MAPS[map].big ? 1.15 : 1);
+  /* GOLD-SCALE (25k, Jonah: 'if enemies scale exponentially then so should gold'): gold from kills, wave clears, quizzes and early calls grows with the same curve as enemy health for the wave (without the difficulty's flat health factor). Wave 1 is as before. Score is NOT scaled. */
+  const goldMul = () => Math.min(1e290, (1 + (wave-1)*.17 + Math.pow(Math.max(1,wave),1.7)*.012) * Math.pow(M().grow, Math.max(0,wave-1))), gf = n => n < 1e6 ? String(Math.round(n)) : (A.fmt ? A.fmt(n) : Number(n).toExponential(2));
   const lvl5 = t => Math.min(t.lvl, 5);
   const tstat = t => { const D = TW[t.type], L = lvl5(t)-1, buff = t.buff||0, om = t.type=='pan' ? 1 : Math.pow(1.2, Math.max(0, t.lvl-5));
     return {range:(D.range*T)*(1+.1*L), dmg:D.dmg*(1+.5*L)*(1+.05*A.U('power'))*(1+buff)*om, rate:D.rate*(1-.08*L)/(1+buff*.6), slow:D.slow?Math.min(.8,D.slow+.07*L):0, chain:D.chain?D.chain+L:0,
@@ -147,8 +149,8 @@ A.register('td', { w:720, mount(host, api){
   const say = (txt,sub) => banner = {txt,sub,t:2.4};
   const hurt = (e, d, pierceArmor) => { if (e.dead) return; const D = e.D; if (e.sh>0) { e.sh--; addFx('ring',e.x,e.y,D.r*T+6,0,'#9fd8ff',.2); return; }
     e.hp -= pierceArmor ? d : Math.max(d*.25, d-(D.armor||0));
-    if (e.hp<=0) { e.dead = 1; const bb = Math.max(1, Math.round((D.b + Math.floor(wave/5))*M().gold)); gold += bb; score += bb*10; pushScore(); float(e.x,e.y-10,'+'+bb);
-      if (D.boss) { bosses++; stat(api,'tdBoss',1,'add'); A.sfx('win'); say(D.boss.toUpperCase()+' DEFEATED','+'+bb+' gold'); if (!perf) for (let i=0;i<24;i++) addFx('spark',e.x,e.y,Math.random()*TAU,40+Math.random()*120,i%2?C.gold:'#fff',.6); }
+    if (e.hp<=0) { e.dead = 1; const bb0 = Math.max(1, Math.round((D.b + Math.floor(wave/5))*M().gold)), bb = Math.max(1, Math.round(bb0*goldMul())); gold = Math.min(1e300, gold + bb); score += bb0*10; pushScore(); float(e.x,e.y-10,'+'+gf(bb));
+      if (D.boss) { bosses++; stat(api,'tdBoss',1,'add'); A.sfx('win'); say(D.boss.toUpperCase()+' DEFEATED','+'+gf(bb)+' gold'); if (!perf) for (let i=0;i<24;i++) addFx('spark',e.x,e.y,Math.random()*TAU,40+Math.random()*120,i%2?C.gold:'#fff',.6); }
       else A.tone(760,.03,'square',.02);
       if (D.split) { spawn('mini',Math.max(0,e.d-8),e.ri); spawn('mini',e.d+8,e.ri); } } };
   const newGame = (mi,r) => { setMap(mi); wave = r?r.wave:0; if (r && r.mode && MODES[r.mode]) mode = r.mode; gold = r?r.gold:Math.round(A.D(180,140,110)*(mode=='nightmare'?.85:1)*(MAPS[mi].big?1.6:1))+40*A.U('gold');
@@ -157,16 +159,16 @@ A.register('td', { w:720, mount(host, api){
     cds = {meteor:0,freeze:0,rally:0,reveal:0}; freezeT = rallyT = revealT = 0; state = 'build'; between = 12; pushScore();
     say(r ? 'WELCOME BACK' : MAPS[mi].name.toUpperCase(), r ? 'Wave '+(wave+1)+' is up next' : (routes.length>1 ? routes.length+' trails into camp — watch every entrance!' : 'Build towers, then press Space or Next wave')); ui(); };
   const startWave = () => { if (state!='build') return;
-    if (wave>0 && between>1) { const bonus = Math.floor(between)*2; gold += bonus; float(W/2,40,'+'+bonus+' early-call bonus'); }
+    if (wave>0 && between>1) { const bonus = Math.round(Math.floor(between)*2*goldMul()); gold = Math.min(1e300, gold + bonus); float(W/2,40,'+'+gf(bonus)+' early-call bonus'); }
     wave++; leaked = false; quiz = null; queue = waveList(wave); qi = 0; spawnT = .3; state = 'wave'; A.sfx('blip');
     if (wave%5==0) { const k = (wave/5-1)%5, nm = ['A GRIZZLY','A BULL MOOSE (charges!)','THE WRAITH (a ghost!)','THE PHANTOM KING (turns invisible, summons ghosts)','A STONE GOLEM (heavy armor)'][k]; say('WAVE '+wave+' · BOSS', nm+' is coming'); }
     else if (wave==(mode=='veteran'||mode=='nightmare'?4:6)) say('WAVE '+wave+' · GHOSTS','Invisible unless a Lantern, Frost, Spirit Bell or Reveal lights them up');
     else if (wave==8) say('WAVE 8 · SHIELD BEETLES','Each shield pip blocks one hit'); else if (wave==9) say('WAVE 9 · CROWS','They fly straight at camp · Sky Net and Hawks love them'); ui(); };
   const waveClear = () => { state = 'build'; between = 10; if (A.edu && A.edu.on) { between = 16; setTimeout(askQuiz,0); }
-    let inc = 0; for (const t of towers) if (t.type=='pan') inc += tstat(t).inc; const bonus = Math.round((15 + wave*3)*M().gold) + inc;
+    let inc = 0; for (const t of towers) if (t.type=='pan') inc += tstat(t).inc; const bonus = Math.min(1e300, Math.round((15 + wave*3)*M().gold*goldMul()) + inc);
     gold += bonus; score += wave*100; pushScore(); perfect = leaked ? 0 : perfect+1;
     stat(api,'tdWave',wave); stat(api,'tdPerfect',perfect); A.sfx('coin');
-    say('WAVE '+wave+' CLEARED','+'+bonus+' gold'+(inc?' (pans +'+inc+')':'')+(leaked?'':' · no leaks')); ui(); };
+    say('WAVE '+wave+' CLEARED','+'+gf(bonus)+' gold'+(inc?' (pans +'+gf(inc)+')':'')+(leaked?'':' · no leaks')); ui(); };
   const gameOver = () => { state = 'over'; A.sfx('over'); api.over(Math.round(score*M().mult)); ui(); };
   // Workshop ability upgrades: stronger Meteor, longer Freeze/Rally/Reveal, shorter cooldowns
   const abCd = id => AB[id].cd * Math.pow(.92, Math.min(10, A.U('abcool'))), freezeLen = () => 3 + .5*A.U('abfreeze'), rallyLen = () => 6 + A.U('abrally'), revealLen = () => 6 + A.U('abreveal');
@@ -329,7 +331,7 @@ A.register('td', { w:720, mount(host, api){
     if (flash>0) { g.fillStyle = 'rgba(255,69,57,'+flash+')'; g.fillRect(0,0,W,H); }
     // HUD
     if (state!='menu') { g.fillStyle = 'rgba(18,19,19,.72)'; rrect(g,6,H-32,430,26,13); g.fill(); g.fillStyle = '#fff'; g.font = '700 13px '+A.font; g.textAlign = 'left';
-      A.FT(g, 'WAVE '+wave+'   ♥ '+lives+'   ● '+gold+' gold   👾 '+(state=='wave' ? (queue.length-qi+enemies.length)+' left' : '0 left')+'   '+spd+'×'+(perf?'   ⚡perf':''),16,H-14);
+      A.FT(g, 'WAVE '+wave+'   ♥ '+lives+'   ● '+gf(gold)+' gold   👾 '+(state=='wave' ? (queue.length-qi+enemies.length)+' left' : '0 left')+'   '+spd+'×'+(perf?'   ⚡perf':''),16,H-14);
       if (state=='build' && wave>0) { g.textAlign = 'right'; g.fillStyle = C.lime; A.FT(g, 'Next wave in '+Math.ceil(between)+'s',W-12,H-14); } }
     // ON-SCREEN BUTTONS: abilities, speed and next wave are always on the map, even on small screens
     if (state=='build' || state=='wave') { CB.forEach(b => { const cd = AB[b.id] ? cds[b.id] : 0, ready = AB[b.id] ? cd <= 0 : true, on = b.id == 'meteor' && aim == 'meteor';
@@ -359,7 +361,7 @@ A.register('td', { w:720, mount(host, api){
   const askQuiz = () => { quiz = A.problem(); quizRow.innerHTML = ''; quizRow.append(el('div',{flex:'1',minWidth:'140px',fontWeight:700,fontSize:'13px',color:'#014987'},'BONUS GOLD · '+A.qText(quiz)));
     quiz.choices.forEach(v=>quizRow.appendChild(mk(String(v),()=>answerQuiz(v),{background:'#ffffff',color:C.forest,padding:'7px 14px',fontSize:'14px'}))); ui(); };
   const answerQuiz = v => { if (!quiz) return; const ok = v===quiz.a; try { api.edu && api.edu(ok); } catch(e){}
-    if (ok) { const bonus = 25+wave*4; gold += bonus; say('CORRECT!','+'+bonus+' gold'); A.sfx('coin'); } else { say('NOT QUITE', A.solved(quiz)); A.sfx('bad'); } quiz = null; ui(); };
+    if (ok) { const bonus = Math.round((25+wave*4)*goldMul()); gold = Math.min(1e300, gold + bonus); say('CORRECT!','+'+gf(bonus)+' gold'); A.sfx('coin'); } else { say('NOT QUITE', A.solved(quiz)); A.sfx('bad'); } quiz = null; ui(); };
   const tBtn = {}; TIDS.forEach(id=>{ const D = TW[id]; const x = mk('',()=>{ build = id; sel = null; aim = null; A.sfx('blip'); ui(); }); x.title = D.n+' — '+D.d; tBtn[id] = x; towerRow.appendChild(x); });
   const aBtn = {}; Object.keys(AB).forEach(id=>{ const x = mk('',()=>{ if (cds[id]>0) return A.sfx('bad'); if (id=='meteor') { aim = aim=='meteor'?null:'meteor'; ui(); } else cast(id); }); aBtn[id] = x; ctlRow.appendChild(x); });
   const nextBtn = mk('',()=>startWave()), spdBtn = mk('',()=>{ spd = SPEEDS[(SPEEDS.indexOf(spd)+1)%SPEEDS.length]; ui(); }), perfBtn = mk('',()=>{ perf = !perf; try { localStorage.setItem('wl-td-perf', perf?'1':'0'); } catch(e){} bg = null; ui(); });

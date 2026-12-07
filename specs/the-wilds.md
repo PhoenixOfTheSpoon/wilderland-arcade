@@ -129,3 +129,7 @@ Files: the-wilds.js (shell, save, input, title, talk, character page), the-wilds
 
 ## Tiers (Jonah, Dec 7, his order)
 Bronze, Brass, Alloy, Azure, Sapphire, Ruby, Emerald, Diamond, Lowpre, Middlepre, Maxpre.01, Anomaly, Electric. Thirteen tiers. What each one gives each class is not decided: nothing is invented.
+
+## Class upgrades by tier (Jonah, Dec 7, his words)
+"every 3 milestones your class upgrades execpt for the 13th you upgrade there too"
+Read as: your class upgrades at tiers 3, 6, 9 and 12 (Alloy, Ruby, Lowpre, Anomaly) and again at tier 13 (Electric): five class upgrades. NOT decided yet, and not invented: how you reach a tier (what a "milestone" is), and what each upgrade changes. MORNING-REPORT 139.
