@@ -41,12 +41,12 @@
   // ---- one step of time ----
   const tick = dt => { T += dt; const k = sh().keys, mx = (k.right ? 1 : 0) - (k.left ? 1 : 0); if (mx) P.dir = mx; P.walk = !!mx; P.inv -= dt; P.cd -= dt; P.atk -= dt; P.drop -= dt; banner -= dt; flash -= dt;
     const kb = Math.abs(P.vx) > 20 && P.inv > .7;   // being knocked back
-    if (A.view == 'flat') { P.x += (kb ? P.vx : mx*speed())*dt; P.vx *= .86; P.x = Math.max(14, Math.min(A.w - 6, P.x)); P.y += (laneY(P.lane) - P.y)*Math.min(1, dt*14); if (P.hop > 0) P.hop -= dt; }
+    if (A.view == 'flat') { P.x += (kb ? P.vx : mx*speed())*dt; P.vx *= .86; P.x = Math.max(6, Math.min(A.w - 6, P.x)); P.y += (laneY(P.lane) - P.y)*Math.min(1, dt*14); if (P.hop > 0) P.hop -= dt; }
     else side(dt, mx, kb);
     // what is close enough to use
     near = null; let best = 30; const see = (t, o, ox, oy) => { const d = Math.abs(ox - P.x) + (A.view == 'side' ? Math.abs(oy - P.y)*.6 : 0); if (d < best) { best = d; near = {t, o, x:ox, y:oy}; } };
     for (const f of A.fires || []) see('fire', f, f.x, f.y == null ? laneY(f.lane) : f.y); for (const p of A.people || []) see('who', p, p.x, p.y == null ? laneY(p.lane) : p.y); for (const q of A.gates || []) see('gate', q, q.x, q.y == null ? laneY(q.lane) : q.y);
-    for (const q of A.gates || []) if (q.to && ((q.x > A.w/2 && P.x > q.x + 6) || (q.x < A.w/2 && P.x < q.x - 12))) { travel(q); return; }
+    for (const q of A.gates || []) if (q.to && !q.door && ((q.x > A.w/2 && P.x > q.x + 6) || (q.x < A.w/2 && P.x < q.x - 12))) { travel(q); return; }
     foeTick(dt);
     for (const s of shots) { const st = s.vx*dt; s.x += st; s.left -= Math.abs(st); for (const e of foes) { const D = W.FOES[e.k]; if (!e.dead && !s.hit[e.i] && Math.abs(e.x - s.x) < D.w/2 + 4 && s.y > e.y - D.h - 6 && s.y < e.y + 4) { s.hit[e.i] = 1; hitFoe(e, s.d); if (s.pierce) s.pierce--; else s.left = 0; } } if (A.view == 'side') for (const b of A.solids) if (s.x > b[0] && s.x < b[0] + b[2] && s.y > b[1] && s.y < b[1] + b[3]) s.left = 0; }
     shots = shots.filter(s => s.left > 0); foes = foes.filter(e => !e.dead);
@@ -81,8 +81,8 @@
   const draw = (g, t, paused) => { const art = W.art, cx = Math.round(cam.x), cy = Math.round(cam.y); art.backdrop(g, A, cx, cy, 480, 270, t); g.save(); g.translate(-cx, -cy);
     if (A.view == 'side') { for (const b of A.solids) if (b[0] < cx + 490 && b[0] + b[2] > cx - 10) art.solid(g, b[0], b[1], b[2], b[3]); for (const p of A.planks || []) art.plank(g, p[0], p[1], p[2]); for (const m of movers) art.plank(g, m.cx, m.cy, m.w, true); }
     const at = (o, f) => { g.save(); g.translate(o.x, o.y == null ? laneY(o.lane) : o.y); f(); g.restore(); };
-    for (const q of A.gates || []) at(q, () => art.gate(g, q.label)); for (const f of A.fires || []) at(f, () => art.fire(g, t, true));
-    const list = (A.people || []).map(p => ({y:p.y == null ? laneY(p.lane) : p.y, f:() => at(p, () => { if (p.x > P.x) g.scale(-1, 1); if (p.look == 'dog') art.dog(g, t); else art.person(g, p.look, t, false, 0); })}));
+    for (const q of A.gates || []) at(q, () => q.door ? art.door(g, q.label) : art.gate(g, q.label)); for (const f of A.fires || []) at(f, () => art.fire(g, t, true));
+    const list = (A.people || []).map(p => ({y:p.y == null ? laneY(p.lane) : p.y, f:() => at(p, () => { if (p.x > P.x) g.scale(-1, 1); if (p.look == 'dog') art.dog(g, t); else if (p.look == 'cat') art.cat(g, t); else art.person(g, p.look, t, false, 0); })}));
     for (const e of foes) list.push({y:e.y, f:() => { g.save(); g.translate(e.x, e.y + (e.bob || 0)); g.scale(e.dir, 1); if (e.hurt > 0) g.globalAlpha = .5; art.FOE[e.k](g, t, e); g.restore(); }});
     list.push({y:P.y + .5, f:() => { g.save(); const hop = A.view == 'flat' && P.hop > 0 ? Math.sin(Math.PI*(1 - P.hop/.4))*18 : 0; if (hop) { g.fillStyle = 'rgba(29,26,24,.25)'; g.fillRect(P.x - 7, P.y - 1, 14, 2); } g.translate(P.x, P.y - hop); g.scale(P.dir, 1); if (P.inv > 0 && Math.floor(t*16) % 2) g.globalAlpha = .45; art.lamp(g, t); art.person(g, S.cls, t, P.walk && (A.view == 'flat' || !!P.on), P.atk > 0 ? P.atk/.16 : 0); g.restore(); }});
     list.sort((a, b) => a.y - b.y).forEach(o => o.f());
@@ -91,7 +91,7 @@
     g.textAlign = 'center'; g.font = '700 9px ' + sh().FONT; for (const f of floats) { g.globalAlpha = Math.min(1, f.s*2); g.fillStyle = '#1d1a18'; g.fillText(f.t, f.x + .7, f.y + .7); g.fillStyle = f.c; g.fillText(f.t, f.x, f.y); } g.globalAlpha = 1;
     if (near && !paused) { const txt = near.t == 'fire' ? 'E: rest' : near.t == 'gate' ? 'E: ' + near.o.label : 'E: talk'; g.font = '700 8px ' + sh().FONT; const w = g.measureText(txt).width + 8, yy = near.y - (near.t == 'gate' ? 48 : 44); g.fillStyle = 'rgba(29,26,24,.85)'; g.fillRect(near.x - w/2, yy - 9, w, 12); g.fillStyle = '#f2c84b'; g.fillText(txt, near.x, yy); }
     g.restore();
-    if (!sh().lowFx()) art.light(g, P.x - cx, P.y - cy - 14, 480, 270, 250);
+    if (!sh().lowFx() && !A.inside) art.light(g, P.x - cx, P.y - cy - 14, 480, 270, 250);
     if (flash > 0) { g.fillStyle = 'rgba(242,200,75,' + Math.min(.35, flash) + ')'; g.fillRect(0, 0, 480, 270); }
     // the top bar
     const mh = sh().maxHp(S); for (let i = 0; i < mh; i++) art.heart(g, 8 + (i % 10)*12, 7 + Math.floor(i/10)*11, i < S.hp ? 1 : 0);

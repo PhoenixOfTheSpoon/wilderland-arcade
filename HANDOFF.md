@@ -963,3 +963,7 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Jonah: use my numbers for the achievement tiers, combo reach and Skyward stats (questions 129-131, 136, 137 are closed).
 - Trailhead Defense (games-td.js, anchor GOLD-SCALE): goldMul() = the same wave curve as hpMul (without the mode's flat hp factor), applied to kill bounties, the wave-clear bonus, quiz gold and the early-call bonus. Score uses the unscaled bounty. Gold shown with A.fmt above a million. Test: dev-tests/td-gold.js.
 - NEXT: Sugar Siege heroes, enemies, towers art; The Wilds W2; ticket leaderboard fix; Trailhead graphics; tutorials.
+
+## DEC 7 · BUILD 25l · The Wilds: the mage teacher is a wizard cat BEHIND the Halt
+- Jonah: "make it so the mage dude is behind instead of forward and when you go back theres a place and a room and a cat and the cat is wizard thats mage dude". Cinder Halt has a west gate → The Back Lot (FLAT) → a door (gates with door:1 never open by walking; press E) → A Room (inside:1 draws a room instead of the street) → the cat (id 'dude', look 'cat', art.cat). The ledge on the Sunk Road is empty scenery now.
+- The three teachers' second questions now point back ("behind the Halt"). What's New only hints (no spoiler).

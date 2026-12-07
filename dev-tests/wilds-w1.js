@@ -23,7 +23,7 @@ const L = require('./lib.js');
  await D('q.P.x = 824; q.P.lane = 0; return 1'); await p.waitForTimeout(200); await K('KeyE'); await K('KeyE');
  r = await D('return {who:d.panel.who, n:d.panel.choices && d.panel.choices.length}'); ok('Sergeant Holt offers the trade with a choice', r.who == 'Sergeant Holt' && r.n == 2, r);
  await K('KeyE'); r = await D('return d.panel.text'); ok('first yes: the card shows what you get and what closes, and asks "You sure?"', /You get:/.test(r) && /Closed for good:/.test(r) && /You sure\?$/.test(r), r.slice(0, 80));
- await K('KeyE'); r = await D('return {t:d.panel.text, cls:d.S.cls}'); ok('second question: "Really sure?" and it points at the man up the Sunk Road; still no trade', /Really sure\?/.test(r.t) && /Sunk Road/.test(r.t) && r.cls == 'none', r.t.slice(0, 60));
+ await K('KeyE'); r = await D('return {t:d.panel.text, cls:d.S.cls}'); ok('second question: "Really sure?" and it points BACK, behind the Halt; still no trade', /Really sure\?/.test(r.t) && /behind the Halt/.test(r.t) && r.cls == 'none', r.t.slice(0, 60));
  await K('KeyS'); await K('KeyE'); await K('KeyE'); r = await D('return {cls:d.S.cls, p:!!d.panel}'); ok('"Let me think" leaves you with no trade', r.cls == 'none' && !r.p, r);
  // the road: SIDE view
  await D('q.P.x = 1900; return 1'); await p.waitForTimeout(300); r = await D('return {area:q.id, view:q.A.view, foes:q.foes.length, saved:d.SV.slots[0].at.a}');
@@ -44,9 +44,13 @@ const L = require('./lib.js');
  await D('q.P.x = 1500; q.P.y = 440; q.P.vy = 0; q.foes.length = 3; d.S.flask = 0; return 1'); await p.waitForTimeout(200); await K('KeyE'); r = await D('return {hp:d.S.hp, max:d.S.st.grit + 5, flask:d.S.flask, at:d.S.at, foes:q.foes.length}');
  ok('E at a fire: full hearts and flask, saved there, enemies are back', r.hp == r.max && r.flask == 2 && r.at.k == 'fire' && r.at.id == 'road1' && r.foes == 10, r);
  // the mage: reachable, asks once, forever
- r = await D(`const A = q.A, m = A.people[0]; const led = A.solids.find(s => m.x >= s[0] && m.x <= s[0] + s[2] && s[1] == m.y); const mv = A.movers[2]; return {ledge:!!led, up:mv.y - led[1], gap:led[0] - (mv.x + mv.d + mv.w)}`); ok('the man sits on a real ledge, 60 up and 30 across from the top moving plank (a jump is 84 up, 100 across)', r.ledge && r.up <= 70 && r.gap <= 60, r);
- await D('q.P.x = 2120; q.P.y = 190; q.P.vy = 0; return 1'); await p.waitForTimeout(200); await K('KeyE'); for (let i = 0; i < 3; i++) await K('KeyE');
- r = await D('return {who:d.panel && d.panel.who, n:d.panel && d.panel.choices && d.panel.choices.length}'); ok('the man on the ledge offers to show you', r.n == 2, r);
+ // 25l: the mage is BEHIND the Halt: west gate, the Back Lot, a door, a room, a cat in a hat
+ await D('q.go("halt", {k:"spawn"}); q.P.x = 8; return 1'); await p.waitForTimeout(300); r = await D('return {area:q.id, x:q.P.x}'); ok('walking off the WEST end of Cinder Halt goes back to the Back Lot', r.area == 'lot', r);
+ await D('q.P.x = 212; q.P.lane = 0; return 1'); await p.waitForTimeout(300); r = await D('return {area:q.id, near:q.near && q.near.t}'); ok('standing at the door does not go in by itself', r.area == 'lot' && r.near == 'gate', r);
+ await K('KeyE'); await p.waitForTimeout(300); r = await D('return {area:q.id, who:q.A.people[0].look, inside:q.A.inside}'); ok('E at the door: a room, and a cat', r.area == 'room' && r.who == 'cat' && r.inside == 1, r);
+ await p.screenshot({path:'dev-tests/art/wilds-room-' + vp.width + '.png'});
+ await D('q.P.x = 312; q.P.lane = 1; return 1'); await p.waitForTimeout(250); await K('KeyE'); for (let i = 0; i < 3; i++) await K('KeyE');
+ r = await D('return {who:d.panel && d.panel.who, n:d.panel && d.panel.choices && d.panel.choices.length}'); ok('the cat in the hat offers to show you', r.n == 2 && /cat/.test(r.who), r);
  await K('KeyE'); r = await D('return d.panel.text'); ok('his card shows what you get and what closes before the yes', /Mage\. You get:/.test(r) && /Closed for good:/.test(r), r.slice(0, 50));
  await K('KeyE'); await p.waitForTimeout(100); r = await D('return {cls:d.S.cls, saved:d.SV.slots[0].cls}'); ok('one yes: Mage, saved at once', r.cls == 'mage' && r.saved == 'mage', r); await K('KeyE');
  await D('q.go("halt", {k:"spawn"}); q.P.x = 824; q.P.lane = 0; return 1'); await p.waitForTimeout(200); await K('KeyE'); r = await D('return {t:d.panel.text, ch:!!d.panel.choices}'); await K('KeyE');

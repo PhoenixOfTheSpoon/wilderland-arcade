@@ -133,3 +133,6 @@ Bronze, Brass, Alloy, Azure, Sapphire, Ruby, Emerald, Diamond, Lowpre, Middlepre
 ## Class upgrades by tier (Jonah, Dec 7, his words)
 "every 3 milestones your class upgrades execpt for the 13th you upgrade there too"
 Read as: your class upgrades at tiers 3, 6, 9 and 12 (Alloy, Ruby, Lowpre, Anomaly) and again at tier 13 (Electric): five class upgrades. NOT decided yet, and not invented: how you reach a tier (what a "milestone" is), and what each upgrade changes. MORNING-REPORT 139.
+
+## The mage teacher (Jonah, Dec 7, later): "make it so the mage dude is behind instead of forward and when you go back theres a place and a room and a cat and the cat is wizard thats mage dude"
+Built in 25l: west out of Cinder Halt, the Back Lot, a door, a room, a wizard cat. He is the mage teacher.
