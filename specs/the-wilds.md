@@ -1,0 +1,103 @@
+# THE WILDS: plan (Dec 7, nothing is built yet)
+
+Jonah's request is in the Dec 7 chat ("NEW GAME: THE WILDS"). His decided points are copied at the end. Everything in sections 1 to 11 is a PROPOSAL until he says so. Numbers are mine unless marked "rule".
+
+## 1. Setting and map
+- **Name of the place:** the Lowmarch. A flat, grey country by a cold sea. One day, called the Quiet, the Beacon on the coast went dark and every lamp in the country went out with it. Nothing from Wilderland appears here: no names, no characters, no currencies.
+- **You are** the Walker, who carries the last lit lamp from a railway town to the Beacon.
+- **Six regions, about 45 screens in all** (one screen = 480 x 270 game pixels, scaled to the device):
+
+| # | Region | View | Size | What it is |
+|---|---|---|---|---|
+| 1 | Cinder Halt | FLAT | 4 screens long | the last station town: the hub, shops, the campfire |
+| 2 | The Sunk Road | SIDE | 9 wide x 2 high | a fallen viaduct: the first platforming |
+| 3 | Saltgrass Flats | TOP DOWN | 3 x 3 | open marsh, ruins, three side caves (SIDE, 1 screen each) |
+| 4 | The Hollow Mill | SIDE | 4 wide x 5 high | a dead mill: moving platforms, the dungeon |
+| 5 | Greywater Yard | FLAT | 6 screens long | a drowned rail yard: lanes between wagons |
+| 6 | The Last Beacon | TOP DOWN, then SIDE, then FLAT | 2 x 2, 1 x 4, 1 | the approach, the stair, the lamp room and the boss |
+
+## 2. Tone
+Desolate and quiet. Sad where the story needs it (people who stayed, people who did not come back). Deadpan humour from the few people left. No gore: enemies fall apart into ash and lamp-smoke.
+
+## 3. The character
+- **Hearts:** 5 at the start, never more than 20.
+- **Four stats** (2 points per level, levels 1 to 20): **Grit** (+1 heart per 2 points), **Edge** (attack damage), **Pace** (move and attack speed), **Wits** (ability strength, shorter cooldowns).
+- **Three Callings**, chosen in Cinder Halt after the first area, changeable at a campfire for a fee in cinders (the game's only money, found in the world): **Warden** (melee, guard), **Fletch** (thrown blades, a roll), **Kindler** (lamp fire).
+- **Skills:** each Calling has 3 abilities and 6 passive skills (one skill point per level).
+- **Gear:** 4 slots (Weapon, Coat, Boots, Charm). Four grades with their own words: Worn, Sound, Fine, Kept (1, 2, 3, 4 stat lines).
+- **Flask:** 3 drinks that each heal 2 hearts, refilled at campfires.
+- One page per thing on a phone: Stats, Skills, Gear, Bag. Big rows, no small print.
+
+## 4. Combat (real time)
+- **Attack:** click, tap or F. A three-hit chain; the third hit is wider. In SIDE and FLAT it hits the way you face; in TOP DOWN it hits toward the pointer, or the way you last moved on keys and touch.
+- **Abilities:** keys **1, 2, 3**. **Q** drinks from the flask. (Checked against Y, M, R, U, P, ?, Escape, E, F, Space and the move keys: no clash.)
+- **Eight enemies:** Husk (walks at you), Ash Moth (flies), Rail Hound (charges in a line), Salt Crab (armoured in front), Wick Thief (steals lamp oil and runs), Mill Gear (a fixed hazard that throws sparks), Drowned Porter (throws crates), Bell Crow (dives).
+- **Rule kept for every enemy, not only the boss:** no hit takes more than 40% of your max hearts.
+- **How a fight ends:** enemies turn to ash and drop cinders and sometimes gear. At 0 hearts you wake at the last campfire with everything you had; the enemies of that area come back.
+- **The boss: Aurel, Keeper of the Last Light.** Three phases, one in each view:
+  1. **Courtyard (TOP DOWN).** Lantern sweeps: a cone shown for 0.8 s. Stagger: hit the lantern three times while it rests after a sweep.
+  2. **The stair (SIDE).** Falling bells: a shadow for 0.7 s. Stagger: knock a landed bell back into him.
+  3. **The lamp room (FLAT).** Long arcs along one lane: shown for 0.9 s. Stagger: stand in each of the three lit lanes to light its lamp.
+  - **Boss rules (rule):** every telegraph at least 0.6 s (mine are 0.7 to 0.9); every pattern has a safe gap; a 2 s breather after every pattern; at most 8 projectiles alive; each phase has a different stagger; variety bonus: +15% damage for each different kind of attack among your last four hits (up to +45%), and the third same attack in a row does 30% less; no hit over 40% of max hearts (2 hearts at 5).
+
+## 5. Platforming (SIDE areas)
+- Gravity and jump are built new, with the feel of Bounce Up Skyward's numbers as the starting point. Nothing is imported from another game's files.
+- Jump: Space, about 3 tiles high; hold for the full height. 0.1 s of grace after walking off a ledge, and a jump pressed 0.1 s early still counts.
+- One-way platforms: jump up through them, Down or S to drop.
+- Moving platforms carry you. Ledges are plain edges (no ledge grab in the first version).
+- Falling into a pit: back on the last safe ground, minus 1 heart (never more than 40%). There is no long-fall death.
+
+## 6. Story: "The Last Lamp"
+- **Act 1, Cinder Halt and the Sunk Road.** The stationmaster, Oda Venn, has kept one lamp alight since the Quiet. She cannot walk that far. You can.
+- **Act 2, Saltgrass Flats and the Hollow Mill.** The miller, Hask, saw the Beacon go out. It did not fail. The Keeper put it out.
+- **Act 3, Greywater Yard and the Last Beacon.** The light was calling something in from the sea, and Aurel chose the dark to stop it. He fights you because he thinks you came to undo that.
+- **Two endings, your choice at the lamp:** *Relight it* (people find their way home; the sea is listening again), or *Leave it dark and carry small lamps from house to house* (safe, slow and lonely; Pim, a ferry child you met, comes with you).
+- **People:** Oda Venn, Pim, Hask, Aurel, and a dog at the Halt that belongs to nobody.
+
+## 7. Phones and touch
+- Left thumb: a round stick (8 directions in TOP DOWN; left, right, up, down in FLAT; left and right plus Down in SIDE).
+- Right thumb: a big Attack button, Jump above it (SIDE areas only), three ability buttons in an arc, the flask.
+- Top right: Bag (the E key) and Pause. Tapping the world also attacks toward the tap.
+
+## 8. Saving
+- `gdata.wilds = {v:1, cur, slots:[…3]}`. A slot: `{v:1, area, gate, hp, lvl, xp, pts, sp, st:{g,e,p,w}, call, skills, gear, bag, cinders, flask, flags, fires, t}`.
+- The snap is `{v:'wilds1', slot}`. It saves at every campfire, every area change and on pause.
+- Later versions only ADD fields: an `upgrade(slot)` step fills anything missing from defaults. A save that cannot be read is never treated as empty and never written over.
+
+## 9. Art
+- Every sprite and background is drawn in code, as in Skyward: no image files, nothing copied or licensed.
+- Thin, even outlines (2 px), boxes before ovals, nothing floating off a body.
+- Flat muted warm colours: ash grey, rust, ochre, bone, and one bright colour, lamp yellow.
+- One light source: your lamp. Everything is lit from it.
+- Deadpan faces: two dots and a short line.
+
+## 10. Music
+Four original tunes written note by note in the format of music-bounce.js: the Halt, the road, the flats and the mill, the boss. Never "Hex Pup Hustle". Nobody will have heard them until you do.
+
+## 11. Build order (each part can ship on its own)
+- **W1.** The engine, saving and reloads, Cinder Halt (FLAT), the Sunk Road (SIDE), 3 enemies, stats and levels, phone controls, the view switch. Hidden behind an admin preview switch until you say it is public.
+- **W2.** Saltgrass Flats (TOP DOWN), gear and the bag, the three Callings and their abilities.
+- **W3.** The Hollow Mill (moving platforms) and Greywater Yard.
+- **W4.** The Last Beacon, the boss and both endings.
+- **W5.** Music, admin controls (only The Wilds' own), polish.
+- **Files (all new):** the-wilds.js (registers the game and lazy-loads the rest), the-wilds-core.js, the-wilds-areas.js, the-wilds-side.js, the-wilds-top.js, the-wilds-flat.js, the-wilds-combat.js, the-wilds-art.js, the-wilds-story.js, the-wilds-boss.js, music-wilds.js. Hooks: one loader entry and one lobby card in the arcade page, the way Sugar Siege is opened (it also pays nothing). It never calls `api.over`.
+- **Tests:** dev-tests/wilds-save.js (save, reload, migration), wilds-switch.js (the view switch), wilds-boss.js (every boss rule), wilds-phone.js (touch layout).
+
+## 12. Your three questions, answered as proposals
+- **TOP DOWN and FLAT, the difference.** TOP DOWN is seen from above: you move in 8 directions over open ground, attacks go toward the pointer or the way you face, and enemies come from all sides. FLAT is a street seen from the side with no gravity: you move left and right along it and up and down between 3 lanes (4 directions, no diagonals), and attacks only hit left or right in your own lane. FLAT is for towns and corridors; TOP DOWN is for open country.
+- **Golden Stars, achievements, a Learn-mode owl.** None of the three. The Wilds is a separate world, so nothing in it should touch the arcade's rewards. I would add its own list of "Waymarks" inside the game (things you found and did), with no reward outside it.
+- **Length.** About 2.5 to 3 hours for a first full playthrough.
+
+## 13. How a view switch works
+Each area ends in gates (a doorway, a road sign, a stair). Walking into one fades the screen for 0.3 s, saves, loads the next area and puts you at its matching gate, facing in. Hearts, cooldowns and the flask carry over; a jump in progress ends. A gate never opens during a boss phase.
+
+## 14. Questions for Jonah
+1. Is the Lowmarch, the Walker and "The Last Lamp" the right setting, or do you want a different one?
+2. Callings: Warden, Fletch and Kindler, or classes of your own?
+3. Should Space do something in TOP DOWN and FLAT areas (a short dodge step), or nothing?
+4. Three save slots, like Skyward, or one?
+5. Should The Wilds be hidden behind an admin preview switch until W4 is done, or public from W1?
+6. At 0 hearts you lose nothing. Do you want a cost (for example 10% of carried cinders)?
+
+## Decided by Jonah (copied; not to be changed)
+A separate world with nothing from Wilderland. No tickets, prizes, Golden Stars, real money or ads. A classic RPG with its own rules. Real-time action: click or tap attacks, F also attacks. Move with arrows or WASD, jump with Space where there is gravity, abilities on their own keys, inventory on E, Down or S drops through a one-way platform. Three kinds of area (SIDE with gravity, TOP DOWN in 8 directions, FLAT in 4), switching at area edges. Every boss rule in the list. Nothing resets; saves migrate. No emojis. Phones, Chromebooks and touch. New files named the-wilds*.js.
