@@ -967,3 +967,6 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 ## DEC 7 · BUILD 25l · The Wilds: the mage teacher is a wizard cat BEHIND the Halt
 - Jonah: "make it so the mage dude is behind instead of forward and when you go back theres a place and a room and a cat and the cat is wizard thats mage dude". Cinder Halt has a west gate → The Back Lot (FLAT) → a door (gates with door:1 never open by walking; press E) → A Room (inside:1 draws a room instead of the street) → the cat (id 'dude', look 'cat', art.cat). The ledge on the Sunk Road is empty scenery now.
 - The three teachers' second questions now point back ("behind the Halt"). What's New only hints (no spoiler).
+
+## DEC 7 · BUILD 25m · Overall leaderboard: achievements over rebirths
+- Jonah: "achievements should count for far more then rebirths cause rebirths are spamable rebirths should barely count for anything". ovScore (main file, anchor OV-SCORE) = achievement tiers x 1,000 + extra Diamond Stars x 500 + 50 x log10(1 + rebirths). The board recomputes from each row's rb / db / al, so every player is re-ranked at once. The weights are my numbers (question 141). The separate Rebirths board is unchanged.
