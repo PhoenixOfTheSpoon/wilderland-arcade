@@ -33,7 +33,7 @@
     tank:{n:'Tank', hearts:3, atk:{kind:'melee', dmg:2, reach:28, cd:.5}, armor:.5, gives:'Three more hearts, and every second hit on you is shrugged off.', closes:'No bow, no heavy blade, no spells. Ever.'},
     mage:{n:'Mage', hearts:0, atk:{kind:'shot', dmg:3, range:160, cd:.6, sp:260, pierce:1}, gives:'Lamp-fire: a bolt that passes through everything in its way.', closes:'No bow, no blade, no shield wall. Ever.'}};
   // tiers of a class path (Jonah: Bronze, Brass and Alloy are the first three; the rest and every number wait for his list: MORNING-REPORT 128). Nothing uses these yet.
-  W.TIERS = ['Bronze', 'Brass', 'Alloy'];
+  W.TIERS = ['Bronze', 'Brass', 'Alloy', 'Azure', 'Sapphire', 'Ruby', 'Emerald', 'Diamond', 'Lowpre', 'Middlepre', 'Maxpre.01', 'Anomaly', 'Electric'];   // Jonah's list (Dec 7), in his order. What each tier GIVES is still his to say.
   W.FOES = {   // hp, touch damage in hearts (the engine never lets a hit pass 40% of max hearts), xp, cinders
     husk:{n:'Husk', hp:8, dmg:1, xp:6, cin:2, sp:34, w:14, h:24},
     moth:{n:'Ash Moth', hp:5, dmg:1, xp:5, cin:1, sp:46, w:18, h:12, fly:1},

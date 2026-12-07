@@ -62,7 +62,7 @@ const L = require('./lib.js'), fs = require('fs'), crypto = require('crypto');
  const sl = await E('(()=>{ const d = ' + DB + '; d.persist(); const sky = ' + app + '.P.gdata.bounce.sky; return {s1:!!sky.slots[0], s2:sky.slots[1], keys:Object.keys(' + app + '.P.gdata.bounce).join(",")}; })()'); ok('slot 2 is still empty and Skyward wrote only gdata.bounce.sky', sl.s1 && sl.s2 == null && sl.keys == 'sky', sl);
  const bestS = await E('JSON.stringify([' + app + '.P.best.bounce || 0, (' + app + '.P.stats.max || {}).bounceBest || 0])'); ok('Skyward wrote nothing into the Classic best score or bounceBest', bestS == bestP, [bestP, bestS]);
  await p.keyboard.press('p'); await W(300); const ps = await E(DB + '.st()'); await p.screenshot({path:__dirname + '/art/bounce-sky-pause.png'});
- { const r = await E('(()=>{ const c = document.querySelector("canvas").getBoundingClientRect(); return {x:c.left + c.width/2, y:c.top + c.height*(451/560)}; })()'); await p.mouse.click(r.x, r.y); } await W(700); await p.keyboard.press('Space'); await W(1000);
+ { const r = await E('(()=>{ const c = document.querySelector("canvas").getBoundingClientRect(); return {x:c.left + c.width/2, y:c.top + c.height*(477/560)}; })()'); await p.mouse.click(r.x, r.y); } await W(700); await p.keyboard.press('Space'); await W(1000);
  const s3 = await E('(()=>{ const a = ' + app + '; const s = a.snapFn && a.snapFn(); return {v:s && s.v}; })()'); ok('P pauses, and "Play Classic" in the pause menu lands in Classic', ps == 'pause' && s3.v === 1, [ps, s3]);
  await E(app + '.closeAll()'); await W(400);
  // 6. the new files

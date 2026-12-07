@@ -126,3 +126,6 @@ Files: the-wilds.js (shell, save, input, title, talk, character page), the-wilds
 - No hit takes more than 40% of max hearts. At 0 hearts you wake at your last fire or gate and lose nothing. A fall costs 1 heart.
 - Save: localStorage wl-wilds-v1:<profile> = {v:1, cur, slots:[3]}. Saved at every fire, gate, level, point spent, class choice and on leaving. An unreadable save is never written over.
 - Differences from the plan above: the flask is 2 sips of 3 (plan said 3 of 2); the character page key is C because E is talk/rest.
+
+## Tiers (Jonah, Dec 7, his order)
+Bronze, Brass, Alloy, Azure, Sapphire, Ruby, Emerald, Diamond, Lowpre, Middlepre, Maxpre.01, Anomaly, Electric. Thirteen tiers. What each one gives each class is not decided: nothing is invented.

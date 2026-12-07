@@ -20,7 +20,7 @@ const L = require('./lib.js'), fs = require('fs'), crypto = require('crypto');
  const MU = 'window.WLMusic._area().mood';
  const mz = await E('(()=>{ const d = ' + DB + '; d.tp(d.WW/2, -300); d.step(2); const a = ' + MU + '; d.tp(d.WW/2, -8000); d.step(2); const b2 = ' + MU + '; d.tp(d.WW/2, -300); d.step(2); return {a, b:b2, c:' + MU + ', names:[window.WLMusic.areas ? 1 : 0]}; })()');
  ok('music: Treetop Meadows plays its own track, Puffton plays another, and it changes back on the way down', mz.a == 'sky_meadows' && mz.b == 'sky_puffton' && mz.c == 'sky_meadows', mz);
- await p.keyboard.press('p'); await W(300); { const r = await E('(()=>{ const c = document.querySelector("canvas").getBoundingClientRect(); return {x:c.left + c.width/2, y:c.top + c.height*(451/560)}; })()'); await p.mouse.click(r.x, r.y); } await W(700);
+ await p.keyboard.press('p'); await W(300); { const r = await E('(()=>{ const c = document.querySelector("canvas").getBoundingClientRect(); return {x:c.left + c.width/2, y:c.top + c.height*(477/560)}; })()'); await p.mouse.click(r.x, r.y); } await W(700);
  const mc = await E(MU); ok('music: going back to Classic hands the music back (no Skyward track)', !/^sky_/.test(mc), mc);
  { const out = require('child_process').execSync('node ' + __dirname + '/music-check.js').toString(); ok('music: both new tracks pass the written-music check (bars, notes, chords, not a copy of another tune)', /^PASS/.test(out) && /sky_meadows 52 bars/.test(out) && /sky_puffton 52 bars/.test(out), out.slice(0, 30)); }
  { const ms = fs.readFileSync(__dirname + '/../music-bounce.js', 'utf8'); ok('music: no emoji and no Hex Pup Hustle in the music file', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(ms) && !/hex pup/i.test(ms)); }
