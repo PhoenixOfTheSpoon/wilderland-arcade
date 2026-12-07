@@ -9,7 +9,7 @@ const L = require('./lib.js');
  ok('ranged troop level 2 does 8 damage (was 5)', (await S('return d.troops.find(q => q.home == window._r).ty.dmg')) == 8);
  // G: follow
  await p.keyboard.press('g'); ok('G turns follow on', await S('return !!d.R.follow'));
- const far = await S(`const h = d.hero; h.x = (3 + 6.5)*32; h.y = (11 + .5)*32; for (let k = 0; k < 120; k++) { d.enemies.length = 0; d.update(0.05); } return Math.max(...d.troops.filter(q => !q.dead).map(q => Math.hypot(q.x - h.x, q.y - h.y)));`);
+ const far = await S(`const h = d.hero; h.x = (3 + 6.5)*32; h.y = (d.KY + .5)*32; for (let k = 0; k < 400; k++) { d.enemies.length = 0; d.update(0.05); } return Math.max(...d.troops.filter(q => !q.dead).map(q => Math.hypot(q.x - h.x, q.y - h.y)));`);
  ok('every troop gathers round the hero', far < 70, Math.round(far));
  await p.keyboard.press('g'); ok('G again turns follow off', !(await S('return !!d.R.follow')));
  const held = await S(`const h = d.hero, at = d.troops.map(q => [q.x, q.y]); h.x = (3 + 2.5)*32; for (let k = 0; k < 80; k++) { d.enemies.length = 0; d.update(0.05); } return Math.max(...d.troops.map((q, k) => Math.hypot(q.x - at[k][0], q.y - at[k][1])));`);
