@@ -19,7 +19,7 @@ const CORE = A.bounceCore; if (!CORE || !COMBAT || !ZONES || !STORY || !SKILLS |
 const TAU = Math.PI*2, INK = '#121313', NAME = 'Sprig';   /* the hero's name: one constant (MORNING-REPORT question 107) */
 const VW = 480, VH = 560, CW = 480, CH = 560, SCREENS = 24, WW = CW*SCREENS, TOPC = 160;   /* world: 24 screens wide, 160 chunks (about 9,000 m) tall */
 const GRAV = 1300, JUMP = -580, SPRING = -980, ACC_K = 2200, ACC_D = 2600, VMAX = 420, VFALL = 1100, LONGFALL = 2400;   /* the first seven are Classic's own numbers */
-const START = {x:WW/2, y:-40}, BUILT_TOP = -15000;   /* 1,500 m: the top of Puffton. Above it the sky is not built yet */
+const START = {x:WW/2, y:-40}, BUILT_TOP = -25000;   /* 2,500 m: the top of Windy Heights (24z; it was 1,500 m, the top of Puffton). Above it the sky is not built yet */
 // ---------- seeded world ----------
 const rng = s => { s = (s ^ 0x9e3779b9) >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s/4294967296; }; };
 const seedOf = (cx, cy) => ((cx*73856093) ^ (cy*19349663) ^ 0x5bd1e995) >>> 0;
@@ -37,6 +37,7 @@ const chunkAt = (cx, cy) => { const R = rng(seedOf(cx, cy)), x0 = cx*CW, yTop = 
   const NB = cy == ZONES.ARENA.cy - 1 && cx == ZONES.ARENA.cx0; if (NB) P.push({x:ZONES.ARENA.nest.x - 55, y:ZONES.ARENA.nest.y, w:110, k:'n', x0:ZONES.ARENA.nest.x - 55, ph:0, sp:40});   /* a cloud and a nest just below the arena */
   { const R2 = rng(seedOf(cx, cy) ^ 0xC0115); let ci = 0; for (const q of P) { if (q.k == 'g' || q.k == 't') continue; if (R2() < .2 && ci < 30) q.ci = ci++; } }
   let nest = null; if ((cx == Math.floor(START.x/CW) && cy == 0) || ((cx*7 + cy*13) % 5 == 0 && cy > 0)) { if (cy == 0) nest = {x:START.x - 90, y:0}; else { const q = P.filter(o => o.k == 'n' && o.w >= 84)[0]; if (q) nest = {x:q.x + q.w/2, y:q.y}; } }
+  if (A.bounceWindy) nest = A.bounceWindy.nest(cx, cy, P, nest);   /* 24z: a nest right above Puffton */
   if (ZONES.arena(cx, cy)) nest = null;
   if (NB) nest = {x:ZONES.ARENA.nest.x, y:ZONES.ARENA.nest.y};
   if (TW) nest = cx == Math.floor(ZONES.TOWN.inn.x/CW) ? {x:ZONES.TOWN.inn.x, y:ZONES.TOWN.inn.y} : null;
@@ -87,7 +88,7 @@ const mount = (host, api, nav) => {
     if (dragX != null) p.vx += Math.max(-1, Math.min(1, (dragX + camX - p.x)/60))*ACC_D*AM*dt; else p.vx += ax*ACC_K*AM*dt;
     p.vx *= Math.pow(.02, dt); { const VM = CS.dodge > 0 ? 640 : VMAX; p.vx = Math.max(-VM, Math.min(VM, p.vx)); } if (Math.abs(p.vx) > 4 && CS.dodge <= 0) p.face = Math.sign(p.vx);
     p.x += p.vx*dt; if (p.x < 16) { p.x = 16; p.vx = 0; } if (p.x > WW - 16) { p.x = WW - 16; p.vx = 0; }
-    p.vy = Math.min(AS.fx.slam > 0 ? 1400 : AS.fx.feather > 0 ? 160 : VFALL, p.vy + GRAV*dt); if (AS.fx.lift > 0) { p.vy = -520; fall0 = null; } const oy = p.y; p.y += p.vy*dt;
+    p.vy = Math.min(AS.fx.slam > 0 ? 1400 : AS.fx.feather > 0 ? 160 : VFALL, p.vy + GRAV*dt); if (AS.fx.lift > 0) { p.vy = -520; fall0 = null; } { const wz = A.bounceWindy && AS.fx.slam <= 0 ? A.bounceWindy.apply(p, dt) : null; if (wz == 'up') fall0 = null; }   /* 24z: gusts (bounce-rpg-windy.js) */ const oy = p.y; p.y += p.vy*dt;
     if (p.y < BUILT_TOP + 2) { p.y = BUILT_TOP + 2; if (p.vy < 0) p.vy = 0; if (!msg || msg.tx != 'The sky above here is still being built') say('The sky above here is still being built', 2.5); }
     if (p.vy > 0 && fall0 == null) fall0 = oy; if (p.vy <= 0) fall0 = null;
     sync(); COMBAT.update(CS, ENV(oy), dt); ABIL.update(AS, CS, ENV(oy), dt); BOSS.update(BS, CS, ENV(oy), dt);
@@ -104,7 +105,7 @@ const mount = (host, api, nav) => {
     camX += (tx - camX)*Math.min(1, dt*8); camY += ((BS.f ? BOSS.FY - h + 70 : ty) - camY)*Math.min(1, dt*(p.vy > 300 ? 10 : 6));   /* in a boss fight the camera holds the whole arena */ if (camY > 60 - h) camY = 60 - h;
     saveT += dt; if (saveT > 20) { saveT = 0; persist(); } };
   // ---- drawing ----
-  const BTN = {pause:{x:w - 50, y:10, w:40, h:40}, dodge:{x:12, y:h - 68, w:56, h:56}, up:{x:12, y:h - 132, w:56, h:56}}, JRN = A.bounceJournal, jInfo = () => ({m:Math.max(0, -p.y/10), top:-BUILT_TOP/10, best:(S.top | 0)*CH/10}), MENU = [['Keep bouncing', () => { st = 'play'; }], ['Journal', () => { st = 'journal'; }], ['Character', () => { st = 'char'; }], ['Skills', () => { st = 'skills'; skSel = null; skFrom = 'pause'; }],   /* 24y: Journal + Skills rows (bounce-rpg-journal.js) */ [() => 'Damage numbers: ' + (S.opt.dmg ? 'on' : 'off'), () => { S.opt.dmg = S.opt.dmg ? 0 : 1; persist(); }], ['Change save slot', () => { persist(true); S = null; st = 'slots'; SKY = load(); tune('action'); }], ['Play Classic', () => { persist(true); tune('action'); nav && nav.classic && nav.classic(); }]];
+  const BTN = {pause:{x:w - 50, y:10, w:40, h:40}, dodge:{x:12, y:h - 68, w:56, h:56}, up:{x:12, y:h - 132, w:56, h:56}}, JRN = A.bounceJournal, jInfo = () => ({m:Math.max(0, -p.y/10), top:-BUILT_TOP/10, best:(S.top | 0)*CH/10, zone:ZONES.zoneAt(p.y).n, next:(ZONES.Z.find(z => z.y0 == -BUILT_TOP/10) || {}).n}), MENU = [['Keep bouncing', () => { st = 'play'; }], ['Journal', () => { st = 'journal'; }], ['Character', () => { st = 'char'; }], ['Skills', () => { st = 'skills'; skSel = null; skFrom = 'pause'; }],   /* 24y: Journal + Skills rows (bounce-rpg-journal.js) */ [() => 'Damage numbers: ' + (S.opt.dmg ? 'on' : 'off'), () => { S.opt.dmg = S.opt.dmg ? 0 : 1; persist(); }], ['Change save slot', () => { persist(true); S = null; st = 'slots'; SKY = load(); tune('action'); }], ['Play Classic', () => { persist(true); tune('action'); nav && nav.classic && nav.classic(); }]];
   const statBox = i => ({x:w - 84, y:150 + i*62, w:52, h:44}), backBox = {x:40, y:h - 70, w:180, h:46}, skBox = {x:260, y:h - 70, w:180, h:46};
   // ---- the Skills page: three branches side by side; tap a skill to read it, tap it again to learn it ----
   let skSel = null, skFrom = 'char'; const skCell = q => ({x:10 + q.branch*156, y:92 + q.row*54, w:148, h:48}), skBack = {x:14, y:h - 50, w:140, h:40}, skRe = {x:w - 214, y:h - 50, w:200, h:40};
@@ -121,14 +122,14 @@ const mount = (host, api, nav) => {
   const button = (b, tx, col) => { g.fillStyle = INK; rr(g, b.x, b.y + 4, b.w, b.h, 14); g.fill(); g.fillStyle = col || '#fbf6ea'; rr(g, b.x, b.y, b.w, b.h, 14); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 17px ' + A.font; g.fillText(tx, b.x + b.w/2, b.y + b.h/2 + 6); };
   const zoneSky = () => { const z = ZONES.zoneAt(camY + h/2), gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, z.sky[0]); gr.addColorStop(1, z.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     if (!A.lowFx) { g.fillStyle = z.night ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.4)'; for (let i = 0; i < 7; i++) { const yy = (((i*131 - camY*.25) % (h + 80)) + h + 80) % (h + 80) - 40, xx = (((i*173 - camX*.25) % (w + 160)) + w + 160) % (w + 160) - 80; g.beginPath(); if (z.night) g.arc(xx, yy, 1.6, 0, TAU); else g.ellipse(xx, yy, 46, 13, 0, 0, TAU); g.fill(); } }
-    ZONES.backdrop(g, camX, camY, w, h, t, !!A.lowFx); };
+    ZONES.backdrop(g, camX, camY, w, h, t, !!A.lowFx); if (A.bounceWindy) A.bounceWindy.backdrop(g, camX, camY, w, h, t, !!A.lowFx); };
   const draw = () => { zoneSky();
     if (st == 'slots') { g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 30px ' + A.font; g.fillText('SKYWARD', w/2, 70); g.font = '700 14px ' + A.font; g.fillText('Pick a save (tap, or keys 1 2 3)', w/2, 100);
       for (let i = 0; i < 3; i++) { const b = slotBox(i), s = SKY.slots[i]; g.fillStyle = INK; rr(g, b.x, b.y + 5, b.w, b.h, 16); g.fill(); g.fillStyle = s ? '#fbf6ea' : '#e8dfcc'; rr(g, b.x, b.y, b.w, b.h, 16); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
         g.fillStyle = INK; g.textAlign = 'left'; g.font = '800 19px ' + A.font; g.fillText('Save ' + (i + 1) + (s ? ' · ' + (s.name || NAME) : ' · empty'), b.x + 18, b.y + 38); g.font = '600 14px ' + A.font;
         g.fillText(s ? 'Height ' + Math.max(0, Math.round(-(s.pos ? s.pos.y : 0)/10)) + ' m · nests ' + (s.nests | 0) + ' · ' + Math.floor((s.t || 0)/60) + ' min' : 'Start a new climb', b.x + 18, b.y + 66); }
       const b = {x:w/2 - 90, y:h - 60, w:180, h:44}; button(b, 'Play Classic', '#e9b93a'); return; }
-    g.save(); g.translate(-Math.round(camX), -Math.round(camY));
+    g.save(); g.translate(-Math.round(camX), -Math.round(camY)); if (A.bounceWindy) A.bounceWindy.draw(g, live, t, !!A.lowFx);
     for (const ck of live.values()) { for (const q of ck.plats) { if (q.y < camY - 40 || q.y > camY + h + 40) continue;
         if (q.k == 'g') { g.fillStyle = '#5a9a4a'; g.fillRect(q.x, q.y, q.w, 70); g.fillStyle = '#7ab85a'; g.fillRect(q.x, q.y, q.w, 10); g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + q.w, q.y); g.stroke(); }
         else if (q.k == 't') put(g, ZONES.streetSpr(), q.x - 4, q.y - 4);

@@ -7,7 +7,7 @@ const TAU = Math.PI*2, INK = '#121313';
 const Z = [
   {id:'meadows', n:'Treetop Meadows', y0:0, y1:700, lvl:[1, 8], sky:['#7cc9e8', '#d6efe0'], mood:'sky_meadows'},
   {id:'puffton', n:'Puffton, the Cloud Village', y0:700, y1:1500, lvl:[1, 8], sky:['#8fd0ee', '#e6f2f6'], mood:'sky_puffton', hub:1},
-  {id:'windy', n:'Windy Heights', y0:1500, y1:2500, lvl:[8, 14], sky:['#9ad6e6', '#eaf6ee'], mood:'sky_meadows'},
+  {id:'windy', n:'Windy Heights', y0:1500, y1:2500, lvl:[8, 14], sky:['#9ad6e6', '#eaf6ee'], mood:'sky_windy'},   /* 24z: built (bounce-rpg-windy.js), its own tune (music-bounce2.js) */
   {id:'rapids', n:'Rainbow Rapids', y0:2500, y1:3500, lvl:[14, 20], sky:['#a8c8f0', '#f2e6f0'], mood:'sky_meadows'},
   {id:'thunder', n:'Thunder Peaks', y0:3500, y1:4500, lvl:[20, 26], sky:['#5d6a86', '#a9b4c6'], mood:'sky_meadows'},
   {id:'kites', n:'The Kite Kingdom', y0:4500, y1:5600, lvl:[26, 32], sky:['#e6a66a', '#f6dcb4'], mood:'sky_puffton'},

@@ -8,11 +8,12 @@
   const J = A.bounceJournal = {};   // (bounce-rpg.js replaces A.bounceSky when it loads, so this lives beside bounceCore / bounceStory)
   // info: {m: the hero's height in metres now, top: the built ceiling in metres}
   J.next = (S, info) => { const beat = !!(S.boss && S.boss.crow), m = info && info.m || 0, top = info && info.top || 1500;
-    if (m >= top - 20) return {k:'top', t:'The sky above ' + top.toLocaleString('en-US') + ' m is still being built. Windy Heights opens in a later update.'};
+    if (m >= top - 20) return {k:'top', t:'The sky above ' + top.toLocaleString('en-US') + ' m is still being built.' + (info && info.next ? ' ' + info.next + ' opens in a later update.' : '')};
     if (!beat) return {k:'crow', t:'The Big Crow is at 630 m, under the Meadows arena floor. Bounce on the floor to start him.' + (S.cls ? '' : ' After him, the Class Hall in Puffton teaches you a class.')};
     if (!S.cls) return {k:'class', t:'Go to the Class Hall in Puffton and pick a class. Your first one is free and gives 3 skill points.'};
     if ((S.sp | 0) > 0) return {k:'sp', t:'You have ' + S.sp + ' skill point' + (S.sp == 1 ? '' : 's') + '. Open Skills from the pause menu.'};
-    return {k:'climb', t:'Keep climbing. Puffton goes up to ' + top.toLocaleString('en-US') + ' m, and bird nests save your place.'}; };
+    if (m < 1500) return {k:'climb', t:'Keep climbing. Windy Heights starts at 1,500 m, above Puffton. Bird nests save your place.'};
+    return {k:'climb', t:'Keep climbing. The sky is built up to ' + top.toLocaleString('en-US') + ' m. Ride the wind lines up, and rest at every nest.'}; };
   J.skillsHint = S => !!(S.boss && S.boss.crow) ? 'Choose a class at the Class Hall in Puffton first. Your first one is free and gives 3 skill points.' : 'Skills come with a class. Beat the Big Crow at 630 m, then see Bellows at the Class Hall in Puffton. Your first class is free.';
   J.badge = S => (S && S.cls && (S.sp | 0) > 0) ? S.sp | 0 : 0;
   const wrap = (g, tx, x, y, mw, lh) => { const words = tx.split(' '); let line = '', n = 0; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > mw && line) { g.fillText(line, x, y + n*lh); n++; line = wd; } else line = t; } if (line) { g.fillText(line, x, y + n*lh); n++; } return n; };
