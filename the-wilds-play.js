@@ -16,7 +16,9 @@
       if (!D.fly) for (const s of A.solids || []) if (Math.abs(s[1] - f[2]) < 2 && f[1] >= s[0] && f[1] <= s[0] + s[2]) { e.lo = s[0] + 12; e.hi = s[0] + s[2] - 12; } if (D.fly && A.view == 'side') e.y = e.hy = f[2] - 30; return e; }); shots = []; for (const p of A.people || []) if (p.roam) { const r = p.roam[Math.floor(Math.random()*p.roam.length)]; p.x = r[0]; p.y = r[1]; p.tx = null; } };
   // a wandering person (the dog) trots to another of his spots
   const moveWho = pid => { const p = (A.people || []).find(q => q.id == pid); if (!p || !p.roam) return; let r = p.roam[0], n = 0; do { r = p.roam[Math.floor(Math.random()*p.roam.length)]; } while (n++ < 20 && Math.hypot(r[0] - p.x, r[1] - p.y) < 120); p.tx = r[0]; p.ty = r[1]; };
-  const go = (areaId, at) => { id = areaId; A = W.AREAS[id] || W.AREAS.halt; if (!W.AREAS[id]) id = 'halt'; movers = (A.movers || []).map(m => Object.assign({cx:m.x, cy:m.y, dx:0, dy:0}, m)); put(at); spawnFoes(); parts = []; floats = []; banner = 3; cam.x = P.x - 240; cam.y = P.y - 170; clampCam(); S.at = {a:id, k:at.k, id:at.id}; };
+  const go = (areaId, at) => { id = areaId; A = W.AREAS[id] || W.AREAS.halt; if (!W.AREAS[id]) id = 'halt'; movers = (A.movers || []).map(m => Object.assign({cx:m.x, cy:m.y, dx:0, dy:0}, m)); if (A.view == 'grid') { P = {fx:1, fy:0, acd:0, x:0, y:0, vx:0, vy:0, lane:1, dir:1, on:null, coy:0, buf:0, inv:0, atk:0, cd:0, hop:0, hitN:0, walk:false, drop:0, safe:{x:0, y:0}}; foes = []; shots = []; W.grid.enter(A, at, GAPI); } else { put(at); spawnFoes(); } parts = []; floats = []; banner = 3; cam.x = P.x - 240; cam.y = P.y - 170; clampCam(); S.at = {a:id, k:at.k, id:at.id}; };
+  // what the STEP view (the-wilds-grid.js) may use from here
+  const GAPI = {S:() => S, snd:(f, d) => snd(f, d), say:(t, s) => sh().say(t, s), gain:(xp, cin) => gain(xp, cin, -999, -999), rest:f => rest(f), travel:gt => travel(gt), hurt:d => { P.hitN++; if (cls().armor && P.hitN % 2 == 0) return sh().say('Shrugged off', 1); S.hp -= 1; flash = .25; snd(140, .12); if (S.hp <= 0) die(); }};
   const enter = s => { S = s; T = 0; go(S.at.a, S.at); };
   const clampCam = () => { cam.x = Math.max(0, Math.min(A.w - 480, cam.x)); cam.y = Math.max(0, Math.min(A.h - 270, cam.y)); };
   // ---- helpers ----
@@ -35,6 +37,8 @@
   const hitFoe = (e, d) => { d = Math.max(1, Math.round(d*(1 + .1*S.st.edge))); e.hp -= d; e.hurt = .15; e.x += P.dir*6; fl(e.x, e.y - 30, '' + d, '#efe6d6'); snd(300, .05); if (e.hp <= 0) { const D = W.FOES[e.k]; e.dead = true; puff(e.x, e.y - 10, '#8c857d', 12); gain(D.xp, D.cin, e.x, e.y); } };
   // ---- pressing things ----
   const press = c => { if (!P) return;
+    if (c == 'auto') { S.opt = S.opt || {}; S.opt.auto = S.opt.auto ? 0 : 1; sh().save(); return sh().say('Auto attack: ' + (S.opt.auto ? 'ON' : 'off'), 2); }
+    if (A.view == 'grid' && c != 'flask') return W.grid.press(c);
     if (c == 'jump') { if (A.view != 'side') { if (P.hop <= 0) { P.hop = .4; if (A.view == 'top') P.inv = Math.max(P.inv, .3); snd(420, .04); } } else P.buf = BUF; }
     if (c == 'abil') return whistle();
     if (A.view == 'flat' && (c == 'up' || c == 'down')) P.lane = Math.max(0, Math.min(2, P.lane + (c == 'up' ? -1 : 1)));
@@ -48,7 +52,10 @@
     if (c == 'use' && near) { if (near.t == 'fire') rest(near.o); else if (near.t == 'who') W.story.talk(near.o.id); else if (near.t == 'gate') travel(near.o); } };
   const travel = gt => { if (!gt.to) { sh().say('The way to the ' + gt.label + ' is still buried. More of the Wilds is on its way.', 4); P.x -= 20; return; } go(gt.to[0], {k:'gate', id:gt.to[1]}); sh().save(); };
   // ---- one step of time ----
-  const tick = dt => { T += dt; const k = sh().keys, mx = (k.right ? 1 : 0) - (k.left ? 1 : 0); if (mx) P.dir = mx; P.walk = !!mx; P.inv -= dt; P.cd -= dt; P.atk -= dt; P.drop -= dt; banner -= dt; flash -= dt;
+  // AUTO ATTACK + AUTO TARGET (25o, Jonah): the nearest enemy you can reach is marked, and you hit it by yourself as fast as your trade allows. T (or the Auto button) switches it.
+  let tgt = null; const auto = () => { tgt = null; if (!(S.opt && S.opt.auto)) return; const a = cls().atk, R = a.kind == 'shot' ? a.range : a.reach + 8; let bd = 1e9; for (const e of foes) { if (e.dead) continue; const D = W.FOES[e.k], dx = e.x - P.x, top = A.view == 'top', d = top ? Math.hypot(dx, e.y - P.y) : Math.abs(dx), ok = top ? d < R : d < R + D.w/2 && Math.abs((e.y + (e.bob || 0) - D.h/2) - (P.y - 12)) < 24; if (ok && d < bd) { bd = d; tgt = e; } }
+    if (tgt && P.cd <= 0) { if (A.view == 'top') { const dx = tgt.x - P.x, dy = tgt.y - P.y, l = Math.hypot(dx, dy) || 1; P.fx = dx/l; P.fy = dy/l; } P.dir = tgt.x >= P.x ? 1 : -1; press('hit'); } };
+  const tick = dt => { T += dt; if (A.view == 'grid') { banner -= dt; flash -= dt; W.grid.tick(dt); return; } const k = sh().keys, mx = (k.right ? 1 : 0) - (k.left ? 1 : 0); if (mx) P.dir = mx; P.walk = !!mx; P.inv -= dt; P.cd -= dt; P.atk -= dt; P.drop -= dt; banner -= dt; flash -= dt;
     const kb = Math.abs(P.vx) > 20 && P.inv > .7;   // being knocked back
     if (A.view == 'flat') { P.x += (kb ? P.vx : mx*speed())*dt; P.vx *= .86; P.x = Math.max(6, Math.min(A.w - 6, P.x)); P.y += (laneY(P.lane) - P.y)*Math.min(1, dt*14); if (P.hop > 0) P.hop -= dt; }
     else if (A.view == 'top') { const my = (k.down ? 1 : 0) - (k.up ? 1 : 0), l = Math.hypot(mx, my) || 1; if (mx || my) { P.fx = mx/l; P.fy = my/l; P.walk = true; } const ox = P.x, oy = P.y; P.x += (kb ? P.vx : mx/l*speed())*dt; if (hitsRock(P.x, P.y)) P.x = ox; P.y += (kb ? P.vy : my/l*speed())*dt; if (hitsRock(P.x, P.y)) P.y = oy; P.vx *= .86; P.vy *= .86; P.x = Math.max(8, Math.min(A.w - 6, P.x)); P.y = Math.max(30, Math.min(A.h - 6, P.y)); if (P.hop > 0) P.hop -= dt; }
@@ -58,7 +65,7 @@
     near = null; let best = 30; const see = (t, o, ox, oy) => { const d = A.view == 'top' ? Math.hypot(ox - P.x, oy - P.y) : Math.abs(ox - P.x) + (A.view == 'side' ? Math.abs(oy - P.y)*.6 : 0); if (d < best) { best = d; near = {t, o, x:ox, y:oy}; } };
     for (const f of A.fires || []) see('fire', f, f.x, f.y == null ? laneY(f.lane) : f.y); for (const p of A.people || []) if (p.tx == null) see('who', p, p.x, p.y == null ? laneY(p.lane) : p.y);   /* someone who is walking off cannot be talked to */ for (const q of A.gates || []) see('gate', q, q.x, q.y == null ? laneY(q.lane) : q.y);
     for (const q of A.gates || []) if (q.to && !q.door && ((q.x > A.w/2 && P.x > q.x + 6) || (q.x < A.w/2 && P.x < q.x - 12))) { travel(q); return; }
-    foeTick(dt);
+    auto(); foeTick(dt);
     for (const s of shots) { const st = s.vx*dt, sy = (s.vy || 0)*dt; s.x += st; s.y += sy; s.left -= Math.hypot(st, sy); if (A.view == 'top' && hitsRock(s.x, s.y + 15)) s.left = 0; for (const e of foes) { const D = W.FOES[e.k]; if (!e.dead && !s.hit[e.i] && Math.abs(e.x - s.x) < D.w/2 + 4 && s.y > e.y - D.h - 6 && s.y < e.y + 4) { s.hit[e.i] = 1; hitFoe(e, s.d); if (s.pierce) s.pierce--; else s.left = 0; } } if (A.view == 'side') for (const b of A.solids) if (s.x > b[0] && s.x < b[0] + b[2] && s.y > b[1] && s.y < b[1] + b[3]) s.left = 0; }
     shots = shots.filter(s => s.left > 0); foes = foes.filter(e => !e.dead);
     for (const p of parts) { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 300*dt; p.t -= dt; } parts = parts.filter(p => p.t > 0); for (const f of floats) { f.y -= 22*dt; f.s -= dt; } floats = floats.filter(f => f.s > 0);
@@ -94,7 +101,7 @@
       else { if (ad < 120 && Math.abs(dy) < 30) e.dir = dx > 0 ? 1 : -1; e.x += e.dir*D.sp*dt; if (e.x < e.lo) { e.x = e.lo; e.dir = 1; } if (e.x > e.hi) { e.x = e.hi; e.dir = -1; } }
       const ey = e.y + (e.bob || 0); if (!e.dead && Math.abs(P.x - e.x) < D.w/2 + PW - 2 && P.y > ey - D.h && P.y - PH < ey) hurt(D.dmg, e.x); } };
   // ---- drawing ----
-  const draw = (g, t, paused) => { const art = W.art, cx = Math.round(cam.x), cy = Math.round(cam.y); art.backdrop(g, A, cx, cy, 480, 270, t); g.save(); g.translate(-cx, -cy);
+  const world = (g, t, paused) => { const art = W.art, cx = Math.round(cam.x), cy = Math.round(cam.y); art.backdrop(g, A, cx, cy, 480, 270, t); g.save(); g.translate(-cx, -cy);
     if (A.view == 'side') { for (const b of A.solids) if (b[0] < cx + 490 && b[0] + b[2] > cx - 10) art.solid(g, b[0], b[1], b[2], b[3]); for (const p of A.planks || []) art.plank(g, p[0], p[1], p[2]); for (const m of movers) art.plank(g, m.cx, m.cy, m.w, true); }
     const rocks = A.view == 'top' ? (A.solids || []).map(b => ({y:b[1] + b[3], f:() => art.rock(g, b[0], b[1], b[2], b[3])})) : [];
     const at = (o, f) => { g.save(); g.translate(o.x, o.y == null ? laneY(o.lane) : o.y); f(); g.restore(); };
@@ -106,16 +113,21 @@
     list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     for (const s of shots) { art.pen(g); if (s.mage) { g.fillStyle = art.LAMP; g.beginPath(); g.arc(s.x, s.y, 3.2, 0, TAU); g.fill(); g.stroke(); } else { const sl = Math.hypot(s.vx, s.vy || 0) || 1, ux = s.vx/sl, uy = (s.vy || 0)/sl; g.beginPath(); g.moveTo(s.x - 7*ux, s.y - 7*uy); g.lineTo(s.x + 3*ux, s.y + 3*uy); g.stroke(); } }
     for (const p of parts) { g.globalAlpha = Math.min(1, p.t*2); g.fillStyle = p.c; g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); } g.globalAlpha = 1;
+    if (tgt && !tgt.dead && !paused) { const D = W.FOES[tgt.k], x0 = tgt.x - D.w/2 - 3, y0 = tgt.y + (tgt.bob || 0) - D.h - 12, w2 = D.w + 6, h2 = D.h + 15; g.strokeStyle = art.LAMP; g.lineWidth = 1.5; g.beginPath(); for (const [ax, ay, sx, sy] of [[x0, y0, 1, 1], [x0 + w2, y0, -1, 1], [x0, y0 + h2, 1, -1], [x0 + w2, y0 + h2, -1, -1]]) { g.moveTo(ax + sx*5, ay); g.lineTo(ax, ay); g.lineTo(ax, ay + sy*5); } g.stroke(); }
     g.textAlign = 'center'; g.font = '700 9px ' + sh().FONT; for (const f of floats) { g.globalAlpha = Math.min(1, f.s*2); g.fillStyle = '#1d1a18'; g.fillText(f.t, f.x + .7, f.y + .7); g.fillStyle = f.c; g.fillText(f.t, f.x, f.y); } g.globalAlpha = 1;
     if (near && !paused) { const txt = near.t == 'fire' ? 'E: rest' : near.t == 'gate' ? 'E: ' + near.o.label : 'E: talk'; g.font = '700 8px ' + sh().FONT; const w = g.measureText(txt).width + 8, yy = near.y - (near.t == 'gate' ? 48 : 44); g.fillStyle = 'rgba(29,26,24,.85)'; g.fillRect(near.x - w/2, yy - 9, w, 12); g.fillStyle = '#f2c84b'; g.fillText(txt, near.x, yy); }
     g.restore();
     if (!sh().lowFx() && !A.inside) art.light(g, P.x - cx, P.y - cy - 14, 480, 270, 250);
     if (flash > 0) { g.fillStyle = 'rgba(242,200,75,' + Math.min(.35, flash) + ')'; g.fillRect(0, 0, 480, 270); }
+    };
+  const draw = (g, t, paused) => { const art = W.art; if (A.view == 'grid') W.grid.draw(g, t, paused); else world(g, t, paused);
+    if (flash > 0 && A.view == 'grid') { g.fillStyle = 'rgba(200,85,58,' + Math.min(.3, flash) + ')'; g.fillRect(0, 0, 480, 270); }
     // the top bar
     const mh = sh().maxHp(S); for (let i = 0; i < mh; i++) art.heart(g, 8 + (i % 10)*12, 7 + Math.floor(i/10)*11, i < S.hp ? 1 : 0);
     g.textAlign = 'left'; g.font = '700 9px ' + sh().FONT; const hy = mh > 10 ? 38 : 27; g.fillStyle = '#1d1a18'; g.fillText('Flask ' + S.flask + '   Cinders ' + S.cin + '   Level ' + S.lvl + (S.pts ? '   C: ' + S.pts + ' points' : ''), 8.7, hy + .7); g.fillStyle = '#efe6d6'; g.fillText('Flask ' + S.flask + '   Cinders ' + S.cin + '   Level ' + S.lvl + (S.pts ? '   C: ' + S.pts + ' points' : ''), 8, hy);
     g.fillStyle = 'rgba(29,26,24,.5)'; g.fillRect(8, hy + 4, 90, 3); g.fillStyle = '#f2c84b'; g.fillRect(8, hy + 4, 90*Math.min(1, S.xp/sh().need(S.lvl)), 3);
-    if (S.abil && S.abil.dog) { const tx = P.acd > 0 ? 'R: whistle (' + Math.ceil(P.acd) + ' s)' : 'R: whistle for the dog'; g.textAlign = 'left'; g.font = '700 8px ' + sh().FONT; g.fillStyle = '#1d1a18'; g.fillText(tx, 8.6, hy + 18.6); g.fillStyle = P.acd > 0 ? '#b9a88e' : '#f2c84b'; g.fillText(tx, 8, hy + 18); }
+    if (!(S.abil && S.abil.dog)) { const tx = S.opt && S.opt.auto ? 'T: auto attack ON' : 'T: auto attack off'; g.textAlign = 'left'; g.font = '700 8px ' + sh().FONT; g.fillStyle = '#1d1a18'; g.fillText(tx, 8.6, hy + 18.6); g.fillStyle = S.opt && S.opt.auto ? '#f2c84b' : '#b9a88e'; g.fillText(tx, 8, hy + 18); }
+    if (S.abil && S.abil.dog) { const tx = (S.opt && S.opt.auto ? 'T: auto attack ON   ' : 'T: auto attack off   ') + (P.acd > 0 ? 'R: whistle (' + Math.ceil(P.acd) + ' s)' : 'R: whistle for the dog'); g.textAlign = 'left'; g.font = '700 8px ' + sh().FONT; g.fillStyle = '#1d1a18'; g.fillText(tx, 8.6, hy + 18.6); g.fillStyle = P.acd > 0 ? '#b9a88e' : '#f2c84b'; g.fillText(tx, 8, hy + 18); }
     if (banner > 0) { g.globalAlpha = Math.min(1, banner); g.textAlign = 'center'; g.font = '800 16px ' + sh().FONT; g.fillStyle = '#1d1a18'; g.fillText(A.n, 241, 81); g.fillStyle = '#efe6d6'; g.fillText(A.n, 240, 80); g.globalAlpha = 1; } };
-  W.play = {moveWho, enter, tick, draw, press, area:() => A, fx:() => { flash = .6; if (P) puff(P.x, P.y - 14, '#f2c84b', 16); }, dbg:() => ({get P() { return P; }, get A() { return A; }, get id() { return id; }, get foes() { return foes; }, get shots() { return shots; }, get near() { return near; }, get dogRun() { return dogRun; }, whistle, movers, cam, go, hurt, hitFoe, gain, die})};
+  W.play = {moveWho, enter, tick, draw, press, area:() => A, fx:() => { flash = .6; if (P) puff(P.x, P.y - 14, '#f2c84b', 16); }, dbg:() => ({get P() { return P; }, get A() { return A; }, get id() { return id; }, get foes() { return foes; }, get shots() { return shots; }, get near() { return near; }, get dogRun() { return dogRun; }, get tgt() { return tgt; }, whistle, movers, cam, go, hurt, hitFoe, gain, die})};
 })();

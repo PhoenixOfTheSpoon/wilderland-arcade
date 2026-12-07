@@ -10,6 +10,7 @@ const L = require('./lib.js');
  ok('opens on the title with 3 slots', r.scr == 'title' && r.slots == 3 && !r.bad && r.root, r);
  await p.screenshot({path:'dev-tests/art/wilds-title-' + vp.width + '.png'});
  await K('Enter'); await p.waitForTimeout(300);
+ await p.evaluate(() => { const d = window.WLWilds._dbg(); if (d.S) d.S.opt = {auto:0}; });   // these checks press F themselves (auto attack has its own test: wilds-w3.js)
  r = await D('return {scr:d.scr, area:q.id, view:q.A.view, hp:d.S.hp, cls:d.S.cls, x:q.P.x}');
  ok('Enter starts walk 1 in Cinder Halt (FLAT), 5 hearts, no trade', r.scr == 'play' && r.area == 'halt' && r.view == 'flat' && r.hp == 5 && r.cls == 'none', r);
  const x0 = r.x; await K('KeyD', 500); r = await D('return {x:q.P.x, lane:q.P.lane}'); ok('D walks right', r.x > x0 + 40, r);

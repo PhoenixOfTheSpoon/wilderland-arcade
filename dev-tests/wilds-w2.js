@@ -5,6 +5,7 @@ const L = require('./lib.js');
  await p.evaluate(app + '.openWilds()'); await p.waitForTimeout(2500); const D = s => p.evaluate('(()=>{ const W = window.WLWilds, d = W._dbg(), q = d.play; ' + s + ' })()');
  const K = async (k, ms) => { await p.keyboard.down(k); await p.waitForTimeout(ms || 60); await p.keyboard.up(k); await p.waitForTimeout(60); };
  await K('Enter'); await p.waitForTimeout(300);
+ await p.evaluate(() => { const d = window.WLWilds._dbg(); if (d.S) d.S.opt = {auto:0}; });   // these checks press F themselves (auto attack has its own test: wilds-w3.js)
  let r = await D('const A = window.WLWilds.AREAS; return ["halt", "road", "flats"].map(k => A[k].view)'); ok('the three main areas each use a different view: flat, side, top', r.join() == 'flat,side,top', r);
  await D('q.go("road", {k:"gate", id:"east"}); q.P.x = 4300; return 1'); await p.waitForTimeout(300); r = await D('return {area:q.id, view:q.A.view, x:Math.round(q.P.x), y:Math.round(q.P.y), foes:q.foes.length}');
  ok('the east end of the Sunk Road now leads to Saltgrass Flats (TOP view) with enemies', r.area == 'flats' && r.view == 'top' && r.foes == 12, r);
