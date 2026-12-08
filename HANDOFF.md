@@ -1121,3 +1121,6 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - NOTE: the stored level stays (e.g. 19) but only 5 are used. The tickets spent on levels 6+ are NOT refunded yet: asked Jonah (MORNING-REPORT 161). The 26n What's New line saying "you keep every one" was wrong and is corrected.
 - BOSS-ARROW: bounce-rpg.js draws a second, red arrow (T.col, T.r in bounceMap.arrow) at the Big Crow arena whenever the gold goal arrow is not already on it.
 - STILL TO DO in item 1: unreachable platforms (need a reachability check over chunkAt: rows are 74 to 90 px apart, 1 to 3 clouds a row), stats/skills review, zones 2500 to 5000 m (Rainbow Rapids, Thunder Peaks, Kite Kingdom have sky colours only), world-wide quest.
+
+## DEC 8 · BUILD 26q · The Wilds: stat curve
+- the-wilds.js W.statMul(n, per): n <= 20 -> 1 + per*n; past 20 -> (1 + per*20) * 1.05^(n-20). Used for Edge (damage, play + grid) and Wits (experience). Pace, Grit and the flask half of Wits unchanged. Jonah wrote "by [number]5"; I read that as 1.05 per point (asked in MORNING-REPORT 162). Edge 50 = x12.97 (was x6); Wits 100 = x99 (was x6).

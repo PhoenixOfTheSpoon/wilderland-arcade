@@ -13,5 +13,5 @@ const L = require('./lib.js');
  await D('q.P.x += 260; return 1'); for (let i = 0; i < 3; i++) { if (await D('return !!W._dbg().panel')) await K('KeyE'); await p.waitForTimeout(300); }
  await D(crab + ' return 1'); await p.waitForTimeout(700); await K('KeyF'); r = await D('const e = q.foes.find(e => e.i == 70); return 500 - e.hp'); 
  const full = await D(crab + ' q.foes[0].dir = 1; return 1'); await p.waitForTimeout(700); await K('KeyF'); const r2 = await D('const e = q.foes.find(e => e.i == 70); return 500 - e.hp');
- const atk = await D('return W.tiers.atk(d.S).dmg*W.tiers.dmg(d.S)*(1 + .1*d.S.st.edge)'); ok('with it: a shell hit does half a normal hit (was 1)', r == Math.max(1, Math.round(Math.round(atk)/2)) && r > 1, {shell:r, normal:atk});
+ const atk = await D('return W.tiers.atk(d.S).dmg*W.tiers.dmg(d.S)*W.statMul(d.S.st.edge, .1)'); ok('with it: a shell hit does half a normal hit (was 1)', r == Math.max(1, Math.round(Math.round(atk)/2)) && r > 1, {shell:r, normal:atk});
  const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', !e2.length, e2.slice(0, 3)); await b.close(); })();

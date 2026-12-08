@@ -12,7 +12,7 @@
   const enter = (area, at, a) => { A = area; api = a; let sx = A.start[0], sy = A.start[1]; const gt = at && at.k == 'gate' && A.gates.find(q => q.id == at.id), f = at && at.k == 'fire' && A.fires.find(q => q.id == at.id);
     if (gt) { sx = gt.gx + (gt.ax || 0); sy = gt.gy + (gt.ay || 0); } if (f) { sx = f.gx + 1; sy = f.gy; }
     G = {x:sx, y:sy, dx:sx, dy:sy, fx:1, fy:0, turn:0, hop:0, swing:0, shot:null, msg:0, foes:A.foes.map((q, i) => ({i, k:q[0], x:q[1], y:q[2], dx:q[1], dy:q[2], hp:W.FOES[q[0]].hp, mode:'', ux:0, uy:0, hurt:0, dir:1}))}; };
-  const hit = (e, d) => { const S = api.S(); d = Math.max(1, Math.round(d*(1 + .1*S.st.edge)*(W.tiers ? W.tiers.dmg(S) : 1))); e.hp -= d; e.hurt = .2; api.snd(300, .05); if (e.hp <= 0) { G.foes = G.foes.filter(q => q !== e); const D = W.FOES[e.k]; api.gain(D.xp, D.cin, e.k); } };
+  const hit = (e, d) => { const S = api.S(); d = Math.max(1, Math.round(d*W.statMul(S.st.edge, .1)*(W.tiers ? W.tiers.dmg(S) : 1))); e.hp -= d; e.hurt = .2; api.snd(300, .05); if (e.hp <= 0) { G.foes = G.foes.filter(q => q !== e); const D = W.FOES[e.k]; api.gain(D.xp, D.cin, e.k); } };
   const clear = (x0, y0, x1, y1) => { const sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0); let x = x0 + sx, y = y0 + sy; while (x != x1 || y != y1) { if (wall(x, y) || foeAt(x, y)) return false; x += sx; y += sy; } return true; };
   // the world's turn: every enemy does one thing
   const world = () => { G.turn++; for (const e of G.foes.slice()) { const D = W.FOES[e.k], dx = G.x - e.x, dy = G.y - e.y, man = Math.abs(dx) + Math.abs(dy); if (dx) e.dir = dx > 0 ? 1 : -1;
