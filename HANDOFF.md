@@ -1088,3 +1088,8 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 ## DEC 8 · BUILD 26k · Monty's Mountains: 3 s lesson, admin row
 - monty-facts.js REVEAL 2.2 + HOLD .8 = 3 s (Jonah: "3 seconds actually").
 - Admin only (api.admin() from the host): a row under the game (.wlm-admin): lesson speed Normal / 4x / Instant, Skip this lesson, +5 of everything, Open all mountains, Fill air, Up 100 m. adm.sp is never saved and resets on close. Players never see it and still cannot skip.
+
+## DEC 8 · BUILD 26l · The Wilds: attacks in any direction (bug report)
+- the-wilds-play.js ANY-DIR: in the side view auto() targets by true distance with a line-of-sight check against A.solids (sight()), sets P.aim = {x, y, e}; press('hit') fires a shot along it, and a blade hits the aimed enemy. Top view was already any-direction; flat view unchanged (lanes).
+- the-wilds-grid.js ANY-DIR: F hits the nearest enemy within reach (blade: the 8 squares around; shot: 5 squares, clear line) whatever you face, and turns you to it. With no enemy in reach it acts as before.
+- Test: dev-tests/wilds-anydir.js. Not done: aiming by hand (auto off) in the side view is still left/right.
