@@ -1133,3 +1133,9 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 
 ## DEC 8 · BUILD 26s · The Wilds: stat curve tamed
 - 26q's 1.05^(n-20) with no end ran away (Wits fed experience, levels fed points: Jonah reached level 42,476 in minutes). statMul now: 1 + per*n to 20; x1.05 a point from 21 to 50; past 50, +5% of the 50-point value per point. Edge 200 = x110, Wits 344 = x136. His walk keeps its level and points (nothing resets); asked whether he wants it put back (MORNING-REPORT 163).
+
+## DEC 8 · BUILD 26t · STICKY-KEY: late sign-in can never overwrite an account save (Sugar Siege, The Wilds, Monty's Mountains)
+- RISK FOUND while fixing 26r: all three games built their save key from api.profKey() every time they saved. Opened signed-out, then the account signs in mid-game -> the next save wrote the signed-out save INTO the account's key. (No report of this happening; Jonah's walk came back.)
+- FIX dc.html STICKY-KEY: each open has KS = {pk}; api.profKey() returns KS.pk (fixed), api.liveKey() the key right now, api.rebind() moves to it; cloud.set only writes while the live key equals KS.pk.
+- Each game rebinds only at a safe moment, after which it reloads its save: the-wilds.js recheck() (title screen), sugar-siege.js lateKey() (Sugar Map), montys-mountains.js lateKey() (st == 'play'; it saves the visit under the old key first).
+- Tests: dev-tests/wilds-late-signin.js (6), dev-tests/monty-admin.js (10). Sugar Siege: only the existing admin test was run; the late-key path there is not tested.

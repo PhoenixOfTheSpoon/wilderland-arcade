@@ -56,7 +56,9 @@
   const can = r => Object.keys(r.need).every(k => (S.bag[k] | 0) >= r.need[k]);
   const forge = r => { if ((S.gear[r.gear] | 0) != r.tier - 1) return; if (!can(r)) { forgeMsg = 'Not enough yet.'; return; } for (const k in r.need) S.bag[k] -= r.need[k]; S.gear[r.gear] = r.tier; forgeMsg = 'Forged: ' + r.n + '.'; save(true); };
   // ---- one step ----
-  const tick = dt => { T += dt; if (msg && (msg.s -= dt) <= 0) msg = null; if (paused) return;
+  // LATE-SIGN-IN (26t): the save key is fixed when the game opens. While you are simply standing in play, if the account has signed in since, this visit is saved under the key it started with and the account's own climb is loaded.
+  let lkT = 0; const lateKey = dt => { lkT += dt; if (lkT < .5 || st != 'play' || !api || !api.liveKey || !api.rebind) return; lkT = 0; if (api.liveKey() == api.profKey()) return; save(true); api.rebind(); load(); L = build(S.mt in MOUNTS ? S.mt : 1); place(S.rest | 0); say('Your account signed in. This is your saved climb.', 4); };
+  const tick = dt => { T += dt; lateKey(dt); if (msg && (msg.s -= dt) <= 0) msg = null; if (paused) return;
     if (st == 'lecture') { lec.t += dt*adm.sp; if (lec.t >= lec.total) { lec = null; st = 'play'; S.pend = null; save(true); } return; }       // nothing but time moves a lecture on
     if (st == 'dark') { if ((dark -= dt) <= 0) wake(); return; }
     if (st != 'play') return;

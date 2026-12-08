@@ -9,4 +9,9 @@ const L = require('./lib.js'); const ok = (c, m) => { console.log((c ? 'PASS ' :
   await click('Instant'); await pick(); await w(250); ok(await ev(d + '.st') == 'play' && await ev(d + '.S.notes.length') == 2, 'Instant: lesson over at once, note still written');
   await click('+5 of everything'); ok(await ev(d + '.S.bag.granite') == 5, '+5 of everything'); await click('Open all mountains'); ok(await ev(d + '.S.top[3]') == 1, 'Open all mountains');
   const c = await ev('(()=>{ const r = document.querySelector("#wl-monty").getBoundingClientRect(), a = document.querySelector(".wlm-admin").getBoundingClientRect(); return a.bottom <= innerHeight + 1 && r.height > 300; })()'); ok(c, 'game and admin row both fit the window');
+  // 26t: late sign-in: the account's climb is loaded, and this visit never overwrites it
+  const k0 = await ev(app + '.profKey()'); await ev('localStorage.setItem("wl-monty-v1:" + ' + JSON.stringify(k0) + ' + ":cloud:u5", JSON.stringify({v:1, mt:1, best:{1:640}, top:{}, bag:{wood:9}, gear:{boots:1}, deck:{}, notes:[], got:{}, rest:0, t:5}))');
+  await ev(app + '.setP({gdata:{}})'); await ev(app + '.cloudUid = "u5"'); await w(1200);   // a real sign-in swaps the profile, so the signed-out account copy is not there
+  ok(await ev(d + '.S.bag.wood') == 9 && await ev(d + '.S.best[1]') == 640, 'the account signs in during play: its saved climb is loaded');
+  ok(await ev('JSON.parse(localStorage.getItem("wl-monty-v1:" + ' + JSON.stringify(k0) + ')).bag.granite') == 5, 'the signed-out visit was kept under its own key');
   const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok(!e2.length, 'no page errors ' + e2.slice(0, 3).join(' | ')); await b.close(); })();

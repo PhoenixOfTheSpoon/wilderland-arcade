@@ -86,7 +86,8 @@
   // ---- the loop ----
   // LATE-SIGN-IN (26r, Jonah's walks showed "Empty"): walks are saved under the account's key. Opened in the first seconds after a reload, before the account had signed in, the Wilds looked under the signed-out key and found nothing. The walks were never touched. Now the title screen looks again whenever the key changes (and keeps asking the account copy while every slot is empty).
   let LK = '', lkT = 0, elsewhere = false; const allEmpty = () => !SV || !SV.slots.some(s => s);
-  const recheck = dt => { lkT += dt; if (lkT < .5) return; lkT = 0; const k = KEY(); if (k != LK) { LK = k; load(); merge(); sel = SV.cur || 0; } else if (!SVbad && allEmpty()) merge();
+  const recheck = dt => { lkT += dt; if (lkT < .5) return; lkT = 0; if (api.liveKey && api.rebind && api.liveKey() != api.profKey()) api.rebind();   /* 26t: only here, on the title screen, does the game move to the signed-in key */
+    const k = KEY(); if (k != LK) { LK = k; load(); merge(); sel = SV.cur || 0; } else if (!SVbad && allEmpty()) merge();
     elsewhere = false; if (allEmpty()) { try { for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (n && n.indexOf('wl-wilds-v1:') == 0 && n != k && n.indexOf(':older') < 0) { const o = JSON.parse(localStorage.getItem(n) || 'null'); if (o && Array.isArray(o.slots) && o.slots.some(s => s)) elsewhere = true; } } } catch (e) {} } };
   const frame = now => { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last)/1000 || 0); last = now; T += dt; if (!ready) return; if (scr == 'title') recheck(dt);
     g.setTransform(SC, 0, 0, SC, 0, 0); btns = [];
