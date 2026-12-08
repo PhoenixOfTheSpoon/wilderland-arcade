@@ -1067,3 +1067,8 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 
 ## DEC 8 · BUILD 26f · three more checked facts
 - monty-facts.js: l2 (limestone caves), i2 (blue glacier ice), w2 (tree rings); rows 13 to 15 in specs/learn-arcade-facts.md. 15 facts total. NOTE: WebFetch needs Jonah's approval when he is away, so facts were checked from search results of USGS / NPS pages only.
+
+## DEC 8 · BUILD 26g · Monty's Mountains: mountain 4 (Old Crown), air bottle
+- MOUNTS[4] Old Crown 3200 m (after:3): marble low, ice high (ice ledges above half), 'summit' limestone above .9 (teaches the Everest fact s1, which names Everest itself). RECIPES: Bigger Air Bottle (gear.air 1: airMax 100 -> 160; 2 pumice + 1 obsidian), Crown Boots (boots tier 4, jump 428; 3 marble + 2 ice). Resting now refills 30 air a second.
+- Shop shows only recipes not made yet (first four) and a "Made:" line. Four CLIMB buttons.
+- All 15 checked facts are now reachable in play. NEXT: more facts (each needs a source row), a picture per fact, Monty's stories, sounds.
