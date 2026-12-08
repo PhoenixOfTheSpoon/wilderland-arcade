@@ -1006,3 +1006,7 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 
 ## DEC 7 · BUILD 25t · The Wilds: map (M) with travel to fires; faster Yard
 - Jonah: "ASAP add a map cause I'm on the greywater yard and I can't move fast enough to the other side its boring theres no enemies and I want to be able to go back using a map (m hotkey)". Panel k 'map' in the-wilds.js (drawMap, mapSpots, ROUTE): fires you have rested at (S.fr, kept forever; old saves get their current tier's fires and their last fire) are buttons; Cinder Halt's fire is always open. W.play.warp(area, fireId). The Yard's run speed is 105 (was 46). The Yard still has no enemies, only carts: add some when building on.
+
+## DEC 7 · BUILD 25u · The Wilds: tiers are TEDIOUS, not twitchy; Yard enemies
+- Jonah: "its tedious I want tedious not some insanely hard catch the flame I want TEDIOUS". The flame is now the same small ritual at every tier (3 catches, wide mark, slow, 12 s; a miss just restarts it; "Later" leaves with nothing lost). Cinders (40 t^2) are paid on success. The nine-part LIST is unchanged and is where the difficulty lives. If he wants it longer: raise the multipliers in tasks().
+- Greywater Yard has 8 enemies (he said it was boring with none).
