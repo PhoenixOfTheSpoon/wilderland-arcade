@@ -1097,3 +1097,18 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 ## DEC 8 · BUILD 26m · The Wilds: the Salt Trader (Piercing Point)
 - Jonah: "a shop in salt grass flats to get piercing damage to do half your regular damage to the turtle" (the turtle = the Salt Crab, the only front-armoured enemy). AREAS.flats person 'trader' (look 'trader'), the-wilds-story.js trader(): 80 cinders (PIERCE_COST, my number) -> S.buy.pierce = 1, kept for good. the-wilds-play.js hitFoe: a front hit does round(d/2) with it, 1 without.
 - Test: dev-tests/wilds-trader.js. The shop sells one thing; more stock can go in the same talk.
+
+## DEC 8 · BUILD 26n · Wilds fall fix + hand aim; Parachute cap 5
+- the-wilds-play.js FALL-HOLD: after a fall P.hold blocks left/right until the keys are released (and at least .35 s); the safe spot is kept 16 px in from a solid's edges (on.b). HAND-AIM: side view, no auto target: hold up (or down in the air) +/- left/right to aim a shot or a blade.
+- the-wilds.js mig: auto target switched on once for old walks (opt.autoV); T still turns it off.
+- dc.html Workshop: Parachute cap 19 -> 5 (Jonah: "keep ... but cap at 5"). Bought levels above 5 still count.
+
+## QUEUE FROM DEC 8 13:44 (Jonah: "after this do everything else and schedule tasks to keep working")
+His answers: Classic Bounce Up MAY change now. World-wide quest = online, everybody (firestore.rules stay prepare-only: build what works with today's rules, write the diff for him). Home screen: build it, he reacts. He also said the Wilds has "not enough new levels cause we just finished all the levels" and the tier list is "just a more annoying repeat".
+1. Bounce Up classic: unreachable platforms; hearts / skills / character stats that do nothing; an arrow pointing to the boss; climb to at least 5,000 m; world-wide quest.
+2. Wilds tiers: a different short task list per tier (keep glow, level, cinder price on every tier); keep what is already counted.
+3. More Wilds levels.
+4. Home screen tidy (clear sections, a start-here row, less clutter).
+5. Prize counter declutter (tabs, fewer at once, one line saying what to do).
+6. Staff ranks: PLAN ONLY into specs/staff-ranks.md (brief in the chat of Dec 8 13:20), no build, no rules published.
+Open: should menu / calendar / achievements / shop be full screen too (question 160)?
