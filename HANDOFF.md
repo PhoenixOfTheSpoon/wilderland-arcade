@@ -1149,3 +1149,10 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 ## DEC 8 · BUILD 26v · The Wilds: a different list per tier (queue item 2)
 - the-wilds-tiers.js TIER-LISTS: LISTS[t] = rows of ['k', enemy, n] / ['run', n] / ['fires', n or 0 = all] / ['yard', n] / ['boss', n]; glow, level (3t) and cinders (40t^2) stay on every tier. Counters unchanged (S.tq.k, best, f, yard); new q.b0 = Aurel wins when the list began (set on first look, so only wins from now count). Kills of crab, crow and thief were already counted by onKill.
 - dev-tests/wilds-w4.js updated for the new Bronze and Brass lists.
+
+## DEC 8 · BUILD 26w · The Wilds: two more places (queue item 3, first part)
+- New file the-wilds-areas2.js (in FILES after the-wilds-areas.js): AREAS.shelf (The Brine Shelf, top view, 20 enemies, fires shelf1/shelf2) and AREAS.wreck (The Wreckers' Climb, side view, 17 enemies, 4 movers, fires wreck1/wreck2; its east gate is to:null "the Drowned Stair"). Flats gets a south gate.
+- Gates with press:1 (the Flats south gate, the Shelf north gate) are in the middle of an edge: E only (the-wilds-play.js skips its walk-off-the-side rule for them).
+- ROUTE (map) now has 9 areas; the map buttons are 23 px apart. "Every fire in the Wilds" is now 14.
+- Test: dev-tests/wilds-areas2.js (includes a reach check of every ledge of the climb). NOT played by hand.
+- NEXT for item 3: the Drowned Stair, a second boss, a new view type (Jonah wants every level different: flat, side, top and step exist).

@@ -77,7 +77,7 @@
     // what is close enough to use
     near = null; let best = 30; const see = (t, o, ox, oy) => { const d = A.view == 'top' ? Math.hypot(ox - P.x, oy - P.y) : Math.abs(ox - P.x) + (A.view == 'side' ? Math.abs(oy - P.y)*.6 : 0); if (d < best) { best = d; near = {t, o, x:ox, y:oy}; } };
     for (const f of A.fires || []) see('fire', f, f.x, f.y == null ? laneY(f.lane) : f.y); for (const p of A.people || []) if (p.tx == null) see('who', p, p.x, p.y == null ? laneY(p.lane) : p.y);   /* someone who is walking off cannot be talked to */ for (const q of A.gates || []) see('gate', q, q.x, q.y == null ? laneY(q.lane) : q.y);
-    for (const q of A.gates || []) if (!q.door && ((q.x > A.w/2 && P.x > q.x + 6) || (q.x < A.w/2 && P.x < q.x - 12))) { travel(q); return; }
+    for (const q of A.gates || []) if (!q.door && !q.press && ((q.x > A.w/2 && P.x > q.x + 6) || (q.x < A.w/2 && P.x < q.x - 12))) { travel(q); return; }
     if (A.boss && W.boss) W.boss.tick(dt); if (!P) return; auto(); foeTick(dt);
     for (const s of shots) { const st = s.vx*dt, sy = (s.vy || 0)*dt; s.x += st; s.y += sy; s.left -= Math.hypot(st, sy); if (A.view == 'top' && hitsRock(s.x, s.y + 15)) s.left = 0; for (const e of foes) { const D = W.FOES[e.k]; if (!e.dead && !s.hit[e.i] && Math.abs(e.x - s.x) < D.w/2 + 4 && s.y > e.y - D.h - 6 && s.y < e.y + 4) { s.hit[e.i] = 1; hitFoe(e, s.d); if (s.pierce) s.pierce--; else s.left = 0; } } if (A.view == 'side') for (const b of A.solids) if (s.x > b[0] && s.x < b[0] + b[2] && s.y > b[1] && s.y < b[1] + b[3]) s.left = 0; }
     shots = shots.filter(s => s.left > 0); foes = foes.filter(e => !e.dead);

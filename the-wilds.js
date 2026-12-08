@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
-  const FILES = ['the-wilds-areas.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
+  const FILES = ['the-wilds-areas.js', 'the-wilds-areas2.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
   const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder; 21 to 50: x1.05 each; then +5%'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more exp (21 to 50: x1.05 each, then +5%); flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
@@ -52,13 +52,13 @@
       B(VW - 96, y, 40, 20, capped ? 'MAX' : '+1', () => { if (S.pts > 0 && !(st[0] == 'grit' && maxHp(S) >= 20)) { S.pts--; S.st[st[0]]++; if (st[0] == 'grit') S.hp = Math.min(maxHp(S), S.hp + 1); save(); } }, {off:!S.pts || capped, sel:sel == i && S.pts > 0 && !capped}); });
     B(VW/2 - 50, VH - 38, 100, 18, 'Back (C)', closeP); };
   // ---- the map (M), 25w: pick an area on the left, see its layout on the right, tap a fire to go there (Jonah: 'a big map were you can select an area and it shows the layout and you tap on fire') ----
-  const ROUTE = ['lot', 'halt', 'road', 'flats', 'mill', 'yard', 'beacon'], VIEWN = {flat:'a street with lanes', side:'a climb', top:'open ground, seen from above', grid:'one square at a time'};
+  const ROUTE = ['lot', 'halt', 'road', 'flats', 'shelf', 'wreck', 'mill', 'yard', 'beacon'], VIEWN = {flat:'a street with lanes', side:'a climb', top:'open ground, seen from above', grid:'one square at a time'};
   let mapA = 'halt';
   const fireOpen = (a, f) => (S.fr || []).includes(a + ':' + f.id) || a == 'halt';
   const mapSpots = () => (W.AREAS[mapA].fires || []).filter(f => fireOpen(mapA, f)).map(f => ({a:mapA, id:f.id}));
   const openMap = () => { const here = Object.keys(W.AREAS).find(k => W.AREAS[k] === W.play.area()); mapA = ROUTE.includes(here) ? here : here == 'room' ? 'lot' : 'beacon'; sel = 0; };
   const drawMap = () => { g.fillStyle = 'rgba(29,26,24,.95)'; g.fillRect(6, 6, VW - 12, VH - 12); g.strokeStyle = '#f2c84b'; g.lineWidth = 1.5; g.strokeRect(6, 6, VW - 12, VH - 12); g.textAlign = 'left'; g.fillStyle = '#f2c84b'; g.font = '800 11px ' + FONT; g.fillText('MAP OF THE LOWMARCH', 14, 22);
-    ROUTE.forEach((a, i) => B(12, 30 + i*27, 112, 23, W.AREAS[a].n.replace('The Last Beacon: the courtyard', 'The Last Beacon'), () => { mapA = a; sel = 0; }, {sel:a == mapA, f:'700 8px '}));
+    ROUTE.forEach((a, i) => B(12, 26 + i*23, 112, 20, W.AREAS[a].n.replace('The Last Beacon: the courtyard', 'The Last Beacon'), () => { mapA = a; sel = 0; }, {sel:a == mapA, f:'700 8px '}));
     const A2 = W.AREAS[mapA], bx = 134, by = 30, bw = 332, bh = 178, mw = A2.view == 'grid' ? A2.map[0].length*30 : A2.w, mh = A2.view == 'grid' ? A2.map.length*30 : A2.h, k = Math.min(bw/mw, bh/mh), ox = bx + (bw - mw*k)/2, oy = by + (bh - mh*k)/2, X = x => ox + x*k, Y = y => oy + y*k, LY = l => A2.view == 'flat' ? W.LANES[l == null ? 1 : l] : 0;
     g.fillStyle = '#3d3631'; g.fillRect(bx, by, bw, bh); g.fillStyle = A2.view == 'top' ? '#a89c7a' : A2.view == 'grid' ? '#857560' : '#6f6a66'; g.fillRect(ox, oy, mw*k, mh*k); g.fillStyle = '#4a4541';
     if (A2.view == 'grid') A2.map.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] == '#') g.fillRect(X(x*30), Y(y*30), 30*k + .5, 30*k + .5); });
