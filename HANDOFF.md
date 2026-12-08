@@ -1112,3 +1112,6 @@ His answers: Classic Bounce Up MAY change now. World-wide quest = online, everyb
 5. Prize counter declutter (tabs, fewer at once, one line saying what to do).
 6. Staff ranks: PLAN ONLY into specs/staff-ranks.md (brief in the chat of Dec 8 13:20), no build, no rules published.
 Open: should menu / calendar / achievements / shop be full screen too (question 160)?
+
+## DEC 8 · BUILD 26o · Monty's Mountains: lessons never repeat
+- monty-facts.js NO-REPEAT: a used-up pile returns null for good (it used to reshuffle). The quiet pick-up message is just "+1 <material>" for 1.2 s.

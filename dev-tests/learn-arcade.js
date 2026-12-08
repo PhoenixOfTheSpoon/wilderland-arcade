@@ -23,7 +23,7 @@ const L = require('./lib.js'); const ok = (c, m) => { console.log((c ? 'PASS ' :
   await ev('document.querySelector(".wll-play").click()'); await w(2500); ok(await ev('!!document.querySelector("#wl-monty")'), "Monty's Mountains opens");
   const d = 'WLMonty._dbg()';
   // deck: every fact of a material once before any repeat, and never two the same in a row
-  ok(await ev('(()=>{ const F = WLMontyFacts, n = F.LIST.filter(f=>f.m=="granite").length; if (n < 2) return false; const deck = {}, seen = []; for (let i=0;i<n*6;i++) seen.push(F.next(deck, "granite").id); for (let r=0;r<6;r++) if (new Set(seen.slice(r*n, r*n+n)).size != n) return false; for (let i=1;i<seen.length;i++) if (seen[i]==seen[i-1]) return false; return true; })()'), 'deck: all facts before a repeat, never the same twice running');
+  ok(await ev('(()=>{ const F = WLMontyFacts, n = F.LIST.filter(f=>f.m=="granite").length; if (n < 2) return false; const deck = {}, seen = []; for (let i=0;i<n;i++) seen.push(F.next(deck, "granite").id); return new Set(seen).size == n && F.next(deck, "granite") === null && F.next(deck, "granite") === null; })()'), 'deck: every fact of a material once, then never again');
   ok(await ev('(()=>{ const F = WLMontyFacts, deck = {}; const a = F.next(deck, "pumice"); return !!a && F.next(deck, "pumice") === null; })()'), 'deck: a one-fact material is taught once, not repeated');
   // lecture: pick up, then try everything to skip it
   await ev('(()=>{ const D = ' + d + '; const o = D.L.led.find(o=>o.mat=="wood"); D.P.x = o.x + o.w/2; D.P.y = o.y; D.P.on = o; D.P.vy = 0; D.P.air = 100; })()'); await w(300); await p.keyboard.press('KeyE'); await w(300);

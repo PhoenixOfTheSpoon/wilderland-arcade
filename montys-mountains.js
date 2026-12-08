@@ -50,7 +50,7 @@
   const alt = () => Math.max(0, Math.round(P.y/PX));
   // ---- picking up: the bag, the deck, the lecture, the notes ----
   const teach = f => { lec = {f, t:0, total:F().seconds(f), words:f.t.split(/\s+/)}; st = 'lecture'; S.pend = f.id; };   // S.pend: a lecture cut short by a reload or by leaving starts again from its first word
-  const pick = o => { const m = o.mat; S.got[gk(o)] = 1; S.bag[m] = (S.bag[m] | 0) + 1; const f = F().next(S.deck, m); if (f) { S.notes.push({f:f.id, m, mt:L.Mt.n}); teach(f); } else say('+1 ' + F().MATS[m].n + '. (What you learned about it is in your Field Notes.)', 3); save(true); };
+  const pick = o => { const m = o.mat; S.got[gk(o)] = 1; S.bag[m] = (S.bag[m] | 0) + 1; const f = F().next(S.deck, m); if (f) { S.notes.push({f:f.id, m, mt:L.Mt.n}); teach(f); } else say('+1 ' + F().MATS[m].n, 1.2); save(true); };
   const passOut = () => { st = 'dark'; dark = DARK; S.passes = (S.passes | 0) + 1; if (!S.got.air) { S.got.air = 1; const f = F().next(S.deck, 'air'); if (f) { S.notes.push({f:f.id, m:'air', mt:L.Mt.n}); M._airFact = f; } } save(true); };
   const wake = () => { place(S.rest | 0); st = 'play'; if (M._airFact) { const f = M._airFact; M._airFact = null; teach(f); } else say('The air was too thin. You rested and woke up lower down. Nothing is lost.', 4); };
   const can = r => Object.keys(r.need).every(k => (S.bag[k] | 0) >= r.need[k]);

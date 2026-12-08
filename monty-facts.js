@@ -33,7 +33,7 @@
   F.next = (deck, mat, rnd) => { rnd = rnd || Math.random; const ids = F.LIST.filter(f => f.m == mat).map(f => f.id); if (!ids.length) return null; let d = deck[mat];
     if (!d || !Array.isArray(d.o)) d = deck[mat] = {o:shuffle(ids, rnd), i:0, last:''};
     for (const id of ids) if (!d.o.includes(id)) d.o.push(id);                      // a fact added in a later build joins the end of the pile
-    if (d.i >= d.o.length) { if (d.o.length < 2) return null; d.o = shuffle(d.o, rnd); if (d.o[0] == d.last) [d.o[0], d.o[1]] = [d.o[1], d.o[0]]; d.i = 0; }
+    if (d.i >= d.o.length) return null;   /* NO-REPEAT (26o, Jonah: "the same response ... does not repeat messages multiple times"): each fact is taught once. When a material has nothing new, the pick-up is quiet. A fact added later is taught the next time. */
     const id = d.o[d.i++]; d.last = id; return F.by(id); };
   // how long a fact plays (26j, Jonah: "the text should take like 3-4 seconds to finish maybe 2.5"): the words appear over 2.5 seconds, then 1 second to look at the whole thing = 3.5 seconds, the same for every fact. Nothing can shorten it.
   F.WPS = 2.5; F.REVEAL = 2.2; F.HOLD = .8;   /* 26k, Jonah: "3 seconds actually" */
