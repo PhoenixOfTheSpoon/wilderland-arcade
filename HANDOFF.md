@@ -1115,3 +1115,9 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 
 ## DEC 8 · BUILD 26o · Monty's Mountains: lessons never repeat
 - monty-facts.js NO-REPEAT: a used-up pile returns null for good (it used to reshuffle). The quiet pick-up message is just "+1 <material>" for 1.2 s.
+
+## DEC 8 · BUILD 26p · Skyward: hearts fix, boss arrow (queue item 1, first part)
+- WHY "the hearts don't work": maxHearts = min(20 - chutes, ...) and Jonah had 19 Parachutes, so hearts were 1 whatever HEART was. Now the Workshop cap is 5 (26n) and upgFor() clamps the level to the cap, so at most 5 count everywhere (Classic too). bounce-rpg.js chutes() also clamps to 5.
+- NOTE: the stored level stays (e.g. 19) but only 5 are used. The tickets spent on levels 6+ are NOT refunded yet: asked Jonah (MORNING-REPORT 161). The 26n What's New line saying "you keep every one" was wrong and is corrected.
+- BOSS-ARROW: bounce-rpg.js draws a second, red arrow (T.col, T.r in bounceMap.arrow) at the Big Crow arena whenever the gold goal arrow is not already on it.
+- STILL TO DO in item 1: unreachable platforms (need a reachability check over chunkAt: rows are 74 to 90 px apart, 1 to 3 clouds a row), stats/skills review, zones 2500 to 5000 m (Rainbow Rapids, Thunder Peaks, Kite Kingdom have sky colours only), world-wide quest.

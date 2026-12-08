@@ -28,9 +28,9 @@
   // ---- the arrow ----
   M.target = (S, I, next) => { const k = next && next.k, m = -I.p.y/10; if (k == 'crow') return {x:(I.arena.cx0 + I.arena.cx1 + 1)/2*480, y:I.arena.y + 40, n:'Big Crow'}; if (k == 'top') return null;
     if (m < 1500 && !(S.seen && S.seen.puffton)) return {x:I.town.inn.x, y:I.town.inn.y, n:'Puffton'}; if (m < 1500) return {x:I.p.x, y:-15000, n:'Windy Heights', up:1}; return {x:I.p.x, y:I.topY, n:'Top of the sky', up:1}; };
-  M.arrow = (g, T, I, w, h, camX, camY, t, ui) => { if (!T) return; const dx = T.x - I.p.x, dy = T.y - I.p.y, d = Math.hypot(dx, dy); if (d < 160) return; const a = Math.atan2(dy, dx), cx = w/2, cy = h*.45;
-    const x = Math.max(44, Math.min(w - 44, cx + Math.cos(a)*190)), y = Math.max(96, Math.min(h - 160, cy + Math.sin(a)*190)), bob = Math.sin(t*5)*3;
-    g.save(); g.translate(x + Math.cos(a)*bob, y + Math.sin(a)*bob); g.rotate(a); g.fillStyle = GOLD; g.strokeStyle = ui.INK; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(16, 0); g.lineTo(-8, -11); g.lineTo(-3, 0); g.lineTo(-8, 11); g.closePath(); g.fill(); g.stroke(); g.restore();
+  M.arrow = (g, T, I, w, h, camX, camY, t, ui) => { if (!T) return; const dx = T.x - I.p.x, dy = T.y - I.p.y, d = Math.hypot(dx, dy); if (d < 160) return; const a = Math.atan2(dy, dx), cx = w/2, cy = h*.45, RR = T.r || 190;
+    const x = Math.max(44, Math.min(w - 44, cx + Math.cos(a)*RR)), y = Math.max(96, Math.min(h - 160, cy + Math.sin(a)*RR)), bob = Math.sin(t*5)*3;
+    g.save(); g.translate(x + Math.cos(a)*bob, y + Math.sin(a)*bob); g.rotate(a); g.fillStyle = T.col || GOLD; g.strokeStyle = ui.INK; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(16, 0); g.lineTo(-8, -11); g.lineTo(-3, 0); g.lineTo(-8, 11); g.closePath(); g.fill(); g.stroke(); g.restore();
     const tx = T.n + ' ' + Math.round(d/10).toLocaleString('en-US') + ' m'; g.font = '800 12px ' + ui.font; g.textAlign = 'center'; const tw = g.measureText(tx).width + 12, ty = y + (Math.sin(a) < -.5 ? 30 : -22); g.fillStyle = 'rgba(251,246,234,.9)'; g.fillRect(Math.max(4, Math.min(w - tw - 4, x - tw/2)), ty - 12, tw, 17); g.fillStyle = ui.INK; g.fillText(tx, Math.max(4 + tw/2, Math.min(w - tw/2 - 4, x)), ty + 1); };
   // ---- the class picker on the Skills page ----
   M.clsBox = (i, w) => ({x:30, y:86 + i*92, w:w - 60, h:80});
