@@ -100,7 +100,9 @@ A.register('secrets', { mount(host, api){
   // repair older saves: a solved place always unlocks the one after it
   { let k = 0; while (k < SCENES.length-1 && S.solved[SCENES[k].id]) k++; S.ch = Math.max(S.ch|0, k); }
   const found = () => Object.keys(S.secrets).length, solvedN = () => Object.keys(S.solved).length;
-  const score = () => solvedN()*500 + found()*150 + (S.done ? 2000 : 0);
+  /* REPLAY-COUNTS (26a, Jonah: 'you cant cash out in secrets so it's impossible to get any more secrets regular achievements after finishing'): Secrets only counted a game when it paid tickets, and everything pays once, so 'Secrets Regular' stopped at 22 and 'Secrets Ace' could never reach its first goal (the best possible score was 7,250 of 10,000). Now every puzzle you solve again in 'Play the story again' counts as a finished game (no tickets), and every story you finish again adds 2,500 to your score. */
+  const score = () => solvedN()*500 + found()*150 + (S.done ? 2000 : 0) + (S.loops | 0)*2500;
+  const play1 = () => { try { api.play && api.play(score()); } catch (e) {} };
   const pay = (key, n, label) => { if (S.paid[key]) return 0; S.paid[key] = 1; let got = 0; try { got = api.tix ? api.tix(n, score(), label) : 0; } catch(e){} save(); return got; };
   const wrap = H('div', {style:{fontFamily:A.font, maxWidth:'640px', margin:'0 auto', background:'#120c08', borderRadius:'14px', overflow:'hidden', color:'#EDE9D8', position:'relative', userSelect:'none'}}); host.appendChild(wrap);
   const top = H('div', {style:{display:'flex', alignItems:'center', gap:'8px', padding:'8px 12px', background:'#1f150d', flexWrap:'wrap'}});
@@ -123,9 +125,9 @@ A.register('secrets', { mount(host, api){
       H('div', {style:{fontWeight:800, fontSize:'18px', color:C.gold}}, title), body, H('div', {style:{display:'flex', gap:'8px', flexWrap:'wrap', justifyContent:'center'}}, help ? helpB(help) : null, btn('Close', closeModal))); stage.append(modal); };
   const solve = id => { if (S.solved[id]) return; const sc = SCENES.find(x => x.id == id); S.solved[id] = 1; if (sc.reward && !S.items.includes(sc.reward)) S.items.push(sc.reward); closeModal(); A.sfx('win');
     if (id != 'vault') S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1);   // unlock the next place right away, even if the talk is skipped
-    const got = pay('p_'+id, 120*(SCENES.indexOf(sc)+1), 'SECRETS'); stat(api, 'secretsChapters', solvedN()); api.score(score());
+    const again = !!S.paid['p_'+id]; const got = pay('p_'+id, 120*(SCENES.indexOf(sc)+1), 'SECRETS'); if (again) play1(); stat(api, 'secretsChapters', solvedN()); api.score(score());
     say([sc.next, 'You got: '+ITEMS[sc.reward]+(got ? ' · +'+A.fmt(got)+' tickets' : '')], () => { if (id == 'vault') finale(); else { S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1); view = SCENES.indexOf(sc)+1; save(); render(); story(); } }); save(); render(); };
-  const finale = () => { S.done = true; const all = found() >= N_SECRETS; const got = pay('finale', 1500, 'SECRETS'); stat(api, 'secretsDone', 1); api.score(score()); save(); render();
+  const finale = () => { S.done = true; const all = found() >= N_SECRETS; const again = !!S.paid.finale; if (again) S.loops = (S.loops | 0) + 1; const got = pay('finale', 1500, 'SECRETS'); if (again) play1(); stat(api, 'secretsDone', 1); api.score(score()); save(); render();
     say(['Juniper smiles. “Every arcade needs a keeper. I think it’s time I had a helper.”', 'You are now a Keeper of the Wilderland Arcade! 🌲'+(got ? ' · +'+A.fmt(got)+' tickets' : ''),
       all ? 'Juniper leans in and whispers: “You found ALL '+N_SECRETS+' secrets. Nobody has ever done that. The arcade itself thanks you.” ✨' : 'Juniper winks: “There are still '+(N_SECRETS - found())+' secrets hiding in these places. A true keeper finds them all.”'],
       () => { if (all) { const g2 = pay('allsecrets', 3000, 'SECRETS'); if (g2) say(['SECRET ENDING · +'+A.fmt(g2)+' tickets. You are the Secret Keeper!']); } }); };
@@ -201,7 +203,7 @@ A.register('secrets', { mount(host, api){
     inv.innerHTML = ''; if (S.solved[sc.id] && view < S.ch && view < SCENES.length-1) inv.append(btn('➡ Go to '+SCENES[view+1].n, () => { view++; closeModal(); render(); story(); }, C.lime, '#015640'));
     inv.append(H('b', {style:{color:C.gold}}, 'Bag:')); if (!S.items.length) inv.append(H('span', {style:{opacity:.6}}, 'empty'));
     S.items.forEach(k => inv.append(H('span', {style:{background:'rgba(255,255,255,.12)', borderRadius:'999px', padding:'4px 10px'}}, ITEMS[k])));
-    if (S.done) inv.append(btn('↺ Play the story again', () => { const keep = {paid:S.paid, secrets:S.secrets}; S = {...fresh(), ...keep}; view = 0; save(); render(); story(); }));
+    if (S.done) inv.append(btn('↺ Play the story again', () => { const keep = {paid:S.paid, secrets:S.secrets, loops:S.loops | 0}; S = {...fresh(), ...keep}; view = 0; save(); render(); story(); }));
   };
   const story = () => { const sc = SCENES[Math.min(view, SCENES.length-1)]; if (!S.intro[sc.id]) { S.intro[sc.id] = 1; save(); say(sc.intro); } else if (!lines.length) nextLine(); };
   view = Math.min(S.ch, SCENES.length-1); render(); story(); api.score(score());
