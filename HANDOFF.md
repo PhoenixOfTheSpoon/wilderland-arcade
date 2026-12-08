@@ -1165,3 +1165,6 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 ## DEC 8 · BUILD 26y · Prize Counter declutter (queue item 5, first step)
 - prizes2.js TIDY: tabs = five main (upg, shop, avatar, wild, chal) + a More/Less button (class wlp-more) for the other seven; the open tab always shows. Prizes tab: heading "ALL PRIZES", a one-line hint (wlp-hint), and the theme / set / rarity chip rows only when filtOpen or a filter is in use (button wlp-filt; "Hide filters" also clears them). Can afford and Buy all affordable stay visible. Nothing removed; moreTabs and filtOpen are not saved.
 - Test: dev-tests/prize-tidy.js.
+
+## DEC 8 · BUILD 26z · The Wilds: stat curve, third try (Jonah's number)
+- Jonah on 26s: "naw thats bad I want like 1.01x every level still multiplicativly but not too steep". statMul: 1 + per*n to 20 points, then x1.01 a point with no cap. Edge 50 = x4.04, Edge 200 = x18, Wits 100 = x4.4, Wits 344 = x50.
