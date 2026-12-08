@@ -1156,3 +1156,8 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - ROUTE (map) now has 9 areas; the map buttons are 23 px apart. "Every fire in the Wilds" is now 14.
 - Test: dev-tests/wilds-areas2.js (includes a reach check of every ledge of the climb). NOT played by hand.
 - NEXT for item 3: the Drowned Stair, a second boss, a new view type (Jonah wants every level different: flat, side, top and step exist).
+
+## DEC 8 · BUILD 26x · Home screen: START HERE row (queue item 4, first step; Jonah reacts)
+- dc.html START-HERE: a first shelf (same shelf template as Recently Played) with nine tiles that open things: scroll to the games, quickPlay, openSugar, openWilds, openLearn, openShopTab('shop'), openShopTab('upg'), achievements, the Menu. Icons are small inline SVG data URIs (no emoji). Hidden while a search or zone filter is on. The Recently Played shelf is hidden while empty.
+- This is deliberately a small first step, not a redesign. Ideas not done: fewer header buttons, a shorter sidebar, zone chips as big tabs. Waiting for Jonah's reaction.
+- Test: dev-tests/home-start.js.
