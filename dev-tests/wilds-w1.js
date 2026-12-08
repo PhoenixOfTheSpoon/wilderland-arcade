@@ -28,7 +28,7 @@ const L = require('./lib.js');
  await K('KeyS'); await K('KeyE'); await K('KeyE'); r = await D('return {cls:d.S.cls, p:!!d.panel}'); ok('"Let me think" leaves you with no trade', r.cls == 'none' && !r.p, r);
  // the road: SIDE view
  await D('q.P.x = 1900; return 1'); await p.waitForTimeout(300); r = await D('return {area:q.id, view:q.A.view, foes:q.foes.length, saved:d.SV.slots[0].at.a}');
- ok('walking off the east end goes to the Sunk Road (SIDE), with enemies, and the area is saved', r.area == 'road' && r.view == 'side' && r.foes == 10 && r.saved == 'road', r);
+ ok('walking off the east end goes to the Sunk Road (SIDE), with enemies, and the area is saved', r.area == 'road' && r.view == 'side' && r.foes == 14 && r.saved == 'road', r);
  await p.waitForTimeout(400); const y0 = await D('return q.P.y'); await p.keyboard.down('Space'); await p.waitForTimeout(250); r = await D('return q.P.y'); await p.keyboard.up('Space'); ok('Space jumps in a SIDE area', r < y0 - 30, {y0, r});
  await p.waitForTimeout(900); r = await D('return {y:q.P.y, on:!!q.P.on}'); ok('and lands again on the ground', r.y == 440 && r.on, r);
  await p.screenshot({path:'dev-tests/art/wilds-road-' + vp.width + '.png'});
@@ -43,7 +43,7 @@ const L = require('./lib.js');
  r = await D('q.P.inv = 0; d.S.hp = 5; const sx = q.P.safe.x; q.P.x = 560; q.P.y = 700; q.P.vy = 0; return sx'); await p.waitForTimeout(250); const f = await D('return {hp:d.S.hp, x:q.P.x, y:q.P.y}'); ok('falling in the pit costs 1 heart and puts you back on safe ground', f.hp == 4 && Math.abs(f.x - r) < 2, f);
  // the fire
  await D('q.P.x = 1500; q.P.y = 440; q.P.vy = 0; q.foes.length = 3; d.S.flask = 0; return 1'); await p.waitForTimeout(200); await K('KeyE'); r = await D('return {hp:d.S.hp, max:d.S.st.grit + 5, flask:d.S.flask, at:d.S.at, foes:q.foes.length}');
- ok('E at a fire: full hearts and flask, saved there, enemies are back', r.hp == r.max && r.flask == 2 && r.at.k == 'fire' && r.at.id == 'road1' && r.foes == 10, r);
+ ok('E at a fire: full hearts and flask, saved there, enemies are back', r.hp == r.max && r.flask == 2 && r.at.k == 'fire' && r.at.id == 'road1' && r.foes == 14, r);
  // the mage: reachable, asks once, forever
  // 25l: the mage is BEHIND the Halt: west gate, the Back Lot, a door, a room, a cat in a hat
  await D('q.go("halt", {k:"spawn"}); q.P.x = 8; return 1'); await p.waitForTimeout(300); r = await D('return {area:q.id, x:q.P.x}'); ok('walking off the WEST end of Cinder Halt goes back to the Back Lot', r.area == 'lot', r);

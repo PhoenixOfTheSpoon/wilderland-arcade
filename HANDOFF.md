@@ -1020,3 +1020,10 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Map (Jonah: "the map is confusing just make a a big map were you can select an area and it shows the layout and you tap on fire to go there"): drawMap rewritten in the-wilds.js: area buttons on the left, the layout of the chosen area on the right (walls, planks, pools, lanes or the step grid), gold FIRE buttons for fires you rested at, a "you" marker. Glow meter moved under the T line so it no longer covers the level.
 - Tests: dev-tests/wilds-w5.js (boss + ending), wilds-w4.js (map by keys and by tap). Run the wilds tests one or two at a time: four browsers at once slow the frames and time-based checks fail.
 - The whole planned route is now playable end to end. Left from the plan: gear and the bag, class abilities, the five other enemy kinds, the three side caves, Hask and Pim as people.
+
+## DEC 7 · BUILD 25x · The Wilds: three enemy kinds, stronger Aurel, the altar, less glow
+- Jonah: "mor stuff and boss auto respawns so make it you go back to beacon but theres a respawn altar if you want to fight him also he was super weak also I need more variety and the ammount of glow needed is rediculous".
+- Enemies (W.FOES): crab (front:1, hits on its facing side do 1), crow (charge + fly, tele .7), thief (steal:5, flees 5 s, e.loot is paid back double on a kill). touch() in play decides heart or theft. Placed in road, flats, mill, yard. The tier list still counts only Husk / Moth / Hound.
+- Aurel: HP [240, 128, 240] x scale(S) = 1 + .2 tier + .04 (level - 1); hits for 2 (the 40% cap still applies); room 1 alternates cone and a ring where you stand; room 3 alternates one lane and two lanes; a bell does max/8.
+- Altar: people id 'altar' in beacon. S.boss = {beat, n, again}. spawnFoes skips the room-1 boss when beat and not again; W.play.reboss() sets again. A win after the first skips the choice and pays 60 x (1 + tier) cinders.
+- Glow: need(t) = 100 x 1.6^(t-1). Tests: wilds-w6.js (enemies), w5 (boss, altar, scaling), w4.

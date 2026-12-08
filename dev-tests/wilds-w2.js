@@ -8,7 +8,7 @@ const L = require('./lib.js');
  await p.evaluate(() => { const d = window.WLWilds._dbg(); if (d.S) d.S.opt = {auto:0}; });   // these checks press F themselves (auto attack has its own test: wilds-w3.js)
  let r = await D('const A = window.WLWilds.AREAS; return ["halt", "road", "flats"].map(k => A[k].view)'); ok('the three main areas each use a different view: flat, side, top', r.join() == 'flat,side,top', r);
  await D('q.go("road", {k:"gate", id:"east"}); q.P.x = 4300; return 1'); await p.waitForTimeout(300); r = await D('return {area:q.id, view:q.A.view, x:Math.round(q.P.x), y:Math.round(q.P.y), foes:q.foes.length}');
- ok('the east end of the Sunk Road now leads to Saltgrass Flats (TOP view) with enemies', r.area == 'flats' && r.view == 'top' && r.foes == 12, r);
+ ok('the east end of the Sunk Road now leads to Saltgrass Flats (TOP view) with enemies', r.area == 'flats' && r.view == 'top' && r.foes == 18, r);
  await D('q.foes.length = 0; return 1'); const y0 = r.y; await K('KeyS', 400); r = await D('return {y:q.P.y, fy:q.P.fy}'); ok('S walks DOWN the screen and you face that way', r.y > y0 + 30 && r.fy == 1, r);
  const x0 = await D('return q.P.x'); await K('KeyD', 300); r = await D('return q.P.x'); ok('D walks right', r > x0 + 20, r);
  await p.keyboard.down('KeyD'); await p.keyboard.down('KeyW'); await p.waitForTimeout(250); r = await D('return {fx:q.P.fx, fy:q.P.fy}'); await p.keyboard.up('KeyD'); await p.keyboard.up('KeyW'); ok('two keys walk on the diagonal', Math.abs(r.fx - .7071) < .01 && Math.abs(r.fy + .7071) < .01, r);

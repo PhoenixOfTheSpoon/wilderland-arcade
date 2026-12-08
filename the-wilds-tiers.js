@@ -2,7 +2,7 @@
 // His rules: "every 3 milestones your class upgrades execpt for the 13th you upgrade there too" (the trade grows at tiers 3, 6, 9, 12, 13), and, after 25p:
 // "getting higher is still SO DANG EASY make it SO DANG IMPOSSIBLE I want complaints of I can't get higher this isn't fair (not just a single hard task but so much to do)".
 // So a tier is now a LIST. For tier t (1 to 13) ALL of this, counted from your last tier:
-//   glow            300 x 3^(t-1): 300, 900, 2,700 ... about 159 million for the last          (an enemy leaves its experience value in glow)
+//   glow            25x (Jonah: 'the ammount of glow needed is rediculous'): 100 x 1.6^(t-1): 100, 160, 256, 410 ... about 28,000 for the last (was 300 x 3^(t-1), 159 million)
 //   each kind       10 x t Husks, 10 x t Ash Moths and 10 x t Rail Hounds put down
 //   untouched       5 + 3t enemies in a row without being hit once
 //   every fire      rest at every fire in the Wilds (all of them, again, each tier)
@@ -16,7 +16,7 @@
 (() => {
   'use strict';
   const W = window.WLWilds = window.WLWilds || {}, UP = [3, 6, 9, 12, 13], MAX = 13, KINDS = ['husk', 'moth', 'hound'];
-  const need = t => Math.round(300*Math.pow(3, t - 1));
+  const need = t => Math.round(100*Math.pow(1.6, t - 1));
   const name = t => t > 0 ? W.TIERS[t - 1] : 'No tier';
   const ups = S => UP.filter(t => (S.tier | 0) >= t).length;
   const fires = () => { const out = []; for (const a in W.AREAS) for (const f of W.AREAS[a].fires || []) out.push(a + ':' + f.id); return out; };
