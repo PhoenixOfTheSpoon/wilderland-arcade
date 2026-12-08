@@ -29,7 +29,7 @@
   const fresh = () => ({v:1, mt:1, best:{}, top:{}, bag:{}, gear:{boots:0}, deck:{}, notes:[], got:{}, rest:0, seenMonty:0, passes:0, t:0});
   const load = () => { bad = false; let raw = null; try { raw = localStorage.getItem(KEY()); } catch (e) { bad = true; } let s = null; if (raw != null) { try { s = JSON.parse(raw); if (!s || typeof s != 'object') throw 0; } catch (e) { bad = true; s = null; } }
     let c = null; try { c = api && api.cloud && api.cloud.get(); } catch (e) {} if (!bad && c && c.v && (!s || (c.t || 0) > (s.t || 0))) s = c;   // the newer of this computer and the account
-    S = Object.assign(fresh(), s || {}); S.gear = Object.assign({boots:0, axe:0, air:0}, S.gear); for (const k of ['best', 'top', 'bag', 'deck', 'got']) S[k] = S[k] || {}; S.notes = S.notes || []; };
+    S = Object.assign(fresh(), s || {}); S.gear = Object.assign({boots:0, axe:0, air:0}, S.gear); for (const k of ['best', 'top', 'bag', 'deck', 'got']) S[k] = S[k] || {}; S.notes = S.notes || []; { const seen = {}; S.notes = S.notes.filter(n => n && n.f && !seen[n.f] && (seen[n.f] = 1)); }   /* NO-REPEAT (27g, Jonah's Field Notes showed the same two marble facts over and over): each fact is kept once. Notes written before 26o are tidied here. */ };
   const save = now => { if (bad || !S) return; S.t = Date.now(); try { localStorage.setItem(KEY(), JSON.stringify(S)); } catch (e) {} if (now || !save.t || Date.now() - save.t > 8000) { save.t = Date.now(); try { api && api.cloud && api.cloud.set(S); } catch (e) {} } };
   M.peek = a => { const keep = api; api = a || api; let s = null; try { s = JSON.parse(localStorage.getItem(KEY())); } catch (e) {} let c = null; try { c = api && api.cloud && api.cloud.get(); } catch (e) {} api = keep || api; if (S && root()) return S; return (c && (!s || (c.t || 0) > (s.t || 0))) ? c : s; };
   const root = () => !!cv;
@@ -50,8 +50,9 @@
   const alt = () => Math.max(0, Math.round(P.y/PX));
   // ---- picking up: the bag, the deck, the lecture, the notes ----
   const teach = f => { lec = {f, t:0, total:F().seconds(f), words:f.t.split(/\s+/)}; st = 'lecture'; S.pend = f.id; };   // S.pend: a lecture cut short by a reload or by leaving starts again from its first word
-  const pick = o => { const m = o.mat; S.got[gk(o)] = 1; S.bag[m] = (S.bag[m] | 0) + 1; const f = F().next(S.deck, m); if (f) { S.notes.push({f:f.id, m, mt:L.Mt.n}); teach(f); } else say('+1 ' + F().MATS[m].n, 1.2); save(true); };
-  const passOut = () => { st = 'dark'; dark = DARK; S.passes = (S.passes | 0) + 1; if (!S.got.air) { S.got.air = 1; const f = F().next(S.deck, 'air'); if (f) { S.notes.push({f:f.id, m:'air', mt:L.Mt.n}); M._airFact = f; } } save(true); };
+  const fresh1 = m => { let f; while ((f = F().next(S.deck, m)) && S.notes.some(n => n.f == f.id)); return f; };   // the next fact of this material that is NOT already in the notes
+  const pick = o => { const m = o.mat; S.got[gk(o)] = 1; S.bag[m] = (S.bag[m] | 0) + 1; const f = fresh1(m); if (f) { S.notes.push({f:f.id, m, mt:L.Mt.n}); teach(f); } else say('+1 ' + F().MATS[m].n, 1.2); save(true); };
+  const passOut = () => { st = 'dark'; dark = DARK; S.passes = (S.passes | 0) + 1; if (!S.got.air) { S.got.air = 1; const f = fresh1('air'); if (f) { S.notes.push({f:f.id, m:'air', mt:L.Mt.n}); M._airFact = f; } } save(true); };
   const wake = () => { place(S.rest | 0); st = 'play'; if (M._airFact) { const f = M._airFact; M._airFact = null; teach(f); } else say('The air was too thin. You rested and woke up lower down. Nothing is lost.', 4); };
   const can = r => Object.keys(r.need).every(k => (S.bag[k] | 0) >= r.need[k]);
   const forge = r => { if ((S.gear[r.gear] | 0) != r.tier - 1) return; if (!can(r)) { forgeMsg = 'Not enough yet.'; return; } for (const k in r.need) S.bag[k] -= r.need[k]; S.gear[r.gear] = r.tier; forgeMsg = 'Forged: ' + r.n + '.'; save(true); };

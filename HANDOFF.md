@@ -1200,3 +1200,9 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - staff.js: the panel is now "Permission Powers" with tabs by rank (Hire and manage [owner], Chat, Muted by staff, Reports, Flagged scores, Staff log, My rank). RULES CHECK on open (staffX.probe): refused -> stage2 = false, one waiting line, only flagging. Buttons are 44 px.
 - dc.html Menu > ADMIN: "Staff: hire and manage" (owner) and "Permission Powers" (owner + staff). moderation.js F8: "WHAT STAFF DID (THE LAST 50)".
 - Tests: dev-tests/staff-ranks.js (29) against a JS MODEL of the rules. The real rules were not run on an emulator.
+
+## DEC 8 · BUILD 27g · Staff tasks; Field Notes without repeats
+- staff.js STAFF TASKS (Jonah: "add tasks to motivate them to do their job and rank up and slight rewards"): a "My tasks" tab for staff. Four tasks per rank stage (Trial/Jr · regular/Sr · heads and up): agree to the staff promise (100 tickets), on-duty minutes with the panel open 10/30/60 (200), on-duty days 2/3/5 (300), fair flags 3/6/9 with at most 3 counted a day (150). Paid once per rank through api.grant (host caps a call at 500). Progress in P.gdata.staffT[rank].
+- ON PURPOSE no task counts mutes, removals or closed reports (it would pay staff to punish). Finishing all four does NOT promote: it writes one staffLog line "finished rank tasks" (WLCloud.staffX.note; needs the stage 2 rules) so the owner sees it in F8 and decides.
+- Monty's Mountains: load() keeps each fact once in S.notes; fresh1() skips facts already in the notes; the Learn Arcade Field Notes page lists each fact once.
+- Tests: dev-tests/staff-ranks.js (34).

@@ -177,6 +177,7 @@ WLCloud.staffX = {
   closeReport: (id, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'reports', id)); sLog(b, rank, 'close report', id, name); return b.commit(); },
   reports: cb => onSnapshot(query(collection(db, 'reports'), orderBy('at', 'desc'), limit(60)), s => cb(rows(s)), e => cb(null, e)),
   flags: cb => onSnapshot(query(collection(db, 'flags'), orderBy('at', 'desc'), limit(60)), s => cb(rows(s)), e => cb(null, e)),
+  note: (rank, what) => { needMe(); return addDoc(collection(db, 'staffLog'), { by: ME.uid, rank: String(rank || ''), what: String(what).slice(0, 40), target: ME.uid, n: '', at: serverTimestamp() }); },   /* 27g: a plain line for the owner, e.g. 'finished rank tasks' */
   log: cb => onSnapshot(query(collection(db, 'staffLog'), orderBy('at', 'desc'), limit(50)), s => cb(rows(s)), e => cb(null, e)),
 };
 // Temporary kick: the player's tabs show a countdown screen until the time is up.
