@@ -1176,3 +1176,9 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - Staff can only FLAG a chat message (WLCloud.report with t = "STAFF <rank>: <reason> · <message>"), which lands in the owner's F8 reports. Mute / remove / read reports for staff = stage 2, needs rules Jonah publishes.
 - NOT VERIFIED: that the LIVE Firestore rules match firestore.rules in the repo (an old note says they may be unpublished). If Hire is refused live, that is why.
 - Test: dev-tests/staff-ranks.js (11; the database is a stub).
+
+## DEC 8 · BUILD 27b · The Wilds: buy x1/x5/x10/x100/Max; the runaway walk put back (Jonah asked for both)
+- the-wilds.js BUY-N: buyN (not saved) + five small buttons on the character page; the stat button spends min(buyN, points) (Grit still stops at 20 hearts).
+- RUNAWAY-FIX in mig(): a walk with lvl > 2000 and no fixLvl -> fixLvl = old level, lvl 250, xp 0, st {grit 20, edge 159, pace 159, wits 159}, pts 1 (= 249 levels x 2 points). Jonah: "put me back at 250 with stats all balanced (not grit though cause thats 20)". Runs on the local save and on an account copy when it is merged. Nothing else changes.
+- Test: dev-tests/wilds-buyn.js.
+- NOT DONE, asked (MORNING-REPORT 169): "make it so auto cash out works when your not actually playing for the mines". Today Auto Cash Out is a 1-second timer INSIDE the open Deep Mines game (games-idle.js acT). With the game closed nothing runs; away digging is paid when the Mines is next opened (Night Shift) and then cashed within a second. A true background cash-out needs the ore rate saved with the mine (S.rps) and a host timer that pays tickets the same way cashOut does: a real change to the ticket path, so it waits for his answer.

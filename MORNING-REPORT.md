@@ -418,3 +418,4 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   166. Hiring is by arcade username, not email, because the staff list is in a record everyone can read. OK?
   167. Stage 2 (staff can mute, read reports, remove messages) needs the rules in specs/staff-ranks.md, section 3. Say "go" and I build the buttons; you publish the rules after your helper chat reads the diff.
   168. Should staff have a badge next to their name in chat?
+  169. DEEP MINES auto cash out while not playing: today it only runs while the Mines is open; ore dug while away is paid when you next open it and is then cashed within a second. Do you mean (a) it should pay tickets while you are in ANOTHER game or on the home screen, (b) while the arcade is closed too (paid when you come back, without opening the Mines), or both? Either one changes how tickets are paid, so I want your answer first.

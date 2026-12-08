@@ -1,0 +1,14 @@
+// 27b: THE WILDS: the runaway walk goes back to level 250 with even stats; stat points can be spent x1, x5, x10, x100 or Max.
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:768}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 300) : '')); };
+ const E = s => p.evaluate(s), W = ms => p.waitForTimeout(ms); const key0 = await E(app + '.profKey()');
+ await E('localStorage.setItem("wl-wilds-v1:" + ' + JSON.stringify(key0) + ', JSON.stringify({v:1, cur:0, slots:[{v:1, lvl:42476, xp:514133, pts:84186, st:{grit:20, edge:200, pace:200, wits:344}, cls:"mage", hp:20, flask:65, cin:10300, at:{a:"halt", k:"spawn"}, seen:{start:1}, abil:{dog:1}, dogN:12, tier:6, glow:1678, buy:{pierce:1}, fr:["flats:flats1"], t:5}, {v:1, lvl:40, xp:3, pts:7, st:{grit:5, edge:30, pace:20, wits:16}, cls:"archer", hp:9, flask:2, cin:50, at:{a:"halt", k:"spawn"}, seen:{start:1}, abil:{}, dogN:0, tier:2, glow:10, t:4}, null]}))');
+ await E(app + '.openWilds()'); await W(2500);
+ let r = await E('(()=>{ const s = WLWilds._dbg().SV.slots; return {a:{lvl:s[0].lvl, st:s[0].st, pts:s[0].pts, tier:s[0].tier, cin:s[0].cin, glow:s[0].glow, dog:s[0].abil.dog, buy:s[0].buy, was:s[0].fixLvl}, b:{lvl:s[1].lvl, st:s[1].st, pts:s[1].pts}}; })()');
+ ok('the runaway walk: level 250, Grit 20, 159 each, 1 point; tier, cinders, glow, dog and Piercing Point kept', r.a.lvl == 250 && r.a.st.grit == 20 && r.a.st.edge == 159 && r.a.st.pace == 159 && r.a.st.wits == 159 && r.a.pts == 1 && r.a.tier == 6 && r.a.cin == 10300 && r.a.glow == 1678 && r.a.dog == 1 && r.a.buy.pierce == 1 && r.a.was == 42476, r.a);
+ ok('an ordinary walk (level 40) is not touched', r.b.lvl == 40 && r.b.st.edge == 30 && r.b.pts == 7, r.b);
+ await p.keyboard.press('Enter'); await W(500); await E('(()=>{ const S = WLWilds._dbg().S; S.pts = 137; })()'); await p.keyboard.press('KeyC'); await W(300);
+ const tap = async (fx, fy) => { const c = await p.locator('canvas').last().boundingBox(); await p.mouse.click(c.x + c.width*fx/480, c.y + c.height*fy/270); await W(150); };
+ await tap(480 - 196 + 2*34 + 16, 112); await tap(480 - 76, 122 + 25 + 10); r = await E('(()=>{ const S = WLWilds._dbg().S; return {edge:S.st.edge, pts:S.pts}; })()'); ok('x10 then +10 on Edge: 10 points spent', r.edge == 169 && r.pts == 127, r);
+ await tap(480 - 196 + 4*34 + 16, 112); await tap(480 - 76, 122 + 75 + 10); r = await E('(()=>{ const S = WLWilds._dbg().S; return {wits:S.st.wits, pts:S.pts}; })()'); ok('Max on Wits: every point spent', r.wits == 286 && r.pts == 0, r);
+ const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', !e2.length, e2.slice(0, 3)); await b.close(); })();
