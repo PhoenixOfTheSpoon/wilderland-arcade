@@ -1188,3 +1188,7 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 
 ## DEC 8 · BUILD 27d · The Wilds: Yard crossings off the tier lists
 - Jonah called "Greywater Yard crossed untouched 0 / 4" dumb. LISTS: tier 3 -> streak 10, tier 7 -> 15 Salt Crabs, tier 11 -> 30 Lamp Thieves. The 'yard' row kind still exists in code but no list uses it.
+
+## DEC 8 · BUILD 27e · The Wilds: path-finding in the step view (bug report)
+- the-wilds-grid.js PATHS: paths() = steps from the player to every reachable square (walls and fires block, 16 steps out), built once per world turn. toward() steps to the free neighbour with the fewest steps; with no path (or for a flyer with nothing better) it falls back to the old straight step. Enemies now also wake when a path of under 12 steps exists, not only within 9 squares.
+- Test: dev-tests/wilds-paths.js (finds a walled-off spot in the Mill and checks the enemy arrives).
