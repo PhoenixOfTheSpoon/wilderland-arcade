@@ -1010,3 +1010,6 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 ## DEC 7 · BUILD 25u · The Wilds: tiers are TEDIOUS, not twitchy; Yard enemies
 - Jonah: "its tedious I want tedious not some insanely hard catch the flame I want TEDIOUS". The flame is now the same small ritual at every tier (3 catches, wide mark, slow, 12 s; a miss just restarts it; "Later" leaves with nothing lost). Cinders (40 t^2) are paid on success. The nine-part LIST is unchanged and is where the difficulty lives. If he wants it longer: raise the multipliers in tasks().
 - Greywater Yard has 8 enemies (he said it was boring with none).
+
+## DEC 7 · BUILD 25v · The Wilds: the Greywater Yard no longer auto-scrolls
+- Jonah: "greywater is too slow just makethe player camera move it". AREAS.yard: run 0, cartsOn 1. The camera follows the player; carts and enemies stay. A crossing counts for the tier list only if you set off from the west end (fromWest) and are untouched, so arriving by map at the east fire does not count. The auto-scroll code (A.run > 0) is still there, unused.
