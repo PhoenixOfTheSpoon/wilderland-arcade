@@ -1060,3 +1060,7 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Shop: CLIMB buttons (go(n)), Sleep until a new day (newDay: clears S.got so pick-ups return; notes, gear, bag kept). S.got keys: mountain 1 plain ledge number (old saves), others 'n:ledge'.
 - Facts used on mountain 2: granite (2 facts), glacier ice (1). The Everest summit fact (s1) is held for the last mountain.
 - NEXT: mountain 3 (a volcano: basalt, obsidian, pumice; facts checked), marble, more facts per material so the deck has something new on later days.
+
+## DEC 8 · BUILD 26e · Monty's Mountains: mountain 3 (Emberhorn)
+- MOUNTS[3] Emberhorn 2400 m (after:2): basalt low, obsidian high, pumice above topFrom .78; c = its four colours (MOUNTS[n].c now colours any mountain). RECIPES: Basalt-soled Boots (boots tier 3, jump 400; 3 basalt + 2 obsidian). Facts used: basalt 1, obsidian 2, pumice 1 (all checked). The volcano is asleep on purpose: nothing frightening.
+- NEXT: mountain 4 (marble, and the Everest summit fact at the last top), more facts per material (each needs a source row first), a picture per fact.
