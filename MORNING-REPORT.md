@@ -385,3 +385,12 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   142. THE WILDS tiers (build 25p), my numbers: glow needed 60, 132, 290, 639, 1,406 ... about 770,000 for Electric (x2.2 each tier); the flame needs 4 catches at Bronze up to 16 at Electric, faster and narrower each tier; a miss costs a quarter of your glow; +5% damage a tier; the trade grows at 3, 6, 9, 12, 13 (+1 damage and one class bonus). Harder, easier, or different rewards?
   143. THE WILDS tiers (build 25r), the new list, my numbers: glow 300 x3 each tier; 10 x tier of each enemy; 5 + 3 x tier in a row untouched; every fire; tier x clean Yard crossings; level 3 x tier; 40 x tier x tier cinders per try; flame 5 + 2 x tier catches, a miss costs half the glow. With the enemies that exist today, tiers above about Azure would take days of play. Is that the "this isn't fair" you want, or too far?
   144. ROLLBACK between computers (build 25s): fixed for The Wilds and Sugar Siege (they only saved on the computer). If you ALSO lose tickets, rebirths or Snow Kingdom progress when you switch, tell me which, and whether you are signed in to the same account on both computers: that would be a different bug.
+
+## Learn Arcade and Monty's Mountains: PLAN ONLY (Dec 7). Specs: specs/learn-arcade.md, specs/learn-arcade-facts.md
+  145. The Learn Arcade PIN: the same as the parent code (my proposal: one code to remember), or its own?
+  146. Monty's Mountains rewards: nothing, a few tickets for each new mountain top, or the Learn bonus?
+  147. Is the PIN for getting IN to the Learn Arcade, or for getting OUT of it back to the full arcade? (Today's parent code keeps a child IN Learn mode.)
+  148. Who is Monty, and what does he look like?
+  149. Should Trace & Write and Root Out also be listed in the Learn Arcade?
+  150. Granite: checked. It is not found only on high mountains; it forms deep underground and shows where the land was lifted and worn down. The game will say that (fact 2), not "only up high".
+  151. DEEP MINES: there is no counter cap in the code any more (it was removed earlier). Your 1.00e300 ore paid 5.94e273 because ore is worth its SQUARE ROOT divided by 3, times your multiplier, and it has always been. Do you want ore to pay more (for example 1 ore = 1), which would make the Mines pay hugely more? I did not change it without asking, because you said you progress too fast.

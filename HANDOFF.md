@@ -1030,3 +1030,7 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 
 ## DEC 7 · BUILD 25y · Deep Mines: Cash out button unit
 - Jonah's screenshot ("numbers don't match"): Cash out showed "5.94e273" with a ticket icon, the banner "+5.94e273 NIGHT STARS x7". The number was the same; the UNIT was wrong on the button (and in the in-game "+N TICKETS" line). Fix: game api tixUnit() (main file) and UNIT() in games-idle.js. The "x7" on the banner is the toast counter (the same message 7 times in a row from Auto Cash Out), not a multiplier. If he meant something else (ore 1.00e300 vs 5.94e273 paid: that is the Mines counter cap of 5% of a Rebirth), ask.
+
+## DEC 7 · PLAN ONLY · Learn Arcade + Monty's Mountains (NOT built, NOT in the lobby)
+- Jonah's brief (he corrected the name: MONTY'S Mountains). Plan in specs/learn-arcade.md, checked facts and sources in specs/learn-arcade-facts.md (11 facts, each with its source link; the granite example was checked and corrected). Questions 145 to 150. Build nothing until he says go; new files will be learn-arcade*.js, monty-*.js (his note says mountys-mountains*.js; use montys-mountains*.js).
+- Deep Mines: Jonah asked to "remove that mines counter cap". There is none: tixCap is Infinity and the budget is off ("no cap on Mines tickets" in the main file). The gap he saw is tixFor(ore) = sqrt(ore)/3. Asked in question 151 before changing the economy.
