@@ -1161,3 +1161,7 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - dc.html START-HERE: a first shelf (same shelf template as Recently Played) with nine tiles that open things: scroll to the games, quickPlay, openSugar, openWilds, openLearn, openShopTab('shop'), openShopTab('upg'), achievements, the Menu. Icons are small inline SVG data URIs (no emoji). Hidden while a search or zone filter is on. The Recently Played shelf is hidden while empty.
 - This is deliberately a small first step, not a redesign. Ideas not done: fewer header buttons, a shorter sidebar, zone chips as big tabs. Waiting for Jonah's reaction.
 - Test: dev-tests/home-start.js.
+
+## DEC 8 · BUILD 26y · Prize Counter declutter (queue item 5, first step)
+- prizes2.js TIDY: tabs = five main (upg, shop, avatar, wild, chal) + a More/Less button (class wlp-more) for the other seven; the open tab always shows. Prizes tab: heading "ALL PRIZES", a one-line hint (wlp-hint), and the theme / set / rarity chip rows only when filtOpen or a filter is in use (button wlp-filt; "Hide filters" also clears them). Can afford and Buy all affordable stay visible. Nothing removed; moreTabs and filtOpen are not saved.
+- Test: dev-tests/prize-tidy.js.

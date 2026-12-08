@@ -529,6 +529,7 @@ W.mount = (root, api) => {
   ensureCss(); build(api.classicArt);
   const games = api.games();
   let bumpK = null, expN = 1; const MEM = (() => { try { return JSON.parse(localStorage.getItem('wl-pz-mem')) || {}; } catch(e) { return {}; } })();
+  let moreTabs = false, filtOpen = false;
   let tab = api.tab || MEM.tab || 'shop', colF = MEM.colF || 'featured', thF = MEM.thF || 'all', doneF = MEM.doneF || 'all', rarF = MEM.rarF != null ? MEM.rarF : -1, affordOnly = !!MEM.affordOnly, live = true, q = '', upgF = MEM.upgF || 'all', catF = MEM.catF || 'all', avOff = null;
   const wrap = E('div', {cls:'wlp'+(api.lowFx()?' wlp-low':'')}); root.appendChild(wrap);
   const P = () => api.P();
@@ -579,7 +580,9 @@ W.mount = (root, api) => {
     [1, 10, 100, 'max'].forEach(q => opt.appendChild(E('button', {cls:'wlp-chip'+(qty===q?' on':''), onclick:()=>{ qty = q; try { localStorage.setItem('wl-prize-qty', JSON.stringify(q)); } catch(e) {} render(); }}, q === 'max' ? 'Max' : '×'+q)));
     opt.appendChild(E('button', {cls:'wlp-chip'+(W.popsOn()?' on':''), style:{marginLeft:'6px'}, title:'The big pop-up when you buy a prize or open a capsule', onclick:()=>{ W.setPops(!W.popsOn()); api.toast(W.popsOn() ? 'BUY POP-UPS ON' : 'BUY POP-UPS OFF'); render(); }}, W.popsOn() ? '🔔 Pop-ups on' : '🔕 Pop-ups off'));
     if (window.WLE && window.WLE.rainVis) opt.appendChild(E('button', {cls:'wlp-chip'+(window.WLE.rainVis()?' on':''), title:'Show or hide the falling tickets during Ticket Rain (you still get every ticket)', onclick:()=>{ window.WLE.setRainVis(!window.WLE.rainVis()); api.toast(window.WLE.rainVis() ? 'TICKET RAIN: FALLING TICKETS SHOWN' : 'TICKET RAIN: HIDDEN · YOU STILL GET EVERY TICKET'); render(); }}, window.WLE.rainVis() ? '🎟 Rain visuals on' : '🙈 Rain visuals off'));
-    const tb = E('div', {cls:'wlp-tabs'}); tabs.forEach(([id,t]) => tb.appendChild(E('button', {cls:'wlp-tab'+(tab==id?' on':''), onclick:()=>{ tab = id; render(); }}, t)));
+    // TIDY (26y, Jonah: "with the prize counter it's confusing and there's too much and it feels cluttered"): the five main tabs show; the other seven sit behind More (the open tab always shows).
+    const tb = E('div', {cls:'wlp-tabs'}), MAIN = ['upg', 'shop', 'avatar', 'wild', 'chal']; tabs.forEach(([id,t]) => { if (!moreTabs && !MAIN.includes(id) && tab != id) return; tb.appendChild(E('button', {cls:'wlp-tab'+(tab==id?' on':''), onclick:()=>{ tab = id; render(); }}, t)); });
+    tb.appendChild(E('button', {cls:'wlp-tab wlp-more', title:'Multipliers, Trophy Room, Capsules, Expansions, Rebirth, Prestige, Most Played', onclick:()=>{ moreTabs = !moreTabs; render(); }}, moreTabs ? 'Less' : 'More'));
     const sr = E('input', {type:'search', placeholder:'🔍 Search upgrades and prizes…', 'aria-label':'Search the shop', value:q, style:{flex:'1 1 220px', minWidth:0, font:'600 14px inherit', fontFamily:'inherit', border:'1.5px solid #015640', borderRadius:'999px', padding:'7px 14px', background:'#fff'}});
     sr.addEventListener('keydown', e => e.stopPropagation()); sr.addEventListener('input', () => { q = sr.value; if (!['upg','shop','wild','trophy'].includes(tab)) tab = 'shop'; renderBody(); setTimeout(()=>{ try { const x = head.querySelector('input[type=search]'); x.focus(); x.setSelectionRange(q.length, q.length); } catch(e){} }, 0); });
     opt.insertBefore(sr, opt.firstChild);
@@ -618,17 +621,20 @@ W.mount = (root, api) => {
     if (goals.length) goals.forEach(g => fr2.appendChild(prizeCard(g, {badge:'NEXT GOAL'})));
     box.appendChild(fr2); }
     // filters
-    box.appendChild(E('div', {cls:'wlp-h'}, 'BROWSE'));
+    box.appendChild(E('div', {cls:'wlp-h'}, 'ALL PRIZES'));
+    box.appendChild(E('div', {cls:'wlp-hint', style:{font:'600 13px inherit', fontFamily:'inherit', color:'#015640', margin:'-2px 0 8px'}}, 'Tap a price to buy that prize with tickets. Everything you buy goes to your Trophy Room.'));
+    const fOn = filtOpen || thF != 'all' || colF != 'featured' || rarF >= 0;   /* TIDY: themes, sets and rarities are folded away until you ask for them (or one is in use) */
     const chips = E('div', {style:{display:'flex', gap:'5px', flexWrap:'wrap', marginBottom:'8px'}});
     // theme first, then the sets inside that theme (there are 130+ sets, so they don't all show at once)
     const thRow = E('div', {style:{display:'flex', gap:'5px', flexWrap:'wrap', marginBottom:'6px'}});
     [['all','📋','All themes'], ...THEMES].forEach(([id,e,n]) => thRow.appendChild(E('button', {cls:'wlp-chip'+(thF==id?' on':''), onclick:()=>{ thF = id; colF = 'featured'; render(); }}, e+' '+n)));
-    box.appendChild(thRow);
+    if (fOn) box.appendChild(thRow);
     [['featured', thF=='all' ? 'All sets' : 'All in this theme'], ...(thF=='all' ? [] : COLS.filter(C => C.th==thF && !C.repeat).map(C=>[C.id, C.e+' '+C.n+(C.season && C.season!==seasonNow()?' (away)':'')]))].forEach(([id,t]) => chips.appendChild(E('button', {cls:'wlp-chip'+(colF==id?' on':''), onclick:()=>{ colF = id; render(); }}, t)));
-    box.appendChild(chips);
+    if (fOn) box.appendChild(chips);
     const rch = E('div', {style:{display:'flex', gap:'5px', flexWrap:'wrap', marginBottom:'10px', alignItems:'center'}});
-    rch.appendChild(E('button', {cls:'wlp-chip'+(rarF<0?' on':''), onclick:()=>{ rarF = -1; render(); }}, 'Any rarity'));
-    R.forEach((r,i) => rch.appendChild(E('button', {cls:'wlp-chip'+(rarF==i?' on':''), style:{borderColor:r.rainbow?'#ff5fd2':r.c}, onclick:()=>{ rarF = i; render(); }}, r.n)));
+    rch.appendChild(E('button', {cls:'wlp-chip wlp-filt'+(fOn?' on':''), onclick:()=>{ if (fOn) { filtOpen = false; thF = 'all'; colF = 'featured'; rarF = -1; } else filtOpen = true; render(); }}, fOn ? 'Hide filters' : 'Filters: theme, set, rarity'));
+    if (fOn) rch.appendChild(E('button', {cls:'wlp-chip'+(rarF<0?' on':''), onclick:()=>{ rarF = -1; render(); }}, 'Any rarity'));
+    if (fOn) R.forEach((r,i) => rch.appendChild(E('button', {cls:'wlp-chip'+(rarF==i?' on':''), style:{borderColor:r.rainbow?'#ff5fd2':r.c}, onclick:()=>{ rarF = i; render(); }}, r.n)));
     rch.appendChild(E('button', {cls:'wlp-chip'+(affordOnly?' on':''), onclick:()=>{ affordOnly = !affordOnly; render(); }}, 'Can afford'));
     rch.appendChild(E('button', {cls:'wlp-chip', style:{background:'#F9BF01', borderColor:'#F9BF01', color:'#121313'}, title:'Buys one of every prize you don’t own yet that you can afford, cheapest first (tickets only)', onclick:()=>buyAllPrizes()}, '🛒 Buy all affordable'));
     box.appendChild(rch);
