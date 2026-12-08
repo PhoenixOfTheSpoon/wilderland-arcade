@@ -12,7 +12,7 @@
   const enter = (area, at, a) => { A = area; api = a; let sx = A.start[0], sy = A.start[1]; const gt = at && at.k == 'gate' && A.gates.find(q => q.id == at.id), f = at && at.k == 'fire' && A.fires.find(q => q.id == at.id);
     if (gt) { sx = gt.gx + (gt.ax || 0); sy = gt.gy + (gt.ay || 0); } if (f) { sx = f.gx + 1; sy = f.gy; }
     G = {x:sx, y:sy, dx:sx, dy:sy, fx:1, fy:0, turn:0, hop:0, swing:0, shot:null, msg:0, foes:A.foes.map((q, i) => ({i, k:q[0], x:q[1], y:q[2], dx:q[1], dy:q[2], hp:W.FOES[q[0]].hp, mode:'', ux:0, uy:0, hurt:0, dir:1}))}; };
-  const hit = (e, d) => { const S = api.S(); d = Math.max(1, Math.round(d*(1 + .1*S.st.edge))); e.hp -= d; e.hurt = .2; api.snd(300, .05); if (e.hp <= 0) { G.foes = G.foes.filter(q => q !== e); const D = W.FOES[e.k]; api.gain(D.xp, D.cin, e.x*TS + 15, e.y*TS + 20); } };
+  const hit = (e, d) => { const S = api.S(); d = Math.max(1, Math.round(d*(1 + .1*S.st.edge)*(W.tiers ? W.tiers.dmg(S) : 1))); e.hp -= d; e.hurt = .2; api.snd(300, .05); if (e.hp <= 0) { G.foes = G.foes.filter(q => q !== e); const D = W.FOES[e.k]; api.gain(D.xp, D.cin, e.x*TS + 15, e.y*TS + 20); } };
   const clear = (x0, y0, x1, y1) => { const sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0); let x = x0 + sx, y = y0 + sy; while (x != x1 || y != y1) { if (wall(x, y) || foeAt(x, y)) return false; x += sx; y += sy; } return true; };
   // the world's turn: every enemy does one thing
   const world = () => { G.turn++; for (const e of G.foes.slice()) { const D = W.FOES[e.k], dx = G.x - e.x, dy = G.y - e.y, man = Math.abs(dx) + Math.abs(dy); if (dx) e.dir = dx > 0 ? 1 : -1;
@@ -22,11 +22,11 @@
       else if (man == 1) { if (D.fly ? G.turn % 2 == 0 : true) api.hurt(1); }
       else if (man < 9 && (D.fly || G.turn % 2 == 0)) toward(); } };
   const act = () => { for (const gt of A.gates) if (gt.gx == G.x && gt.gy == G.y) return api.travel(gt); world(); };
-  const press = c => { if (!G) return; const S = api.S(), C = W.CLASSES[S.cls] || W.CLASSES.none, dir = {left:[-1, 0], right:[1, 0], up:[0, -1], down:[0, 1]}[c];
+  const press = c => { if (!G) return; const S = api.S(), C = {atk:W.tiers ? W.tiers.atk(S) : (W.CLASSES[S.cls] || W.CLASSES.none).atk}, dir = {left:[-1, 0], right:[1, 0], up:[0, -1], down:[0, 1]}[c];
     if (dir) { G.fx = dir[0]; G.fy = dir[1]; const nx = G.x + dir[0], ny = G.y + dir[1], e = foeAt(nx, ny); if (e) { G.swing = .16; hit(e, C.atk.dmg); return act(); } if (wall(nx, ny) || A.fires.some(f => f.gx == nx && f.gy == ny)) return; const shut = A.gates.find(q => q.gx == nx && q.gy == ny && !q.to); if (shut) return api.say('The way to ' + shut.label + ' is still buried. More of the Wilds is on its way.', 4); G.x = nx; G.y = ny; api.snd(200, .02); return act(); }
     if (c == 'jump') { G.hop = .3; return act(); }
     if (c == 'hit') { G.swing = .16; const reach = C.atk.kind == 'shot' ? 5 : 1; let x = G.x, y = G.y, n = 0, left = C.atk.pierce ? 2 : 1; for (; n < reach; n++) { x += G.fx; y += G.fy; if (wall(x, y)) break; const e = foeAt(x, y); if (e) { hit(e, C.atk.dmg); if (--left <= 0) break; } } if (reach > 1) G.shot = {x0:G.x, y0:G.y, x1:x, y1:y, t:.15}; return act(); }
-    if (c == 'use') { const f = A.fires.find(q => Math.abs(q.gx - G.x) + Math.abs(q.gy - G.y) == 1); if (f) { api.rest(f); G.foes = A.foes.map((q, i) => ({i, k:q[0], x:q[1], y:q[2], dx:q[1], dy:q[2], hp:W.FOES[q[0]].hp, mode:'', ux:0, uy:0, hurt:0, dir:1})); } } };
+    if (c == 'use') { const f = A.fires.find(q => Math.abs(q.gx - G.x) + Math.abs(q.gy - G.y) == 1); if (f) { const t0 = W.tiers && W.tiers.state(); api.rest(f); if (W.tiers && W.tiers.state() && !t0) return; G.foes = A.foes.map((q, i) => ({i, k:q[0], x:q[1], y:q[2], dx:q[1], dy:q[2], hp:W.FOES[q[0]].hp, mode:'', ux:0, uy:0, hurt:0, dir:1})); } } };
   const tick = dt => { if (!G) return; const k = Math.min(1, dt*16); G.dx += (G.x - G.dx)*k; G.dy += (G.y - G.dy)*k; G.hop -= dt; G.swing -= dt; if (G.shot && (G.shot.t -= dt) <= 0) G.shot = null; for (const e of G.foes) { e.dx += (e.x - e.dx)*k; e.dy += (e.y - e.dy)*k; e.hurt -= dt; } };
   const draw = (g, t, paused) => { if (!G) return; const art = W.art, S = api.S(), mw = A.map[0].length*TS, mh = A.map.length*TS, cx = Math.round(Math.max(0, Math.min(mw - VW, G.dx*TS + 15 - VW/2))), cy = Math.round(Math.max(0, Math.min(mh - VH, G.dy*TS + 15 - VH/2)));
     g.fillStyle = '#3d3631'; g.fillRect(0, 0, VW, VH); g.save(); g.translate(-cx, -cy); const x0 = Math.floor(cx/TS), y0 = Math.floor(cy/TS);

@@ -136,3 +136,6 @@ Read as: your class upgrades at tiers 3, 6, 9 and 12 (Alloy, Ruby, Lowpre, Anoma
 
 ## The mage teacher (Jonah, Dec 7, later): "make it so the mage dude is behind instead of forward and when you go back theres a place and a room and a cat and the cat is wizard thats mage dude"
 Built in 25l: west out of Cinder Halt, the Back Lot, a door, a room, a wizard cat. He is the mage teacher.
+
+## Tiers as built (25p). Jonah: "climbing a tier is really hard take inspiration from uhhh.... cradle by will wight"
+See the header of the-wilds-tiers.js for the rules and numbers. Inspiration only: gather slowly, then a breakthrough you can fail. Nothing is copied.

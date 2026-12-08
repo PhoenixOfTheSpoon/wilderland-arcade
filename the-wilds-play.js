@@ -5,7 +5,8 @@
   const W = window.WLWilds = window.WLWilds || {};
   const GRAV = 1100, JUMP = 430, SPEED = 130, COY = .1, BUF = .12, PW = 6, PH = 24, TAU = Math.PI*2;
   let S = null, A = null, id = '', P = null, foes = [], shots = [], parts = [], floats = [], movers = [], cam = {x:0, y:0}, T = 0, banner = 0, near = null, flash = 0;
-  const sh = () => W.sh, cls = () => W.CLASSES[S.cls] || W.CLASSES.none;
+  const sh = () => W.sh, cls = () => W.CLASSES[S.cls] || W.CLASSES.none, ATK = () => W.tiers ? W.tiers.atk(S) : cls().atk;   /* 25p: tiers change the attack */
+  let lastRest = '', runX = 0, runOn = false, carts = [];
   const speed = () => SPEED*(1 + .04*S.st.pace);
   const laneY = l => W.LANES[l];
   // ---- entering an area ----
@@ -16,7 +17,7 @@
       if (!D.fly) for (const s of A.solids || []) if (Math.abs(s[1] - f[2]) < 2 && f[1] >= s[0] && f[1] <= s[0] + s[2]) { e.lo = s[0] + 12; e.hi = s[0] + s[2] - 12; } if (D.fly && A.view == 'side') e.y = e.hy = f[2] - 30; return e; }); shots = []; for (const p of A.people || []) if (p.roam) { const r = p.roam[Math.floor(Math.random()*p.roam.length)]; p.x = r[0]; p.y = r[1]; p.tx = null; } };
   // a wandering person (the dog) trots to another of his spots
   const moveWho = pid => { const p = (A.people || []).find(q => q.id == pid); if (!p || !p.roam) return; let r = p.roam[0], n = 0; do { r = p.roam[Math.floor(Math.random()*p.roam.length)]; } while (n++ < 20 && Math.hypot(r[0] - p.x, r[1] - p.y) < 120); p.tx = r[0]; p.ty = r[1]; };
-  const go = (areaId, at) => { id = areaId; A = W.AREAS[id] || W.AREAS.halt; if (!W.AREAS[id]) id = 'halt'; movers = (A.movers || []).map(m => Object.assign({cx:m.x, cy:m.y, dx:0, dy:0}, m)); if (A.view == 'grid') { P = {fx:1, fy:0, acd:0, x:0, y:0, vx:0, vy:0, lane:1, dir:1, on:null, coy:0, buf:0, inv:0, atk:0, cd:0, hop:0, hitN:0, walk:false, drop:0, safe:{x:0, y:0}}; foes = []; shots = []; W.grid.enter(A, at, GAPI); } else { put(at); spawnFoes(); } parts = []; floats = []; banner = 3; cam.x = P.x - 240; cam.y = P.y - 170; clampCam(); S.at = {a:id, k:at.k, id:at.id}; };
+  const go = (areaId, at) => { lastRest = ''; runX = 0; runOn = false; id = areaId; A = W.AREAS[id] || W.AREAS.halt; if (!W.AREAS[id]) id = 'halt'; movers = (A.movers || []).map(m => Object.assign({cx:m.x, cy:m.y, dx:0, dy:0}, m)); if (A.view == 'grid') { P = {fx:1, fy:0, acd:0, x:0, y:0, vx:0, vy:0, lane:1, dir:1, on:null, coy:0, buf:0, inv:0, atk:0, cd:0, hop:0, hitN:0, walk:false, drop:0, safe:{x:0, y:0}}; foes = []; shots = []; W.grid.enter(A, at, GAPI); } else { put(at); spawnFoes(); } carts = []; if (A.run) { let k = 0; for (let x = 620; x < A.w - 260; x += 95 + ((k*53) % 70)) { const lane = (k*7 + (k >> 1)) % 3; carts.push({x:x + k*26, lane, low:k % 3 != 1, sp:26 + (k*17) % 30}); k++; } } parts = []; floats = []; banner = 3; cam.x = P.x - 240; cam.y = P.y - 170; clampCam(); S.at = {a:id, k:at.k, id:at.id}; };
   // what the STEP view (the-wilds-grid.js) may use from here
   const GAPI = {S:() => S, snd:(f, d) => snd(f, d), say:(t, s) => sh().say(t, s), gain:(xp, cin) => gain(xp, cin, -999, -999), rest:f => rest(f), travel:gt => travel(gt), hurt:d => { P.hitN++; if (cls().armor && P.hitN % 2 == 0) return sh().say('Shrugged off', 1); S.hp -= 1; flash = .25; snd(140, .12); if (S.hp <= 0) die(); }};
   const enter = s => { S = s; T = 0; go(S.at.a, S.at); };
@@ -25,8 +26,8 @@
   const puff = (x, y, c, n) => { if (sh().lowFx()) n = Math.ceil(n/3); for (let i = 0; i < n; i++) parts.push({x, y, vx:(Math.random() - .5)*120, vy:-Math.random()*110, t:.5 + Math.random()*.3, c}); };
   const fl = (x, y, t, c) => floats.push({x, y, t, s:1, c:c || '#f2c84b'});
   const snd = (f, d) => { try { const Ar = window.Arcade; Ar && Ar.tone && Ar.tone(f, d || .06); } catch (e) {} };
-  const gain = (xp, cin, x, y) => { xp = Math.max(1, Math.round(xp*(1 + .05*S.st.wits))); S.xp += xp; S.cin += cin; fl(x, y - 30, '+' + xp + ' exp'); let up = false; while (S.xp >= sh().need(S.lvl)) { S.xp -= sh().need(S.lvl); S.lvl++; S.pts += 2; up = true; } if (up) { S.hp = sh().maxHp(S); sh().say('Level ' + S.lvl + '. 2 points to spend: press C.', 4); flash = .5; snd(660, .15); sh().save(); } };
-  const rest = f => { S.hp = sh().maxHp(S); S.flask = sh().flaskMax(S); S.at = {a:id, k:'fire', id:f.id}; spawnFoes(); sh().save(); sh().say('Rested. Hearts and flask are full. Saved.', 3); flash = .35; snd(520, .12); };
+  const gain = (xp, cin, x, y) => { if (W.tiers && W.tiers.add(S, xp)) sh().say('Your lamp is full of glow. Rest at a fire, then press E again to steady the flame.', 6); xp = Math.max(1, Math.round(xp*(1 + .05*S.st.wits))); S.xp += xp; S.cin += cin; fl(x, y - 30, '+' + xp + ' exp'); let up = false; while (S.xp >= sh().need(S.lvl)) { S.xp -= sh().need(S.lvl); S.lvl++; S.pts += 2; up = true; } if (up) { S.hp = sh().maxHp(S); sh().say('Level ' + S.lvl + '. 2 points to spend: press C.', 4); flash = .5; snd(660, .15); sh().save(); } };
+  const rest = f => { if (W.tiers && W.tiers.full(S) && lastRest == id + ':' + f.id) return W.tiers.start(); lastRest = id + ':' + f.id; S.hp = sh().maxHp(S); S.flask = sh().flaskMax(S); S.at = {a:id, k:'fire', id:f.id}; spawnFoes(); sh().save(); sh().say(W.tiers && W.tiers.full(S) ? 'Rested and saved. Your lamp is full: press E again to steady the flame.' : 'Rested. Hearts and flask are full. Saved.', 4); flash = .35; snd(520, .12); };
   const die = () => { const at = S.at.k == 'fire' ? S.at : {a:id, k:S.at.k, id:S.at.id}; S.hp = sh().maxHp(S); S.flask = sh().flaskMax(S); go(at.a, at); sh().save(); sh().say('The lamp went dark. You wake where you last stood safe. Nothing is lost.', 4); };
   const hitsRock = (x, y) => { for (const b of A.solids || []) if (x + PW > b[0] && x - PW < b[0] + b[2] && y > b[1] - 6 && y - 6 < b[1] + b[3]) return true; return false; };
   // the dog's gift (Jonah): whistle and he runs in and bites the nearest enemy
@@ -34,7 +35,7 @@
   let dogRun = null;
   const hurt = (d, fromX, fromY) => { if (P.inv > 0) return; P.hitN++; if (cls().armor && P.hitN % 2 == 0) { fl(P.x, P.y - 34, 'Shrugged off', '#cfd3d6'); P.inv = .6; return; }
     d = Math.max(1, Math.min(d, Math.floor(sh().maxHp(S)*.4))); S.hp -= d; P.inv = 1; P.vx = (P.x < fromX ? -1 : 1)*150; if (A.view == 'side') P.vy = -200; if (A.view == 'top') P.vy = (fromY == null ? 0 : (P.y < fromY ? -1 : 1)*150); puff(P.x, P.y - 14, '#c8553a', 8); snd(140, .12); if (S.hp <= 0) die(); };
-  const hitFoe = (e, d) => { d = Math.max(1, Math.round(d*(1 + .1*S.st.edge))); e.hp -= d; e.hurt = .15; e.x += P.dir*6; fl(e.x, e.y - 30, '' + d, '#efe6d6'); snd(300, .05); if (e.hp <= 0) { const D = W.FOES[e.k]; e.dead = true; puff(e.x, e.y - 10, '#8c857d', 12); gain(D.xp, D.cin, e.x, e.y); } };
+  const hitFoe = (e, d) => { d = Math.max(1, Math.round(d*(1 + .1*S.st.edge)*(W.tiers ? W.tiers.dmg(S) : 1))); e.hp -= d; e.hurt = .15; e.x += P.dir*6; fl(e.x, e.y - 30, '' + d, '#efe6d6'); snd(300, .05); if (e.hp <= 0) { const D = W.FOES[e.k]; e.dead = true; puff(e.x, e.y - 10, '#8c857d', 12); gain(D.xp, D.cin, e.x, e.y); } };
   // ---- pressing things ----
   const press = c => { if (!P) return;
     if (c == 'auto') { S.opt = S.opt || {}; S.opt.auto = S.opt.auto ? 0 : 1; sh().save(); return sh().say('Auto attack: ' + (S.opt.auto ? 'ON' : 'off'), 2); }
@@ -43,7 +44,7 @@
     if (c == 'abil') return whistle();
     if (A.view == 'flat' && (c == 'up' || c == 'down')) P.lane = Math.max(0, Math.min(2, P.lane + (c == 'up' ? -1 : 1)));
     if (A.view == 'side' && c == 'down') P.drop = .2;
-    if (c == 'hit' && P.cd <= 0) { const a = cls().atk; P.cd = a.cd; P.atk = .16; snd(240, .04);
+    if (c == 'hit' && P.cd <= 0) { const a = ATK(); P.cd = a.cd; P.atk = .16; snd(240, .04);
       const top = A.view == 'top', fx = top ? P.fx : P.dir, fy = top ? P.fy : 0;
       if (a.kind == 'shot') shots.push({x:P.x + fx*8, y:P.y - 15 + fy*8, vx:fx*a.sp, vy:fy*a.sp, left:a.range, d:a.dmg, pierce:a.pierce || 0, hit:{}, mage:S.cls == 'mage'});
       else if (top) { for (const e of foes) { const dx = e.x - P.x, dy = e.y - P.y; if (!e.dead && Math.hypot(dx, dy) < a.reach + 12 && dx*fx + dy*fy > -6) hitFoe(e, a.dmg); } }
@@ -53,11 +54,13 @@
   const travel = gt => { if (!gt.to) { sh().say('The way to the ' + gt.label + ' is still buried. More of the Wilds is on its way.', 4); P.x -= 20; return; } go(gt.to[0], {k:'gate', id:gt.to[1]}); sh().save(); };
   // ---- one step of time ----
   // AUTO ATTACK + AUTO TARGET (25o, Jonah): the nearest enemy you can reach is marked, and you hit it by yourself as fast as your trade allows. T (or the Auto button) switches it.
-  let tgt = null; const auto = () => { tgt = null; if (!(S.opt && S.opt.auto)) return; const a = cls().atk, R = a.kind == 'shot' ? a.range : a.reach + 8; let bd = 1e9; for (const e of foes) { if (e.dead) continue; const D = W.FOES[e.k], dx = e.x - P.x, top = A.view == 'top', d = top ? Math.hypot(dx, e.y - P.y) : Math.abs(dx), ok = top ? d < R : d < R + D.w/2 && Math.abs((e.y + (e.bob || 0) - D.h/2) - (P.y - 12)) < 24; if (ok && d < bd) { bd = d; tgt = e; } }
+  let tgt = null; const auto = () => { tgt = null; if (!(S.opt && S.opt.auto)) return; const a = ATK(), R = a.kind == 'shot' ? a.range : a.reach + 8; let bd = 1e9; for (const e of foes) { if (e.dead) continue; const D = W.FOES[e.k], dx = e.x - P.x, top = A.view == 'top', d = top ? Math.hypot(dx, e.y - P.y) : Math.abs(dx), ok = top ? d < R : d < R + D.w/2 && Math.abs((e.y + (e.bob || 0) - D.h/2) - (P.y - 12)) < 24; if (ok && d < bd) { bd = d; tgt = e; } }
     if (tgt && P.cd <= 0) { if (A.view == 'top') { const dx = tgt.x - P.x, dy = tgt.y - P.y, l = Math.hypot(dx, dy) || 1; P.fx = dx/l; P.fy = dy/l; } P.dir = tgt.x >= P.x ? 1 : -1; press('hit'); } };
   const tick = dt => { T += dt; if (A.view == 'grid') { banner -= dt; flash -= dt; W.grid.tick(dt); return; } const k = sh().keys, mx = (k.right ? 1 : 0) - (k.left ? 1 : 0); if (mx) P.dir = mx; P.walk = !!mx; P.inv -= dt; P.cd -= dt; P.atk -= dt; P.drop -= dt; banner -= dt; flash -= dt;
     const kb = Math.abs(P.vx) > 20 && P.inv > .7;   // being knocked back
-    if (A.view == 'flat') { P.x += (kb ? P.vx : mx*speed())*dt; P.vx *= .86; P.x = Math.max(6, Math.min(A.w - 6, P.x)); P.y += (laneY(P.lane) - P.y)*Math.min(1, dt*14); if (P.hop > 0) P.hop -= dt; }
+    if (A.view == 'flat') { P.x += (kb ? P.vx : mx*speed())*dt; P.vx *= .86; P.x = Math.max(6, Math.min(A.w - 6, P.x)); P.y += (laneY(P.lane) - P.y)*Math.min(1, dt*14); if (P.hop > 0) P.hop -= dt;
+      if (A.run) { if (!runOn && P.x > 300) { runOn = true; sh().say('The yard is moving. Keep up. Hop the low carts (Space), dodge the tall ones.', 5); } if (runOn) { runX = Math.min(A.w - 480, runX + A.run*dt); P.x = Math.max(runX + 14, Math.min(runX + 472, P.x)); }
+        for (const c of carts) { if (c.x > runX + 620 || c.x < runX - 60) continue; c.x -= c.sp*dt; if (Math.abs(c.x - P.x) < 15 && c.lane == P.lane && Math.abs(P.y - laneY(c.lane)) < 9 && !(c.low && P.hop > 0)) hurt(1, c.x); } } }
     else if (A.view == 'top') { const my = (k.down ? 1 : 0) - (k.up ? 1 : 0), l = Math.hypot(mx, my) || 1; if (mx || my) { P.fx = mx/l; P.fy = my/l; P.walk = true; } const ox = P.x, oy = P.y; P.x += (kb ? P.vx : mx/l*speed())*dt; if (hitsRock(P.x, P.y)) P.x = ox; P.y += (kb ? P.vy : my/l*speed())*dt; if (hitsRock(P.x, P.y)) P.y = oy; P.vx *= .86; P.vy *= .86; P.x = Math.max(8, Math.min(A.w - 6, P.x)); P.y = Math.max(30, Math.min(A.h - 6, P.y)); if (P.hop > 0) P.hop -= dt; }
     else side(dt, mx, kb);
     P.acd -= dt; for (const p of A.people || []) if (p.tx != null) { const dx = p.tx - p.x, dy = p.ty - p.y, l = Math.hypot(dx, dy); if (l < 3) p.tx = null; else { p.x += dx/l*110*dt; p.y += dy/l*110*dt; } }
@@ -69,7 +72,7 @@
     for (const s of shots) { const st = s.vx*dt, sy = (s.vy || 0)*dt; s.x += st; s.y += sy; s.left -= Math.hypot(st, sy); if (A.view == 'top' && hitsRock(s.x, s.y + 15)) s.left = 0; for (const e of foes) { const D = W.FOES[e.k]; if (!e.dead && !s.hit[e.i] && Math.abs(e.x - s.x) < D.w/2 + 4 && s.y > e.y - D.h - 6 && s.y < e.y + 4) { s.hit[e.i] = 1; hitFoe(e, s.d); if (s.pierce) s.pierce--; else s.left = 0; } } if (A.view == 'side') for (const b of A.solids) if (s.x > b[0] && s.x < b[0] + b[2] && s.y > b[1] && s.y < b[1] + b[3]) s.left = 0; }
     shots = shots.filter(s => s.left > 0); foes = foes.filter(e => !e.dead);
     for (const p of parts) { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 300*dt; p.t -= dt; } parts = parts.filter(p => p.t > 0); for (const f of floats) { f.y -= 22*dt; f.s -= dt; } floats = floats.filter(f => f.s > 0);
-    cam.x += (P.x - 240 + P.dir*30 - cam.x)*Math.min(1, dt*6); cam.y += (P.y - 170 - cam.y)*Math.min(1, dt*6); clampCam(); };
+    cam.x += (P.x - 240 + P.dir*30 - cam.x)*Math.min(1, dt*6); cam.y += (P.y - 170 - cam.y)*Math.min(1, dt*6); if (A.run && runOn) cam.x = runX; clampCam(); };
   const side = (dt, mx, kb) => { // movers first, so whoever stands on one rides it
     for (const m of movers) { const o = (1 - Math.cos(T*TAU/m.per))/2*m.d, nx = m.x + m.ax*o, ny = m.y + m.ay*o; m.dx = nx - m.cx; m.dy = ny - m.cy; m.cx = nx; m.cy = ny; }
     if (P.on && P.on.mv) { P.x += P.on.mv.dx; P.y += P.on.mv.dy; }
@@ -107,6 +110,7 @@
     const at = (o, f) => { g.save(); g.translate(o.x, o.y == null ? laneY(o.lane) : o.y); f(); g.restore(); };
     for (const q of A.gates || []) at(q, () => q.door ? art.door(g, q.label) : art.gate(g, q.label)); for (const f of A.fires || []) at(f, () => art.fire(g, t, true));
     const list = (A.people || []).map(p => ({y:p.y == null ? laneY(p.lane) : p.y, f:() => at(p, () => { if (p.x > P.x) g.scale(-1, 1); if (p.look == 'dog') art.dog(g, t); else if (p.look == 'cat') art.cat(g, t); else art.person(g, p.look, t, false, 0); })}));
+    for (const c of carts) if (c.x > cx - 40 && c.x < cx + 520) list.push({y:laneY(c.lane) - .5, f:() => { g.save(); g.translate(c.x, laneY(c.lane)); art.cart(g, t, c.low); g.restore(); }});
     for (const r of rocks) list.push(r); if (dogRun) list.push({y:dogRun.y, f:() => { g.save(); g.translate(dogRun.x, dogRun.y); g.scale(dogRun.dir || 1, 1); art.dog(g, t*3); g.restore(); }});
     for (const e of foes) list.push({y:e.y, f:() => { g.save(); g.translate(e.x, e.y + (e.bob || 0)); g.scale(e.dir, 1); if (e.hurt > 0) g.globalAlpha = .5; art.FOE[e.k](g, t, e); g.restore(); }});
     list.push({y:P.y + .5, f:() => { g.save(); const hop = A.view != 'side' && P.hop > 0 ? Math.sin(Math.PI*(1 - P.hop/.4))*18 : 0; if (hop) { g.fillStyle = 'rgba(29,26,24,.25)'; g.fillRect(P.x - 7, P.y - 1, 14, 2); } g.translate(P.x, P.y - hop); g.scale(P.dir, 1); if (P.inv > 0 && Math.floor(t*16) % 2) g.globalAlpha = .45; art.lamp(g, t); art.person(g, S.cls, t, P.walk && (A.view != 'side' || !!P.on), P.atk > 0 ? P.atk/.16 : 0); g.restore(); }});
@@ -129,5 +133,5 @@
     if (!(S.abil && S.abil.dog)) { const tx = S.opt && S.opt.auto ? 'T: auto attack ON' : 'T: auto attack off'; g.textAlign = 'left'; g.font = '700 8px ' + sh().FONT; g.fillStyle = '#1d1a18'; g.fillText(tx, 8.6, hy + 18.6); g.fillStyle = S.opt && S.opt.auto ? '#f2c84b' : '#b9a88e'; g.fillText(tx, 8, hy + 18); }
     if (S.abil && S.abil.dog) { const tx = (S.opt && S.opt.auto ? 'T: auto attack ON   ' : 'T: auto attack off   ') + (P.acd > 0 ? 'R: whistle (' + Math.ceil(P.acd) + ' s)' : 'R: whistle for the dog'); g.textAlign = 'left'; g.font = '700 8px ' + sh().FONT; g.fillStyle = '#1d1a18'; g.fillText(tx, 8.6, hy + 18.6); g.fillStyle = P.acd > 0 ? '#b9a88e' : '#f2c84b'; g.fillText(tx, 8, hy + 18); }
     if (banner > 0) { g.globalAlpha = Math.min(1, banner); g.textAlign = 'center'; g.font = '800 16px ' + sh().FONT; g.fillStyle = '#1d1a18'; g.fillText(A.n, 241, 81); g.fillStyle = '#efe6d6'; g.fillText(A.n, 240, 80); g.globalAlpha = 1; } };
-  W.play = {moveWho, enter, tick, draw, press, area:() => A, fx:() => { flash = .6; if (P) puff(P.x, P.y - 14, '#f2c84b', 16); }, dbg:() => ({get P() { return P; }, get A() { return A; }, get id() { return id; }, get foes() { return foes; }, get shots() { return shots; }, get near() { return near; }, get dogRun() { return dogRun; }, get tgt() { return tgt; }, whistle, movers, cam, go, hurt, hitFoe, gain, die})};
+  W.play = {moveWho, enter, tick, draw, press, area:() => A, fx:() => { flash = .6; if (P) puff(P.x, P.y - 14, '#f2c84b', 16); }, dbg:() => ({get P() { return P; }, get A() { return A; }, get id() { return id; }, get foes() { return foes; }, get shots() { return shots; }, get near() { return near; }, get dogRun() { return dogRun; }, get tgt() { return tgt; }, get carts() { return carts; }, get runX() { return runX; }, rest, whistle, movers, cam, go, hurt, hitFoe, gain, die})};
 })();

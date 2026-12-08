@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
-  const FILES = ['the-wilds-areas.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
+  const FILES = ['the-wilds-areas.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
   const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart'], ['edge', 'Edge', 'hits 10% harder'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience; a flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
@@ -14,11 +14,11 @@
   const load = () => { SVbad = false; let raw = null; try { raw = localStorage.getItem(KEY()); } catch (e) { SVbad = true; SV = fresh(); return; }
     if (raw == null) { SV = fresh(); return; }
     try { const o = JSON.parse(raw); if (!o || !Array.isArray(o.slots)) throw 0; SV = o; while (SV.slots.length < 3) SV.slots.push(null); for (const s of SV.slots) if (s) mig(s); } catch (e) { SVbad = true; SV = fresh(); } };   // unreadable: left exactly as it is, and never written over
-  const mig = s => { s.st = Object.assign({grit:0, edge:0, pace:0, wits:0}, s.st); s.seen = s.seen || {}; if (!W.CLASSES || !W.CLASSES[s.cls]) s.cls = s.cls || 'none'; s.lvl = s.lvl || 1; s.xp = s.xp || 0; s.pts = s.pts || 0; s.cin = s.cin || 0; s.at = s.at || {a:'halt', k:'spawn'}; s.abil = s.abil || {}; s.dogN = s.dogN | 0; s.opt = s.opt || {auto:1}; return s; };
+  const mig = s => { s.st = Object.assign({grit:0, edge:0, pace:0, wits:0}, s.st); s.seen = s.seen || {}; if (!W.CLASSES || !W.CLASSES[s.cls]) s.cls = s.cls || 'none'; s.lvl = s.lvl || 1; s.xp = s.xp || 0; s.pts = s.pts || 0; s.cin = s.cin || 0; s.at = s.at || {a:'halt', k:'spawn'}; s.abil = s.abil || {}; s.dogN = s.dogN | 0; s.opt = s.opt || {auto:1}; s.tier = s.tier | 0; s.glow = s.glow | 0; return s; };
   const save = () => { if (SVbad || !SV) return false; if (S) { S.t = Date.now(); SV.slots[SV.cur] = S; } try { localStorage.setItem(KEY(), JSON.stringify(SV)); return true; } catch (e) { return false; } };
-  const newWalk = () => ({v:1, lvl:1, xp:0, pts:0, st:{grit:0, edge:0, pace:0, wits:0}, cls:'none', hp:5, flask:2, cin:0, at:{a:'halt', k:'spawn'}, seen:{}, abil:{}, dogN:0, opt:{auto:1}, n:0, t:Date.now()});
+  const newWalk = () => ({v:1, lvl:1, xp:0, pts:0, st:{grit:0, edge:0, pace:0, wits:0}, cls:'none', hp:5, flask:2, cin:0, at:{a:'halt', k:'spawn'}, seen:{}, abil:{}, dogN:0, opt:{auto:1}, tier:0, glow:0, n:0, t:Date.now()});
   // ---- numbers (all proposals) ----
-  const maxHp = s => Math.min(20, 5 + s.st.grit + ((W.CLASSES[s.cls] || {}).hearts || 0));
+  const maxHp = s => Math.min(20, 5 + s.st.grit + ((W.CLASSES[s.cls] || {}).hearts || 0) + (W.tiers ? W.tiers.hearts(s) : 0));
   const flaskMax = s => 2 + Math.floor(s.st.wits/2);
   const need = l => 20 + 14*(l - 1);
   // ---- screen ----
@@ -40,10 +40,11 @@
     g.textAlign = 'left'; g.fillStyle = '#f2c84b'; g.font = '700 12px ' + FONT; g.fillText('The Walker', x, 34); g.fillStyle = '#efe6d6'; g.font = '10px ' + FONT;
     g.fillText('Level ' + S.lvl + '   ' + S.xp + ' / ' + need(S.lvl) + ' experience', x, 50); g.fillText('Trade: ' + C.n + (S.cls == 'none' ? ' (no trade yet: three teachers wait in Cinder Halt)' : ' (forever)'), x, 64);
     g.fillText('Hearts ' + S.hp + ' / ' + maxHp(S) + '    Flask ' + S.flask + ' / ' + flaskMax(S) + '    Cinders ' + S.cin, x, 78);
-    g.fillStyle = S.pts ? '#f2c84b' : '#b9a88e'; g.fillText(S.pts ? 'Points to spend: ' + S.pts : 'No points to spend. Each level gives 2.', x, 98);
-    STATS.forEach((st, i) => { const y = 108 + i*26; g.fillStyle = '#efe6d6'; g.font = '700 10px ' + FONT; g.textAlign = 'left'; g.fillText(st[1] + '  ' + S.st[st[0]], x, y + 13); g.font = '9px ' + FONT; g.fillStyle = '#b9a88e'; g.fillText('each point: ' + st[2], x + 70, y + 13);
+    { const TI = W.tiers, t = S.tier | 0; g.fillStyle = '#efe6d6'; g.fillText('Tier: ' + TI.name(t) + ' (' + t + ' of 13)' + (t < 13 ? '    Glow ' + (S.glow | 0) + ' / ' + TI.need(t + 1) + (TI.full(S) ? '  FULL: rest at a fire, then E again' : '') : ''), x, 92); g.fillStyle = '#b9a88e'; g.font = '8px ' + FONT; g.fillText('Every tier: +5% damage. Your trade grows at Alloy, Ruby, Lowpre, Anomaly and Electric.', x, 103); g.font = '10px ' + FONT; }
+    g.fillStyle = S.pts ? '#f2c84b' : '#b9a88e'; g.fillText(S.pts ? 'Points to spend: ' + S.pts : 'No points to spend. Each level gives 2.', x, 116);
+    STATS.forEach((st, i) => { const y = 122 + i*25; g.fillStyle = '#efe6d6'; g.font = '700 10px ' + FONT; g.textAlign = 'left'; g.fillText(st[1] + '  ' + S.st[st[0]], x, y + 13); g.font = '9px ' + FONT; g.fillStyle = '#b9a88e'; g.fillText('each point: ' + st[2], x + 70, y + 13);
       B(VW - 96, y, 40, 20, '+1', () => { if (S.pts > 0) { S.pts--; S.st[st[0]]++; if (st[0] == 'grit') S.hp = Math.min(maxHp(S), S.hp + 1); save(); } }, {off:!S.pts, sel:sel == i && S.pts > 0}); });
-    B(VW/2 - 50, VH - 44, 100, 20, 'Back (C)', closeP); };
+    B(VW/2 - 50, VH - 38, 100, 18, 'Back (C)', closeP); };
   const drawTitle = () => { const gr = g.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, '#4a4744'); gr.addColorStop(1, '#8a7a66'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
     g.fillStyle = 'rgba(29,26,24,.3)'; for (let i = 0; i < 8; i++) g.fillRect(20 + i*62, 150 - (i*37) % 50, 30, 200);
     g.save(); g.translate(VW/2, 86); g.scale(1.6, 1.6); W.art.lamp(g, T); W.art.person(g, 'none', T, false, 0); g.restore();
@@ -58,7 +59,7 @@
   const frame = now => { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last)/1000 || 0); last = now; T += dt; if (!ready) return;
     g.setTransform(SC, 0, 0, SC, 0, 0); btns = [];
     if (scr == 'title') drawTitle();
-    else if (scr == 'play') { if (!panel) { W.play.tick(dt); S.n = (S.n || 0) + dt; } W.play.draw(g, T, !!panel); if (panel && panel.k == 'talk') drawTalk(); if (panel && panel.k == 'char') drawChar(); }
+    else if (scr == 'play') { if (!panel) { W.play.tick(dt); S.n = (S.n || 0) + dt; } W.play.draw(g, T, !!panel); if (panel && panel.k == 'talk') drawTalk(); if (panel && panel.k == 'char') drawChar(); if (panel && panel.k == 'trial') { W.tiers.tick(dt); W.tiers.draw(g, T); } }
     if (toast) { toast.s -= dt; g.font = '700 10px ' + FONT; const w = Math.min(VW - 20, g.measureText(toast.t).width + 20); g.fillStyle = 'rgba(29,26,24,.88)'; g.fillRect(VW/2 - w/2, 30, w, 18); g.fillStyle = '#f2c84b'; g.textAlign = 'center'; g.fillText(toast.t, VW/2, 42, w - 8); if (toast.s <= 0) toast = null; }
     mood(); };
   let moodNow = '';
@@ -68,6 +69,7 @@
   const press = c => { if (!ready) return;
     if (scr == 'title') { if (c == 'left') sel = (sel + 2) % 3; if (c == 'right') sel = (sel + 1) % 3; if (c == 'use' || c == 'jump') begin(sel); return; }
     if (panel && panel.k == 'talk') { const n = panel.choices ? panel.choices.length : 0; if (n && c == 'up') sel = (sel + n - 1) % n; else if (n && c == 'down') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') pick(sel); return; }
+    if (panel && panel.k == 'trial') return W.tiers.press(c);
     if (panel && panel.k == 'char') { if (c == 'up') sel = (sel + 3) % 4; else if (c == 'down') sel = (sel + 1) % 4; else if (c == 'use' || c == 'jump') { const b = btns[sel]; b && b.fn(); } else if (c == 'me') closeP(); return; }
     if (c == 'me') { panel = {k:'char'}; sel = 0; return; }
     W.play.press(c); };
@@ -92,6 +94,6 @@
     const go = () => { if (!root) return; load(); sel = SV.cur || 0; scr = 'title'; ready = true; };
     if (W.play && W.art && W.story && W.AREAS) go(); else loadAll(go); };
   const leave = () => { if (!root) return; if (scr == 'play' && S) save(); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKD, true); window.removeEventListener('keyup', onKU, true); window.removeEventListener('resize', onRS); root.remove(); root = cv = g = null; S = null; for (const k in keys) keys[k] = false; try { window.WLMusic && window.WLMusic.mood && window.WLMusic.mood('floor'); } catch (e) {} api && api.closed && api.closed(); };
-  W.sh = {VW, VH, FONT, keys, save, say, talk, lines, maxHp, flaskMax, need, S:() => S, lowFx:() => !!(api && api.lowFx && api.lowFx()), B};
+  W.sh = {openP:p => { panel = p; sel = 0; }, closeP, VW, VH, FONT, keys, save, say, talk, lines, maxHp, flaskMax, need, S:() => S, lowFx:() => !!(api && api.lowFx && api.lowFx()), B};
   W._dbg = () => ({S, SV, SVbad, scr, panel, sel, ready, press, begin, leave, key:KEY(), play:W.play && W.play.dbg && W.play.dbg()});
 })();

@@ -38,9 +38,11 @@
   // THE HOLLOW MILL (25o): the STEP view (the-wilds-grid.js). One square at a time; the mill moves when you do. gx, gy are squares; ax, ay say which side of a sign you arrive on.
   AREAS.mill = {n:'The Hollow Mill', view:'grid', w:960, h:540, tune:'wilds_road', sky:['#3d3631', '#5a4c40'], start:[2, 1], spawn:{x:0, y:0},
     map:["################################", "#.....#......#.........#.......#", "#.....#......#...##....#.......#", "#.....#......#...##........##..#", "#.....##.##......##....#...##..#", "#..........#...........#.......#", "####.####..#..####.#####.......#", "#.......#..#..#........#.......#", "#.......#.....#........###.#####", "#..##...#######........#.......#", "#..##.........#........#.......#", "#.............#........#.......#", "#####.#####...####.#####...##..#", "#.........#......#.........##..#", "#.........#......#.............#", "#.........#......#.....#.......#", "#...............##.....#.......#", "################################"],
-    gates:[{id:'west', gx:1, gy:1, ax:1, ay:0, to:['flats', 'east'], label:'Saltgrass Flats'}, {id:'east', gx:30, gy:16, ax:-1, ay:0, to:null, label:'Greywater Yard'}],
+    gates:[{id:'west', gx:1, gy:1, ax:1, ay:0, to:['flats', 'east'], label:'Saltgrass Flats'}, {id:'east', gx:30, gy:16, ax:-1, ay:0, to:['yard', 'west'], label:'Greywater Yard'}],
     fires:[{id:'mill1', gx:3, gy:3}, {id:'mill2', gx:22, gy:14}], people:[],
     foes:[['husk', 9, 2], ['moth', 21, 3], ['hound', 26, 6], ['husk', 7, 7], ['husk', 18, 8], ['moth', 17, 10], ['hound', 10, 11], ['husk', 27, 10], ['husk', 13, 14], ['moth', 4, 16], ['husk', 29, 15], ['hound', 20, 13]]};
+  // GREYWATER YARD (25p): a street with lanes like the Halt, but it MOVES: once you step in, the screen rolls east by itself (run = px a second) and carts roll at you. Hop the low ones, change lane for the tall ones.
+  AREAS.yard = {n:'Greywater Yard', view:'flat', run:46, w:3360, h:270, tune:'wilds_road', sky:['#566068', '#8a8f8a'], gates:[{id:'west', x:24, lane:1, to:['mill', 'east'], label:'The Hollow Mill'}, {id:'east', x:3330, lane:1, to:null, label:'The Last Beacon'}], fires:[{id:'yard1', x:150, lane:0}, {id:'yard2', x:3200, lane:0}], spawn:{x:80, lane:1}, people:[], foes:[]};
   W.AREAS = AREAS; W.LANES = LANES;
   // classes (Jonah, Dec 7): Archer, Warrior, Tank from the three teachers in the Halt; Mage from a man who is not where he is supposed to be. The choice is FOREVER.
   // Every number is a proposal. hearts = added max hearts; atk = the basic attack.
