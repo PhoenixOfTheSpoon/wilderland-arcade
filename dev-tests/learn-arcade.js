@@ -27,7 +27,7 @@ const L = require('./lib.js'); const ok = (c, m) => { console.log((c ? 'PASS ' :
   ok(await ev('(()=>{ const F = WLMontyFacts, deck = {}; const a = F.next(deck, "pumice"); return !!a && F.next(deck, "pumice") === null; })()'), 'deck: a one-fact material is taught once, not repeated');
   // lecture: pick up, then try everything to skip it
   await ev('(()=>{ const D = ' + d + '; const o = D.L.led.find(o=>o.mat=="wood"); D.P.x = o.x + o.w/2; D.P.y = o.y; D.P.on = o; D.P.vy = 0; D.P.air = 100; })()'); await w(300); await p.keyboard.press('KeyE'); await w(300);
-  ok(await ev(d + '.st') == 'lecture', 'pick up opens the lecture'); const tot = await ev(d + '.lec.total'); ok(tot == 3.5, 'lecture lasts 3.5 s: ' + tot.toFixed(1) + ' s');
+  ok(await ev(d + '.st') == 'lecture', 'pick up opens the lecture'); const tot = await ev(d + '.lec.total'); ok(tot == 3, 'lecture lasts 3 s: ' + tot.toFixed(1) + ' s');
   for (const k of ['KeyE', 'Enter', 'Space', 'Escape', 'KeyN', 'ArrowRight']) await p.keyboard.press(k); const box = await p.locator('#wl-monty').boundingBox(); for (let i = 0; i < 6; i++) await p.mouse.click(box.x + box.width*(.2 + .1*i), box.y + box.height*.75); await w(300);
   ok(await ev(d + '.st') == 'lecture' && await ev('WLLearn.isOpen() && !!document.querySelector("#wl-monty")'), 'keys and taps do not skip the lecture');
   const t1 = await ev(d + '.lec.t'); ok(t1 < 2.5, 'lecture clock was not sped up (' + t1.toFixed(2) + ' s)');
@@ -35,6 +35,7 @@ const L = require('./lib.js'); const ok = (c, m) => { console.log((c ? 'PASS ' :
   await p.reload(); await w(7000); await ev('document.querySelector(".wll-play").click()'); await w(2500); ok(await ev(d + '.st') == 'lecture' && await ev(d + '.lec.t') < 3, 'a reload does not skip it: the lecture starts again');
   await w((tot - await ev(d + '.lec.t'))*1000 - 1500); ok(await ev(d + '.st') == 'lecture', 'still showing just before the end'); await w(2600); ok(await ev(d + '.st') == 'play', 'lecture ends by itself at the full time');
   ok(await ev(d + '.S.notes.length') == 1 && await ev(d + '.S.bag.wood') == 1, 'note written, wood in the bag');
+  ok(await ev('!document.querySelector(".wlm-admin")'), 'no admin row for a player');
   // pass out: nothing lost
   await ev('(()=>{ const D = ' + d + '; D.S.got.air = 1; D.P.air = .01; D.P.on = null; D.P.y = 300; })()'); await w(500); ok(await ev(d + '.st') == 'dark', 'air at 0: dark screen'); await w(3400); ok(await ev(d + '.st') == 'play' && await ev(d + '.S.bag.wood') == 1, 'wakes after 3 s with the bag kept');
   // forge

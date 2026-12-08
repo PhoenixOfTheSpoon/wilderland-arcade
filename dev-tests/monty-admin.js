@@ -1,0 +1,12 @@
+// Monty's Mountains admin row (26k): only for the admin; speeds up or skips a lesson.
+const L = require('./lib.js'); const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+(async () => { const {b, p, errs, app} = await L.start({}); const w = ms => p.waitForTimeout(ms), ev = s => p.evaluate(s), d = 'WLMonty._dbg()';
+  await ev(app + '.setState({admin:true})'); await ev(app + '.openLearn()'); await w(1500); await ev('document.querySelector(".wll-play").click()'); await w(2500);
+  ok(await ev('document.querySelectorAll(".wlm-admin button").length') == 8, 'admin sees the admin row (8 buttons)');
+  const click = t => ev('[...document.querySelectorAll(".wlm-admin button")].find(b => b.textContent == "' + t + '").click()');
+  const pick = () => ev('(()=>{ const D = ' + d + '; const o = D.L.led.find(o=>o.mat && !D.S.got[o.i]); D.P.x = o.x + o.w/2; D.P.y = o.y; D.P.on = o; D.P.vy = 0; D.P.air = 100; D.pick(o); })()');
+  await pick(); await w(300); ok(await ev(d + '.st') == 'lecture', 'normal: lesson showing'); await click('Skip this lesson'); await w(200); ok(await ev(d + '.st') == 'play', 'Skip this lesson ends it');
+  await click('Instant'); await pick(); await w(250); ok(await ev(d + '.st') == 'play' && await ev(d + '.S.notes.length') == 2, 'Instant: lesson over at once, note still written');
+  await click('+5 of everything'); ok(await ev(d + '.S.bag.granite') == 5, '+5 of everything'); await click('Open all mountains'); ok(await ev(d + '.S.top[3]') == 1, 'Open all mountains');
+  const c = await ev('(()=>{ const r = document.querySelector("#wl-monty").getBoundingClientRect(), a = document.querySelector(".wlm-admin").getBoundingClientRect(); return a.bottom <= innerHeight + 1 && r.height > 300; })()'); ok(c, 'game and admin row both fit the window');
+  const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok(!e2.length, 'no page errors ' + e2.slice(0, 3).join(' | ')); await b.close(); })();

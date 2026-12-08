@@ -1084,3 +1084,7 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 ## DEC 8 · BUILD 26j · Monty's Mountains: quicker lecture, lighter canvas
 - Jonah: "now its too slow and the text should take like 3-4 seconds to finish maybe 2.5". monty-facts.js: REVEAL 2.5 s for all the words + HOLD 1 s = 3.5 s for every fact (was words/2.5 + 2 s, about 12 s). Still cannot be skipped.
 - fit(): canvas scale capped at 3 (2 with low effects) and device pixel ratio counted up to 1.5, because the full-window canvas at 4x could be slow.
+
+## DEC 8 · BUILD 26k · Monty's Mountains: 3 s lesson, admin row
+- monty-facts.js REVEAL 2.2 + HOLD .8 = 3 s (Jonah: "3 seconds actually").
+- Admin only (api.admin() from the host): a row under the game (.wlm-admin): lesson speed Normal / 4x / Instant, Skip this lesson, +5 of everything, Open all mountains, Fill air, Up 100 m. adm.sp is never saved and resets on close. Players never see it and still cannot skip.

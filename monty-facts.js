@@ -36,7 +36,7 @@
     if (d.i >= d.o.length) { if (d.o.length < 2) return null; d.o = shuffle(d.o, rnd); if (d.o[0] == d.last) [d.o[0], d.o[1]] = [d.o[1], d.o[0]]; d.i = 0; }
     const id = d.o[d.i++]; d.last = id; return F.by(id); };
   // how long a fact plays (26j, Jonah: "the text should take like 3-4 seconds to finish maybe 2.5"): the words appear over 2.5 seconds, then 1 second to look at the whole thing = 3.5 seconds, the same for every fact. Nothing can shorten it.
-  F.WPS = 2.5; F.REVEAL = 2.5; F.HOLD = 1;
+  F.WPS = 2.5; F.REVEAL = 2.2; F.HOLD = .8;   /* 26k, Jonah: "3 seconds actually" */
   F.words = f => f.t.split(/\s+/).length;
   F.seconds = f => F.REVEAL + F.HOLD;
 })();
