@@ -1,35 +1,61 @@
-// THE WILDS · tiers (the-wilds-tiers.js, build 25p). Jonah's 13 tiers, in his order (W.TIERS). His rules: "climbing a tier is really hard", and
-// "every 3 milestones your class upgrades execpt for the 13th you upgrade there too" → your trade grows at tiers 3, 6, 9, 12 and 13.
-// He asked for the feel of a progression story (slow gathering, then a hard breakthrough you can fail). Nothing here is taken from any book: the words and rules are the Wilds' own.
-//   1. GLOW. Every enemy you put down leaves a little glow in your lamp. Each tier needs 2.2 times as much as the one before (60, 132, 290 ... about 770,000 for the last).
-//   2. STEADY THE FLAME. With a full lamp, rest at a fire and press E again. A spark runs along a bar: press when it is inside the gold mark, several times in a row.
-//      Each tier asks for one more catch, a faster spark and a smaller mark. Miss once and a quarter of your glow is gone (never a tier, never anything else).
-//   3. Every tier: +5% damage. At tiers 3, 6, 9, 12, 13 the trade grows: +1 damage, and Warrior +4 reach, Archer +30 range, Tank +1 heart, Mage's bolt passes through one more enemy.
-// EVERY number is a proposal for Jonah (MORNING-REPORT 142). Saved: S.tier (0 to 13), S.glow.
+// THE WILDS · tiers (the-wilds-tiers.js, builds 25p + 25r). Jonah's 13 tiers, in his order (W.TIERS).
+// His rules: "every 3 milestones your class upgrades execpt for the 13th you upgrade there too" (the trade grows at tiers 3, 6, 9, 12, 13), and, after 25p:
+// "getting higher is still SO DANG EASY make it SO DANG IMPOSSIBLE I want complaints of I can't get higher this isn't fair (not just a single hard task but so much to do)".
+// So a tier is now a LIST. For tier t (1 to 13) ALL of this, counted from your last tier:
+//   glow            300 x 3^(t-1): 300, 900, 2,700 ... about 159 million for the last          (an enemy leaves its experience value in glow)
+//   each kind       10 x t Husks, 10 x t Ash Moths and 10 x t Rail Hounds put down
+//   untouched       5 + 3t enemies in a row without being hit once
+//   every fire      rest at every fire in the Wilds (all of them, again, each tier)
+//   the Yard        cross the Greywater Yard t times without a cart touching you
+//   level           3 x t
+//   cinders         40 x t x t, paid EVERY time you try the flame
+//   the flame       5 + 2t catches in a row, faster and narrower each tier, 5 seconds a catch. One miss: HALF your glow is gone and the cinders are spent.
+// Nothing else is ever taken: not a tier, not a level, not a kill count. Every tier still gives +5% damage; the trade grows at 3, 6, 9, 12, 13.
+// (Inspired by progression stories in general, as he asked; no name, term or line comes from any book.) EVERY number is a proposal (MORNING-REPORT 143).
 (() => {
   'use strict';
-  const W = window.WLWilds = window.WLWilds || {}, UP = [3, 6, 9, 12, 13], MAX = 13;
-  const need = t => Math.round(60*Math.pow(2.2, t - 1));           // glow to reach tier t
+  const W = window.WLWilds = window.WLWilds || {}, UP = [3, 6, 9, 12, 13], MAX = 13, KINDS = ['husk', 'moth', 'hound'];
+  const need = t => Math.round(300*Math.pow(3, t - 1));
   const name = t => t > 0 ? W.TIERS[t - 1] : 'No tier';
   const ups = S => UP.filter(t => (S.tier | 0) >= t).length;
-  const full = S => (S.tier | 0) < MAX && (S.glow | 0) >= need((S.tier | 0) + 1);
-  const add = (S, n) => { if ((S.tier | 0) >= MAX) return false; const was = full(S); S.glow = Math.min(need((S.tier | 0) + 1), (S.glow | 0) + Math.max(0, Math.round(n))); return !was && full(S); };
+  const fires = () => { const out = []; for (const a in W.AREAS) for (const f of W.AREAS[a].fires || []) out.push(a + ':' + f.id); return out; };
+  const T0 = S => { S.tq = S.tq || {}; const q = S.tq; q.k = q.k || {}; q.f = q.f || []; q.run = q.run | 0; q.best = q.best | 0; q.yard = q.yard | 0; return q; };
+  const tasks = S => { const t = (S.tier | 0) + 1, q = T0(S), F = fires(), out = []; if (t > MAX) return out; const add = (text, have, want) => out.push({text, have:Math.min(have, want), want, ok:have >= want});
+    add('Glow in your lamp', S.glow | 0, need(t)); for (const k of KINDS) add(W.FOES[k].n + 's put down', q.k[k] | 0, 10*t); add('Enemies in a row without being hit', q.best, 5 + 3*t); add('Fires rested at (every fire in the Wilds)', F.filter(f => q.f.includes(f)).length, F.length);
+    add('Greywater Yard crossed untouched', q.yard, t); add('Your level', S.lvl | 0, 3*t); add('Cinders to pay at the flame (each try)', S.cin | 0, 40*t*t); return out; };
+  const left = S => tasks(S).filter(o => !o.ok).length;
+  const full = S => (S.tier | 0) < MAX && left(S) == 0;
+  const glowFull = S => (S.tier | 0) < MAX && (S.glow | 0) >= need((S.tier | 0) + 1);
+  const add = (S, n) => { if ((S.tier | 0) >= MAX) return false; const was = glowFull(S); S.glow = Math.min(need((S.tier | 0) + 1), (S.glow | 0) + Math.max(0, Math.round(n))); return !was && glowFull(S); };
+  const onKill = (S, k) => { const q = T0(S); q.k[k] = (q.k[k] | 0) + 1; q.run++; if (q.run > q.best) q.best = q.run; };
+  const onHurt = S => { T0(S).run = 0; };
+  const onFire = (S, key) => { const q = T0(S); if (!q.f.includes(key)) q.f.push(key); };
+  const onYard = S => { T0(S).yard++; };
   const dmg = S => 1 + .05*(S.tier | 0);
   const atk = S => { const a = Object.assign({}, (W.CLASSES[S.cls] || W.CLASSES.none).atk), u = ups(S); a.dmg += u; if (S.cls == 'warrior') a.reach += 4*u; if (S.cls == 'archer') a.range += 30*u; if (S.cls == 'mage') a.pierce = (a.pierce || 0) + u; return a; };
   const hearts = S => S.cls == 'tank' ? ups(S) : 0;
   // ---- steadying the flame ----
   let T = null;
-  const rules = t => ({rounds:3 + t, speed:2.2 + .35*t, width:Math.max(.07, .26 - .015*t), time:6});
+  const rules = t => ({rounds:5 + 2*t, speed:2.6 + .4*t, width:Math.max(.05, .2 - .012*t), time:5});
   const zone = () => { T.zc = .15 + Math.random()*.7; T.left = T.R.time; };
-  const start = () => { const sh = W.sh, S = sh.S(); if (!full(S)) return false; const t = (S.tier | 0) + 1; T = {t, R:rules(t), n:0, ph:Math.random()*6, m:0, zc:.5, left:6, done:0}; zone(); sh.openP({k:'trial'}); return true; };
-  const fail = why => { const sh = W.sh, S = sh.S(); S.glow = Math.floor((S.glow | 0)*.75); sh.save(); T = null; sh.closeP(); sh.say(why + ' A quarter of your glow is gone. Nothing else is lost.', 5); };
-  const win = () => { const sh = W.sh, S = sh.S(); S.tier = T.t; S.glow = 0; S.hp = sh.maxHp(S); sh.save(); const grew = UP.includes(T.t); T = null; sh.closeP(); W.play.fx && W.play.fx(); sh.say('You are ' + name(S.tier) + '.' + (grew && S.cls != 'none' ? ' Your trade grows.' : ''), 6); };
+  const start = () => { const sh = W.sh, S = sh.S(); if (!full(S)) { const n = left(S); if ((S.tier | 0) < MAX) sh.say('Not yet. ' + n + ' thing' + (n == 1 ? '' : 's') + ' left before the flame. Press G to see them.', 5); return false; } const t = (S.tier | 0) + 1; S.cin -= 40*t*t; sh.save(); T = {t, R:rules(t), n:0, ph:Math.random()*6, m:0, zc:.5, left:5}; zone(); sh.openP({k:'trial'}); return true; };
+  const fail = why => { const sh = W.sh, S = sh.S(); S.glow = Math.floor((S.glow | 0)*.5); sh.save(); T = null; sh.closeP(); sh.say(why + ' Half your glow is gone, and the cinders are spent. Nothing else is lost.', 6); };
+  const win = () => { const sh = W.sh, S = sh.S(); S.tier = T.t; S.glow = 0; S.tq = {}; S.hp = sh.maxHp(S); sh.save(); const grew = UP.includes(T.t); T = null; sh.closeP(); W.play.fx && W.play.fx(); sh.say('You are ' + name(S.tier) + '.' + (grew && S.cls != 'none' ? ' Your trade grows.' : '') + ' The next list is longer.', 7); };
   const press = c => { if (!T) return; if (c == 'me') return fail('You let the flame go.'); if (c != 'use' && c != 'jump' && c != 'hit') return; if (Math.abs(T.m - T.zc) <= T.R.width/2) { T.n++; if (T.n >= T.R.rounds) win(); else zone(); } else fail('The flame slipped.'); };
   const tick = dt => { if (!T) return; T.ph += dt*T.R.speed; T.m = (Math.sin(T.ph) + 1)/2; T.left -= dt; if (T.left <= 0) fail('You waited too long.'); };
   const draw = (g, t) => { if (!T) return; const sh = W.sh, F = sh.FONT, x0 = 70, w = 340, y = 132; g.fillStyle = 'rgba(29,26,24,.93)'; g.fillRect(40, 44, 400, 180); g.strokeStyle = '#f2c84b'; g.lineWidth = 1.5; g.strokeRect(40, 44, 400, 180);
-    g.textAlign = 'center'; g.fillStyle = '#f2c84b'; g.font = '800 13px ' + F; g.fillText('STEADY THE FLAME: ' + name(T.t).toUpperCase(), 240, 66); g.fillStyle = '#efe6d6'; g.font = '10px ' + F; g.fillText('Press E (or tap) when the spark is inside the gold mark.', 240, 84); g.fillText('Catch ' + T.n + ' of ' + T.R.rounds + '.   One miss and a quarter of your glow is gone.', 240, 98);
+    g.textAlign = 'center'; g.fillStyle = '#f2c84b'; g.font = '800 13px ' + F; g.fillText('STEADY THE FLAME: ' + name(T.t).toUpperCase(), 240, 66); g.fillStyle = '#efe6d6'; g.font = '10px ' + F; g.fillText('Press E (or tap) when the spark is inside the gold mark.', 240, 84); g.fillText('Catch ' + T.n + ' of ' + T.R.rounds + '.   One miss and half your glow is gone.', 240, 98);
     g.fillStyle = '#3d3631'; g.fillRect(x0, y, w, 16); g.fillStyle = '#f2c84b'; g.fillRect(x0 + (T.zc - T.R.width/2)*w, y, T.R.width*w, 16); g.strokeStyle = '#efe6d6'; g.strokeRect(x0, y, w, 16); g.fillStyle = '#fff'; g.fillRect(x0 + T.m*w - 2, y - 5, 4, 26); g.strokeStyle = '#1d1a18'; g.strokeRect(x0 + T.m*w - 2, y - 5, 4, 26);
-    g.fillStyle = '#3d3631'; g.fillRect(x0, 162, w, 4); g.fillStyle = '#c8553a'; g.fillRect(x0, 162, w*Math.max(0, T.left/T.R.time), 4); for (let i = 0; i < T.R.rounds; i++) { g.fillStyle = i < T.n ? '#f2c84b' : '#5a4c40'; g.fillRect(240 - T.R.rounds*7 + i*14, 178, 10, 10); }
+    g.fillStyle = '#3d3631'; g.fillRect(x0, 162, w, 4); g.fillStyle = '#c8553a'; g.fillRect(x0, 162, w*Math.max(0, T.left/T.R.time), 4); const pw = Math.min(14, 300/T.R.rounds); for (let i = 0; i < T.R.rounds; i++) { g.fillStyle = i < T.n ? '#f2c84b' : '#5a4c40'; g.fillRect(240 - T.R.rounds*pw/2 + i*pw, 178, pw - 3, 10); }
     sh.B(190, 198, 100, 20, 'Now (E)', () => press('use')); sh.B(350, 198, 80, 20, 'Give up (C)', () => press('me')); };
-  W.tiers = {UP, MAX, need, name, ups, full, add, dmg, atk, hearts, rules, start, press, tick, draw, state:() => T};
+  // ---- the list (G) ----
+  const fmt = n => n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + ' million' : Math.round(n).toLocaleString('en-US');
+  const drawList = (g, S) => { const sh = W.sh, F = sh.FONT, t = (S.tier | 0) + 1, L = tasks(S); g.fillStyle = 'rgba(29,26,24,.94)'; g.fillRect(30, 10, 420, 250); g.strokeStyle = '#f2c84b'; g.lineWidth = 1.5; g.strokeRect(30, 10, 420, 250); g.textAlign = 'center'; g.fillStyle = '#f2c84b'; g.font = '800 12px ' + F;
+    if (t > MAX) { g.fillText('ELECTRIC. There is nothing above you.', 240, 120); sh.B(190, 232, 100, 20, 'Back (G)', sh.closeP); return; }
+    g.fillText('TO BECOME ' + name(t).toUpperCase() + ' (tier ' + t + ' of 13)', 240, 28); g.font = '8px ' + F; g.fillStyle = '#b9a88e'; g.fillText('All of it, counted since your last tier. Then rest at a fire and press E again.', 240, 40);
+    L.forEach((o, i) => { const y = 54 + i*18; g.textAlign = 'left'; g.font = '700 9px ' + F; g.fillStyle = o.ok ? '#7fbf6a' : '#efe6d6'; g.fillText((o.ok ? 'DONE  ' : '          ') + o.text, 44, y + 9); g.textAlign = 'right'; g.fillText(fmt(o.have) + ' / ' + fmt(o.want), 436, y + 9); g.fillStyle = '#3d3631'; g.fillRect(44, y + 12, 392, 2.5); g.fillStyle = o.ok ? '#7fbf6a' : '#f2c84b'; g.fillRect(44, y + 12, 392*Math.min(1, o.have/o.want), 2.5); });
+    const R = rules(t); g.textAlign = 'center'; g.font = '8px ' + F; g.fillStyle = '#b9a88e'; g.fillText('Then the flame: ' + R.rounds + ' catches in a row. One miss: half your glow gone, cinders spent.', 240, 224); sh.B(190, 234, 100, 20, 'Back (G)', sh.closeP); };
+  // the glow meter in the top bar
+  const meter = (g, S, x, y) => { const t = (S.tier | 0), F = W.sh.FONT; g.textAlign = 'left'; g.font = '700 8px ' + F; const tx = t >= MAX ? 'ELECTRIC' : name(t) + ' · glow ' + fmt(S.glow | 0) + ' / ' + fmt(need(t + 1)) + ' · G: ' + left(S) + ' to do'; g.fillStyle = '#1d1a18'; g.fillText(tx, x + .6, y + .6); g.fillStyle = '#f2c84b'; g.fillText(tx, x, y); g.fillStyle = 'rgba(29,26,24,.5)'; g.fillRect(x, y + 3, 130, 4); g.fillStyle = '#f2c84b'; g.fillRect(x, y + 3, 130*(t >= MAX ? 1 : Math.min(1, (S.glow | 0)/need(t + 1))), 4); g.strokeStyle = '#1d1a18'; g.lineWidth = 1; g.strokeRect(x + .5, y + 3.5, 129, 3); };
+  W.tiers = {UP, MAX, KINDS, need, name, ups, tasks, left, full, glowFull, add, onKill, onHurt, onFire, onYard, fires, dmg, atk, hearts, rules, start, press, tick, draw, drawList, meter, state:() => T};
 })();

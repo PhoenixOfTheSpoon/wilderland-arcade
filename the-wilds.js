@@ -14,7 +14,7 @@
   const load = () => { SVbad = false; let raw = null; try { raw = localStorage.getItem(KEY()); } catch (e) { SVbad = true; SV = fresh(); return; }
     if (raw == null) { SV = fresh(); return; }
     try { const o = JSON.parse(raw); if (!o || !Array.isArray(o.slots)) throw 0; SV = o; while (SV.slots.length < 3) SV.slots.push(null); for (const s of SV.slots) if (s) mig(s); } catch (e) { SVbad = true; SV = fresh(); } };   // unreadable: left exactly as it is, and never written over
-  const mig = s => { s.st = Object.assign({grit:0, edge:0, pace:0, wits:0}, s.st); s.seen = s.seen || {}; if (!W.CLASSES || !W.CLASSES[s.cls]) s.cls = s.cls || 'none'; s.lvl = s.lvl || 1; s.xp = s.xp || 0; s.pts = s.pts || 0; s.cin = s.cin || 0; s.at = s.at || {a:'halt', k:'spawn'}; s.abil = s.abil || {}; s.dogN = s.dogN | 0; s.opt = s.opt || {auto:1}; s.tier = s.tier | 0; s.glow = s.glow | 0; return s; };
+  const mig = s => { s.st = Object.assign({grit:0, edge:0, pace:0, wits:0}, s.st); s.seen = s.seen || {}; if (!W.CLASSES || !W.CLASSES[s.cls]) s.cls = s.cls || 'none'; s.lvl = s.lvl || 1; s.xp = s.xp || 0; s.pts = s.pts || 0; s.cin = s.cin || 0; s.at = s.at || {a:'halt', k:'spawn'}; s.abil = s.abil || {}; s.dogN = s.dogN | 0; s.opt = s.opt || {auto:1}; s.tier = s.tier | 0; s.glow = s.glow | 0; s.tq = s.tq || {}; return s; };
   const save = () => { if (SVbad || !SV) return false; if (S) { S.t = Date.now(); SV.slots[SV.cur] = S; } try { localStorage.setItem(KEY(), JSON.stringify(SV)); return true; } catch (e) { return false; } };
   const newWalk = () => ({v:1, lvl:1, xp:0, pts:0, st:{grit:0, edge:0, pace:0, wits:0}, cls:'none', hp:5, flask:2, cin:0, at:{a:'halt', k:'spawn'}, seen:{}, abil:{}, dogN:0, opt:{auto:1}, tier:0, glow:0, n:0, t:Date.now()});
   // ---- numbers (all proposals) ----
@@ -40,7 +40,7 @@
     g.textAlign = 'left'; g.fillStyle = '#f2c84b'; g.font = '700 12px ' + FONT; g.fillText('The Walker', x, 34); g.fillStyle = '#efe6d6'; g.font = '10px ' + FONT;
     g.fillText('Level ' + S.lvl + '   ' + S.xp + ' / ' + need(S.lvl) + ' experience', x, 50); g.fillText('Trade: ' + C.n + (S.cls == 'none' ? ' (no trade yet: three teachers wait in Cinder Halt)' : ' (forever)'), x, 64);
     g.fillText('Hearts ' + S.hp + ' / ' + maxHp(S) + '    Flask ' + S.flask + ' / ' + flaskMax(S) + '    Cinders ' + S.cin, x, 78);
-    { const TI = W.tiers, t = S.tier | 0; g.fillStyle = '#efe6d6'; g.fillText('Tier: ' + TI.name(t) + ' (' + t + ' of 13)' + (t < 13 ? '    Glow ' + (S.glow | 0) + ' / ' + TI.need(t + 1) + (TI.full(S) ? '  FULL: rest at a fire, then E again' : '') : ''), x, 92); g.fillStyle = '#b9a88e'; g.font = '8px ' + FONT; g.fillText('Every tier: +5% damage. Your trade grows at Alloy, Ruby, Lowpre, Anomaly and Electric.', x, 103); g.font = '10px ' + FONT; }
+    { const TI = W.tiers, t = S.tier | 0; g.fillStyle = '#efe6d6'; g.fillText('Tier: ' + TI.name(t) + ' (' + t + ' of 13)' + (t < 13 ? '    Glow ' + (S.glow | 0) + ' / ' + TI.need(t + 1) + '    G: ' + TI.left(S) + ' to do' : ''), x, 92); g.fillStyle = '#b9a88e'; g.font = '8px ' + FONT; g.fillText('Every tier: +5% damage. Your trade grows at Alloy, Ruby, Lowpre, Anomaly and Electric.', x, 103); g.font = '10px ' + FONT; }
     g.fillStyle = S.pts ? '#f2c84b' : '#b9a88e'; g.fillText(S.pts ? 'Points to spend: ' + S.pts : 'No points to spend. Each level gives 2.', x, 116);
     STATS.forEach((st, i) => { const y = 122 + i*25; g.fillStyle = '#efe6d6'; g.font = '700 10px ' + FONT; g.textAlign = 'left'; g.fillText(st[1] + '  ' + S.st[st[0]], x, y + 13); g.font = '9px ' + FONT; g.fillStyle = '#b9a88e'; g.fillText('each point: ' + st[2], x + 70, y + 13);
       const capped = st[0] == 'grit' && maxHp(S) >= 20;   /* 25q (Jonah): hearts stop at 20, so Grit stops there too and no point is wasted */
@@ -53,24 +53,25 @@
     if (SVbad) { g.fillStyle = '#f2c84b'; g.font = '700 10px ' + FONT; wrap('Your saved walks could not be read just now. Nothing has been changed or deleted. Leave and open The Wilds again to try once more.', 380).forEach((l, i) => g.fillText(l, VW/2, 130 + i*14)); }
     else SV.slots.forEach((s, i) => { const x = 36 + i*140, y = 112; B(x, y, 128, 92, '', () => begin(i), {sel:i == sel, bg:'#b9a88e'}); g.fillStyle = '#1d1a18'; g.textAlign = 'center'; g.font = '700 10px ' + FONT; g.fillText('Walk ' + (i + 1), x + 64, y + 16); g.font = '9px ' + FONT;
       if (s) { g.fillText('Level ' + s.lvl + ' ' + ((W.CLASSES[s.cls] || {}).n || 'Walker'), x + 64, y + 36); g.fillText((W.AREAS[s.at.a] || {}).n || '', x + 64, y + 50); g.fillText(Math.floor((s.n || 0)/60) + ' min walked', x + 64, y + 64); g.font = '700 9px ' + FONT; g.fillText('Continue', x + 64, y + 82); } else { g.fillText('Empty', x + 64, y + 44); g.font = '700 9px ' + FONT; g.fillText('Start a new walk', x + 64, y + 82); } });
-    g.fillStyle = '#efe6d6'; g.font = '8px ' + FONT; g.textAlign = 'center'; g.fillText('Move: A D or arrows   Jump: Space   Hit: F   Talk and rest: E   Flask: Q   Auto attack: T   You: C   Leave: Esc', VW/2, 226);
+    g.fillStyle = '#efe6d6'; g.font = '8px ' + FONT; g.textAlign = 'center'; g.fillText('Move: A D or arrows   Jump: Space   Hit: F   Talk and rest: E   Flask: Q   Auto: T   Tier list: G   You: C   Leave: Esc', VW/2, 226);
     B(VW/2 - 46, 238, 92, 20, 'Leave', leave); };
   const begin = i => { if (SVbad) return; SV.cur = i; S = SV.slots[i] ? mig(SV.slots[i]) : newWalk(); S.hp = Math.max(1, Math.min(S.hp || 1, maxHp(S))); save(); scr = 'play'; panel = null; W.play.enter(S); if (!S.seen.start) { S.seen.start = 1; say('Oda Venn is by the fire. Walk to her and press E.', 5); } };
   // ---- the loop ----
   const frame = now => { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last)/1000 || 0); last = now; T += dt; if (!ready) return;
     g.setTransform(SC, 0, 0, SC, 0, 0); btns = [];
     if (scr == 'title') drawTitle();
-    else if (scr == 'play') { if (!panel) { W.play.tick(dt); S.n = (S.n || 0) + dt; } W.play.draw(g, T, !!panel); if (panel && panel.k == 'talk') drawTalk(); if (panel && panel.k == 'char') drawChar(); if (panel && panel.k == 'trial') { W.tiers.tick(dt); W.tiers.draw(g, T); } }
+    else if (scr == 'play') { if (!panel) { W.play.tick(dt); S.n = (S.n || 0) + dt; } W.play.draw(g, T, !!panel); if (panel && panel.k == 'talk') drawTalk(); if (panel && panel.k == 'char') drawChar(); if (panel && panel.k == 'trial') { W.tiers.tick(dt); W.tiers.draw(g, T); } if (panel && panel.k == 'tier') W.tiers.drawList(g, S); }
     if (toast) { toast.s -= dt; g.font = '700 10px ' + FONT; const w = Math.min(VW - 20, g.measureText(toast.t).width + 20); g.fillStyle = 'rgba(29,26,24,.88)'; g.fillRect(VW/2 - w/2, 30, w, 18); g.fillStyle = '#f2c84b'; g.textAlign = 'center'; g.fillText(toast.t, VW/2, 42, w - 8); if (toast.s <= 0) toast = null; }
     mood(); };
   let moodNow = '';
   const mood = () => { const m = scr == 'play' && W.play.area() ? W.play.area().tune : 'wilds_halt'; if (m != moodNow && window.WLMusic && window.WLMusic.mood) { moodNow = m; try { window.WLMusic.mood(m); } catch (e) {} } };
   // ---- input ---- one press() for keys, touch buttons and taps
-  const MAP = {ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', Space:'jump', KeyF:'hit', KeyJ:'hit', KeyE:'use', Enter:'use', KeyQ:'flask', KeyC:'me', Tab:'me', KeyR:'abil', KeyT:'auto'};
+  const MAP = {ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', Space:'jump', KeyF:'hit', KeyJ:'hit', KeyE:'use', Enter:'use', KeyQ:'flask', KeyC:'me', Tab:'me', KeyR:'abil', KeyT:'auto', KeyG:'tier'};
   const press = c => { if (!ready) return;
     if (scr == 'title') { if (c == 'left') sel = (sel + 2) % 3; if (c == 'right') sel = (sel + 1) % 3; if (c == 'use' || c == 'jump') begin(sel); return; }
     if (panel && panel.k == 'talk') { const n = panel.choices ? panel.choices.length : 0; if (n && c == 'up') sel = (sel + n - 1) % n; else if (n && c == 'down') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') pick(sel); return; }
     if (panel && panel.k == 'trial') return W.tiers.press(c);
+    if (panel && panel.k == 'tier') { if (c == 'tier' || c == 'me' || c == 'use') closeP(); return; }
     if (panel && panel.k == 'char') { if (c == 'up') sel = (sel + 3) % 4; else if (c == 'down') sel = (sel + 1) % 4; else if (c == 'use' || c == 'jump') { const b = btns[sel]; b && b.fn(); } else if (c == 'me') closeP(); return; }
     if (c == 'me') { panel = {k:'char'}; sel = 0; return; }
     W.play.press(c); };
@@ -83,7 +84,7 @@
     mk('Leave', 'leave', 'right:8px;top:46px;width:58px;height:30px;font-size:12px').addEventListener('pointerdown', leave);
     if (!touch) return;
     mk('<', 'left', 'left:12px;bottom:16px;width:60px;height:60px'); mk('>', 'right', 'left:82px;bottom:16px;width:60px;height:60px'); mk('Up', 'up', 'left:152px;bottom:50px;width:48px;height:32px;font-size:11px'); mk('Down', 'down', 'left:152px;bottom:12px;width:48px;height:32px;font-size:11px');
-    mk('Jump', 'jump', 'right:12px;bottom:16px;width:66px;height:60px'); mk('Hit', 'hit', 'right:86px;bottom:16px;width:60px;height:60px'); mk('E', 'use', 'right:154px;bottom:16px;width:46px;height:46px'); mk('Flask', 'flask', 'right:12px;bottom:84px;width:66px;height:32px;font-size:11px'); mk('You', 'me', 'right:86px;bottom:84px;width:60px;height:32px;font-size:11px'); mk('Dog', 'abil', 'right:154px;bottom:70px;width:46px;height:32px;font-size:11px'); mk('Auto', 'auto', 'right:154px;bottom:108px;width:46px;height:28px;font-size:11px'); };
+    mk('Jump', 'jump', 'right:12px;bottom:16px;width:66px;height:60px'); mk('Hit', 'hit', 'right:86px;bottom:16px;width:60px;height:60px'); mk('E', 'use', 'right:154px;bottom:16px;width:46px;height:46px'); mk('Flask', 'flask', 'right:12px;bottom:84px;width:66px;height:32px;font-size:11px'); mk('You', 'me', 'right:86px;bottom:84px;width:60px;height:32px;font-size:11px'); mk('Dog', 'abil', 'right:154px;bottom:70px;width:46px;height:32px;font-size:11px'); mk('Auto', 'auto', 'right:154px;bottom:108px;width:46px;height:28px;font-size:11px'); mk('Tier', 'tier', 'right:86px;bottom:122px;width:60px;height:28px;font-size:11px'); };
   // ---- open and leave ----
   const need1 = (src, cb) => { const e = document.createElement('script'); e.src = src + '?v=' + (window.WL_BUILD || ''); e.onload = cb; e.onerror = cb; document.head.appendChild(e); };
   const loadAll = cb => { let i = 0; const next = () => { if (i >= FILES.length) return cb(); need1(FILES[i++], next); }; next(); };

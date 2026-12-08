@@ -991,3 +991,9 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 
 ## DEC 7 · BUILD 25q · The Wilds: Grit is capped with the hearts
 - Jonah: "max the grit cause you can't go higher than 20 hearts so then its useless". On the character page the Grit +1 becomes MAX (and refuses the point) once maxHp is 20. Points already spent past the cap by an old save are left alone (nothing is taken away).
+
+## DEC 7 · BUILD 25r · The Wilds: tiers are a list, "SO DANG IMPOSSIBLE"; glow meter
+- Jonah: "add a glow meter and getting higher is still SO DANG EASY make it SO DANG IMPOSSIBLE I want complaints ... (not just a single hard task but so much to do)". the-wilds-tiers.js rewritten (its header has every rule and number): W.tiers.tasks(S) = 9 things for tier t (glow 300 x 3^(t-1); 10t of each enemy kind; 5+3t in a row untouched; every fire; t clean Yard crossings; level 3t; 40t^2 cinders paid per try), then the flame (5+2t catches; a miss = half the glow). Counters in S.tq (reset at each tier by design; tiers themselves are never lost).
+- Hooks (play / grid): onKill, onHurt, onFire, onYard. G (or the Tier button) opens the list (panel k 'tier'). W.tiers.meter draws the glow bar in the top bar.
+- Side fix: a closed end-of-area sign (to:null) now says "still buried" in FLAT / SIDE / TOP areas too (it only did in the Mill before).
+- Honest note for Jonah: with today's five areas the top tiers cannot be reached in any sane time (Electric needs about 159 million glow at 5 to 9 glow a kill). That is what he asked for; later areas should bring enemies that leave more glow.
