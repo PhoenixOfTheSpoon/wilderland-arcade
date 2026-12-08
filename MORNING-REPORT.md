@@ -394,3 +394,9 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   149. Should Trace & Write and Root Out also be listed in the Learn Arcade?
   150. Granite: checked. It is not found only on high mountains; it forms deep underground and shows where the land was lifted and worn down. The game will say that (fact 2), not "only up high".
   151. DEEP MINES: there is no counter cap in the code any more (it was removed earlier). Your 1.00e300 ore paid 5.94e273 because ore is worth its SQUARE ROOT divided by 3, times your multiplier, and it has always been. Do you want ore to pay more (for example 1 ore = 1), which would make the Mines pay hugely more? I did not change it without asking, because you said you progress too fast.
+
+## DEC 8 · BUILD 26c · Learn Arcade
+  152. LEARN ARCADE: the exit uses the same parent code as Learn mode. If no code is set, anyone can leave. Setting the code from inside the Learn Arcade does not switch Learn mode on. Is that right, or should setting it there also lock Learn mode on?
+  153. A child who reloads the page is put straight back inside the Learn Arcade (while a code exists). The Calendar opens from inside. Anything else that should be reachable from inside?
+  154. MONTY'S MOUNTAINS numbers are my proposals: lecture speed 2.5 words a second plus 2 seconds, air lasts about a minute low down, Trail Boots cost 2 pine wood + 2 limestone. Tell me what feels wrong.
+  155. A lecture cut off by a reload starts again from the first word next time. OK?

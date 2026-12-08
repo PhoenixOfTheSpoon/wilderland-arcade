@@ -1,0 +1,34 @@
+// MONTY'S MOUNTAINS · the fact deck (monty-facts.js, build 26c). Every fact here has a row with its source in specs/learn-arcade-facts.md and was checked before it went in.
+// RULES (Jonah): no invented facts; a fact that is not checked is not in this file; the same material never gives the same fact twice in a playthrough.
+// How the deck works: each material has its own shuffled pile and a place in it (saved). A pickup takes the next fact of that pile. When a pile is used up it is
+// reshuffled, and the new first fact is never the one shown last. A pile with only ONE fact gives it once and then stays quiet (the fact is in the Field Notes).
+(() => {
+  'use strict';
+  const F = window.WLMontyFacts = {};
+  F.MATS = {wood:{n:'Pine wood'}, limestone:{n:'Limestone'}, basalt:{n:'Basalt'}, obsidian:{n:'Obsidian'}, pumice:{n:'Pumice'}, marble:{n:'Marble'}, granite:{n:'Granite'}, ice:{n:'Glacier ice'}, summit:{n:'Summit limestone'}, air:{n:'Thin air'}};
+  F.LIST = [
+    {id:'g1', m:'granite', t:'Granite forms from melted rock that cools very slowly, deep underground. Cooling slowly gives its crystals time to grow big enough to see.'},
+    {id:'g2', m:'granite', t:'Granite forms miles underground. You can find it on mountain tops because the land was pushed up and the rock above it wore away over millions of years.'},
+    {id:'o1', m:'obsidian', t:'Obsidian is natural glass. It forms when thick lava cools so fast that crystals do not have time to grow.'},
+    {id:'o2', m:'obsidian', t:'Obsidian breaks with smooth, curved faces and very sharp edges. People have made tools from it for thousands of years.'},
+    {id:'p1', m:'pumice', t:'Pumice is lava that was frothed up by gas and cooled while still full of bubbles. Many pieces are light enough to float on water.'},
+    {id:'b1', m:'basalt', t:'Basalt is a dark volcanic rock, rich in iron and magnesium. Most of the ocean floor is made of it.'},
+    {id:'s1', m:'summit', t:'The rock at the very top of Mount Everest is limestone that formed on a sea floor about 470 million years ago. It holds pieces of sea-animal shells.'},
+    {id:'m1', m:'marble', t:'Marble starts out as limestone. Heat and squeezing deep in the Earth make its grains grow into crystals that lock together.'},
+    {id:'i1', m:'ice', t:'A glacier forms where more snow falls than melts, year after year. The snow is pressed into ice, and when the ice is thick enough it starts to move.'},
+    {id:'a1', m:'air', t:'The higher you climb, the less air there is above you pressing down, so the air is thinner and there is less oxygen in each breath.'},
+    {id:'w1', m:'wood', t:'Go high enough up a mountain and it gets too cold for trees to grow. The zone where they stop is called the treeline.'},
+    {id:'l1', m:'limestone', t:'Limestone forms on the bottoms of seas and lakes, where shells, sand and mud settle and slowly harden into rock. You can often see bits of shell in it.'}];
+  F.by = id => F.LIST.find(f => f.id == id);
+  const shuffle = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // deck = the saved object {mat:{o:[ids], i, last}}. Returns the next fact for this material, or null when there is nothing new to say.
+  F.next = (deck, mat, rnd) => { rnd = rnd || Math.random; const ids = F.LIST.filter(f => f.m == mat).map(f => f.id); if (!ids.length) return null; let d = deck[mat];
+    if (!d || !Array.isArray(d.o)) d = deck[mat] = {o:shuffle(ids, rnd), i:0, last:''};
+    for (const id of ids) if (!d.o.includes(id)) d.o.push(id);                      // a fact added in a later build joins the end of the pile
+    if (d.i >= d.o.length) { if (d.o.length < 2) return null; d.o = shuffle(d.o, rnd); if (d.o[0] == d.last) [d.o[0], d.o[1]] = [d.o[1], d.o[0]]; d.i = 0; }
+    const id = d.o[d.i++]; d.last = id; return F.by(id); };
+  // how long a fact plays: 2.5 words a second, then 2 seconds to look at the whole thing. Nothing can shorten it.
+  F.WPS = 2.5; F.HOLD = 2;
+  F.words = f => f.t.split(/\s+/).length;
+  F.seconds = f => F.words(f)/F.WPS + F.HOLD;
+})();

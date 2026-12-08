@@ -1,0 +1,50 @@
+// Learn Arcade + Monty's Mountains (26c): code + lockout, no-repeat deck, lecture cannot be skipped, save/reload.
+const L = require('./lib.js'); const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+(async () => { const {b, p, errs, app} = await L.start({}); const w = ms => p.waitForTimeout(ms), ev = s => p.evaluate(s);
+  const tix0 = await ev(app + '.P.tickets'); console.log('tickets at start', tix0);
+  await ev(app + '.openLearn()'); await w(1500); ok(await ev('!!window.WLLearn && WLLearn.isOpen()'), 'Learn Arcade opens');
+  ok(await ev('!!document.querySelector(".wll-set")'), 'no code yet: the set-code button shows');
+  // with no code, leaving is free
+  await ev('document.querySelector(".wll-leave").click()'); await w(400); ok(await ev('!WLLearn.isOpen()'), 'no code set: leave works straight away');
+  await ev(app + '.openLearn()'); await w(600);
+  // set a code: a weak one is refused
+  const type = async c => { for (const d of c) await ev('WLLearn._press("' + d + '")'); await ev('WLLearn._press("ok")'); await w(700); };
+  await ev('document.querySelector(".wll-set").click()'); await w(300); await type('1111'); await type('1111'); await w(1400); ok(await ev('!localStorage.getItem("wl-arcade-parent")'), 'weak code 1111 refused');
+  await type('4827'); await type('4827'); await w(600); ok(await ev('!!JSON.parse(localStorage.getItem("wl-arcade-parent")||"{}").hash'), 'code saved as a hash'); ok(await ev('!localStorage.getItem("wl-arcade-parent").includes("4827")'), 'the code itself is not stored');
+  ok(await ev('WLLearn._dbg().view') == 'lobby', 'back in the lobby');
+  // arcade keys do nothing inside; Escape does not leave
+  for (const k of ['Escape', 'KeyY', 'KeyM', 'KeyP', 'F9']) await p.keyboard.press(k); await w(400); ok(await ev('WLLearn.isOpen()'), 'Escape and arcade keys do not leave'); ok(await ev('!' + app + '.state.game && !' + app + '.state.menuOpen'), 'arcade keys did nothing behind it');
+  // wrong codes, then lockout
+  await ev('document.querySelector(".wll-leave").click()'); await w(300); for (let i = 0; i < 4; i++) await type('9' + i + '31'); ok(await ev('WLLearn.isOpen() && WLLearn._dbg().lockLeft()') == 0, '4 wrong codes: still in, not locked');
+  await type('9531'); ok(await ev('WLLearn._dbg().lockLeft()') > 50, '5th wrong code locks for 60 s'); await type('4827'); ok(await ev('WLLearn.isOpen()'), 'right code during the lock does nothing');
+  // reload: still inside, still locked
+  await p.reload(); await w(7000); ok(await ev('!!window.WLLearn && WLLearn.isOpen()'), 'reload: still in the Learn Arcade'); ok(await ev('WLLearn._dbg().lockLeft()') > 30, 'reload: lock still counting');
+  // ---- Monty's Mountains ----
+  await ev('document.querySelector(".wll-play").click()'); await w(2500); ok(await ev('!!document.querySelector("#wl-monty")'), "Monty's Mountains opens");
+  const d = 'WLMonty._dbg()';
+  // deck: every fact of a material once before any repeat, and never two the same in a row
+  ok(await ev('(()=>{ const F = WLMontyFacts, n = F.LIST.filter(f=>f.m=="granite").length; if (n < 2) return false; const deck = {}, seen = []; for (let i=0;i<n*6;i++) seen.push(F.next(deck, "granite").id); for (let r=0;r<6;r++) if (new Set(seen.slice(r*n, r*n+n)).size != n) return false; for (let i=1;i<seen.length;i++) if (seen[i]==seen[i-1]) return false; return true; })()'), 'deck: all facts before a repeat, never the same twice running');
+  ok(await ev('(()=>{ const F = WLMontyFacts, deck = {}; const a = F.next(deck, "limestone"); return !!a && F.next(deck, "limestone") === null; })()'), 'deck: a one-fact material is taught once, not repeated');
+  // lecture: pick up, then try everything to skip it
+  await ev('(()=>{ const D = ' + d + '; const o = D.L.led.find(o=>o.mat=="wood"); D.P.x = o.x + o.w/2; D.P.y = o.y; D.P.on = o; D.P.vy = 0; D.P.air = 100; })()'); await w(300); await p.keyboard.press('KeyE'); await w(300);
+  ok(await ev(d + '.st') == 'lecture', 'pick up opens the lecture'); const tot = await ev(d + '.lec.total'); ok(tot >= 4, 'lecture length from the word count: ' + tot.toFixed(1) + ' s');
+  for (const k of ['KeyE', 'Enter', 'Space', 'Escape', 'KeyN', 'ArrowRight']) await p.keyboard.press(k); const box = await p.locator('#wl-monty').boundingBox(); for (let i = 0; i < 6; i++) await p.mouse.click(box.x + box.width*(.2 + .1*i), box.y + box.height*.75); await w(300);
+  ok(await ev(d + '.st') == 'lecture' && await ev('WLLearn.isOpen() && !!document.querySelector("#wl-monty")'), 'keys and taps do not skip the lecture');
+  const t1 = await ev(d + '.lec.t'); ok(t1 < 2.5, 'lecture clock was not sped up (' + t1.toFixed(2) + ' s)');
+  await ev(d + '.paused = true'); const tp = await ev(d + '.lec.t'); await w(1200); ok(Math.abs(await ev(d + '.lec.t') - tp) < .05, 'Pause stops the lecture clock (it hides nothing, skips nothing)'); await ev(d + '.paused = false');
+  await p.reload(); await w(7000); await ev('document.querySelector(".wll-play").click()'); await w(2500); ok(await ev(d + '.st') == 'lecture' && await ev(d + '.lec.t') < 3, 'a reload does not skip it: the lecture starts again');
+  await w((tot - await ev(d + '.lec.t'))*1000 - 1500); ok(await ev(d + '.st') == 'lecture', 'still showing just before the end'); await w(2600); ok(await ev(d + '.st') == 'play', 'lecture ends by itself at the full time');
+  ok(await ev(d + '.S.notes.length') == 1 && await ev(d + '.S.bag.wood') == 1, 'note written, wood in the bag');
+  // pass out: nothing lost
+  await ev('(()=>{ const D = ' + d + '; D.S.got.air = 1; D.P.air = .01; D.P.on = null; D.P.y = 300; })()'); await w(500); ok(await ev(d + '.st') == 'dark', 'air at 0: dark screen'); await w(3400); ok(await ev(d + '.st') == 'play' && await ev(d + '.S.bag.wood') == 1, 'wakes after 3 s with the bag kept');
+  // forge
+  await ev('(()=>{ const D = ' + d + '; D.S.bag.wood = 2; D.S.bag.limestone = 2; const j0 = D.jumpV(); D.forge(D.RECIPES[0]); window.__j = [j0, D.jumpV()]; })()'); ok(await ev('__j[1] > __j[0] && ' + d + '.S.gear.boots == 1 && ' + d + '.S.bag.wood == 0'), 'forge Trail Boots: materials used, jump higher');
+  // save / reload
+  await ev(d + '.save(true)'); await w(300); ok(await ev('!!' + app + '.P.gdata.monty && ' + app + '.P.gdata.monty.gear.boots == 1'), 'account copy written'); ok(await ev(app + '.P.tickets') == tix0, 'no tickets given or taken');
+  await p.reload(); await w(7000); ok(await ev('WLLearn.isOpen()'), 'reload: back in the Learn Arcade'); await ev('document.querySelector(".wll-notes").click()'); await w(1500); ok(await ev('document.querySelector(".wll-notelist") && document.querySelector(".wll-notelist").textContent.length > 40'), 'Field Notes page lists the note after reload');
+  await p.keyboard.press('Escape'); await w(300); await ev('document.querySelector(".wll-play").click()'); await w(2000); ok(await ev(d + '.S.gear.boots == 1 && ' + d + '.S.notes.length == 1'), 'reload: boots and notes kept');
+  // calendar is open to the child
+  await p.keyboard.press('Escape'); await w(400); ok(await ev('WLLearn._dbg().view') == 'lobby' && await ev('!document.querySelector("#wl-monty")'), 'Escape in the game goes back to the Learn lobby'); await ev('document.querySelector(".wll-cal").click()'); await w(1500); ok(await ev('WLLearn._dbg().view') == 'cal' && await ev('document.querySelector("#wl-learn").textContent.length > 200'), 'calendar opens inside the Learn Arcade');
+  // leave with the right code once the lock is over
+  await ev('localStorage.removeItem("wl-learn-lock")'); await p.keyboard.press('Escape'); await w(300); await ev('document.querySelector(".wll-leave").click()'); await w(300); await type('4827'); await w(500); ok(await ev('!WLLearn.isOpen()'), 'right code leaves'); ok(await ev('localStorage.getItem("wl-learn-in:" + ' + app + '.profKey()) != "1"'), 'left: a reload will not put you back in');
+  const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok(!e2.length, 'no page errors ' + e2.slice(0, 3).join(' | ')); await b.close(); })();

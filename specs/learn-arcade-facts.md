@@ -16,10 +16,11 @@ Each row: the wording that would be shown, the material or place it belongs to, 
 | 9 | Glacier ice | A glacier forms where more snow falls than melts, year after year. The snow is pressed into ice, and when the ice is thick enough it starts to move. | USGS Water Science School, "Glaciers: Things to Know" https://www.usgs.gov/water-science-school/science/glaciers-things-know |
 | 10 | Thin air (the air meter) | The higher you climb, the less air there is above you pressing down, so the air is thinner and there is less oxygen in each breath. | UCAR Center for Science Education, "Change in the Atmosphere with Altitude" https://scied.ucar.edu/learning-zone/atmosphere/change-atmosphere-altitude ; NOAA, "Air pressure" https://noaa.gov/node/8420 |
 | 11 | Treeline (pine wood) | Go high enough up a mountain and it gets too cold for trees to grow. The zone where they stop is called the treeline. | National Park Service, Olympic, "Subalpine Forests" https://www.nps.gov/olym/learn/nature/subalpine-forests.htm |
+| 12 | Limestone | Limestone forms on the bottoms of seas and lakes, where shells, sand and mud settle and slowly harden into rock. You can often see bits of shell in it. | USGS, "What is acid rain? ... limestone and marble" (limestone: "shells, sand, and mud are deposited at the bottom of oceans and lakes and over time solidify into rock"; fossil shells visible) https://pubs.usgs.gov/gip/acidrain/4.html |
 
 ## About Jonah's granite example
 His example was "you needed granite from a high mountain". Checked: granite is NOT a rock that only exists high up. It forms deep underground and shows at the surface wherever the land has been lifted and worn down, which is why many high peaks (the Sierra Nevada, for example) are granite. So the game can truthfully put granite high on a mountain, and the fact says why it is there (fact 2). It must not say granite is found only on high mountains.
 
 ## Still to do before any fact ships
-- The deck needs about 60 facts (see specs/learn-arcade.md, part 6). Eleven are checked. The rest get the same treatment, one row each, before they go in.
+- The deck needs about 60 facts (see specs/learn-arcade.md, part 6). Twelve are checked (all twelve are in monty-facts.js, build 26c). The rest get the same treatment, one row each, before they go in.
 - No fact is written from memory. No medical claims, nothing frightening.
