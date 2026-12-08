@@ -1185,3 +1185,6 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 
 ## DEC 8 · BUILD 27c · Staff managing moved under ADMIN in the Menu
 - Jonah: "add the staff managing as a side tab in the menu under admin". The owner's row "Staff: hire and manage" is now in the ADMIN section after Moderation (shown when WLLive.isAdmin()). A staff member who is not the owner still gets "Staff panel" above EXTRAS. No What's New line (admin only; 27b's lines stay).
+
+## DEC 8 · BUILD 27d · The Wilds: Yard crossings off the tier lists
+- Jonah called "Greywater Yard crossed untouched 0 / 4" dumb. LISTS: tier 3 -> streak 10, tier 7 -> 15 Salt Crabs, tier 11 -> 30 Lamp Thieves. The 'yard' row kind still exists in code but no list uses it.

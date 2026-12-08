@@ -24,9 +24,10 @@
   // TIER-LISTS (26v, Jonah: "this is just a more annoying repeat"): every tier now has its OWN short list instead of the same nine rows with bigger numbers.
   // On every tier: glow, your level, the cinder price. Then two or three things that belong to that tier only. Counts already made carry over (same counters as before).
   // Row kinds: ['k', enemy, n] put down n of one enemy · ['run', n] n enemies in a row without being hit · ['fires', n] rest at n different fires (0 = every fire) · ['yard', n] cross Greywater Yard untouched n times · ['boss', n] beat Aurel n times. All numbers are proposals.
-  const LISTS = {1:[['k', 'husk', 10], ['fires', 3]], 2:[['k', 'moth', 15], ['run', 8]], 3:[['k', 'hound', 20], ['yard', 2]], 4:[['k', 'crab', 12], ['fires', 0]], 5:[['k', 'thief', 10], ['run', 15]], 6:[['k', 'crow', 15], ['boss', 1]],
-    7:[['k', 'husk', 40], ['k', 'moth', 40], ['yard', 4]], 8:[['k', 'crab', 30], ['k', 'hound', 40], ['boss', 2]], 9:[['run', 30], ['fires', 0], ['k', 'thief', 25]], 10:[['k', 'husk', 30], ['k', 'moth', 30], ['k', 'hound', 30], ['k', 'crab', 30]],
-    11:[['boss', 3], ['yard', 8], ['k', 'crow', 40]], 12:[['run', 45], ['k', 'crab', 60], ['k', 'crow', 60]], 13:[['fires', 0], ['boss', 5], ['k', 'thief', 50], ['run', 60]]};
+  // 27d (Jonah, on "Greywater Yard crossed untouched 0 / 4": "dumb"): no tier asks for Yard crossings any more.
+  const LISTS = {1:[['k', 'husk', 10], ['fires', 3]], 2:[['k', 'moth', 15], ['run', 8]], 3:[['k', 'hound', 20], ['run', 10]], 4:[['k', 'crab', 12], ['fires', 0]], 5:[['k', 'thief', 10], ['run', 15]], 6:[['k', 'crow', 15], ['boss', 1]],
+    7:[['k', 'husk', 40], ['k', 'moth', 40], ['k', 'crab', 15]], 8:[['k', 'crab', 30], ['k', 'hound', 40], ['boss', 2]], 9:[['run', 30], ['fires', 0], ['k', 'thief', 25]], 10:[['k', 'husk', 30], ['k', 'moth', 30], ['k', 'hound', 30], ['k', 'crab', 30]],
+    11:[['boss', 3], ['k', 'thief', 30], ['k', 'crow', 40]], 12:[['run', 45], ['k', 'crab', 60], ['k', 'crow', 60]], 13:[['fires', 0], ['boss', 5], ['k', 'thief', 50], ['run', 60]]};
   const bossN = (S, q) => { const n = (S.boss && S.boss.n) | 0; if (q.b0 == null) q.b0 = n; return Math.max(0, n - q.b0); };   /* wins since this tier's list began */
   const tasks = S => { const t = (S.tier | 0) + 1, q = T0(S), F = fires(), out = []; if (t > MAX) return out; const add = (text, have, want) => out.push({text, have:Math.min(have, want), want, ok:have >= want});
     add('Glow in your lamp', S.glow | 0, need(t));
