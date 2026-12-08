@@ -13,6 +13,7 @@ const CATS = {
   clubs:    {n:'Clubs', e:'🧩', c:'#a64be0'},
   arcade:   {n:'Arcade Events', e:'🕹️', c:'#EA55AB'},
   special:  {n:'Special Events', e:'⭐', c:'#FF8A3C'},
+  mine:     {n:'My events', e:'◆', c:'#015640'},   /* 26b: your own events (calendar-mine.js) */
 };
 C.CATS = CATS;
 const cat = k => CATS[k] || CATS.special;
@@ -40,7 +41,7 @@ C.load = (force) => { if (loaded && !force) return Promise.resolve(LIVE);
     .catch(e => { loaded = true; loadErr = 'Couldn’t load calendar-events.json ('+(e.message||e)+').'; listeners.forEach(f => f()); return LIVE; }); };
 C.onChange = f => { listeners.push(f); return () => { listeners = listeners.filter(x => x !== f); }; };
 let preview = false;
-const events = () => { const base = (preview && DRAFT) ? DRAFT : LIVE; let ex = []; try { ex = window.WLLive ? window.WLLive.calEvents().map(norm) : []; } catch(e) {} return ex.length ? base.concat(ex) : base; };
+const events = () => { const base = (preview && DRAFT) ? DRAFT : LIVE; let ex = []; try { ex = window.WLLive ? window.WLLive.calEvents().map(norm) : []; } catch(e) {} let mine = []; try { mine = window.WLCalMine ? window.WLCalMine.events().map(norm) : []; } catch(e) {}   /* 26b */ return base.concat(ex, mine); };
 C.events = () => LIVE.slice();
 
 // Expand events into day-by-day occurrences between a and b (inclusive).
@@ -274,6 +275,7 @@ C.mount = (root, api) => { ensureCss(); api = api || {};
     if (loadErr) wrap.appendChild(E('div', {cls:'wlc-card', style:{border:'2px solid #FF4539', marginBottom:'10px'}}, loadErr+' Showing no events for now.'));
     if (preview && DRAFT) wrap.appendChild(E('div', {cls:'wlc-card wlc-noprint', style:{background:'#F9BF01', marginBottom:'10px', fontWeight:700}}, '👁 Previewing your draft — only you can see this until the new file is uploaded.'));
     wrap.appendChild(topCards());
+    if (window.WLCalMine) { try { wrap.appendChild(window.WLCalMine.panel(api, render, cur)); } catch(e) {} }   /* 26b: MY EVENTS */
     if (admin) wrap.appendChild(adminPanel());
     // toolbar
     const d = parse(cur), title = view == 'month' ? MONTHS[d.getMonth()]+' '+d.getFullYear() : view == 'week' ? (() => { const s = addDays(cur, -d.getDay()), e = addDays(s, 6); return MONTHS[parse(s).getMonth()].slice(0,3)+' '+parse(s).getDate()+' – '+MONTHS[parse(e).getMonth()].slice(0,3)+' '+parse(e).getDate()+', '+parse(e).getFullYear(); })() : view == 'day' ? nice(cur)+', '+d.getFullYear() : 'Next 30 days from '+nice(cur < todayS() ? cur : cur);

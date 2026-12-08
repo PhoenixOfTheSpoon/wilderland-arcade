@@ -222,7 +222,8 @@ A.register('idle', { mount(host, api){
     if (U('bgem')) { addGems(U('bgem')*n); parts2.push('+'+(U('bgem')*n)+' 💎'); }
     if (parts2.length) setTimeout(() => say('BREAKTHROUGH BONUS!', parts2.join(' · '), C.gold), 1200); };
   const give = n => { n = fin(n); if (rushT > 0) n *= 3; S.ore = fin(S.ore + n); S.life = fin(S.life + n); };
-  const tixFor = ore => Math.floor(Math.sqrt(fin(ore))/3);
+  /* ORE-PAY (26b, Jonah: 'make ore pay more'): ore was worth its square root / 3. It is now worth ore^0.75 / 3: ten times more at 10,000 ore, and far more the bigger the pile. */
+  const tixFor = ore => Math.floor(Math.pow(Math.max(0, fin(ore)), .75)/3);
   const score = () => Math.floor(fin(S.ore));   // Best = the most ore you've held (no cap)
 
   // ---------- effects ----------
@@ -522,7 +523,7 @@ A.register('idle', { mount(host, api){
     setH(bShop, '<div>Upgrades</div><div style="font-size:12px;font-weight:600;opacity:.75">pick · foreman · codes</div>');
     const q = cashQuote();
     if (none) { setH(bCash, '<div>Cash out locked</div><div style="font-size:12px;font-weight:600;opacity:.8">You need at least one miner</div>'); bCash.style.opacity = '.45'; bCash.disabled = false; bCash.style.cursor = 'not-allowed'; }
-    else { setH(bCash, '<div>Cash out → '+fmt(q.got)+' '+(UNIT() == 'tickets' ? '🎟' : UNIT())+'</div><div style="font-size:12px;font-weight:600;opacity:.8">'+(q.capped ? 'counter '+q.pct+'% full · sells all ore' : 'sells all your ore')+'</div>'); bCash.style.opacity = q.got>=1 ? '1' : '.6'; bCash.style.cursor = 'pointer'; } };
+    else { setH(bCash, '<div>Cash out → '+(isFinite(q.got) ? fmt(q.got) : (() => { const lg = Math.log10(Math.max(1, q.n)) + Math.log10(Math.max(1e-300, api.tixMul ? api.tixMul() : 1)*(1+.1*GL2('market'))); return Math.pow(10, lg - Math.floor(lg)).toFixed(2)+'e'+Math.floor(lg); })())+' '+(UNIT() == 'tickets' ? '🎟' : UNIT())+'</div><div style="font-size:12px;font-weight:600;opacity:.8">'+(q.capped ? 'counter '+q.pct+'% full · sells all ore' : 'sells all your ore')+'</div>'); bCash.style.opacity = q.got>=1 ? '1' : '.6'; bCash.style.cursor = 'pointer'; } };
 
   // ---------- input: tap the scene to dig and to grab things; drag miners in the grid to merge ----------
   const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX-r.left)*w/r.width, y:(e.clientY-r.top)*h/r.height}; };

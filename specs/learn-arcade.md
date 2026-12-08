@@ -75,3 +75,12 @@ Not decided: question 146. Options: (a) nothing but the climb and the notes, (b)
 147. Is the PIN for getting IN to the Learn Arcade, or for getting OUT of it back to the full arcade?
 148. Who is Monty? A person, an animal (a mountain goat?), and what does he look like? No emoji: I will draw him once you say.
 149. Should the old Learn-mode games (Trace & Write, Root Out) also appear in the Learn Arcade's list?
+
+
+## Jonah's answers (Dec 7) — these replace anything above that disagrees
+1. PIN: "merge it so same technically": ONE code, the parent code.
+2. What it guards: "getting out of it your stuck there and its blocked calender isn't": the PIN is for getting OUT. Inside the Learn Arcade the rest of the arcade is blocked; the Calendar is NOT blocked. (So: anyone can walk in; leaving needs the code. Part 2 above, "Back to the arcade ... no PIN", is wrong: it asks for the PIN.)
+3. Rewards: "NO REWARDS only progression and learning based facts". No tickets, no Learn bonus, nothing.
+4. Monty: "He's the a retired mountain climber and he's the owner of the shop and he's the players boss". So the camp forge is Monty's shop; he sends you up the mountains for materials.
+5. Old Learn games: no. "not unless you make trace and write camera only but we're not there yet and root out is too stack tower based it needs to be completely learn based."
+Still needed before building: his "go".
