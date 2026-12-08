@@ -1145,3 +1145,7 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - REACH (chunkAt): a row with one cloud gets a second (k 'n', add:1) 170 to 230 px away from its own seeded RNG, pushed to P LAST, and skipped in the town and arena chunks; combat.spawn ignores add clouds. Single-cloud rows went from many to 0.7%; nests all still on a cloud.
 - Test: dev-tests/bounce-high.js (7).
 - STILL TO DO in item 1: skills review, the world-wide quest (needs a Firestore doc: prepare + rules diff), zone features for 4 to 6, a boss above 2,500 m.
+
+## DEC 8 · BUILD 26v · The Wilds: a different list per tier (queue item 2)
+- the-wilds-tiers.js TIER-LISTS: LISTS[t] = rows of ['k', enemy, n] / ['run', n] / ['fires', n or 0 = all] / ['yard', n] / ['boss', n]; glow, level (3t) and cinders (40t^2) stay on every tier. Counters unchanged (S.tq.k, best, f, yard); new q.b0 = Aurel wins when the list began (set on first look, so only wins from now count). Kills of crab, crow and thief were already counted by onKill.
+- dev-tests/wilds-w4.js updated for the new Bronze and Brass lists.

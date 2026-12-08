@@ -21,9 +21,17 @@
   const ups = S => UP.filter(t => (S.tier | 0) >= t).length;
   const fires = () => { const out = []; for (const a in W.AREAS) for (const f of W.AREAS[a].fires || []) out.push(a + ':' + f.id); return out; };
   const T0 = S => { S.tq = S.tq || {}; const q = S.tq; q.k = q.k || {}; q.f = q.f || []; q.run = q.run | 0; q.best = q.best | 0; q.yard = q.yard | 0; return q; };
+  // TIER-LISTS (26v, Jonah: "this is just a more annoying repeat"): every tier now has its OWN short list instead of the same nine rows with bigger numbers.
+  // On every tier: glow, your level, the cinder price. Then two or three things that belong to that tier only. Counts already made carry over (same counters as before).
+  // Row kinds: ['k', enemy, n] put down n of one enemy · ['run', n] n enemies in a row without being hit · ['fires', n] rest at n different fires (0 = every fire) · ['yard', n] cross Greywater Yard untouched n times · ['boss', n] beat Aurel n times. All numbers are proposals.
+  const LISTS = {1:[['k', 'husk', 10], ['fires', 3]], 2:[['k', 'moth', 15], ['run', 8]], 3:[['k', 'hound', 20], ['yard', 2]], 4:[['k', 'crab', 12], ['fires', 0]], 5:[['k', 'thief', 10], ['run', 15]], 6:[['k', 'crow', 15], ['boss', 1]],
+    7:[['k', 'husk', 40], ['k', 'moth', 40], ['yard', 4]], 8:[['k', 'crab', 30], ['k', 'hound', 40], ['boss', 2]], 9:[['run', 30], ['fires', 0], ['k', 'thief', 25]], 10:[['k', 'husk', 30], ['k', 'moth', 30], ['k', 'hound', 30], ['k', 'crab', 30]],
+    11:[['boss', 3], ['yard', 8], ['k', 'crow', 40]], 12:[['run', 45], ['k', 'crab', 60], ['k', 'crow', 60]], 13:[['fires', 0], ['boss', 5], ['k', 'thief', 50], ['run', 60]]};
+  const bossN = (S, q) => { const n = (S.boss && S.boss.n) | 0; if (q.b0 == null) q.b0 = n; return Math.max(0, n - q.b0); };   /* wins since this tier's list began */
   const tasks = S => { const t = (S.tier | 0) + 1, q = T0(S), F = fires(), out = []; if (t > MAX) return out; const add = (text, have, want) => out.push({text, have:Math.min(have, want), want, ok:have >= want});
-    add('Glow in your lamp', S.glow | 0, need(t)); for (const k of KINDS) add(W.FOES[k].n + 's put down', q.k[k] | 0, 10*t); add('Enemies in a row without being hit', q.best, 5 + 3*t); add('Fires rested at (every fire in the Wilds)', F.filter(f => q.f.includes(f)).length, F.length);
-    add('Greywater Yard crossed untouched', q.yard, t); add('Your level', S.lvl | 0, 3*t); add('Cinders to pay for the tier', S.cin | 0, 40*t*t); return out; };
+    add('Glow in your lamp', S.glow | 0, need(t));
+    for (const r of LISTS[t] || []) { if (r[0] == 'k') add(((W.FOES[r[1]] || {}).n || r[1]) + 's put down', q.k[r[1]] | 0, r[2]); else if (r[0] == 'run') add('Enemies in a row without being hit', q.best, r[1]); else if (r[0] == 'fires') { const all = F.filter(f => q.f.includes(f)).length; if (r[1]) add('Different fires rested at', Math.max(all, q.f.length), r[1]); else add('Fires rested at (every fire in the Wilds)', all, F.length); } else if (r[0] == 'yard') add('Greywater Yard crossed untouched', q.yard, r[1]); else if (r[0] == 'boss') add('Aurel beaten (light the altar to call him back)', bossN(S, q), r[1]); }
+    add('Your level', S.lvl | 0, 3*t); add('Cinders to pay for the tier', S.cin | 0, 40*t*t); return out; };
   const left = S => tasks(S).filter(o => !o.ok).length;
   const full = S => (S.tier | 0) < MAX && left(S) == 0;
   const glowFull = S => (S.tier | 0) < MAX && (S.glow | 0) >= need((S.tier | 0) + 1);
@@ -41,7 +49,7 @@
   const zone = () => { T.zc = .15 + Math.random()*.7; T.left = T.R.time; };
   const start = () => { const sh = W.sh, S = sh.S(); if (!full(S)) { const n = left(S); if ((S.tier | 0) < MAX) sh.say('Not yet. ' + n + ' thing' + (n == 1 ? '' : 's') + ' left before the flame. Press G to see them.', 5); return false; } const t = (S.tier | 0) + 1; T = {t, R:rules(t), n:0, ph:Math.random()*6, m:0, zc:.5, left:5}; zone(); sh.openP({k:'trial'}); return true; };
   const fail = (why, quit) => { const sh = W.sh; if (quit) { T = null; sh.closeP(); return sh.say('You step back from the fire. Nothing is lost. Come back when you like.', 4); } T.n = 0; zone(); sh.say(why + ' Nothing is lost. Go again.', 3); };
-  const win = () => { const sh = W.sh, S = sh.S(); S.cin = Math.max(0, (S.cin | 0) - 40*T.t*T.t); S.tier = T.t; S.glow = 0; S.tq = {}; S.hp = sh.maxHp(S); sh.save(); const grew = UP.includes(T.t); T = null; sh.closeP(); W.play.fx && W.play.fx(); sh.say('You are ' + name(S.tier) + '.' + (grew && S.cls != 'none' ? ' Your trade grows.' : '') + ' The next list is longer.', 7); };
+  const win = () => { const sh = W.sh, S = sh.S(); S.cin = Math.max(0, (S.cin | 0) - 40*T.t*T.t); S.tier = T.t; S.glow = 0; S.tq = {}; S.hp = sh.maxHp(S); sh.save(); const grew = UP.includes(T.t); T = null; sh.closeP(); W.play.fx && W.play.fx(); sh.say('You are ' + name(S.tier) + '.' + (grew && S.cls != 'none' ? ' Your trade grows.' : '') + ' The next list is a different one.', 7); };
   const press = c => { if (!T) return; if (c == 'me') return fail('', true); if (c != 'use' && c != 'jump' && c != 'hit') return; if (Math.abs(T.m - T.zc) <= T.R.width/2) { T.n++; if (T.n >= T.R.rounds) win(); else zone(); } else fail('The flame slipped.'); };
   const tick = dt => { if (!T) return; T.ph += dt*T.R.speed; T.m = (Math.sin(T.ph) + 1)/2; T.left -= dt; if (T.left <= 0) fail('You waited too long.'); };
   const draw = (g, t) => { if (!T) return; const sh = W.sh, F = sh.FONT, x0 = 70, w = 340, y = 132; g.fillStyle = 'rgba(29,26,24,.93)'; g.fillRect(40, 44, 400, 180); g.strokeStyle = '#f2c84b'; g.lineWidth = 1.5; g.strokeRect(40, 44, 400, 180);
@@ -58,5 +66,5 @@
     const R = rules(t); g.textAlign = 'center'; g.font = '8px ' + F; g.fillStyle = '#b9a88e'; g.fillText('Then steady the flame at a fire: ' + R.rounds + ' easy catches. A miss costs nothing.', 240, 224); sh.B(190, 234, 100, 20, 'Back (G)', sh.closeP); };
   // the glow meter in the top bar
   const meter = (g, S, x, y) => { const t = (S.tier | 0), F = W.sh.FONT; g.textAlign = 'left'; g.font = '700 8px ' + F; const tx = t >= MAX ? 'ELECTRIC' : name(t) + ' · glow ' + fmt(S.glow | 0) + ' / ' + fmt(need(t + 1)) + ' · G: ' + left(S) + ' to do'; g.fillStyle = '#1d1a18'; g.fillText(tx, x + .6, y + .6); g.fillStyle = '#f2c84b'; g.fillText(tx, x, y); g.fillStyle = 'rgba(29,26,24,.5)'; g.fillRect(x, y + 3, 130, 4); g.fillStyle = '#f2c84b'; g.fillRect(x, y + 3, 130*(t >= MAX ? 1 : Math.min(1, (S.glow | 0)/need(t + 1))), 4); g.strokeStyle = '#1d1a18'; g.lineWidth = 1; g.strokeRect(x + .5, y + 3.5, 129, 3); };
-  W.tiers = {UP, MAX, KINDS, need, name, ups, tasks, left, full, glowFull, add, onKill, onHurt, onFire, onYard, fires, dmg, atk, hearts, rules, start, press, tick, draw, drawList, meter, state:() => T};
+  W.tiers = {LISTS, UP, MAX, KINDS, need, name, ups, tasks, left, full, glowFull, add, onKill, onHurt, onFire, onYard, fires, dmg, atk, hearts, rules, start, press, tick, draw, drawList, meter, state:() => T};
 })();
