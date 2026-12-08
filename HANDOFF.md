@@ -1064,3 +1064,6 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 ## DEC 8 · BUILD 26e · Monty's Mountains: mountain 3 (Emberhorn)
 - MOUNTS[3] Emberhorn 2400 m (after:2): basalt low, obsidian high, pumice above topFrom .78; c = its four colours (MOUNTS[n].c now colours any mountain). RECIPES: Basalt-soled Boots (boots tier 3, jump 400; 3 basalt + 2 obsidian). Facts used: basalt 1, obsidian 2, pumice 1 (all checked). The volcano is asleep on purpose: nothing frightening.
 - NEXT: mountain 4 (marble, and the Everest summit fact at the last top), more facts per material (each needs a source row first), a picture per fact.
+
+## DEC 8 · BUILD 26f · three more checked facts
+- monty-facts.js: l2 (limestone caves), i2 (blue glacier ice), w2 (tree rings); rows 13 to 15 in specs/learn-arcade-facts.md. 15 facts total. NOTE: WebFetch needs Jonah's approval when he is away, so facts were checked from search results of USGS / NPS pages only.

@@ -18,7 +18,11 @@
     {id:'i1', m:'ice', t:'A glacier forms where more snow falls than melts, year after year. The snow is pressed into ice, and when the ice is thick enough it starts to move.'},
     {id:'a1', m:'air', t:'The higher you climb, the less air there is above you pressing down, so the air is thinner and there is less oxygen in each breath.'},
     {id:'w1', m:'wood', t:'Go high enough up a mountain and it gets too cold for trees to grow. The zone where they stop is called the treeline.'},
-    {id:'l1', m:'limestone', t:'Limestone forms on the bottoms of seas and lakes, where shells, sand and mud settle and slowly harden into rock. You can often see bits of shell in it.'}];
+    {id:'l1', m:'limestone', t:'Limestone forms on the bottoms of seas and lakes, where shells, sand and mud settle and slowly harden into rock. You can often see bits of shell in it.'},
+    // 26f: three more, each with its row in specs/learn-arcade-facts.md
+    {id:'l2', m:'limestone', t:'Rain picks up a gas from the air and the soil that makes it a very weak acid. Over a very long time, that water can dissolve limestone and hollow out caves.'},
+    {id:'i2', m:'ice', t:'Thick glacier ice looks blue. Ice soaks up the red part of sunlight and lets the blue part through, so the farther light travels through ice, the bluer it looks.'},
+    {id:'w2', m:'wood', t:'A tree usually grows one new ring of wood each year, so you can count the rings on a stump to learn how old the tree was. A wet year often makes a wider ring.'}];
   F.by = id => F.LIST.find(f => f.id == id);
   const shuffle = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // deck = the saved object {mat:{o:[ids], i, last}}. Returns the next fact for this material, or null when there is nothing new to say.
