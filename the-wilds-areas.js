@@ -33,7 +33,8 @@
     fires:[{id:'flats1', x:150, y:330}, {id:'flats2', x:1180, y:560}], spawn:{x:70, y:405},
     solids:[[260, 180, 70, 40], [300, 220, 30, 60], [520, 90, 120, 26], [520, 116, 26, 90], [614, 116, 26, 50], [760, 300, 60, 50], [430, 470, 90, 34], [470, 504, 40, 50], [900, 120, 44, 44], [1010, 620, 130, 26], [1010, 646, 26, 80], [1114, 646, 26, 44], [640, 650, 56, 44], [1240, 250, 60, 60], [200, 640, 50, 40], [860, 470, 40, 40]],
     pools:[[340, 330, 110, 60], [680, 180, 90, 50], [940, 330, 150, 70], [300, 720, 120, 50], [1180, 100, 110, 60], [720, 520, 100, 50]],
-    people:[{id:'saltdog', n:'A dog', x:420, y:260, look:'dog', roam:[[420, 260], [700, 120], [880, 560], [1130, 380], [560, 700], [1300, 700], [1000, 220], [240, 520], [760, 420]]}],
+    people:[{id:'trader', n:'The Salt Trader', x:300, y:330, look:'trader'},   /* 26m (Jonah): a shop in the Flats; sells the Piercing Point */
+      {id:'saltdog', n:'A dog', x:420, y:260, look:'dog', roam:[[420, 260], [700, 120], [880, 560], [1130, 380], [560, 700], [1300, 700], [1000, 220], [240, 520], [760, 420]]}],
     foes:[['husk', 420, 400], ['husk', 600, 300], ['moth', 700, 500], ['hound', 880, 250], ['husk', 980, 500], ['moth', 1100, 200], ['hound', 600, 600], ['husk', 1250, 420], ['moth', 350, 620], ['hound', 1200, 680], ['husk', 820, 700], ['moth', 1320, 150], ['crab', 520, 380], ['crab', 1080, 470], ['crow', 900, 640], ['thief', 660, 240], ['thief', 1300, 560], ['crow', 300, 150]]};
   // THE HOLLOW MILL (25o): the STEP view (the-wilds-grid.js). One square at a time; the mill moves when you do. gx, gy are squares; ax, ay say which side of a sign you arrive on.
   AREAS.mill = {n:'The Hollow Mill', view:'grid', w:960, h:540, tune:'wilds_road', sky:['#3d3631', '#5a4c40'], start:[2, 1], spawn:{x:0, y:0},

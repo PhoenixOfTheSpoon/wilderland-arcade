@@ -8,7 +8,7 @@
   const box = (g, x, y, w, h, fill) => { g.fillStyle = fill; g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); };
   const face = (g, x, y) => { g.fillStyle = INK; g.fillRect(x, y, 1.6, 1.6); g.fillRect(x + 4, y, 1.6, 1.6); g.fillRect(x + 1, y + 3.4, 3.6, 1); };
   const pen = g => { g.lineWidth = 1.5; g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round'; };
-  const LOOK = {none:['#8a7a66', '#6a5c4c'], warrior:['#a8553a', '#7a3a26'], archer:['#6f7f5a', '#4f5d40'], tank:['#8f979c', '#636b70'], mage:['#6a5a8a', '#4a3e66'], oda:['#7a6a5a', '#5a4c40']};
+  const LOOK = {none:['#8a7a66', '#6a5c4c'], warrior:['#a8553a', '#7a3a26'], archer:['#6f7f5a', '#4f5d40'], tank:['#8f979c', '#636b70'], mage:['#6a5a8a', '#4a3e66'], oda:['#7a6a5a', '#5a4c40'], trader:['#c9b48a', '#8a6f4a']};
   // a person: legs, a box coat, arms that start inside the shoulder, a box head, and what marks the class
   const person = (g, look, t, walk, act) => { pen(g); const C = LOOK[look] || LOOK.none, s = walk ? Math.sin(t*10)*2.2 : 0, wide = look == 'tank' ? 3 : 0;
     box(g, -4 - s*.5, -7, 3.4, 7, '#3d3631'); box(g, 1 + s*.5, -7, 3.4, 7, '#3d3631');

@@ -1093,3 +1093,7 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - the-wilds-play.js ANY-DIR: in the side view auto() targets by true distance with a line-of-sight check against A.solids (sight()), sets P.aim = {x, y, e}; press('hit') fires a shot along it, and a blade hits the aimed enemy. Top view was already any-direction; flat view unchanged (lanes).
 - the-wilds-grid.js ANY-DIR: F hits the nearest enemy within reach (blade: the 8 squares around; shot: 5 squares, clear line) whatever you face, and turns you to it. With no enemy in reach it acts as before.
 - Test: dev-tests/wilds-anydir.js. Not done: aiming by hand (auto off) in the side view is still left/right.
+
+## DEC 8 · BUILD 26m · The Wilds: the Salt Trader (Piercing Point)
+- Jonah: "a shop in salt grass flats to get piercing damage to do half your regular damage to the turtle" (the turtle = the Salt Crab, the only front-armoured enemy). AREAS.flats person 'trader' (look 'trader'), the-wilds-story.js trader(): 80 cinders (PIERCE_COST, my number) -> S.buy.pierce = 1, kept for good. the-wilds-play.js hitFoe: a front hit does round(d/2) with it, 1 without.
+- Test: dev-tests/wilds-trader.js. The shop sells one thing; more stock can go in the same talk.
