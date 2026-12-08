@@ -1053,3 +1053,10 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - The game: 480x270 canvas, 2 px = 1 m, fixed ledges (lower half reachable bare, upper half needs Trail Boots = 2 pine wood + 2 limestone), flag ledges are rest points, air drains (1 + altitude/400) per second and refills when resting; at 0 the screen is dark 3 s and you wake at the last flag with everything kept. A pick-up opens the lecture: 2.5 words a second + 2 s hold, no key or tap shortens it, only Pause stops its clock; S.pend restarts a lecture cut off by a reload. Save: wl-monty-v1:<profile> + P.gdata.monty (newer wins; a failed read is never treated as empty).
 - Test: dev-tests/learn-arcade.js (40 checks).
 - NEXT for this game: more gear tiers and recipes, mountains 2 to 5 with granite, obsidian, pumice, basalt, marble and ice (facts already checked), about 48 more facts each with a source row, a picture per fact, Monty's own stories.
+
+## DEC 8 · BUILD 26d · Monty's Mountains: mountain 2, two more recipes
+- montys-mountains.js only. MOUNTS[2] Greywall Peak (1600 m; lo/hi = ledge step sizes; mlo granite, mhi ice, alt wood; iceFrom .5 = ice ledges above half way; after:1 = opens when mountain 1's top is reached). Mountain 1's layout is unchanged.
+- RECIPES: Ice Axe (2 granite + 2 pine wood; no sliding on ice ledges), Spiked Boots (3 granite + 2 glacier ice; boots tier 2, jump 372). A tier needs the tier before it.
+- Shop: CLIMB buttons (go(n)), Sleep until a new day (newDay: clears S.got so pick-ups return; notes, gear, bag kept). S.got keys: mountain 1 plain ledge number (old saves), others 'n:ledge'.
+- Facts used on mountain 2: granite (2 facts), glacier ice (1). The Everest summit fact (s1) is held for the last mountain.
+- NEXT: mountain 3 (a volcano: basalt, obsidian, pumice; facts checked), marble, more facts per material so the deck has something new on later days.
