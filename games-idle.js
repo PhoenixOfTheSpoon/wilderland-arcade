@@ -370,6 +370,8 @@ A.register('idle', { mount(host, api){
   const cashQuote = () => { const can = tixFor(S.ore), mk = 1+.1*GL2('market'), mul = (api.tixMul ? api.tixMul() : 1) * mk;
     const cap = api.tixCap ? Math.floor(api.tixCap() / mk) : Infinity, n = Math.max(0, Math.min(can, cap)), full = api.tixCap ? api.tixCap() : 0, max = api.tixMax ? api.tixMax() : 0;
     return {can, cap, n, capped: can > cap, got: Math.floor(n*mul), pct: max ? Math.round(100*Math.min(1, full*(api.tixMul ? api.tixMul() : 1)/max)) : 100}; };
+  /* 25y (Jonah's screenshot: the button showed a ticket, the banner said Night Stars): the Mines name the currency you are really paid in */
+  const UNIT = () => { try { return (api.tixUnit && api.tixUnit()) || 'tickets'; } catch (e) { return 'tickets'; } };
   const cashOut = quiet => { if (busy) return; if (quiet === true) { if (!minerCount()) return; const q0 = cashQuote(); if (q0.can < 1 || q0.n < 1) return; }   /* 24r: Auto Cash Out calls cashOut(true): silent, only when there is something to sell */ if (!minerCount()) { say('YOU NEED AT LEAST ONE MINER TO CASH OUT', 'Hire a miner first (or try the code MINERRESCUE in Upgrades)', '#ffb3ab'); A.sfx('bad'); return; }
     const q = cashQuote();
     if (q.can < 1) { say('NOT ENOUGH ORE','9 ore = 1 ticket · it grows from there', '#ffb3ab'); A.sfx('bad'); return; }
@@ -377,7 +379,7 @@ A.register('idle', { mount(host, api){
     let got = q.n; try { got = api.tix ? api.tix(Math.floor(q.n*(1+.1*GL2('market'))), Math.floor(fin(S.ore)), 'DEEP MINES') : 0; } catch(e) { got = 0; }
     const used = S.ore; S.ore = 0; const td = new Date().toISOString().slice(0,10); if (S.tix.d != td) S.tix = {d:td, n:0}; S.tix.n += q.n;
     if (quiet === true) { persist(); paintBar(); return; }
-    say(got ? '+'+fmt(got)+' TICKETS' : 'NO TICKETS IN ADMIN MODE', 'Sold '+fmt(used)+' ore'+(q.capped ? ' · the Mines ticket counter pays up to 5% of a Rebirth at a time' : ''), C.gold); A.sfx(got?'win':'blip'); persist(); paintBar(); };
+    say(got ? '+'+fmt(got)+' '+UNIT().toUpperCase() : 'NO TICKETS IN ADMIN MODE', 'Sold '+fmt(used)+' ore'+(q.capped ? ' · the Mines ticket counter pays up to 5% of a Rebirth at a time' : ''), C.gold); A.sfx(got?'win':'blip'); persist(); paintBar(); };
   // gems: Gem Sense makes them come sooner, last longer, glow wider and sometimes be rare
   const GL = () => Math.min(U('gem'), GEM_MAX);   // perks stop at Lv20; extra levels add ore in mult()
   const gemGap = () => (learn ? 9 : 22 + Math.random()*16) * Math.max(.3, 1 - .035*GL());
@@ -520,7 +522,7 @@ A.register('idle', { mount(host, api){
     setH(bShop, '<div>Upgrades</div><div style="font-size:12px;font-weight:600;opacity:.75">pick · foreman · codes</div>');
     const q = cashQuote();
     if (none) { setH(bCash, '<div>Cash out locked</div><div style="font-size:12px;font-weight:600;opacity:.8">You need at least one miner</div>'); bCash.style.opacity = '.45'; bCash.disabled = false; bCash.style.cursor = 'not-allowed'; }
-    else { setH(bCash, '<div>Cash out → '+fmt(q.got)+' 🎟</div><div style="font-size:12px;font-weight:600;opacity:.8">'+(q.capped ? 'counter '+q.pct+'% full · sells all ore' : 'sells all your ore')+'</div>'); bCash.style.opacity = q.got>=1 ? '1' : '.6'; bCash.style.cursor = 'pointer'; } };
+    else { setH(bCash, '<div>Cash out → '+fmt(q.got)+' '+(UNIT() == 'tickets' ? '🎟' : UNIT())+'</div><div style="font-size:12px;font-weight:600;opacity:.8">'+(q.capped ? 'counter '+q.pct+'% full · sells all ore' : 'sells all your ore')+'</div>'); bCash.style.opacity = q.got>=1 ? '1' : '.6'; bCash.style.cursor = 'pointer'; } };
 
   // ---------- input: tap the scene to dig and to grab things; drag miners in the grid to merge ----------
   const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX-r.left)*w/r.width, y:(e.clientY-r.top)*h/r.height}; };

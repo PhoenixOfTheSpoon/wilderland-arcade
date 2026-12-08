@@ -1027,3 +1027,6 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Aurel: HP [240, 128, 240] x scale(S) = 1 + .2 tier + .04 (level - 1); hits for 2 (the 40% cap still applies); room 1 alternates cone and a ring where you stand; room 3 alternates one lane and two lanes; a bell does max/8.
 - Altar: people id 'altar' in beacon. S.boss = {beat, n, again}. spawnFoes skips the room-1 boss when beat and not again; W.play.reboss() sets again. A win after the first skips the choice and pays 60 x (1 + tier) cinders.
 - Glow: need(t) = 100 x 1.6^(t-1). Tests: wilds-w6.js (enemies), w5 (boss, altar, scaling), w4.
+
+## DEC 7 · BUILD 25y · Deep Mines: Cash out button unit
+- Jonah's screenshot ("numbers don't match"): Cash out showed "5.94e273" with a ticket icon, the banner "+5.94e273 NIGHT STARS x7". The number was the same; the UNIT was wrong on the button (and in the in-game "+N TICKETS" line). Fix: game api tixUnit() (main file) and UNIT() in games-idle.js. The "x7" on the banner is the toast counter (the same message 7 times in a row from Auto Cash Out), not a multiplier. If he meant something else (ore 1.00e300 vs 5.94e273 paid: that is the Mines counter cap of 5% of a Rebirth), ask.
