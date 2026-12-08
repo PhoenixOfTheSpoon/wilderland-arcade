@@ -1124,3 +1124,9 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 
 ## DEC 8 · BUILD 26q · The Wilds: stat curve
 - the-wilds.js W.statMul(n, per): n <= 20 -> 1 + per*n; past 20 -> (1 + per*20) * 1.05^(n-20). Used for Edge (damage, play + grid) and Wits (experience). Pace, Grit and the flask half of Wits unchanged. Jonah wrote "by [number]5"; I read that as 1.05 per point (asked in MORNING-REPORT 162). Edge 50 = x12.97 (was x6); Wits 100 = x99 (was x6).
+
+## DEC 8 · BUILD 26r · The Wilds: "Empty" walks after a reload (bug report, nothing was lost)
+- CAUSE: the save key is wl-wilds-v1:<profKey>, and profKey changes when the cloud account signs in (KEY:cloud:<uid>). Opened right after a reload (each publish reloads players), the Wilds read the signed-out key and showed three empty slots. Jonah's level 111 walk was under the account key the whole time.
+- FIX the-wilds.js LATE-SIGN-IN: on the title screen recheck() runs twice a second: key changed -> load + merge again; all empty -> merge again; if another wl-wilds-v1:* key on this computer holds walks, a yellow note says they are coming and the first Enter does not start a new walk. mirror(): an empty slot never overwrites a walk in the account copy, and an all-empty save is never mirrored.
+- Test: dev-tests/wilds-late-signin.js.
+- SAME RISK, NOT FIXED YET: Sugar Siege (wl-sugar...:<profKey>) and Monty's Mountains (wl-monty-v1:<profKey>, opened 1.2 s after load by the Learn Arcade reopen) read their save once at open. Do the same recheck there next.
