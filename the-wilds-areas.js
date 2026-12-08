@@ -42,7 +42,7 @@
     fires:[{id:'mill1', gx:3, gy:3}, {id:'mill2', gx:22, gy:14}], people:[],
     foes:[['husk', 9, 2], ['moth', 21, 3], ['hound', 26, 6], ['husk', 7, 7], ['husk', 18, 8], ['moth', 17, 10], ['hound', 10, 11], ['husk', 27, 10], ['husk', 13, 14], ['moth', 4, 16], ['husk', 29, 15], ['hound', 20, 13]]};
   // GREYWATER YARD (25p): a street with lanes like the Halt, but it MOVES: once you step in, the screen rolls east by itself (run = px a second) and carts roll at you. Hop the low ones, change lane for the tall ones.
-  AREAS.yard = {n:'Greywater Yard', view:'flat', run:46, w:3360, h:270, tune:'wilds_road', sky:['#566068', '#8a8f8a'], gates:[{id:'west', x:24, lane:1, to:['mill', 'east'], label:'The Hollow Mill'}, {id:'east', x:3330, lane:1, to:null, label:'The Last Beacon'}], fires:[{id:'yard1', x:150, lane:0}, {id:'yard2', x:3200, lane:0}], spawn:{x:80, lane:1}, people:[], foes:[]};
+  AREAS.yard = {n:'Greywater Yard', view:'flat', run:105,   /* 25t (Jonah: 'I can't move fast enough to the other side its boring'): was 46 */ w:3360, h:270, tune:'wilds_road', sky:['#566068', '#8a8f8a'], gates:[{id:'west', x:24, lane:1, to:['mill', 'east'], label:'The Hollow Mill'}, {id:'east', x:3330, lane:1, to:null, label:'The Last Beacon'}], fires:[{id:'yard1', x:150, lane:0}, {id:'yard2', x:3200, lane:0}], spawn:{x:80, lane:1}, people:[], foes:[]};
   W.AREAS = AREAS; W.LANES = LANES;
   // classes (Jonah, Dec 7): Archer, Warrior, Tank from the three teachers in the Halt; Mage from a man who is not where he is supposed to be. The choice is FOREVER.
   // Every number is a proposal. hearts = added max hearts; atk = the basic attack.

@@ -1003,3 +1003,6 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - The Wilds: per slot the newer walk (S.t) wins; the walk it replaces is kept in localStorage under <key>:older<slot>. Sugar Siege: merge only adds (better result per level, achievements, max totals); the run in progress comes from the side that saved last (SV.t).
 - A computer must open the game once after this build for its progress to be copied up. Test: dev-tests/xsave.js.
 - NOT checked: whether the main arcade profile (tickets, rebirths) also rolls back between computers. If Jonah meant that, it is a different bug in the account sync and needs his details (which game, which two computers, signed in on both?). Question 144.
+
+## DEC 7 · BUILD 25t · The Wilds: map (M) with travel to fires; faster Yard
+- Jonah: "ASAP add a map cause I'm on the greywater yard and I can't move fast enough to the other side its boring theres no enemies and I want to be able to go back using a map (m hotkey)". Panel k 'map' in the-wilds.js (drawMap, mapSpots, ROUTE): fires you have rested at (S.fr, kept forever; old saves get their current tier's fires and their last fire) are buttons; Cinder Halt's fire is always open. W.play.warp(area, fireId). The Yard's run speed is 105 (was 46). The Yard still has no enemies, only carts: add some when building on.

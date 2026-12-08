@@ -37,3 +37,12 @@ const L = require('./lib.js');
  r = await D('q.go("yard", {k:"spawn"}); q.P.x = 320; return 1'); await p.waitForTimeout(200); r = await D('q.carts.length = 0; const y0 = d.S.tq.yard | 0; q.setRun(2880); q.P.inv = 99; q.P.x = 3345; return y0'); await p.waitForTimeout(300); const y1 = await D('return d.S.tq.yard | 0'); ok('reaching the far end of the Yard without being touched counts one crossing', y1 == r + 1, {r, y1});
  const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', e2.length == 0, e2.slice(0, 3));
  console.log(fails ? 'FAILS: ' + fails : 'ALL PASS'); await b.close(); })();
+// 25t: the map (M)
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:768}}}); let fails = 0; const ok = (n, c, v) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 300) : '')); };
+ await p.evaluate(app + '.openWilds()'); await p.waitForTimeout(2500); const D = s => p.evaluate('(()=>{ const W = window.WLWilds, d = W._dbg(), q = d.play; ' + s + ' })()'); const K = async k => { await p.keyboard.down(k); await p.waitForTimeout(60); await p.keyboard.up(k); await p.waitForTimeout(90); };
+ await K('Enter'); await p.waitForTimeout(300); await D('q.go("yard", {k:"spawn"}); q.rest(q.A.fires[0]); q.go("mill", {k:"spawn"}); return 1'); await p.waitForTimeout(200);
+ await K('KeyM'); await p.waitForTimeout(200); let r = await D('const pn = W._dbg().panel; return {k:pn && pn.k, fr:d.S.fr}'); await p.screenshot({path:'dev-tests/art/wilds-map.png'}); ok('M opens the map; the Yard fire you rested at is remembered', r.k == 'map' && r.fr.join() == 'yard:yard1', r);
+ await K('KeyE'); await p.waitForTimeout(300); r = await D('return {area:q.id, x:Math.round(q.P.x), p:!!W._dbg().panel}'); ok('the first place on the map is the Cinder Halt fire (always open): E takes you there', r.area == 'halt' && !r.p && r.x == 322, r);
+ await K('KeyM'); await K('KeyD'); await K('KeyE'); await p.waitForTimeout(300); r = await D('return {area:q.id, at:d.S.at, saved:d.SV.slots[0].at.a}'); ok('M, right, E: back at the Yard fire, and saved there', r.area == 'yard' && r.at.id == 'yard1' && r.saved == 'yard', r);
+ r = await D('return W.AREAS.yard.run'); ok('the Yard rolls at 105 (it was 46)', r == 105, r);
+ const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', e2.length == 0, e2.slice(0, 3)); console.log(fails ? 'MAP FAILS: ' + fails : 'MAP ALL PASS'); await b.close(); })();
