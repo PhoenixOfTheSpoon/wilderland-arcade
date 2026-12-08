@@ -1075,3 +1075,8 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 
 ## DEC 8 · BUILD 26h · three more checked facts (18 total)
 - monty-facts.js: b2 (basalt columns), g3 (granite: the name and its grains), m2 (marble colour); rows 16 to 18 in specs/learn-arcade-facts.md. One-fact materials left: pumice, summit, air.
+
+## DEC 8 · BUILD 26i · full screen for the extras (Jonah: "make everything possible fullscreen")
+- dc.html XFS: xFs(on) asks for real browser full screen when Sugar Siege, The Wilds or the Learn Arcade opens (inside the click) and leaves it in api.closed. Respects wl-autofs; skipped on touch devices (no real full screen there). A reload that reopens the Learn Arcade cannot ask (no click), which is fine.
+- montys-mountains.js fit(): the canvas now fills the window (width, or height minus the touch row). learn-arcade.js drops its 980 px limit while a game is open.
+- Cabinets already filled the screen (fsOn = !!s.game). Panels (menu, calendar, achievements, shop) are still windows; asked Jonah if he means those too (MORNING-REPORT 160).

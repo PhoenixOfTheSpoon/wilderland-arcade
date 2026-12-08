@@ -407,3 +407,4 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   157. The mountain names (Greenfoot Hill, Greywall Peak, Emberhorn, Old Crown), the gear names and Monty's lines are mine. Change any you do not like.
   158. Emberhorn is an old volcano that is asleep, so nothing scary happens on it. OK?
   159. Not played by hand: the feel of the long climbs (1600, 2400, 3200 m) and the touch buttons on a phone. Tell me if the air runs out too fast high up.
+  160. FULL SCREEN (26i): cabinets already filled the screen; now Sugar Siege, The Wilds and the Learn Arcade go to real full screen too, and Monty's Mountains fills the window. The menu, calendar, achievements and shop are still windows on top of the arcade. Do you want those full screen as well?

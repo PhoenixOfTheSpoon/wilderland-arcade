@@ -25,7 +25,7 @@
   const askSet = () => { view = 'pin'; let first = ''; const step2 = () => pad('Type it again', 'The same code once more, to be sure.', async (code, say) => { if (code != first) { say('The two codes are not the same. Start again.'); first = ''; return setTimeout(step1, 900); } let err = 'Could not save the code.'; try { err = await api.pin.set(code); } catch (e) {} if (err) { say(err); first = ''; return setTimeout(step1, 1200); } try { localStorage.setItem(inKey(), '1'); } catch (e) {} api.toast && api.toast('PARENT CODE SAVED'); lobby(); });
     const step1 = () => pad('Set a parent code', need(' Pick 4 to 8 digits. It is the same parent code that Learn mode in the arcade uses.'), (code, say) => { first = code; step2(); }); step1(); };
   // ---- the lobby ----
-  const lobby = () => { view = 'lobby'; stopCal(); body.innerHTML = ''; const has = !!(api.pin && api.pin.has());
+  const lobby = () => { view = 'lobby'; body.style.maxWidth = '980px'; body.style.padding = '18px 14px 30px'; stopCal(); body.innerHTML = ''; const has = !!(api.pin && api.pin.has());
     body.append(E('div', 'font:900 30px ' + FONT + ';color:' + GREEN + ';letter-spacing:.5px', 'LEARN ARCADE'), E('div', 'font:600 14px ' + FONT + ';color:#444;margin:4px 0 16px', 'Games where you learn real things. No tickets, no prizes: you keep what you learn.'));
     const list = E('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px');
     for (const g of GAMES) { const c = E('div', 'border:3px solid ' + INK + ';border-radius:18px;background:#fff;padding:16px;display:flex;flex-direction:column;gap:8px'); c.append(E('div', 'font:900 20px ' + FONT, g.n), E('div', 'font:600 13px ' + FONT + ';color:#444;line-height:1.4;flex:1', g.d)); const b2 = btn('Play', () => play(g), LIME); b2.className = 'wll-play'; c.append(b2); list.append(c); }
@@ -45,7 +45,7 @@
     if (window.WLMonty && window.WLMontyFacts) draw(); else loadGame(GAMES[0], draw); };
   const need1 = (src, cb) => { const e = document.createElement('script'); e.src = src + '?v=' + (window.WL_BUILD || ''); e.onload = cb; e.onerror = cb; document.head.appendChild(e); };
   const loadGame = (g, cb) => { if (window[g.obj] && window.WLMontyFacts) return cb(); need1('monty-facts.js', () => need1(g.file, cb)); };
-  const play = g => loadGame(g, () => { if (!root || !window[g.obj]) return; view = 'game'; body.innerHTML = ''; game = window[g.obj]; game.open(body, api, () => { game = null; lobby(); }); });
+  const play = g => loadGame(g, () => { if (!root || !window[g.obj]) return; view = 'game'; body.innerHTML = ''; body.style.maxWidth = 'none'; body.style.padding = '6px';   /* 26i: a game fills the whole window */ game = window[g.obj]; game.open(body, api, () => { game = null; lobby(); }); });
   const leave = ok => { if (!root || !ok) return; if (game && game.close) { try { game.close(); } catch (e) {} } game = null; stopCal(); try { localStorage.removeItem(inKey()); } catch (e) {} window.removeEventListener('keydown', onKey, true); clearInterval(lockT); root.remove(); root = body = null; api && api.closed && api.closed(); };
   W.open = a => { if (root) return; api = a; pinMsg = '';
     root = document.createElement('div'); root.id = 'wl-learn'; root.style.cssText = 'position:fixed;inset:0;z-index:99000;background:#EDF5D8;overflow:auto;-webkit-overflow-scrolling:touch;font-family:' + FONT + ';color:' + INK;
