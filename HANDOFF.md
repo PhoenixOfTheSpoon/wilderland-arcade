@@ -1072,3 +1072,6 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - MOUNTS[4] Old Crown 3200 m (after:3): marble low, ice high (ice ledges above half), 'summit' limestone above .9 (teaches the Everest fact s1, which names Everest itself). RECIPES: Bigger Air Bottle (gear.air 1: airMax 100 -> 160; 2 pumice + 1 obsidian), Crown Boots (boots tier 4, jump 428; 3 marble + 2 ice). Resting now refills 30 air a second.
 - Shop shows only recipes not made yet (first four) and a "Made:" line. Four CLIMB buttons.
 - All 15 checked facts are now reachable in play. NEXT: more facts (each needs a source row), a picture per fact, Monty's stories, sounds.
+
+## DEC 8 · BUILD 26h · three more checked facts (18 total)
+- monty-facts.js: b2 (basalt columns), g3 (granite: the name and its grains), m2 (marble colour); rows 16 to 18 in specs/learn-arcade-facts.md. One-fact materials left: pumice, summit, air.
