@@ -2,7 +2,7 @@
 // Loaded as an ES module. If it can't load (offline, blocked), the arcade keeps working in on-device mode.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { connectAuthEmulator, signInWithCredential, getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, GoogleAuthProvider, signInWithPopup, browserLocalPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { connectFirestoreEmulator, getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc, where, collection, addDoc, query, orderBy, limit, getDocs, runTransaction, serverTimestamp, increment, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { connectFirestoreEmulator, getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc, where, collection, addDoc, query, orderBy, limit, getDocs, runTransaction, serverTimestamp, increment, onSnapshot, writeBatch, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCVBNMAm4oDibHmWru9LIYnnT898NXFNu0",
@@ -165,6 +165,20 @@ WLCloud.mutes = () => MUTES;
 // STAFF (27a, staff.js): the staff list and its audit log live in config/control, which only the admin's Google account can write.
 WLCloud.staff = () => C.staff || {}; WLCloud.staffLog = () => C.staffLog || []; WLCloud.setStaff = (staff, staffLog) => ctrlSet({ staff, staffLog }); WLCloud.myUid = () => (ME && ME.uid) || '';
 WLCloud.uidOfName = async name => { const s = await getDoc(doc(db, 'usernames', String(name || '').trim().toLowerCase())); return s.exists() && s.data().uid ? { uid: s.data().uid, name: s.data().name || name } : null; };
+// STAFF STAGE 2 (27f, staff.js; needs the stage 2 firestore.rules to be published). Every action goes in ONE batch with its staffLog line, so a button press cannot skip the log.
+const sLog = (b, rank, what, target, n) => b.set(doc(collection(db, 'staffLog')), { by: ME.uid, rank: String(rank || ''), what: String(what).slice(0, 40), target: String(target || '').slice(0, 128), n: String(n || '').slice(0, 16), at: serverTimestamp() });
+const needMe = () => { if (!ME) throw Object.assign(new Error('Log in first'), { code: 'not-logged-in' }); };
+WLCloud.staffX = {
+  probe: async reports => { needMe(); await getDocs(query(collection(db, 'staffMutes'), limit(1))); if (reports) await getDocs(query(collection(db, 'reports'), limit(1))); return true; },   // a harmless read the new rules allow
+  mutes: cb => onSnapshot(query(collection(db, 'staffMutes'), limit(200)), s => cb(s.docs.map(d => ({ uid: d.id, ...d.data(), until: d.data().until && d.data().until.toMillis ? d.data().until.toMillis() : 0 }))), e => cb(null, e)),
+  mute: (uid, name, mins, rank) => { needMe(); mins = Math.max(1, Math.min(1435, mins | 0));   /* 24 h less 5 minutes, so a fast clock is never refused */ const b = writeBatch(db); b.set(doc(db, 'staffMutes', uid), { until: Timestamp.fromMillis(Date.now() + mins * 60000), by: ME.uid, at: serverTimestamp(), n: String(name || '').slice(0, 16) }); sLog(b, rank, 'mute ' + mins + ' min', uid, name); return b.commit(); },
+  unmute: (uid, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'staffMutes', uid)); sLog(b, rank, 'unmute', uid, name); return b.commit(); },
+  removeMsg: (id, uid, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'boards', '_chat', 'scores', id)); sLog(b, rank, 'remove message', uid, name); return b.commit(); },
+  closeReport: (id, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'reports', id)); sLog(b, rank, 'close report', id, name); return b.commit(); },
+  reports: cb => onSnapshot(query(collection(db, 'reports'), orderBy('at', 'desc'), limit(60)), s => cb(rows(s)), e => cb(null, e)),
+  flags: cb => onSnapshot(query(collection(db, 'flags'), orderBy('at', 'desc'), limit(60)), s => cb(rows(s)), e => cb(null, e)),
+  log: cb => onSnapshot(query(collection(db, 'staffLog'), orderBy('at', 'desc'), limit(50)), s => cb(rows(s)), e => cb(null, e)),
+};
 // Temporary kick: the player's tabs show a countdown screen until the time is up.
 WLCloud.kick = async (uid, minutes) => { const cur = await ctrlGet(); const kicks = { ...((cur.exists() && cur.data().kicks) || {}) }; const now = Date.now();
   Object.keys(kicks).forEach(k => { if (kicks[k] < now) delete kicks[k]; }); if (minutes > 0) kicks[uid] = now + minutes * 60000; else delete kicks[uid]; return ctrlSet({ kicks }); };

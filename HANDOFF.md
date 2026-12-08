@@ -1192,3 +1192,11 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 ## DEC 8 · BUILD 27e · The Wilds: path-finding in the step view (bug report)
 - the-wilds-grid.js PATHS: paths() = steps from the player to every reachable square (walls and fires block, 16 steps out), built once per world turn. toward() steps to the free neighbour with the fewest steps; with no path (or for a flyer with nothing better) it falls back to the old straight step. Enemies now also wake when a path of under 12 steps exists, not only within 9 squares.
 - Test: dev-tests/wilds-paths.js (finds a walled-off spot in the Mill and checks the enemy arrives).
+
+## DEC 8 · BUILD 27f · STAFF RANKS STAGE 2 (Jonah's "go"; event tomorrow morning)
+- firestore.rules: stage 2 merged in (NOT published; Jonah publishes by hand). Diff + plain-words summary: specs/staff-ranks.md section 3. New helpers staffOf/staffRank/rankNum/anyStaff/canMute/canClose/canActOn/staffMuted; muted() exempts the owner; new matches staffMutes and staffLog; reports/flags/chat-delete widened as in the spec. Game blocks stay owner-only.
+- Jonah, 16:35: staff may NOT act on staff at their level or above (I read his "can" as "can't"; the brief's fix 2 said never other staff). So: non-staff and juniors only. canActOn in the rules and in staff.js.
+- firebase-sync.js WLCloud.staffX {probe, mutes, mute, unmute, removeMsg, closeReport, reports, flags, log}; every action is one writeBatch with its staffLog line. mute() caps at 1,435 minutes so a fast clock is not refused by the 24 h rule. Timestamp added to the firestore import.
+- staff.js: the panel is now "Permission Powers" with tabs by rank (Hire and manage [owner], Chat, Muted by staff, Reports, Flagged scores, Staff log, My rank). RULES CHECK on open (staffX.probe): refused -> stage2 = false, one waiting line, only flagging. Buttons are 44 px.
+- dc.html Menu > ADMIN: "Staff: hire and manage" (owner) and "Permission Powers" (owner + staff). moderation.js F8: "WHAT STAFF DID (THE LAST 50)".
+- Tests: dev-tests/staff-ranks.js (29) against a JS MODEL of the rules. The real rules were not run on an emulator.

@@ -27,8 +27,8 @@ const css = () => { if (document.getElementById('wlm-css')) return; const s = el
 `; document.head.appendChild(s); };
 M.open = api => { const C = window.WLCloud; if (!C || !C.mod) { api && api.toast('MODERATION NEEDS THE ONLINE ARCADE'); return; } if (open) return; css();
   const o = el('div', {cls:'wlm-ov'}), card = el('div', {cls:'wlm-card'}); o.appendChild(card);
-  let reports = null, flags = null, offR = null, offF = null, msg = '';
-  const close = () => { o.remove(); open = null; offR && offR(); offF && offF(); document.removeEventListener('keydown', kd, true); };
+  let reports = null, flags = null, offR = null, offF = null, msg = '', slog = null, offS = null;   /* slog (27f): what staff did, the last 50 lines */
+  const close = () => { o.remove(); open = null; offR && offR(); offF && offF(); offS && offS(); document.removeEventListener('keydown', kd, true); };
   const kd = e => { if (e.key == 'Escape' || e.key == 'F8') { e.preventDefault(); e.stopPropagation(); close(); } else e.stopPropagation(); };
   const act = async (label, fn) => { msg = '…'; render(); try { const r = await fn(); msg = '✓ ' + label + (typeof r == 'number' ? ' (' + r + ')' : ''); } catch (e) { msg = '✖ ' + (String(e && (e.code || e.message)).includes('permission') ? 'Refused by the database rules: log in with Google as jonah@wilderland.academy.' : (e && (e.code || e.message))); } render(); };
   const mutes = () => C.mutes ? C.mutes() : [];
@@ -65,6 +65,9 @@ M.open = api => { const C = window.WLCloud; if (!C || !C.mod) { api && api.toast
     const mu = mutes(); card.append(el('div', {cls:'wlm-sec'}, '🔇 MUTED PLAYERS (' + mu.length + ')'));
     if (!mu.length) card.append(el('div', {cls:'wlm-note'}, 'Nobody is muted. Mute someone from a report or from the chat window.'));
     mu.forEach(uid => card.append(el('div', {cls:'wlm-row'}, el('div', {cls:'wlm-msg'}, names[uid] || uid), el('button', {cls:'wlm-btn', onclick:() => act('Unmuted', () => setMute(uid, false))}, 'Unmute'))));
+    // STAFF LOG (27f): the last 50 things staff did (mute, unmute, remove a message, close a report). Lines cannot be edited or removed.
+    card.append(el('div', {cls:'wlm-sec'}, 'WHAT STAFF DID (THE LAST 50)')); if (!slog) card.append(el('div', {cls:'wlm-note'}, 'Nothing to show yet (or the new rules are not published).')); else if (!slog.length) card.append(el('div', {cls:'wlm-note'}, 'Nothing yet.'));
+    (slog || []).forEach(x => { const st = (C.staff && C.staff()) || {}, nm = (st[x.by] && st[x.by].n) || (x.rank == 'owner' ? 'the owner' : String(x.by || '').slice(0, 6)), rk = window.WLStaff && x.rank != 'owner' ? window.WLStaff.NAME(x.rank) : x.rank; card.append(el('div', {cls:'wlm-note', style:{padding:'2px 0'}}, when(x.at) + ' · ' + nm + ' (' + rk + ') · ' + x.what + ' · ' + (x.n || String(x.target || '').slice(0, 8)))); });
     // reset by name
     const inp = el('input', {placeholder:'username', maxlength:16}); inp.onkeydown = e => e.stopPropagation();
     card.append(el('div', {cls:'wlm-sec'}, '🧹 RESET A PLAYER’S LEADERBOARD ENTRY'), el('div', {cls:'wlm-row'}, inp, el('button', {cls:'wlm-btn red', onclick:() => act('Leaderboard entry reset', async () => { const pl = await C.mod.findPlayer(inp.value.trim()); if (!pl) throw new Error('No player called “' + inp.value.trim() + '”'); const n = await C.mod.resetPlayer(pl.uid, api.games()); api.refresh(); return n; })}, 'Remove their scores')),
@@ -72,6 +75,7 @@ M.open = api => { const C = window.WLCloud; if (!C || !C.mod) { api && api.toast
   let armed = '', armT = 0; const confirmArm = k => { if (armed == k && Date.now() - armT < 4000) { armed = ''; return true; } armed = k; armT = Date.now(); return false; };
   const names = {}; const remember = list => (list || []).forEach(x => { if (x.uid && x.u) names[x.uid] = x.u; });
   offR = C.mod.reports((list, e) => { reports = list || []; remember(list); if (e) msg = '✖ Can’t read reports: ' + (e.code || e.message); render(); });
+  try { if (C.staffX && C.staffX.log) offS = C.staffX.log(list => { if (list) { slog = list; render(); } }); } catch (e) {}
   offF = C.mod.flags((list, e) => { flags = list || []; remember(list); if (e) msg = '✖ Can’t read flags: ' + (e.code || e.message); render(); });
   open = {close}; render(); setTimeout(() => document.addEventListener('keydown', kd, true), 0); o.onclick = e => { if (e.target === o) close(); }; document.body.appendChild(o); };
 })();

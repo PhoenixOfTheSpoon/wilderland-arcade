@@ -1,3 +1,11 @@
+# TONIGHT, BEFORE THE EVENT (staff ranks stage 2, build 27f)
+1. Copy firestore.rules from the repo into Firebase console > Firestore > Rules > Publish. (This also publishes the older security fixes that were still waiting.) The diff is in specs/staff-ranks.md section 3; have your helper chat read it first.
+2. Signed in with Google as the owner: Menu > ADMIN > Staff: hire and manage. Hire each helper and moderator by username at the right rank.
+3. Ask one helper to open Menu > ADMIN > Permission Powers. They should see their buttons, not "Waiting for the owner to publish the new rules."
+4. During the event keep F8 open. Staff flags, and the last 50 things staff did, show there.
+5. If something fails: staff can still flag (that needs no new rules), and you mute from F8 as before.
+NOT DONE: the rules were not run against a Firestore emulator (none here). The panel was tested against a model of the rules.
+
 # MORNING REPORT (overnight Mon Nov 30 → Tue Dec 1)
 
 Scheduling: working. I wake myself every ~30 minutes and stop at 11 am Denver or when you write.

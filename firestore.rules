@@ -25,7 +25,22 @@ service cloud.firestore {
     // The admin's control record: maintenance mode, chat on/off, mutes, kicks, leaderboard season.
     function control() { return get(/databases/$(database)/documents/config/control).data; }
     function hasControl() { return exists(/databases/$(database)/documents/config/control); }
-    function muted() { return hasControl() && me() in control().get('mutes', []); }
+    // STAFF (stage 2). The staff list is config/control.staff: {uid: {r: rank, n: username, ...}}. Only the owner writes it (match /config below).
+    // Ranks, lowest to highest: th jh he sh hh (helpers) · tm jm mo sm hm (moderators) · ha mg (admin line). The owner is never on the list.
+    function staffOf(uid) { return hasControl() && uid in control().get('staff', {}) ? control().staff[uid].r : ''; }
+    function staffRank() { return signedIn() ? staffOf(me()) : ''; }
+    function rankNum(r) { return {'th': 1, 'jh': 2, 'he': 3, 'sh': 4, 'hh': 5, 'tm': 6, 'jm': 7, 'mo': 8, 'sm': 9, 'hm': 10, 'ha': 11, 'mg': 12}.get(r, 0); }
+    function anyStaff() { return rankNum(staffRank()) > 0; }
+    function canMute()  { return staffRank() in ['he', 'sh', 'hh', 'mo', 'sm', 'hm', 'ha', 'mg']; }   // not Trial, not Jr.
+    function canClose() { return staffRank() in ['hh', 'hm', 'ha', 'mg']; }                          // heads and the admin line
+    // Staff may only act on players who are not staff, or on staff BELOW their own rank. Never on themselves, an equal or anyone higher.
+    function canActOn(uid) { return uid != me() && rankNum(staffOf(uid)) < rankNum(staffRank()); }
+    function staffMuted() {
+      return exists(/databases/$(database)/documents/staffMutes/$(me()))
+        && get(/databases/$(database)/documents/staffMutes/$(me())).data.until > request.time;
+    }
+    // The owner can never be muted by anyone.
+    function muted() { return !isAdmin() && ((hasControl() && me() in control().get('mutes', [])) || staffMuted()); }
     function chatOff() { return hasControl() && control().get('chatOff', false) == true; }
     // Friendly text only: no bad words, and no links, emails or phone numbers.
     function friendly(t) { return !t.lower().matches('.*(fuck|shit|bitch|cunt|dick|nigg|fag|slut|whore|porn|nazi|rape|penis|vagina|boob|asshole|bastard|retard|kys|kill yourself).*'); }
@@ -92,7 +107,8 @@ service cloud.firestore {
     match /flags/{id} {
       allow create: if signedIn() && data().uid == me() && data().g is string && data().g.size() <= 20
         && data().s is number && data().u is string && data().u.size() <= 16 && data().at == request.time;
-      allow read, delete: if isAdmin();
+      allow read: if isAdmin() || canMute();      // staff may look; only the owner clears
+      allow delete: if isAdmin();
     }
 
     // ---------- chat (stored next to the boards) ----------
@@ -109,7 +125,7 @@ service cloud.firestore {
         && !muted() && !chatOff()
         && data().at == request.time
         && getAfter(/databases/$(database)/documents/chatRate/$(me())).data.ts == request.time;
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (canClose() && canActOn(resource.data.uid));   // heads remove messages, never a senior's
     }
     // One small "last message time" record per player, so nobody can flood the chat.
     match /chatRate/{uid} {
@@ -117,11 +133,34 @@ service cloud.firestore {
       allow write: if signedIn() && me() == uid && data().keys().hasOnly(['ts']) && data().ts == request.time
         && (resource == null || request.time > resource.data.ts + duration.value(4, 's'));
     }
-    // Report a chat message: any signed-in player; only the admin can read and clear reports.
+    // Report a chat message: any signed-in player. Reading: the owner and mute-capable staff (not Trial or Jr.: reports hold children's words). Closing: the owner and heads.
     match /reports/{id} {
       allow create: if signedIn() && data().by == me() && data().keys().hasOnly(['mid', 't', 'u', 'uid', 'by', 'byU', 'at'])
         && data().t is string && data().t.size() <= 200 && data().at == request.time;
-      allow read, delete: if isAdmin();
+      allow read: if isAdmin() || canMute();
+      allow delete: if isAdmin() || canClose();
+    }
+
+    // ---------- staff: timed mutes (one small record per muted player; staff never write config/control) ----------
+    match /staffMutes/{uid} {
+      function goodMute() {
+        return data().keys().hasOnly(['until', 'by', 'at', 'n']) && data().by == me() && data().at == request.time
+          && data().until is timestamp && data().until > request.time && data().until <= request.time + duration.value(24, 'h')
+          && (!('n' in data()) || (data().n is string && data().n.size() <= 16));
+      }
+      allow read: if isAdmin() || anyStaff() || (signedIn() && me() == uid);
+      allow create: if goodMute() && (isAdmin() || (canMute() && canActOn(uid)));
+      allow update: if goodMute() && (isAdmin() || (canMute() && canActOn(uid) && (resource.data.by == me() || canClose())));
+      allow delete: if isAdmin() || (canClose() && canActOn(uid));
+    }
+    // ---------- staff: what staff did. A line can be added, never changed or removed. The app writes it in the same batch as the action. ----------
+    match /staffLog/{id} {
+      allow create: if (isAdmin() || anyStaff()) && data().keys().hasOnly(['by', 'rank', 'what', 'target', 'n', 'at'])
+        && data().by == me() && data().at == request.time && data().rank == (isAdmin() ? 'owner' : staffRank())
+        && data().what is string && data().what.size() <= 40 && data().target is string && data().target.size() <= 128
+        && (!('n' in data()) || (data().n is string && data().n.size() <= 16));
+      allow read: if isAdmin() || canClose();
+      allow update, delete: if false;
     }
 
     // ---------- admin activity feed (players write their own short notes; only the admin reads them) ----------
