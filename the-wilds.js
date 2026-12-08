@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
-  const FILES = ['the-wilds-areas.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
+  const FILES = ['the-wilds-areas.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
   const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience; a flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
@@ -49,14 +49,26 @@
       const capped = st[0] == 'grit' && maxHp(S) >= 20;   /* 25q (Jonah): hearts stop at 20, so Grit stops there too and no point is wasted */
       B(VW - 96, y, 40, 20, capped ? 'MAX' : '+1', () => { if (S.pts > 0 && !(st[0] == 'grit' && maxHp(S) >= 20)) { S.pts--; S.st[st[0]]++; if (st[0] == 'grit') S.hp = Math.min(maxHp(S), S.hp + 1); save(); } }, {off:!S.pts || capped, sel:sel == i && S.pts > 0 && !capped}); });
     B(VW/2 - 50, VH - 38, 100, 18, 'Back (C)', closeP); };
-  // ---- the map (M): every fire you have rested at is a place you can go back to ----
-  const ROUTE = ['lot', 'halt', 'road', 'flats', 'mill', 'yard'], VIEWN = {flat:'street', side:'climb', top:'open field', grid:'step by step'};
-  const mapSpots = () => { const out = []; for (const a of ROUTE) for (const f of (W.AREAS[a].fires || [])) if ((S.fr || []).includes(a + ':' + f.id) || (a == 'halt')) out.push({a, id:f.id}); return out; };
-  const drawMap = () => { g.fillStyle = 'rgba(29,26,24,.94)'; g.fillRect(14, 14, VW - 28, VH - 28); g.strokeStyle = '#f2c84b'; g.lineWidth = 1.5; g.strokeRect(14, 14, VW - 28, VH - 28); g.textAlign = 'center'; g.fillStyle = '#f2c84b'; g.font = '800 12px ' + FONT; g.fillText('THE LOWMARCH', VW/2, 32); g.font = '8px ' + FONT; g.fillStyle = '#b9a88e'; g.fillText('Pick a fire you have rested at (arrows, then E, or tap). You arrive beside it.', VW/2, 44);
-    const spots = mapSpots(), here = W.play.area(), cw = 72, x0 = (VW - ROUTE.length*cw)/2; let n = 0; g.strokeStyle = '#b9a88e'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + cw/2, 78); g.lineTo(x0 + cw*(ROUTE.length - .5), 78); g.stroke();
-    ROUTE.forEach((a, i) => { const A2 = W.AREAS[a], x = x0 + i*cw, on = here === A2; g.fillStyle = on ? '#f2c84b' : '#857a70'; g.fillRect(x + cw/2 - 7, 71, 14, 14); g.strokeStyle = '#1d1a18'; g.lineWidth = 1.5; g.strokeRect(x + cw/2 - 7, 71, 14, 14); g.textAlign = 'center'; g.fillStyle = on ? '#f2c84b' : '#efe6d6'; g.font = '700 8px ' + FONT; g.fillText(A2.n, x + cw/2, 62, cw - 4); g.fillStyle = '#b9a88e'; g.font = '7px ' + FONT; g.fillText(A2.inside ? '' : (A2.run ? 'moving street' : VIEWN[A2.view] || ''), x + cw/2, 98); if (on) g.fillText('you are here', x + cw/2, 108);
-      (A2.fires || []).forEach((f, k) => { const got = spots.findIndex(o => o.a == a && o.id == f.id), y = 118 + k*26; if (got >= 0) { const mine = got; B(x + 6, y, cw - 12, 20, 'Fire ' + (k + 1), () => { closeP(); W.play.warp(a, f.id); }, {sel:sel == mine}); n++; } else { g.fillStyle = '#5a4c40'; g.fillRect(x + 6, y, cw - 12, 20); g.fillStyle = '#857a70'; g.font = '7px ' + FONT; g.fillText('not found', x + cw/2, y + 13); } }); });
-    g.fillStyle = '#b9a88e'; g.font = '8px ' + FONT; g.textAlign = 'center'; g.fillText('East of the Yard: the Last Beacon (not open yet).', VW/2, 200); B(VW/2 - 50, VH - 44, 100, 20, 'Back (M)', closeP); };
+  // ---- the map (M), 25w: pick an area on the left, see its layout on the right, tap a fire to go there (Jonah: 'a big map were you can select an area and it shows the layout and you tap on fire') ----
+  const ROUTE = ['lot', 'halt', 'road', 'flats', 'mill', 'yard', 'beacon'], VIEWN = {flat:'a street with lanes', side:'a climb', top:'open ground, seen from above', grid:'one square at a time'};
+  let mapA = 'halt';
+  const fireOpen = (a, f) => (S.fr || []).includes(a + ':' + f.id) || a == 'halt';
+  const mapSpots = () => (W.AREAS[mapA].fires || []).filter(f => fireOpen(mapA, f)).map(f => ({a:mapA, id:f.id}));
+  const openMap = () => { const here = Object.keys(W.AREAS).find(k => W.AREAS[k] === W.play.area()); mapA = ROUTE.includes(here) ? here : here == 'room' ? 'lot' : 'beacon'; sel = 0; };
+  const drawMap = () => { g.fillStyle = 'rgba(29,26,24,.95)'; g.fillRect(6, 6, VW - 12, VH - 12); g.strokeStyle = '#f2c84b'; g.lineWidth = 1.5; g.strokeRect(6, 6, VW - 12, VH - 12); g.textAlign = 'left'; g.fillStyle = '#f2c84b'; g.font = '800 11px ' + FONT; g.fillText('MAP OF THE LOWMARCH', 14, 22);
+    ROUTE.forEach((a, i) => B(12, 30 + i*27, 112, 23, W.AREAS[a].n.replace('The Last Beacon: the courtyard', 'The Last Beacon'), () => { mapA = a; sel = 0; }, {sel:a == mapA, f:'700 8px '}));
+    const A2 = W.AREAS[mapA], bx = 134, by = 30, bw = 332, bh = 178, mw = A2.view == 'grid' ? A2.map[0].length*30 : A2.w, mh = A2.view == 'grid' ? A2.map.length*30 : A2.h, k = Math.min(bw/mw, bh/mh), ox = bx + (bw - mw*k)/2, oy = by + (bh - mh*k)/2, X = x => ox + x*k, Y = y => oy + y*k, LY = l => A2.view == 'flat' ? W.LANES[l == null ? 1 : l] : 0;
+    g.fillStyle = '#3d3631'; g.fillRect(bx, by, bw, bh); g.fillStyle = A2.view == 'top' ? '#a89c7a' : A2.view == 'grid' ? '#857560' : '#6f6a66'; g.fillRect(ox, oy, mw*k, mh*k); g.fillStyle = '#4a4541';
+    if (A2.view == 'grid') A2.map.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] == '#') g.fillRect(X(x*30), Y(y*30), 30*k + .5, 30*k + .5); });
+    else if (A2.view == 'flat') { g.fillStyle = '#7d7268'; g.fillRect(ox, Y(150), mw*k, (mh - 150)*k); g.strokeStyle = 'rgba(29,26,24,.4)'; g.lineWidth = 1; for (const y of [188, 216, 244]) { g.beginPath(); g.moveTo(ox, Y(y)); g.lineTo(ox + mw*k, Y(y)); g.stroke(); } }
+    else { for (const b2 of A2.solids || []) g.fillRect(X(b2[0]), Y(b2[1] - (A2.view == 'top' ? 8 : 0)), Math.max(2, b2[2]*k), Math.max(2, (b2[3] + (A2.view == 'top' ? 8 : 0))*k)); g.fillStyle = '#8a6a4a'; for (const p2 of A2.planks || []) g.fillRect(X(p2[0]), Y(p2[1]), p2[2]*k, 2); for (const m of A2.movers || []) g.fillRect(X(m.x), Y(m.y), m.w*k, 2); g.fillStyle = '#6f7a78'; for (const p2 of A2.pools || []) g.fillRect(X(p2[0]), Y(p2[1]), p2[2]*k, p2[3]*k); }
+    g.strokeStyle = '#b9a88e'; g.lineWidth = 1; g.strokeRect(ox + .5, oy + .5, mw*k - 1, mh*k - 1);
+    const pos = o => o.gx != null ? [X(o.gx*30 + 15), Y(o.gy*30 + 15)] : [X(o.x), Y(o.y == null ? LY(o.lane) : o.y)];
+    g.font = '7px ' + FONT; g.textAlign = 'center'; for (const q of A2.gates || []) { const [x, y] = pos(q); g.fillStyle = '#b9a88e'; g.fillRect(x - 3, y - 8, 6, 8); g.fillStyle = '#efe6d6'; g.fillText('to ' + q.label.replace('The Last Beacon: the courtyard', 'the Beacon'), Math.max(bx + 34, Math.min(bx + bw - 34, x)), Math.max(by + 9, y - 11)); }
+    let n = 0; (A2.fires || []).forEach((f, i) => { const [x, y] = pos(f), open = fireOpen(mapA, f); if (open) { const mine = n++; B(x - 17, y - 9, 34, 18, 'FIRE', () => { closeP(); W.play.warp(mapA, f.id); }, {sel:sel == mine, f:'800 8px '}); } else { g.fillStyle = '#5a4c40'; g.fillRect(x - 17, y - 9, 34, 18); g.fillStyle = '#b9a88e'; g.font = '7px ' + FONT; g.fillText('fire?', x, y + 3); } });
+    if (W.AREAS[mapA] === W.play.area() && W.play.pos) { const q = W.play.pos(), x = X(q.x), y = Y(q.y); g.fillStyle = '#c8553a'; g.fillRect(x - 3, y - 7, 6, 7); g.strokeStyle = '#1d1a18'; g.strokeRect(x - 3, y - 7, 6, 7); g.fillStyle = '#efe6d6'; g.font = '700 7px ' + FONT; g.fillText('you', x, y - 10); }
+    g.textAlign = 'left'; g.fillStyle = '#efe6d6'; g.font = '700 9px ' + FONT; g.fillText(A2.n, bx, 222); g.fillStyle = '#b9a88e'; g.font = '8px ' + FONT; g.fillText((A2.boss ? 'Aurel waits here. ' : '') + (VIEWN[A2.view] || '') + '.  ' + (n ? 'Tap a gold FIRE to go there.' : (A2.fires || []).length ? 'Rest at its fire first, then you can come back here.' : 'No fire here.'), bx, 234);
+    g.fillText('Arrows: area up and down, fire left and right. E: go.', bx, 246); B(12, VH - 38, 112, 22, 'Back (M)', closeP); };
   const drawTitle = () => { const gr = g.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, '#4a4744'); gr.addColorStop(1, '#8a7a66'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
     g.fillStyle = 'rgba(29,26,24,.3)'; for (let i = 0; i < 8; i++) g.fillRect(20 + i*62, 150 - (i*37) % 50, 30, 200);
     g.save(); g.translate(VW/2, 86); g.scale(1.6, 1.6); W.art.lamp(g, T); W.art.person(g, 'none', T, false, 0); g.restore();
@@ -83,7 +95,7 @@
     if (panel && panel.k == 'talk') { const n = panel.choices ? panel.choices.length : 0; if (n && c == 'up') sel = (sel + n - 1) % n; else if (n && c == 'down') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') pick(sel); return; }
     if (panel && panel.k == 'trial') return W.tiers.press(c);
     if (panel && panel.k == 'tier') { if (c == 'tier' || c == 'me' || c == 'use') closeP(); return; }
-    if (panel && panel.k == 'map') { const n = mapSpots().length; if (c == 'map' || c == 'me') closeP(); else if (n && (c == 'left' || c == 'up')) sel = (sel + n - 1) % n; else if (n && (c == 'right' || c == 'down')) sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') { const o = mapSpots()[sel]; if (o) { closeP(); W.play.warp(o.a, o.id); } } return; }
+    if (panel && panel.k == 'map') { const n = mapSpots().length, ai = ROUTE.indexOf(mapA); if (c == 'map' || c == 'me') closeP(); else if (c == 'up') { mapA = ROUTE[(ai + ROUTE.length - 1) % ROUTE.length]; sel = 0; } else if (c == 'down') { mapA = ROUTE[(ai + 1) % ROUTE.length]; sel = 0; } else if (n && c == 'left') sel = (sel + n - 1) % n; else if (n && c == 'right') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') { const o = mapSpots()[sel]; if (o) { closeP(); W.play.warp(o.a, o.id); } } return; }
     if (panel && panel.k == 'char') { if (c == 'up') sel = (sel + 3) % 4; else if (c == 'down') sel = (sel + 1) % 4; else if (c == 'use' || c == 'jump') { const b = btns[sel]; b && b.fn(); } else if (c == 'me') closeP(); return; }
     if (c == 'me') { panel = {k:'char'}; sel = 0; return; }
     W.play.press(c); };
@@ -108,6 +120,6 @@
     const go = () => { if (!root) return; load(); merge(); sel = SV.cur || 0; scr = 'title'; ready = true; };
     if (W.play && W.art && W.story && W.AREAS) go(); else loadAll(go); };
   const leave = () => { if (!root) return; if (scr == 'play' && S) save(); mirror(true); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKD, true); window.removeEventListener('keyup', onKU, true); window.removeEventListener('resize', onRS); root.remove(); root = cv = g = null; S = null; for (const k in keys) keys[k] = false; try { window.WLMusic && window.WLMusic.mood && window.WLMusic.mood('floor'); } catch (e) {} api && api.closed && api.closed(); };
-  W.sh = {openP:p => { panel = p; sel = 0; }, closeP, VW, VH, FONT, keys, save, say, talk, lines, maxHp, flaskMax, need, S:() => S, lowFx:() => !!(api && api.lowFx && api.lowFx()), B};
+  W.sh = {openP:p => { panel = p; sel = 0; if (p && p.k == 'map') openMap(); }, closeP, VW, VH, FONT, keys, save, say, talk, lines, maxHp, flaskMax, need, S:() => S, lowFx:() => !!(api && api.lowFx && api.lowFx()), B};
   W._dbg = () => ({merge, mirror, S, SV, SVbad, scr, panel, sel, ready, press, begin, leave, key:KEY(), play:W.play && W.play.dbg && W.play.dbg()});
 })();
