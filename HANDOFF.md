@@ -1130,3 +1130,6 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - FIX the-wilds.js LATE-SIGN-IN: on the title screen recheck() runs twice a second: key changed -> load + merge again; all empty -> merge again; if another wl-wilds-v1:* key on this computer holds walks, a yellow note says they are coming and the first Enter does not start a new walk. mirror(): an empty slot never overwrites a walk in the account copy, and an all-empty save is never mirrored.
 - Test: dev-tests/wilds-late-signin.js.
 - SAME RISK, NOT FIXED YET: Sugar Siege (wl-sugar...:<profKey>) and Monty's Mountains (wl-monty-v1:<profKey>, opened 1.2 s after load by the Learn Arcade reopen) read their save once at open. Do the same recheck there next.
+
+## DEC 8 · BUILD 26s · The Wilds: stat curve tamed
+- 26q's 1.05^(n-20) with no end ran away (Wits fed experience, levels fed points: Jonah reached level 42,476 in minutes). statMul now: 1 + per*n to 20; x1.05 a point from 21 to 50; past 50, +5% of the 50-point value per point. Edge 200 = x110, Wits 344 = x136. His walk keeps its level and points (nothing resets); asked whether he wants it put back (MORNING-REPORT 163).

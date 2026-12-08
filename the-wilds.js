@@ -5,7 +5,7 @@
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
   const FILES = ['the-wilds-areas.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
-  const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder; past 20, x1.05 each'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience (past 20, x1.05 each); a flask sip every 2']];
+  const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder; 21 to 50: x1.05 each; then +5%'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more exp (21 to 50: x1.05 each, then +5%); flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
   const KEY = () => 'wl-wilds-v1:' + ((api && api.profKey && api.profKey()) || 'guest');
@@ -23,7 +23,7 @@
   // ---- numbers (all proposals) ----
   const maxHp = s => Math.min(20, 5 + s.st.grit + ((W.CLASSES[s.cls] || {}).hearts || 0) + (W.tiers ? W.tiers.hearts(s) : 0));
   // STAT-CURVE (26q, Jonah: "after a certain statpoint make it increase multiplicatively ... otherwise it gets slower and slower"): up to 20 points a stat adds its plain amount per point; past 20, every point multiplies the whole thing by 1.05. Edge and the experience half of Wits use it. Pace stays plain (speed past this would be unplayable).
-  const statMul = (n, per) => { n = Math.max(0, n | 0); return n <= 20 ? 1 + per*n : (1 + per*20)*Math.pow(1.05, n - 20); }; W.statMul = statMul;
+  const statMul = (n, per) => { n = Math.max(0, n | 0); if (n <= 20) return 1 + per*n; const top = (1 + per*20)*Math.pow(1.05, Math.min(n, 50) - 20); return n <= 50 ? top : top*(1 + .05*(n - 50)); }; W.statMul = statMul;   /* 26s (Jonah: "1.05^324 ... is insane"): the x1.05 steps stop at 50 points; past 50 each point adds 5% of the 50-point value, so it keeps growing but cannot run away */
   const flaskMax = s => 2 + Math.floor(s.st.wits/2);
   const need = l => 20 + 14*(l - 1);
   // ---- screen ----
