@@ -400,3 +400,10 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   153. A child who reloads the page is put straight back inside the Learn Arcade (while a code exists). The Calendar opens from inside. Anything else that should be reachable from inside?
   154. MONTY'S MOUNTAINS numbers are my proposals: lecture speed 2.5 words a second plus 2 seconds, air lasts about a minute low down, Trail Boots cost 2 pine wood + 2 limestone. Tell me what feels wrong.
   155. A lecture cut off by a reload starts again from the first word next time. OK?
+
+## DEC 8 · BUILDS 26d to 26h · Monty's Mountains grew to four mountains
+  Done: Greywall Peak (granite, glacier ice, ice ledges, Ice Axe, Spiked Boots), Emberhorn (basalt, obsidian, pumice, Basalt-soled Boots), Old Crown (marble, ice, summit limestone, Crown Boots, Bigger Air Bottle), picking a mountain in Monty's shop, Sleep until a new day, and 18 checked facts.
+  156. Reading web pages now asks for your approval and nobody answered, so facts 13 to 18 were checked from USGS and National Park Service search results only. Approve page reads and I will check them (and new ones) against the full pages.
+  157. The mountain names (Greenfoot Hill, Greywall Peak, Emberhorn, Old Crown), the gear names and Monty's lines are mine. Change any you do not like.
+  158. Emberhorn is an old volcano that is asleep, so nothing scary happens on it. OK?
+  159. Not played by hand: the feel of the long climbs (1600, 2400, 3200 m) and the touch buttons on a phone. Tell me if the air runs out too fast high up.
