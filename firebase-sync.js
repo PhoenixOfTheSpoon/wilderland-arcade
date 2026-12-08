@@ -162,6 +162,9 @@ WLCloud.mod = {
 WLCloud.chatDelete = async id => { try { await deleteDoc(doc(db, 'boards', '_chat', 'scores', id)); } catch (e) { await hide('hiddenChat', id); } };
 WLCloud.setMutes = mutes => ctrlSet({ mutes });
 WLCloud.mutes = () => MUTES;
+// STAFF (27a, staff.js): the staff list and its audit log live in config/control, which only the admin's Google account can write.
+WLCloud.staff = () => C.staff || {}; WLCloud.staffLog = () => C.staffLog || []; WLCloud.setStaff = (staff, staffLog) => ctrlSet({ staff, staffLog }); WLCloud.myUid = () => (ME && ME.uid) || '';
+WLCloud.uidOfName = async name => { const s = await getDoc(doc(db, 'usernames', String(name || '').trim().toLowerCase())); return s.exists() && s.data().uid ? { uid: s.data().uid, name: s.data().name || name } : null; };
 // Temporary kick: the player's tabs show a countdown screen until the time is up.
 WLCloud.kick = async (uid, minutes) => { const cur = await ctrlGet(); const kicks = { ...((cur.exists() && cur.data().kicks) || {}) }; const now = Date.now();
   Object.keys(kicks).forEach(k => { if (kicks[k] < now) delete kicks[k]; }); if (minutes > 0) kicks[uid] = now + minutes * 60000; else delete kicks[uid]; return ctrlSet({ kicks }); };

@@ -411,3 +411,10 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   161. PARACHUTE: the cap is 5 and only 5 count, even if more were bought (that is what fixed the hearts: 19 Parachutes left room for 1 heart). The tickets spent on levels 6 and up are not given back. Do you want them refunded automatically?
   162. WILDS STATS: past 20 points Edge and Wits now multiply by 1.05 a point (you wrote "by [number]5"; tell me the number if you meant another). Pace is left alone because speed past this would be unplayable. Glow per kill does not use Wits; should it?
   163. WILDS: the runaway curve took your walk to level 42,476 with 84,186 points. I have not touched it (nothing resets). Do you want it put back to level 111 with Edge 50, Pace 50, Wits 100, or left as it is? Also: the experience a level needs only grows by 14 a level, so high Wits still levels very fast. Should levels cost more?
+
+## DEC 8 · BUILD 27a · STAFF RANKS (stage 1 is live; stage 2 waits for you)
+  164. Tonight: sign in with Google as the owner, open Menu > Staff, and hire one helper by username as a test. If it says the database refused it, the live rules are not the ones in the repo: tell me and I will look before the event.
+  165. Small time ranks: what are they called and where do they sit on the ladder?
+  166. Hiring is by arcade username, not email, because the staff list is in a record everyone can read. OK?
+  167. Stage 2 (staff can mute, read reports, remove messages) needs the rules in specs/staff-ranks.md, section 3. Say "go" and I build the buttons; you publish the rules after your helper chat reads the diff.
+  168. Should staff have a badge next to their name in chat?

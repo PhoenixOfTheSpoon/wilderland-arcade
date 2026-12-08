@@ -1168,3 +1168,11 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 
 ## DEC 8 · BUILD 26z · The Wilds: stat curve, third try (Jonah's number)
 - Jonah on 26s: "naw thats bad I want like 1.01x every level still multiplicativly but not too steep". statMul: 1 + per*n to 20 points, then x1.01 a point with no cap. Edge 50 = x4.04, Edge 200 = x18, Wits 100 = x4.4, Wits 344 = x50.
+
+## DEC 8 · BUILD 27a · STAFF RANKS stage 1 (queue item 6, pulled forward: Jonah has an event tomorrow morning)
+- Plan, permissions table, STAGE 2 rules diff (NOT published) and questions: specs/staff-ranks.md. Read it before touching staff.
+- New file staff.js (window.WLStaff: RANKS, NAME, PERMS, rankOf, myRank, hire, step, setRank, fire, open). Lazy-loaded by dc.html openStaff() (STAFF-OPEN); a Menu row "Staff" shows for the owner and for anyone on the list.
+- firebase-sync.js (4 lines): WLCloud.staff / staffLog / setStaff (ctrlSet into config/control) / myUid / uidOfName. No rule change: config/control is already admin-only write. NO emails stored (config/control is world-readable); hire is by arcade username.
+- Staff can only FLAG a chat message (WLCloud.report with t = "STAFF <rank>: <reason> · <message>"), which lands in the owner's F8 reports. Mute / remove / read reports for staff = stage 2, needs rules Jonah publishes.
+- NOT VERIFIED: that the LIVE Firestore rules match firestore.rules in the repo (an old note says they may be unpublished). If Hire is refused live, that is why.
+- Test: dev-tests/staff-ranks.js (11; the database is a stub).

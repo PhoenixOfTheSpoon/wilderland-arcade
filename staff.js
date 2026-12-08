@@ -1,0 +1,64 @@
+// Wilderland Arcade · STAFF RANKS, stage 1 (staff.js, build 27a). Plan, permissions table and the rules diff: specs/staff-ranks.md.
+// Jonah, Dec 8: "please ASAP admin update cause I have a 15-20 minute event tomorrow morning and I need moderators and helpers".
+// WHAT STAGE 1 IS (works with the database rules as they are today, nothing new to publish):
+//   · The owner (jonah@wilderland.academy, Google sign-in) hires, promotes, demotes and fires. The staff list and the audit log live in config/control,
+//     which ONLY the owner's account can write (firestore.rules: match /config/{id} allow write: if isAdmin()). So nobody can make themselves staff.
+//   · Staff are listed by their arcade username and account id. No email address is stored, because config/control can be read by everyone.
+//   · A staff member gets a Staff panel: their rank, what it allows, and a fast way to flag a chat message to the owner with a preset reason (no typing).
+//     Flags land in the owner's Moderation panel (F8) with the other reports, where the owner mutes or removes.
+// WHAT STAGE 1 IS NOT: staff cannot mute, remove messages or read reports yet. Those need the rules in specs/staff-ranks.md, which Jonah publishes by hand.
+// No emojis, plain words. Works on phones and Chromebooks. Nothing here touches a player's save.
+(function(){
+'use strict';
+const W = window.WLStaff = {};
+// the ladder, lowest to highest. line: h = helpers, m = moderators, a = admin line.
+const RANKS = [['th', 'Trial Helper', 'h'], ['jh', 'Jr. Helper', 'h'], ['he', 'Helper', 'h'], ['sh', 'Sr. Helper', 'h'], ['hh', 'Head Helper', 'h'],
+  ['tm', 'Trial Mod', 'm'], ['jm', 'Jr. Mod', 'm'], ['mo', 'Mod', 'm'], ['sm', 'Sr. Mod', 'm'], ['hm', 'Head Moderator', 'm'], ['ha', 'Head Admin', 'a'], ['mg', 'Manager', 'a']];
+const IDS = RANKS.map(r => r[0]), NAME = id => (RANKS.find(r => r[0] == id) || [0, 'No rank'])[1];
+// what each rank may do. Stage 1 gives everyone 'flag'. The rest is the proposal for stage 2 (needs the new rules) and is shown so staff know what is coming.
+const PERMS = id => { const i = IDS.indexOf(id), stage = ['th', 'jh', 'tm', 'jm'].includes(id) ? 0 : ['he', 'sh', 'mo', 'sm'].includes(id) ? 1 : ['hh', 'hm'].includes(id) ? 2 : i >= 0 ? 3 : -1;
+  return {flag:stage >= 0, readReports:stage >= 0, mute:stage >= 1, reviewScores:stage >= 1, closeReport:stage >= 2, removeMessage:stage >= 2, blocks:stage >= 3}; };
+const PTEXT = [['flag', 'Flag a chat message to the owner', 1], ['readReports', 'Read the reports list', 2], ['mute', 'Mute a player for a set time', 2], ['reviewScores', 'Review flagged scores', 2], ['closeReport', 'Close a report', 2], ['removeMessage', 'Remove a chat message', 2], ['blocks', 'Add and remove game blocks', 2]];
+const REASONS = ['Spam', 'Unkind words', 'Personal information', 'Cheating', 'Needs help'];
+const C = () => window.WLCloud, isOwner = () => !!(window.WLLive && window.WLLive.isAdmin && window.WLLive.isAdmin());
+const list = () => (C() && C().staff ? C().staff() : {}) || {}, log = () => (C() && C().staffLog ? C().staffLog() : []) || [], myUid = () => (C() && C().myUid ? C().myUid() : '') || '';
+W.RANKS = RANKS; W.NAME = NAME; W.PERMS = PERMS; W.rankOf = uid => { const r = list()[uid]; return r && IDS.includes(r.r) ? r.r : ''; }; W.myRank = () => W.rankOf(myUid()); W.isStaff = () => !!W.myRank();
+// ---- the only way a rank changes: the owner's account writes the whole list + one audit line ----
+const change = async (uid, name, to, what) => { if (!isOwner()) throw new Error('Only the owner can change staff.'); if (uid == myUid()) throw new Error('The owner is above the ladder and is not on the list.'); if (to && !IDS.includes(to)) throw new Error('No such rank.');
+  const cur = Object.assign({}, list()), from = (cur[uid] && cur[uid].r) || ''; if (from == to) return false; if (to) cur[uid] = {r:to, n:String(name || (cur[uid] && cur[uid].n) || '').slice(0, 16), by:'owner', at:(cur[uid] && cur[uid].at) || Date.now(), ch:Date.now()}; else delete cur[uid];
+  const line = {t:Date.now(), w:what, uid, n:String(name || '').slice(0, 16), from, to:to || '', by:'owner'}; await C().setStaff(cur, log().concat([line]).slice(-200)); return true; };
+W.hire = (uid, name, rank) => change(uid, name, rank || 'th', 'hire');
+W.setRank = (uid, rank) => { const r = list()[uid]; if (!r) throw new Error('Not on staff.'); return change(uid, r.n, rank, IDS.indexOf(rank) > IDS.indexOf(r.r) ? 'promote' : 'demote'); };
+W.step = (uid, d) => { const r = list()[uid]; if (!r) throw new Error('Not on staff.'); const i = IDS.indexOf(r.r) + d; if (i < 0 || i >= IDS.length) return Promise.resolve(false); return change(uid, r.n, IDS[i], d > 0 ? 'promote' : 'demote'); };
+W.fire = uid => { const r = list()[uid]; if (!r) throw new Error('Not on staff.'); return change(uid, r.n, '', 'fire'); };
+// ---- the panel ----
+const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = at || {}; for (const k in at) { const v = at[k]; if (v == null || v === false) continue; if (k == 'style') Object.assign(n.style, v); else if (k == 'cls') n.className = v; else if (k.slice(0, 2) == 'on') n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); } kids.flat().forEach(c => { if (c != null && c !== false) n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
+const css = () => { if (document.getElementById('wls-css')) return; const s = el('style', {id:'wls-css'}); s.textContent = '.wls-ov{position:fixed;inset:0;z-index:9700;background:rgba(1,30,22,.86);display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;font-family:"Uncut Sans","Inter",system-ui,sans-serif}.wls-ov *{box-sizing:border-box}.wls-card{background:#fff;border-radius:18px;padding:16px;max-width:760px;width:100%;max-height:94vh;overflow-y:auto;color:#121313;box-shadow:0 0 0 4px #D5F367,0 20px 60px rgba(0,0,0,.4)}.wls-h1{font-weight:900;font-size:22px;color:#015640;margin:0}.wls-sec{font-weight:900;font-size:12px;letter-spacing:.08em;color:#4a4a4a;margin:14px 0 6px}.wls-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #eee8d4;font-size:13px}.wls-btn{border:none;border-radius:999px;padding:8px 12px;font:800 12px inherit;font-family:inherit;cursor:pointer;background:#015640;color:#fff;min-height:36px}.wls-btn.red{background:#c8102e}.wls-btn.alt{background:#D5F367;color:#015640}.wls-btn.dim{background:#eee8d4;color:#121313}.wls-card input,.wls-card select{font:700 14px inherit;font-family:inherit;padding:8px 10px;border:2px solid #d9d3bd;border-radius:10px;min-height:38px}.wls-note{font-size:12px;color:#4a4a4a;line-height:1.4}.wls-msg{flex:1;min-width:160px;background:#f6f3e6;border-radius:10px;padding:6px 9px;overflow-wrap:anywhere}.wls-log{font:700 12px inherit;color:#015640;min-height:16px;margin-top:6px}'; document.head.appendChild(s); };
+const when = ms => ms ? new Date(ms).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
+let open = null;
+W.isOpen = () => !!open;
+W.open = api => { if (open) return; if (!C() || !C().setStaff) { api && api.toast && api.toast('STAFF NEEDS THE ONLINE ARCADE'); return; } css(); const o = el('div', {cls:'wls-ov'}), card = el('div', {cls:'wls-card'}); o.appendChild(card); let msg = '', chat = [], offChat = null, hireRank = 'th';
+  const close = () => { o.remove(); open = null; offChat && offChat(); window.removeEventListener('wl-ctrl', render); document.removeEventListener('keydown', kd, true); };
+  const kd = e => { if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else e.stopPropagation(); };
+  const act = async (label, fn) => { msg = 'Working...'; render(); try { const r = await fn(); msg = r === false ? 'Nothing to change.' : 'Done: ' + label; } catch (e) { msg = 'Not done: ' + (String(e && (e.code || e.message)).includes('permission') ? 'the database refused it (only the owner\'s Google account can do this).' : (e && e.message) || 'error'); } render(); };
+  const rankSel = (val, on) => { const s = el('select', {onchange:e => on(e.target.value)}); RANKS.forEach(([id, n]) => { const op = el('option', {value:id}, n); if (id == val) op.selected = true; s.appendChild(op); }); return s; };
+  const render = () => { const keep = card.querySelector('#wls-name'), kv = keep ? keep.value : ''; card.innerHTML = ''; const owner = isOwner(), mine = W.myRank(), L = list();
+    card.append(el('div', {style:{display:'flex', alignItems:'center', gap:'8px'}}, el('h2', {cls:'wls-h1'}, 'Staff'), el('button', {cls:'wls-btn dim', style:{marginLeft:'auto'}, onclick:close}, 'Close')));
+    if (!owner && !mine) { card.append(el('div', {cls:'wls-note', style:{marginTop:'10px'}}, 'You are not on the staff list. Only the owner can add staff.')); return; }
+    if (owner) { card.append(el('div', {cls:'wls-sec'}, 'HIRE'), el('div', {cls:'wls-note'}, 'Type the player\'s arcade username exactly. They must have signed in and picked a username. New staff start at Trial Helper unless you pick another rank.'));
+      const inp = el('input', {id:'wls-name', placeholder:'username', maxlength:'16', autocomplete:'off', style:{flex:'1 1 150px'}}); inp.value = kv; inp.addEventListener('keydown', e => e.stopPropagation());
+      card.append(el('div', {cls:'wls-row'}, inp, rankSel(hireRank, v => { hireRank = v; }), el('button', {cls:'wls-btn', onclick:() => act('hired', async () => { const nm = inp.value.trim(); if (!nm) throw new Error('Type a username.'); const u = await C().uidOfName(nm); if (!u) throw new Error('No player has that username.'); if (L[u.uid]) throw new Error(u.name + ' is already ' + NAME(L[u.uid].r) + '.'); inp.value = ''; return W.hire(u.uid, u.name, hireRank); })}, 'Hire')));
+      const ids = Object.keys(L).sort((a, b) => IDS.indexOf(L[b].r) - IDS.indexOf(L[a].r)); card.append(el('div', {cls:'wls-sec'}, 'STAFF (' + ids.length + ')')); if (!ids.length) card.append(el('div', {cls:'wls-note'}, 'Nobody yet.'));
+      ids.forEach(uid => { const r = L[uid]; card.append(el('div', {cls:'wls-row'}, el('div', {style:{flex:'1 1 150px', minWidth:'130px'}}, el('b', null, r.n || uid.slice(0, 6)), el('div', {cls:'wls-note'}, NAME(r.r) + ' · hired by the ' + (r.by || 'owner') + ' · ' + when(r.at))),
+        el('button', {cls:'wls-btn alt', onclick:() => act(r.n + ' promoted', () => W.step(uid, 1))}, 'Promote'), el('button', {cls:'wls-btn dim', onclick:() => act(r.n + ' demoted', () => W.step(uid, -1))}, 'Demote'), rankSel(r.r, v => act(r.n + ' is now ' + NAME(v), () => W.setRank(uid, v))), el('button', {cls:'wls-btn red', onclick:() => { if (confirm('Remove ' + (r.n || 'this player') + ' from staff?')) act(r.n + ' removed from staff', () => W.fire(uid)); }}, 'Fire'))); });
+      const LG = log().slice().reverse(); card.append(el('div', {cls:'wls-sec'}, 'EVERY CHANGE (newest first, last 200 kept)')); if (!LG.length) card.append(el('div', {cls:'wls-note'}, 'No changes yet.'));
+      LG.slice(0, 60).forEach(x => card.append(el('div', {cls:'wls-note', style:{padding:'3px 0'}}, when(x.t) + ' · ' + (x.n || x.uid.slice(0, 6)) + ' · ' + x.w + ' · ' + (x.from ? NAME(x.from) : 'not staff') + ' to ' + (x.to ? NAME(x.to) : 'not staff') + ' · by the ' + x.by))); }
+    if (mine) { const P = PERMS(mine); card.append(el('div', {cls:'wls-sec'}, 'YOUR RANK'), el('div', {style:{font:'900 18px inherit', fontFamily:'inherit', color:'#015640'}}, NAME(mine)));
+      PTEXT.forEach(([k, t, st]) => { if (P[k]) card.append(el('div', {cls:'wls-note'}, (st == 1 ? 'You can: ' : 'Coming soon for your rank: ') + t)); });
+      card.append(el('div', {cls:'wls-sec'}, 'FLAG A CHAT MESSAGE TO THE OWNER'), el('div', {cls:'wls-note'}, 'Pick the reason. The owner sees it straight away and decides what happens. Be fair: flag what breaks the rules, not what you disagree with.'));
+      if (!chat.length) card.append(el('div', {cls:'wls-note'}, 'No chat messages right now.'));
+      chat.slice().reverse().slice(0, 30).forEach(m => card.append(el('div', {cls:'wls-row'}, el('b', null, m.u || '?'), el('div', {cls:'wls-msg'}, m.t || ''), REASONS.map(rs => el('button', {cls:'wls-btn dim', onclick:() => act('flagged ' + (m.u || '') + ' for ' + rs, () => C().report({id:m.id, t:('STAFF ' + NAME(mine) + ': ' + rs + ' · ' + (m.t || '')).slice(0, 200), u:m.u, uid:m.uid, byU:(api && api.uname && api.uname()) || ''}))}, rs))))); }
+    card.append(el('div', {cls:'wls-log'}, msg)); };
+  try { if (W.isStaff() && C().chatListen) offChat = C().chatListen(rows => { chat = rows || []; if (open) render(); }); } catch (e) {}
+  window.addEventListener('wl-ctrl', render); document.addEventListener('keydown', kd, true); o.addEventListener('click', e => { if (e.target === o) close(); }); document.body.appendChild(o); open = o; render(); };
+})();
