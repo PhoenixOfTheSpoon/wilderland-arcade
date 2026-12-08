@@ -13,9 +13,12 @@
   const fresh = () => ({v:1, cur:0, slots:[null, null, null]});
   const load = () => { SVbad = false; let raw = null; try { raw = localStorage.getItem(KEY()); } catch (e) { SVbad = true; SV = fresh(); return; }
     if (raw == null) { SV = fresh(); return; }
-    try { const o = JSON.parse(raw); if (!o || !Array.isArray(o.slots)) throw 0; SV = o; while (SV.slots.length < 3) SV.slots.push(null); for (const s of SV.slots) if (s) mig(s); } catch (e) { SVbad = true; SV = fresh(); } };   // unreadable: left exactly as it is, and never written over
+    try { const o = JSON.parse(raw); if (!o || !Array.isArray(o.slots)) throw 0; SV = o; while (SV.slots.length < 3) SV.slots.push(null); for (const s of SV.slots) if (s) mig(s); } catch (e) { SVbad = true; SV = fresh(); } };
+  // 25s: the copy that follows the account. For each slot the NEWER walk wins (by its save time); the one that loses is kept beside the save, never thrown away.
+  const merge = () => { if (SVbad || !api || !api.cloud) return; let c = null; try { c = api.cloud.get(); } catch (e) {} if (!c || !Array.isArray(c.slots)) return; let took = 0; for (let i = 0; i < 3; i++) { const a = SV.slots[i], b2 = c.slots[i]; if (b2 && b2.v && (!a || (b2.t || 0) > (a.t || 0))) { if (a) { try { localStorage.setItem(KEY() + ':older' + i, JSON.stringify(a)); } catch (e) {} } SV.slots[i] = mig(b2); took++; } } if (took) { try { localStorage.setItem(KEY(), JSON.stringify(SV)); } catch (e) {} } return took; };
+  let mirT = 0; const mirror = now => { if (SVbad || !SV || !api || !api.cloud) return; if (!now && Date.now() - mirT < 8000) return; mirT = Date.now(); try { api.cloud.set({v:1, cur:SV.cur, slots:SV.slots}); } catch (e) {} };   // unreadable: left exactly as it is, and never written over
   const mig = s => { s.st = Object.assign({grit:0, edge:0, pace:0, wits:0}, s.st); s.seen = s.seen || {}; if (!W.CLASSES || !W.CLASSES[s.cls]) s.cls = s.cls || 'none'; s.lvl = s.lvl || 1; s.xp = s.xp || 0; s.pts = s.pts || 0; s.cin = s.cin || 0; s.at = s.at || {a:'halt', k:'spawn'}; s.abil = s.abil || {}; s.dogN = s.dogN | 0; s.opt = s.opt || {auto:1}; s.tier = s.tier | 0; s.glow = s.glow | 0; s.tq = s.tq || {}; return s; };
-  const save = () => { if (SVbad || !SV) return false; if (S) { S.t = Date.now(); SV.slots[SV.cur] = S; } try { localStorage.setItem(KEY(), JSON.stringify(SV)); return true; } catch (e) { return false; } };
+  const save = () => { if (SVbad || !SV) return false; if (S) { S.t = Date.now(); SV.slots[SV.cur] = S; } try { localStorage.setItem(KEY(), JSON.stringify(SV)); mirror(false); return true; } catch (e) { return false; } };
   const newWalk = () => ({v:1, lvl:1, xp:0, pts:0, st:{grit:0, edge:0, pace:0, wits:0}, cls:'none', hp:5, flask:2, cin:0, at:{a:'halt', k:'spawn'}, seen:{}, abil:{}, dogN:0, opt:{auto:1}, tier:0, glow:0, n:0, t:Date.now()});
   // ---- numbers (all proposals) ----
   const maxHp = s => Math.min(20, 5 + s.st.grit + ((W.CLASSES[s.cls] || {}).hearts || 0) + (W.tiers ? W.tiers.hearts(s) : 0));
@@ -93,9 +96,9 @@
     cv = document.createElement('canvas'); cv.style.cssText = 'display:block;image-rendering:auto'; root.appendChild(cv); document.body.appendChild(root); g = cv.getContext('2d'); fit();
     onKD = kd; onKU = ku; onRS = fit; window.addEventListener('keydown', onKD, true); window.addEventListener('keyup', onKU, true); window.addEventListener('resize', onRS); cv.addEventListener('pointerdown', tap); touchUI();
     last = performance.now(); raf = requestAnimationFrame(frame);
-    const go = () => { if (!root) return; load(); sel = SV.cur || 0; scr = 'title'; ready = true; };
+    const go = () => { if (!root) return; load(); merge(); sel = SV.cur || 0; scr = 'title'; ready = true; };
     if (W.play && W.art && W.story && W.AREAS) go(); else loadAll(go); };
-  const leave = () => { if (!root) return; if (scr == 'play' && S) save(); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKD, true); window.removeEventListener('keyup', onKU, true); window.removeEventListener('resize', onRS); root.remove(); root = cv = g = null; S = null; for (const k in keys) keys[k] = false; try { window.WLMusic && window.WLMusic.mood && window.WLMusic.mood('floor'); } catch (e) {} api && api.closed && api.closed(); };
+  const leave = () => { if (!root) return; if (scr == 'play' && S) save(); mirror(true); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKD, true); window.removeEventListener('keyup', onKU, true); window.removeEventListener('resize', onRS); root.remove(); root = cv = g = null; S = null; for (const k in keys) keys[k] = false; try { window.WLMusic && window.WLMusic.mood && window.WLMusic.mood('floor'); } catch (e) {} api && api.closed && api.closed(); };
   W.sh = {openP:p => { panel = p; sel = 0; }, closeP, VW, VH, FONT, keys, save, say, talk, lines, maxHp, flaskMax, need, S:() => S, lowFx:() => !!(api && api.lowFx && api.lowFx()), B};
-  W._dbg = () => ({S, SV, SVbad, scr, panel, sel, ready, press, begin, leave, key:KEY(), play:W.play && W.play.dbg && W.play.dbg()});
+  W._dbg = () => ({merge, mirror, S, SV, SVbad, scr, panel, sel, ready, press, begin, leave, key:KEY(), play:W.play && W.play.dbg && W.play.dbg()});
 })();

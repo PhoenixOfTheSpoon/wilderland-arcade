@@ -1,0 +1,28 @@
+// 25s: The Wilds and Sugar Siege follow the account: a copy is kept in the profile (gdata), and another computer (empty local save) gets it back
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:768}}}); let fails = 0; const ok = (n, c, v) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 300) : '')); };
+ const K = async k => { await p.keyboard.down(k); await p.waitForTimeout(60); await p.keyboard.up(k); await p.waitForTimeout(80); };
+ // The Wilds
+ await p.evaluate(app + '.openWilds()'); await p.waitForTimeout(2500); await K('Enter'); await p.waitForTimeout(300);
+ await p.evaluate(() => { const d = window.WLWilds._dbg(); d.S.lvl = 7; d.S.cls = 'archer'; d.S.tier = 2; d.S.cin = 33; }); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+ let r = await p.evaluate(app + '.P.gdata.wilds'); ok('leaving The Wilds puts a copy of the walk into the account', r && r.slots && r.slots[0] && r.slots[0].lvl == 7 && r.slots[0].cls == 'archer', r && r.slots && r.slots[0] && {lvl:r.slots[0].lvl});
+ // "another computer": the local save is gone, the account copy is there
+ const key = await p.evaluate(() => Object.keys(localStorage).find(k => /^wl-wilds-v1:[^:]+$/.test(k))); await p.evaluate(k => localStorage.removeItem(k), key);
+ await p.evaluate(app + '.openWilds()'); await p.waitForTimeout(700); r = await p.evaluate(() => { const d = window.WLWilds._dbg(); return d.SV.slots[0] && {lvl:d.SV.slots[0].lvl, cls:d.SV.slots[0].cls, tier:d.SV.slots[0].tier, cin:d.SV.slots[0].cin}; });
+ ok('on a computer with no local save, the walk comes back from the account', r && r.lvl == 7 && r.cls == 'archer' && r.tier == 2 && r.cin == 33, r);
+ // an OLDER account copy never replaces a newer local walk; a NEWER one does, and the loser is kept
+ r = await p.evaluate(app + `.setP({gdata:{...` + app + `.P.gdata, wilds:{v:1, cur:0, slots:[{v:1, lvl:2, t:5, st:{}, cls:'none'}, null, null]}}})`); await p.keyboard.press('Escape'); await p.waitForTimeout(300); await p.evaluate(app + `.setP({gdata:{...` + app + `.P.gdata, wilds:{v:1, cur:0, slots:[{v:1, lvl:2, t:5, st:{}, cls:'none'}, null, null]}}})`);
+ await p.evaluate(app + '.openWilds()'); await p.waitForTimeout(700); r = await p.evaluate(() => window.WLWilds._dbg().SV.slots[0].lvl); ok('an older copy in the account does not roll the walk back', r == 7, r); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+ await p.evaluate(app + `.setP({gdata:{...` + app + `.P.gdata, wilds:{v:1, cur:0, slots:[{v:1, lvl:12, t:Date.now() + 99999, st:{}, cls:'archer'}, null, null]}}})`); await p.evaluate(app + '.openWilds()'); await p.waitForTimeout(700);
+ r = await p.evaluate(k => ({lvl:window.WLWilds._dbg().SV.slots[0].lvl, kept:JSON.parse(localStorage.getItem(k + ':older0') || 'null')}), key); ok('a newer copy from another computer wins, and the walk it replaced is kept beside the save', r.lvl == 12 && r.kept && r.kept.lvl == 7, {lvl:r.lvl, kept:r.kept && r.kept.lvl}); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+ // Sugar Siege
+ await p.evaluate(app + '.openSugar()'); await p.waitForTimeout(3000); await p.evaluate(() => { const d = window.WLSugar._dbg(); d.SV.done[1] = {s:3, d:'hard'}; d.SV.done[2] = {s:1, d:'normal'}; d.SV.stats.kills = 500; d.SV.best = 4000; d.save(); });
+ await p.keyboard.press('Escape'); await p.waitForTimeout(600); r = await p.evaluate(() => !!document.querySelector('[id^="wl-sugar"], .ss-root')); 
+ let g = await p.evaluate(app + '.P.gdata.sugar'); if (!g) { await p.evaluate(() => { const bt = [...document.querySelectorAll('button')].find(x => /Leave/.test(x.textContent)); bt && bt.click(); }); await p.waitForTimeout(600); g = await p.evaluate(app + '.P.gdata.sugar'); }
+ ok('Sugar Siege puts a copy of its save into the account', g && g.done && g.done[1] && g.done[1].s == 3 && g.stats.kills == 500, g && Object.keys(g.done || {}));
+ const sk = await p.evaluate(() => Object.keys(localStorage).find(k => /^wl-sugar-v1:/.test(k))); await p.evaluate(k => localStorage.setItem(k, JSON.stringify({v:1, done:{2:{s:3, d:'hard'}, 5:{s:2, d:'normal'}}, ach:{}, stats:{coins:0, kills:20, bosses:0, gate:0}, specs:{}, run:null, best:10, posted:0})), sk);
+ await p.evaluate(() => { const d = window.WLSugar._dbg(); d.load && d.load(); }); r = await p.evaluate(() => { const d = window.WLSugar._dbg(); return {has:!!d.load, done:d.SV.done, kills:d.SV.stats.kills, best:d.SV.best}; });
+ if (!r.has) { await p.reload(); await p.waitForTimeout(4000); await p.evaluate(app + `.setP({gdata:{...` + app + `.P.gdata, sugar:${JSON.stringify(g)}}})`); await p.evaluate(k => localStorage.setItem(k, JSON.stringify({v:1, done:{2:{s:3, d:'hard'}, 5:{s:2, d:'normal'}}, ach:{}, stats:{coins:0, kills:20, bosses:0, gate:0}, specs:{}, run:null, best:10, posted:0})), sk); await p.evaluate(app + '.openSugar()'); await p.waitForTimeout(3000); r = await p.evaluate(() => { const d = window.WLSugar._dbg(); return {done:d.SV.done, kills:d.SV.stats.kills, best:d.SV.best}; }); }
+ ok('two computers merge and nothing is lost: level 1 from the account, level 5 from this computer, the better result on level 2, the bigger totals', r.done[1] && r.done[1].s == 3 && r.done[5] && r.done[5].s == 2 && r.done[2].s == 3 && r.kills == 500 && r.best == 4000, {done:Object.keys(r.done), l2:r.done[2], kills:r.kills, best:r.best});
+ const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', e2.length == 0, e2.slice(0, 3));
+ console.log(fails ? 'FAILS: ' + fails : 'ALL PASS'); await b.close(); })();

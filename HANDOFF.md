@@ -997,3 +997,9 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Hooks (play / grid): onKill, onHurt, onFire, onYard. G (or the Tier button) opens the list (panel k 'tier'). W.tiers.meter draws the glow bar in the top bar.
 - Side fix: a closed end-of-area sign (to:null) now says "still buried" in FLAT / SIDE / TOP areas too (it only did in the Mill before).
 - Honest note for Jonah: with today's five areas the top tiers cannot be reached in any sane time (Electric needs about 159 million glow at 5 to 9 glow a kill). That is what he asked for; later areas should bring enemies that leave more glow.
+
+## DEC 7 · BUILD 25s · BUG: progress rolled back on another computer (The Wilds, Sugar Siege)
+- Jonah: "when I switch computers my stuff rollsback and I lose progress". Cause found for the two extras: they saved ONLY in localStorage. Fix (anchor XSAVE in the main file, the-wilds.js merge / mirror, sugar-siege.js xMerge / xMirror): api.cloud.get / set keep a copy in P.gdata.wilds and P.gdata.sugar, which is part of the profile and follows the account.
+- The Wilds: per slot the newer walk (S.t) wins; the walk it replaces is kept in localStorage under <key>:older<slot>. Sugar Siege: merge only adds (better result per level, achievements, max totals); the run in progress comes from the side that saved last (SV.t).
+- A computer must open the game once after this build for its progress to be copied up. Test: dev-tests/xsave.js.
+- NOT checked: whether the main arcade profile (tickets, rebirths) also rolls back between computers. If Jonah meant that, it is a different bug in the account sync and needs his details (which game, which two computers, signed in on both?). Question 144.
