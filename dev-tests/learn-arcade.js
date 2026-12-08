@@ -27,7 +27,7 @@ const L = require('./lib.js'); const ok = (c, m) => { console.log((c ? 'PASS ' :
   ok(await ev('(()=>{ const F = WLMontyFacts, deck = {}; const a = F.next(deck, "pumice"); return !!a && F.next(deck, "pumice") === null; })()'), 'deck: a one-fact material is taught once, not repeated');
   // lecture: pick up, then try everything to skip it
   await ev('(()=>{ const D = ' + d + '; const o = D.L.led.find(o=>o.mat=="wood"); D.P.x = o.x + o.w/2; D.P.y = o.y; D.P.on = o; D.P.vy = 0; D.P.air = 100; })()'); await w(300); await p.keyboard.press('KeyE'); await w(300);
-  ok(await ev(d + '.st') == 'lecture', 'pick up opens the lecture'); const tot = await ev(d + '.lec.total'); ok(tot >= 4, 'lecture length from the word count: ' + tot.toFixed(1) + ' s');
+  ok(await ev(d + '.st') == 'lecture', 'pick up opens the lecture'); const tot = await ev(d + '.lec.total'); ok(tot == 3.5, 'lecture lasts 3.5 s: ' + tot.toFixed(1) + ' s');
   for (const k of ['KeyE', 'Enter', 'Space', 'Escape', 'KeyN', 'ArrowRight']) await p.keyboard.press(k); const box = await p.locator('#wl-monty').boundingBox(); for (let i = 0; i < 6; i++) await p.mouse.click(box.x + box.width*(.2 + .1*i), box.y + box.height*.75); await w(300);
   ok(await ev(d + '.st') == 'lecture' && await ev('WLLearn.isOpen() && !!document.querySelector("#wl-monty")'), 'keys and taps do not skip the lecture');
   const t1 = await ev(d + '.lec.t'); ok(t1 < 2.5, 'lecture clock was not sped up (' + t1.toFixed(2) + ' s)');

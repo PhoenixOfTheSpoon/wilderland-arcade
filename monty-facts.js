@@ -35,8 +35,8 @@
     for (const id of ids) if (!d.o.includes(id)) d.o.push(id);                      // a fact added in a later build joins the end of the pile
     if (d.i >= d.o.length) { if (d.o.length < 2) return null; d.o = shuffle(d.o, rnd); if (d.o[0] == d.last) [d.o[0], d.o[1]] = [d.o[1], d.o[0]]; d.i = 0; }
     const id = d.o[d.i++]; d.last = id; return F.by(id); };
-  // how long a fact plays: 2.5 words a second, then 2 seconds to look at the whole thing. Nothing can shorten it.
-  F.WPS = 2.5; F.HOLD = 2;
+  // how long a fact plays (26j, Jonah: "the text should take like 3-4 seconds to finish maybe 2.5"): the words appear over 2.5 seconds, then 1 second to look at the whole thing = 3.5 seconds, the same for every fact. Nothing can shorten it.
+  F.WPS = 2.5; F.REVEAL = 2.5; F.HOLD = 1;
   F.words = f => f.t.split(/\s+/).length;
-  F.seconds = f => F.words(f)/F.WPS + F.HOLD;
+  F.seconds = f => F.REVEAL + F.HOLD;
 })();

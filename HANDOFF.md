@@ -1080,3 +1080,7 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - dc.html XFS: xFs(on) asks for real browser full screen when Sugar Siege, The Wilds or the Learn Arcade opens (inside the click) and leaves it in api.closed. Respects wl-autofs; skipped on touch devices (no real full screen there). A reload that reopens the Learn Arcade cannot ask (no click), which is fine.
 - montys-mountains.js fit(): the canvas now fills the window (width, or height minus the touch row). learn-arcade.js drops its 980 px limit while a game is open.
 - Cabinets already filled the screen (fsOn = !!s.game). Panels (menu, calendar, achievements, shop) are still windows; asked Jonah if he means those too (MORNING-REPORT 160).
+
+## DEC 8 · BUILD 26j · Monty's Mountains: quicker lecture, lighter canvas
+- Jonah: "now its too slow and the text should take like 3-4 seconds to finish maybe 2.5". monty-facts.js: REVEAL 2.5 s for all the words + HOLD 1 s = 3.5 s for every fact (was words/2.5 + 2 s, about 12 s). Still cannot be skipped.
+- fit(): canvas scale capped at 3 (2 with low effects) and device pixel ratio counted up to 1.5, because the full-window canvas at 4x could be slow.
