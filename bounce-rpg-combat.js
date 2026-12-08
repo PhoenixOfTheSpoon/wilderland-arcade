@@ -14,7 +14,7 @@ const baseDmg = L => L < 15 ? 1 : L < 35 ? 2 : 3;
 const dodgeCd = s => Math.max(.8, Math.max(1.2, 2.2 - .02*s.st.a) + CORE.BN(s).dodgeCd);
 // 0-2 enemies per chunk, none in the first screen, none within 300 px of a nest
 const spawn = (ck, dead) => { const out = []; if (!ck || ck.cy < 1 || !ck.plats.length) return out; if (A.bounceZones && (A.bounceZones.zoneAt(-(ck.cy*560 + 280)).hub || A.bounceZones.arena(ck.cx, ck.cy))) return out;   /* a hub is a safe place */ const R = rng(((ck.cx*83492791) ^ (ck.cy*2971215073)) >>> 0), n = R() < .25 ? 0 : R() < .6 ? 1 : 2, L = lvlAt(ck.cy);
-  const far = (x, y) => !ck.nest || Math.hypot(x - ck.nest.x, y - ck.nest.y) >= 300; const spots = ck.plats.filter(q => q.k == 'n' && q.w >= 84);
+  const far = (x, y) => !ck.nest || Math.hypot(x - ck.nest.x, y - ck.nest.y) >= 300; const spots = ck.plats.filter(q => q.k == 'n' && q.w >= 84 && !q.add);   /* 26u: clouds added for reach do not move any enemy */
   for (let i = 0; i < n; i++) { const r = R(), k0 = r < .5 ? 'beetle' : r < .8 ? 'gnat' : 'burr', k = A.bounceWindy ? A.bounceWindy.kind(ck, k0) : k0, id = ck.key + ':' + i; let e = null;   /* 24z: Windy Heights has its own three (same places, same counts) */
     if (FAM[k].fly) { const x = ck.cx*CW + 80 + R()*(CW - 160), y = -(ck.cy + 1)*CH + 90 + R()*(CH - 180); e = {x, y, x0:x, y0:y}; }
     else { const q = spots[Math.floor(R()*spots.length)]; if (!q) continue; if (out.some(o => o.q == q)) continue; e = {x:q.x + q.w/2, y:q.y - 13, q}; }

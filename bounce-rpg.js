@@ -19,19 +19,21 @@ const CORE = A.bounceCore; if (!CORE || !COMBAT || !ZONES || !STORY || !SKILLS |
 const TAU = Math.PI*2, INK = '#121313', NAME = 'Sprig';   /* the hero's name: one constant (MORNING-REPORT question 107) */
 const VW = 480, VH = 560, CW = 480, CH = 560, SCREENS = 24, WW = CW*SCREENS, TOPC = 160;   /* world: 24 screens wide, 160 chunks (about 9,000 m) tall */
 const GRAV = 1300, JUMP = -580, SPRING = -980, ACC_K = 2200, ACC_D = 2600, VMAX = 420, VFALL = 1100, LONGFALL = 2400;   /* the first seven are Classic's own numbers */
-const START = {x:WW/2, y:-40}, BUILT_TOP = -25000;   /* 2,500 m: the top of Windy Heights (24z; it was 1,500 m, the top of Puffton). Above it the sky is not built yet */
+const START = {x:WW/2, y:-40}, BUILT_TOP = -56000;   /* 26u (Jonah: 'expand up to at least 5,000 meters'): 5,600 m, the top of the Kite Kingdom. bounce-rpg-high.js gives zones 4 to 6 their enemies. */  //   /* 2,500 m: the top of Windy Heights (24z; it was 1,500 m, the top of Puffton). Above it the sky is not built yet */
 // ---------- seeded world ----------
 const rng = s => { s = (s ^ 0x9e3779b9) >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s/4294967296; }; };
 const seedOf = (cx, cy) => ((cx*73856093) ^ (cy*19349663) ^ 0x5bd1e995) >>> 0;
 // a chunk is 480 x 560; cy 0 is the ground row, cy grows upward. Same (cx, cy) gives the same chunk every time.
-const chunkAt = (cx, cy) => { const R = rng(seedOf(cx, cy)), x0 = cx*CW, yTop = -(cy + 1)*CH, P = [];
+const chunkAt = (cx, cy) => { const R = rng(seedOf(cx, cy)), x0 = cx*CW, yTop = -(cy + 1)*CH, P = [], XTRA = [];
   if (cx < 0 || cx >= SCREENS || cy < 0 || cy >= TOPC) return {cx, cy, key:cx + ',' + cy, plats:P, nest:null};
   if (cy == 0) P.push({x:x0, y:0, w:CW, k:'g'});
   for (let i = 0; i < 7; i++) { const y = yTop + 44 + i*74 + Math.floor(R()*16); if (cy == 0 && y > -70) continue;
     const n = 1 + (R() < .7 ? 1 : 0) + (R() < .2 ? 1 : 0);
     for (let j = 0; j < n; j++) { const wd = [64, 84, 110][Math.floor(R()*3)], r = R(), k = r < .1 ? 's' : r < .22 ? 'm' : 'n', x = x0 + 8 + Math.floor(R()*(CW - wd - 16));
       if (P.some(o => o.y == y && x < o.x + o.w + 70 && x + wd > o.x - 70)) continue;   /* no overlapping clouds in a row (moving ones need room) */
-      P.push({x, y, w:wd, k, x0:x, ph:R()*TAU, sp:40 + R()*50}); } }
+      P.push({x, y, w:wd, k, x0:x, ph:R()*TAU, sp:40 + R()*50}); }
+    // REACH (26u, Jonah: 'some platforms aren't jumpable'): a row with a single cloud gets a second one about half a screen away, from its OWN seeded choice, so no existing cloud, nest or enemy moves.
+    { const row = P.filter(o => o.y == y); if (row.length == 1 && !(cy == 0 && y > -70)) { const o = row[0], R2 = rng((seedOf(cx, cy) ^ ((i + 1)*0x9e3779b1)) >>> 0), wd = [84, 110][Math.floor(R2()*2)]; let x = o.x + (o.x + o.w/2 < x0 + CW/2 ? 1 : -1)*(170 + Math.floor(R2()*60)); x = Math.max(x0 + 8, Math.min(x0 + CW - wd - 8, x)); if (x > o.x + o.w + 60 || x + wd < o.x - 60) XTRA.push({x, y, w:wd, k:'n', x0:x, ph:R2()*TAU, sp:40 + R2()*50, add:1}); } } }
   const TW = ZONES.town(cx, cy); if (TW) { const sy = ZONES.TOWN.y; for (let i = P.length - 1; i >= 0; i--) if (P[i].y > sy - 170 && P[i].y < sy + 40) P.splice(i, 1); P.push({x:x0, y:sy, w:CW, k:'t'}); }   /* Puffton's street: one solid cloud across the chunk, nothing in the way above it */
   if (ZONES.arena(cx, cy)) { const fy = ZONES.ARENA.y; for (let i = P.length - 1; i >= 0; i--) if (P[i].y < fy + 40) P.splice(i, 1); P.push({x:x0, y:fy, w:CW, k:'t'}); for (const [ox, oy] of [[70, -150], [300, -270]]) P.push({x:x0 + ox, y:fy + oy, w:110, k:'n', x0:x0 + ox, ph:0, sp:40}); }   /* the Big Crow's arena: a solid floor and two fixed clouds per screen, nothing else above it */
   const NB = cy == ZONES.ARENA.cy - 1 && cx == ZONES.ARENA.cx0; if (NB) P.push({x:ZONES.ARENA.nest.x - 55, y:ZONES.ARENA.nest.y, w:110, k:'n', x0:ZONES.ARENA.nest.x - 55, ph:0, sp:40});   /* a cloud and a nest just below the arena */
@@ -42,6 +44,7 @@ const chunkAt = (cx, cy) => { const R = rng(seedOf(cx, cy)), x0 = cx*CW, yTop = 
   if (NB) nest = {x:ZONES.ARENA.nest.x, y:ZONES.ARENA.nest.y};
   if (TW) nest = cx == Math.floor(ZONES.TOWN.inn.x/CW) ? {x:ZONES.TOWN.inn.x, y:ZONES.TOWN.inn.y} : null;
   P.forEach((q, i) => { if (q.k == 'n' && q.w >= 84 && !(nest && nest.y == q.y && Math.abs(nest.x - (q.x + q.w/2)) < 1) && ZONES.mush(cx, cy, i)) q.k = 'u'; });   /* a few become bouncy mushrooms: decided by its own seed, after everything else, so nothing moves */
+  if (!TW && !ZONES.arena(cx, cy)) for (const q of XTRA) P.push(q);   /* REACH: added last, so nests, coins, mushrooms and enemies stay exactly where they were */
   return {cx, cy, key:cx + ',' + cy, plats:P, nest}; };
 // ---------- house-style sprites, drawn once ----------
 const SPR = {}; const spr = (key, w, h, fn) => { if (SPR[key]) return SPR[key]; const c = document.createElement('canvas'); c.width = w*2; c.height = h*2; const g = c.getContext('2d'); g.scale(2, 2); g.lineWidth = 3; g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round'; fn(g, w, h); return (SPR[key] = {c, w, h}); };

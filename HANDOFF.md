@@ -1139,3 +1139,9 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - FIX dc.html STICKY-KEY: each open has KS = {pk}; api.profKey() returns KS.pk (fixed), api.liveKey() the key right now, api.rebind() moves to it; cloud.set only writes while the live key equals KS.pk.
 - Each game rebinds only at a safe moment, after which it reloads its save: the-wilds.js recheck() (title screen), sugar-siege.js lateKey() (Sugar Map), montys-mountains.js lateKey() (st == 'play'; it saves the visit under the old key first).
 - Tests: dev-tests/wilds-late-signin.js (6), dev-tests/monty-admin.js (10). Sugar Siege: only the existing admin test was run; the late-key path there is not tested.
+
+## DEC 8 · BUILD 26u · Skyward: sky to 5,600 m, zones 4 to 6 enemies, reachable rows (queue item 1, second part)
+- bounce-rpg.js BUILT_TOP -25000 -> -56000 (top of the Kite Kingdom). New file bounce-rpg-high.js (in bounce-mode.js FILES after windy): nine FAM entries (prism/mist/shard, storm/spark/flint, ribbon/paper/knot; mv = beetle/gnat/burr) and a wrap of A.bounceWindy.kind for 2,500 to 5,600 m. Levels come from the zone as before. No zone-specific rules yet (no rapids currents, lightning or kites): next.
+- REACH (chunkAt): a row with one cloud gets a second (k 'n', add:1) 170 to 230 px away from its own seeded RNG, pushed to P LAST, and skipped in the town and arena chunks; combat.spawn ignores add clouds. Single-cloud rows went from many to 0.7%; nests all still on a cloud.
+- Test: dev-tests/bounce-high.js (7).
+- STILL TO DO in item 1: skills review, the world-wide quest (needs a Firestore doc: prepare + rules diff), zone features for 4 to 6, a boss above 2,500 m.

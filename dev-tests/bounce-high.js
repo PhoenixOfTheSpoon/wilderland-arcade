@@ -1,0 +1,13 @@
+// BOUNCE UP: SKYWARD 26u: the sky is open to 5,600 m, zones 4 to 6 have their own enemies, single-cloud rows get a second cloud.
+const L = require('./lib.js');
+(async()=>{ const {b, p, errs, app} = await L.start({ctx:{viewport:{width:1366, height:768}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 400) : '')); };
+ const E = s => p.evaluate(s), W = ms => p.waitForTimeout(ms), H = 'const d = window.Arcade.bounceSky.dbg(), S = d.S(), FAM = window.Arcade.bounceCombat.FAM;';
+ await E('localStorage.setItem("wl-sky-preview", "1")'); await E(app + '.open("bounce")'); await W(900); await p.keyboard.press('2'); await W(1500); await p.keyboard.press('1'); await W(300); await p.keyboard.press('Enter'); await W(400);
+ let r = await E('(()=>{ ' + H + ' return {top:d.BUILT_TOP, high:!!window.Arcade.bounceHigh}; })()'); ok('the sky is built to 5,600 m', r.top == -56000 && r.high, r);
+ r = await E('(()=>{ ' + H + ' let rows = 0, single = 0, far = 0, nestOff = 0; for (let cx = 2; cx < 22; cx++) for (let cy = 1; cy < 100; cy++) { const ck = d.chunkAt(cx, cy), by = {}; for (const q of ck.plats) if (q.k != "t" && q.k != "g") (by[q.y] = by[q.y] || []).push(q); for (const y in by) { rows++; if (by[y].length == 1) single++; } if (ck.nest && !ck.plats.some(q => q.y == ck.nest.y && ck.nest.x >= q.x && ck.nest.x <= q.x + q.w)) nestOff++; } return {rows, single, pct:Math.round(single/rows*1000)/10, nestOff}; })()');
+ ok('rows with a single cloud are now rare (under 6%), and every nest still sits on a cloud', r.pct < 6 && r.nestOff == 0, r);
+ for (const [m, names] of [[3000, ['Prism Beetle', 'Mist Gnat', 'Glass Burr']], [4000, ['Storm Beetle', 'Spark Gnat', 'Flint Burr']], [5000, ['Ribbon Beetle', 'Paper Gnat', 'Knot Burr']]]) {
+  r = await E('(()=>{ ' + H + ' d.tp(d.WW/2, -' + m + '*10); d.step(30); d.draw(); const seen = new Set(); for (const ck of d.live2().values()) for (const e of ck.en || []) seen.add(FAM[e.k].n); return {zone:d.zone(), seen:[...seen], msg:d.msg(), y:Math.round(-d.p().y/10)}; })()'); await W(200);
+  ok(m + ' m: the zone is open and its own enemies live there', r.seen.length > 0 && r.seen.every(n => names.includes(n)) && !/still being built/.test(r.msg || ''), r); }
+ r = await E('(()=>{ ' + H + ' d.tp(d.WW/2, -5598*10); d.step(60); return {y:Math.round(-d.p().y/10), msg:d.msg()}; })()'); ok('the top is at 5,600 m', r.y <= 5600, r);
+ const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', !e2.length, e2.slice(0, 3)); await b.close(); })();
