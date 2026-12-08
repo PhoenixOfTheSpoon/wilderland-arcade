@@ -5,7 +5,7 @@
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
   const FILES = ['the-wilds-areas.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
-  const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart'], ['edge', 'Edge', 'hits 10% harder'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience; a flask sip every 2']];
+  const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience; a flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
   const KEY = () => 'wl-wilds-v1:' + ((api && api.profKey && api.profKey()) || 'guest');
@@ -43,7 +43,8 @@
     { const TI = W.tiers, t = S.tier | 0; g.fillStyle = '#efe6d6'; g.fillText('Tier: ' + TI.name(t) + ' (' + t + ' of 13)' + (t < 13 ? '    Glow ' + (S.glow | 0) + ' / ' + TI.need(t + 1) + (TI.full(S) ? '  FULL: rest at a fire, then E again' : '') : ''), x, 92); g.fillStyle = '#b9a88e'; g.font = '8px ' + FONT; g.fillText('Every tier: +5% damage. Your trade grows at Alloy, Ruby, Lowpre, Anomaly and Electric.', x, 103); g.font = '10px ' + FONT; }
     g.fillStyle = S.pts ? '#f2c84b' : '#b9a88e'; g.fillText(S.pts ? 'Points to spend: ' + S.pts : 'No points to spend. Each level gives 2.', x, 116);
     STATS.forEach((st, i) => { const y = 122 + i*25; g.fillStyle = '#efe6d6'; g.font = '700 10px ' + FONT; g.textAlign = 'left'; g.fillText(st[1] + '  ' + S.st[st[0]], x, y + 13); g.font = '9px ' + FONT; g.fillStyle = '#b9a88e'; g.fillText('each point: ' + st[2], x + 70, y + 13);
-      B(VW - 96, y, 40, 20, '+1', () => { if (S.pts > 0) { S.pts--; S.st[st[0]]++; if (st[0] == 'grit') S.hp = Math.min(maxHp(S), S.hp + 1); save(); } }, {off:!S.pts, sel:sel == i && S.pts > 0}); });
+      const capped = st[0] == 'grit' && maxHp(S) >= 20;   /* 25q (Jonah): hearts stop at 20, so Grit stops there too and no point is wasted */
+      B(VW - 96, y, 40, 20, capped ? 'MAX' : '+1', () => { if (S.pts > 0 && !(st[0] == 'grit' && maxHp(S) >= 20)) { S.pts--; S.st[st[0]]++; if (st[0] == 'grit') S.hp = Math.min(maxHp(S), S.hp + 1); save(); } }, {off:!S.pts || capped, sel:sel == i && S.pts > 0 && !capped}); });
     B(VW/2 - 50, VH - 38, 100, 18, 'Back (C)', closeP); };
   const drawTitle = () => { const gr = g.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, '#4a4744'); gr.addColorStop(1, '#8a7a66'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
     g.fillStyle = 'rgba(29,26,24,.3)'; for (let i = 0; i < 8; i++) g.fillRect(20 + i*62, 150 - (i*37) % 50, 30, 200);

@@ -988,3 +988,6 @@ Test: raid objectives always have a waypoint; no hotbar buttons overlap; teammat
 - Every tier +5% damage; at 3, 6, 9, 12, 13 (W.tiers.UP) the trade grows: +1 damage, Warrior +4 reach, Archer +30 range, Tank +1 heart, Mage +1 pierce. All attack code reads W.tiers.atk(S). All numbers mine (question 142).
 - AREAS.yard: flat with run:46 (auto-scroll once P.x > 300) and carts (low = hop with Space, tall = change lane). East sign "The Last Beacon" still closed. Views: flat, side, top, grid, flat-runner.
 - Tests: dev-tests/wilds-w4.js; w1, w2, w3 pass. NEXT: the Last Beacon and Aurel (three phases, three views; boss art as a figure, never one ellipse); gear and the bag; class abilities.
+
+## DEC 7 · BUILD 25q · The Wilds: Grit is capped with the hearts
+- Jonah: "max the grit cause you can't go higher than 20 hearts so then its useless". On the character page the Grit +1 becomes MAX (and refuses the point) once maxHp is 20. Points already spent past the cap by an old save are left alone (nothing is taken away).
