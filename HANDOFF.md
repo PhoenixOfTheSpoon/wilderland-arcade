@@ -1304,3 +1304,11 @@ LEFT, in order:
 - Not built (asked in MORNING-REPORT 178): auto-open capsules, a second earning cabinet. Auto-claim dailies has nothing to claim.
 - Tests: dev-tests/prestige-auto.js (15).
 - NEXT: Machines bough (machine mastery from runs, second favourite machine, calmer start speed). Read how P.played / best / ptFav / speed are used first. Then Combos (find where the combo meter is saved: not in P.combo usage I could find; start from E.comboStep / comboCap callers in dc.html).
+
+## DEC 8 · BUILD 27t · PRESTIGE TREE: Machines, Machine Mastery + Second Favorite
+- prestige-tree-data.js: mach_mast (Uncommon, from fav1), mach_fav2 (Epic, from mach_mast, pick opts 'games' = a machine list without 2048 and the first favorite). VAL mastery, fav2 = 'flag'.
+- prestige-tree-fx.js: wraps WLE.ptGame (the one per-machine hook: prizes2.js tmF -> WLP.totalMult, and the Multipliers page). mastLv(P, g) from P.played; WLE.ptGameRows(P, g) = rows for the Multipliers page; WLTreeFx.info[id](P, games) = extra lines on a node's card (generic: any node can add one).
+- dc.html: the Multipliers page's favourite row now shows E.pt(P).fav (it used ptGame, which now also holds mastery) + the new rows; 'ptFav2' in PEXTRA.
+- BALANCE NOTE for Jonah: Second Favorite is a second x5 (x15) machine. That is the old favourite bonus again on one more machine, not on all tickets.
+- Tests: dev-tests/prestige-mach.js (15).
+- NEXT: Combos (find where the combo meter is saved first), then Luck and Critters, Prizes (pity counter, duplicates to shards), Rebirth and Stars, Pets and Home, Learning, Crown.

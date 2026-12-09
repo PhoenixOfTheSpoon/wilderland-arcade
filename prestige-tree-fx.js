@@ -13,5 +13,12 @@
   // AUTOMATION · Rebirth Planner (auto_plan): the shell's checkRebirth asks holdRb before an AUTO Rebirth (never before "Rebirth now").
   // true = keep waiting: the player owns the node and Overflow, chose a target above 1 (P.rbTarget), and their tickets do not yet pay for that many in a row.
   const holdRb = P => { try { const n = Math.max(1, Math.min(100, (P.rbTarget | 0) || 1)); if (n <= 1 || !E.ptVal(P, 'rbPlan') || !E.ptHas(P, 'over1') || !W.overflowN) return false; return W.overflowN(P, n) < n; } catch (e) { return false; } };
-  window.WLTreeFx = {roots, holdRb};
+  // MACHINES: Machine Mastery and Second Favorite multiply into WLE.ptGame(P, g) (1 when you own neither, so nothing changes for others).
+  const STEPS = [5, 15, 40, 100, 250], mastLv = (P, g) => { const n = ((P.played || {})[g]) | 0; let L = 0; while (L < STEPS.length && n >= STEPS[L]) L++; return L; };
+  const mast = (P, g) => g && E.ptVal(P, 'mastery') ? 1 + .1*mastLv(P, g) : 1, fav2 = (P, g) => g && E.ptVal(P, 'fav2') && g === P.ptFav2 && g !== P.ptFav ? E.pt(P).fav : 1;
+  if (E.ptGame && !E.ptGame._pt) { const og = E.ptGame; E.ptGame = (P, g) => og(P, g) * mast(P, g) * fav2(P, g); E.ptGame._pt = 1; }
+  // rows for the Multipliers page, and a few lines for a node's card
+  E.ptGameRows = (P, g) => { const r = [], m = mast(P, g), f2 = fav2(P, g); if (m > 1) r.push(['Prestige Tree · mastery Lv ' + mastLv(P, g), m]); if (f2 > 1) r.push(['Prestige Tree · second favorite', f2]); return r; };
+  const info = {mach_mast:(P, games) => { const L = (games || []).map(x => [x.title, mastLv(P, x.id), ((P.played || {})[x.id]) | 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 5); return L.length ? 'Your best: ' + L.map(x => x[0] + ' Lv ' + x[1]).join(' · ') : 'No machine has 5 finished runs yet.'; }};
+  window.WLTreeFx = {roots, holdRb, mastLv, info};
 })();

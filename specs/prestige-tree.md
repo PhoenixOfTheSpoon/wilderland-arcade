@@ -62,3 +62,10 @@ Not built from the brief's Roots ideas: "combo warm at the start" (the combo met
 |---|---|---|---|---|---|
 | auto_plan | Rebirth Planner | Rare | 150 | Overflow | you choose 1 / 5 / 10 / 25 / 50 / 100: an AUTO Rebirth waits until tickets pay for that many in a row (P.rbTarget); Rebirth now is never held |
 Not built from the brief's Automation ideas, with the reason: auto-claim daily rewards (the dailies already pay by themselves; there is nothing to claim); auto-open capsules (capsules are bought and opened in one step, so "auto" would spend tickets by itself: needs Jonah's word); a second cabinet earning while you play (a new ticket source: needs balance numbers from Jonah). 5 of 204 planned new nodes exist.
+
+### Machines (27t) · effects multiply into WLE.ptGame (prestige-tree-fx.js)
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| mach_mast | Machine Mastery | Uncommon | 25 | Favorite Machine | each machine: a level at 5 / 15 / 40 / 100 / 250 finished runs (P.played), +10% tickets on that machine per level, +50% at most |
+| mach_fav2 | Second Favorite | Epic | 1,000 | Machine Mastery | pick a second favorite (P.ptFav2); it gets the first favorite's bonus (x5, x15 with Machine Master) |
+Plain-number count so far: 1 of 7 new nodes (Machine Mastery). Not built from the brief's Machines ideas: an extra continue (each game handles lives its own way), "best run of the day pays again" (a new payout: needs a number from Jonah), a calmer start speed (a speed setting already exists). 7 of 204 planned new nodes exist.

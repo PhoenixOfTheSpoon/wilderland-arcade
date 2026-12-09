@@ -20,10 +20,13 @@
       {id:'root_keep1',  b:'roots', r:'uncommon', req:'root_tools1', n:'Deep Roots', d:'From your next Rebirth: keep 10% of every Arcade Expansion level through a Rebirth', fx:{keepExp:10}},
       {id:'root_tools2', b:'roots', r:'rare',     req:'root_tools1', n:'Workbench',  d:'From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 6', fx:{toolLv:6}},
       {id:'root_keep2',  b:'roots', r:'epic',     req:'root_keep1',  n:'Taproot',    d:'From your next Rebirth: keep 25% of every Arcade Expansion level through a Rebirth', fx:{keepExp:25}},
-      // AUTOMATION (27s). pick = a choice shown on the node's card once owned: {k: profile field, label, opts: [[value, text]]}
+      // AUTOMATION (27s). pick = a choice shown on the node's card once owned: {k: profile field, label, opts: [[value, text]] or 'games' = pick a machine}
       {id:'auto_plan', b:'auto', r:'rare', req:'over1', n:'Rebirth Planner', d:'Choose a target: Auto Rebirth waits until your tickets pay for that many Rebirths in a row, then Overflow does them all at once. Rebirth now still works any time', fx:{rbPlan:1},
-        pick:{k:'rbTarget', label:'Auto Rebirth waits for', opts:[[1, '1 Rebirth (no waiting)'], [5, '5 in a row'], [10, '10 in a row'], [25, '25 in a row'], [50, '50 in a row'], [100, '100 in a row']]}}
+        pick:{k:'rbTarget', label:'Auto Rebirth waits for', opts:[[1, '1 Rebirth (no waiting)'], [5, '5 in a row'], [10, '10 in a row'], [25, '25 in a row'], [50, '50 in a row'], [100, '100 in a row']]}},
+      // MACHINES (27t). Effects in prestige-tree-fx.js (they multiply into WLE.ptGame, the per-machine hook the ticket maths already uses).
+      {id:'mach_mast', b:'mach', r:'uncommon', req:'fav1', n:'Machine Mastery', d:'Every machine earns mastery from the runs you finish on it: a level at 5, 15, 40, 100 and 250 runs. Each level is +10% tickets on that machine. Runs you already finished count', fx:{mastery:1}},
+      {id:'mach_fav2', b:'mach', r:'epic', req:'mach_mast', n:'Second Favorite', d:'Choose a second favorite machine. It gets the same bonus as your first', fx:{fav2:1}, pick:{k:'ptFav2', label:'Second favorite machine', opts:'games'}}
     ],
-    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag'}
+    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag'}
   };
 })();
