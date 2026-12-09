@@ -1247,3 +1247,10 @@ LEFT, in order:
 - Hooks: live-events.js L.inGame / L.calmHere (1 line), dc.html host api calmHere + loader entry, qol.js one Settings row, events-core.js norm keeps cg, events-admin.js chaosTab.
 - NOT DONE from the brief: silly name tags in multiplayer, frog / big head versions in games (label only), a per-effect sound.
 - Test: dev-tests/events-chaos.js (20).
+
+## DEC 8 · BUILD 27k · the extras have cards in the Developed Games zone (Jonah, 20:20)
+- Jonah: "put the extras in the developed section (and montys mountains is much smaller but still in there)". dc.html XTRA-CARDS: const XTRA (sugar, wilds, monty: name, colour, a 96x64 drawn scene) before the floor layout; the dev zone lays out Z.ids + XTRA ids (a second row of 4, so every zone below moved down 212 px; Z.count stays the four real games so the zone's played bar is unchanged). In the render, xcabs = card objects for the same template (developed size for Sugar Siege and The Wilds; Monty's Mountains 110x96 with a LEARN badge, opens the Learn Arcade). Added to `cabinets` and to the dev group of the phone grid.
+- They are NOT in GAMES: no score, no favourite heart, not counted anywhere, and the walk-up-and-press-E on the floor does not find them (tap or click only). Ids equal the block ids, so the Events locks, LOCKED badge and hiding work on them.
+- The Menu > EXTRAS rows and the START HERE tiles are kept (nothing removed).
+- On phones Monty's card is the same size as the others (the grid has one cell size): told Jonah.
+- Test: dev-tests/xtra-cards.js (12).
