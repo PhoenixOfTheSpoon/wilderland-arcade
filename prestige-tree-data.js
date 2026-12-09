@@ -9,8 +9,10 @@
 // VAL  = how a new effect key combines over owned nodes: 'mul' | 'add' | 'max' | 'flag' (default 'add').
 (function () {
   window.WLTreeData = {
-    RAR:[{id:'common', cost:5, plan:70}, {id:'uncommon', cost:25, plan:50}, {id:'rare', cost:150, plan:35}, {id:'epic', cost:1000, plan:22},
-      {id:'legendary', cost:6000, plan:12}, {id:'mythic', cost:30000, plan:7}, {id:'cosmic', cost:80000, plan:4}, {id:'wild', cost:92273, plan:4}],
+    // 28h (stage B of "make it way bigger"): 578 new nodes + 22 old = 600. The PRICES did not change (bought nodes keep their price); only how many of each rarity are planned:
+    // 130x5 + 178x25 + 105x150 + 110x1,000 + 45x6,000 + 5x30,000 + 1x80,000 + 4x92,273 = 999,942, + 58 for the old nodes = 1,000,000.
+    RAR:[{id:'common', cost:5, plan:130}, {id:'uncommon', cost:25, plan:178}, {id:'rare', cost:150, plan:105}, {id:'epic', cost:1000, plan:110},
+      {id:'legendary', cost:6000, plan:45}, {id:'mythic', cost:30000, plan:5}, {id:'cosmic', cost:80000, plan:1}, {id:'wild', cost:92273, plan:4}],
     BOUGHS:[{k:'roots', n:'Roots', old:'head'}, {k:'auto', n:'Automation', old:'auto'}, {k:'mach', n:'Machines', old:'mach'}, {k:'combo', n:'Combos'}, {k:'luck', n:'Luck and Critters', old:'luck'},
       {k:'prize', n:'Prizes'}, {k:'stars', n:'Rebirth and Stars', old:'tix'}, {k:'pets', n:'Pets and Home'}, {k:'learn', n:'Learning', old:'learn'}, {k:'crown', n:'Crown'}],
     OLD_RAR:['common', 'uncommon', 'rare', 'epic'],   // an old node's tier 0-3 is drawn as this rarity
@@ -38,6 +40,51 @@
       {id:'luck_pair', b:'luck', r:'rare',   req:'luck_back', n:'Two by Two', d:'When you catch a golden critter, a second one runs by right after. The second one does not bring a third', fx:{critPair:1}},
       {id:'luck_shield', b:'luck', r:'uncommon', req:'luck_back', n:'Streak Shield', d:'Missing ONE day no longer breaks your login streak: it carries on when you come back the day after. Missing two days in a row still starts it again', fx:{streakShield:1}}
     ],
-    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag', capFresh:'flag', capPity:'flag', critBack:'flag', critPair:'flag', streakShield:'flag'}
+    VAL:{toolOne:'max', comboWarmMin:'max', comboFavH:'max', capPityCut:'max', capFreshN:'max', critFast:'max', critBackN:'max', critPairN:'max', streakDays:'max', mastCap:'max', mastFavX:'max', fav3:'flag', favDaily:'flag', rbMax:'max', toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag', capFresh:'flag', capPity:'flag', critBack:'flag', critPair:'flag', streakShield:'flag'}
   };
+// ---- 28h CHAINS (stage B): each mechanic above grows into a chain. Every link makes the SAME rule stronger and names its exact value; some chains fork. ----
+// chain(bough, start node, key, [[id, rarity, name, value, text]...]) : each link grows from the one before it. All these keys are 'max' (the strongest link you own counts).
+(function () { const D = window.WLTreeData, add = (b, from, key, L) => { let req = from; L.forEach(([id, r, n, v, d, extra]) => { D.NODES.push(Object.assign({id, b, r, req, n, d, fx:{[key]:v}}, extra || {})); req = id; }); };
+  const NR = 'From your next Rebirth: ', ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  // ROOTS · Workshop head start, after Workbench (Lv 6)
+  add('roots', 'root_tools2', 'toolLv', [['root_tools3', 'rare', 'Tool Wall', 8, NR + 'start every Rebirth with EVERY Workshop upgrade at Lv 8'], ['root_tools4', 'epic', 'Machine Shop', 10, NR + 'start every Rebirth with EVERY Workshop upgrade at Lv 10'], ['root_tools5', 'epic', 'Foundry', 12, NR + 'start every Rebirth with EVERY Workshop upgrade at Lv 12'],
+    ['root_tools6', 'epic', 'Iron Works', 15, NR + 'start every Rebirth with EVERY Workshop upgrade at Lv 15'], ['root_tools7', 'legendary', 'Great Forge', 20, NR + 'start every Rebirth with EVERY Workshop upgrade at Lv 20'], ['root_tools8', 'legendary', 'Heart of the Forge', 25, NR + 'start every Rebirth with EVERY Workshop upgrade at Lv 25']]);
+  // ROOTS · fork from Workbench: the one-time Workshop upgrades (the ones you buy once) are kept
+  add('roots', 'root_tools2', 'toolOne', [['root_one1', 'rare', 'Keepsake', 1, NR + 'the one-time Workshop upgrades you own on your FAVORITE machine are kept through a Rebirth'], ['root_one2', 'legendary', 'Heirlooms', 2, NR + 'the one-time Workshop upgrades you own on EVERY machine are kept through a Rebirth']]);
+  // ROOTS · Arcade Expansion levels kept, after Taproot (25%)
+  add('roots', 'root_keep2', 'keepExp', [['root_keep3', 'epic', 'Root Web', 30, NR + 'keep 30% of every Arcade Expansion level through a Rebirth'], ['root_keep4', 'epic', 'Old Growth', 35, NR + 'keep 35% of every Arcade Expansion level through a Rebirth'], ['root_keep5', 'epic', 'Bedrock Roots', 40, NR + 'keep 40% of every Arcade Expansion level through a Rebirth'],
+    ['root_keep6', 'legendary', 'Stone Roots', 45, NR + 'keep 45% of every Arcade Expansion level through a Rebirth'], ['root_keep7', 'legendary', 'World Roots', 50, NR + 'keep HALF of every Arcade Expansion level through a Rebirth']]);
+  // COMBOS · warm time, after Long Fuse (15 minutes)
+  const WM = [[20, 'common', 'Slow Burn'], [30, 'uncommon', 'Banked Coals'], [45, 'uncommon', 'Hearth'], [60, 'rare', 'Night Fire'], [90, 'rare', 'Kiln'], [120, 'epic', 'Furnace'], [180, 'epic', 'Ever Ember'], [240, 'legendary', 'Sun Stone']];
+  add('combo', 'combo_long', 'comboWarmMin', WM.map(([m, r, n], i) => ['combo_warm' + (i + 1), r, n, m, 'Your combo stays warm for ' + (m < 60 ? m + ' minutes' : m == 60 ? '1 hour' : m % 60 ? '1 hour 30 minutes' : m/60 + ' hours') + ' between runs']));
+  // COMBOS · fork from Banked Coals: far longer, but only while your last run was on your favorite machine
+  add('combo', 'combo_warm2', 'comboFavH', [['combo_fav1', 'rare', 'Home Fire', 6, 'While your last run was on your FAVORITE machine, your combo stays warm for 6 hours'], ['combo_fav2', 'epic', 'Hearth Keeper', 12, 'While your last run was on your FAVORITE machine, your combo stays warm for 12 hours'], ['combo_fav3', 'legendary', 'Eternal Hearth', 24, 'While your last run was on your FAVORITE machine, your combo stays warm for a whole day']]);
+  // PRIZES · Kind Machine comes sooner (every 25th capsule at the start)
+  const PT = [[23, 'uncommon', 'Kinder Machine'], [21, 'uncommon', 'Soft Gears'], [19, 'rare', 'Warm Gears'], [17, 'rare', 'Gentle Claw'], [15, 'epic', 'Lucky Chute'], [13, 'epic', 'Golden Chute'], [11, 'legendary', 'Generous Machine'], [10, 'legendary', 'Kindest Machine']];
+  add('prize', 'prize_pity', 'capPityCut', PT.map(([n, r, nm], i) => ['prize_pity' + (i + 2), r, nm, 25 - n, 'Every ' + ord(n) + ' capsule you open is Epic or better (it was every ' + ord(i ? PT[i - 1][0] : 25) + ')']));
+  // PRIZES · fork from Fresh Eyes: more extra rolls for a prize you already own
+  add('prize', 'prize_fresh', 'capFreshN', [['prize_fresh2', 'uncommon', 'Second Look', 2, 'A capsule that would give a prize you already own rolls up to 2 more times (it was 1). The first roll that is new to you and at least as rare is kept'],
+    ['prize_fresh3', 'rare', 'Sharp Eyes', 3, 'A capsule that would give a prize you already own rolls up to 3 more times'], ['prize_fresh4', 'epic', 'Collector\'s Eye', 4, 'A capsule that would give a prize you already own rolls up to 4 more times']]);
+  // LUCK · Come Back returns sooner (20 seconds at the start)
+  const CW = [[17, 'common', 'Quick Return'], [14, 'uncommon', 'Short Wait'], [11, 'uncommon', 'Shortcut'], [8, 'rare', 'Hurry Back'], [5, 'epic', 'Right Back']];
+  add('luck', 'luck_back', 'critFast', CW.map(([sec, r, n], i) => ['luck_fast' + (i + 1), r, n, 20 - sec, 'A golden critter you miss comes back after ' + sec + ' seconds (it was ' + (i ? CW[i - 1][0] : 20) + ')']));
+  // LUCK · fork: a missed critter gets more than one return
+  add('luck', 'luck_fast1', 'critBackN', [['luck_again1', 'rare', 'Third Chance', 2, 'A golden critter you keep missing comes back up to 2 times (it was once)'], ['luck_again2', 'epic', 'Stubborn Critter', 3, 'A golden critter you keep missing comes back up to 3 times']]);
+  // LUCK · Two by Two grows: catch the extra one and another follows
+  add('luck', 'luck_pair', 'critPairN', [['luck_pair2', 'epic', 'Three by Three', 2, 'Catch the second golden critter and a third runs by. The third does not bring a fourth'], ['luck_pair3', 'legendary', 'Critter Parade', 3, 'Catch the third golden critter and a fourth runs by. The fourth is the last']]);
+  // LUCK · Streak Shield covers more missed days in a row
+  add('luck', 'luck_shield', 'streakDays', [['luck_shield2', 'rare', 'Long Weekend', 2, 'Missing up to 2 days in a row no longer breaks your login streak (it was 1)'], ['luck_shield3', 'rare', 'Short Trip', 3, 'Missing up to 3 days in a row no longer breaks your login streak'],
+    ['luck_shield4', 'epic', 'Holiday', 5, 'Missing up to 5 days in a row no longer breaks your login streak'], ['luck_shield5', 'legendary', 'Long Journey', 7, 'Missing up to a whole week no longer breaks your login streak']]);
+  // MACHINES · Machine Mastery goes past Lv 5 (each level is still +10% tickets on that machine)
+  const MC = [[600, 'rare', 'Journeyman'], [1500, 'epic', 'Expert'], [4000, 'epic', 'Virtuoso'], [10000, 'legendary', 'Grand Master'], [25000, 'legendary', 'Living Legend']];
+  add('mach', 'mach_mast', 'mastCap', MC.map(([runs, r, n], i) => ['mach_cap' + (i + 1), r, n, i + 1, 'Machine Mastery can reach Lv ' + (6 + i) + ' on a machine, at ' + runs.toLocaleString('en-US') + ' finished runs']));
+  // MACHINES · fork: your favorite machine learns faster
+  add('mach', 'mach_mast', 'mastFavX', [['mach_quick1', 'rare', 'Practice Makes', 2, 'Finished runs on your FAVORITE machine count double toward its mastery'], ['mach_quick2', 'epic', 'Second Nature', 3, 'Finished runs on your FAVORITE machine count three times toward its mastery']]);
+  // MACHINES · after Second Favorite
+  D.NODES.push({id:'mach_fav3', b:'mach', r:'legendary', req:'mach_fav2', n:'Third Favorite', d:'Choose a third favorite machine. It gets the same bonus as your first', fx:{fav3:1}, pick:{k:'ptFav3', label:'Third favorite machine', opts:'games'}});
+  D.NODES.push({id:'mach_daily', b:'mach', r:'epic', req:'mach_fav2', n:'Machine of the Day', d:'Every day one machine you have played becomes a favorite for that day and gets the favorite bonus. It changes at midnight', fx:{favDaily:1}});
+  // AUTOMATION · the Rebirth Planner can wait for more
+  D.NODES.push({id:'auto_plan2', b:'auto', r:'epic', req:'auto_plan', n:'Long Plan', d:'The Rebirth Planner can wait for 250 Rebirths in a row', fx:{rbMax:250}, pick:{k:'rbTarget', label:'Auto Rebirth waits for', opts:[[1, '1 Rebirth (no waiting)'], [10, '10 in a row'], [50, '50 in a row'], [100, '100 in a row'], [250, '250 in a row']]}});
+  D.NODES.push({id:'auto_plan3', b:'auto', r:'legendary', req:'auto_plan2', n:'Grand Plan', d:'The Rebirth Planner can wait for 500 Rebirths in a row', fx:{rbMax:500}, pick:{k:'rbTarget', label:'Auto Rebirth waits for', opts:[[1, '1 Rebirth (no waiting)'], [50, '50 in a row'], [100, '100 in a row'], [250, '250 in a row'], [500, '500 in a row']]}});
+})();
 })();

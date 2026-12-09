@@ -1403,3 +1403,11 @@ LEFT, in order:
 - staff.js: PERMS3 / PTEXT3, stage3 flag, mute buttons limited to the rank's longest mute, hooks for WLStaff.ext. staff-powers.js (new): Hide / Show again / Send home on chat rows, tabs Chat controls and Leaderboards (top 10 of one game, Flag for the owner).
 - Tests: dev-tests/staff-powers.js (23) against a JS MODEL of the stage 3 rules; staff-ranks.js (34) still passes. THE REAL RULES WERE NOT RUN ON AN EMULATOR. The Firebase console refuses to publish a file with a syntax error, so a typo cannot go live, but a logic mistake could.
 - NOT DONE (28h): the Manager's Events pane (events-admin.js is owner only today) and the "remove score" button.
+
+## 28h (Dec 9): PRESTIGE TREE stage B, part 1: the chains (Jonah: "complete prestige tree there needs to be many more nodes")
+- prestige-tree-data.js: RAR plan counts re-set for 600 nodes (130/178/105/110/45/5/1/4 new + 22 old = 1,000,000; prices unchanged). A second block at the end adds 59 chain nodes with add(bough, from, key, links): 96 nodes are built.
+- New 'max' keys: toolOne, comboWarmMin, comboFavH, capPityCut, capFreshN, critFast, critBackN, critPairN, streakDays, mastCap, mastFavX, rbMax; flags fav3, favDaily. New profile field ptFav3 (in PEXTRA).
+- prestige-tree-fx.js: each key read where its rule lives (roots(), holdRb, comboWarmMs, pityN, the Fresh Eyes loop, the critter observer with a marked chain {kind, k}, login, mastLv, the favorite checks isF2 / isF3 / isFD so a machine gets the favorite bonus once).
+- prestige-tree-grow.js: a chain that runs past the end of its twig takes the nearest free place on the same bough ("hop"), link drawn from its real parent. Before this, 22 of the new nodes had no place.
+- Tests: dev-tests/prestige-chains.js (24). All nine older tree tests pass (tree 18, art 32, roots 11, auto 15, mach 15, combo 12, prize 10, luck 12, streak 10).
+- NEXT (stage B, part 2 onward): Pets and Home and Learning chains (need hooks in the pets and learning code: read them first), Rebirth and Stars (NOT flat Golden Stars, question 179), the 4 Crown capstones, then more chains per bough until 600. 504 nodes to go. Questions 180 and 181 are new.

@@ -97,3 +97,81 @@ Not built: new critter kinds with new rewards (the reward table is private to ec
 |---|---|---|---|---|---|
 | luck_shield | Streak Shield | Uncommon | 25 | Come Back | one missed day no longer breaks the login streak (WLP.login: last visit the day before yesterday carries on); two missed days still start it again |
 15 of 204 planned new nodes exist; 1 of 15 is a plain number. Boughs with no new node yet: Rebirth and Stars (see MORNING-REPORT 179), Pets and Home, Learning, Crown.
+
+## 28h · STAGE B, part 1: the plan for 600 nodes, and the first chains (59 nodes, 96 built in all)
+The PRICES per rarity did not change (so every node already bought keeps its price). Only the planned COUNTS changed, to reach 600 nodes for the same 1,000,000 stars:
+| Rarity | Cost | Planned before | Planned now | Stars now |
+|---|---|---|---|---|
+| Common | 5 | 70 | 130 | 650 |
+| Uncommon | 25 | 50 | 178 | 4,450 |
+| Rare | 150 | 35 | 105 | 15,750 |
+| Epic | 1,000 | 22 | 110 | 110,000 |
+| Legendary | 6,000 | 12 | 45 | 270,000 |
+| Mythic | 30,000 | 7 | 5 | 150,000 |
+| Cosmic | 80,000 | 4 | 1 | 80,000 |
+| Wilderland (crown) | 92,273 | 4 | 4 | 369,092 |
+| Old nodes | 1 to 5 | 22 | 22 | 58 |
+| Total | | 226 | 600 | 1,000,000 |
+FLAG for Jonah (question 180): the early part is DEARER in total than he approved in question 175 (Common + Uncommon + Rare was 6,850 stars, now 20,850), because there are far more of them; each single node costs the same. The late part has fewer Mythic and Cosmic nodes and many more Epic and Legendary ones.
+Every chain link is its own node with its own value (all 'max' keys: the strongest link you own counts). Effects: prestige-tree-fx.js. Test: dev-tests/prestige-chains.js (24).
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| root_tools3 | Tool Wall | Rare | 150 | root_tools2 | From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 8 |
+| root_tools4 | Machine Shop | Epic | 1,000 | root_tools3 | From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 10 |
+| root_tools5 | Foundry | Epic | 1,000 | root_tools4 | From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 12 |
+| root_tools6 | Iron Works | Epic | 1,000 | root_tools5 | From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 15 |
+| root_tools7 | Great Forge | Legendary | 6,000 | root_tools6 | From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 20 |
+| root_tools8 | Heart of the Forge | Legendary | 6,000 | root_tools7 | From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 25 |
+| root_one1 | Keepsake | Rare | 150 | root_tools2 | From your next Rebirth: the one-time Workshop upgrades you own on your FAVORITE machine are kept through a Rebirth |
+| root_one2 | Heirlooms | Legendary | 6,000 | root_one1 | From your next Rebirth: the one-time Workshop upgrades you own on EVERY machine are kept through a Rebirth |
+| root_keep3 | Root Web | Epic | 1,000 | root_keep2 | From your next Rebirth: keep 30% of every Arcade Expansion level through a Rebirth |
+| root_keep4 | Old Growth | Epic | 1,000 | root_keep3 | From your next Rebirth: keep 35% of every Arcade Expansion level through a Rebirth |
+| root_keep5 | Bedrock Roots | Epic | 1,000 | root_keep4 | From your next Rebirth: keep 40% of every Arcade Expansion level through a Rebirth |
+| root_keep6 | Stone Roots | Legendary | 6,000 | root_keep5 | From your next Rebirth: keep 45% of every Arcade Expansion level through a Rebirth |
+| root_keep7 | World Roots | Legendary | 6,000 | root_keep6 | From your next Rebirth: keep HALF of every Arcade Expansion level through a Rebirth |
+| combo_warm1 | Slow Burn | Common | 5 | combo_long | Your combo stays warm for 20 minutes between runs |
+| combo_warm2 | Banked Coals | Uncommon | 25 | combo_warm1 | Your combo stays warm for 30 minutes between runs |
+| combo_warm3 | Hearth | Uncommon | 25 | combo_warm2 | Your combo stays warm for 45 minutes between runs |
+| combo_warm4 | Night Fire | Rare | 150 | combo_warm3 | Your combo stays warm for 1 hour between runs |
+| combo_warm5 | Kiln | Rare | 150 | combo_warm4 | Your combo stays warm for 1 hour 30 minutes between runs |
+| combo_warm6 | Furnace | Epic | 1,000 | combo_warm5 | Your combo stays warm for 2 hours between runs |
+| combo_warm7 | Ever Ember | Epic | 1,000 | combo_warm6 | Your combo stays warm for 3 hours between runs |
+| combo_warm8 | Sun Stone | Legendary | 6,000 | combo_warm7 | Your combo stays warm for 4 hours between runs |
+| combo_fav1 | Home Fire | Rare | 150 | combo_warm2 | While your last run was on your FAVORITE machine, your combo stays warm for 6 hours |
+| combo_fav2 | Hearth Keeper | Epic | 1,000 | combo_fav1 | While your last run was on your FAVORITE machine, your combo stays warm for 12 hours |
+| combo_fav3 | Eternal Hearth | Legendary | 6,000 | combo_fav2 | While your last run was on your FAVORITE machine, your combo stays warm for a whole day |
+| prize_pity2 | Kinder Machine | Uncommon | 25 | prize_pity | Every 23rd capsule you open is Epic or better (it was every 25th) |
+| prize_pity3 | Soft Gears | Uncommon | 25 | prize_pity2 | Every 21st capsule you open is Epic or better (it was every 23rd) |
+| prize_pity4 | Warm Gears | Rare | 150 | prize_pity3 | Every 19th capsule you open is Epic or better (it was every 21st) |
+| prize_pity5 | Gentle Claw | Rare | 150 | prize_pity4 | Every 17th capsule you open is Epic or better (it was every 19th) |
+| prize_pity6 | Lucky Chute | Epic | 1,000 | prize_pity5 | Every 15th capsule you open is Epic or better (it was every 17th) |
+| prize_pity7 | Golden Chute | Epic | 1,000 | prize_pity6 | Every 13th capsule you open is Epic or better (it was every 15th) |
+| prize_pity8 | Generous Machine | Legendary | 6,000 | prize_pity7 | Every 11th capsule you open is Epic or better (it was every 13th) |
+| prize_pity9 | Kindest Machine | Legendary | 6,000 | prize_pity8 | Every 10th capsule you open is Epic or better (it was every 11th) |
+| prize_fresh2 | Second Look | Uncommon | 25 | prize_fresh | A capsule that would give a prize you already own rolls up to 2 more times (it was 1). The first roll that is new to you and at least as rare is kept |
+| prize_fresh3 | Sharp Eyes | Rare | 150 | prize_fresh2 | A capsule that would give a prize you already own rolls up to 3 more times |
+| prize_fresh4 | Collector's Eye | Epic | 1,000 | prize_fresh3 | A capsule that would give a prize you already own rolls up to 4 more times |
+| luck_fast1 | Quick Return | Common | 5 | luck_back | A golden critter you miss comes back after 17 seconds (it was 20) |
+| luck_fast2 | Short Wait | Uncommon | 25 | luck_fast1 | A golden critter you miss comes back after 14 seconds (it was 17) |
+| luck_fast3 | Shortcut | Uncommon | 25 | luck_fast2 | A golden critter you miss comes back after 11 seconds (it was 14) |
+| luck_fast4 | Hurry Back | Rare | 150 | luck_fast3 | A golden critter you miss comes back after 8 seconds (it was 11) |
+| luck_fast5 | Right Back | Epic | 1,000 | luck_fast4 | A golden critter you miss comes back after 5 seconds (it was 8) |
+| luck_again1 | Third Chance | Rare | 150 | luck_fast1 | A golden critter you keep missing comes back up to 2 times (it was once) |
+| luck_again2 | Stubborn Critter | Epic | 1,000 | luck_again1 | A golden critter you keep missing comes back up to 3 times |
+| luck_pair2 | Three by Three | Epic | 1,000 | luck_pair | Catch the second golden critter and a third runs by. The third does not bring a fourth |
+| luck_pair3 | Critter Parade | Legendary | 6,000 | luck_pair2 | Catch the third golden critter and a fourth runs by. The fourth is the last |
+| luck_shield2 | Long Weekend | Rare | 150 | luck_shield | Missing up to 2 days in a row no longer breaks your login streak (it was 1) |
+| luck_shield3 | Short Trip | Rare | 150 | luck_shield2 | Missing up to 3 days in a row no longer breaks your login streak |
+| luck_shield4 | Holiday | Epic | 1,000 | luck_shield3 | Missing up to 5 days in a row no longer breaks your login streak |
+| luck_shield5 | Long Journey | Legendary | 6,000 | luck_shield4 | Missing up to a whole week no longer breaks your login streak |
+| mach_cap1 | Journeyman | Rare | 150 | mach_mast | Machine Mastery can reach Lv 6 on a machine, at 600 finished runs |
+| mach_cap2 | Expert | Epic | 1,000 | mach_cap1 | Machine Mastery can reach Lv 7 on a machine, at 1,500 finished runs |
+| mach_cap3 | Virtuoso | Epic | 1,000 | mach_cap2 | Machine Mastery can reach Lv 8 on a machine, at 4,000 finished runs |
+| mach_cap4 | Grand Master | Legendary | 6,000 | mach_cap3 | Machine Mastery can reach Lv 9 on a machine, at 10,000 finished runs |
+| mach_cap5 | Living Legend | Legendary | 6,000 | mach_cap4 | Machine Mastery can reach Lv 10 on a machine, at 25,000 finished runs |
+| mach_quick1 | Practice Makes | Rare | 150 | mach_mast | Finished runs on your FAVORITE machine count double toward its mastery |
+| mach_quick2 | Second Nature | Epic | 1,000 | mach_quick1 | Finished runs on your FAVORITE machine count three times toward its mastery |
+| mach_fav3 | Third Favorite | Legendary | 6,000 | mach_fav2 | Choose a third favorite machine. It gets the same bonus as your first |
+| mach_daily | Machine of the Day | Epic | 1,000 | mach_fav2 | Every day one machine you have played becomes a favorite for that day and gets the favorite bonus. It changes at midnight |
+| auto_plan2 | Long Plan | Epic | 1,000 | auto_plan | The Rebirth Planner can wait for 250 Rebirths in a row |
+| auto_plan3 | Grand Plan | Legendary | 6,000 | auto_plan2 | The Rebirth Planner can wait for 500 Rebirths in a row |
