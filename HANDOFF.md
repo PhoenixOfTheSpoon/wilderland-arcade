@@ -1351,3 +1351,8 @@ LEFT, in order:
 - BALANCE NOTE: Two by Two is about twice the critter rewards for players who catch them.
 - Tests: dev-tests/prestige-luck.js (12).
 - NEXT: Rebirth and Stars, Pets and Home, Learning, Crown; then second rows on each bough. THE NEXT BUILD NUMBER IS 28a (after z comes the next number + a).
+
+## DEC 9 · BUILD 28a · tree screen on phones: a tidier top bar
+- Looked at the Events pane and the tree at phone (390) and tablet (820) size as pictures. The Events pane is fine. The tree's top bar took three lines on a phone: CSS only (prestige-tree-art.js, max-width 560): the star count on its own line, smaller buttons that fit in one more line.
+- NOT built this round, on purpose: a "flat Golden Stars every N Rebirths" node. Golden Stars feed the next Rebirth's gain (at least +25% of what you hold), so flat stars compound: asked Jonah (MORNING-REPORT 179).
+- TEST TRAP that cost ten minutes: `python3 -m http.server 8770` must be started from the REPO ROOT. Started from dev-tests it serves 404s and every test hangs. Use `cd /home/claude/wilderland-arcade && (python3 -m http.server 8770 &)` and `pkill -f "http.server 8770"` first if in doubt.
