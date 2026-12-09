@@ -1206,3 +1206,7 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 - ON PURPOSE no task counts mutes, removals or closed reports (it would pay staff to punish). Finishing all four does NOT promote: it writes one staffLog line "finished rank tasks" (WLCloud.staffX.note; needs the stage 2 rules) so the owner sees it in F8 and decides.
 - Monty's Mountains: load() keeps each fact once in S.notes; fresh1() skips facts already in the notes; the Learn Arcade Field Notes page lists each fact once.
 - Tests: dev-tests/staff-ranks.js (34).
+
+## DEC 8 · BUILD 27h · Monty's Mountains: three more checked facts (21 total)
+- monty-facts.js p2 (pumice uses), a2 (water boils at a lower temperature high up; taught on a second pass-out), w3 (conifers); rows 19 to 21 in specs/learn-arcade-facts.md. Checked from USGS and USDA search results (page reads still need Jonah's approval).
+- One-fact materials left: summit. Jonah asked for "more learning": more facts are the cheap part; pictures per fact and a short quiz at Monty's shop are ideas not built.

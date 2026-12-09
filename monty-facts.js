@@ -26,7 +26,11 @@
     // 26h: three more, rows 16 to 18 in specs/learn-arcade-facts.md
     {id:'b2', m:'basalt', t:'When a thick flow of basalt lava cools, it shrinks and cracks. In some places the cracks split the rock into tall columns, and many of them have six sides.'},
     {id:'g3', m:'granite', t:'The word granite comes from an old Latin word for grain. Look closely and you can see the grains: granite is made of several minerals, such as quartz and feldspar.'},
-    {id:'m2', m:'marble', t:'Marble is usually a light color. The colored streaks you see in some marble are small amounts of other minerals mixed in.'}];
+    {id:'m2', m:'marble', t:'Marble is usually a light color. The colored streaks you see in some marble are small amounts of other minerals mixed in.'},
+    // 27h (Jonah: "add more learning into montys mountains"): three more, rows 19 to 21 in specs/learn-arcade-facts.md
+    {id:'p2', m:'pumice', t:'Pumice is so light and full of holes that people build with it, in lightweight blocks. Ground up, it is gritty enough to scrub with. It is even in some pencil erasers.'},
+    {id:'a2', m:'air', t:'High on a mountain there is less air pressing down, so water boils at a lower temperature. Food cooked in boiling water takes longer up there.'},
+    {id:'w3', m:'wood', t:'A pine is a conifer: a tree that carries its seeds in cones. Most conifers keep their needles all year, which is why people call them evergreens.'}];
   F.by = id => F.LIST.find(f => f.id == id);
   const shuffle = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // deck = the saved object {mat:{o:[ids], i, last}}. Returns the next fact for this material, or null when there is nothing new to say.

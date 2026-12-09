@@ -52,7 +52,7 @@
   const teach = f => { lec = {f, t:0, total:F().seconds(f), words:f.t.split(/\s+/)}; st = 'lecture'; S.pend = f.id; };   // S.pend: a lecture cut short by a reload or by leaving starts again from its first word
   const fresh1 = m => { let f; while ((f = F().next(S.deck, m)) && S.notes.some(n => n.f == f.id)); return f; };   // the next fact of this material that is NOT already in the notes
   const pick = o => { const m = o.mat; S.got[gk(o)] = 1; S.bag[m] = (S.bag[m] | 0) + 1; const f = fresh1(m); if (f) { S.notes.push({f:f.id, m, mt:L.Mt.n}); teach(f); } else say('+1 ' + F().MATS[m].n, 1.2); save(true); };
-  const passOut = () => { st = 'dark'; dark = DARK; S.passes = (S.passes | 0) + 1; if (!S.got.air) { S.got.air = 1; const f = fresh1('air'); if (f) { S.notes.push({f:f.id, m:'air', mt:L.Mt.n}); M._airFact = f; } } save(true); };
+  const passOut = () => { st = 'dark'; dark = DARK; S.passes = (S.passes | 0) + 1; { S.got.air = 1; const f = fresh1('air');   /* 27h: each pass-out teaches the next air fact, until there are none left */ if (f) { S.notes.push({f:f.id, m:'air', mt:L.Mt.n}); M._airFact = f; } } save(true); };
   const wake = () => { place(S.rest | 0); st = 'play'; if (M._airFact) { const f = M._airFact; M._airFact = null; teach(f); } else say('The air was too thin. You rested and woke up lower down. Nothing is lost.', 4); };
   const can = r => Object.keys(r.need).every(k => (S.bag[k] | 0) >= r.need[k]);
   const forge = r => { if ((S.gear[r.gear] | 0) != r.tier - 1) return; if (!can(r)) { forgeMsg = 'Not enough yet.'; return; } for (const k in r.need) S.bag[k] -= r.need[k]; S.gear[r.gear] = r.tier; forgeMsg = 'Forged: ' + r.n + '.'; save(true); };
