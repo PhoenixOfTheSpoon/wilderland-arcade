@@ -1416,3 +1416,9 @@ LEFT, in order:
 - staff.js TASKS(rank, stage3): read, days 2/3/4 (a check-in counts the day), mins 10/20/30 (W._clock at the end of the file counts while the tab is visible once staff.js is loaded, panel open or closed), quiz (QUIZ, 5 questions, first answer is the right one, shown rotated), tabs (3 different tabs), chat (own message seen in the chat list today, 1/2/3 days), boards (stage 3 only: top 10 of 3 games), and flags as an optional BONUS (1/2/3). DAILY = 25 tickets for the first check-in of a day.
 - "Told the owner" fires when every non-bonus task is paid. Old saved fields are kept; nothing is reset; a paid task stays paid.
 - Tests: staff-powers.js 29, staff-ranks.js 34.
+
+## 28j (Dec 9): BUG, Sugar Siege: "potato drills instakill towers"
+- Cause: sugar-siege.js eAI. Any enemy can take the "bully" turn and hit a tower in reach for up to 7 seconds. Drills walk the straight way in a pack, so 8 of them hit the same tower at once (84 hp gone in about 3 seconds). 25e said a drill never hits a tower; the bully line did not know that.
+- Fix: the bully / smash line skips E.drill (like E.heal). Drills still chew a gate that stands in their way, like every enemy.
+- Test: dev-tests/sugar-drill.js (8 drills, 25+ towers, levels 9, 14, 20, two game minutes: no tower loses health). sugar-fix25e.js still passes.
+- Jonah, 13:34: "ask me the questions on changing anything that's not a bug report". From here: bug reports are fixed straight away; every other change gets questions first.
