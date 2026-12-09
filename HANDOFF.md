@@ -1483,7 +1483,7 @@ LEFT, in order:
 - Tests: prestige-stars.js 7.
 - Next on the chain: the 4 Crown capstones, then more chains per bough (460 nodes to go), then the mines.
 
-## 28t (Dec 9, Opus session): admin mode: auto multipliers, Upgrade auto-buy and Undo work (Jonah, question 182: "they should work")
+## 28u (Dec 9, Opus session; commit says 28t, the overnight chain took 28t): admin mode: auto multipliers, Upgrade auto-buy and Undo work (Jonah, question 182: "they should work")
 - dc.html: autoMultTick, autoBuyTick and undoMark no longer return in admin mode. Admin mode now only stops earning. The Rebirth Road tick (rebirth-road.js, hands out rewards) still stops in admin mode, on purpose.
 - Note: Undo gives back tickets through its refund number (qol.js Q.mark sets prev, then tickets = now + refund), not through prev.tickets.
 - Test: dev-tests/admin-spend.js (6). auto-mult 13 and smoke (41 games) pass.
