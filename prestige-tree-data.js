@@ -4,7 +4,7 @@
 //        The 22 old nodes keep their old prices (58 stars in all); the new nodes make up the rest: plan x cost + 58 = 1,000,000.
 // BOUGHS = the ten boughs; `old` = the old branch that becomes the first nodes of that bough.
 // OLD  = for each old node: its bough and the rarity it is DRAWN as (its price and effect do not change).
-// NODES = the new nodes. EMPTY in stage 1: a node is only added together with its working effect and a test (no placeholders).
+// NODES = the new nodes. A node is only added together with its working effect and a test (no placeholders).
 //        {id, b: bough, r: rarity id, req: id of the node it grows from, n: name, d: what it does, fx: {key: value}}
 // VAL  = how a new effect key combines over owned nodes: 'mul' | 'add' | 'max' | 'flag' (default 'add').
 (function () {
@@ -14,7 +14,13 @@
     BOUGHS:[{k:'roots', n:'Roots', old:'head'}, {k:'auto', n:'Automation', old:'auto'}, {k:'mach', n:'Machines', old:'mach'}, {k:'combo', n:'Combos'}, {k:'luck', n:'Luck and Critters', old:'luck'},
       {k:'prize', n:'Prizes'}, {k:'stars', n:'Rebirth and Stars', old:'tix'}, {k:'pets', n:'Pets and Home'}, {k:'learn', n:'Learning', old:'learn'}, {k:'crown', n:'Crown'}],
     OLD_RAR:['common', 'uncommon', 'rare', 'epic'],   // an old node's tier 0-3 is drawn as this rarity
-    NODES:[],
-    VAL:{}
+    NODES:[
+      // ROOTS (27r): head starts. Effects in prestige-tree-fx.js (they act on the Rebirth patch). All four are 'max' keys: the biggest one you own counts.
+      {id:'root_tools1', b:'roots', r:'common',   req:'head1',       n:'Tool Shed',  d:'From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 2, not only the Ticket Booster', fx:{toolLv:2}},
+      {id:'root_keep1',  b:'roots', r:'uncommon', req:'root_tools1', n:'Deep Roots', d:'From your next Rebirth: keep 10% of every Arcade Expansion level through a Rebirth', fx:{keepExp:10}},
+      {id:'root_tools2', b:'roots', r:'rare',     req:'root_tools1', n:'Workbench',  d:'From your next Rebirth: start every Rebirth with EVERY Workshop upgrade at Lv 6', fx:{toolLv:6}},
+      {id:'root_keep2',  b:'roots', r:'epic',     req:'root_keep1',  n:'Taproot',    d:'From your next Rebirth: keep 25% of every Arcade Expansion level through a Rebirth', fx:{keepExp:25}}
+    ],
+    VAL:{toolLv:'max', keepExp:'max'}
   };
 })();

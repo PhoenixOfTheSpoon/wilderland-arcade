@@ -22,7 +22,7 @@
   // ---------- layout ----------
   const layout = () => { pos = {}; kids = {}; const N = T.nodes(); N.forEach(n => { const k = n.req && T.node(n.req) && T.node(n.req).b == n.b ? n.req : '~' + n.b; (kids[k] = kids[k] || []).push(n.id); });
     const place = (id, from, ang, depth) => { const L = 150*Math.pow(.94, depth), p = {x:from.x + Math.cos(ang)*L, y:from.y - Math.sin(ang)*L, a:ang, d:depth, from}; pos[id] = p; const K = kids[id] || [], b = BG[T.node(id).b], up = b.a > 180 ? -1 : 1;
-      K.forEach((c, i) => place(c, p, ang + (i - (K.length - 1)/2)*.62 + up*(Math.cos(ang) > 0 ? .07 : -.07), depth + 1)); };
+      K.forEach((c, i) => place(c, p, ang + (i - (K.length - 1)/2)*.85 + up*(Math.cos(ang) > 0 ? .07 : -.07), depth + 1)); };
     D.BOUGHS.forEach(b => { const q = BG[b.k], K = kids['~' + b.k] || [], an = {x:trunkX(q.y), y:q.y}; K.forEach((c, i) => place(c, an, rad(q.a) + (i - (K.length - 1)/2)*.5, 0)); }); };
   // ---------- the still picture ----------
   const limb = (c, a, b, w0, w1, fill, shade) => { const mx = (a.x + b.x)/2 + (b.y - a.y)*.12, my = (a.y + b.y)/2 - (b.x - a.x)*.12, seg = (w, col, ox, oy) => { c.strokeStyle = col; c.lineCap = 'round';
@@ -64,7 +64,7 @@
   const shown = n => !fB || n.b == fB, buyable = n => !E.ptHas(P(), n.id) && T.can(P(), n.id).ok;
   const frame = tn => { raf = 0; if (!ov) return; const r = Math.min(1.5, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (cv.width != Math.round(W*r) || cv.height != Math.round(H*r)) { cv.width = Math.round(W*r); cv.height = Math.round(H*r); }
     const key = (preview ? 'all|' : '') + Object.keys(P().ptree || {}).sort().join(); if (!still || key != stillKey) { stillKey = key; paintStill(); mini = null; }
-    g.setTransform(r, 0, 0, r, 0, 0); const gy = W2S({x:0, y:0}).y; g.fillStyle = '#dfeaea'; g.fillRect(0, 0, W, H); g.fillStyle = '#6e4f37'; g.fillRect(0, Math.max(0, gy), W, H); const o = W2S({x:SB.x, y:SB.y});   /* sky and soil carry on past the picture's edges */ g.imageSmoothingEnabled = true; g.drawImage(still, o.x, o.y, SB.w*cam.z, SB.h*cam.z);
+    g.setTransform(r, 0, 0, r, 0, 0); const gy = W2S({x:0, y:0}).y; g.fillStyle = '#dfeaea'; g.fillRect(0, 0, W, H); g.fillStyle = '#9cad88'; g.fillRect(0, gy - 14*cam.z, W, 30*cam.z); g.fillStyle = '#8a6446'; g.fillRect(0, gy + 16*cam.z, W, 134*cam.z); g.fillStyle = '#6e4f37'; g.fillRect(0, gy + 150*cam.z, W, H); const o = W2S({x:SB.x, y:SB.y});   /* sky and soil carry on past the picture's edges */ g.imageSmoothingEnabled = true; g.drawImage(still, o.x, o.y, SB.w*cam.z, SB.h*cam.z);
     const t = tn/1000, low = (function () { try { return localStorage.getItem('wl-arcade-lowfx') === '1'; } catch (e) { return false; } })(); let moving = !!anim;
     // the path from the trunk to the picked node
     if (sel) { g.strokeStyle = '#F9BF01'; g.lineWidth = Math.max(3, 7*cam.z); g.lineCap = 'round'; g.setLineDash([2, 12*cam.z + 4]); let id = sel; g.beginPath(); while (id) { const p = pos[id], a = W2S(p), b2 = W2S(p.from); g.moveTo(a.x, a.y); g.lineTo(b2.x, b2.y); const rq = T.node(id).req; id = rq && pos[rq] && T.node(rq).b == T.node(id).b ? rq : null; } g.stroke(); g.setLineDash([]); }

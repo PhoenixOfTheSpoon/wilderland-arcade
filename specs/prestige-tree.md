@@ -46,3 +46,13 @@ Arrows move between joined nodes, Enter buys, + and - zoom, 0 zoom to fit, Escap
 1. DONE (27m): prestige-tree-data.js, prestige-tree.js, migration test. Nothing looks different.
 2. prestige-tree-art.js: the full-screen tree with the old 22 nodes; the old panel becomes a summary + "Open the Tree".
 3+. One bough per build, each node wired and tested.
+
+## Built nodes (new)
+### Roots (27r) · effects in prestige-tree-fx.js, they only ADD to the Rebirth patch
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| root_tools1 | Tool Shed | Common | 5 | Head Start | every Workshop upgrade starts each Rebirth at Lv 2 |
+| root_keep1 | Deep Roots | Uncommon | 25 | Tool Shed | keep 10% of every Arcade Expansion level |
+| root_tools2 | Workbench | Rare | 150 | Tool Shed | every Workshop upgrade starts at Lv 6 |
+| root_keep2 | Taproot | Epic | 1,000 | Deep Roots | keep 25% of every Arcade Expansion level |
+Not built from the brief's Roots ideas: "combo warm at the start" (the combo meter's saved shape must be read first) and "smarter auto-buy priorities" (belongs with the auto-buy settings). 4 of 204 planned new nodes exist.

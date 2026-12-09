@@ -1288,3 +1288,12 @@ LEFT, in order:
 - OLD EMOJIS left (economy.js, not edited): the summary card and old list use 💎 🔒 ✓ and the PBR branch emojis (💎 🕹️ 📚 🍀 🚀). The new screen has none.
 - Tests: dev-tests/prestige-tree-art.js (29), dev-tests/prestige-tree.js (18).
 - NEXT (stage 3+): one bough per build. Start with ROOTS (head starts): each node needs a real hook and a test; add to WLTreeData.NODES + VAL; write the list into specs/prestige-tree.md.
+
+## DEC 8 · BUILD 27r · PRESTIGE TREE: Roots bough, first four new nodes
+- prestige-tree-data.js NODES: root_tools1 / root_keep1 / root_tools2 / root_keep2 (table in specs/prestige-tree.md). VAL toolLv, keepExp = 'max'.
+- New file prestige-tree-fx.js (CORE, after prestige-tree.js): wraps WLP.doRebirth and only ADDS to the patch (Workshop levels like the Rebirth Road's Quick Start; Expansion keep = the bigger of this and the Road's). Tickets, stars and the count are untouched. They act from the NEXT Rebirth (the descriptions say so); buying does not change anything at once.
+- dc.html +1 line: Arcade.upgList() = the Workshop upgrade lists, read only.
+- Tree screen: forks fan wider (.85 rad); the ground outside the cached picture is filled in the same bands.
+- LESSON for tests: the page may auto-Rebirth on load, so a test that calls WLP.doRebirth must pass its own tickets / rebirths / exp (see dev-tests/prestige-roots.js PX).
+- Tests: dev-tests/prestige-roots.js (11), prestige-tree.js (18), prestige-tree-art.js (29).
+- NEXT: Automation bough (auto-claim the daily reward, auto-open capsules with a switch, auto Rebirth at a chosen target). Read how the daily reward, capsules and the auto Rebirth toggle work before writing nodes.
