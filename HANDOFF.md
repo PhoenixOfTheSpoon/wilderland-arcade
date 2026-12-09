@@ -1422,3 +1422,9 @@ LEFT, in order:
 - Fix: the bully / smash line skips E.drill (like E.heal). Drills still chew a gate that stands in their way, like every enemy.
 - Test: dev-tests/sugar-drill.js (8 drills, 25+ towers, levels 9, 14, 20, two game minutes: no tower loses health). sugar-fix25e.js still passes.
 - Jonah, 13:34: "ask me the questions on changing anything that's not a bug report". From here: bug reports are fixed straight away; every other change gets questions first.
+
+## 28k (Dec 9): SUGGESTION BOX read marks (Jonah: "mark suggestions as read ... copy for Claude only works on unread", "mark all")
+- dc.html SUG-READ: sugReadSet(), sugMark(ids, on); each idea has Mark read / Unread and a NEW tag, read ones are dimmed; "Copy unread for Claude" copies only unread; "Mark all as read". The header shows "N unread of M ideas".
+- firebase-sync.js: WLCloud.sugRead / setSugRead: a list of idea ids in config/control.sugRead (owner-write, so it follows the owner to every device; ids of deleted ideas are dropped on the next mark).
+- Test: dev-tests/sug-read.js (6).
+- ANSWERS FROM JONAH, Dec 9 13:48 (the overnight list): (1) the mines: about 2,000,000 more caves; (2) run overnight on scheduled check-ins, Prestige Tree too; (3) tree shape OK (question 180); (4) extra favorites keep the full bonus (181); (5) Sugar Siege: power-ups DROP FROM ENEMIES; lollipop HELPERS that do things for you; "bouncy houses" = more than one keep; "safe zones" = a place where your hero is safe; evil faces; more upgrades; bigger upgradable castle; yellow ducks and gold palaces; NO Taylor Swift, NO gambling: instead capsules that cost more and have better chances; NO ranking up by yourself: add a "recommended rank up" for the owner; (6) fishing past the boundary: both a level-up and the upgrades; (7) an original pop tune for Sugar Siege: yes.

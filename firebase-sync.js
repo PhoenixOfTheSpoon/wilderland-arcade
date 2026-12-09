@@ -212,6 +212,7 @@ WLCloud.actListen = (cb, n = 200) => onSnapshot(query(ACT, orderBy('at', 'desc')
 // Suggestion box (used when no Google Form link is set): stored with the boards, read in Admin tools.
 const SUG = collection(db, 'boards', '_suggest', 'scores');
 WLCloud.suggest = row => addDoc(SUG, { ...row, s: 0, d: new Date().toISOString().slice(0, 10), at: serverTimestamp() });
+WLCloud.sugRead = () => C.sugRead || []; WLCloud.setSugRead = ids => ctrlSet({ sugRead: [...new Set(ids || [])].slice(-800) });   // 28k: which ideas the owner has marked as read (ids only; the control record is owner-write)
 WLCloud.sugDelete = id => deleteDoc(doc(db, 'boards', '_suggest', 'scores', id));
 WLCloud.sugListen = cb => onSnapshot(query(SUG, orderBy('at', 'desc'), limit(200)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data(), at: d.data().at && d.data().at.toMillis ? d.data().at.toMillis() : Date.now() }))), () => cb(null));
 // ================= ADMIN ABUSE: live arcade-wide events =================
