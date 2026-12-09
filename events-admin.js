@@ -39,7 +39,8 @@
     body.append(el('div', {cls:'wlev-sec'}, 'EVENT BUTTONS (TICK GAMES FIRST)'), el('div', {cls:'wlev-bar'},
       el('button', {id:'wlev-except', cls:'gold', onclick:() => { const keep = picked(); if (!keep.length) return api.toast('TICK THE GAMES THAT STAY OPEN FIRST'); setMany([[G.filter(g => !tick[g.id]).map(g => g.id), 'l', atTime(until.value)], [keep, 'o']]); }}, 'Lock everything except the ticked games'),
       el('button', {id:'wlev-lock', onclick:() => setState(picked(), 'l', atTime(until.value))}, 'Lock ticked'), el('button', {id:'wlev-hide', onclick:() => setState(picked(), 'h', atTime(until.value))}, 'Remove ticked from view'),
-      el('button', {id:'wlev-open', onclick:() => setState(picked(), 'o')}, 'Open ticked'), el('button', {id:'wlev-openall', onclick:() => setState(G.map(g => g.id), 'o')}, 'Open every game')));
+      el('button', {id:'wlev-open', onclick:() => setState(picked(), 'o')}, 'Open ticked'), el('button', {id:'wlev-openall', onclick:() => setState(G.map(g => g.id), 'o')}, 'Open every game')),
+      el('div', {cls:'wlev-bar'}, el('button', {id:'wlev-lockall', cls:'red', onclick:() => setState(G.map(g => g.id), 'l', atTime(until.value))}, 'LOCK EVERY GAME'), el('span', {cls:'wlev-s'}, 'No ticking needed. Then set the few you want to Open in the list below.')));   /* 28d, Jonah: "I need a lock everything too cause its a pain to select the games I want displayed" */
     const find = el('input', {id:'wlev-q', placeholder:'Find a game', autocomplete:'off'}); find.value = q; find.oninput = () => { q = find.value; list(); };
     const box = el('div'), nL = bl.g.length, nH = ev.h.length;
     body.append(el('div', {cls:'wlev-sec'}, 'GAMES · ' + nL + ' CLOSED (' + nH + ' REMOVED FROM VIEW)'), el('div', {cls:'wlev-bar'}, find), box);

@@ -1371,3 +1371,7 @@ LEFT, in order:
 - All sixteen test files from the night were run against the final code: events-locks 33, events-chaos 20, xtra-cards 12, fish-deep 7, prestige-tree 18, prestige-tree-art 29, prestige-roots 11, prestige-auto 15, prestige-mach 15, prestige-combo 12, prestige-prize 10, prestige-luck 12, prestige-streak 10, home-start 9, staff-ranks 34, prize-tidy 6. The smoke test (41 games) last passed on 28b; 28c changed two layout numbers in prestige-tree-art.js only.
 - dev-tests/fish-deep.js: its first check compared the depth to an exact number and failed whenever a frame had already run. It now allows the first frame's movement (test only; the game was right).
 - The check-in chain was ended at 4 am on purpose: nothing more should reload players before Jonah's morning event. Pick up from "NEXT" in the 28b / 27z entries and NEXT-CHAT-PROMPT.md.
+
+## DEC 9 · BUILD 28d · Events pane: LOCK EVERY GAME (Jonah, after his event)
+- Jonah: "I need a lock everything too cause its a pain to select the games I want displayed". events-admin.js Locks tab: a red LOCK EVERY GAME button (no ticking; uses the Reopen-at time if one is typed). Then he sets the few he wants to Open with each row's own picker.
+- Jonah also said (Dec 9, 11:39): he will let me publish firestore.rules myself through Claude in Chrome once he has it ("you have full power"). Until he has it, rules stay prepare-only. And "go" for the three new Developed games (build one at a time; Game 1 = Cog Hollow) and "do it" for publishing to the artifact.
