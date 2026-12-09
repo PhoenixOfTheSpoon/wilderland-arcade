@@ -745,7 +745,7 @@ W.mount = (root, api) => {
   const capN = (c, p) => Math.max(1, Math.min(qty === 'max' ? 1000 : qty, Math.floor((p.tickets||0) / capPrice(c, p))));
   const openCap = (c, free) => { const p = P(), price = capPrice(c,p); if (api.admin() && !free) return api.toast('ADMIN MODE · SHOPPING DISABLED');
     if (!free && (p.tickets||0) < price) { api.sfx('bad'); return api.toast('NEED '+W.fmt(price-(p.tickets||0))+' MORE TICKETS'); }
-    const n = free ? 1 : capN(c, p), prizes = {...(p.prizes||{})}, got = []; for (let i = 0; i < n; i++) { const it = rollCap(c, {...p, prizes}); prizes[it.id] = (prizes[it.id]||0)+1; got.push(it); }
+    const n = free ? 1 : capN(c, p), prizes = {...(p.prizes||{})}, got = []; for (let i = 0; i < n; i++) { const it = (W.rollCap || rollCap)(c, {...p, prizes, capsules:(p.capsules||0)+i});   /* 27v: through W.rollCap so the Prestige Tree's capsule nodes apply; capsules = how many were opened before this one */ prizes[it.id] = (prizes[it.id]||0)+1; got.push(it); }
     set({tickets:(p.tickets||0)-(free?0:price*n), prizes, capsules:(p.capsules||0)+n});
     const best = got.reduce((a, b) => b.r > a.r ? b : a, got[0]);
     if (n > 1) { const by = {}; got.forEach(it => by[it.r] = (by[it.r]||0)+1); api.toast('OPENED '+n+' CAPSULES · '+Object.keys(by).sort((a,b)=>b-a).map(r => by[r]+' '+R[r].n).join(', ')); }

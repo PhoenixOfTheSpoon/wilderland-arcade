@@ -20,12 +20,19 @@
   if (E.comboWarmMs && !E.comboWarmMs._pt) { const ow = E.comboWarmMs; E.comboWarmMs = P => ow(P) * E.ptVal(P, 'comboWarm'); E.comboWarmMs._pt = 1; }
   if (W.payout && !W.payout._pt) { const op = W.payout; W.payout = function (P, g, tix) { try { const c = P.combo || {}, step = E.comboStep ? E.comboStep(P) : 1, live = c.t && Date.now() - c.t <= E.comboWarmMs(P);
         if (E.ptVal(P, 'comboHold') && c.g === g && live && (c.n | 0) - step >= 1) return op.call(this, {...P, combo:{...c, g:'~encore', n:(c.n | 0) - step}}, g, tix); } catch (e) {} return op.apply(this, arguments); }; W.payout._pt = 1; }
+  // PRIZES: both wrap WLP.rollCap(capsule, P) and only ever call the OLD roll again, so the old limits hold (Common to Mythic, no season / golden prizes).
+  //   Kind Machine: capsule number 25, 50, 75... (P.capsules counts the ones before this one) rolls again until it is Epic (r >= 3) or better.
+  //   Fresh Eyes: a prize you already own gets one more roll; the second is kept if it is new to you and at least as rare.
+  const PITY = 25, pityLeft = P => PITY - ((P.capsules | 0) % PITY);
+  if (W.rollCap && !W.rollCap._pt) { const oc = W.rollCap; W.rollCap = function (c, P) { let it = oc.call(this, c, P); try {
+        if (E.ptVal(P, 'capPity') && ((P.capsules | 0) + 1) % PITY == 0) { for (let k = 0; k < 400 && it.r < 3; k++) { const x = oc.call(this, c, P); if (x.r > it.r) it = x; } }
+        if (E.ptVal(P, 'capFresh') && (P.prizes || {})[it.id]) { const x = oc.call(this, c, P); if (!(P.prizes || {})[x.id] && x.r >= it.r) it = x; } } catch (e) {} return it; }; W.rollCap._pt = 1; }
   // MACHINES: Machine Mastery and Second Favorite multiply into WLE.ptGame(P, g) (1 when you own neither, so nothing changes for others).
   const STEPS = [5, 15, 40, 100, 250], mastLv = (P, g) => { const n = ((P.played || {})[g]) | 0; let L = 0; while (L < STEPS.length && n >= STEPS[L]) L++; return L; };
   const mast = (P, g) => g && E.ptVal(P, 'mastery') ? 1 + .1*mastLv(P, g) : 1, fav2 = (P, g) => g && E.ptVal(P, 'fav2') && g === P.ptFav2 && g !== P.ptFav ? E.pt(P).fav : 1;
   if (E.ptGame && !E.ptGame._pt) { const og = E.ptGame; E.ptGame = (P, g) => og(P, g) * mast(P, g) * fav2(P, g); E.ptGame._pt = 1; }
   // rows for the Multipliers page, and a few lines for a node's card
   E.ptGameRows = (P, g) => { const r = [], m = mast(P, g), f2 = fav2(P, g); if (m > 1) r.push(['Prestige Tree · mastery Lv ' + mastLv(P, g), m]); if (f2 > 1) r.push(['Prestige Tree · second favorite', f2]); return r; };
-  const info = {mach_mast:(P, games) => { const L = (games || []).map(x => [x.title, mastLv(P, x.id), ((P.played || {})[x.id]) | 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 5); return L.length ? 'Your best: ' + L.map(x => x[0] + ' Lv ' + x[1]).join(' · ') : 'No machine has 5 finished runs yet.'; }};
+  const info = {prize_pity:P => 'You have opened ' + ((P.capsules | 0)).toLocaleString('en-US') + ' capsules. The next Epic or better for sure: ' + (pityLeft(P) == 1 ? 'your next capsule.' : 'in ' + pityLeft(P) + ' capsules.'), mach_mast:(P, games) => { const L = (games || []).map(x => [x.title, mastLv(P, x.id), ((P.played || {})[x.id]) | 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 5); return L.length ? 'Your best: ' + L.map(x => x[0] + ' Lv ' + x[1]).join(' · ') : 'No machine has 5 finished runs yet.'; }};
   window.WLTreeFx = {roots, holdRb, mastLv, info};
 })();

@@ -77,3 +77,10 @@ Plain-number count so far: 1 of 7 new nodes (Machine Mastery). Not built from th
 | combo_long | Long Fuse | Uncommon | 25 | Warm Embers | warm for 15 minutes between runs instead of 5 |
 | combo_same | Encore | Rare | 150 | Long Fuse | the same machine twice in a row holds the combo instead of dropping it to 1 |
 Not built: "combo carries to the next session" (the 5 / 15 minute clock already runs while the arcade is closed, so this would mean stopping the clock: ask Jonah), "a combo bank you cash in" (needs a design). 10 of 204 planned new nodes exist; 1 of 10 is a plain number.
+
+### Prizes (27v) · both wrap WLP.rollCap and only call the old roll again (so Common to Mythic only, as before)
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| prize_fresh | Fresh Eyes | Common | 5 | the trunk | a capsule prize you already own gets one more roll; the second is kept if new to you and at least as rare |
+| prize_pity | Kind Machine | Uncommon | 25 | Fresh Eyes | capsule number 25, 50, 75... (P.capsules) is Epic or better |
+Not built: duplicates turn into shards (needs a shard currency and something to spend it on: ask Jonah), choose 1 of 3 capsule rewards (needs a new reveal screen). 12 of 204 planned new nodes exist; 1 of 12 is a plain number.

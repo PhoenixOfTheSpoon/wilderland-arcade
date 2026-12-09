@@ -29,8 +29,11 @@
       // COMBOS (27u): three rule changes for the combo meter (P.combo = {g: last machine, n, t}). No old nodes on this bough, so the first grows from the trunk.
       {id:'combo_keep', b:'combo', r:'common',   req:null,         n:'Warm Embers', d:'Your combo is no longer lost when you Rebirth', fx:{comboKeep:1}},
       {id:'combo_long', b:'combo', r:'uncommon', req:'combo_keep', n:'Long Fuse',   d:'Your combo stays warm for 15 minutes between runs instead of 5', fx:{comboWarm:3}},
-      {id:'combo_same', b:'combo', r:'rare',     req:'combo_long', n:'Encore',      d:'Playing the same machine twice in a row no longer drops your combo to 1. It holds where it was (it still only grows on a different machine)', fx:{comboHold:1}}
+      {id:'combo_same', b:'combo', r:'rare',     req:'combo_long', n:'Encore',      d:'Playing the same machine twice in a row no longer drops your combo to 1. It holds where it was (it still only grows on a different machine)', fx:{comboHold:1}},
+      // PRIZES (27v): capsule rules. Both only re-use the arcade's own capsule roll, so a capsule still NEVER gives Cosmic or Wilderland.
+      {id:'prize_fresh', b:'prize', r:'common',   req:null,          n:'Fresh Eyes',   d:'When a capsule would give a prize you already own, it rolls one more time. If the second prize is new to you and at least as rare, you get that one instead', fx:{capFresh:1}},
+      {id:'prize_pity',  b:'prize', r:'uncommon', req:'prize_fresh', n:'Kind Machine', d:'Every 25th capsule you open is Epic or better', fx:{capPity:1}}
     ],
-    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag'}
+    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag', capFresh:'flag', capPity:'flag'}
   };
 })();

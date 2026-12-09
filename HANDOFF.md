@@ -1320,3 +1320,10 @@ LEFT, in order:
 - Tree screen: the bird now sits on the first bough that is still bare.
 - Tests: dev-tests/prestige-combo.js (12).
 - NEXT: Luck and Critters (read E.critterRate / jackMult / the critter spawn in dc.html), Prizes (capsule roll in prizes2.js ~line 378: pity counter, duplicates), Rebirth and Stars, Pets and Home, Learning, Crown.
+
+## DEC 8 · BUILD 27v · PRESTIGE TREE: Prizes, two capsule nodes
+- prizes2.js (1 line in openCap): rolls go through W.rollCap and pass capsules = how many were opened before this one (so a x100 open counts each capsule).
+- prestige-tree-data.js: prize_fresh (Common, from the trunk), prize_pity (Uncommon). prestige-tree-fx.js wraps WLP.rollCap; both nodes only call the OLD roll again, so the capsule limits (Common to Mythic, no season / golden / repeat prizes) cannot be broken. Kind Machine re-rolls up to 400 times until r >= 3 on every 25th capsule. Admin Abuse gift capsules (live-events.js giveCapsule) also go through W.rollCap, so the nodes apply there too.
+- WLTreeFx.info.prize_pity = the line on the card ("next Epic or better for sure in N capsules").
+- Tests: dev-tests/prestige-prize.js (10, seeded Math.random).
+- NEXT: Luck and Critters, Rebirth and Stars, Pets and Home, Learning, Crown. Also still open on the tree screen: leaf sway, per-node icons, a buy sound, the picture's left / right edges (the hills stop where the cached picture ends when zoomed far out on a wide screen).
