@@ -1482,3 +1482,8 @@ LEFT, in order:
 - prestige-tree-stars.js (new, loaded right after prestige-tree-fx.js): wraps WLP.doRebirth once more and only adds to patch.idle (up levels kept by %, best miners kept in the first grid slots). WLTreeStars.keepStr(P, st) is asked by the shell where the Rebirth day streak is counted (1 line in dc.html).
 - Tests: prestige-stars.js 7.
 - Next on the chain: the 4 Crown capstones, then more chains per bough (460 nodes to go), then the mines.
+
+## 28t (Dec 9, Opus session): admin mode: auto multipliers, Upgrade auto-buy and Undo work (Jonah, question 182: "they should work")
+- dc.html: autoMultTick, autoBuyTick and undoMark no longer return in admin mode. Admin mode now only stops earning. The Rebirth Road tick (rebirth-road.js, hands out rewards) still stops in admin mode, on purpose.
+- Note: Undo gives back tickets through its refund number (qol.js Q.mark sets prev, then tickets = now + refund), not through prev.tickets.
+- Test: dev-tests/admin-spend.js (6). auto-mult 13 and smoke (41 games) pass.
