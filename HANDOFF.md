@@ -1327,3 +1327,7 @@ LEFT, in order:
 - WLTreeFx.info.prize_pity = the line on the card ("next Epic or better for sure in N capsules").
 - Tests: dev-tests/prestige-prize.js (10, seeded Math.random).
 - NEXT: Luck and Critters, Rebirth and Stars, Pets and Home, Learning, Crown. Also still open on the tree screen: leaf sway, per-node icons, a buy sound, the picture's left / right edges (the hills stop where the cached picture ends when zoomed far out on a wide screen).
+
+## DEC 9 · BUILD 27w · Prestige Tree screen: a small look pass
+- prestige-tree-art.js only: the cached picture is wider (SB x -2400..2400, so the hills do not stop on a wide screen), three flat clouds, two swaying leaves on every owned node above ground (off in Performance mode), seven leaves burst out when a node is bought. A drawn "foot" for the trunk was tried and removed (it looked wrong).
+- Still open on the look: per-node icons, a sound of its own, richer bark, the Crown.
