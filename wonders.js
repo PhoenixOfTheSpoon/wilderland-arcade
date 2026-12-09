@@ -116,7 +116,7 @@ const freeStars = P => Math.max(0, (P.stars||0) - (P.starsSpent||0));
 let undo = null;
 WW.plan = (P, it, want) => { const L = own(P)[it.id]|0, max = WW.maxL(it); let n = 0, cost = 0; want = want === 'max' ? 99 : (want||1);
   while (n < want && L + n < max) { const c = WW.cost(it, L + n); if (cost + c > freeStars(P)) break; cost += c; n++; } return {L, n, cost, next: L < max ? WW.cost(it, L) : 0}; };
-WW.buy = (it, want, a) => { a = a || api; const P = a.P(); if (a.admin && a.admin()) { a.toast('ADMIN MODE · SHOPPING DISABLED'); return false; }
+WW.buy = (it, want, a) => { a = a || api; const P = a.P(); 
   if (it.pin) { a.sfx('bad'); a.toast('THE FOUNDER’S PIN IS ONLY FOR FOUNDING PLAYERS'); return false; }
   if (it.founder && !WW.founderOk(P)) { a.sfx('bad'); a.toast('OWN EVERY WILDERLAND WONDER TO UNLOCK FOUNDER PRIZES'); return false; }
   const pl = WW.plan(P, it, want); if (!pl.n) { a.sfx('bad'); a.toast(pl.L >= WW.maxL(it) ? 'ALREADY AT THE TOP LEVEL' : 'NEED '+fmt(pl.next - freeStars(P))+' MORE GOLDEN STARS'); return false; }
@@ -138,7 +138,7 @@ const notifM = () => { try { return localStorage.getItem('wl-notif') || 'all'; }
 WW.planAll = P => { const o = {...own(P)}; let free = freeStars(P), n = 0, cost = 0, dia = 0; const fOk = WW.founderOk(P), firsts = [];
   for (let guard = 0; guard < 5000; guard++) { let best = null, bc = Infinity; for (const it of ALL) { if (it.pin || (it.founder && !fOk)) continue; const L = o[it.id]|0; if (L >= WW.maxL(it)) continue; const c = WW.cost(it, L); if (c <= free && c < bc) { bc = c; best = it; } }
     if (!best) break; if (!(o[best.id]|0)) firsts.push(best.id); o[best.id] = (o[best.id]|0) + 1; free -= bc; cost += bc; n++; if (best.kind == 'dia') dia++; } return {o, n, cost, dia, firsts}; };
-WW.buyAll = a => { a = a || api; const P = a.P(); if (a.admin && a.admin()) { a.toast('ADMIN MODE · SHOPPING DISABLED'); return false; } const pl = WW.planAll(P); if (!pl.n) { a.sfx('bad'); a.toast('NOT ENOUGH GOLDEN STARS FOR ANY WONDER'); return false; }
+WW.buyAll = a => { a = a || api; const P = a.P(); const pl = WW.planAll(P); if (!pl.n) { a.sfx('bad'); a.toast('NOT ENOUGH GOLDEN STARS FOR ANY WONDER'); return false; }
   const before = {wonders:{...own(P)}, starsSpent:P.starsSpent||0, diaBonus:P.diaBonus||0, pets:P.pets}, patch = {wonders:pl.o, starsSpent:(P.starsSpent||0) + pl.cost}; if (pl.dia) patch.diaBonus = (P.diaBonus||0) + pl.dia;
   const H = window.WLH; if (H) { let pets = null; for (const id of pl.firsts) { const pid = WW.PET_OF[id]; if (!pid) continue; pets = pets || H.norm(P); if (!pets.own[pid]) pets = {...pets, own:{...pets.own, [pid]:{xp:0}}}; } if (pets) patch.pets = pets; }
   a.setP(patch); a.sfx('win'); const was = WW.setsDone(P), now = WW.setsDone({...P, ...patch}), colNow = WW.collectionDone({...P, ...patch}) && !WW.collectionDone(P); undo = {at:Date.now(), id:'all', before, label:'Buy all'};

@@ -37,14 +37,14 @@ const SAVE = {econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, rebirths:2
  await E('document.querySelector(".wlt-fcan").click(); document.querySelector(".wlt-fb").value = "roots"; document.querySelector(".wlt-fb").dispatchEvent(new Event("change"))'); await W(200); ok('filters switch on without errors', await E('document.querySelector(".wlt-fcan").classList.contains("on")'));
  ok('a player sees no admin buttons', !(await E('!!document.querySelector(".wlt-prev,.wlt-cost")')));
  await E('document.querySelector(".wlt-close").click()'); await W(300);
- // admin: buying blocked, preview is local
+ // admin: buying works (28o: admin mode only stops earning), preview is local
  await E(app + '.setState({admin:true, prizesOpen:false})'); await W(400); await E(app + '._pzTab = "prestige"; ' + app + '.setState({prizesOpen:true})'); await W(700); await E('document.querySelector(".wlt-openbtn").click()'); await W(700); await noWN();
- const sp = await E(P + '.diaSpent'); q = await at('learn1'); await p.mouse.click(q.x, q.y); await W(200); await E('document.querySelector(".wlt-buy").click()'); await W(300); ok('admin mode cannot buy', await E(P + '.diaSpent') == sp && !(await E(P + '.ptree.learn1')));
- await E('document.querySelector(".wlt-prev").click()'); await W(400); ok('admin preview shows all owned and saves nothing', await E(D + '.preview') === true && !(await E(P + '.ptree.learn1')) && await E('document.querySelector(".wlt-stars").textContent.includes("NOT SAVED")'));
+ const sp = await E(P + '.diaSpent'); q = await at('learn1'); await p.mouse.click(q.x, q.y); await W(200); await E('document.querySelector(".wlt-buy").click()'); await W(300); ok('admin mode can buy with stars already earned (28o)', await E(P + '.diaSpent') == sp + (await E('WLTree.cost("learn1")')) && (await E(P + '.ptree.learn1')) === true); const nOwn = await E('Object.keys(' + P + '.ptree).length');
+ await E('document.querySelector(".wlt-prev").click()'); await W(400); ok('admin preview shows all owned and saves nothing', await E(D + '.preview') === true && (await E('Object.keys(' + P + '.ptree).length')) == nOwn && await E('document.querySelector(".wlt-stars").textContent.includes("NOT SAVED")'));
  await E('document.querySelector(".wlt-cost").click()'); await W(200); ok('admin cost check table', await E('document.querySelector(".wlt-adm").innerText.includes("1,000,000")')); await E('document.querySelector(".wlt-close").click(); ' + app + '.setState({admin:false})'); await W(300);
  // the Diamond pop-up route + reload
  await E('WLTreeArt.auto = true; ' + app + '._pzTab = "prestige"; ' + app + '.setState({prizesOpen:false})'); await W(300); await E(app + '.setState({prizesOpen:true})'); await W(900); ok('the pop-up route opens the tree by itself', await E(D + '.open')); await E('WLTreeArt.close()');
- await W(1500); await p.reload(); await W(5000); ok('after a reload the bought nodes are still owned', await E(P + '.ptree.all3 === true && ' + P + '.ptree.head2 === true && ' + P + '.diaSpent == 16'));
+ await W(1500); await p.reload(); await W(5000); ok('after a reload the bought nodes are still owned (the admin-mode buy too)', await E(P + '.ptree.all3 === true && ' + P + '.ptree.head2 === true && ' + P + '.ptree.learn1 === true && ' + P + '.diaSpent == 16 + WLTree.cost("learn1")'));
  // phone
  await p.setViewportSize({width:390, height:780}); await W(600); await noWN(); await E(app + '.setState({prizesOpen:false})'); await W(300); await E(app + '._pzTab = "prestige"; ' + app + '.setState({prizesOpen:true})'); await W(800); await E('document.querySelector(".wlt-openbtn").click()'); await W(800); await noWN();
  q = await at('fav1'); await p.mouse.click(q.x, q.y); await W(300);

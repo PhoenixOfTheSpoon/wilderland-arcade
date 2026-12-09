@@ -78,7 +78,7 @@ V.mount = (root, api) => { ensureCss(); let tab = api.tab || TABS[0], tryOn = nu
   const cur = () => api.norm(P().avatar);
   const equip = (k, i) => { const c = cur(); api.setP({avatar:{...c, [k]: AVP[k].multi ? (c[k] ^ (1<<i)) : i}}); tryOn = null; api.sfx('blip'); render(); };
   const buy = (k, i) => { const p = P(), st = V.status(p, k, i, adm()); if (st.own) return equip(k, i); if (st.how !== 'shop') return api.sfx('bad');
-    if (adm()) { api.toast('ADMIN MODE · SHOPPING DISABLED'); return; }
+    
     if ((p.tickets||0) < st.price) { api.sfx('bad'); msg = 'You need '+fmt(st.price - (p.tickets||0))+' more tickets for that.'; render(); return; }
     api.setP({tickets:(p.tickets||0) - st.price, avOwn:{...(p.avOwn||{}), [V.key(k,i)]:true}, avatar:{...cur(), [k]:i}}); tryOn = null; msg = ''; api.sfx('win'); api.toast('AVATAR SHOP · '+AVP[k].o[i].n.toUpperCase()); render(); };
   const randomize = () => { const p = P(), a = {}; AVK.forEach(k => { const ok = AVP[k].o.map((o,i)=>i).filter(i => V.status(p, k, i, adm()).own); a[k] = AVP[k].multi ? 0 : (ok[Math.floor(Math.random()*ok.length)] || 0); }); api.setP({avatar:a}); tryOn = null; api.sfx('blip'); render(); };
@@ -97,7 +97,7 @@ V.mount = (root, api) => { ensureCss(); let tab = api.tab || TABS[0], tryOn = nu
         ps ? E('button', {cls:'wlv-chip on', title:'Wear outfit '+(n+1), onclick:()=>{ const pa = api.norm(ps), fixed = {}; AVK.forEach(k => { fixed[k] = AVP[k].multi ? AVP[k].o.reduce((m, o, i) => (pa[k] & (1<<i)) && V.status(P(), k, i, adm()).own ? m | (1<<i) : m, 0) : V.status(P(), k, pa[k], adm()).own ? pa[k] : cur()[k]; }); const pp1 = P(), pt = {}; if (ps._pet && window.WLH && window.WLH.owns(pp1, ps._pet)) pt.pets = {...window.WLH.norm(pp1), active:ps._pet}; if (ps._title != null) pt.title = ps._title; api.setP({avatar:fixed, ...pt}); tryOn = null; api.sfx('blip'); render(); }}, 'Wear') : null))); });
     // buy more outfit slots with tickets (up to 30)
     let presetBuy = null;
-    if (NS < MAX_SLOTS) { const pr = slotPrice(p); const bb = E('button', {cls:'wlv-btn gold', title:'One more outfit preset slot', onclick:()=>{ const pp = P(), c = slotPrice(pp); if (adm()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); if ((pp.tickets||0) < c) { api.sfx('bad'); msg = 'You need '+fmt(c - (pp.tickets||0))+' more tickets for another slot.'; render(); return; }
+    if (NS < MAX_SLOTS) { const pr = slotPrice(p); const bb = E('button', {cls:'wlv-btn gold', title:'One more outfit preset slot', onclick:()=>{ const pp = P(), c = slotPrice(pp); if ((pp.tickets||0) < c) { api.sfx('bad'); msg = 'You need '+fmt(c - (pp.tickets||0))+' more tickets for another slot.'; render(); return; }
         api.setP({tickets:pp.tickets - c, avSlots:(pp.avSlots|0) + 1}); api.sfx('win'); api.toast('NEW OUTFIT SLOT · '+(Math.min(MAX_SLOTS, 4 + (pp.avSlots|0)))+' SLOTS'); render(); }}, '+ Slot · '+fmt(pr)+' 🎟'); if ((p.tickets||0) < pr) bb.disabled = true;
       presetBuy = bb; }
     const pager = E('div', {style:{display:'flex', gap:'6px', alignItems:'center', marginTop:'6px', flexWrap:'wrap'}},
@@ -124,7 +124,7 @@ V.mount = (root, api) => { ensureCss(); let tab = api.tab || TABS[0], tryOn = nu
     // mass buy: every Avatar Shop item on this tab you can afford, cheapest first
     { const shop = AVP[tab].o.map((o, i) => ({i, st:V.status(p, tab, i, adm())})).filter(x => !x.st.own && x.st.how === 'shop').sort((a, b) => a.st.price - b.st.price);
       let left = p.tickets||0, n = 0, cost = 0; for (const x of shop) { if (x.st.price > left) break; left -= x.st.price; cost += x.st.price; n++; }
-      if (shop.length) { const mb = E('button', {cls:'wlv-btn gold', style:{marginBottom:'8px'}, onclick:()=>{ if (adm()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); const pp = P(); let t = pp.tickets||0, own = {...(pp.avOwn||{})}, k = 0;
+      if (shop.length) { const mb = E('button', {cls:'wlv-btn gold', style:{marginBottom:'8px'}, onclick:()=>{ const pp = P(); let t = pp.tickets||0, own = {...(pp.avOwn||{})}, k = 0;
           AVP[tab].o.map((o, i) => ({i, st:V.status(pp, tab, i, false)})).filter(x => !x.st.own && x.st.how === 'shop').sort((a, b) => a.st.price - b.st.price).forEach(x => { if (x.st.price <= t) { t -= x.st.price; own[V.key(tab, x.i)] = true; k++; } });
           if (!k) { api.sfx('bad'); msg = 'Not enough tickets for anything on this tab yet.'; render(); return; }
           api.setP({tickets:t, avOwn:own}); api.sfx('win'); api.toast('BOUGHT '+k+' '+AVP[tab].t.toUpperCase()+' ITEM'+(k>1?'S':'')); msg = ''; render(); }}, n ? '🛒 Buy all I can afford here · '+n+' item'+(n>1?'s':'')+' · '+fmt(cost)+' 🎟' : '🛒 Buy all (need '+fmt(shop[0].st.price)+' 🎟 for the cheapest)');

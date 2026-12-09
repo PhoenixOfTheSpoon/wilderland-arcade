@@ -564,7 +564,7 @@ W.mount = (root, api) => {
     if (newly) { const before = W.megaStatus(P()).filter(m => m.done).map(m => m.id); set({colDone:done}); api.toast('COLLECTION COMPLETE · '+newly.n.toUpperCase()+' · PERMANENT ×'+W.setBonus(newly.id));
       W.megaStatus(P()).filter(m => m.done && !before.includes(m.id)).forEach(m => api.toast('MEGA SET COMPLETE · '+m.e+' '+m.n.toUpperCase()+' · ×'+m.mult+' · TITLE: '+m.t.toUpperCase(), true)); } };
 
-  const buy = (it, price) => { const p = P(); if (api.admin()) { api.toast('ADMIN MODE · SHOPPING DISABLED'); return; }
+  const buy = (it, price) => { const p = P(); 
     const {n, cost} = bulk(it, price); const lbl = n > 1 ? 'BOUGHT ×'+n : null;
     const prizes = {...(p.prizes||{}), [it.id]: ((p.prizes||{})[it.id]||0)+n};
     let pp = {...p, prizes}, ch = {}; for (let i = 0; i < Math.min(n, 200); i++) { const c = W.onBuy(pp); if (!c) break; pp = {...pp, ...c}; ch = c; }
@@ -609,7 +609,7 @@ W.mount = (root, api) => {
     if (!can) b.disabled = true; card.appendChild(b); return card; };
 
   // 🛒 Buy all affordable: one of every unowned ticket prize you can afford in the current filters, cheapest first
-  const buyAllPrizes = () => { const p = P(); if (api.admin()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); const need = W.rebirthNeed(p);
+  const buyAllPrizes = () => { const p = P(); const need = W.rebirthNeed(p);
     const thOf = id => { const C = COLS.find(c => c.id==id); return C ? C.th : ''; };
     const cand = CAT.filter(it => !isStar(it) && !it.repeat && !(p.prizes||{})[it.id] && (!it.season || it.season === seasonNow()) && (colF=='featured' ? (thF=='all' || thOf(it.col)==thF) : it.col===colF) && (rarF<0 || it.r===rarF) && priceOf(it,p) < need).sort((a, b) => priceOf(a,p) - priceOf(b,p));
     let tix = p.tickets||0, cost = 0; const prizes = {...(p.prizes||{})}; let n = 0, pp = {...p};
@@ -716,13 +716,13 @@ W.mount = (root, api) => {
       const b = E('button', {cls:'wlp-buy', style:{width:'auto', minWidth:'110px'}, onclick:buyFn}, maxed ? 'MAXED' : (pl.n > 1 ? '×'+pl.n+' · ' : '')+W.fmt(c)+' 🎟'); if (!can) b.disabled = true;
       return E('div', {cls:'wlp-row', style:{marginBottom:'6px'}}, E('div', {style:{flex:1, minWidth:0}}, E('div', {style:{fontWeight:700, color:'#015640'}}, n+'  ', E('span', {style:{fontSize:'11px', color:'#8a8a8a'}}, 'level '+l+(max<999?' / '+max:''))), E('div', {cls:'wlp-small'}, d), E('div', {style:{fontSize:'12px', fontWeight:700, color:'#AB2372'}}, 'Now: '+now+(maxed?'':'  →  Next: '+next))), b); };
     MSHOP.forEach(m => { const l = lv(p,m.k); box.appendChild(up(m.n, m.d, l, m.max, m.cost(l), l ? m.show(l) : (m.k=='global'?'×1':'off'), m.show(l+1), () => {
-      const pp = P(), L = lv(pp,m.k), pl = lvPlan(m.cost, L, m.max, pp.tickets||0); if (api.admin()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); if (!pl.n) return api.sfx('bad');
+      const pp = P(), L = lv(pp,m.k), pl = lvPlan(m.cost, L, m.max, pp.tickets||0); if (!pl.n) return api.sfx('bad');
       if (api.undoMark) api.undoMark({mult:pp.mult||{}}, m.n+' +'+pl.n, pl.cost);
       set({tickets:pp.tickets-pl.cost, mult:{...(pp.mult||{}), [m.k]:L+pl.n}}); api.sfx('coin'); if (pl.n > 1) api.toast(m.n.toUpperCase()+' +'+pl.n+' LEVELS'); render(); }, m.cost)); });
     box.appendChild(E('div', {cls:'wlp-h'}, 'MACHINE MULTIPLIERS · ×0.2 MORE PER LEVEL'));
     box.appendChild(qtyRow('levels at once'));
     games.filter(g=>g.id!='2048').forEach(g => { const l = glv(p,g.id); box.appendChild(up(g.title, 'Only for '+g.title, l, GAME_UP.max, GAME_UP.cost(l), '×'+GAME_UP.eff(l).toFixed(1), '×'+GAME_UP.eff(l+1).toFixed(1), () => {
-      const pp = P(), L = glv(pp,g.id), pl = lvPlan(GAME_UP.cost, L, GAME_UP.max, pp.tickets||0); if (api.admin()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); if (!pl.n) return api.sfx('bad');
+      const pp = P(), L = glv(pp,g.id), pl = lvPlan(GAME_UP.cost, L, GAME_UP.max, pp.tickets||0); if (!pl.n) return api.sfx('bad');
       const m = {...(pp.mult||{})}; m.game = {...(m.game||{}), [g.id]:L+pl.n}; if (api.undoMark) api.undoMark({mult:pp.mult||{}}, g.title+' multiplier +'+pl.n, pl.cost); set({tickets:pp.tickets-pl.cost, mult:m}); api.sfx('coin'); if (pl.n > 1) api.toast(g.title.toUpperCase()+' MULTIPLIER +'+pl.n+' LEVELS'); render(); }, GAME_UP.cost)); });
     return box; };
 
@@ -750,7 +750,7 @@ W.mount = (root, api) => {
 
   // how many capsules the ×1 / ×10 / ×100 / Max setting opens at once (Max stops at 1,000)
   const capN = (c, p) => Math.max(1, Math.min(qty === 'max' ? 1000 : qty, Math.floor((p.tickets||0) / capPrice(c, p))));
-  const openCap = (c, free) => { const p = P(), price = capPrice(c,p); if (api.admin() && !free) return api.toast('ADMIN MODE · SHOPPING DISABLED');
+  const openCap = (c, free) => { const p = P(), price = capPrice(c,p);
     if (!free && (p.tickets||0) < price) { api.sfx('bad'); return api.toast('NEED '+W.fmt(price-(p.tickets||0))+' MORE TICKETS'); }
     const n = free ? 1 : capN(c, p), prizes = {...(p.prizes||{})}, got = []; for (let i = 0; i < n; i++) { const it = (W.rollCap || rollCap)(c, {...p, prizes, capsules:(p.capsules||0)+i});   /* 27v: through W.rollCap so the Prestige Tree's capsule nodes apply; capsules = how many were opened before this one */ prizes[it.id] = (prizes[it.id]||0)+1; got.push(it); }
     set({tickets:(p.tickets||0)-(free?0:price*n), prizes, capsules:(p.capsules||0)+n});
@@ -847,7 +847,7 @@ W.mount = (root, api) => {
       box.appendChild(E('div', {cls:'wlp-h', style:{display:'flex', alignItems:'center', gap:'8px'}}, E('img', {src:g.icon, alt:'', style:{width:'24px', height:'24px', background:'#015640', borderRadius:'6px'}}), g.name.toUpperCase()+(g.tm > 1.001 ? ' · +'+W.fmt(Math.round((g.tm-1)*100))+'% TICKETS' : '')));
       const ug = E('div', {style:{display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))', gap:'8px', marginBottom:'10px'}});
       ups.forEach(u => { shown++; const maxed = u.lv >= u.max, pl = api.upgPlan ? api.upgPlan(g.id, u.k, qN()) : {cnt:1, cost:u.cost}, n = Math.max(1, pl.cnt), cost = pl.cnt ? pl.cost : u.cost, can = !maxed && pl.cnt > 0;
-        const b = E('button', {cls:'wlp-buy', style:{marginTop:'auto'}, onclick:() => { if (api.admin()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); const got = api.buyUpg(g.id, u.k, qN()); if (got) { api.sfx('coin'); } renderHead(); renderBody(); }},
+        const b = E('button', {cls:'wlp-buy', style:{marginTop:'auto'}, onclick:() => { const got = api.buyUpg(g.id, u.k, qN()); if (got) { api.sfx('coin'); } renderHead(); renderBody(); }},
           maxed ? (u.one ? 'OWNED' : 'MAXED') : (can ? '✓ ' : '')+(n > 1 ? '×'+n+' · ' : '')+W.fmt(cost)+' 🎟'); if (!can) b.disabled = true;
         const pips = E('div', {style:{display:'flex', gap:'2px', marginTop:'2px'}}); if (u.cap || u.one) for (let i = 0; i < Math.min(10, u.one ? 1 : u.cap); i++) pips.appendChild(E('div', {style:{width:'12px', height:'5px', borderRadius:'3px', background: i < Math.min(u.lv, u.cap||1) ? '#F9BF01' : '#d9d3bd'}}));
         ug.appendChild(E('div', {style:{background:can ? '#ffffff' : '#f6f3e8', border:can ? '2px solid #00B451' : '1.5px solid #e0d9c0', borderRadius:'12px', padding:'10px 12px', display:'flex', flexDirection:'column', gap:'4px', minHeight:'118px', boxSizing:'border-box'}},

@@ -75,7 +75,7 @@
   const el = (t, a, ...k) => { const e = document.createElement(t); Object.entries(a || {}).forEach(([n, v]) => { if (n == 'cls') e.className = v; else if (n == 'style') Object.assign(e.style, v); else if (n.slice(0, 2) == 'on') e[n] = v; else if (v != null && v !== false) e.setAttribute(n, v); }); k.flat().forEach(c => c != null && e.append(c)); return e; };
   const star = n => '◆ ' + Number(n).toLocaleString('en-US');
   const head = () => { const h = ov.querySelector('.wlt-stars'); if (h) h.textContent = star(E.diaFree(P())) + ' Diamond Star' + (E.diaFree(P()) == 1 ? '' : 's') + ' to spend' + (preview ? ' · PREVIEW: EVERYTHING SHOWN AS OWNED (NOT SAVED)' : ''); };
-  const buy = id => { if (api.admin && api.admin()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); const pp = P(), patch = T.buy(pp, id), nd = T.node(id); if (!patch) { api.sfx && api.sfx('bad'); return; }
+  const buy = id => { const pp = P(), patch = T.buy(pp, id), nd = T.node(id); if (!patch) { api.sfx && api.sfx('bad'); return; }
     if (nd.fx && nd.fx.fav && !pp.ptFav) { const pl = pp.played || {}, gs = (api.games ? api.games() : []).filter(x => x.id !== '2048'); patch.ptFav = (gs.slice().sort((a, c) => (pl[c.id] || 0) - (pl[a.id] || 0))[0] || {}).id || 'snake'; }   // same rule as the old panel
     api.setP(patch); if (window.WLP && window.WLP.applyHead) { const hd = window.WLP.applyHead(P()); if (hd) api.setP(hd); }
     api.sfx && api.sfx('win'); api.toast('PRESTIGE TREE · ' + nd.n.toUpperCase() + ' · ' + nd.d.toUpperCase()); try { localStorage.setItem('wl-pt-last', id); } catch (e) {} anim = {id, t:performance.now()}; head(); pick(id); draw(); };

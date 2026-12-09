@@ -1453,3 +1453,9 @@ LEFT, in order:
 - Tests: prestige-pets.js 10; tree 18, chains 24, art 32, mach 15 still pass.
 - Next on the chain: Learning chains (read learn code; no rewards in Learn Arcade; never reveal answers).
 - 28o: the merge with the Opus session's 28m dropped 'ptPet2' from PEXTRA and put these two entries in the middle of this file. Both put right. After every rebase-mine.py run that reports conflicts, CHECK the conflicted files by hand before trusting the build.
+
+## 28p (Dec 9, Opus session): ADMIN MODE NO LONGER BLOCKS SHOPPING (Jonah's bug report: Prestige Tree "Buy for 5" on Quick Return did nothing)
+- Cause: he was in admin mode. Every shop refused with 'ADMIN MODE · SHOPPING DISABLED' (23 places). Jonah, 14:17: "admin mode should only affect earning not already earned materials".
+- Removed every such check: avatar.js (3), economy.js (2), pets.js (7), prizes2.js (6, capsules too), prestige-tree-art.js (1), wonders.js (2), dc.html buyUpg / buyAllUpg (2). Nothing else about admin mode changed: earning, stats, leaderboard posts, Rebirth, pet XP still stop in admin mode.
+- Still skipped in admin mode, NOT changed (question 182): the automatic spenders autoBuyTick / autoMultTick, and undoMark (so a purchase made in admin mode cannot be undone with the Undo button).
+- Tests: dev-tests/pt-buybtn.js (12: real mouse, touch and admin-mode taps on Buy), prestige-tree-art.js now expects admin mode to buy and checks it survives a reload (32); prestige-chains 24, prestige-luck 12, prestige-pets 10, prestige-prize 10, prize-tidy 6, wonders-buyall 8, home-start 9, smoke 41 games.

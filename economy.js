@@ -243,7 +243,7 @@ E.ticketRain = P => ticketRain(P || (host && host.P()));
 // ---------------- Arcade Expansions panel (Prize Counter tab) ----------------
 E.expPanel = api => { ensureCss(); const p = api.P(), need = window.WLP ? window.WLP.rebirthNeed(p) : Infinity, box = el('div', {cls:'wle'});
   let buyN = api.buyN || 1;
-  const buyExp = (x, n) => { if (api.admin && api.admin()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); const pp = api.P(); let L = lvOf(pp,x.k), spent = 0, bought = 0, t = pp.tickets||0;
+  const buyExp = (x, n) => { const pp = api.P(); let L = lvOf(pp,x.k), spent = 0, bought = 0, t = pp.tickets||0;
     for (let i=0;i<n;i++) { const c = E.expCost(x, L+bought); if (t - spent < c || c >= need) break; spent += c; bought++; }
     if (!bought) return api.sfx('bad'); api.setP({tickets:t-spent, exp:{...(pp.exp||{}), [x.k]:L+bought}}); api.sfx('coin'); api.rerender(x.k); };
   const buyUp = (x, i) => { if (api.admin && api.admin()) return; const pp = api.P(), c = E.upCost(x,i); if (upOf(pp,x.k) !== i || lvOf(pp,x.k) < MILES[i] || (pp.tickets||0) < c || c >= need) return api.sfx('bad');
@@ -277,7 +277,7 @@ E.ptPanel = api => { ensureCss(); const p = api.P(), box = el('div', {cls:'wle'}
   Object.entries(PBR).forEach(([b, [ic, nm]]) => { const col = el('div', {cls:'wle-card'}, el('div', {style:{fontWeight:800, color:'#0b4a6e', marginBottom:'6px'}}, ic+' '+nm));
     PT.filter(nd => nd.b === b).forEach((nd, i, arr) => { const own = owns(p, nd.id), req = E.ptReq(nd), reqOk = !req || owns(p, req.id), cost = E.ptCost(nd), can = !own && reqOk && free >= cost;
       const needTxt = own ? '✓ owned · permanent' : !reqOk ? '🔒 Needs “'+req.n+'” first · '+cost+' 💎' : free < cost ? 'Needs '+cost+' 💎 (you have '+free+')' : 'Unlock for '+cost+' 💎';
-      const node = el('div', {cls:'wle-node '+(own?'own dia':can?'next':'lock'), title:nd.d, onclick:()=>{ if (api.admin && api.admin()) return api.toast('ADMIN MODE · SHOPPING DISABLED'); if (!can) return api.sfx('bad');
+      const node = el('div', {cls:'wle-node '+(own?'own dia':can?'next':'lock'), title:nd.d, onclick:()=>{ if (!can) return api.sfx('bad');
           const pp = api.P(); const patch = {ptree:{...(pp.ptree||{}), [nd.id]:true}, diaSpent:(pp.diaSpent||0)+cost};
           if (nd.fx.fav && !pp.ptFav) { const pl = pp.played||{}; patch.ptFav = (games.slice().sort((a,c)=>(pl[c.id]||0)-(pl[a.id]||0))[0]||{}).id || 'snake'; }
           api.setP(patch); if (window.WLP && window.WLP.applyHead) { const hd = window.WLP.applyHead(api.P()); if (hd) api.setP(hd); }
