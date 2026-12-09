@@ -23,5 +23,5 @@ const L = require('./lib.js');
  ok('budget: Rebirth 1000 = 100 stars, Rebirth ten million = the whole plan', await E('WLTree.budget(1000).stars == 100 && WLTree.budget(1e7).share == 1'));
  // the old panel still buys (nothing about it changed)
  await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '._pzTab = "prestige"; ' + app + '.setState({prizesOpen:true})'); await p.waitForTimeout(900);
- ok('the old Prestige panel still opens', await E('document.body.innerText.includes("Diamond Pockets")'));
+ ok('the Prestige tab shows the summary and Open the Tree; the old list is one tap away', await E('!!document.querySelector(".wlt-openbtn") && !document.body.innerText.includes("Diamond Pockets")')); await E('document.querySelector(".wlt-listbtn").click()'); await p.waitForTimeout(500); ok('Show the list instead brings the old list back', await E('document.body.innerText.includes("Diamond Pockets")'));
  const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', !e2.length, e2.slice(0, 3)); await b.close(); })();
