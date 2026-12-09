@@ -18,7 +18,7 @@ const L = require('./lib.js');
  await E(app + '.checkRebirth(true)'); await W(1200); ok('Rebirth now is never held', await E(P + '.rebirths') >= 21, await E(P + '.rebirths'));
  // the picker on the card, saved through a reload
  await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.setP({autoRb:false}); ' + app + '._pzTab = "prestige"; ' + app + '.setState({prizesOpen:true})'); await W(900); await E('document.querySelector(".wlt-openbtn").click()'); await W(800); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
- const q = await E('WLTreeArt._dbg().W2S("auto_plan")'); await p.mouse.click(q.x, q.y); await W(300);
+ const q = await (async()=>{ await E('WLTreeArt._dbg().goTo("auto_plan")'); await p.waitForTimeout(250); return E('WLTreeArt._dbg().W2S("auto_plan")'); })(); await p.mouse.click(q.x, q.y); await W(300);
  ok('the card has the target picker, showing 5', await E('(()=>{ const s = document.querySelector(".wlt-pick"); return !!s && s.value == "5" && s.options.length == 6; })()'));
  await E('(()=>{ const s = document.querySelector(".wlt-pick"); s.value = "25"; s.dispatchEvent(new Event("change")); })()'); await W(300); ok('picking 25 saves it', await E(P + '.rbTarget') == 25);
  await E('WLTreeArt.close()'); await W(1500); await p.reload(); await W(5000); ok('the target survives a reload', await E(P + '.rbTarget') == 25);

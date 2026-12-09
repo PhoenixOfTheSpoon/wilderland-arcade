@@ -9,10 +9,13 @@ const SAVE = {econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, rebirths:2
  ok('every node has a place, none on top of another', await E('(()=>{ const q = Object.values(' + D + '.pos); let clash = 0; for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) if (Math.hypot(q[i].x - q[j].x, q[i].y - q[j].y) < 70) clash++; return q.length == WLTree.nodes().length && q.length >= 26 && clash == 0; })()'));
  ok('the roots go down, the other boughs go up', await E('(()=>{ const q = ' + D + '.pos; return q.head1.y > 0 && q.head4.y > q.head1.y && q.all1.y < 0 && q.learn4.y < q.learn1.y; })()'));
  ok('the picture is not blank (sky, soil and bark colours present)', await E('(()=>{ const c = document.querySelector(".wlt canvas"), g = c.getContext("2d"), px = (x, y) => [...g.getImageData(Math.round(x*c.width), Math.round(y*c.height), 1, 1).data].slice(0, 3).join(); return new Set([px(.1, .1), px(.1, .95), px(.5, .5), px(.3, .3)]).size >= 3; })()'));
- ok('the still picture is cached once', (await E(D + '.still'))[0] > 1000);
+ ok('the whole planned tree is drawn: 600 or more places, a small whole-tree picture painted once', (await E(D + '.slots')) >= 600 && (await E(D + '.still'))[0] > 1000, await E(D + '.slots'));
+ ok('no two places on the tree are closer than 90 units (real nodes and buds)', await E('(()=>{ const S = WLTreeGrow.model(WLTree.nodes()).slots; let mn = 1e9; for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const d = Math.hypot(S[i].fx - S[j].fx, S[i].fy - S[j].fy); if (d < mn) mn = d; } return mn; })()') >= 90);
+ ok('it opens at a readable zoom on the trunk, not far out', (await E(D + '.cam')).z >= .45);
+ await E(D + '.fit()'); await W(700); ok('Fit shows the whole tree and the tree fills at least 80% of the screen height', await E('(()=>{ const d = WLTreeArt._dbg(), b = d.bounds, z = d.cam.z, H = innerHeight, Wd = innerWidth, top = (b.y0 - d.cam.y)*z + H/2, bot = (b.y1 - d.cam.y)*z + H/2, l = (b.x0 - d.cam.x)*z + Wd/2, r = (b.x1 - d.cam.x)*z + Wd/2; return top >= 0 && bot <= H + 1 && l >= -1 && r <= Wd + 1 && (bot - top)/H >= .8; })()'));
  ok('no emoji in the screen text', await E('!/[\\u{1F000}-\\u{1FAFF}\\u2600-\\u27BF]/u.test(document.querySelector(".wlt").innerText)'));
- // tap a node -> card
- const at = async id => E(D + '.W2S("' + id + '")'); let q = await at('all3'); await p.mouse.click(q.x, q.y); await W(300);
+ // tap a node -> card (the tree is far bigger than the screen now, so `at` brings the node to the middle first)
+ const at = async id => { await E(D + '.goTo("' + id + '")'); await W(250); return E(D + '.W2S("' + id + '")'); }; let q = await at('all3'); await p.mouse.click(q.x, q.y); await W(300);
  ok('tapping a medallion shows its card: name, rarity, what it does, cost, what it grows from', await E('(()=>{ const t = (document.querySelector(".wlt-card") || {}).innerText || ""; return t.includes("Ticket Avalanche") && /RARE/i.test(t) && t.includes("×3 ALL ticket payouts") && t.includes("Cost: ◆ 3") && t.includes("grows from Treasure Vault"); })()'), await E('(document.querySelector(".wlt-card")||{}).innerText'));
  await E('document.querySelector(".wlt-buy").click()'); await W(400);
  ok('Buy: the node is owned, 3 stars spent, nothing else changed', await E(P + '.ptree.all3 === true && ' + P + '.diaSpent == 14 && Object.keys(' + P + '.ptree).length == 8 && WLE.diaFree(' + P + ') == 14'));
@@ -23,7 +26,7 @@ const SAVE = {econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, rebirths:2
  q = await at('head1'); await p.mouse.click(q.x, q.y); await W(200); await p.keyboard.press('ArrowDown'); await W(200); ok('arrow keys move along a bough (Roots: down = outward)', await E(D + '.sel') == 'head2', await E(D + '.sel'));
  await p.keyboard.press('Enter'); await W(400); ok('Enter buys the picked node', await E(P + '.ptree.head2 === true && ' + P + '.diaSpent == 16'));
  const z0 = (await E(D + '.cam')).z; await p.keyboard.press('+'); await W(150); const z1 = (await E(D + '.cam')).z; await p.keyboard.press('-'); await p.keyboard.press('-'); await W(150); const z2 = (await E(D + '.cam')).z; await p.keyboard.press('0'); await W(150);
- ok('+ and - zoom, 0 fits', z1 > z0 && z2 < z1 && Math.abs((await E(D + '.cam')).z - z0) < .02, [z0, z1, z2]);
+ const zf = (await E(D + '.cam')).z; await E(D + '.fit()'); await W(150); ok('+ and - zoom, 0 fits', z1 > z0 && z2 < z1 && Math.abs((await E(D + '.cam')).z - zf) < .001, [z0, z1, z2, zf]);
  ok('arrows did not walk the player on the floor behind', await E('(()=>{ const a = ' + app + '; return !a.keys || !Object.keys(a.keys).some(k => /Arrow/.test(k) && a.keys[k]); })()'));
  await p.keyboard.press('m'); await W(300); ok('M still reaches the arcade with the tree open (tree stays open)', await E(D + '.open'));
  await p.keyboard.press('u'); await W(500); ok('U closes the tree and opens the Workshop as usual', !(await E(D + '.open')) && await E(app + '.state.prizesOpen') === true);
