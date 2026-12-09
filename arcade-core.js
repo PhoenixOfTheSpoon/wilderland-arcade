@@ -50,16 +50,25 @@ A.U = k => (A.upg && A.upg[k]) || 0; // Upgrade Workshop level for the current g
 A.mood = fn => { let o; try { o = fn(); } catch(e) { return; } const d = !!(o && o.danger), b = o && o.boss ? (typeof o.boss == 'string' ? o.boss : true) : false; if (d === A._mDanger && b === A._mBoss) return; A._mDanger = d; A._mBoss = b; try { window.WLMusic && window.WLMusic.flags({danger:d, boss:b}); } catch(e){} };
 A.MAXLIVES = 50; A.lives = n => Math.max(0, Math.min(A.MAXLIVES, Math.floor(n)));
 A.addLife = (cur, api, n = 1) => { const nx = cur + n; if (nx <= A.MAXLIVES) return nx; try { api && api.tix && api.tix(25 * (nx - A.MAXLIVES), 0, 'MAX LIVES · BONUS TICKETS'); } catch(e){} try { A.sfx('coin'); } catch(e){} return A.MAXLIVES; };
-A.quiz = (host, title, cb) => { const p = A.problem(), E = A.el;
+// 28p: the Prestige Tree's Learning bough can change HOW this box behaves (never the question, never the choices, never the answer): A.quizOpts() gives {tries, readMs, tap, how},
+// A.quizMiss(p) is told about a first wrong pick, and a 4th argument asks a given problem again (the review deck: no rewards, nothing counted).
+A.quiz = (host, title, cb, p0) => { const p = p0 || A.problem(), E = A.el; let O = {}; try { O = (A.quizOpts && A.quizOpts()) || {}; } catch (e) {} let tries = p0 ? 0 : (O.tries | 0), retried = false;
   if (getComputedStyle(host).position=='static') host.style.position = 'relative';
   const o = E('div',{position:'absolute',inset:0,background:'rgba(1,86,64,.95)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'14px',zIndex:40,color:'#fff',textAlign:'center',padding:'20px',boxSizing:'border-box',fontFamily:A.font,borderRadius:'12px'});
   o.append(E('div',{fontSize:'13px',fontWeight:700,letterSpacing:'.1em',color:'#D5F367'},title), E('div',{fontSize:'34px',fontWeight:700},A.qText(p)));
   const row = E('div',{display:'flex',gap:'10px',flexWrap:'wrap',justifyContent:'center'}); let done = false;
   p.choices.forEach(v=>{ const b = E('button',{fontFamily:A.font,fontWeight:700,fontSize:'22px',minWidth:'84px',padding:'12px 18px',borderRadius:'999px',border:'none',background:'#D5F367',color:'#015640',cursor:'pointer'},String(v));
-    b.onclick = e => { e.stopPropagation(); if (done) return; done = true; const ok = v===p.a; A.sfx(ok?'coin':'bad');
+    b.onclick = e => { e.stopPropagation(); if (done || b.disabled) return; const ok = v===p.a;
+      if (!ok && !retried && !p0) { try { A.quizMiss && A.quizMiss(p); } catch (x) {} }
+      if (!ok && tries > 0) { tries--; retried = true; b.disabled = true; b.style.opacity = '.35'; b.style.cursor = 'default'; A.sfx('bad'); note.textContent = 'Not that one. Try again' + (tries ? ' (' + tries + ' more after this).' : '.'); return; }   /* a second try: the wrong choice is greyed, nothing is revealed */
+      done = true; A.sfx(ok?'coin':'bad');
       o.innerHTML = ''; o.append(E('div',{fontSize:'30px',fontWeight:700,color:ok?'#D5F367':'#ffb3ab'},ok?'Correct!':'Not quite'), E('div',{fontSize:'18px',fontWeight:500},A.solved(p)));
-      setTimeout(()=>{ o.remove(); cb(ok,p); }, ok ? 700 : 1500); }; row.appendChild(b); });
-  o.appendChild(row); host.appendChild(o); return o; };
+      if (!ok && O.how) { try { const h = O.how(p); if (h) o.append(E('div',{fontSize:'15px',fontWeight:500,maxWidth:'440px',lineHeight:1.35,color:'#eaf7c8'},h)); } catch (x) {} }
+      const fin = () => { o.remove(); if (ok && retried) { A._eduNoBonus = true; try { cb(ok,p); } finally { A._eduNoBonus = false; } } else cb(ok,p); };   /* right on a later try: the game goes on, but no Learn bonus and no streak */
+      if (!ok && O.tap) { const g = E('button',{fontFamily:A.font,fontWeight:700,fontSize:'18px',padding:'10px 22px',borderRadius:'999px',border:'none',background:'#D5F367',color:'#015640',cursor:'pointer'},'Got it'); g.onclick = x => { x.stopPropagation(); fin(); }; o.append(g); }
+      else setTimeout(fin, ok ? 700 : Math.max(1500, O.readMs | 0)); }; row.appendChild(b); });
+  const note = E('div',{fontSize:'14px',fontWeight:700,minHeight:'18px',color:'#ffd9d4'},'');
+  o.appendChild(row); o.appendChild(note); host.appendChild(o); return o; };
 let ctx = null; A.muted = false;
 const tone = (f, d, type='square', v=0.06, when=0) => {
   if (A.muted) return; if (A.sfxVol != null) { if (A.sfxVol <= 0) return; v *= A.sfxVol; }

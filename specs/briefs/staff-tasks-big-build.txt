@@ -1,0 +1,44 @@
+STAFF TASKS: MANY MORE TASKS AND A MUCH BETTER SCREEN (big build: send me a short plan first and wait for my "go")
+
+Jonah: "I need more tasks for staff to rank up, the tasks are just sad, the screen is LACKING." Make the Tasks tab the thing staff open every day: lots of varied tasks, different for every rank, daily and weekly ones, and a screen that looks great and shows progress up the ladder.
+
+Other chats may be working in the repo. Build in NEW files (for example staff-tasks.js, staff-tasks-art.js) and hook into staff.js with few lines. git pull --rebase before every commit, never force-push, never undo other chats' work. Do NOT edit or publish firestore.rules. If something truly needs a rules change, put the exact diff in HANDOFF.md for review and build the rest without it. Don't touch the branches bans-wip, fix-fq-journal, fix-fways-map, xp-bar-no-cutoff.
+
+WHAT THE CODE SAYS TODAY (verify it yourself, build 28j)
+- staff.js ~line 48-121: TASKS(id, s3) returns 6 tasks + 'boards' (when stage 3 powers are live) + a bonus 'flags': read the promise (100), check in on 2/3/4 days (300), 10/20/30 minutes in the arcade after checking in (200), the 5-question staff quiz (150), open 3 tabs (50), say something friendly in chat on 1/2/3 days (100), look at 3 games' top 10 (100), bonus flag 1/2/3 real rule-breaks (150, at most 3 a day count). DAILY = 25 tickets for the first check-in of a day.
+- stageOf(id): only 3 stages (th jh tm jm / he sh mo sm / hh hm ha mg). So all ranks in a stage get the SAME list.
+- Progress is saved in the profile through api.tasks.get/set (main file openStaff ~line 2517): per rank {read, mins, days, flags, fday, fn, paid, told, quiz...}. api.grant caps one payment at 500 tickets.
+- When every non-bonus task is paid, X().note(rank, 'finished rank tasks') writes one staffLog line ('what' max 40 chars, 'n' max 16). Only the owner promotes.
+- The rule written in staff.js line 49: NO task counts mutes, removals or closed reports. Keep it.
+- The screen is a plain list of rows with yellow bars, the quiz and the promise underneath (staff.js ~line 115-121). staff-powers.js (28g) adds Chat controls and Leaderboards tabs by power.
+- Ladder: Trial Helper, Jr. Helper, Helper, Sr. Helper, Head Helper; Trial Mod, Jr. Mod, Mod, Sr. Mod, Head Moderator; Head Admin, Manager (codes th jh he sh hh tm jm mo sm hm ha mg). The owner is never on the list and has no tasks.
+
+1. MANY MORE TASKS, IN FOUR KINDS
+- DAILY (3 a day, chosen from a pool of 20+, new set each day, small pay): check in; spend 15 minutes in the arcade; say hello in chat; read 10 chat messages in the Chat tab; play any 2 games; look at one leaderboard; read one rule card; visit a part of the arcade you haven't opened in a week (Prize Counter, Workshop, Rebirth Road, Pets, Calendar...).
+- WEEKLY (3 a week from a pool of 15+, bigger pay): check in on 4 days this week; be online during an owner event; play 5 different games; finish this week's scenario quiz; help-desk practice (answer 5 "how do I...?" practice questions about the arcade, so you can help new players); spend 2 hours on duty in the week.
+- RANK TASKS (the ladder, 8 to 12 per rank, DIFFERENT for each of the 12 ranks, growing harder and more senior):
+  Helper ladder = knowing the arcade and helping people: the Arcade Guide quiz (where things are, how tickets/Workshop/Rebirth work, how to play 5 games), welcoming new players, the chat rules quiz, a streak of check-in days, being on duty in quiet and busy hours.
+  Mod ladder = fair judgement: scenario quizzes (new, harder ones per rank, with the reasons shown after), flags that a senior or the owner later marks as correct (counts accepted flags, never how many people were punished), reading reports and writing the right category, on-duty streaks.
+  Head ranks and Head Admin / Manager: mentoring (be online at the same time as a Trial or Jr. on 3 days; pass the "mentor" quiz), the senior scenario quiz, event help (online during 2 owner events), a long check-in streak.
+- MILESTONES (lifetime, staff-only badges drawn in house style): 7 / 30 / 100 days on duty, 10 / 50 accepted flags, 25 new players welcomed, every quiz passed, first event helped. Badges show in the panel only (a chat badge waits for Jonah's word).
+- Quizzes: a bank of 60+ questions in categories (Fairness, Chat rules, Privacy and safety, Reports, Arcade guide, Mentoring). Each rank pulls its own set of 5-8 questions. The first answer is right (shown shuffled), every question has a short "why" after answering, and wrong answers cost nothing. Arcade guide answers must match the real game (check the code). No secret content.
+- Every task must be really counted by the code (no honour-system ticks), and none may reward muting, removing, closing reports or flagging a lot. Flags only count when accepted, and at most 3 a day.
+- Pay: small tickets (Daily 25-50, Weekly 150-300, Rank tasks 100-500 growing by rank, Milestones 500, never more than 500 per payment). Show a table in the plan and FLAG anything too generous.
+- Finishing all rank tasks still only tells the owner (one staffLog line); only the owner promotes.
+
+2. A SCREEN THAT IS NOT LACKING
+- Top: your rank badge (drawn per rank, house style: bold even-thickness outlines with rounded ends, flat muted warm colours with 1-2 accents), your name, a big progress ring "7 of 10 rank tasks", days on duty and your check-in streak with a small flame-free streak icon.
+- The LADDER: all 12 ranks as a path or ladder strip with "you are here", done ranks ticked, the next rank's name, and what it unlocks (its powers, from staff-powers.js), so staff can see where they're going.
+- Sections as cards: Today (3 daily), This week (3 weekly, with a countdown to the reset), Rank tasks, Milestones (badge shelf, locked ones as grey outlines with their name), Quizzes.
+- Each task card: an icon (custom art through icons.js / icons-data.js, no emojis), the task in plain words, a progress bar, the pay, and a "Go" button that takes you to the place to do it (opens the Chat tab, the Leaderboards tab, the Prize Counter, the quiz...).
+- Done moments: a short tick animation and the ticket toast; finishing a rank's tasks shows a big card "Ready for review. The owner has been told."
+- Works on phones, school Chromebooks and touch screens; no horizontal scrolling at phone size.
+
+3. KEEP AND MIGRATE
+- Never reset progress. Old saved fields (read, mins, days, flags, fday, fn, paid, told, quiz) keep working, and a task already paid stays paid. New fields are added only.
+- Promotion keeps progress per rank; a demotion doesn't wipe it.
+- Keys: the panel uses none now; if you add any, check every key handler for clashes (arcade-wide: Y M R U P T ? Escape F8 F9).
+
+TESTS: dev-tests/staff-tasks.js: old saves load and keep paid tasks; 12 ranks each get their own list; daily and weekly sets rotate and reset on time; nothing counts mutes, removals or closed reports; accepted-flag counting and the 3-a-day cap; quiz pass and the "why" text; every "Go" button opens the right place; payments never over 500; phone-size layout.
+
+PLAN FIRST: send me a short plan: the full task list per rank (or per ladder with the rank differences), the daily and weekly pools, the milestones, the quiz categories with 2 sample questions each, the pay table, how each task is counted (and whether any needs a rules change), and a sketch of the screen. Wait for my "go". Then build in stages, commit and push each with a build number, update HANDOFF.md and the What's New list, and put questions in MORNING-REPORT.md.

@@ -1,0 +1,48 @@
+PRESTIGE TREE: MAKE IT WAY BIGGER (pre-approved, keep building in stages; no new plan needed, but read this whole prompt first)
+
+Jonah looked at the tree today (28d) and said: "I need it way bigger, this is sad." It has 37 nodes, it's drawn small, and most of the Fit view is ground and sky. This prompt fixes both the SIZE (many more real nodes) and the LOOK (a giant tree that fills the screen).
+
+Other chats may be working in the repo. Build in the existing prestige-tree files and new files, hook in with as few lines as you can, git pull --rebase before every commit, never force-push, never undo other chats' work. Don't touch firestore.rules or the branches bans-wip, fix-fq-journal, fix-fways-map, xp-bar-no-cutoff.
+
+WHAT THE CODE SAYS TODAY (verify it yourself, build 28d)
+- prestige-tree-data.js (WLTreeData): RAR costs 5 / 25 / 150 / 1,000 / 6,000 / 30,000 / 80,000 / 92,273 with plan counts 70 / 50 / 35 / 22 / 12 / 7 / 4 / 4 = 204 new + 22 old = 226 nodes for exactly 1,000,000 stars (dev-tests/prestige-tree.js checks the total). BOUGHS: roots, auto, mach, combo, prize, luck, rebirth, pets, learn, crown.
+- Built: the 22 old nodes + 15 new (specs/prestige-tree.md "Built nodes"). No new nodes yet on Rebirth and Stars, Pets and Home, Learning, Crown. Plain-number count 1 of 15.
+- Each idea was built as ONE node (Rebirth Planner, Streak Shield, Machine Mastery, Second Favorite, warm combo, Fresh Eyes, Kind Machine, Come Back, Two by Two...). Jonah's brief said alike upgrades branch out in rising rarity, power and cost; that didn't happen.
+- prestige-tree-art.js: layout place() fans each node's children by .85 rad (.5 at the bough start); boughs with no new nodes are drawn as one short bare stick (~line 41, L = 330); fit() ~line 91 starts from a fixed box (-300..300, -1090..120) so the Fit view is mostly empty ground and sky; medallion size RS[rarity]. 28c keeps nodes at least 90 units apart.
+- MORNING-REPORT 175, 176, 178, 179 and the Prizes / Luck / Combos "not built" notes are still waiting on Jonah. Don't build those ideas until he answers; build everything else below.
+
+1. SIZE: about 600 nodes (old 22 included), all real
+- Every mechanic becomes a CHAIN of 3 to 8 nodes climbing the rarities (Common -> Wilderland), where each next node makes the SAME rule stronger, longer, wider or adds a twist. Then chains FORK into 2-3 variants near the middle rarities, so each bough looks like a real branching limb.
+- Examples of chains (change the numbers if balance says so, and list every value in the spec):
+  Streak Shield: 1 missed day -> 2 -> 3 -> the shield refills every week -> fork: refill on login of a friend's... (no social features; use: refill after 5 days in a row).
+  Warm combo: 15 min -> 30 -> 1 h -> 2 h -> 4 h; fork: warm only on your favourite machine but for 12 h.
+  Rebirth Planner: more targets, then "smart wait" (waits for the best ticket-per-minute moment), then it shows a forecast.
+  Machine Mastery: higher level caps -> a new perk at each tier -> mastery shared to a second machine.
+  Second Favorite -> Third Favorite -> a Daily Favorite that rotates and pays a rule bonus.
+  Head starts: more Workshop levels kept, more Expansions kept, in steps per rarity.
+  Critters, Come Back, Two by Two, Fresh Eyes, Kind Machine: each one into its own chain.
+- Fill the four empty boughs with chains that need no new answers from Jonah:
+  Pets and Home: a second active pet at 25% perk -> 50% -> 75%; pet XP speed in steps; pet treats last longer; home set perks; a pet that finds a free capsule a day (capsules still never contain Cosmic or Wilderland items).
+  Learning: study streak shields in steps; a second try on a wrong answer (no bonus) -> two tries; longer explanation cards; a review deck of missed questions; never reveal answers, never make questions easier.
+  Rebirth and Stars: Rebirth Road quality of life, Overflow upgrades, keep-on-Rebirth chains (NOT flat Golden Stars: that waits for Jonah, question 179).
+  Crown: 4 Wilderland capstones, each needing the top of several boughs; each one bends a big rule (for example: every machine keeps its combo warm forever; Auto Rebirth also buys your Workshop in your chosen order).
+- Rules stay: at most 1 node in 6 is a plain number, no node multiplies ALL tickets, every node works and has a test, no placeholder nodes, no secret content. Each chain link must change something you can feel or see (name the exact value in its card).
+- Costs: keep the total at exactly 1,000,000 Diamond Stars over the new node count. Re-set the RAR plan counts and prices so it adds up (the test already checks). Show the new table in the spec and FLAG it if the early part gets cheaper or dearer than Jonah approved (question 175).
+- Saves: P.ptree stays {id: true}; old and already-bought new nodes keep their ids, effects and prices. Never refund or remove anything.
+
+2. LOOK: a GIANT tree
+- The tree must FILL the screen at Fit: crown near the top edge, roots near the bottom, the canopy using most of the width. Make fit() fit the tree (canopy, trunk, roots), not a fixed box, and cut the empty sky and ground. Opening the tree goes to the last node you bought (or the trunk) at a readable zoom, with Fit one tap away.
+- Scale the drawing to the node count: trunk 3x thicker with a flared base, real bark texture, knots and wood grain; boughs thick at the trunk and tapering through 3-4 levels of forks; long curving limbs that spread wide, not a thin stick.
+- Draw the WHOLE planned tree now: every bough and fork is drawn at full size even where nodes aren't built yet, as bare twigs with small closed buds. Buds are drawings only (no card, can't be bought) and turn into medallions when the real node is added. That way the tree looks giant from day one.
+- Big full canopy: overlapping leaf clusters along every owned limb, leaf colour per bough; owned limbs in full leaf, unowned limbs bare with buds. Roots spread wide underground with their own chains.
+- Medallions: bigger at normal zoom, and size grows with rarity. When zoomed far out, show bough names on the limbs and hide small icons (level of detail), so the whole tree still reads.
+- Background: keep sky, hills and soil, but scaled to the tree (they frame it; they don't fill the screen).
+- Speed with ~600 nodes: cached bark, leaf and medallion canvases, draw only what's on screen, layout worked out once and cached. Keep 90 units between nodes. Smooth on school Chromebooks and phones.
+- Keep house style: bold even-thickness black outlines with rounded ends, flat muted warm colours with 1-2 strong accents, one light source with one flat shade, wood grain and scuffs.
+
+3. ORDER AND TESTS
+- Stage A (do first, it's what Jonah sees): the giant look: full planned tree with buds, new fit, thicker trunk, bigger canopy, level of detail. Push it as soon as it works.
+- Stage B onward: chains bough by bough (each stage a build number, each node with its test). Pets and Home and Learning early, because they're empty now.
+- dev-tests/prestige-tree.js: total stays 1,000,000; every node has a working effect; no two nodes closer than 90 units; Fit shows the whole tree and the tree fills at least 80% of the screen height; a phone-size and Chromebook-size smoke test.
+- Keys stay as they are (arrows, Enter, + - 0, Escape); check every key handler for clashes if you add any.
+- Update specs/prestige-tree.md (chains with every value), HANDOFF.md, the What's New list, and put questions in MORNING-REPORT.md.

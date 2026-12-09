@@ -202,3 +202,21 @@ Every chain link is its own node with its own value (all 'max' keys: the stronge
 | pets_full3 | Grown Strong | Epic | 1,000 | pets_full2 | A pet's perk grows at full speed up to Lv 90 (it was Lv 80). After that each level still counts a quarter |
 | pets_full4 | Full Grown | Legendary | 6,000 | pets_full3 | A pet's perk grows at full speed up to Lv 100 (it was Lv 90). After that each level still counts a quarter |
 Not built on this bough yet: home set perks (the home code must be read first) and "a pet finds a free capsule a day" (needs the prize-granting path; capsules still never give Cosmic or Wilderland).
+
+## 28p · STAGE B, part 3: Learning (13 nodes, 131 built in all). File: prestige-tree-learn.js. Test: dev-tests/prestige-learn.js (18)
+The second try, the longer card and the how-to line work in the shared question box (A.quiz), which most Learn-mode games use. Games that draw their own questions (the learning games in games-edu.js, Memory pairs) keep their own screens; the streak shield and the deck's "missed" list work through the shared box and the shell counter.
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| learn_shield1 | Steady Mind | Common | 5 | learn1 | In each run, your first wrong answer does not break your right-in-a-row answer streak |
+| learn_shield2 | Calm Mind | Uncommon | 25 | learn_shield1 | In each run, your first 2 wrong answers do not break your right-in-a-row answer streak |
+| learn_shield3 | Clear Mind | Rare | 150 | learn_shield2 | In each run, your first 3 wrong answers do not break your right-in-a-row answer streak |
+| learn_shield4 | Unshaken | Epic | 1,000 | learn_shield3 | In each run, your first 5 wrong answers do not break your right-in-a-row answer streak |
+| learn_read1 | Take Your Time | Common | 5 | learn1 | After a wrong answer, the worked answer stays on screen for 3 seconds (it was 1.5) |
+| learn_read2 | Look Again | Uncommon | 25 | learn_read1 | After a wrong answer, the worked answer stays on screen for 5 seconds (it was 3) |
+| learn_read3 | No Rush | Rare | 150 | learn_read2 | After a wrong answer, the worked answer stays on screen until you tap Got it |
+| learn_how | Show Me How | Epic | 1,000 | learn_read2 | After a wrong answer, the card also tells you how to work out that kind of question |
+| learn_deck1 | Notebook | Uncommon | 25 | learn_shield1 | The last 10 questions you missed are kept on this device. Practise them again any time from this card. Practice pays nothing; a question you get right leaves the deck |
+| learn_deck2 | Study Cards | Rare | 150 | learn_deck1 | The last 25 questions you missed are kept on this device. Practise them again any time from this card. Practice pays nothing; a question you get right leaves the deck |
+| learn_deck3 | Library Card | Epic | 1,000 | learn_deck2 | The last 50 questions you missed are kept on this device. Practise them again any time from this card. Practice pays nothing; a question you get right leaves the deck |
+| learn_try1 | Second Try | Rare | 150 | learn_shield2 | A wrong pick in a question box is greyed out and you may try once more. A right answer on a later try keeps your game going, but pays no Learn bonus and does not count for your streak |
+| learn_try2 | Third Try | Legendary | 6,000 | learn_try1 | A wrong pick in a question box is greyed out and you may try twice more. A right answer on a later try keeps your game going, but pays no Learn bonus and does not count for your streak |

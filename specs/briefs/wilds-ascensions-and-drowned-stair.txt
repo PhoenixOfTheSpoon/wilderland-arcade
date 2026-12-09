@@ -1,0 +1,46 @@
+THE WILDS: TRADE ASCENSIONS (names that change, much stronger) + THE DROWNED STAIR AND BEYOND (big build: send me a short plan first and wait for my "go")
+
+Two parts. Part 1 is a fix that matters a lot: I'm Diamond and I don't feel much stronger than someone with no tier. I've had two trade upgrades and my class name never changed. Part 2 continues the saga past the Drowned Stair into new worlds that each play in a different style.
+
+Other chats may be working in the repo. Build in NEW files and hook in with as few lines as you can. git pull --rebase before every commit, never force-push, never undo other chats' work. Don't touch firestore.rules or the branches bans-wip, fix-fq-journal, fix-fways-map, xp-bar-no-cutoff.
+
+WHAT THE CODE SAYS TODAY (verify it yourself, build 28o)
+- Files: the-wilds.js (shell, save, character page ~line 47-51), the-wilds-areas.js (AREAS, W.CLASSES ~line 54, W.TIERS ~line 61), the-wilds-areas2.js (Brine Shelf, Wreckers' Climb), the-wilds-play.js (FLAT and SIDE), the-wilds-grid.js, the-wilds-boss.js (Aurel), the-wilds-story.js (teachers, Oda, the wizard cat), the-wilds-tiers.js, the-wilds-art.js, music-wilds.js.
+- W.CLASSES: none = Walker, warrior, archer, tank, mage, each with {n, hearts, atk, gives, closes}. A trade is FOREVER (my rule).
+- the-wilds-tiers.js: 13 tiers (Bronze, Brass, Alloy, Azure, Sapphire, Ruby, Emerald, Diamond, Lowpre, Middlepre, Maxpre.01, Anomaly, Electric). UP = [3, 6, 9, 12, 13] = "your trade grows". What a growth gives today (atk ~line 45): +1 damage, Warrior +4 reach, Archer +30 range, Mage +1 pierce, Tank +1 heart (hearts ~line 46). dmg(S) = 1 + .05 x tier. The class NAME never changes (C.n is always Warrior / Archer / Tank / Mage). win() ~line 53 only says "Your trade grows."
+- Tier lists are long on purpose (my words: SO DANG IMPOSSIBLE, tedious not hard). "Every fire in the Wilds" counts all fires (14 now).
+- Hearts cap at 20 (maxHp in the-wilds.js ~line 26).
+- The Wreckers' Climb east gate is to:null "the Drowned Stair" (the-wilds-areas2.js). HANDOFF 26w: "NEXT: the Drowned Stair, a second boss, a new view type (Jonah wants every level different: flat, side, top and step exist)."
+- Keys in The Wilds: Space jump, click/F attack, 1/2/3 abilities, Q flask, E inventory, G tier list, M map, T auto attack. M is also the arcade-wide music key: check how that is handled today and don't make clashes worse.
+
+PART 1: TRADE ASCENSIONS
+- At each growth (tiers 3, 6, 9, 12, 13) your trade ASCENDS: it gets a NEW NAME, a new look, a new ability and a BIG power jump that you can feel at once. 5 ascensions per trade, so 6 names per trade including the first.
+- Propose original names in the plan (no names from books, games or films), growing in weight, for example:
+  Warrior -> Blade-Sworn -> Ironhand -> Warbreaker -> Lord of the Lowmarch Blade -> (13) a one-of-a-kind title.
+  Archer -> Longeye -> Windcutter -> Storm Fletcher -> ... ; Tank -> Bulwark -> Stonewall -> ... ; Mage -> Lampwright -> Emberseer -> ...
+  I'll approve or change the names.
+- Power: each ascension is a real jump, not +1. Proposal to show in the plan with numbers: about +35% damage and a new ability per ascension, plus a trade-specific rule change (Warrior: cleave hits everyone in reach; Archer: a second arrow, then a pierce volley; Tank: a shield bash that stuns, armour up; Mage: bolts chain to a second target, then a burst). Tier damage also grows faster than +5% per tier. Hearts still cap at 20.
+- Make it a MOMENT: a short ascension scene (lamp flare, the character's outline changes, the new name in big letters, a hold beat), and the new name everywhere: character page, save slot list, HUD, talk lines ("Ironhand. They'll write that one down.").
+- Look: each ascension changes the character sprite visibly (gear, cape, glow on the lamp) in house art style.
+- Migration: players who already passed tiers 3 / 6 (like me at Diamond = 2 ascensions) get their ascensions, names and powers the first time they load, with the scene once. Only add fields. Never take away a tier, a level or progress.
+- Balance: flag in the plan if the new power makes Aurel or the tier lists too easy, and propose how to keep them hard (for example enemies in new worlds scale up). Don't change the tier lists themselves without asking.
+
+PART 2: THE DROWNED STAIR AND BEYOND (multiworld adventure)
+- The story continues after Aurel and the Last Beacon: the Drowned Stair opens from the Wreckers' Climb and leads DOWN into a sunken place that connects several WORLDS (each one its own look, music and enemies, still the Lowmarch's own lore; nothing from Wilderland). Write the story in specs/the-wilds.md first; dark and sad is fine, no gore.
+- The Drowned Stair itself: a new kind of view (proposal: a descending spiral seen from the side, water rising behind you), its own enemies, and a second boss (a figure, never a single ellipse).
+- Then at least FOUR worlds, each in a different PLAY STYLE, each with 2-4 areas and its own boss:
+  1. PARKOUR world: momentum, wall-jumps, ledge grabs, slides, timed runs, collapsing paths, checkpoints at fires; combat is light, getting through is the challenge; a best-time board per run.
+  2. COMBAT world: arenas and waves, enemy combos, parries/dodges with clear telegraphs, a combo meter, elite enemies, a gauntlet boss.
+  3. STRATEGY world: you command a few allies or place lamps and barriers on a map to hold the dark back; plan, then watch it play, adjust between rounds; readable and short.
+  4. "REALLY BAD CHESS" world: a chess-like board game where the pieces are characters who misbehave: they argue, refuse moves, swap places, a pawn that thinks it's a queen, a king that runs off. Funny and deadpan, still winnable with real thinking; a few rule cards explain each board's nonsense. Uses the grid code if that fits (the-wilds-grid.js).
+- Each world has: its own fires (propose whether new fires count for "every fire in the Wilds" in the tier lists: it would make every tier longer for everyone; ask me), its own drops and cinders, its own music (original, through WLMusic), and it shows on the map M.
+- Boss rules: telegraphs at least 0.6 s, safe gaps, 2 s breathers, a projectile cap, every phase different with a different stagger method, a variety bonus against spamming one attack, no hit over 40% of max hearts.
+- No tickets, prizes or Golden Stars (The Wilds rule). No licensed characters or copied art. No emojis.
+
+FOR BOTH PARTS
+- Must work on phones, school Chromebooks and touch screens (touch buttons for any new moves), and save after a reload in all three save slots.
+- Check every key handler for clashes before adding keys (arcade-wide: Y M R U P T ? Escape F8 F9).
+- Tests in dev-tests/: ascension names and powers at each growth, migration of a Diamond save (2 ascensions given once), hearts cap, each new area loads and every ledge in parkour areas is reachable, boss telegraph times, the bad-chess rules, key clashes, phone size.
+- Update specs/the-wilds.md, HANDOFF.md, the What's New list (no spoilers past the first world), and put questions in MORNING-REPORT.md.
+
+PLAN FIRST: send me a short plan: Part 1 names per trade (6 each), power numbers per ascension, the new abilities, how it looks; Part 2 the story in 6 lines, the Drowned Stair view and boss, the four worlds with their areas, style, boss and keys, the fires question, files and stages. Wait for my "go". Build Part 1 FIRST (it's the one I feel now), push it, then Part 2 world by world.
