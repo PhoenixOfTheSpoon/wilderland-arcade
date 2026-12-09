@@ -418,8 +418,15 @@ W.bank = (P, patch) => { const t = +patch.tickets; if (!(t >= 1e300)) return nul
 // a payout that is already a power of ten (≥ 1e300) goes straight up the ladder
 W.bankLog = (P, lg) => ({cur:{lg:ladd(W.highLog(P), lg)}});
 // Overflow (Prestige Tree): how many Rebirths in a row your wealth pays for (each one costs the next price)
-W.overflowN = (P, max = 10000) => { const wl = W.wealthLog(P); let s = -Infinity, k = 0, rb = P.rebirths||0; while (k < max) { const c = W.needLogAt(P, rb + k), s2 = s == -Infinity ? c : Math.max(s, c) + Math.log10(1 + Math.pow(10, -Math.abs(s - c))); if (s2 > wl + 1e-9) break; s = s2; k++; } return k; };
-W.extraRebirths = (P, n) => { let have = P.stars||0, rb = P.rebirths||0; const life = W.lifetimeStars(P); for (let i = 0; i < n; i++) { have = Math.min(1e300, have + Math.max(life - have, Math.ceil(have*.25), 2 + rb)); rb++; } return {stars:have, rebirths:rb}; };
+// 28l BUG FIX: Overflow counted at most 10,000 Rebirths but the Rebirth still spent ALL your wealth (at Infinity Tokens +19 that threw away ~128 powers
+// of ten). Past Rebirth 250 each cost is the last ×10^0.0093, so the count is exact maths, not a loop: k = log(1 + W·(r-1)/c0) / log r. Loop only below 250.
+W.overflowN = (P, max = 1e7) => { const wl = W.wealthLog(P); let s = -Infinity, k = 0, rb = P.rebirths||0;
+  while (k < max && rb + k <= 250) { const c = W.needLogAt(P, rb + k), s2 = s == -Infinity ? c : Math.max(s, c) + Math.log10(1 + Math.pow(10, -Math.abs(s - c))); if (s2 > wl + 1e-9) return k; s = s2; k++; }
+  if (k >= max) return k; const rem = s == -Infinity ? wl : wl + Math.log10(Math.max(1e-300, 1 - Math.pow(10, s - wl))), c0 = W.needLogAt(P, rb + k), x = rem - c0; if (!(x >= -1e-9)) return k;
+  const RS = 0.0093, rm1 = Math.pow(10, RS) - 1, lg = x > 15 ? x + Math.log10(rm1) : Math.log10(1 + Math.pow(10, x)*rm1); let k2 = Math.floor(lg/RS + 1e-9);
+  while (k2 > 0 && Math.log10(Math.pow(10, Math.min(300, RS*k2)) - 1) - Math.log10(rm1) + c0 > rem + 1e-9 && RS*k2 < 300) k2--;   // exact at the edge (small counts)
+  return Math.min(max, k + Math.max(0, k2)); };
+W.extraRebirths = (P, n) => { let have = P.stars||0, rb = P.rebirths||0; const life = W.lifetimeStars(P); for (let i = 0; i < n; i++) { if (have >= 1e300) { rb += n - i; break; } have = Math.min(1e300, have + Math.max(life - have, Math.ceil(have*.25), 2 + rb)); rb++; } return {stars:have, rebirths:rb}; };   // 28l: stops looping once stars are at the cap
 // Stars come from ALL tickets ever earned: total stars = cube root of (lifetime tickets ÷ 1M). Each Rebirth gives at least 1.
 W.lifetimeStars = P => Math.floor(Math.cbrt(Math.max(0, P.earned||0) / 1e6));
 // Golden Stars per Rebirth: the lifetime-ticket formula, but never less than +25% of the stars you already have

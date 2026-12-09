@@ -1432,3 +1432,8 @@ LEFT, in order:
 ## 28l (Dec 9): the copied suggestions header counts the unread ideas, not all of them (no What's New line: owner-only).
 - Overnight chain started 13:58. Staff tasks big build: plan sent 13:56, WAITING for Jonah's "go" and three answers (welcoming approximation, mentoring stand-in, where it goes on the list).
 - Jonah 13:58: staff tasks plan: welcoming approximation OK, mentoring stand-in OK, build it AFTER the Prestige Tree and the mines (that is his "go"). NEW ASK, not approved yet, questions sent: an application to enter the arcade and one to become staff; the arcade closed to everyone not accepted; staff always let in; the owner can open the arcade to everyone for events.
+
+## 28m (Dec 9, Opus session): Overflow wasted wealth; the Next Rebirth bar says why it waits.
+- Jonah 13:53 ('something wrong', bar at 5.29e228 Infinity Tokens +19 / 10.0M Infinity Tokens +19). Found: W.overflowN stopped at 10,000 but doRebirth still zeroes the whole ladder, so at Rebirth ~817k it threw away ~128 powers of ten. prizes2.js W.overflowN is now exact maths past 250 (geometric costs, ratio 10^0.0093: k = log(1 + W·(r-1)/c0)/log r, edge-checked), a loop only below 250, default max 1e7; matches a brute-force sum in dev-tests/overflow-exact.js. W.extraRebirths stops looping once stars hit 1e300. holdRb (prestige-tree-fx.js) still passes its own small max and is unchanged.
+- Shell rbWhy(P, s): appended to rbShort / rbLabel only when you CAN afford a Rebirth that is not happening: admin mode, Auto Rebirth off, the Rebirth Planner waiting, in a game, or the Auto Rebirth speed countdown.
+- Tests: overflow-exact.js (6), plus prestige-auto / chains / tree / roots, currency-ladder, rebirth-loop, rebirth-1000, rebirth-open-game all pass.
