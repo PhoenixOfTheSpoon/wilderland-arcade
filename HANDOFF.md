@@ -1361,3 +1361,8 @@ LEFT, in order:
 - luck_shield (Uncommon, from luck_back, so Come Back now forks into Streak Shield and Two by Two). prestige-tree-fx.js wraps WLP.login: when the old code starts the streak again (streak 1) but the last visit was the day BEFORE yesterday and the old streak was above 1, the streak carries on (+1, best follows). Dates use the same text form as prizes2.js.
 - Test: dev-tests/prestige-streak.js (10).
 - This is the LAST build before Jonah's event unless he reports a bug: after 4:30 am Denver nothing is published.
+
+## DEC 9 · BUILD 28c · tree layout: two boughs turned so nodes keep their distance (and a slip of mine)
+- MY SLIP: 28b went out although one check had failed ("none on top of another": Streak Shield sat 67 units from a Learning node; the limit is 70). I had chained the publish after the tests in one command. Nothing was broken for players (the two medallions were close, not overlapping), but the rule is: read the test output BEFORE the publish command, never in the same command.
+- FIX prestige-tree-art.js BG: luck a 24 -> 14, auto y -170 -> -140 and a 12 -> 4. No two nodes are now closer than 90 units (was 67).
+- When adding nodes: run /tmp-style clash check (see dev-tests/prestige-tree-art.js "none on top of another") and LOOK at a picture.

@@ -14,7 +14,7 @@
   const INK = '#221E1F', TAU = Math.PI*2, RC = {common:'#9aa5a1', uncommon:'#00B451', rare:'#2fa8e0', epic:'#a64be0', legendary:'#f2a900', mythic:'#ff4539', cosmic:'#4a5cff', wild:'#ff5fd2'},
     RN = {common:'Common', uncommon:'Uncommon', rare:'Rare', epic:'Epic', legendary:'Legendary', mythic:'Mythic', cosmic:'Cosmic', wild:'Wilderland'}, RS = {common:17, uncommon:19, rare:21, epic:24, legendary:27, mythic:30, cosmic:34, wild:38};
   // bough: where it leaves the trunk (y), its direction in degrees (0 = right, 90 = up, 270 = down) and its leaf colour
-  const BG = {roots:{y:30, a:262, leaf:'#b08a5a'}, auto:{y:-170, a:12, leaf:'#8fa08a'}, mach:{y:-250, a:166, leaf:'#9cad88'}, luck:{y:-340, a:24, leaf:'#a9b57a'}, stars:{y:-450, a:152, leaf:'#c9b46a'},
+  const BG = {roots:{y:30, a:262, leaf:'#b08a5a'}, auto:{y:-140, a:4, leaf:'#8fa08a'}, mach:{y:-250, a:166, leaf:'#9cad88'}, luck:{y:-340, a:14, leaf:'#a9b57a'}, stars:{y:-450, a:152, leaf:'#c9b46a'},
     learn:{y:-530, a:36, leaf:'#86a7a0'}, combo:{y:-640, a:140, leaf:'#b79a86'}, prize:{y:-700, a:48, leaf:'#c59aa6'}, pets:{y:-800, a:124, leaf:'#8fa9b8'}, crown:{y:-900, a:90, leaf:'#d9c4a2'}};
   const trunkX = y => 34*Math.sin(y/260), rad = d => d*Math.PI/180;
   let ov = null, cv = null, g = null, api = null, cam = {x:0, y:-420, z:.6}, pos = {}, kids = {}, still = null, stillKey = '', SB = {x:-2400, y:-1250, w:4800, h:1750, s:.75}, sel = null, card = null, raf = 0, fCan = false, fB = '', preview = false, anim = null, mini = null, t0 = 0;
