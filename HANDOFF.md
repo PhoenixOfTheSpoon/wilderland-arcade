@@ -1222,3 +1222,20 @@ LEFT, in order:
 6. Home screen and Prize Counter: second passes after Jonah reacts.
 7. Staff: small time ranks, chat badge, game blocks for the admin line (all after the event).
 8. Older: Sugar Siege heroes / enemies / towers art, ticket leaderboard fix, Trailhead Defense graphics, tutorials.
+
+## DEC 8 · BUILD 27i · EVENTS stage 1 (Jonah's brief "EVENT CREATOR + HOW TO PLAY"; his event is Dec 9, morning)
+- New files: events-core.js (CORE, after blocks.js; every player), events-admin.js (lazy, Menu > ADMIN > Events, owner only = WLLive.isAdmin()), welcome-card.js (CORE). Read the header of events-core.js for the data shape.
+- DATA: config/control.ev = {m:{id: message}, mAll, h:[hidden ids], until:{id: ms}, spot:{ids (6 at most), title, until, badge}}. A locked or hidden game is ALSO in blocks.g (old clients still block it). NO RULES CHANGE: config/control is already owner-only write. firebase-sync.js +1 line: WLCloud.setEv(ev, blocks) = one ctrlSet. Mirrored in localStorage 'wl-ev' (a reload applies it at once).
+- events-core.js wraps A.blocks.game: a passed reopen time counts as open for every client, even if the owner is offline; the owner's open pane does the real clean-up. A.evMsg feeds the host's blockToast (the owner's message, per game first, then the one for all). A.evKick = the 5 second card.
+- dc.html hooks: EV-HOME (EVA / EVV / evSp in the floor block: hidden games leave results, favourites, recent, new, the cabinets and the Sugar Siege / Wilds START HERE tiles; the spotlight shelf is pushed first with cls 'wl-spot'; cab.evB / evOn / evC = the LOCKED / HIDDEN / SPOTLIGHT badge, one sc-if in each of the two cabinet templates), EV-KICK (onBlocks: saveGame, card, then closeAll), quickPlay skips closed games, EVENTS-OPEN (openEvents), a Menu row, WELCOME in componentDidMount. live-events.js +1: L.endAll.
+- The admin still sees hidden games (badge HIDDEN) and passes every lock, as before.
+- STOP EVERYTHING: opens every game, clears messages / hidden / reopen times / spotlight, calls WLLive.endAll. It does NOT touch closed PARTS (blocks.p: chat, prizes...): those stay with F9.
+- Typed text: the owner's lock messages and spotlight title are saved and sent ON PURPOSE (that is the feature).
+- Welcome card: 3 steps, localStorage 'wl-welcome-1', only when earned == 0 and nothing played; waits behind a What's New card.
+- Test: dev-tests/events-locks.js (30). The cloud write itself (setEv) is NOT tested: there is no Firestore in tests; the pane was driven with a faked owner.
+- NOT BUILT (stage 2, after the event): chaos inside games, forced races (trivia bank + specs/event-trivia.md, fastest clear), run sheet and templates, How to play cards per game, a bigger ? button, help order. Sugar Siege and The Wilds: a lock stops them opening, but a player already inside The Wilds is not pulled out (only cabinets and Sugar Siege are).
+- OLD EMOJIS left in live-events.js (not touched): its catalogue icons and log lines. The new pane and cards use none.
+
+## DEC 8, evening · ALSO AGREED WITH JONAH (not started)
+- GIANT PRESTIGE TREE: "go" given. Plan is in the chat of Dec 8 18:50: 10 boughs, about 226 nodes, no either/or forks, no respec, keys = arrows / Enter / + / - / 0 / Escape. Jonah: the whole tree should span 1,000,000 Diamond Stars (finished at Rebirth ten million); then "make it cost what you want". CHECK FIRST whether rebirths (and so Diamond Stars) keep counting past 1000; if not, tell him before building. Stage 1 = data + readers + migration test, old 22 nodes unchanged.
+- EMOJI REBUILD (his bug report: every prize picture and emblem is an emoji; 558 different ones in prizes-more.js / prizes2.js): he said "later". Plan: prize-art.js + about 60 drawn pictures a build.

@@ -1,3 +1,9 @@
+# EVENTS PANE (build 27i): Menu > ADMIN > Events
+- Locks: tick games, then "Lock everything except the ticked games". Type one message for all, and a "Reopen at" time if you want it to open by itself. A player inside a game that closes gets it saved, a 5 second card, then the floor.
+- Spotlight: pick up to 6 games and a title; it shows as the first row on the home screen.
+- STOP EVERYTHING opens every game and clears the spotlight and messages.
+- NOT TESTED: the real save to the cloud (tests have no database). Try one lock tonight on a second device before the event.
+
 # TONIGHT, BEFORE THE EVENT (staff ranks stage 2, build 27f)
 1. Copy firestore.rules from the repo into Firebase console > Firestore > Rules > Publish. (This also publishes the older security fixes that were still waiting.) The diff is in specs/staff-ranks.md section 3; have your helper chat read it first.
 2. Signed in with Google as the owner: Menu > ADMIN > Staff: hire and manage. Hire each helper and moderator by username at the right rank.
@@ -428,3 +434,6 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   168. Should staff have a badge next to their name in chat?
   169. DEEP MINES auto cash out while not playing: today it only runs while the Mines is open; ore dug while away is paid when you next open it and is then cashed within a second. Do you mean (a) it should pay tickets while you are in ANOTHER game or on the home screen, (b) while the arcade is closed too (paid when you come back, without opening the Mines), or both? Either one changes how tickets are paid, so I want your answer first.
   170. STAFF TASKS (27g): tasks pay 100 to 300 tickets each, once per rank, and none of them rewards muting or removing (so nobody punishes to earn). Finishing them only tells you, in the F8 staff log, that the person is ready; you still promote by hand. Change the tasks, the amounts, or should finishing them promote automatically (that would need a rules change, since only your account can change ranks)?
+  171. EVENTS (27i): a locked game shows your message as the usual toast at the top. Do you want a bigger card with an OK button instead?
+  172. EVENTS: STOP EVERYTHING leaves closed PARTS (chat, prizes, boards) alone; those are still opened from F9. Should it open those too?
+  173. PRESTIGE TREE: you said the full tree should cost 1,000,000 Diamond Stars, then "cost what you want". I will build to 1,000,000 unless you say otherwise.
