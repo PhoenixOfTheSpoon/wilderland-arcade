@@ -1375,3 +1375,10 @@ LEFT, in order:
 ## DEC 9 · BUILD 28d · Events pane: LOCK EVERY GAME (Jonah, after his event)
 - Jonah: "I need a lock everything too cause its a pain to select the games I want displayed". events-admin.js Locks tab: a red LOCK EVERY GAME button (no ticking; uses the Reopen-at time if one is typed). Then he sets the few he wants to Open with each row's own picker.
 - Jonah also said (Dec 9, 11:39): he will let me publish firestore.rules myself through Claude in Chrome once he has it ("you have full power"). Until he has it, rules stay prepare-only. And "go" for the three new Developed games (build one at a time; Game 1 = Cog Hollow) and "do it" for publishing to the artifact.
+
+## DEC 9 · BUILD 28e · LEARN ARCADE: a reload let children out (Jonah's bug report)
+- CAUSE: the "this child is inside" mark is saved as localStorage 'wl-learn-in:<profile key>'. The reload check ran 1.2 s after load with this.profKey(), but for a signed-in player the profile key (…:cloud:<uid>) is not known until the sign-in comes back, so the mark never matched and the arcade stayed open.
+- FIX: dc.html componentDidMount looks for the mark under ANY profile on this device ('wl-learn-in*' == '1') and 0.35 s after load; learn-arcade.js leave() clears every such mark. It is still a child gate, not security (clearing site data removes it).
+- Jonah also wrote "and you can change parent code". I could NOT find a way: setParentCode and removeCode both refuse without parentOK (unlock with the old code), and the Learn Arcade's own "set a code" refuses when one exists (tested). Asked him which screen he used. If he meant that a child can SET a first code when none exists (the lobby offers "Parents: set a code"), that is how 26c was built.
+- Test: dev-tests/learn-reload.js (11).
+- UNFINISHED AND NOT IN THE REPO: stage A of the bigger tree (new file prestige-tree-grow.js + changes in prestige-tree-art.js) was set aside in /tmp/wip while this bug was fixed.
