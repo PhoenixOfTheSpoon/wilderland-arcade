@@ -14,7 +14,7 @@
   const build = () => { list = []; byId = {};
     E.PT.forEach(nd => { const rq = E.ptReq(nd); list.push({id:nd.id, b:B_OLD[nd.b] || nd.b, r:D.OLD_RAR[nd.t], cost:E.ptCost(nd), req:rq ? rq.id : null, n:nd.n, d:nd.d, old:1, fx:nd.fx}); });
     // a new node is kept only if it is well formed: known rarity and bough, a parent that exists, an id no old node uses
-    D.NODES.forEach(nd => { if (!nd || !nd.id || !RAR[nd.r] || !D.BOUGHS.some(b => b.k == nd.b) || list.some(x => x.id == nd.id)) return; list.push({id:nd.id, b:nd.b, r:nd.r, cost:nd.cost > 0 ? nd.cost : RAR[nd.r].cost, req:nd.req || null, n:nd.n, d:nd.d, old:0, fx:nd.fx || {}}); });
+    D.NODES.forEach(nd => { if (!nd || !nd.id || !RAR[nd.r] || !D.BOUGHS.some(b => b.k == nd.b) || list.some(x => x.id == nd.id)) return; list.push({id:nd.id, b:nd.b, r:nd.r, cost:nd.cost > 0 ? nd.cost : RAR[nd.r].cost, req:nd.req || null, n:nd.n, d:nd.d, old:0, fx:nd.fx || {}, pick:nd.pick || null}); });
     list = list.filter(nd => !nd.req || list.some(x => x.id == nd.req)); list.forEach(nd => { byId[nd.id] = nd; }); };
   const nodes = () => { if (!list) build(); return list; }, node = id => { nodes(); return byId[id] || null; };
   const has = (P, id) => !!((P && P.ptree) || {})[id];

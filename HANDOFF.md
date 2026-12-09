@@ -1297,3 +1297,10 @@ LEFT, in order:
 - LESSON for tests: the page may auto-Rebirth on load, so a test that calls WLP.doRebirth must pass its own tickets / rebirths / exp (see dev-tests/prestige-roots.js PX).
 - Tests: dev-tests/prestige-roots.js (11), prestige-tree.js (18), prestige-tree-art.js (29).
 - NEXT: Automation bough (auto-claim the daily reward, auto-open capsules with a switch, auto Rebirth at a chosen target). Read how the daily reward, capsules and the auto Rebirth toggle work before writing nodes.
+
+## DEC 8 · BUILD 27s · PRESTIGE TREE: Automation, Rebirth Planner
+- prestige-tree-data.js: auto_plan (Rare, 150, grows from over1) with `pick` = a choice shown on the card once owned ({k: profile field, label, opts}); prestige-tree.js passes `pick` through; prestige-tree-art.js draws the select (generic: any later node can use pick).
+- prestige-tree-fx.js WLTreeFx.holdRb(P): true while the player owns auto_plan + over1, P.rbTarget > 1 and W.overflowN(P, target) < target. dc.html: 1 line in checkRebirth (only for the automatic path, never for force), rbReady also true while it waits (so REBIRTH NOW shows), 'rbTarget' added to PEXTRA (saved with the profile).
+- Not built (asked in MORNING-REPORT 178): auto-open capsules, a second earning cabinet. Auto-claim dailies has nothing to claim.
+- Tests: dev-tests/prestige-auto.js (15).
+- NEXT: Machines bough (machine mastery from runs, second favourite machine, calmer start speed). Read how P.played / best / ptFav / speed are used first. Then Combos (find where the combo meter is saved: not in P.combo usage I could find; start from E.comboStep / comboCap callers in dc.html).

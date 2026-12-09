@@ -56,3 +56,9 @@ Arrows move between joined nodes, Enter buys, + and - zoom, 0 zoom to fit, Escap
 | root_tools2 | Workbench | Rare | 150 | Tool Shed | every Workshop upgrade starts at Lv 6 |
 | root_keep2 | Taproot | Epic | 1,000 | Deep Roots | keep 25% of every Arcade Expansion level |
 Not built from the brief's Roots ideas: "combo warm at the start" (the combo meter's saved shape must be read first) and "smarter auto-buy priorities" (belongs with the auto-buy settings). 4 of 204 planned new nodes exist.
+
+### Automation (27s)
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| auto_plan | Rebirth Planner | Rare | 150 | Overflow | you choose 1 / 5 / 10 / 25 / 50 / 100: an AUTO Rebirth waits until tickets pay for that many in a row (P.rbTarget); Rebirth now is never held |
+Not built from the brief's Automation ideas, with the reason: auto-claim daily rewards (the dailies already pay by themselves; there is nothing to claim); auto-open capsules (capsules are bought and opened in one step, so "auto" would spend tickets by itself: needs Jonah's word); a second cabinet earning while you play (a new ticket source: needs balance numbers from Jonah). 5 of 204 planned new nodes exist.
