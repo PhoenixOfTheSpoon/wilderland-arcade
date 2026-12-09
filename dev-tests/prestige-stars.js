@@ -1,0 +1,15 @@
+// 28s: Prestige Tree, Rebirth and Stars bough: Deep Mines upgrades and miners kept through a Rebirth; the Rebirth day streak covers missed days.
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({save:{econV:5, achV:2, tickets:1000, earned:1e9, founderChk:1, rebirths:2, autoRb:false}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 320) : '')); };
+ const E = s => p.evaluate(s);
+ await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
+ let r = await E('({n:WLTree.nodes().filter(x => x.b == "stars" && !x.old).length, all:WLTree.nodes().length, plan:WLTree.planTotal(), req:WLTree.req("stars_mine1"), cost:WLTree.cost("stars_crew3")})'); ok('9 new Rebirth and Stars nodes (140 in all), growing from Diamond Pockets; plan still 1,000,000', r.n == 9 && r.all == 140 && r.plan == 1000000 && r.req == 'all1' && r.cost == 6000, r);
+ await E('window.__P = t => ({ptree:t, tickets:1e30, earned:1e30, rebirths:3, stars:5, idle:{grid:[3,9,0,7,2,0,0,0,0,0,0,0], up:{hire:21, cheap:9, speed:1}, ore:500, hires:14, last:1, best:40, gems:6}, upg:{}, exp:{}})');
+ r = await E('(()=>{ const f = t => { const P = __P(t), q = WLP.doRebirth(P); return q && q.patch.idle; }; const a = f({}); return {none:a && [a.grid.join(""), JSON.stringify(a.up), a.hires, a.ore, a.best, a.gems], m:["stars_mine1","stars_mine2","stars_mine3"].map(i => f({[i]:true}).up), c:["stars_crew1","stars_crew2","stars_crew3"].map(i => f({[i]:true}).grid.slice(0, 5).join()), same:(q => q.stars == WLP.doRebirth(__P({})).stars && q.patch.tickets == WLP.doRebirth(__P({})).patch.tickets && q.patch.rebirths == 4)(WLP.doRebirth(__P({stars_mine3:true, stars_crew3:true})))}; })()');
+ ok('without the nodes the mine resets as before (one Lv 1 miner, no upgrades); gems and best depth are untouched', r.none && r.none[0] == '100000000000' && r.none[1] == '{}' && r.none[2] == 1 && r.none[3] == 0 && r.none[4] == 40 && r.none[5] == 6, r.none);
+ ok('Mines upgrades kept: 10%, 25%, 50% of each level, rounded down', JSON.stringify(r.m) == JSON.stringify([{hire:2}, {hire:5, cheap:2}, {hire:10, cheap:4}]), r.m);
+ ok('best miners kept: 1, 2, then 4 (Lv 9, 7, 3, 2)', r.c.join(' | ') == '9,0,0,0,0 | 9,7,0,0,0 | 9,7,3,2,0', r.c);
+ ok('the stars, the starting tickets and the Rebirth count are exactly what they were', r.same);
+ r = await E('(()=>{ const d = n => new Date(Date.now() - n*864e5).toISOString().slice(0, 10), f = (t, ago) => WLTreeStars.keepStr({ptree:t}, {d:d(ago), n:5}); return [f({}, 2), f({stars_str1:true}, 1), f({stars_str1:true}, 2), f({stars_str1:true}, 3), f({stars_str2:true}, 3), f({stars_str3:true}, 5), f({stars_str3:true}, 6)].join(); })()');
+ ok('Rebirth streak: 1, 2, 4 missed days are covered; one more is not; yesterday is left to the old rule', r == 'false,false,true,false,true,true,false', r);
+ const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', !e2.length, e2.slice(0, 3)); await b.close(); })();

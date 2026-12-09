@@ -1477,3 +1477,8 @@ LEFT, in order:
 - Fix: the-wilds-play.js allLanes(e) (boss in a flat view): melee, shots and auto target reach him from any lane. the-wilds-boss.js: B.litLane2 = B.lane2, so both struck lanes stay lit (and are drawn lit); the second lane goes to a lamp that is still dark (bottom first). One lane is always left safe.
 - Test: dev-tests/wilds-lamp.js (12, real J presses from all three lanes, auto attack and a shot from the bottom, double strike lighting, all three lamps then dazed). wilds-w1 72, w3 15, w4 26, w5 23, w6 6, anydir 4, paths 3, areas2 5, fall 5 pass.
 - ALREADY FAILING BEFORE THIS (not touched): dev-tests/wilds-w2.js line 21 crashes on dog.roam (undefined) for the salt dog. Same on the code before this change.
+
+## 28s (Dec 9, overnight chain): PRESTIGE TREE, Rebirth and Stars first chains (9 nodes, 140 built)
+- prestige-tree-stars.js (new, loaded right after prestige-tree-fx.js): wraps WLP.doRebirth once more and only adds to patch.idle (up levels kept by %, best miners kept in the first grid slots). WLTreeStars.keepStr(P, st) is asked by the shell where the Rebirth day streak is counted (1 line in dc.html).
+- Tests: prestige-stars.js 7.
+- Next on the chain: the 4 Crown capstones, then more chains per bough (460 nodes to go), then the mines.

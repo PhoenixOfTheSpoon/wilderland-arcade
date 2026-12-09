@@ -220,3 +220,17 @@ The second try, the longer card and the how-to line work in the shared question 
 | learn_deck3 | Library Card | Epic | 1,000 | learn_deck2 | The last 50 questions you missed are kept on this device. Practise them again any time from this card. Practice pays nothing; a question you get right leaves the deck |
 | learn_try1 | Second Try | Rare | 150 | learn_shield2 | A wrong pick in a question box is greyed out and you may try once more. A right answer on a later try keeps your game going, but pays no Learn bonus and does not count for your streak |
 | learn_try2 | Third Try | Legendary | 6,000 | learn_try1 | A wrong pick in a question box is greyed out and you may try twice more. A right answer on a later try keeps your game going, but pays no Learn bonus and does not count for your streak |
+
+## 28s · STAGE B, part 4: Rebirth and Stars, first chains (9 nodes, 140 built in all). File: prestige-tree-stars.js. Test: dev-tests/prestige-stars.js (7)
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| stars_mine1 | Pit Props | Uncommon | 25 | Diamond Pockets | keep 10% of every Deep Mines upgrade level through a Rebirth |
+| stars_mine2 | Timbered Shafts | Rare | 150 | Pit Props | keep 25% |
+| stars_mine3 | Old Workings | Epic | 1,000 | Timbered Shafts | keep half |
+| stars_crew1 | Loyal Miner | Rare | 150 | Pit Props | your best Deep Mines miner stays through a Rebirth |
+| stars_crew2 | Loyal Crew | Epic | 1,000 | Loyal Miner | your 2 best miners stay |
+| stars_crew3 | Loyal Company | Legendary | 6,000 | Loyal Crew | your 4 best miners stay |
+| stars_str1 | Day Off | Uncommon | 25 | Diamond Pockets | missing 1 day does not break your Rebirth day streak |
+| stars_str2 | Weekend Off | Rare | 150 | Day Off | missing up to 2 days |
+| stars_str3 | Week Away | Epic | 1,000 | Weekend Off | missing up to 4 days |
+Not built here: flat Golden Stars (question 179), Overflow changes (the Opus session reworked Overflow today in 28m; leave it alone until that settles), Rebirth Road quality of life (rebirth-road.js must be read first), keeping the "hires" count (it makes the next hire dearer, so keeping it would hurt).
