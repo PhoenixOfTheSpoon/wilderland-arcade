@@ -36,7 +36,7 @@
       '.wl-spot button{width:150px!important}.wl-spot img{width:56px!important;height:56px!important}' +
       '@keyframes wlSpot{0%,100%{box-shadow:0 0 0 0 rgba(249,191,1,0)}50%{box-shadow:0 0 0 5px rgba(249,191,1,.28)}}' +
       '@media (prefers-reduced-motion:reduce){.wl-spot{animation:none}} .wl-lowfx .wl-spot{animation:none}' +
-      '.wl-evk{position:fixed;inset:0;z-index:99990;background:rgba(18,19,19,.82);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}' +
+      '.wl-evk{position:fixed;inset:0;z-index:99990;background:rgba(18,19,19,.82);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Uncut Sans","Inter",system-ui,sans-serif}' +
       '.wl-evk>div{background:#EDE9D8;color:#121313;border:3px solid #121313;border-radius:16px;max-width:420px;width:100%;padding:20px;text-align:center}' +
       '.wl-evk b{display:block;font-size:20px;letter-spacing:.04em;margin-bottom:8px}.wl-evk i{display:block;font-style:normal;font-size:44px;font-weight:800;color:#015640;margin-top:10px}';
     document.head.appendChild(s); };
@@ -45,7 +45,7 @@
   let kick = null;
   A.evKick = (id, done) => { if (kick) return; css(); let n = 5; const m = msg(id), ov = document.createElement('div'); ov.className = 'wl-evk'; ov.setAttribute('role', 'alertdialog');
     const card = document.createElement('div'), h = document.createElement('b'), p = document.createElement('span'), c = document.createElement('i');
-    h.textContent = 'THIS GAME IS CLOSING'; p.textContent = (m ? m + ' ' : '') + 'Your game is saved. Back to the arcade floor in'; c.textContent = n;
+    h.textContent = 'THIS GAME IS CLOSING'; p.textContent = (m ? m + (/[.!?]$/.test(m) ? ' ' : '. ') : '') + 'Your game is saved. Back to the arcade floor in'; c.textContent = n;
     card.append(h, p, c); ov.appendChild(card); document.body.appendChild(ov);
     const end = () => { clearInterval(kick); kick = null; ov.remove(); try { done(); } catch (e) {} };
     kick = setInterval(() => { n--; c.textContent = Math.max(0, n); if (n <= 0) end(); else if (!locked(id)) { clearInterval(kick); kick = null; ov.remove(); } }, 1000); };

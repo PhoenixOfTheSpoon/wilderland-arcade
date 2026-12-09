@@ -6,7 +6,7 @@
 (function () { const A = window.Arcade = window.Arcade || {games:{}}; let ov = null, api = null, tab = 'locks', q = '', tick = {}, timer = 0;
   const el = (t, a, ...k) => { const e = document.createElement(t); Object.entries(a || {}).forEach(([n, v]) => { if (n == 'cls') e.className = v; else if (n == 'style') Object.assign(e.style, v); else if (n.slice(0, 2) == 'on') e[n] = v; else if (v != null && v !== false) e.setAttribute(n, v); }); k.flat().forEach(c => c != null && e.append(c)); return e; };
   const css = () => { if (document.getElementById('wlev-css')) return; const s = el('style', {id:'wlev-css'});
-    s.textContent = '.wlev{position:fixed;inset:0;z-index:99970;background:rgba(18,19,19,.86);display:flex;justify-content:center;padding:10px;font-family:inherit}' +
+    s.textContent = '.wlev{position:fixed;inset:0;z-index:99970;background:rgba(18,19,19,.86);display:flex;justify-content:center;padding:10px;font-family:"Uncut Sans","Inter",system-ui,sans-serif}' +
       '.wlev-card{background:#EDE9D8;color:#121313;border:3px solid #121313;border-radius:16px;width:100%;max-width:860px;display:flex;flex-direction:column;overflow:hidden}' +
       '.wlev-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#121313;color:#EDE9D8}.wlev-head b{font-size:16px;letter-spacing:.08em;margin-right:auto}' +
       '.wlev-body{padding:12px;overflow:auto;flex:1}.wlev-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:2px solid #121313;border-radius:10px;padding:6px 8px;margin-bottom:6px}' +

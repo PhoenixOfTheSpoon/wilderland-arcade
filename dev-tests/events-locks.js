@@ -52,6 +52,7 @@ const L = require('./lib.js');
  ok('Escape closes the pane', await (async()=>{ await p.keyboard.press('Escape'); await W(200); return !(await E('!!document.querySelector(".wlev")')); })());
  // welcome card for a brand new player
  const n = await L.start({ctx:{viewport:{width:390,height:780}}, save:{econV:5, achV:2, founderChk:1}}); await n.p.waitForTimeout(4500);
+ ok('a brand-new player gets the welcome card alone, not the list of updates', await n.p.evaluate('!document.querySelector(".wlq-ov") && getComputedStyle(document.querySelector(".wl-wel")).fontFamily.includes("Uncut")'));
  ok('a new player sees the welcome card (phone size)', await n.p.evaluate('!!document.querySelector(".wl-wel") && document.querySelector(".wl-wel").innerText.includes("1. Play games to earn tickets")'));
  ok('it fits a phone', await n.p.evaluate('(()=>{ const r = document.querySelector(".wl-wel > div").getBoundingClientRect(); return r.width <= 390 && r.height <= 780; })()'));
  await n.p.evaluate('document.querySelector(".wl-wel-go").click()'); await n.p.reload(); await n.p.waitForTimeout(5500); ok('closed once, never again', !(await n.p.evaluate('!!document.querySelector(".wl-wel")'))); await n.b.close();

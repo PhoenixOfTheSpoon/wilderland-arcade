@@ -16,7 +16,7 @@
   const css = () => { if (document.getElementById('wlc-css')) return; const s = document.createElement('style'); s.id = 'wlc-css';
     s.textContent = '#wlc-layer{position:fixed;inset:0;pointer-events:none;z-index:8990;overflow:hidden}#wlc-layer *{pointer-events:none}#wlc-layer canvas{position:absolute;inset:0;width:100%;height:100%}' +
       '#wlc-frame{position:absolute;inset:0;border:5px solid transparent;border-radius:6px;box-sizing:border-box}' +
-      '#wlc-tag{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:#121313;color:#EDE9D8;border:2px solid #EDE9D8;border-radius:999px;padding:2px 10px;font:800 11px/1.4 inherit;letter-spacing:.1em;white-space:nowrap;opacity:.9}' +
+      '#wlc-tag{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:#121313;color:#EDE9D8;border:2px solid #EDE9D8;border-radius:999px;padding:2px 10px;font:800 11px/1.4 "Uncut Sans","Inter",system-ui,sans-serif;letter-spacing:.1em;white-space:nowrap;opacity:.9}' +
       '.wlc-tint{position:absolute;inset:0;opacity:.13;background:linear-gradient(120deg,#FF4539,#F9BF01,#00B451,#64CDF5,#EA55AB,#FF4539);background-size:300% 300%;animation:wlcTint 9s linear infinite}' +
       '@keyframes wlcTint{0%{background-position:0 50%}100%{background-position:300% 50%}}' +
       '.wlc-disco i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;opacity:.16;animation:wlcSpin 5s ease-in-out infinite alternate}@keyframes wlcSpin{0%{transform:translate(0,0)}100%{transform:translate(22vw,16vh)}}' +
@@ -34,7 +34,7 @@
   const draw = tn => { raf = 0; if (!layer) return; const dt = Math.min(.1, (tn - last)/1000 || 0); last = tn;
     if (dt > .04) { slowT += dt; if (slowT > 2) slow = true; } else slowT = Math.max(0, slowT - dt);
     const r = Math.min(1.5, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (cvs.width != Math.round(W*r) || cvs.height != Math.round(H*r)) { cvs.width = Math.round(W*r); cvs.height = Math.round(H*r); }
-    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); const K = st.kinds;
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); const K = st.kinds; if (st.calm || !st.on) { flakes.length = 0; run.length = 0; st.n = 0; return; }   /* 27y: a frame that was already queued when calm switched on must not draw (it left frozen snow on screen) */
     if (K.includes('blizzard')) { const cap = Math.min(60, Math.round(W*H/22000)); while (flakes.length < cap) flakes.push({x:Math.random()*W, y:Math.random()*H, v:40 + Math.random()*70, s:1 + Math.random()*2.2, w:Math.random()*6});
       g.fillStyle = 'rgba(255,255,255,.85)'; for (const f of flakes) { f.y += f.v*dt; f.x += Math.sin(f.w += dt)*18*dt - 30*dt; if (f.y > H) { f.y = -4; f.x = Math.random()*W; } if (f.x < -4) f.x = W + 4; g.fillRect(f.x, f.y, f.s, f.s); } } else flakes.length = 0;
     if (K.includes('stampede')) { if (run.length < 5 && Math.random() < dt/1.6) run.push({x:-30, v:150 + Math.random()*120, s:.9 + Math.random()*.5, p:0}); for (const c of run) { c.x += c.v*dt; c.p += dt*16; critter(c.x, 30 + 9*c.s, c.s, c.p); } run = run.filter(c => c.x < W + 30); } else run.length = 0;

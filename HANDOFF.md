@@ -1337,3 +1337,10 @@ LEFT, in order:
 - FIX: the data is saved as ONE text field, config/control.evj (JSON). firebase-sync.js setEv writes evj; setDown mirrors it into localStorage 'wl-evj' (so it is applied even if the control record arrives before events-core.js listens); events-core.js reads evj first and the old map `ev` only when there is no evj. The stale `ev` map (if Jonah saved anything on 27i to 27w) is simply ignored from the first save on 27x.
 - Same trap for anyone adding to config/control: never save a map you need to shrink; save lists or text. (blocks.g / blocks.p are lists, which is why they always worked.)
 - Still NOT tested against the real database. No What's New line (owner-only fix; WN.v moved to 27x with no new item).
+
+## DEC 9 · BUILD 27y · what a BRAND-NEW player saw (checked with an empty browser, for Jonah's event)
+- FOUND: (1) a new player got the What's New list (six update notes that mean nothing to them) AND the welcome card on top of it; (2) the welcome card, the "THIS GAME IS CLOSING" card, the Events pane and the chaos label were in the browser's serif font: they hang off <body>, and `font-family: inherit` there is not the arcade font.
+- FIX: welcome-card.js shows 0.9 s after load (was 3.5 s), marks What's New as read for that player (the same two localStorage keys qol.js uses) and removes a What's New card that is already up or arrives in the next 5 s. All four overlays name the arcade font. The closing card adds a full stop after the owner's message.
+- LESSON: anything appended to document.body must set its own font-family. And look at new screens in a picture, not only in tests: the font slip passed 30 checks.
+- WN.v left at 27x (no new line). Tests: dev-tests/events-locks.js (33).
+- Also 27y, events-chaos.js: a frame already queued when calm came on drew one last time and left frozen snowflakes on screen in calm mode. draw() now clears and stops when calm. (Found because the test failed on timing this run.)
