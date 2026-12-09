@@ -1267,3 +1267,8 @@ LEFT, in order:
 - Plan total = 58 (old) + sum(cost x plan) = exactly 1,000,000. If a planned node is dropped, re-set the Wilderland price so the total holds.
 - NEXT (stage 2): prestige-tree-art.js (full screen canvas, pan / zoom, medallions, detail card, minimap, filters), open it from the Prize Counter 'prestige' tab (prizes2.js calls WLE.ptPanel) and the Diamond pop-up; icons into icons-data.js; key clash check; admin "preview everything owned" + cost table. Then boughs one per build.
 - Test: dev-tests/prestige-tree.js (17). No What's New line (nothing a player can see).
+
+## DEC 8 · BUILD 27n · Monty's Mountains: could not jump at 1771 m on Old Crown (bug report, Jonah, with Crown Boots)
+- CAUSE: jump height depended on the frame rate (P.vy -= GRAV*dt; P.y += P.vy*dt per frame). Crown Boots reached 98 px at 60 fps and 95 px at 30 fps, but the gap from the 1770.5 m ledge to the 1818.8 m rest ledge is 96.6 px (Old Crown top-half gaps run 90 to 97). The same thing made some Emberhorn top-half and Old Crown lower-half gaps (up to 85.9) unreachable with Basalt-soled Boots at 60 fps (85.6).
+- FIX montys-mountains.js: the fall runs in exact 1/240 s steps (y += vy*h - G*h*h/2), so the height is v*v/1800 at any frame rate. Jump speeds: 275 / 329 / 372 / 401 / 455 (heights 42 / 60 / 77 / 89 / 115). Each pair still falls short of the next half's shortest gap (44 / 62 / 78 / 90), so the boots gates are kept. Ledges, pick-ups and saves are unchanged.
+- WLMonty._jumpTest(boots, fps, flat) = test hook (works on a deep copy, never saves). Tests: dev-tests/monty-jump.js (5), learn-arcade.js checks updated to the new speeds (53 pass), monty-admin.js passes.

@@ -22,7 +22,7 @@
     {id:'boots3', gear:'boots', tier:3, n:'Basalt-soled Boots', need:{basalt:3, obsidian:2}, d:'A higher jump. The top half of Emberhorn needs them.'},
     {id:'air1', gear:'air', tier:1, n:'Bigger Air Bottle', need:{pumice:2, obsidian:1}, d:'You carry more air, so it lasts longer between rests.'},
     {id:'boots4', gear:'boots', tier:4, n:'Crown Boots', need:{marble:3, ice:2}, d:'The highest jump of all. The top half of Old Crown needs them.'}];
-  const AIR = 100, GRAV = 900, JUMP0 = 262, JUMP1 = 322, JUMP2 = 372, JUMP3 = 400, JUMP4 = 428, SPEED = 110, DARK = 3;
+  const AIR = 100, GRAV = 900, JUMP0 = 275, JUMP1 = 329, JUMP2 = 372, JUMP3 = 401, JUMP4 = 455, SPEED = 110, DARK = 3;   /* 27n JUMP FIX (Jonah: "can't jump" at 1771 m on Old Crown): jump heights are now exact (v*v/1800 world px) at any frame rate. Each pair of boots clears the tallest gap of the half it is for with room to spare, and still falls short of the shortest gap of the next half: 42 < 44, 60 < 62, 77 < 78, 89 < 90; Crown Boots 115 (tallest Old Crown gap 97). */
   let host = null, api = null, onExit = null, cv = null, g = null, raf = 0, last = 0, T = 0, S = null, bad = false, P = null, L = null, keys = {}, cam = 0, st = 'play', lec = null, dark = 0, msg = null, paused = false, btns = [], near = null, onUp = null, forgeMsg = '', touchUI = null, admUI = null, SC = 2;
   const adm = {sp:1};   // ADMIN (26k, Jonah: "an admin mode bypass so I can speed them up or instant"): lesson speed, only settable from the admin row, never saved
   const KEY = () => 'wl-monty-v1:' + ((api && api.profKey && api.profKey()) || 'guest');
@@ -30,7 +30,8 @@
   const load = () => { bad = false; let raw = null; try { raw = localStorage.getItem(KEY()); } catch (e) { bad = true; } let s = null; if (raw != null) { try { s = JSON.parse(raw); if (!s || typeof s != 'object') throw 0; } catch (e) { bad = true; s = null; } }
     let c = null; try { c = api && api.cloud && api.cloud.get(); } catch (e) {} if (!bad && c && c.v && (!s || (c.t || 0) > (s.t || 0))) s = c;   // the newer of this computer and the account
     S = Object.assign(fresh(), s || {}); S.gear = Object.assign({boots:0, axe:0, air:0}, S.gear); for (const k of ['best', 'top', 'bag', 'deck', 'got']) S[k] = S[k] || {}; S.notes = S.notes || []; { const seen = {}; S.notes = S.notes.filter(n => n && n.f && !seen[n.f] && (seen[n.f] = 1)); }   /* NO-REPEAT (27g, Jonah's Field Notes showed the same two marble facts over and over): each fact is kept once. Notes written before 26o are tidied here. */ };
-  const save = now => { if (bad || !S) return; S.t = Date.now(); try { localStorage.setItem(KEY(), JSON.stringify(S)); } catch (e) {} if (now || !save.t || Date.now() - save.t > 8000) { save.t = Date.now(); try { api && api.cloud && api.cloud.set(S); } catch (e) {} } };
+  let jt = false;   // 27n: true only while M._jumpTest runs, so a test never saves or rebinds
+  const save = now => { if (bad || !S || jt) return; S.t = Date.now(); try { localStorage.setItem(KEY(), JSON.stringify(S)); } catch (e) {} if (now || !save.t || Date.now() - save.t > 8000) { save.t = Date.now(); try { api && api.cloud && api.cloud.set(S); } catch (e) {} } };
   M.peek = a => { const keep = api; api = a || api; let s = null; try { s = JSON.parse(localStorage.getItem(KEY())); } catch (e) {} let c = null; try { c = api && api.cloud && api.cloud.get(); } catch (e) {} api = keep || api; if (S && root()) return S; return (c && (!s || (c.t || 0) > (s.t || 0))) ? c : s; };
   const root = () => !!cv;
   // ---- the mountain: a fixed list of ledges, the same every time ----
@@ -58,14 +59,15 @@
   const forge = r => { if ((S.gear[r.gear] | 0) != r.tier - 1) return; if (!can(r)) { forgeMsg = 'Not enough yet.'; return; } for (const k in r.need) S.bag[k] -= r.need[k]; S.gear[r.gear] = r.tier; forgeMsg = 'Forged: ' + r.n + '.'; save(true); };
   // ---- one step ----
   // LATE-SIGN-IN (26t): the save key is fixed when the game opens. While you are simply standing in play, if the account has signed in since, this visit is saved under the key it started with and the account's own climb is loaded.
-  let lkT = 0; const lateKey = dt => { lkT += dt; if (lkT < .5 || st != 'play' || !api || !api.liveKey || !api.rebind) return; lkT = 0; if (api.liveKey() == api.profKey()) return; save(true); api.rebind(); load(); L = build(S.mt in MOUNTS ? S.mt : 1); place(S.rest | 0); say('Your account signed in. This is your saved climb.', 4); };
+  let lkT = 0; const lateKey = dt => { if (jt) return; lkT += dt; if (lkT < .5 || st != 'play' || !api || !api.liveKey || !api.rebind) return; lkT = 0; if (api.liveKey() == api.profKey()) return; save(true); api.rebind(); load(); L = build(S.mt in MOUNTS ? S.mt : 1); place(S.rest | 0); say('Your account signed in. This is your saved climb.', 4); };
   const tick = dt => { T += dt; lateKey(dt); if (msg && (msg.s -= dt) <= 0) msg = null; if (paused) return;
     if (st == 'lecture') { lec.t += dt*adm.sp; if (lec.t >= lec.total) { lec = null; st = 'play'; S.pend = null; save(true); } return; }       // nothing but time moves a lecture on
     if (st == 'dark') { if ((dark -= dt) <= 0) wake(); return; }
     if (st != 'play') return;
     const mx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0); if (mx) P.dir = mx; P.walk = !!mx && !!P.on; const slide = P.on && P.on.ice && !S.gear.axe ? P.dir*55 : 0; P.x = Math.max(8, Math.min(VW - 8, P.x + (mx*SPEED + slide)*dt));   /* ice without the Ice Axe: you keep sliding the way you face */
     if (keys.jump && P.on) { P.vy = jumpV(); P.on = null; } if (P.on && (P.x < P.on.x - 4 || P.x > P.on.x + P.on.w + 4)) P.on = null;
-    if (!P.on) { const y0 = P.y; P.vy -= GRAV*dt; P.y += P.vy*dt; if (P.vy <= 0) for (const o of L.led) if (P.x >= o.x - 4 && P.x <= o.x + o.w + 4 && y0 >= o.y - .5 && P.y <= o.y) { P.y = o.y; P.vy = 0; P.on = o; break; } if (P.y < 0) { P.y = 0; P.vy = 0; P.on = L.led[0]; } }
+    /* 27n: the fall is worked out in small exact steps (1/240 s), so a slow frame (Chromebooks, a busy page) no longer makes the jump lower. Before this, Crown Boots reached 98 px at 60 fps and 95 px at 30 fps, but the gap above 1770 m on Old Crown is 97 px. */
+    if (!P.on) { let rem = dt; while (rem > 1e-6 && !P.on) { const h = Math.min(1/240, rem); rem -= h; const y0 = P.y; P.y += P.vy*h - .5*GRAV*h*h; P.vy -= GRAV*h; if (P.vy <= 0) for (const o of L.led) if (P.x >= o.x - 4 && P.x <= o.x + o.w + 4 && y0 >= o.y - .5 && P.y <= o.y) { P.y = o.y; P.vy = 0; P.on = o; break; } if (P.y < 0) { P.y = 0; P.vy = 0; P.on = L.led[0]; } } }
     const a = alt(); if (a > (S.best[L.n] | 0)) S.best[L.n] = a;
     const resting = P.on && (P.on.rest || P.on.base) && !mx && !slide; if (resting) { P.air = Math.min(airMax(), P.air + 30*dt); if (P.on.i != null && (S.rest | 0) != L.led.indexOf(P.on) && P.on.rest) { S.rest = L.led.indexOf(P.on); save(); say('Rest ledge. You will wake here if the air runs out.', 3); } } else P.air -= (1 + a/400)*dt;
     if (P.air <= 0) { P.air = 0; return passOut(); }
@@ -132,5 +134,9 @@
     if (S.pend && F().by(S.pend)) teach(F().by(S.pend));
     last = performance.now(); raf = requestAnimationFrame(frame); };
   M.close = toLobby => { if (!cv) return; save(true); cancelAnimationFrame(raf); window.removeEventListener('keyup', onUp, true); window.removeEventListener('resize', fit); try { cv.remove(); touchUI && touchUI.remove(); admUI && admUI.remove(); admUI = null; adm.sp = 1; } catch (e) {} cv = g = null; const ex = onExit; onExit = null; if (toLobby && ex) ex(); };
+  // 27n test hook: jump from the Old Crown ledge near 1770 m (or straight up from flat ground with flat = true) using the real tick at a chosen frame rate. Restores everything after.
+  M._jumpTest = (boots, fps, flat) => { const keep = {S, P, L, st, paused, keys, lec, msg}; S = JSON.parse(JSON.stringify(S)); S.gear.boots = boots; S.gear.axe = 1; L = build(4); paused = false; st = 'play'; keys = {};
+    let o = L.led.find(q => q.y/PX > 1765 && q.y/PX < 1775) || L.led[1]; if (flat) o = L.led[0]; P = {x:flat ? 240 : 205, y:o.y, vx:0, vy:0, on:o, dir:1, air:1e9, walk:false};
+    let peak = 0, landed = null; keys.jump = true; jt = true; try { for (let f = 0; f < fps*3; f++) { tick(1/fps); keys.jump = false; peak = Math.max(peak, P.y - o.y); if (P.on && P.on !== o) { landed = Math.round(P.on.y/PX); break; } } } finally { jt = false; ({S, P, L, st, paused, keys, lec, msg} = keep); } return {peak, landed}; };
   M._dbg = () => ({get S() { return S; }, get P() { return P; }, get L() { return L; }, get st() { return st; }, set st(v) { st = v; }, get lec() { return lec; }, get paused() { return paused; }, set paused(v) { paused = v; }, get near() { return near; }, get dark() { return dark; }, tick, pick, passOut, forge, use, save, go, newDay, build, RECIPES, MOUNTS, AIR, airMax, jumpV, place, alt, btns:() => btns});
 })();
