@@ -1366,3 +1366,8 @@ LEFT, in order:
 - MY SLIP: 28b went out although one check had failed ("none on top of another": Streak Shield sat 67 units from a Learning node; the limit is 70). I had chained the publish after the tests in one command. Nothing was broken for players (the two medallions were close, not overlapping), but the rule is: read the test output BEFORE the publish command, never in the same command.
 - FIX prestige-tree-art.js BG: luck a 24 -> 14, auto y -170 -> -140 and a 12 -> 4. No two nodes are now closer than 90 units (was 67).
 - When adding nodes: run /tmp-style clash check (see dev-tests/prestige-tree-art.js "none on top of another") and LOOK at a picture.
+
+## DEC 9, 4 am · FINAL CHECK ON 28c, and the night chat stops publishing here
+- All sixteen test files from the night were run against the final code: events-locks 33, events-chaos 20, xtra-cards 12, fish-deep 7, prestige-tree 18, prestige-tree-art 29, prestige-roots 11, prestige-auto 15, prestige-mach 15, prestige-combo 12, prestige-prize 10, prestige-luck 12, prestige-streak 10, home-start 9, staff-ranks 34, prize-tidy 6. The smoke test (41 games) last passed on 28b; 28c changed two layout numbers in prestige-tree-art.js only.
+- dev-tests/fish-deep.js: its first check compared the depth to an exact number and failed whenever a frame had already run. It now allows the first frame's movement (test only; the game was right).
+- The check-in chain was ended at 4 am on purpose: nothing more should reload players before Jonah's morning event. Pick up from "NEXT" in the 28b / 27z entries and NEXT-CHAT-PROMPT.md.

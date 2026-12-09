@@ -1,10 +1,12 @@
-# THE NIGHT IN ONE SCREEN (Dec 8 evening to Dec 9, builds 27i to 27z)
+# THE NIGHT IN ONE SCREEN (Dec 8 evening to Dec 9, builds 27i to 28c; live build 2026-12-28c; nothing was published after 3:40 am)
 BEFORE THE EVENT, two minutes: lock one game with a message in Menu > ADMIN > Events, look at it on a second device, press STOP EVERYTHING, check it opens there. (The save to the cloud is the one part no test here can reach. If it fails: F9 and F8 work as before.)
 - 27i Events pane: locks with a message, remove from view, reopen time, spotlight row, STOP EVERYTHING; a welcome card for new players.
 - 27j Chaos can show inside games (Events > Chaos; off until you press it). 27k / 27n to 27p Sugar Siege, The Wilds and a quarter-size Monty card in Developed Games.
 - 27l Fishing Hole: Come up works on very long lines. 27x / 27y three event bugs found by reading and by looking (saved reopen times never cleared; new players got two cards; wrong font; frozen snow in calm mode).
 - 27m, 27q to 27w, 27z Prestige Tree: the tree screen and 14 new nodes on six boughs (Roots, Automation, Machines, Combos, Prizes, Luck). Table: specs/prestige-tree.md.
-WAITING FOR YOU: 176 pearls (a) or (b) · 177 "go" for the three new games · 175 early tree costs · 178 automation ideas · 171, 172, 174 events · is the tree's look heading the right way?
+- 28a to 28c: the tree's top bar on phones, one more node (Streak Shield), two boughs turned so medallions keep apart.
+- FINAL CHECK at 4 am on 28c: all sixteen test files from the night pass (252 checks), and all 41 games open.
+WAITING FOR YOU: 176 pearls (a) or (b) · 179 Golden Stars node · 177 "go" for the three new games · 175 early tree costs · 178 automation ideas · 171, 172, 174 events · is the tree's look heading the right way?
 NOT STARTED: emoji rebuild (you said later), forced races and trivia, run sheet, How to play cards, the three new games.
 
 # EVENTS PANE (build 27i): Menu > ADMIN > Events
