@@ -1411,3 +1411,8 @@ LEFT, in order:
 - prestige-tree-grow.js: a chain that runs past the end of its twig takes the nearest free place on the same bough ("hop"), link drawn from its real parent. Before this, 22 of the new nodes had no place.
 - Tests: dev-tests/prestige-chains.js (24). All nine older tree tests pass (tree 18, art 32, roots 11, auto 15, mach 15, combo 12, prize 10, luck 12, streak 10).
 - NEXT (stage B, part 2 onward): Pets and Home and Learning chains (need hooks in the pets and learning code: read them first), Rebirth and Stars (NOT flat Golden Stars, question 179), the 4 Crown capstones, then more chains per bough until 600. 504 nodes to go. Questions 180 and 181 are new.
+
+## 28i (Dec 9): STAFF TASKS rebuilt (Jonah: "make the tasks much better and more numerous cause some are painful and its kinda hard to do")
+- staff.js TASKS(rank, stage3): read, days 2/3/4 (a check-in counts the day), mins 10/20/30 (W._clock at the end of the file counts while the tab is visible once staff.js is loaded, panel open or closed), quiz (QUIZ, 5 questions, first answer is the right one, shown rotated), tabs (3 different tabs), chat (own message seen in the chat list today, 1/2/3 days), boards (stage 3 only: top 10 of 3 games), and flags as an optional BONUS (1/2/3). DAILY = 25 tickets for the first check-in of a day.
+- "Told the owner" fires when every non-bonus task is paid. Old saved fields are kept; nothing is reset; a paid task stays paid.
+- Tests: staff-powers.js 29, staff-ranks.js 34.
