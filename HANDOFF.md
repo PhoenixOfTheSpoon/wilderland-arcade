@@ -1488,3 +1488,10 @@ LEFT, in order:
 - Note: Undo gives back tickets through its refund number (qol.js Q.mark sets prev, then tickets = now + refund), not through prev.tickets.
 - Test: dev-tests/admin-spend.js (6). auto-mult 13 and smoke (41 games) pass.
 - 28t/28u live-check note (21:55 UTC): the live check could not open a game because Jonah had the arcade in maintenance mode until 22:11 UTC ("Do your jobs do nature walk."), not because of a bug. The live page serves build 28u with prestige-tree-stars.js; the same test passes locally on 28u.
+
+## 28v (Dec 9, overnight chain): PRESTIGE TREE, the four Crown capstones (144 built)
+- prestige-tree.js: a node may carry needs:[ids]; can() refuses until all are owned (why 'need', need = first missing, missing = how many); a node whose needs do not all exist is left out.
+- prestige-tree-crown.js (new, loaded after prestige-tree-learn.js): the four nodes; wraps WLE.comboWarmMs (Everwarm) and WLE.ptGame (Festival). Evergreen is keepExp 100 (the Roots rule). Open Hand is capPityR 4, read in prestige-tree-fx.js (the pity loop now rolls up to 600 times).
+- prestige-tree-grow.js: several trunk-grown nodes on one bough each take the next free place (before, only the first got a place). prestige-tree-art.js: the card names the first missing need.
+- Tests: prestige-crown.js 8.
+- Tree status: 144 of 600 built. Still to do on the tree: home set perks, a pet that finds a capsule a day, Rebirth Road quality of life, more forks on Automation / Machines / Combos / Prizes / Luck. Next on the chain: the mines (about 2,000,000 more caves).

@@ -234,3 +234,13 @@ The second try, the longer card and the how-to line work in the shared question 
 | stars_str2 | Weekend Off | Rare | 150 | Day Off | missing up to 2 days |
 | stars_str3 | Week Away | Epic | 1,000 | Weekend Off | missing up to 4 days |
 Not built here: flat Golden Stars (question 179), Overflow changes (the Opus session reworked Overflow today in 28m; leave it alone until that settles), Rebirth Road quality of life (rebirth-road.js must be read first), keeping the "hires" count (it makes the next hire dearer, so keeping it would hurt).
+
+## 28v · THE CROWN (4 nodes, 144 built in all). File: prestige-tree-crown.js. Test: dev-tests/prestige-crown.js (8)
+A Crown node grows from the trunk and has a `needs` list: every node on it must be owned (WLTree.can names the first missing one; the card shows the whole list).
+| id | Name | Cost | Needs | What it does |
+|---|---|---|---|---|
+| crown_warm | Everwarm | 92,273 | Sun Stone, Eternal Hearth, Long Journey | your combo never goes cold |
+| crown_fest | Festival | 92,273 | Machine of the Day, Third Favorite, Living Legend, Twin Hearts | three Machines of the Day instead of one |
+| crown_ever | Evergreen | 92,273 | World Roots, Heart of the Forge, Heirlooms, Loyal Company, Grand Plan | a Rebirth no longer lowers your Arcade Expansions |
+| crown_hand | Open Hand | 92,273 | Kindest Machine, Collector's Eye, Critter Parade, Third Try | Kind Machine's sure capsule is Legendary or better (never Cosmic or Wilderland) |
+None multiplies all tickets. Festival gives the favorite bonus to two more machines a day (question 181 covers how strong extra favorites are).

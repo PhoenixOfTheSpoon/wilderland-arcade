@@ -28,7 +28,7 @@
   //   Fresh Eyes: a prize you already own gets one more roll; the second is kept if it is new to you and at least as rare.
   const pityN = P => Math.max(5, 25 - E.ptVal(P, 'capPityCut')), pityLeft = P => pityN(P) - ((P.capsules | 0) % pityN(P));   /* 28h: the Kind Machine chain brings it down from every 25th to every 10th */
   if (W.rollCap && !W.rollCap._pt) { const oc = W.rollCap; W.rollCap = function (c, P) { let it = oc.call(this, c, P); try {
-        if (E.ptVal(P, 'capPity') && ((P.capsules | 0) + 1) % pityN(P) == 0) { for (let k = 0; k < 400 && it.r < 3; k++) { const x = oc.call(this, c, P); if (x.r > it.r) it = x; } }
+        if (E.ptVal(P, 'capPity') && ((P.capsules | 0) + 1) % pityN(P) == 0) { const need = Math.max(3, E.ptVal(P, 'capPityR') | 0);   /* 28v Crown · Open Hand: the sure capsule is Legendary or better (still only the old roll, so never Cosmic or Wilderland) */ for (let k = 0; k < 600 && it.r < need; k++) { const x = oc.call(this, c, P); if (x.r > it.r) it = x; } }
         if (E.ptVal(P, 'capFresh') && (P.prizes || {})[it.id]) { const tries = Math.max(1, E.ptVal(P, 'capFreshN'));   /* 28h: 1 extra roll, up to 4 with the chain; the first good one is kept */ for (let k = 0; k < tries; k++) { const x = oc.call(this, c, P); if (!(P.prizes || {})[x.id] && x.r >= it.r) { it = x; break; } } } } catch (e) {} return it; }; W.rollCap._pt = 1; }
   // LUCK AND CRITTERS: economy.js keeps the critter private, so these two watch the page. A critter is a .wle-critter element on <body>; it is
   // removed when caught (after a click) or when it runs off. WLE.spawnCritter() sends a new one (only when none is on screen).

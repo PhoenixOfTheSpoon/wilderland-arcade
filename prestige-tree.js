@@ -14,11 +14,11 @@
   const build = () => { list = []; byId = {};
     E.PT.forEach(nd => { const rq = E.ptReq(nd); list.push({id:nd.id, b:B_OLD[nd.b] || nd.b, r:D.OLD_RAR[nd.t], cost:E.ptCost(nd), req:rq ? rq.id : null, n:nd.n, d:nd.d, old:1, fx:nd.fx}); });
     // a new node is kept only if it is well formed: known rarity and bough, a parent that exists, an id no old node uses
-    D.NODES.forEach(nd => { if (!nd || !nd.id || !RAR[nd.r] || !D.BOUGHS.some(b => b.k == nd.b) || list.some(x => x.id == nd.id)) return; list.push({id:nd.id, b:nd.b, r:nd.r, cost:nd.cost > 0 ? nd.cost : RAR[nd.r].cost, req:nd.req || null, n:nd.n, d:nd.d, old:0, fx:nd.fx || {}, pick:nd.pick || null}); });
-    list = list.filter(nd => !nd.req || list.some(x => x.id == nd.req)); list.forEach(nd => { byId[nd.id] = nd; }); };
+    D.NODES.forEach(nd => { if (!nd || !nd.id || !RAR[nd.r] || !D.BOUGHS.some(b => b.k == nd.b) || list.some(x => x.id == nd.id)) return; list.push({id:nd.id, b:nd.b, r:nd.r, cost:nd.cost > 0 ? nd.cost : RAR[nd.r].cost, req:nd.req || null, n:nd.n, d:nd.d, old:0, fx:nd.fx || {}, pick:nd.pick || null, needs:Array.isArray(nd.needs) ? nd.needs.slice() : null});   /* 28v: needs = several nodes that must all be owned (the Crown) */ });
+    list = list.filter(nd => !nd.req || list.some(x => x.id == nd.req)); list = list.filter(nd => !nd.needs || nd.needs.every(q => list.some(x => x.id == q))); list.forEach(nd => { byId[nd.id] = nd; }); };
   const nodes = () => { if (!list) build(); return list; }, node = id => { nodes(); return byId[id] || null; };
   const has = (P, id) => !!((P && P.ptree) || {})[id];
-  const can = (P, id) => { const nd = node(id); if (!nd) return {ok:false, why:'unknown'}; if (has(P, id)) return {ok:false, why:'owned'}; if (nd.req && !has(P, nd.req)) return {ok:false, why:'need', need:nd.req};
+  const can = (P, id) => { const nd = node(id); if (!nd) return {ok:false, why:'unknown'}; if (has(P, id)) return {ok:false, why:'owned'}; if (nd.req && !has(P, nd.req)) return {ok:false, why:'need', need:nd.req}; if (nd.needs) { const miss = nd.needs.find(x => !has(P, x)); if (miss) return {ok:false, why:'need', need:miss, missing:nd.needs.filter(x => !has(P, x)).length}; }
     if (E.diaFree(P) < nd.cost) return {ok:false, why:'stars', short:nd.cost - E.diaFree(P)}; return {ok:true}; };
   const buy = (P, id) => can(P, id).ok ? {ptree:{...(P.ptree || {}), [id]:true}, diaSpent:(P.diaSpent || 0) + node(id).cost} : null;
   const val = (P, key) => { const how = D.VAL[key] || 'add'; let o = how == 'mul' ? 1 : how == 'flag' ? false : 0;

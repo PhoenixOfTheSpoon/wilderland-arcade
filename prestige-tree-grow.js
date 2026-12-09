@@ -48,7 +48,7 @@
     const near2 = (x, y) => G0.near(x, y) || added.some(s => (s.x - x)*(s.x - x) + (s.y - y)*(s.y - y) < MIN*MIN);
     const dyn = (par, b) => { for (const da of [0, .3, -.3, .6, -.6, .9, -.9, 1.3, -1.3, 1.7, -1.7]) for (const d of [STEP, STEP*1.25]) { const a = par.dir + da, x = par.x + Math.cos(a)*d, y = par.y - Math.sin(a)*d; if (near2(x, y)) continue;
         const s = {i:slots.length, b, x, y, fx:x*SX, fy:y*SY, p:par.i, lvl:3, dir:a, next:-1, forks:[], node:null, dyn:1}; slots.push(s); added.push(s); return s; } return null; };
-    const pos = {}, rec = (ids, cand, par, b, depth) => ids.forEach((id, j) => { let s = cand[j] != null ? slots[cand[j]] : null; if (!s && par) s = dyn(par, b); let hop = false;
+    const pos = {}, rec = (ids, cand, par, b, depth) => ids.forEach((id, j) => { let s = cand[j] != null ? slots[cand[j]] : null; if (!s && par) s = dyn(par, b); let hop = false; if (!s && !par) s = slots.find(q => q.b == b && !q.node) || null;   /* 28v: a bough with several trunk-grown nodes (the Crown) gives each the next free place along the bough */
         if (!s && par) { /* 28h: a long chain can run past the end of its twig. It then takes the nearest free place on the same bough (a bud), and its link is drawn from its real parent. */ let best = null, bd = 1e18; slots.forEach(q => { if (q.node || q.b != b) return; const d = (q.x - par.x)*(q.x - par.x) + (q.y - par.y)*(q.y - par.y); if (d < bd) { bd = d; best = q; } }); s = best; hop = !!s; }
         if (!s) return; s.node = id;
         const from = hop ? {x:par.fx, y:par.fy} : s.p >= 0 ? {x:slots[s.p].fx, y:slots[s.p].fy} : {x:s.ax, y:s.ay}; pos[id] = {x:s.fx, y:s.fy, a:Math.atan2(-(s.fy - from.y), s.fx - from.x), d:depth, from, slot:s.i};

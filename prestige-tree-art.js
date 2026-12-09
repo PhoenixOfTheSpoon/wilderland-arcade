@@ -80,7 +80,7 @@
     api.setP(patch); if (window.WLP && window.WLP.applyHead) { const hd = window.WLP.applyHead(P()); if (hd) api.setP(hd); }
     api.sfx && api.sfx('win'); api.toast('PRESTIGE TREE · ' + nd.n.toUpperCase() + ' · ' + nd.d.toUpperCase()); try { localStorage.setItem('wl-pt-last', id); } catch (e) {} anim = {id, t:performance.now()}; head(); pick(id); draw(); };
   const pick = id => { sel = id; if (card) { card.remove(); card = null; } if (!id) { draw(); return; } const n = T.node(id), own = E.ptHas(P(), id), c = T.can(P(), id), rq = n.req ? T.node(n.req) : null;
-    const why = own ? 'Owned. It never resets.' : c.ok ? '' : c.why == 'need' ? 'Grow "' + rq.n + '" first.' : c.why == 'stars' ? 'You need ' + star(c.short) + ' more.' : '';
+    const why = own ? 'Owned. It never resets.' : c.ok ? '' : c.why == 'need' ? 'Grow "' + ((T.node(c.need) || rq || {n:'the node before it'}).n) + '" first.'   /* 28v: a Crown node names the first of its several needs that is still missing */ : c.why == 'stars' ? 'You need ' + star(c.short) + ' more.' : '';
     card = el('div', {cls:'wlt-card', role:'dialog', 'aria-label':n.n}, el('div', {cls:'wlt-rar', style:{background:RC[n.r]}}, RN[n.r] + ' · ' + (D.BOUGHS.find(b => b.k == n.b) || {}).n), el('b', {}, n.n), el('div', {cls:'wlt-d'}, n.d),
       el('div', {cls:'wlt-d'}, 'Cost: ' + star(n.cost) + (rq ? ' · grows from ' + rq.n : ' · grows from the trunk')), why ? el('div', {cls:'wlt-why'}, why) : null,
       el('div', {cls:'wlt-row'}, own ? null : el('button', {cls:'wlt-buy', disabled:c.ok ? null : '', onclick:() => buy(id)}, 'Buy for ' + star(n.cost)), el('button', {cls:'wlt-x', onclick:() => pick(null)}, 'Close')));
