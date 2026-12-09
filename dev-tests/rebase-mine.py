@@ -46,12 +46,28 @@ if r.returncode:
     if HTML in conf:
         for f,after in adds:
             if f'"{f}"' not in h: assert h.count(f'"{after}"')==1,(f,after); h=h.replace(f'"{after}"', f'"{after}", "{f}"')
+        # 28r: re-apply my OTHER edits to the main file too (before this, only the loader list came back and every other edit of mine was silently dropped).
+        import difflib
+        bL, mL = b_html.split('\n'), my_html.split('\n'); lost=[]
+        skip=lambda l: ("var B = '" in l) or l.startswith("const BUILD = '")
+        for tag,i1,i2,j1,j2 in difflib.SequenceMatcher(None, bL, mL, autojunk=False).get_opcodes():
+            if tag=='equal': continue
+            if tag=='replace' and i2-i1==j2-j1:
+                for k in range(i2-i1):
+                    bl_, ml_ = bL[i1+k], mL[j1+k]
+                    if skip(bl_): continue
+                    if h.count(bl_+'\n')==1: h=h.replace(bl_+'\n', ml_+'\n')
+                    else: lost.append(ml_[:140])
+            elif tag=='insert' and i1>0 and h.count(bL[i1-1]+'\n')==1:
+                h=h.replace(bL[i1-1]+'\n', bL[i1-1]+'\n'+'\n'.join(mL[j1:j2])+'\n')
+            else: lost.extend(x[:140] for x in mL[j1:j2])
+        if lost: print('MAIN FILE EDITS NOT RE-APPLIED (the other chat changed the same lines; put these back by hand):'); [print('   ', x) for x in lost]
     q=open('qol.js').read()
     if 'qol.js' in conf:
         k=q.index("items:[")+7; q=q[:k]+''.join(x+', ' for x in new_items)+q[k:]
     ha=open('HANDOFF.md').read()
     if 'HANDOFF.md' in conf:
-        L=ha.split('\n'); i=[n for n,l in enumerate(L) if re.match(r'^1[0-9][a-z] · ', l)][0]; L[i:i]=new_hand; ha='\n'.join(L)
+        ha=ha.rstrip('\n')+'\n\n'+'\n'.join(new_hand)+'\n'   # 28r: my new lines go at the END (they used to be put above the first old '19x · ' entry, in the middle of the file)
     open(HTML,'w').write(h); open('qol.js','w').write(q); open('HANDOFF.md','w').write(ha)
 h=open(HTML).read(); cur=re.search(r"var B = '([^']+)'", h).group(1)
 # next free build: one letter after the highest of (theirs now in file)
