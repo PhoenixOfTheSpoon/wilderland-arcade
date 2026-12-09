@@ -1,4 +1,4 @@
-// EVENTS-ADMIN (27i): Menu > ADMIN > Events, owner only. Loaded when first opened (the host's openEvents). Stage 1 tabs: Locks, Spotlight.
+// EVENTS-ADMIN (27i): Menu > ADMIN > Events, owner only. Loaded when first opened (the host's openEvents). Tabs: Locks, Spotlight, Chaos (27j).
 // Stage 2 (not built): Chaos, Races, Run sheet. Data shape and the player side are in events-core.js.
 //   WLEvents.open(api)   api = {games:[{id, title}], toast(text), owner() -> bool}
 // Every change is ONE write of config/control {ev, blocks} (WLCloud.setEv). Parts (blocks.p) are never touched here.
@@ -30,7 +30,7 @@
   const setMany = groups => { const [bl, ev] = cur(); groups.forEach(([ids, st, until]) => ids.forEach(id => { bl.g = bl.g.filter(x => x != id); ev.h = ev.h.filter(x => x != id); delete ev.until[id];
       if (st != 'o') { bl.g.push(id); if (st == 'h') ev.h.push(id); if (until) ev.until[id] = until; } })); return save(bl, ev); };
   const setState = (ids, st, until) => setMany([[ids, st, until]]);
-  const stopAll = () => { const [bl] = cur(); try { window.WLLive && window.WLLive.endAll && window.WLLive.endAll().catch(() => {}); } catch (e) {} tick = {}; return save({g:[], p:bl.p}, A.ev.norm({})); };
+  const stopAll = () => { const [bl] = cur();   /* the cleared ev also switches chaos-in-games off */ try { window.WLLive && window.WLLive.endAll && window.WLLive.endAll().catch(() => {}); } catch (e) {} tick = {}; return save({g:[], p:bl.p}, A.ev.norm({})); };
   const locks = body => { const [bl, ev] = cur(), G = all(), until = el('input', {type:'time', id:'wlev-until', title:'Reopen at this time (empty = stays closed until you open it)'});
     const mAll = el('input', {cls:'m', id:'wlev-mall', maxlength:'120', placeholder:'One message for every closed game, e.g. Closed for the event, back at 10:30'}); mAll.value = ev.mAll;
     body.append(el('div', {cls:'wlev-sec'}, 'MESSAGE AND REOPEN TIME'), el('div', {cls:'wlev-bar'}, mAll, el('button', {id:'wlev-mall-save', onclick:() => { const [b2, e2] = cur(); e2.mAll = mAll.value.trim(); save(b2, e2); }}, 'Save message'),
@@ -58,12 +58,17 @@
     body.append(el('div', {cls:'wlev-sec'}, 'SPOTLIGHT: A BIG ROW AT THE TOP OF THE HOME SCREEN'), el('div', {cls:'wlev-bar'}, title, el('span', {cls:'wlev-s'}, 'Ends at'), until, el('label', {cls:'wlev-s', style:{display:'flex', gap:'6px', alignItems:'center'}}, badge, 'badge on the game cards')),
       el('div', {cls:'wlev-bar'}, el('button', {id:'wlev-ssave', cls:'gold', onclick:() => { if (!ids.length) return api.toast('PICK AT LEAST ONE GAME'); const [b2, e2] = cur(); e2.spot = {ids, title:title.value.trim(), until:atTime(until.value) || 0, badge:badge.checked}; save(b2, e2); }}, 'Show the spotlight'),
         el('button', {id:'wlev-sclear', onclick:() => { const [b2, e2] = cur(); e2.spot = null; save(b2, e2); }}, 'Clear the spotlight'), count), box); draw(); };
-  const render = () => { if (!ov) return; const body = ov.querySelector('.wlev-body'), keep = body.scrollTop; body.textContent = ''; ov.querySelectorAll('.wlev-tab').forEach(b => b.classList.toggle('on', b.dataset.t == tab)); (tab == 'locks' ? locks : spotTab)(body); body.scrollTop = keep; };
+  // CHAOS (27j): one switch. Effects are still started in Admin Abuse (F9); this decides whether they also show over games.
+  const chaosTab = body => { const [bl, ev] = cur(), set = on => { const [b2, e2] = cur(); e2.cg = on; save(b2, e2); };
+    body.append(el('div', {cls:'wlev-sec'}, 'WHERE CHAOS SHOWS'), el('div', {cls:'wlev-bar'}, el('button', {id:'wlev-cg-off', cls:ev.cg ? '' : 'on', onclick:() => set(false)}, 'The floor only'), el('button', {id:'wlev-cg-on', cls:ev.cg ? 'on' : '', onclick:() => set(true)}, 'The floor + inside games')),
+      el('div', {cls:'wlev-s', style:{marginBottom:'10px'}}, 'Inside a game it is only a picture on top: snow, lights, a stampede along the top, a wobbling frame for Gravity Flip. The game, scores and tickets are never changed. Learn mode, the Learn Arcade and the Snow Kingdom get a calm frame and label only. Never in The Wilds.'),
+      el('div', {cls:'wlev-bar'}, el('button', {id:'wlev-f9', cls:'gold', onclick:() => { close(); try { window.WLLive.panel(); } catch (e) {} }}, 'Start or stop effects (Admin Abuse)'))); };
+  const render = () => { if (!ov) return; const body = ov.querySelector('.wlev-body'), keep = body.scrollTop; body.textContent = ''; ov.querySelectorAll('.wlev-tab').forEach(b => b.classList.toggle('on', b.dataset.t == tab)); (tab == 'locks' ? locks : tab == 'chaos' ? chaosTab : spotTab)(body); body.scrollTop = keep; };
   const esc = e => { if (e.key == 'Escape' && ov) { e.preventDefault(); e.stopPropagation(); close(); } };
   const close = () => { if (!ov) return; clearInterval(timer); document.removeEventListener('keydown', esc, true); ov.remove(); ov = null; };
   const open = a => { api = a; if (!api.owner()) { api.toast('EVENTS ARE ONLY FOR THE OWNER ACCOUNT'); return; } if (ov) return; css();
     const T = (k, t) => el('button', {cls:'wlev-tab', 'data-t':k, onclick:() => { tab = k; render(); }}, t);
-    ov = el('div', {cls:'wlev', role:'dialog', 'aria-label':'Events'}, el('div', {cls:'wlev-card'}, el('div', {cls:'wlev-head'}, el('b', {}, '◆ EVENTS'), T('locks', 'Locks'), T('spot', 'Spotlight'),
+    ov = el('div', {cls:'wlev', role:'dialog', 'aria-label':'Events'}, el('div', {cls:'wlev-card'}, el('div', {cls:'wlev-head'}, el('b', {}, '◆ EVENTS'), T('locks', 'Locks'), T('spot', 'Spotlight'), T('chaos', 'Chaos'),
       el('button', {cls:'red', id:'wlev-stop', title:'Opens every game, clears messages and the spotlight, ends Admin Abuse events', onclick:() => stopAll()}, 'STOP EVERYTHING'), el('button', {id:'wlev-x', onclick:close}, 'Close')), el('div', {cls:'wlev-body'})));
     ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key == 'Escape') { e.preventDefault(); close(); } }); ov.addEventListener('keyup', e => e.stopPropagation());
     document.body.appendChild(ov); document.addEventListener('keydown', esc, true); render(); try { ov.querySelector('#wlev-x').focus(); } catch (e) {}

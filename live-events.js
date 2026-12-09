@@ -96,7 +96,7 @@ L.calEvents = () => S.list.filter(e => e.t0 > now() - 864e5).map(e => { const d 
   return {id:'live-'+e.id, title:evIcon(e)+' Admin event: '+evName(e), start:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()), allDay:false, time:pad(d.getHours())+':'+pad(d.getMinutes()), endTime:(() => { const d2 = new Date(e.t1); return pad(d2.getHours())+':'+pad(d2.getMinutes()); })(), category:'arcade', description:(T[e.k]||{}).d || '', location:'Wilderland Arcade'}; });
 const isMeAdmin = () => { const m = ev() && ev().me(); return !!(m && m.email == ADMIN); };
 const adminReady = () => { const m = ev() && ev().me(); return !!(m && m.email == ADMIN && m.google && m.verified); };
-L.isAdmin = isMeAdmin; L.endAll = () => endAll();   /* 27i: the Events pane's STOP EVERYTHING */
+L.isAdmin = isMeAdmin; L.endAll = () => endAll(); L.inGame = () => inGame(); L.calmHere = () => !!(api && api.calmHere && api.calmHere());   /* 27j: events-chaos.js */   /* 27i: the Events pane's STOP EVERYTHING */
 
 // tickets for rewards scale with the player's progress (a share of their next rebirth)
 let rawNeed = null;

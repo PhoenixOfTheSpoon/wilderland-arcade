@@ -1,7 +1,7 @@
 // EVENTS-CORE (27i): what every player needs for the owner's Events pane (events-admin.js). Stage 1: locks with a message, hidden games,
 // an auto-reopen time, the spotlight row, and "save, count down, then to the floor" for a player inside a game that gets locked.
 // DATA: config/control.ev (owner-only write, world-readable, next to blocks; old clients ignore it):
-//   ev = {m:{gameId: message}, mAll: message, h:[hidden ids], until:{gameId: ms}, spot:{ids:[...], title, until, badge}}
+//   ev = {m:{gameId: message}, mAll: message, h:[hidden ids], until:{gameId: ms}, spot:{ids:[...], title, until, badge}, cg: chaos shows inside games (27j)}
 // A locked or hidden game is ALSO in blocks.g, so old clients still block it. Mirrored in localStorage 'wl-ev' so a reload applies it at once.
 //   A.ev.get() / set(ev)            the current data / apply new data locally
 //   A.ev.hidden(id) / locked(id)    hidden from view / blocked (a passed auto-reopen time means open again)
@@ -14,7 +14,7 @@
   const norm = v => { v = v && typeof v == 'object' ? v : {}; const m = {}, u = {}, sp = v.spot && typeof v.spot == 'object' ? v.spot : null;
     Object.keys(v.m && typeof v.m == 'object' ? v.m : {}).slice(0, 400).forEach(k => { const t = S(v.m[k]); if (t) m[k] = t; });
     Object.keys(v.until && typeof v.until == 'object' ? v.until : {}).slice(0, 400).forEach(k => { const t = +v.until[k]; if (t > 0) u[k] = t; });
-    return {m, mAll:S(v.mAll), h:L(v.h), until:u, spot:sp && L(sp.ids).length ? {ids:L(sp.ids).slice(0, 6), title:S(sp.title).slice(0, 60), until:+sp.until > 0 ? +sp.until : 0, badge:!!sp.badge} : null}; };
+    return {m, mAll:S(v.mAll), h:L(v.h), until:u, cg:!!v.cg, spot:sp && L(sp.ids).length ? {ids:L(sp.ids).slice(0, 6), title:S(sp.title).slice(0, 60), until:+sp.until > 0 ? +sp.until : 0, badge:!!sp.badge} : null}; };
   const read = () => { try { return JSON.parse(localStorage.getItem('wl-ev') || 'null'); } catch (e) { return null; } };
   let EV = norm(read()), last = '';
   const ping = () => { try { window.dispatchEvent(new CustomEvent('wl-blocks', {detail:A.blocks ? A.blocks.all() : {g:[], p:[]}})); } catch (e) {} };

@@ -8,7 +8,7 @@ const L = require('./lib.js');
  // the pane (owner faked: there is no cloud in tests)
  await E('new Promise(r=>{ const s=document.createElement("script"); s.src="events-admin.js"; s.onload=r; document.head.appendChild(s); })');
  await E('window._ga = {toast:t=>{ window._t = t; }, owner:()=>true, games:[{id:"stack",title:"Timber Stack"},{id:"crossing",title:"Critter Crossing"},{id:"td",title:"Trailhead Defense"},{id:"rootout",title:"Root Out the Corruption"}]}; WLEvents.open(_ga)'); await W(300);
- ok('the pane opens with two tabs and STOP', await E('document.querySelectorAll(".wlev-tab").length == 2 && !!document.querySelector("#wlev-stop")'));
+ ok('the pane opens with three tabs and STOP', await E('document.querySelectorAll(".wlev-tab").length == 3 && !!document.querySelector("#wlev-stop")'));
  ok('a non-owner cannot open it', await E('(()=>{ WLEvents.close(); WLEvents.open({..._ga, owner:()=>false}); const r = !document.querySelector(".wlev"); WLEvents.open(_ga); return r; })()'));
  // lock with a message
  await E('(()=>{ const m = document.querySelector("#wlev-mall"); m.value = "Closed for the event, back at 10:30"; document.querySelector("#wlev-mall-save").click(); })()'); await W(200);

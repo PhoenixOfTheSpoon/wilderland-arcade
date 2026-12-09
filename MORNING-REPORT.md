@@ -2,6 +2,7 @@
 - Locks: tick games, then "Lock everything except the ticked games". Type one message for all, and a "Reopen at" time if you want it to open by itself. A player inside a game that closes gets it saved, a 5 second card, then the floor.
 - Spotlight: pick up to 6 games and a title; it shows as the first row on the home screen.
 - STOP EVERYTHING opens every game and clears the spotlight and messages.
+- Chaos (27j): Events > Chaos > "The floor + inside games" makes Admin Abuse effects also show over games, as a picture only. It is OFF until you press it.
 - NOT TESTED: the real save to the cloud (tests have no database). Try one lock tonight on a second device before the event.
 
 # TONIGHT, BEFORE THE EVENT (staff ranks stage 2, build 27f)
@@ -437,3 +438,4 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   171. EVENTS (27i): a locked game shows your message as the usual toast at the top. Do you want a bigger card with an OK button instead?
   172. EVENTS: STOP EVERYTHING leaves closed PARTS (chat, prizes, boards) alone; those are still opened from F9. Should it open those too?
   173. PRESTIGE TREE: you said the full tree should cost 1,000,000 Diamond Stars, then "cost what you want". I will build to 1,000,000 unless you say otherwise.
+  174. CHAOS IN GAMES (27j): the whole Snow Kingdom gets the calm version (a frame and a label), because the code has no simple way to tell a boss fight from the rest. Want full effects in the Snow Kingdom outside boss fights? That needs a small signal from the Snow Kingdom code.
