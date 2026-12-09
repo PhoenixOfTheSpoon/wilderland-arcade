@@ -1487,3 +1487,4 @@ LEFT, in order:
 - dc.html: autoMultTick, autoBuyTick and undoMark no longer return in admin mode. Admin mode now only stops earning. The Rebirth Road tick (rebirth-road.js, hands out rewards) still stops in admin mode, on purpose.
 - Note: Undo gives back tickets through its refund number (qol.js Q.mark sets prev, then tickets = now + refund), not through prev.tickets.
 - Test: dev-tests/admin-spend.js (6). auto-mult 13 and smoke (41 games) pass.
+- 28t/28u live-check note (21:55 UTC): the live check could not open a game because Jonah had the arcade in maintenance mode until 22:11 UTC ("Do your jobs do nature walk."), not because of a bug. The live page serves build 28u with prestige-tree-stars.js; the same test passes locally on 28u.
