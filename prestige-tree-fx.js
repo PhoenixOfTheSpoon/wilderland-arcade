@@ -27,6 +27,17 @@
   if (W.rollCap && !W.rollCap._pt) { const oc = W.rollCap; W.rollCap = function (c, P) { let it = oc.call(this, c, P); try {
         if (E.ptVal(P, 'capPity') && ((P.capsules | 0) + 1) % PITY == 0) { for (let k = 0; k < 400 && it.r < 3; k++) { const x = oc.call(this, c, P); if (x.r > it.r) it = x; } }
         if (E.ptVal(P, 'capFresh') && (P.prizes || {})[it.id]) { const x = oc.call(this, c, P); if (!(P.prizes || {})[x.id] && x.r >= it.r) it = x; } } catch (e) {} return it; }; W.rollCap._pt = 1; }
+  // LUCK AND CRITTERS: economy.js keeps the critter private, so these two watch the page. A critter is a .wle-critter element on <body>; it is
+  // removed when caught (after a click) or when it runs off. WLE.spawnCritter() sends a new one (only when none is on screen).
+  //   Come Back: a critter that left without a click returns once after CRIT.wait ms. Two by Two: a caught critter sends one more after CRIT.pair ms.
+  //   A critter sent by either rule is marked (el._ptBonus) and never triggers a rule itself, so there is no chain.
+  const CRIT = {wait:20000, pair:700}; let bonusNext = false; const liveP = () => { try { return (A._rbP && A._rbP()) || {}; } catch (e) { return {}; } };
+  const send = () => { try { if (document.querySelector('.wle-critter') || document.hidden || A.isAdmin) return;   /* like the arcade's own critters: never in admin mode or on a hidden tab */ bonusNext = true; E.spawnCritter && E.spawnCritter(); setTimeout(() => { bonusNext = false; }, 300); } catch (e) { bonusNext = false; } };
+  if (typeof MutationObserver != 'undefined' && !window._wlPtCrit) { window._wlPtCrit = 1;
+    document.addEventListener('click', e => { const c = e.target && e.target.closest ? e.target.closest('.wle-critter') : null; if (c) c._ptCaught = true; }, true);
+    const start = () => new MutationObserver(L => L.forEach(m => { m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('wle-critter') && bonusNext) { n._ptBonus = true; bonusNext = false; } });
+      m.removedNodes.forEach(n => { if (!n.classList || !n.classList.contains('wle-critter') || n._ptBonus) return; const P = liveP(); if (n._ptCaught) { if (E.ptVal(P, 'critPair')) setTimeout(send, CRIT.pair); } else if (E.ptVal(P, 'critBack')) setTimeout(send, CRIT.wait); }); })).observe(document.body, {childList:true});
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start); }
   // MACHINES: Machine Mastery and Second Favorite multiply into WLE.ptGame(P, g) (1 when you own neither, so nothing changes for others).
   const STEPS = [5, 15, 40, 100, 250], mastLv = (P, g) => { const n = ((P.played || {})[g]) | 0; let L = 0; while (L < STEPS.length && n >= STEPS[L]) L++; return L; };
   const mast = (P, g) => g && E.ptVal(P, 'mastery') ? 1 + .1*mastLv(P, g) : 1, fav2 = (P, g) => g && E.ptVal(P, 'fav2') && g === P.ptFav2 && g !== P.ptFav ? E.pt(P).fav : 1;
@@ -34,5 +45,5 @@
   // rows for the Multipliers page, and a few lines for a node's card
   E.ptGameRows = (P, g) => { const r = [], m = mast(P, g), f2 = fav2(P, g); if (m > 1) r.push(['Prestige Tree · mastery Lv ' + mastLv(P, g), m]); if (f2 > 1) r.push(['Prestige Tree · second favorite', f2]); return r; };
   const info = {prize_pity:P => 'You have opened ' + ((P.capsules | 0)).toLocaleString('en-US') + ' capsules. The next Epic or better for sure: ' + (pityLeft(P) == 1 ? 'your next capsule.' : 'in ' + pityLeft(P) + ' capsules.'), mach_mast:(P, games) => { const L = (games || []).map(x => [x.title, mastLv(P, x.id), ((P.played || {})[x.id]) | 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 5); return L.length ? 'Your best: ' + L.map(x => x[0] + ' Lv ' + x[1]).join(' · ') : 'No machine has 5 finished runs yet.'; }};
-  window.WLTreeFx = {roots, holdRb, mastLv, info};
+  window.WLTreeFx = {roots, holdRb, mastLv, info, CRIT};
 })();

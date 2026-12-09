@@ -84,3 +84,10 @@ Not built: "combo carries to the next session" (the 5 / 15 minute clock already 
 | prize_fresh | Fresh Eyes | Common | 5 | the trunk | a capsule prize you already own gets one more roll; the second is kept if new to you and at least as rare |
 | prize_pity | Kind Machine | Uncommon | 25 | Fresh Eyes | capsule number 25, 50, 75... (P.capsules) is Epic or better |
 Not built: duplicates turn into shards (needs a shard currency and something to spend it on: ask Jonah), choose 1 of 3 capsule rewards (needs a new reveal screen). 12 of 204 planned new nodes exist; 1 of 12 is a plain number.
+
+### Luck and Critters (27z) · they watch the .wle-critter element and use WLE.spawnCritter (economy.js keeps the critter private)
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| luck_back | Come Back | Common | 5 | Quick Combo | a critter you miss returns once, 20 s later |
+| luck_pair | Two by Two | Rare | 150 | Come Back | a caught critter sends one more right after; no chains |
+Not built: new critter kinds with new rewards (the reward table is private to economy.js: needs a small hook there and Jonah's numbers), a jackpot ladder. 14 of 204 planned new nodes exist; 1 of 14 is a plain number.

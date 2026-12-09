@@ -32,8 +32,11 @@
       {id:'combo_same', b:'combo', r:'rare',     req:'combo_long', n:'Encore',      d:'Playing the same machine twice in a row no longer drops your combo to 1. It holds where it was (it still only grows on a different machine)', fx:{comboHold:1}},
       // PRIZES (27v): capsule rules. Both only re-use the arcade's own capsule roll, so a capsule still NEVER gives Cosmic or Wilderland.
       {id:'prize_fresh', b:'prize', r:'common',   req:null,          n:'Fresh Eyes',   d:'When a capsule would give a prize you already own, it rolls one more time. If the second prize is new to you and at least as rare, you get that one instead', fx:{capFresh:1}},
-      {id:'prize_pity',  b:'prize', r:'uncommon', req:'prize_fresh', n:'Kind Machine', d:'Every 25th capsule you open is Epic or better', fx:{capPity:1}}
+      {id:'prize_pity',  b:'prize', r:'uncommon', req:'prize_fresh', n:'Kind Machine', d:'Every 25th capsule you open is Epic or better', fx:{capPity:1}},
+      // LUCK AND CRITTERS (27z): two rules for the golden critter. Effects in prestige-tree-fx.js (they watch the critter on the page and use WLE.spawnCritter).
+      {id:'luck_back', b:'luck', r:'common', req:'combo1',    n:'Come Back',  d:'A golden critter you miss comes back once, 20 seconds later', fx:{critBack:1}},
+      {id:'luck_pair', b:'luck', r:'rare',   req:'luck_back', n:'Two by Two', d:'When you catch a golden critter, a second one runs by right after. The second one does not bring a third', fx:{critPair:1}}
     ],
-    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag', capFresh:'flag', capPity:'flag'}
+    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag', capFresh:'flag', capPity:'flag', critBack:'flag', critPair:'flag'}
   };
 })();

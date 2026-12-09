@@ -1344,3 +1344,10 @@ LEFT, in order:
 - LESSON: anything appended to document.body must set its own font-family. And look at new screens in a picture, not only in tests: the font slip passed 30 checks.
 - WN.v left at 27x (no new line). Tests: dev-tests/events-locks.js (33).
 - Also 27y, events-chaos.js: a frame already queued when calm came on drew one last time and left frozen snowflakes on screen in calm mode. draw() now clears and stops when calm. (Found because the test failed on timing this run.)
+
+## DEC 9 · BUILD 27z · PRESTIGE TREE: Luck and Critters, two critter rules
+- Looked at tonight's event screens as pictures first (spotlight row, badges, chaos layer full and calm, Events pane, closing card): nothing else off.
+- prestige-tree-data.js: luck_back (Common, from combo1), luck_pair (Rare). prestige-tree-fx.js: a MutationObserver on <body> for .wle-critter + a capture click listener (a click = caught; removed without a click = missed). A critter sent by a rule is marked _ptBonus and never triggers a rule. Never in admin mode or on a hidden tab. WLTreeFx.CRIT = {wait, pair} (tests shorten them).
+- BALANCE NOTE: Two by Two is about twice the critter rewards for players who catch them.
+- Tests: dev-tests/prestige-luck.js (12).
+- NEXT: Rebirth and Stars, Pets and Home, Learning, Crown; then second rows on each bough. THE NEXT BUILD NUMBER IS 28a (after z comes the next number + a).
