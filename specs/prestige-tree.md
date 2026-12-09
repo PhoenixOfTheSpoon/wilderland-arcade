@@ -175,3 +175,30 @@ Every chain link is its own node with its own value (all 'max' keys: the stronge
 | mach_daily | Machine of the Day | Epic | 1,000 | mach_fav2 | Every day one machine you have played becomes a favorite for that day and gets the favorite bonus. It changes at midnight |
 | auto_plan2 | Long Plan | Epic | 1,000 | auto_plan | The Rebirth Planner can wait for 250 Rebirths in a row |
 | auto_plan3 | Grand Plan | Legendary | 6,000 | auto_plan2 | The Rebirth Planner can wait for 500 Rebirths in a row |
+
+## 28m · STAGE B, part 2: Pets and Home (22 nodes, 118 built in all). File: prestige-tree-pets.js. Test: dev-tests/prestige-pets.js (10)
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| pets_xp1 | Good Company | Common | 5 | trunk | Your active pet earns +10% XP from every run you finish |
+| pets_xp2 | Play Time | Common | 5 | pets_xp1 | Your active pet earns +20% XP from every run you finish |
+| pets_xp3 | Best Friends | Uncommon | 25 | pets_xp2 | Your active pet earns +35% XP from every run you finish |
+| pets_xp4 | Training Days | Uncommon | 25 | pets_xp3 | Your active pet earns +50% XP from every run you finish |
+| pets_xp5 | Star Pupil | Rare | 150 | pets_xp4 | Your active pet earns +75% XP from every run you finish |
+| pets_xp6 | Kindred Spirits | Epic | 1,000 | pets_xp5 | Your active pet earns DOUBLE XP from every run you finish |
+| pets_share1 | Watching and Learning | Uncommon | 25 | pets_xp1 | Every pet you own that is NOT active also gets 5% of the XP your active pet earns from a run |
+| pets_share2 | Pet School | Rare | 150 | pets_share1 | Every pet you own that is NOT active also gets 10% of the XP your active pet earns from a run |
+| pets_share3 | Whole Pack | Epic | 1,000 | pets_share2 | Every pet you own that is NOT active also gets 20% of the XP your active pet earns from a run |
+| pets_share4 | One Big Family | Legendary | 6,000 | pets_share3 | Every pet you own that is NOT active also gets 30% of the XP your active pet earns from a run |
+| pets_treat1 | Tasty Treats | Uncommon | 25 | pets_xp2 | Treats and play-taps give your pet +25% XP |
+| pets_treat2 | Gourmet Treats | Rare | 150 | pets_treat1 | Treats and play-taps give your pet +50% XP |
+| pets_treat3 | Feast | Epic | 1,000 | pets_treat2 | Treats and play-taps give your pet DOUBLE XP |
+| pets_two1 | Side by Side | Rare | 150 | pets_xp3 | Choose a SECOND pet. It adds 25% of its own perk on top of your active pet. (THE ONE cannot be the second pet.) |
+| pets_two2 | Two Companions | Epic | 1,000 | pets_two1 | Choose a SECOND pet. It adds 40% of its own perk on top of your active pet. (THE ONE cannot be the second pet.) |
+| pets_two3 | Partners | Epic | 1,000 | pets_two2 | Choose a SECOND pet. It adds 50% of its own perk on top of your active pet. (THE ONE cannot be the second pet.) |
+| pets_two4 | Inseparable | Legendary | 6,000 | pets_two3 | Choose a SECOND pet. It adds 60% of its own perk on top of your active pet. (THE ONE cannot be the second pet.) |
+| pets_two5 | Twin Hearts | Legendary | 6,000 | pets_two4 | Choose a SECOND pet. It adds 75% of its own perk on top of your active pet. (THE ONE cannot be the second pet.) |
+| pets_full1 | Late Bloomer | Rare | 150 | pets_two1 | A pet's perk grows at full speed up to Lv 70 (it was Lv 60). After that each level still counts a quarter |
+| pets_full2 | Still Growing | Epic | 1,000 | pets_full1 | A pet's perk grows at full speed up to Lv 80 (it was Lv 70). After that each level still counts a quarter |
+| pets_full3 | Grown Strong | Epic | 1,000 | pets_full2 | A pet's perk grows at full speed up to Lv 90 (it was Lv 80). After that each level still counts a quarter |
+| pets_full4 | Full Grown | Legendary | 6,000 | pets_full3 | A pet's perk grows at full speed up to Lv 100 (it was Lv 90). After that each level still counts a quarter |
+Not built on this bough yet: home set perks (the home code must be read first) and "a pet finds a free capsule a day" (needs the prize-granting path; capsules still never give Cosmic or Wilderland).

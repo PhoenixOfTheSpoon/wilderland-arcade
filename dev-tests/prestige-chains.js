@@ -5,7 +5,7 @@ const L = require('./lib.js');
  const own = ids => '{ptree:{' + ids.map(i => i + ':true').join(',') + '}}';
  await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
  let r = await E('(()=>{ const n = WLTree.nodes(), D = WLTreeData, c = {}; n.filter(x => !x.old).forEach(x => c[x.r] = (c[x.r] || 0) + 1); return {n:n.length, plan:WLTree.planTotal(), over:D.RAR.filter(q => (c[q.id] || 0) > q.plan).map(q => q.id), orphan:n.filter(x => x.req && !WLTree.node(x.req)).length, noFx:n.filter(x => !x.old && !Object.keys(x.fx).length).length, noVal:n.filter(x => !x.old).flatMap(x => Object.keys(x.fx)).filter(k => !D.VAL[k]), planN:D.RAR.reduce((s, q) => s + q.plan, 0)}; })()');
- ok('96 nodes built; the plan is 578 new + 22 old for exactly 1,000,000 stars', r.n == 96 && r.plan == 1000000 && r.planN == 578, r);
+ ok('96 or more nodes built; the plan is 578 new + 22 old for exactly 1,000,000 stars', r.n >= 96 && r.plan == 1000000 && r.planN == 578, r);
  ok('no rarity is over its plan, no orphans, every new node has an effect key with a combine rule', !r.over.length && !r.orphan && !r.noFx && !r.noVal.length, r);
  r = await E('["root_tools1","root_keep1","root_tools2","root_keep2","auto_plan","mach_mast","mach_fav2","combo_keep","combo_long","combo_same","prize_fresh","prize_pity","luck_back","luck_pair","luck_shield"].map(i => WLTree.cost(i)).join()');
  ok('the 15 nodes from before keep their prices', r == '5,25,150,1000,150,25,1000,5,25,150,5,25,5,150,25', r);
