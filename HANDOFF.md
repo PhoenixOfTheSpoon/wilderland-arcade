@@ -1259,3 +1259,11 @@ LEFT, in order:
 - CAUSE: a speed typed in the Sink / Reel box (G.sinkMS / G.reelMS) is capped at the upgraded speed (reelMax, about 1e15 m/s at most). At a depth of 2.5e53 the step is far below what a number that size can hold, so base never changed. The automatic speed was fine (capV floors it at maxD / 40).
 - FIX games-more2.js DEEP-SPEED: deepV(v) = max(v, maxD / 40) when maxD > 1e8, used for a chosen sink and reel speed. Lines of 1e8 m and under are unchanged. Not looked at: sky fishing (capVs) has its own speeds.
 - A._dbg.fishDeep = test hooks. Test: dev-tests/fish-deep.js (7).
+
+## DEC 8 · BUILD 27m · PRESTIGE TREE stage 1 (data + logic, nothing looks different)
+- Spec: specs/prestige-tree.md (cost table, budget, boughs, stages). Rebirths have NO cap in code (prizes2.js doRebirth just adds 1), so Diamond Stars keep coming past Rebirth 1000.
+- New files (CORE, after economy.js): prestige-tree-data.js (window.WLTreeData: RAR costs + planned counts, BOUGHS, OLD_RAR, NODES = [] for now, VAL = combine rule per new effect key), prestige-tree.js (window.WLTree: nodes / node / cost / req / can / buy / total / planTotal / owned / budget; WLE.ptHas, WLE.ptVal).
+- economy.js is NOT edited: the old panel, E.pt and buying work as before. WLTree.buy returns the same kind of patch the old panel writes ({ptree, diaSpent}).
+- Plan total = 58 (old) + sum(cost x plan) = exactly 1,000,000. If a planned node is dropped, re-set the Wilderland price so the total holds.
+- NEXT (stage 2): prestige-tree-art.js (full screen canvas, pan / zoom, medallions, detail card, minimap, filters), open it from the Prize Counter 'prestige' tab (prizes2.js calls WLE.ptPanel) and the Diamond pop-up; icons into icons-data.js; key clash check; admin "preview everything owned" + cost table. Then boughs one per build.
+- Test: dev-tests/prestige-tree.js (17). No What's New line (nothing a player can see).
