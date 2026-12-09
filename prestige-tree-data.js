@@ -35,8 +35,9 @@
       {id:'prize_pity',  b:'prize', r:'uncommon', req:'prize_fresh', n:'Kind Machine', d:'Every 25th capsule you open is Epic or better', fx:{capPity:1}},
       // LUCK AND CRITTERS (27z): two rules for the golden critter. Effects in prestige-tree-fx.js (they watch the critter on the page and use WLE.spawnCritter).
       {id:'luck_back', b:'luck', r:'common', req:'combo1',    n:'Come Back',  d:'A golden critter you miss comes back once, 20 seconds later', fx:{critBack:1}},
-      {id:'luck_pair', b:'luck', r:'rare',   req:'luck_back', n:'Two by Two', d:'When you catch a golden critter, a second one runs by right after. The second one does not bring a third', fx:{critPair:1}}
+      {id:'luck_pair', b:'luck', r:'rare',   req:'luck_back', n:'Two by Two', d:'When you catch a golden critter, a second one runs by right after. The second one does not bring a third', fx:{critPair:1}},
+      {id:'luck_shield', b:'luck', r:'uncommon', req:'luck_back', n:'Streak Shield', d:'Missing ONE day no longer breaks your login streak: it carries on when you come back the day after. Missing two days in a row still starts it again', fx:{streakShield:1}}
     ],
-    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag', capFresh:'flag', capPity:'flag', critBack:'flag', critPair:'flag'}
+    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag', capFresh:'flag', capPity:'flag', critBack:'flag', critPair:'flag', streakShield:'flag'}
   };
 })();

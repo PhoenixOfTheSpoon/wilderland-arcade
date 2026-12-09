@@ -38,6 +38,11 @@
     const start = () => new MutationObserver(L => L.forEach(m => { m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('wle-critter') && bonusNext) { n._ptBonus = true; bonusNext = false; } });
       m.removedNodes.forEach(n => { if (!n.classList || !n.classList.contains('wle-critter') || n._ptBonus) return; const P = liveP(); if (n._ptCaught) { if (E.ptVal(P, 'critPair')) setTimeout(send, CRIT.pair); } else if (E.ptVal(P, 'critBack')) setTimeout(send, CRIT.wait); }); })).observe(document.body, {childList:true});
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start); }
+  // LUCK · Streak Shield: WLP.login(P) starts the streak again unless the last visit was yesterday. With the node, a last visit the day BEFORE
+  // yesterday (exactly one missed day) carries the streak on. Same date text as prizes2.js (year-month-day, no leading zeros).
+  const dayAgo = n => { const d = new Date(Date.now() - n*864e5); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  if (W.login && !W.login._pt) { const ol = W.login; W.login = function (P) { const r = ol.apply(this, arguments); try { const L = P.login || {};
+        if (r && r.login && r.login.streak === 1 && (L.streak | 0) > 1 && L.last === dayAgo(2) && E.ptVal(P, 'streakShield')) { const s = (L.streak | 0) + 1; r.login = {...r.login, streak:s, best:Math.max(L.best || 0, s)}; } } catch (e) {} return r; }; W.login._pt = 1; }
   // MACHINES: Machine Mastery and Second Favorite multiply into WLE.ptGame(P, g) (1 when you own neither, so nothing changes for others).
   const STEPS = [5, 15, 40, 100, 250], mastLv = (P, g) => { const n = ((P.played || {})[g]) | 0; let L = 0; while (L < STEPS.length && n >= STEPS[L]) L++; return L; };
   const mast = (P, g) => g && E.ptVal(P, 'mastery') ? 1 + .1*mastLv(P, g) : 1, fav2 = (P, g) => g && E.ptVal(P, 'fav2') && g === P.ptFav2 && g !== P.ptFav ? E.pt(P).fav : 1;

@@ -1356,3 +1356,8 @@ LEFT, in order:
 - Looked at the Events pane and the tree at phone (390) and tablet (820) size as pictures. The Events pane is fine. The tree's top bar took three lines on a phone: CSS only (prestige-tree-art.js, max-width 560): the star count on its own line, smaller buttons that fit in one more line.
 - NOT built this round, on purpose: a "flat Golden Stars every N Rebirths" node. Golden Stars feed the next Rebirth's gain (at least +25% of what you hold), so flat stars compound: asked Jonah (MORNING-REPORT 179).
 - TEST TRAP that cost ten minutes: `python3 -m http.server 8770` must be started from the REPO ROOT. Started from dev-tests it serves 404s and every test hangs. Use `cd /home/claude/wilderland-arcade && (python3 -m http.server 8770 &)` and `pkill -f "http.server 8770"` first if in doubt.
+
+## DEC 9 · BUILD 28b · PRESTIGE TREE: Streak Shield (Luck bough)
+- luck_shield (Uncommon, from luck_back, so Come Back now forks into Streak Shield and Two by Two). prestige-tree-fx.js wraps WLP.login: when the old code starts the streak again (streak 1) but the last visit was the day BEFORE yesterday and the old streak was above 1, the streak carries on (+1, best follows). Dates use the same text form as prizes2.js.
+- Test: dev-tests/prestige-streak.js (10).
+- This is the LAST build before Jonah's event unless he reports a bug: after 4:30 am Denver nothing is published.

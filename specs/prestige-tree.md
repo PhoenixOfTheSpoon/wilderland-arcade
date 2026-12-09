@@ -91,3 +91,9 @@ Not built: duplicates turn into shards (needs a shard currency and something to 
 | luck_back | Come Back | Common | 5 | Quick Combo | a critter you miss returns once, 20 s later |
 | luck_pair | Two by Two | Rare | 150 | Come Back | a caught critter sends one more right after; no chains |
 Not built: new critter kinds with new rewards (the reward table is private to economy.js: needs a small hook there and Jonah's numbers), a jackpot ladder. 14 of 204 planned new nodes exist; 1 of 14 is a plain number.
+
+### Luck and Critters, one more (28b)
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| luck_shield | Streak Shield | Uncommon | 25 | Come Back | one missed day no longer breaks the login streak (WLP.login: last visit the day before yesterday carries on); two missed days still start it again |
+15 of 204 planned new nodes exist; 1 of 15 is a plain number. Boughs with no new node yet: Rebirth and Stars (see MORNING-REPORT 179), Pets and Home, Learning, Crown.
