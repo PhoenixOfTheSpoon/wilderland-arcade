@@ -77,3 +77,13 @@ NOT VERIFIED: the rules were never run on a Firestore emulator, and nobody has c
 
 ## How Jonah works
 He writes fast and short, often several messages while you work. Read each one literally first; if a word looks like a typo that flips the meaning, say which way you read it. He reacts to what he sees, so ship small and tell him plainly what is not tested. When he is unhappy he says so in one word; fix the thing, do not argue.
+
+## ADDED BY THE NIGHT CHAT (Dec 8 evening to Dec 9; live build 2026-12-27z, so the next build is 28a)
+Read HANDOFF.md from "DEC 8 · BUILD 27i" to the end, and the top of MORNING-REPORT.md.
+- EVENTS (Jonah's brief "EVENT CREATOR + HOW TO PLAY", "go" given): stage 1 and chaos-in-games are live (events-core.js, events-admin.js, events-chaos.js, welcome-card.js). Data = config/control.evj (JSON text, NOT a map: ctrlSet merges and a merge never removes a key in a map). Not built: forced races, trivia bank (every fact needs a source row), run sheet and templates, How to play cards per game. The real cloud save was never tested.
+- PRESTIGE TREE (his brief "GIANT PRESTIGE TREE", "go" given; whole tree = 1,000,000 Diamond Stars; no either/or forks): specs/prestige-tree.md has the cost table and every built node. Files: prestige-tree-data.js (nodes), prestige-tree.js (logic, WLE.ptHas / ptVal), prestige-tree-fx.js (one hook per effect), prestige-tree-art.js (the screen). 14 of 204 planned new nodes are built. A node is added only with a working effect and a test. Boughs with no new node yet: Rebirth and Stars, Pets and Home, Learning, Crown.
+- EXTRAS ON THE FLOOR: XTRA cards in dc.html (Sugar Siege, The Wilds, Monty quarter-size). The three new Developed games go in that row.
+- WAITING FOR JONAH'S "go" (plans are in the chat, not built): THREE NEW DEVELOPED GAMES (Cog Hollow, Lantern Watch, Dice and Deep; build one at a time), EMOJI REBUILD of every prize picture and emblem (558 different emojis in prizes-more.js / prizes2.js; he said "later"), Fishing Hole Pearl Dive numbers (MORNING-REPORT 176).
+- LESSONS FROM THE NIGHT: (1) look at every new screen in a picture, tests alone missed a wrong font and a double card; (2) anything appended to <body> must set its own font-family; (3) the test page may auto-Rebirth on load, so pass your own numbers to WLP.doRebirth; (4) HANDOFF.md is not all "## " sections: only append at the end; (5) dev-tests/rebase-mine.py sets WN.v to the build by itself; (6) start `python3 -m http.server 8770` in the same command as the test, it does not survive between commands; (7) publishing to the artifact was blocked for this chat (outside guests can open it): the repo and the live site are current, the artifact copy is at 27h.
+- Open questions now go up to 178.
+
