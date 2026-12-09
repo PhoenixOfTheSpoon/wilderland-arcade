@@ -53,6 +53,15 @@ NOT VERIFIED: the rules were never run on a Firestore emulator, and nobody has c
 - Full screen for the extras.
 - Staff: staff.js (ladder, hire / promote / demote / fire, Permission Powers by rank, tasks), WLCloud.staffX in firebase-sync.js, the staff log in F8.
 
+## Half done (built, but not finished or not proven)
+- Staff stage 2: built and tested against a model of the rules only. The rules are in the repo, unpublished, never run on an emulator.
+- Bounce Up Skyward above 2,500 m: open, with enemies, but no zone rules, no boss, no story. "Skills don't work" has not been looked at.
+- The Wilds: the Wreckers' Climb ends at a closed gate (the Drowned Stair is not built). Neither new area has been played by hand.
+- Home screen and Prize Counter: first small steps only; Jonah has not reacted yet.
+- Monty's Mountains: 21 facts; "more learning" was asked for and only three facts were added since.
+- Sugar Siege: its late sign-in fix was not tested on its own.
+- Deep Mines auto cash out while not playing: not started (question 169).
+
 ## The queue, in order
 1. Bug reports from the event.
 2. Bounce Up: the world-wide quest (online, everybody: prepare + rules diff), a look at "skills don't work", zone rules and a boss above 2,500 m.
