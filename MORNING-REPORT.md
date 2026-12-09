@@ -3,7 +3,8 @@
 - Spotlight: pick up to 6 games and a title; it shows as the first row on the home screen.
 - STOP EVERYTHING opens every game and clears the spotlight and messages.
 - Chaos (27j): Events > Chaos > "The floor + inside games" makes Admin Abuse effects also show over games, as a picture only. It is OFF until you press it.
-- NOT TESTED: the real save to the cloud (tests have no database). Try one lock tonight on a second device before the event.
+- FIXED IN 27x (found by reading the code at 1 am): in builds 27i to 27w a reopen time or a message, once saved, could never be removed from the cloud. A game locked with a reopen time and then locked AGAIN later would have looked open to everyone. If you tried locks before 27x, press STOP EVERYTHING once on 27x to start clean.
+- NOT TESTED: the real save to the cloud (tests have no database). Before the event: lock one game with a message, look on a second device, then STOP EVERYTHING and check it opens there.
 
 # TONIGHT, BEFORE THE EVENT (staff ranks stage 2, build 27f)
 1. Copy firestore.rules from the repo into Firebase console > Firestore > Rules > Publish. (This also publishes the older security fixes that were still waiting.) The diff is in specs/staff-ranks.md section 3; have your helper chat read it first.

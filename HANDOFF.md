@@ -1331,3 +1331,9 @@ LEFT, in order:
 ## DEC 9 · BUILD 27w · Prestige Tree screen: a small look pass
 - prestige-tree-art.js only: the cached picture is wider (SB x -2400..2400, so the hills do not stop on a wide screen), three flat clouds, two swaying leaves on every owned node above ground (off in Performance mode), seven leaves burst out when a node is bought. A drawn "foot" for the trunk was tried and removed (it looked wrong).
 - Still open on the look: per-node icons, a sound of its own, richer bark, the Crown.
+
+## DEC 9 · BUILD 27x · EVENTS: a real bug in how the pane SAVED, found by reading (before Jonah's event)
+- BUG (27i to 27w): WLCloud.setEv wrote config/control.ev as a MAP through ctrlSet, and ctrlSet is setDoc(..., {merge: true}). A merge never removes a key inside a saved map. So a cleared per-game message, and above all a passed reopen time (ev.until[id]), stayed in the cloud for good. Effect: lock a game with "Reopen at 10:30", it reopens, lock the SAME game again later -> every client still sees the old passed time and treats the game as open. STOP EVERYTHING did not clear messages either. Tests could not see it (no database in tests).
+- FIX: the data is saved as ONE text field, config/control.evj (JSON). firebase-sync.js setEv writes evj; setDown mirrors it into localStorage 'wl-evj' (so it is applied even if the control record arrives before events-core.js listens); events-core.js reads evj first and the old map `ev` only when there is no evj. The stale `ev` map (if Jonah saved anything on 27i to 27w) is simply ignored from the first save on 27x.
+- Same trap for anyone adding to config/control: never save a map you need to shrink; save lists or text. (blocks.g / blocks.p are lists, which is why they always worked.)
+- Still NOT tested against the real database. No What's New line (owner-only fix; WN.v moved to 27x with no new item).

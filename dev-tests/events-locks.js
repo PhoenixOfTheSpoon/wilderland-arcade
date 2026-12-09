@@ -4,6 +4,7 @@ const L = require('./lib.js');
  const E = s => p.evaluate(s), W = ms => p.waitForTimeout(ms);
  await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await W(300);
  ok('events-core loaded', await E('!!(Arcade.ev && Arcade.evKick && Arcade.blocks._ev)'));
+ await E('window.dispatchEvent(new CustomEvent("wl-ctrl", {detail:{ev:{mAll:"old map", until:{stack:5}}, evj:JSON.stringify({mAll:"new text"})}}))'); ok('the saved text field (evj) wins over the old map and clears what it leaves out', await E('Arcade.ev.get().mAll == "new text" && !Arcade.ev.get().until.stack')); await E('window.dispatchEvent(new CustomEvent("wl-ctrl", {detail:{ev:{mAll:"old map"}}}))'); ok('an old map is still read when there is no evj', await E('Arcade.ev.get().mAll') == 'old map'); await E('Arcade.ev.set({})');
  ok('no welcome card for someone who has played', !(await E('!!document.querySelector(".wl-wel")')) && await E('WLWelcome.seen()'));
  // the pane (owner faked: there is no cloud in tests)
  await E('new Promise(r=>{ const s=document.createElement("script"); s.src="events-admin.js"; s.onload=r; document.head.appendChild(s); })');
