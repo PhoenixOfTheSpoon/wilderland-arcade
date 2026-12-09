@@ -25,8 +25,12 @@
         pick:{k:'rbTarget', label:'Auto Rebirth waits for', opts:[[1, '1 Rebirth (no waiting)'], [5, '5 in a row'], [10, '10 in a row'], [25, '25 in a row'], [50, '50 in a row'], [100, '100 in a row']]}},
       // MACHINES (27t). Effects in prestige-tree-fx.js (they multiply into WLE.ptGame, the per-machine hook the ticket maths already uses).
       {id:'mach_mast', b:'mach', r:'uncommon', req:'fav1', n:'Machine Mastery', d:'Every machine earns mastery from the runs you finish on it: a level at 5, 15, 40, 100 and 250 runs. Each level is +10% tickets on that machine. Runs you already finished count', fx:{mastery:1}},
-      {id:'mach_fav2', b:'mach', r:'epic', req:'mach_mast', n:'Second Favorite', d:'Choose a second favorite machine. It gets the same bonus as your first', fx:{fav2:1}, pick:{k:'ptFav2', label:'Second favorite machine', opts:'games'}}
+      {id:'mach_fav2', b:'mach', r:'epic', req:'mach_mast', n:'Second Favorite', d:'Choose a second favorite machine. It gets the same bonus as your first', fx:{fav2:1}, pick:{k:'ptFav2', label:'Second favorite machine', opts:'games'}},
+      // COMBOS (27u): three rule changes for the combo meter (P.combo = {g: last machine, n, t}). No old nodes on this bough, so the first grows from the trunk.
+      {id:'combo_keep', b:'combo', r:'common',   req:null,         n:'Warm Embers', d:'Your combo is no longer lost when you Rebirth', fx:{comboKeep:1}},
+      {id:'combo_long', b:'combo', r:'uncommon', req:'combo_keep', n:'Long Fuse',   d:'Your combo stays warm for 15 minutes between runs instead of 5', fx:{comboWarm:3}},
+      {id:'combo_same', b:'combo', r:'rare',     req:'combo_long', n:'Encore',      d:'Playing the same machine twice in a row no longer drops your combo to 1. It holds where it was (it still only grows on a different machine)', fx:{comboHold:1}}
     ],
-    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag'}
+    VAL:{toolLv:'max', keepExp:'max', rbPlan:'flag', mastery:'flag', fav2:'flag', comboKeep:'flag', comboWarm:'mul', comboHold:'flag'}
   };
 })();

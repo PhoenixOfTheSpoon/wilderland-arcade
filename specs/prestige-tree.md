@@ -69,3 +69,11 @@ Not built from the brief's Automation ideas, with the reason: auto-claim daily r
 | mach_mast | Machine Mastery | Uncommon | 25 | Favorite Machine | each machine: a level at 5 / 15 / 40 / 100 / 250 finished runs (P.played), +10% tickets on that machine per level, +50% at most |
 | mach_fav2 | Second Favorite | Epic | 1,000 | Machine Mastery | pick a second favorite (P.ptFav2); it gets the first favorite's bonus (x5, x15 with Machine Master) |
 Plain-number count so far: 1 of 7 new nodes (Machine Mastery). Not built from the brief's Machines ideas: an extra continue (each game handles lives its own way), "best run of the day pays again" (a new payout: needs a number from Jonah), a calmer start speed (a speed setting already exists). 7 of 204 planned new nodes exist.
+
+### Combos (27u) · the combo meter is P.combo = {g: last machine, n, t: time of the last run}
+| id | Name | Rarity | Cost | Grows from | What it does |
+|---|---|---|---|---|---|
+| combo_keep | Warm Embers | Common | 5 | the trunk | a Rebirth no longer clears the combo |
+| combo_long | Long Fuse | Uncommon | 25 | Warm Embers | warm for 15 minutes between runs instead of 5 |
+| combo_same | Encore | Rare | 150 | Long Fuse | the same machine twice in a row holds the combo instead of dropping it to 1 |
+Not built: "combo carries to the next session" (the 5 / 15 minute clock already runs while the arcade is closed, so this would mean stopping the clock: ask Jonah), "a combo bank you cash in" (needs a design). 10 of 204 planned new nodes exist; 1 of 10 is a plain number.

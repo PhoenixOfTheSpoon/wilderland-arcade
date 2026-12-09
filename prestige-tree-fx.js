@@ -8,11 +8,18 @@
   const roots = (P, patch) => { const tl = E.ptVal(P, 'toolLv'), kp = E.ptVal(P, 'keepExp');
     if (tl > 0 && A.upgList) { const U = A.upgList(), upg = {...(patch.upg || {})}; Object.keys(U).forEach(gm => { const cur = {...(upg[gm] || {})}; let ch = false; U[gm].forEach(u => { if (u.one) return; if ((cur[u.k] | 0) < tl) { cur[u.k] = tl; ch = true; } }); if (ch) upg[gm] = cur; }); patch.upg = upg; }
     if (kp > 0) { const exp = {...(patch.exp || {})}; Object.keys(P.exp || {}).forEach(k => { const kept = Math.floor(((P.exp || {})[k] | 0)*kp/100); if ((exp[k] | 0) < kept) exp[k] = kept; }); patch.exp = exp; }
+    if (E.ptVal(P, 'comboKeep') && P.combo && P.combo.n > 1) patch.combo = {...P.combo};   /* COMBOS · Warm Embers: the combo is carried through the Rebirth as it was (its clock too) */
     return patch; };
   const o = W.doRebirth; W.doRebirth = function (P) { const r = o.apply(this, arguments); try { if (r && r.patch) r.patch = roots(P, r.patch); } catch (e) {} return r; }; W.doRebirth._pt = 1;
   // AUTOMATION · Rebirth Planner (auto_plan): the shell's checkRebirth asks holdRb before an AUTO Rebirth (never before "Rebirth now").
   // true = keep waiting: the player owns the node and Overflow, chose a target above 1 (P.rbTarget), and their tickets do not yet pay for that many in a row.
   const holdRb = P => { try { const n = Math.max(1, Math.min(100, (P.rbTarget | 0) || 1)); if (n <= 1 || !E.ptVal(P, 'rbPlan') || !E.ptHas(P, 'over1') || !W.overflowN) return false; return W.overflowN(P, n) < n; } catch (e) { return false; } };
+  // COMBOS · Long Fuse: the warm time is multiplied (x1 without the node). Encore: a run on the SAME machine keeps the combo where it was.
+  // Encore works by handing the old payout a copy of the profile whose combo looks like "another machine, one step lower": the old code then
+  // lands on the same number, so the multiplier, the lines and the saved combo all come from the old code. Used only when that is exact.
+  if (E.comboWarmMs && !E.comboWarmMs._pt) { const ow = E.comboWarmMs; E.comboWarmMs = P => ow(P) * E.ptVal(P, 'comboWarm'); E.comboWarmMs._pt = 1; }
+  if (W.payout && !W.payout._pt) { const op = W.payout; W.payout = function (P, g, tix) { try { const c = P.combo || {}, step = E.comboStep ? E.comboStep(P) : 1, live = c.t && Date.now() - c.t <= E.comboWarmMs(P);
+        if (E.ptVal(P, 'comboHold') && c.g === g && live && (c.n | 0) - step >= 1) return op.call(this, {...P, combo:{...c, g:'~encore', n:(c.n | 0) - step}}, g, tix); } catch (e) {} return op.apply(this, arguments); }; W.payout._pt = 1; }
   // MACHINES: Machine Mastery and Second Favorite multiply into WLE.ptGame(P, g) (1 when you own neither, so nothing changes for others).
   const STEPS = [5, 15, 40, 100, 250], mastLv = (P, g) => { const n = ((P.played || {})[g]) | 0; let L = 0; while (L < STEPS.length && n >= STEPS[L]) L++; return L; };
   const mast = (P, g) => g && E.ptVal(P, 'mastery') ? 1 + .1*mastLv(P, g) : 1, fav2 = (P, g) => g && E.ptVal(P, 'fav2') && g === P.ptFav2 && g !== P.ptFav ? E.pt(P).fav : 1;

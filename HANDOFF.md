@@ -1312,3 +1312,11 @@ LEFT, in order:
 - BALANCE NOTE for Jonah: Second Favorite is a second x5 (x15) machine. That is the old favourite bonus again on one more machine, not on all tickets.
 - Tests: dev-tests/prestige-mach.js (15).
 - NEXT: Combos (find where the combo meter is saved first), then Luck and Critters, Prizes (pity counter, duplicates to shards), Rebirth and Stars, Pets and Home, Learning, Crown.
+
+## DEC 8 · BUILD 27u · PRESTIGE TREE: Combos, three rule changes
+- THE COMBO METER (found): P.combo = {g, n, t}. prizes2.js comboN (cold after WLE.comboWarmMs), W.payout (grows by comboStep on a DIFFERENT machine, drops to 1 on the same one), doRebirth clears it.
+- prestige-tree-data.js: combo_keep (Common, from the trunk: req null), combo_long (Uncommon), combo_same (Rare). VAL comboKeep / comboHold = flag, comboWarm = mul.
+- prestige-tree-fx.js: Warm Embers in the doRebirth wrap; Long Fuse wraps WLE.comboWarmMs; Encore wraps WLP.payout and, only when it is exact (same machine, warm, n - step >= 1), hands the old payout a profile copy whose combo is "another machine, one step lower", so the old code lands on the same n and does all the maths.
+- Tree screen: the bird now sits on the first bough that is still bare.
+- Tests: dev-tests/prestige-combo.js (12).
+- NEXT: Luck and Critters (read E.critterRate / jackMult / the critter spawn in dc.html), Prizes (capsule roll in prizes2.js ~line 378: pity counter, duplicates), Rebirth and Stars, Pets and Home, Learning, Crown.
