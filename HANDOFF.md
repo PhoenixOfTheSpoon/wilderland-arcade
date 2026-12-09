@@ -1254,3 +1254,8 @@ LEFT, in order:
 - The Menu > EXTRAS rows and the START HERE tiles are kept (nothing removed).
 - On phones Monty's card is the same size as the others (the grid has one cell size): told Jonah.
 - Test: dev-tests/xtra-cards.js (12).
+
+## DEC 8 · BUILD 27l · Fishing Hole: "Come up" did nothing at 2.5e53 m (bug report)
+- CAUSE: a speed typed in the Sink / Reel box (G.sinkMS / G.reelMS) is capped at the upgraded speed (reelMax, about 1e15 m/s at most). At a depth of 2.5e53 the step is far below what a number that size can hold, so base never changed. The automatic speed was fine (capV floors it at maxD / 40).
+- FIX games-more2.js DEEP-SPEED: deepV(v) = max(v, maxD / 40) when maxD > 1e8, used for a chosen sink and reel speed. Lines of 1e8 m and under are unchanged. Not looked at: sky fishing (capVs) has its own speeds.
+- A._dbg.fishDeep = test hooks. Test: dev-tests/fish-deep.js (7).

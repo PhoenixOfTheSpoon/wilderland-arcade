@@ -582,8 +582,10 @@ A.register('fishing', { mount(host, api){
   // what the hook actually does: your typed/slid speed is used exactly (1 m/s up to your max); otherwise the automatic speed
   const sinkMax = () => sinkV(UL('sink')), reelMax = () => reelV(UL('reel'));
   const speedNow = (key, mx) => G[key] != null ? Math.max(1, Math.min(mx, G[key])) : null;
-  const sinkEff = () => { const v = speedNow('sinkMS', sinkMax()); return v != null ? v : capV(sinkMax() * spd('sinkPct')); };
-  const reelEff = () => { const v = speedNow('reelMS', reelMax()); return v != null ? v : capV(reelMax() * spd('reelPct')); };
+  // DEEP-SPEED (27l, bug: "when I clicked come up my depth didn't change"): a speed typed in the Sink / Reel box tops out at the upgraded speed (about 1e15 m/s), which is nothing on a 7e54 m line: the depth number could not even change. On lines over 1e8 m a chosen speed is never slower than the automatic floor (the whole line in 40 s). Shorter lines are unchanged.
+  const deepV = v => maxD > 1e8 ? Math.max(v, maxD / 40) : v;
+  const sinkEff = () => { const v = speedNow('sinkMS', sinkMax()); return v != null ? deepV(v) : capV(sinkMax() * spd('sinkPct')); };
+  const reelEff = () => { const v = speedNow('reelMS', reelMax()); return v != null ? deepV(v) : capV(reelMax() * spd('reelPct')); };
   const lineUse = () => { const full = lineM(UL('line')); return G.lineCap == null ? full : Math.max(1, Math.min(full, G.lineCap)); };
   const skipMax = () => Math.min(80, 8*UL('drop')) + (UL('drop') >= 10 ? 5*UL('deepmap') : 0), skipPct = () => G.skip == null ? skipMax() : Math.max(0, Math.min(skipMax(), G.skip));
   const save = () => { try { api.setGdata && api.setGdata({book:book(), fg:G}); } catch(e){} try { localStorage.setItem('wl-fishbook', JSON.stringify(book())); } catch(e){} };
@@ -1320,6 +1322,7 @@ A.register('fishing', { mount(host, api){
       if (G.coins > fair) G.coins = fair; if (G.run > fair) G.run = fair; if (G.tot > fair * 10) G.tot = fair * 10;
     } catch(e) { console.error('[fishing] rebalance failed', e); } G.bal = 2; save(); }
   refreshBar();
+  A._dbg = A._dbg || {}; A._dbg.fishDeep = {st:() => ({phase, st, depth:AB(hd), maxD, reel:reelEff(), sink:sinkEff()}), deep:(mx, at) => { maxD = mx; skipD = at; base = 0; hd = at; rebase(); phase = 'drop'; }, G:o => Object.assign(G, o), up:() => startReel('Coming up!')};   /* 27l: test hooks only */
   A._dbg = A._dbg || {}; A._dbg.fish = { birdPic: (s0) => SKYALL.filter(f => f.bird).map(f => { const cv = document.createElement('canvas'); cv.width = s0*5; cv.height = s0*3.2; const g0 = g; try { g = cv.getContext('2d'); g.translate(s0*2.6, s0*1.7); drawBird(f, s0, .7 - t*10); } catch(e) { console.error(e); } g = g0; return {n:f.n, src:cv.toDataURL()}; }), encyclo: () => { const it = f => ({n:f.n, r:RN[f.r], c:RC[f.r], src:fishIcon(f)});
       const big = f => { const cv = document.createElement('canvas'); cv.width = 760; cv.height = 520; const g0 = g; try { g = cv.getContext('2d'); g.translate(380, 300); drawFish({f, vx:1, ph:0, gold:false}, 0, 0); } catch(e) {} g = g0; return cv.toDataURL(); };
       const fishG = LOCS.map(L => ({g:L.n, items:[].concat(...FISH[L.k]).concat(SPEC[L.k].filter(f => f.special != 'fishmax')).map(it)}));
