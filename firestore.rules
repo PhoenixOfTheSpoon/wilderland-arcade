@@ -31,17 +31,31 @@ service cloud.firestore {
     function staffRank() { return signedIn() ? staffOf(me()) : ''; }
     function rankNum(r) { return {'th': 1, 'jh': 2, 'he': 3, 'sh': 4, 'hh': 5, 'tm': 6, 'jm': 7, 'mo': 8, 'sm': 9, 'hm': 10, 'ha': 11, 'mg': 12}.get(r, 0); }
     function anyStaff() { return rankNum(staffRank()) > 0; }
-    function canMute()  { return staffRank() in ['he', 'sh', 'hh', 'mo', 'sm', 'hm', 'ha', 'mg']; }   // not Trial, not Jr.
-    function canClose() { return staffRank() in ['hh', 'hm', 'ha', 'mg']; }                          // heads and the admin line
+    // STAGE 3 (28g, Jonah: "rather lacking in power"). Every rank can mute, for a time that grows with the rank. Helpers hide; moderators remove, close, slow and send home.
+    function canMute()   { return anyStaff(); }
+    function canSee()    { return staffRank() in ['he', 'sh', 'hh', 'mo', 'sm', 'hm', 'ha', 'mg']; }   // reads reports (they hold children's words): not Trial, not Jr.
+    function canClose()  { return staffRank() in ['hh', 'mo', 'sm', 'hm', 'ha', 'mg']; }               // Head Helper, Mod and up
+    function canSwitch() { return staffRank() in ['hm', 'ha', 'mg']; }                                 // chat off and on for everyone
+    function canEvents() { return staffRank() == 'mg'; }                                               // Manager: locks, Spotlight, Chaos looks, impossible scores
+    // Longest mute by rank: Trial and Jr. Helper 10 minutes, Helper / Sr. Helper / Trial and Jr. Mod 1 hour, the rest 24 hours. (A little slack for clocks that run fast.)
+    function muteCap() {
+      return (isAdmin() || rankNum(staffRank()) == 5 || rankNum(staffRank()) >= 8) ? duration.value(24, 'h')
+        : (rankNum(staffRank()) <= 2 ? duration.value(12, 'm') : duration.value(65, 'm'));
+    }
+    // The staff chat switches (staffCtl/chat): slow mode and chat off. Staff never write config/control for these.
+    function hasChatCtl() { return exists(/databases/$(database)/documents/staffCtl/chat); }
+    function chatCtl() { return get(/databases/$(database)/documents/staffCtl/chat).data; }
+    function slowOn() { return hasChatCtl() && chatCtl().get('slow', false) == true; }
     // Staff may only act on players who are not staff, or on staff BELOW their own rank. Never on themselves, an equal or anyone higher.
-    function canActOn(uid) { return uid != me() && rankNum(staffOf(uid)) < rankNum(staffRank()); }
+    // 28g: and never on the owner. The owner's account id is kept in config/control.ownerUid (written by the owner's own arcade when they sign in).
+    function canActOn(uid) { return uid != me() && !(hasControl() && uid == control().get('ownerUid', '')) && rankNum(staffOf(uid)) < rankNum(staffRank()); }
     function staffMuted() {
       return exists(/databases/$(database)/documents/staffMutes/$(me()))
         && get(/databases/$(database)/documents/staffMutes/$(me())).data.until > request.time;
     }
     // The owner can never be muted by anyone.
     function muted() { return !isAdmin() && ((hasControl() && me() in control().get('mutes', [])) || staffMuted()); }
-    function chatOff() { return hasControl() && control().get('chatOff', false) == true; }
+    function chatOff() { return (hasControl() && control().get('chatOff', false) == true) || (hasChatCtl() && chatCtl().get('off', false) == true); }
     // Friendly text only: no bad words, and no links, emails or phone numbers.
     function friendly(t) { return !t.lower().matches('.*(fuck|shit|bitch|cunt|dick|nigg|fag|slut|whore|porn|nazi|rape|penis|vagina|boob|asshole|bastard|retard|kys|kill yourself).*'); }
     function noPersonalInfo(t) {
@@ -100,14 +114,17 @@ service cloud.firestore {
         && data().s is number && data().s >= resource.data.s && data().s <= cap(game())
         && data().ts == request.time
         && (!('ts' in resource.data) || request.time > resource.data.ts + duration.value(5, 's'));
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (canEvents() && !special() && canActOn(id));   // 28g: a Manager takes an impossible score off (never a senior's, never their own)
     }
 
     // ---------- impossible scores go here for the admin to check, instead of onto the leaderboard ----------
     match /flags/{id} {
       allow create: if signedIn() && data().uid == me() && data().g is string && data().g.size() <= 20
         && data().s is number && data().u is string && data().u.size() <= 16 && data().at == request.time;
-      allow read: if isAdmin() || canMute();      // staff may look; only the owner clears
+      // 28g: any staff member can flag a score they see on a leaderboard for the owner to check
+      allow create: if anyStaff() && data().keys().hasOnly(['uid', 'g', 's', 'u', 'at', 'by']) && data().by == me() && data().uid is string
+        && data().g is string && data().g.size() <= 20 && data().s is number && data().u is string && data().u.size() <= 16 && data().at == request.time;
+      allow read: if isAdmin() || anyStaff();     // staff may look; only the owner clears
       allow delete: if isAdmin();
     }
 
@@ -131,13 +148,37 @@ service cloud.firestore {
     match /chatRate/{uid} {
       allow read: if signedIn() && me() == uid;
       allow write: if signedIn() && me() == uid && data().keys().hasOnly(['ts']) && data().ts == request.time
-        && (resource == null || request.time > resource.data.ts + duration.value(4, 's'));
+        && (resource == null || request.time > resource.data.ts + ((slowOn() && !isAdmin() && !anyStaff()) ? duration.value(15, 's') : duration.value(4, 's')));
+    }
+    // 28g: a helper HIDES a message until a moderator looks. The message stays in the database; the arcade just does not show it. Doc id = the message id.
+    match /chatHides/{mid} {
+      allow read: if true;
+      allow create: if data().keys().hasOnly(['by', 'uid', 'n', 'at']) && data().by == me() && data().at == request.time
+        && data().uid is string && (!('n' in data()) || (data().n is string && data().n.size() <= 16))
+        && get(/databases/$(database)/documents/boards/_chat/scores/$(mid)).data.uid == data().uid
+        && (isAdmin() || (anyStaff() && canActOn(data().uid)));
+      allow delete: if isAdmin() || canClose() || (anyStaff() && resource.data.by == me());
+    }
+    // 28g: slow mode (one message every 15 seconds; staff are not slowed) and chat off. Mods and Head Helpers set slow; only Head Moderators and up change "off".
+    match /staffCtl/{id} {
+      allow read: if true;
+      allow create, update: if id == 'chat' && data().keys().hasOnly(['slow', 'off', 'by', 'at']) && data().keys().hasAll(['slow', 'off', 'by', 'at'])
+        && data().by == me() && data().at == request.time && data().slow is bool && data().off is bool
+        && (isAdmin() || (canClose() && (canSwitch() || data().off == (resource == null ? false : resource.data.get('off', false)))));
+    }
+    // 28g: "send home": the player's own arcade sees this and closes the game they are in (their progress is saved first). Nothing is taken away.
+    match /staffKicks/{uid} {
+      allow read: if isAdmin() || anyStaff() || (signedIn() && me() == uid);
+      allow create, update: if data().keys().hasOnly(['by', 'at', 'n']) && data().by == me() && data().at == request.time
+        && (!('n' in data()) || (data().n is string && data().n.size() <= 16))
+        && (isAdmin() || (canClose() && canActOn(uid)));
+      allow delete: if isAdmin() || (signedIn() && me() == uid);
     }
     // Report a chat message: any signed-in player. Reading: the owner and mute-capable staff (not Trial or Jr.: reports hold children's words). Closing: the owner and heads.
     match /reports/{id} {
       allow create: if signedIn() && data().by == me() && data().keys().hasOnly(['mid', 't', 'u', 'uid', 'by', 'byU', 'at'])
         && data().t is string && data().t.size() <= 200 && data().at == request.time;
-      allow read: if isAdmin() || canMute();
+      allow read: if isAdmin() || canSee();
       allow delete: if isAdmin() || canClose();
     }
 
@@ -145,13 +186,13 @@ service cloud.firestore {
     match /staffMutes/{uid} {
       function goodMute() {
         return data().keys().hasOnly(['until', 'by', 'at', 'n']) && data().by == me() && data().at == request.time
-          && data().until is timestamp && data().until > request.time && data().until <= request.time + duration.value(24, 'h')
+          && data().until is timestamp && data().until > request.time && data().until <= request.time + muteCap()
           && (!('n' in data()) || (data().n is string && data().n.size() <= 16));
       }
       allow read: if isAdmin() || anyStaff() || (signedIn() && me() == uid);
       allow create: if goodMute() && (isAdmin() || (canMute() && canActOn(uid)));
       allow update: if goodMute() && (isAdmin() || (canMute() && canActOn(uid) && (resource.data.by == me() || canClose())));
-      allow delete: if isAdmin() || (canClose() && canActOn(uid));
+      allow delete: if isAdmin() || (canClose() && canActOn(uid)) || (anyStaff() && resource.data.by == me());   // 28g: anyone may undo their own mute
     }
     // ---------- staff: what staff did. A line can be added, never changed or removed. The app writes it in the same batch as the action. ----------
     match /staffLog/{id} {
@@ -188,6 +229,10 @@ service cloud.firestore {
     match /config/{id} {
       allow read: if true;
       allow write: if isAdmin();
+      // 28g: a Manager may change ONLY the Events data (locks, Spotlight, Chaos looks) and the game blocks. Never the staff list, mutes, maintenance or anything else.
+      allow update: if id == 'control' && canEvents()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['evj', 'blocks'])
+        && data().evj is string && data().evj.size() < 20000;
     }
 
     // ================= ADMIN ABUSE: LIVE EVENTS =================

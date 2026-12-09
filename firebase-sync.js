@@ -88,11 +88,13 @@ const WLCloud = {
     const seen = new Set(); return r.docs.map(d => ({ ...d.data(), id: d.id })).filter(x => !hs.has(x.id) && !seen.has(x.uid) && seen.add(x.uid)).slice(0, n); },
 };
 // ---------- admin (writes go to the control record; only its owner can change it) ----------
-let ME = null; onAuthStateChanged(auth, u => { ME = u; });
+let ME = null, skOff = null; onAuthStateChanged(auth, u => { ME = u;
+  // 28g: "send home" from a moderator. Each signed-in player watches only their own small record; the page decides what to do (event 'wl-sendhome').
+  try { if (skOff) { skOff(); skOff = null; } if (u) skOff = onSnapshot(doc(db, 'staffKicks', u.uid), s => { const at = s.exists() && s.data().at && s.data().at.toMillis ? s.data().at.toMillis() : 0; if (at) window.dispatchEvent(new CustomEvent('wl-sendhome', { detail: { at } })); }, () => {}); } catch (e) {} });
 const ctrlSet = async patch => { if (!ME) throw Object.assign(new Error('Log in first'), { code: 'not-logged-in' });
   const cur = await getDoc(CTRL); if (!cur.exists()) { const old = await getDoc(LEGACY); const base = old.exists() ? { ...old.data() } : {}; delete base.uid; delete base.name; delete base.email; return setDoc(CTRL, { ...base, ...patch }); }
   return setDoc(CTRL, patch, { merge: true }); };
-WLCloud.ensureAdmin = async () => { if (!ME) return false; try { const cur = await getDoc(CTRL); if (!cur.exists()) await ctrlSet({ adminSince: Date.now() }); return true; } catch (e) { return false; } };
+WLCloud.ensureAdmin = async () => { if (!ME) return false; try { const cur = await getDoc(CTRL); if (!cur.exists()) await ctrlSet({ adminSince: Date.now() }); if ((cur.exists() ? cur.data().ownerUid : '') != ME.uid) await ctrlSet({ ownerUid: ME.uid });   /* 28g: the owner's account id, so the rules and the staff panel can refuse any staff action aimed at the owner (only the owner can write this record) */ return true; } catch (e) { return false; } };
 const hide = async (field, vals) => { const cur = await ctrlGet(); const list = new Set((cur.exists() && cur.data()[field]) || []); [].concat(vals).forEach(v => list.add(v)); return ctrlSet({ [field]: [...list].slice(-5000) }); };
 // Real deletes still work if the newer rules are ever published; otherwise the score is hidden for everyone.
 WLCloud.deleteScore = async (game, id) => { try { await deleteDoc(doc(db, 'boards', game + '@' + SEASON, 'scores', id)); } catch (e) { await hide('hiddenScores', id); } };
@@ -137,14 +139,21 @@ WLCloud.down = () => DOWN;
 WLCloud.shutdown = async (minutes, msg) => { const until = minutes > 0 ? Date.now() + minutes * 60000 : 0; await ctrlSet({ downUntil: until, downMsg: msg || '' }); setDown({ ...C, downUntil: until, downMsg: msg || '' }); return until; };
 // Arcade chat: stored with the leaderboards (allowed by the existing rules). The page filters words, links and personal info.
 const CHAT = collection(db, 'boards', '_chat', 'scores');
-WLCloud.chatListen = cb => onSnapshot(query(CHAT, orderBy('at', 'desc'), limit(60)), snap => { const hid = new Set(C.hiddenChat || []);
-  cb(snap.docs.filter(d => !hid.has(d.id)).map(d => ({ id: d.id, ...d.data(), at: d.data().at && d.data().at.toMillis ? d.data().at.toMillis() : Date.now() })).reverse()); }, () => cb(null));
+// 28g STAFF STAGE 3: messages a helper hid (chatHides) are left out for players; the staff panel asks for them marked (opt.all). The staff chat switches (staffCtl/chat) are read here too.
+let HID = new Map(), SC = {}, s3on = false; const hidCbs = new Set();
+const stage3 = () => { if (s3on) return; s3on = true;
+  try { onSnapshot(query(collection(db, 'chatHides'), orderBy('at', 'desc'), limit(100)), s => { HID = new Map(s.docs.map(d => [d.id, d.data()])); hidCbs.forEach(f => { try { f(); } catch (e) {} }); }, () => {}); } catch (e) {}
+  try { onSnapshot(doc(db, 'staffCtl', 'chat'), s => { SC = s.exists() ? s.data() : {}; window.dispatchEvent(new CustomEvent('wl-ctrl', { detail: C })); }, () => {}); } catch (e) {} };
+WLCloud.chatListen = (cb, opt) => { stage3(); let last = null; const emit = () => { if (!last) return; const hid = new Set(C.hiddenChat || []);
+    cb(last.docs.filter(d => !hid.has(d.id) && ((opt && opt.all) || !HID.has(d.id))).map(d => ({ id: d.id, ...d.data(), at: d.data().at && d.data().at.toMillis ? d.data().at.toMillis() : Date.now(), ...(HID.has(d.id) ? { hid: HID.get(d.id).by || '?' } : {}) })).reverse()); };
+  hidCbs.add(emit); const off = onSnapshot(query(CHAT, orderBy('at', 'desc'), limit(60)), snap => { last = snap; emit(); }, () => cb(null)); return () => { hidCbs.delete(emit); off(); }; };
+WLCloud.chatSlow = () => !!SC.slow;
 WLCloud.chatSend = row => { if (!ME) return Promise.reject(Object.assign(new Error('login'), { code: 'not-logged-in' })); const b = writeBatch(db);
   const msg = { ...row, uid: ME.uid, s: 0, d: new Date().toISOString().slice(0, 10), at: serverTimestamp() };
   b.set(doc(db, 'chatRate', ME.uid), { ts: serverTimestamp() }); b.set(doc(CHAT), msg);
   // (until the new database rules are published, the old ones don't know chatRate; then a plain message still works)
   return b.commit().catch(e => { if (String(e && e.code).includes('permission') && !C.rulesV2) return addDoc(CHAT, msg); throw e; }); };
-WLCloud.chatOff = () => !!C.chatOff;
+WLCloud.chatOff = () => !!C.chatOff || !!SC.off;
 WLCloud.setChatOff = off => ctrlSet({ chatOff: !!off });
 WLCloud.report = m => ME ? addDoc(collection(db, 'reports'), { mid: String(m.id || ''), t: String(m.t || '').slice(0, 200), u: String(m.u || '').slice(0, 16), uid: String(m.uid || ''), by: ME.uid, byU: String(m.byU || '').slice(0, 16), at: serverTimestamp() }) : Promise.reject(Object.assign(new Error('login'), { code: 'not-logged-in' }));
 // ---------- admin moderation (all of these are refused by the rules unless you're the admin's Google account) ----------
@@ -164,7 +173,7 @@ WLCloud.chatDelete = async id => { try { await deleteDoc(doc(db, 'boards', '_cha
 WLCloud.setMutes = mutes => ctrlSet({ mutes });
 WLCloud.mutes = () => MUTES;
 // STAFF (27a, staff.js): the staff list and its audit log live in config/control, which only the admin's Google account can write.
-WLCloud.staff = () => C.staff || {}; WLCloud.staffLog = () => C.staffLog || []; WLCloud.setStaff = (staff, staffLog) => ctrlSet({ staff, staffLog }); WLCloud.myUid = () => (ME && ME.uid) || '';
+WLCloud.staff = () => C.staff || {}; WLCloud.staffLog = () => C.staffLog || []; WLCloud.setStaff = (staff, staffLog) => ctrlSet({ staff, staffLog }); WLCloud.myUid = () => (ME && ME.uid) || ''; WLCloud.ownerUid = () => C.ownerUid || '';
 WLCloud.uidOfName = async name => { const s = await getDoc(doc(db, 'usernames', String(name || '').trim().toLowerCase())); return s.exists() && s.data().uid ? { uid: s.data().uid, name: s.data().name || name } : null; };
 // STAFF STAGE 2 (27f, staff.js; needs the stage 2 firestore.rules to be published). Every action goes in ONE batch with its staffLog line, so a button press cannot skip the log.
 const sLog = (b, rank, what, target, n) => b.set(doc(collection(db, 'staffLog')), { by: ME.uid, rank: String(rank || ''), what: String(what).slice(0, 40), target: String(target || '').slice(0, 128), n: String(n || '').slice(0, 16), at: serverTimestamp() });
@@ -174,7 +183,17 @@ WLCloud.staffX = {
   mutes: cb => onSnapshot(query(collection(db, 'staffMutes'), limit(200)), s => cb(s.docs.map(d => ({ uid: d.id, ...d.data(), until: d.data().until && d.data().until.toMillis ? d.data().until.toMillis() : 0 }))), e => cb(null, e)),
   mute: (uid, name, mins, rank) => { needMe(); mins = Math.max(1, Math.min(1435, mins | 0));   /* 24 h less 5 minutes, so a fast clock is never refused */ const b = writeBatch(db); b.set(doc(db, 'staffMutes', uid), { until: Timestamp.fromMillis(Date.now() + mins * 60000), by: ME.uid, at: serverTimestamp(), n: String(name || '').slice(0, 16) }); sLog(b, rank, 'mute ' + mins + ' min', uid, name); return b.commit(); },
   unmute: (uid, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'staffMutes', uid)); sLog(b, rank, 'unmute', uid, name); return b.commit(); },
-  removeMsg: (id, uid, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'boards', '_chat', 'scores', id)); sLog(b, rank, 'remove message', uid, name); return b.commit(); },
+  removeMsg: (id, uid, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'boards', '_chat', 'scores', id)); if (HID.has(id)) b.delete(doc(db, 'chatHides', id)); sLog(b, rank, 'remove message', uid, name); return b.commit(); },
+  // 28g STAGE 3 (needs the stage 3 firestore.rules). Same shape as above: one batch, the action and its log line together.
+  hideMsg: (id, uid, name, rank) => { needMe(); const b = writeBatch(db); b.set(doc(db, 'chatHides', id), { by: ME.uid, uid: String(uid || ''), n: String(name || '').slice(0, 16), at: serverTimestamp() }); sLog(b, rank, 'hide message', uid, name); return b.commit(); },
+  showMsg: (id, uid, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'chatHides', id)); sLog(b, rank, 'show message again', uid, name); return b.commit(); },
+  probe3: async () => { needMe(); await getDocFromServer(doc(db, 'staffCtl', 'chat')); return true; },   // only the stage 3 rules allow this read
+  chatCtl: () => ({ slow: !!SC.slow, off: !!SC.off }),
+  setChatCtl: (patch, rank) => { needMe(); const next = { slow: !!SC.slow, off: !!SC.off, ...patch }, b = writeBatch(db); b.set(doc(db, 'staffCtl', 'chat'), { slow: !!next.slow, off: !!next.off, by: ME.uid, at: serverTimestamp() });
+    sLog(b, rank, 'slow' in patch ? (next.slow ? 'slow mode on' : 'slow mode off') : (next.off ? 'chat off' : 'chat on'), 'chat', ''); return b.commit(); },
+  sendHome: (uid, name, rank) => { needMe(); const b = writeBatch(db); b.set(doc(db, 'staffKicks', uid), { by: ME.uid, at: serverTimestamp(), n: String(name || '').slice(0, 16) }); sLog(b, rank, 'send home', uid, name); return b.commit(); },
+  top: async game => { const r = await getDocs(query(board(game), orderBy('s', 'desc'), limit(10))); return r.docs.map(d => ({ id: d.id, uid: d.data().uid || d.id, u: d.data().u || '?', s: d.data().s || 0 })); },
+  flagScore: (row, game, rank) => { needMe(); const b = writeBatch(db); b.set(doc(collection(db, 'flags')), { uid: String(row.uid || ''), g: String(game).slice(0, 20), s: Number(row.s) || 0, u: String(row.u || '').slice(0, 16), at: serverTimestamp(), by: ME.uid }); sLog(b, rank, 'flag score ' + String(game).slice(0, 20), row.uid, row.u); return b.commit(); },
   closeReport: (id, name, rank) => { needMe(); const b = writeBatch(db); b.delete(doc(db, 'reports', id)); sLog(b, rank, 'close report', id, name); return b.commit(); },
   reports: cb => onSnapshot(query(collection(db, 'reports'), orderBy('at', 'desc'), limit(60)), s => cb(rows(s)), e => cb(null, e)),
   flags: cb => onSnapshot(query(collection(db, 'flags'), orderBy('at', 'desc'), limit(60)), s => cb(rows(s)), e => cb(null, e)),
