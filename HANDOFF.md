@@ -1210,3 +1210,15 @@ Open: should menu / calendar / achievements / shop be full screen too (question 
 ## DEC 8 · BUILD 27h · Monty's Mountains: three more checked facts (21 total)
 - monty-facts.js p2 (pumice uses), a2 (water boils at a lower temperature high up; taught on a second pass-out), w3 (conifers); rows 19 to 21 in specs/learn-arcade-facts.md. Checked from USGS and USDA search results (page reads still need Jonah's approval).
 - One-fact materials left: summit. Jonah asked for "more learning": more facts are the cheap part; pictures per fact and a short quiz at Monty's shop are ideas not built.
+
+## DEC 8, 5:50 pm · WHAT IS LEFT OF THE QUEUE (live build 27h)
+DONE today from the queue: Parachute cap 5; Skyward hearts fix, boss arrow, sky to 5,600 m with enemies for zones 4 to 6, reachable rows; Wilds tier lists per tier (no Yard rows), two new areas, path-finding, stat curve x1.01, buy xN, runaway walk fix; home screen Start Here row; Prize Counter tidy; staff ranks stages 1 and 2 with tasks; Monty's Mountains to 4 mountains and 21 facts; sticky save keys.
+LEFT, in order:
+1. Jonah's event (Dec 9, morning): be ready for bug reports about staff. He must publish firestore.rules first (steps at the top of MORNING-REPORT.md).
+2. Bounce Up: the world-wide quest (online, everybody; needs a small Firestore doc + a rules diff for Jonah), a skills review ("skills don't work" not yet looked at), zone rules and a boss for 2,500 to 5,600 m.
+3. Deep Mines: auto cash out while not playing (waiting on his answer, MORNING-REPORT 169).
+4. Monty's Mountains: more learning (pictures per fact, a quiz at the shop: asked), more facts.
+5. The Wilds: the Drowned Stair and a new kind of view; class abilities, gear, side caves (older leftovers).
+6. Home screen and Prize Counter: second passes after Jonah reacts.
+7. Staff: small time ranks, chat badge, game blocks for the admin line (all after the event).
+8. Older: Sugar Siege heroes / enemies / towers art, ticket leaderboard fix, Trailhead Defense graphics, tutorials.
