@@ -15,7 +15,7 @@
   const FLOOR = 2400, ARENA = 2260, L = [160, 420, 680, 940, 1200, 1460, 1720, 1980];
   const solids = []; L.forEach((y, i) => solids.push(i % 2 ? [300, y, 1100, 30] : [0, y, 1100, 30])); solids.push([0, FLOOR, 1400, 200]);
   AREAS.dstair = {n:'The Drowned Stair', view:'side', w:1400, h:2600, tune:'wilds_stair', sky:['#1c2a36', '#2f4a58'], noTier:1,
-    gates:[{id:'west', x:24, y:160, to:['wreck', 'east'], label:"The Wreckers' Climb"}, {id:'east', x:1376, y:FLOOR, to:null, label:'the Sunken Crossing'}],
+    gates:[{id:'west', x:24, y:160, to:['wreck', 'east'], label:"The Wreckers' Climb"}, {id:'east', x:1376, y:FLOOR, to:null, label:'The Sunken Crossing', shut:'The water still holds this gate shut.'}],
     fires:[{id:'dstair1', x:200, y:1200}, {id:'dstair2', x:1250, y:1980}], spawn:{x:60, y:160}, solids,
     planks:[[1180, 300, 70], [120, 560, 70], [1180, 820, 70], [120, 1080, 70], [1180, 1340, 70], [120, 1600, 70], [1180, 1860, 70], [120, 2200, 80]],
     people:[],
@@ -53,7 +53,7 @@
     else if (B.st == 'undertow') { const dir = Math.sign(e.x - P.x); P.x += dir*70*dt; if (B.t <= 0) { if (Math.abs(P.x - e.x) < 50) C.hurt(2, e.x, e.y); C.puff(e.x, e.y - 10, '#9fd0e8', 14); B.st = 'rest'; B.t = 2; } } };
   const beaten = C => { const S = C.S; S.seen = S.seen || {}; if (S.seen.warden) return; S.seen.warden = 1; W.sh.save();
     W.sh.lines('The Tide Warden', ['Enough. You are stronger than the water.', 'The town was gone either way. I only wanted it to stop hurting.', 'Take the gate. Down there, the lights went out one by one. Maybe yours will not.']);
-    W.sh.say('The Tide Warden is beaten. The way to the Sunken Crossing is still under water. It opens in a later update.', 7); };
+    W.sh.say('The Tide Warden is beaten. The gate to the Sunken Crossing is open.', 7); };
   A.tick = (dt, C) => { const P = C.P, S = C.S; S.seen = S.seen || {};
     if (!F || F.p !== P) { F = {p:P, y:Math.max(-400, P.y - 520), hurtT:0}; B = null; }   /* a new visit (or back at a fire after falling): play makes a new P */
     // the flood
@@ -61,6 +61,7 @@
       F.y = Math.min(FLOOD_CAP, F.y + FLOOD_V*dt); F.hurtT -= dt;
       if (P.y - 22 < F.y && F.hurtT <= 0) { F.hurtT = 1; C.hurt(1, P.x, P.y - 100); P.vy = 160; C.fl(P.x, P.y - 40, 'The water!', '#9fd0e8'); } }
     // the Warden
+    if (B && !C.foes.includes(B.e)) B = null;   /* 30e: resting at a fire calls the foes back: she starts again */
     if (!S.seen.warden) { if (!B && P.y > ARENA - 40) spawnWarden(C); if (B) { if (B.e.dead) { beaten(C); B = null; } else wardenTick(dt, C); } } };
   A.reset = () => { F = null; B = null; };
   // ---- drawing ----

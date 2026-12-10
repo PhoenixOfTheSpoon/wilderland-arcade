@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
-  const FILES = ['the-wilds-areas.js', 'the-wilds-areas2.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-ascend.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js', 'the-wilds-stair.js'];   /* 30d: the Stair needs the areas, the art and the music to be there first */
+  const FILES = ['the-wilds-areas.js', 'the-wilds-areas2.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-ascend.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js', 'the-wilds-stair.js', 'the-wilds-shafts.js'];   /* 30d: the Stair needs the areas, the art and the music to be there first */
   const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder; past 20, x1.01 each'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience (past 20, x1.01 each); a flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
@@ -62,9 +62,10 @@
   let mapA = 'halt';
   const fireOpen = (a, f) => (S.fr || []).includes(a + ':' + f.id) || a == 'halt';
   const mapSpots = () => (W.AREAS[mapA].fires || []).filter(f => fireOpen(mapA, f)).map(f => ({a:mapA, id:f.id}));
+  const route = () => ROUTE.filter(a => !W.AREAS[a].mapIf || (S && W.AREAS[a].mapIf(S)));   /* 30e: new worlds show once you have been there */
   const openMap = () => { const here = Object.keys(W.AREAS).find(k => W.AREAS[k] === W.play.area()); mapA = ROUTE.includes(here) ? here : here == 'room' ? 'lot' : 'beacon'; sel = 0; };
   const drawMap = () => { g.fillStyle = 'rgba(29,26,24,.95)'; g.fillRect(6, 6, VW - 12, VH - 12); g.strokeStyle = '#f2c84b'; g.lineWidth = 1.5; g.strokeRect(6, 6, VW - 12, VH - 12); g.textAlign = 'left'; g.fillStyle = '#f2c84b'; g.font = '800 11px ' + FONT; g.fillText('MAP OF THE LOWMARCH', 14, 22);
-    ROUTE.forEach((a, i) => B(12, 26 + i*23, 112, 20, W.AREAS[a].n.replace('The Last Beacon: the courtyard', 'The Last Beacon'), () => { mapA = a; sel = 0; }, {sel:a == mapA, f:'700 8px '}));
+    const RT = route(), RS = Math.min(23, 238/RT.length); RT.forEach((a, i) => B(12, 26 + i*RS, 112, RS - 3, W.AREAS[a].n.replace('The Last Beacon: the courtyard', 'The Last Beacon'), () => { mapA = a; sel = 0; }, {sel:a == mapA, f:'700 8px '}));
     const A2 = W.AREAS[mapA], bx = 134, by = 30, bw = 332, bh = 178, mw = A2.view == 'grid' ? A2.map[0].length*30 : A2.w, mh = A2.view == 'grid' ? A2.map.length*30 : A2.h, k = Math.min(bw/mw, bh/mh), ox = bx + (bw - mw*k)/2, oy = by + (bh - mh*k)/2, X = x => ox + x*k, Y = y => oy + y*k, LY = l => A2.view == 'flat' ? W.LANES[l == null ? 1 : l] : 0;
     g.fillStyle = '#3d3631'; g.fillRect(bx, by, bw, bh); g.fillStyle = A2.view == 'top' ? '#a89c7a' : A2.view == 'grid' ? '#857560' : '#6f6a66'; g.fillRect(ox, oy, mw*k, mh*k); g.fillStyle = '#4a4541';
     if (A2.view == 'grid') A2.map.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] == '#') g.fillRect(X(x*30), Y(y*30), 30*k + .5, 30*k + .5); });
@@ -110,7 +111,7 @@
     if (panel && panel.k == 'talk') { const n = panel.choices ? panel.choices.length : 0; if (n && c == 'up') sel = (sel + n - 1) % n; else if (n && c == 'down') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') pick(sel); return; }
     if (panel && panel.k == 'trial') return W.tiers.press(c);
     if (panel && panel.k == 'tier') { if (c == 'tier' || c == 'me' || c == 'use') closeP(); return; }
-    if (panel && panel.k == 'map') { const n = mapSpots().length, ai = ROUTE.indexOf(mapA); if (c == 'map' || c == 'me') closeP(); else if (c == 'up') { mapA = ROUTE[(ai + ROUTE.length - 1) % ROUTE.length]; sel = 0; } else if (c == 'down') { mapA = ROUTE[(ai + 1) % ROUTE.length]; sel = 0; } else if (n && c == 'left') sel = (sel + n - 1) % n; else if (n && c == 'right') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') { const o = mapSpots()[sel]; if (o) { closeP(); W.play.warp(o.a, o.id); } } return; }
+    if (panel && panel.k == 'map') { const n = mapSpots().length, RT = route(), ai = Math.max(0, RT.indexOf(mapA)); if (c == 'map' || c == 'me') closeP(); else if (c == 'up') { mapA = RT[(ai + RT.length - 1) % RT.length]; sel = 0; } else if (c == 'down') { mapA = RT[(ai + 1) % RT.length]; sel = 0; } else if (n && c == 'left') sel = (sel + n - 1) % n; else if (n && c == 'right') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') { const o = mapSpots()[sel]; if (o) { closeP(); W.play.warp(o.a, o.id); } } return; }
     if (panel && panel.k == 'char') { if (c == 'up') sel = (sel + 3) % 4; else if (c == 'down') sel = (sel + 1) % 4; else if (c == 'use' || c == 'jump') { const b = btns[sel]; b && b.fn(); } else if (c == 'me') closeP(); return; }
     if (c == 'me') { panel = {k:'char'}; sel = 0; return; }
     W.play.press(c); };

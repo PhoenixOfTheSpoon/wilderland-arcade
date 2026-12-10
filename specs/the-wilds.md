@@ -167,3 +167,13 @@ At each growth (tiers 3 Alloy, 6 Ruby, 9 Lowpre, 12 Anomaly, 13 Electric) the tr
   3. Undertow: arrows show the pull (1 s warning), then the water drags you toward her for 1.4 s and she slams. Hit her 5 times in a breather and she kneels for 3 s (more damage).
   - Always: a 2 s breather after every attack, no hit over 40% of your hearts, at most 3 drops at once, and hits from the other side than your last hit do half again (she cannot guard both sides).
 - Fires: two new fires (stair1, stair2). They do NOT count for "every fire" in the tier lists (Jonah's call; asked in MORNING-REPORT).
+
+
+### The Sunken Crossing and the Runners' Shafts (build 30e, world 1 of 4: parkour)
+- The Sunken Crossing: a dark hall past the Tide Warden's gate with four doors. The Runners' Shafts door is open; the Pit of Echoes, the Lantern Fields and the Crooked Court are still under water.
+- Story: the runners of Lowhaven carried word across the rooftops and down the shafts. On the last day Edda, the fastest of them, ran to ring the warning bell for the lower town. She never got there, and she is still running.
+- How you move here (the-wilds-shafts.js, only in the Shafts): speed builds after 0.6 s of running one way (x1.45); Space against a wall in the air wall-jumps; you catch a ledge by holding toward it as your hands pass its top (Up or Space climbs, Down lets go); Down while running slides, under low beams too; cracked planks shake for 0.5 s, fall, and come back after 3 s. A fall costs no heart: you are back at the last fire you passed.
+- Three runs, each with a start line and a finish: the Rope Walk, the Chimney (straight up), the Long Gutter. The clock keeps running after a fall. The run board by the Rope Walk's start shows this walk's best, the best of all three walks and Edda's time (20 s, 30 s, 26 s). First finish of a run +40 cinders, first time faster than Edda +60.
+- Enemies: Gutter Gulls and Slate Crawlers, few of them: getting through is the challenge.
+- Boss: Edda the Bellrunner on the Bell Roof (160 health, grown like the Warden, x1.35 per ascension). Phase 1: she runs to a bell, rings it (0.8 s warning) and two waves roll along the roof; hit her while she rests, three hits make her stumble. Phase 2: she stands at the middle bell, too high to hit, and slates fall (0.8 s warning, at most 3); ring both side bells within 6 s and she falls, dazed. Phase 3: she races you (0.8 s warning); slide under her and she trips. 2 s breathers, a different move from your last hit does +50%, no hit over 40% of your hearts. Beaten, she rings the bell once more and rests.
+- The Shafts' fires do not count for "every fire" in the tier lists until Jonah says.
