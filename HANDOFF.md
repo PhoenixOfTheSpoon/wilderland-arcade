@@ -1542,3 +1542,7 @@ LEFT, in order:
 - NEXT: stage 4 (accepted flags), then the Sugar Siege list.
 
 - 29b (Dec 10, overnight): STAFF TASKS stage 4, accepted flags. New rules match /flagOk/{uid} {n, day, dn, at}: closers (canClose) or the owner, never for themselves, +1 at a time, 3 a day; batched with the report delete and a staffLog line (rules-test.mjs: 61 pass on the emulator). Client: staffX.acceptFlag / myFlagOk (firebase-sync.js), a Correct flag button in Reports (staff.js), S.faLive switches the rank flag bonus to r.fa and opens the fl10/fl50 milestones (staff-tasks2/3). Until Jonah publishes the rules, myFlagOk errors, faLive stays false and old flag counting is unchanged. Test: dev-tests/staff-flags.js (11).
+
+## 29c (Dec 9, Opus session): Beat Hopper is arrow keys only (Jonah: "make beat hopper be arrow keys", then chose "Arrows only")
+- games-more2.js rhythm: Left Down Up Right = lanes 1-4 (they already worked), D F J K removed, arrow keys preventDefault so the page never scrolls. Lane labels are drawn arrows (canvas strokes, no text symbols). Start screen and TIPS.rhythm say arrow keys.
+- Test: dev-tests/beat-arrows.js (5, real key presses).
