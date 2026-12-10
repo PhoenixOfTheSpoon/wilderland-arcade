@@ -103,4 +103,14 @@ await t('flags: the flagger reads their own count', assertSucceeds(getDoc(doc(as
 await t('flags: another player cannot read it', assertFails(getDoc(doc(as('u-zed'), 'flagOk', 'u-trial'))));
 await seed(db => setDoc(doc(db, 'reports', 'r1'), { mid: 'm1', t: 'STAFF Trial Helper: Unkind', u: 'Zed', uid: 'u-zed', by: 'u-trial', byU: 'Tri', at: Timestamp.now() }));
 await t('flags: mark correct + close the report + log it, in one batch', assertSucceeds((() => { const db = as('u-mod'), b = writeBatch(db); b.set(doc(db, 'flagOk', 'u-trial'), { n: 5, day: '2026-12-11', dn: 2, at: serverTimestamp() }); b.delete(doc(db, 'reports', 'r1')); b.set(doc(db, 'staffLog', 'l1'), { by: 'u-mod', rank: 'mo', what: 'flag marked correct', target: 'u-trial', n: 'Tri', at: serverTimestamp() }); return b.commit(); })()));
+// ---------- 30a: the Manager removes an impossible score (client: staffX.removeScore = delete + staffLog line in one batch) ----------
+const seedScore = uid => seed(db => setDoc(doc(db, 'boards', 'snake@s2', 'scores', uid), { uid, u: 'P' + uid.slice(-3), s: 999999, ts: Timestamp.now() }));
+const rmScore = (who, uid, rank) => { const db = as(who), b = writeBatch(db); b.delete(doc(db, 'boards', 'snake@s2', 'scores', uid)); b.set(doc(db, 'staffLog', 'L' + Math.random().toString(36).slice(2)), { by: who, rank, what: 'remove score snake', target: uid, n: 'Zed', at: serverTimestamp() }); return b.commit(); };
+await seedScore('u-zed'); await t('scores: a Manager removes a player\'s score (with the staff log line)', assertSucceeds(rmScore('u-mgr', 'u-zed', 'mg')));
+await seedScore('u-zed'); await t('scores: a Moderator cannot remove a score', assertFails(rmScore('u-mod', 'u-zed', 'mo')));
+await seedScore('u-head'); await t('scores: a Manager may remove a Head Moderator\'s score (the Manager is the top staff rank; only the owner is above)', assertSucceeds(rmScore('u-mgr', 'u-head', 'mg')));
+await seedScore('u-mgr'); await t('scores: a Head Moderator cannot remove the Manager\'s score', assertFails(rmScore('u-head', 'u-mgr', 'hm')));
+await seedScore('u-mgr'); await t('scores: a Manager cannot remove their own score', assertFails(rmScore('u-mgr', 'u-mgr', 'mg')));
+await seedScore('u-owner'); await t('scores: a Manager cannot remove the owner\'s score', assertFails(rmScore('u-mgr', 'u-owner', 'mg')));
+await t('events: a Manager saves Events data and game blocks together (what the Events pane writes)', assertSucceeds(updateDoc(doc(as('u-mgr'), 'config', 'control'), { evj: '{"h":[]}', blocks: { g: ['snake'], p: [] } })));
 console.log('RULES ' + pass + ' pass, ' + fail + ' fail'); if (fail) process.exitCode = 1; await env.cleanup();

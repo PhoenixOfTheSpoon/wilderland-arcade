@@ -12,9 +12,9 @@ const W = window.WLStaff; if (!W) return;
 // the games that have a leaderboard (the ids the rules know)
 const GAMES = ['snake', 'breakout', 'flappy', 'pong', 'memory', 'whack', '2048', 'tictactoe', 'reaction', 'typing', 'simon', 'mines', 'connect4', 'td', 'crossing', 'stack', 'rootout', 'trace', 'space', 'secrets', 'bounce', 'gems', 'maze', 'comets', 'lumber', 'runner', 'pinball', 'fishing', 'rhythm', 'platformer', 'racing', 'bubble', 'sokoban', 'airhockey', 'skeeball', 'words', 'pipes', 'snowball', 'farm', 'cardbattle', 'idle'];
 const gname = id => { try { const g = ((window.Arcade || {}).games || {})[id]; if (g && (g.name || g.title)) return g.name || g.title; } catch (e) {} return id.charAt(0).toUpperCase() + id.slice(1); };
-let game = 'snake', top = null, topMsg = '';
+let game = 'snake', top = null, topMsg = '', sureRm = '';   /* 30a: sureRm = the score waiting for its second tap */
 W.ext = {
-  tabs(t, c) { const p = c.P(), add = []; if (p.slow) add.push(['chatctl', 'Chat controls']); if (p.flagScore) add.push(['boards', 'Leaderboards']); const at = t.findIndex(x => x[0] == 'tasks'); t.splice(at < 0 ? t.length : at, 0, ...add); },
+  tabs(t, c) { const p = c.P(), add = []; if (p.slow) add.push(['chatctl', 'Chat controls']); if (p.flagScore) add.push(['boards', 'Leaderboards']); if (p.events) add.push(['events', 'Events']);   /* 30a: the Manager */ const at = t.findIndex(x => x[0] == 'tasks'); t.splice(at < 0 ? t.length : at, 0, ...add); },
   // extra buttons on one chat message in the Chat tab
   row(m, c) { const p = c.P(), el = c.el, out = [];
     if (m.hid) out.push(el('span', {cls:'wls-note', 'data-hidden':'1', style:{fontWeight:'800', color:'#8a5a00'}}, 'Hidden from players'));
@@ -35,6 +35,9 @@ W.ext = {
       card.append(el('div', {cls:'wls-row'}, sel, el('button', {cls:'wls-btn', 'data-load':'1', onclick:async () => { topMsg = 'Loading...'; top = null; c.render(); try { top = await c.X().top(game); try { W._bump && !c.owner && W._bump('boards', game); } catch (e) {} topMsg = top.length ? '' : 'No scores on this board yet.'; } catch (e) { topMsg = 'Could not load this board.'; } c.render(); }}, 'Show the top 10')));
       if (topMsg) card.append(el('div', {cls:'wls-note'}, topMsg));
       (top || []).forEach((r, i) => card.append(el('div', {cls:'wls-row'}, el('b', null, (i + 1) + '. ' + r.u), el('span', null, Number(r.s).toLocaleString('en-US')),
-        (c.owner || c.canActOn(r.uid)) ? el('button', {cls:'wls-btn dim', 'data-flagscore':'1', style:{marginLeft:'auto'}, onclick:() => c.act(r.u + '\'s score flagged for the owner', () => c.X().flagScore(r, game, c.who()))}, 'Flag for the owner') : null))); } },
+        (c.owner || c.canActOn(r.uid)) ? el('button', {cls:'wls-btn dim', 'data-flagscore':'1', style:{marginLeft:'auto'}, onclick:() => c.act(r.u + '\'s score flagged for the owner', () => c.X().flagScore(r, game, c.who()))}, 'Flag for the owner') : null,
+        (p.events && !c.owner && c.canActOn(r.uid) && c.X().removeScore) ? el('button', {cls:'wls-btn ' + (sureRm == r.uid ? 'red' : 'dim'), 'data-rmscore':'1', title:'Takes this score off the board for good (it is written in the staff log)', onclick:() => { if (sureRm != r.uid) { sureRm = r.uid; c.render(); return; } sureRm = ''; c.act(r.u + '\'s score removed from the board', async () => { await c.X().removeScore(r, game, c.who()); top = (top || []).filter(x => x !== r); }); }}, sureRm == r.uid ? 'Sure? Remove it' : 'Remove score') : null))); }   /* 30a: the Manager removes an impossible score (two taps) */
+    if (c.tab == 'events' && p.events) { card.append(el('div', {cls:'wls-sec'}, 'EVENTS (MANAGER)'), el('div', {cls:'wls-note'}, 'Run the owner\'s Events pane: lock or hide games for a while (with a message and a time they come back), choose the Spotlight row, and switch on Chaos looks. Everything you change is saved for every player at once. Maintenance, staff and everything else stay with the owner.'),
+      el('div', {cls:'wls-row'}, el('button', {cls:'wls-btn gold', 'data-openevents':'1', onclick:() => { try { c.api.go('events'); } catch (e) {} }}, 'Open the Events pane'))); } },   /* 30a */
 };
 })();
