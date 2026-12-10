@@ -3,6 +3,12 @@ THE MINES, the reading I took: "2 million more caves" = 2,000,000 new caves BELO
 - They are not more layers: ore is capped at 1e300 and the 300 layers already use that whole range. So each cave is DUG: it needs 6 seconds of your mine's work, growing slowly to 806 seconds for the last one (about 812 million seconds for all of them). Your miners, taps, bursts and time away all count. Cave Lamps (a new ore upgrade, shown only past the Core) dig 10% faster per level.
 - Regions of 1,000 caves; each region is one of the 14 deep biomes (its own look, mechanic and hazards); every cave has a name and a twist. Caves dug are kept forever, through every Rebirth.
 - Questions 183 and 184 are about it.
+THE DOOR (build 28x): applications to get in, and to become staff. It is switched OFF, so nothing changes until you turn it on.
+- FIRST: paste the new firestore.rules and Publish (one file: it holds the bigger staff powers AND the door). Until you do, the door panel will not switch on.
+- Then Menu > ADMIN > The door: who gets in. Accept your regulars first (Accepted > "Let them in", or from their applications), THEN turn the door on.
+- Players apply from the closed door; staff applications come from Menu > Apply to be staff. You read both in the same panel. You still hire by hand.
+- "Open to everyone" for 1, 2 or 4 hours (or until you close it) is for events. Nothing anyone has is ever taken away.
+- The rules were tested for real tonight on the Firestore emulator (50 checks, including the staff powers that had never been run).
 
 # THE NIGHT IN ONE SCREEN (Dec 8 evening to Dec 9, builds 27i to 28c; live build 2026-12-28c; nothing was published after 3:40 am)
 BEFORE THE EVENT, two minutes: lock one game with a message in Menu > ADMIN > Events, look at it on a second device, press STOP EVERYTHING, check it opens there. (The save to the cloud is the one part no test here can reach. If it fails: F9 and F8 work as before.)
@@ -469,3 +475,6 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   180. ANSWERED Dec 9: the tree shape is OK. 181. ANSWERED Dec 9: extra favorites keep the full bonus.
   183. DEEP MINES, the Endless Deep: caves give nothing but the journey (a name, a region, a new look, an achievement stat 'mineCave'). Should a region (every 1,000 caves) give something? Gems would flood the Gem Tree; a ticket bonus would touch the arcade economy. Your call.
   184. DEEP MINES: Cave Lamps reset with the other upgrades on a Rebirth (like every ore upgrade). The Prestige Tree's Pit Props nodes keep part of them. Keep it that way, or make the lamps permanent?
+  185. THE DOOR: the application asks "Who are you?" (Wilderland student / friend or family / someone else), "How did you find the arcade?" and "I agree to the rules", plus one optional typed line (80 letters, chat filters). Change any question?
+  186. THE DOOR: a player who is not accepted can still LOOK at the leaderboards and chat (read only), because those are public today. OK, or should the door hide them too?
+  187. FOUND, not fixed: today's daily challenge can name a game you have hidden in Events (today it says "Hard: Critter Crossing"). Changing how challenges are picked would swap today's challenges for everyone, so I left it. Fix it from tomorrow's challenges on?

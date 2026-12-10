@@ -1,0 +1,91 @@
+// Firestore RULES test against the real emulator (28x). Run from a folder with firebase-tools, @firebase/rules-unit-testing and firebase installed:
+//   firebase emulators:exec --only firestore --project demo-arcade "node rules-test.mjs <path to firestore.rules>"
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, Timestamp } from 'firebase/firestore';
+import { readFileSync } from 'fs';
+const env = await initializeTestEnvironment({ projectId: 'demo-arcade', firestore: { rules: readFileSync(process.argv[2], 'utf8'), host: '127.0.0.1', port: 8080 } });
+let pass = 0, fail = 0; const t = async (name, p) => { try { await p; pass++; console.log('PASS ' + name); } catch (e) { fail++; console.log('FAIL ' + name + ' → ' + String(e && e.message || e).slice(0, 200)); } };
+const OWNER = { email: 'jonah@wilderland.academy', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
+const as = (uid, tok) => env.authenticatedContext(uid, tok || {}).firestore(), guest = () => env.unauthenticatedContext().firestore();
+const seed = async f => env.withSecurityRulesDisabled(async c => f(c.firestore()));
+const ctrl = async extra => seed(db => setDoc(doc(db, 'config', 'control'), { staff: { 'u-mod': { r: 'mo', n: 'Moe' }, 'u-trial': { r: 'th', n: 'Tri' }, 'u-head': { r: 'hm', n: 'Hed' }, 'u-mgr': { r: 'mg', n: 'Mgr' } }, ownerUid: 'u-owner', ...(extra || {}) }));
+const prof = db => setDoc(doc(db, 'profiles', db._uid), { data: '{"tickets":1}' });
+const save = uid => setDoc(doc(as(uid), 'profiles', uid), { data: '{"tickets":5}' });
+const score = uid => setDoc(doc(as(uid), 'boards', 'snake@s2', 'scores', uid), { uid, u: 'Zed', s: 10, ts: serverTimestamp() });
+const app = (uid, extra) => setDoc(doc(as(uid), 'applications', uid), { uid, n: 'Zed', a: 'w:s,h:f,r:y', t: 'I like the games', at: serverTimestamp(), st: 'wait', ...(extra || {}) });
+// ---------- no control record at all ----------
+await env.clearFirestore();
+await t('no control record: a player still saves', assertSucceeds(save('u-zed')));
+// ---------- the door switched OFF (how it ships) ----------
+await env.clearFirestore(); await ctrl();
+await t('door off: a normal player saves', assertSucceeds(save('u-zed')));
+await t('door off: a normal player posts a score', assertSucceeds(score('u-zed')));
+await t('door off: a guest cannot save (as before)', assertFails(setDoc(doc(guest(), 'profiles', 'x'), { data: '{}' })));
+await t('door off: nobody writes their own member record', assertFails(setDoc(doc(as('u-zed'), 'members', 'u-zed'), { ok: true })));
+await t('door off: the owner writes a member record', assertSucceeds(setDoc(doc(as('u-owner', OWNER), 'members', 'u-amy'), { ok: true, n: 'Amy', at: serverTimestamp() })));
+// ---------- the door switched ON ----------
+await ctrl({ gate: { on: true, all: false, until: 0 } });
+await t('door on: a player who is not accepted cannot save', assertFails(save('u-zed')));
+await t('door on: ... cannot post a score', assertFails(score('u-zed')));
+await t('door on: an accepted player saves', assertSucceeds(save('u-amy')));
+await t('door on: staff save', assertSucceeds(save('u-trial')));
+await t('door on: the owner saves', assertSucceeds(setDoc(doc(as('u-owner', OWNER), 'profiles', 'u-owner'), { data: '{}' })));
+await ctrl({ gate: { on: true, all: true, until: Date.now() + 3600e3 } });
+await t('door on + open to everyone for an hour: anyone signed in saves', assertSucceeds(save('u-zed')));
+await ctrl({ gate: { on: true, all: true, until: Date.now() - 1000 } });
+await t('door on + the open time has ended: closed again', assertFails(save('u-zed')));
+await ctrl({ gate: { on: true, all: true, until: 0 } });
+await t('door on + open to everyone with no end time: anyone saves', assertSucceeds(save('u-zed')));
+await ctrl({ gate: { on: true, all: false, until: 0 } });
+// ---------- applications ----------
+await t('a player applies', assertSucceeds(app('u-zed')));
+await t('the player reads their own application', assertSucceeds(getDoc(doc(as('u-zed'), 'applications', 'u-zed'))));
+await t('another player cannot read it', assertFails(getDoc(doc(as('u-bob'), 'applications', 'u-zed'))));
+await t('the owner reads it', assertSucceeds(getDoc(doc(as('u-owner', OWNER), 'applications', 'u-zed'))));
+await t('applying again within 5 minutes is refused', assertFails(app('u-zed')));
+await seed(db => setDoc(doc(db, 'applications', 'u-old'), { uid: 'u-old', n: 'Old', a: 'w:s', t: '', at: Timestamp.fromMillis(Date.now() - 6 * 60e3), st: 'no' }));
+await t('applying again after 5 minutes works', assertSucceeds(app('u-old')));
+await t('a typed line with a link is refused', assertFails(app('u-bob', { t: 'see www.bad.com' })));
+await t('a typed line with a phone number is refused', assertFails(app('u-bob', { t: 'call 555 123 4567' })));
+await t('a typed line over 80 letters is refused', assertFails(app('u-bob', { t: 'x'.repeat(81) })));
+await t('answers must be short codes, not text', assertFails(app('u-bob', { a: 'Hello I live at Main Street' })));
+await t('a player cannot mark their own application accepted', assertFails(app('u-bob', { st: 'yes' })));
+await t('applying for someone else is refused', assertFails(setDoc(doc(as('u-bob'), 'applications', 'u-zed'), { uid: 'u-bob', n: 'B', a: '', t: '', at: serverTimestamp(), st: 'wait' })));
+await t('the owner accepts (application + member record in one batch)', assertSucceeds((() => { const db = as('u-owner', OWNER), b = writeBatch(db); b.update(doc(db, 'applications', 'u-bob2'), { st: 'yes' }); b.set(doc(db, 'members', 'u-bob2'), { ok: true, n: 'Bob', at: serverTimestamp() }); return seed(d => setDoc(doc(d, 'applications', 'u-bob2'), { uid: 'u-bob2', n: 'Bob', a: '', t: '', at: serverTimestamp(), st: 'wait' })).then(() => b.commit()); })()));
+await t('accepted, Bob saves at once', assertSucceeds(save('u-bob2')));
+// ---------- staff applications ----------
+const sapp = (uid, extra) => setDoc(doc(as(uid), 'staffApps', uid), { uid, n: 'Amy', a: 'j:b,w:a,p:y', t: 'I am kind', at: serverTimestamp(), st: 'wait', ...(extra || {}) });
+await t('door on: an accepted player applies for staff', assertSucceeds(sapp('u-amy')));
+await t('door on: a player who is not accepted cannot apply for staff', assertFails(sapp('u-zed')));
+await t('staff cannot apply for staff', assertFails(sapp('u-trial')));
+await ctrl();
+await t('door off: any signed-in player applies for staff', assertSucceeds(sapp('u-zed')));
+// ---------- chat still works with the door off (needs a username row and the rate record in the same batch) ----------
+await seed(db => setDoc(doc(db, 'usernames', 'zed'), { uid: 'u-zed', name: 'Zed' }));
+const chat = uid => { const db = as(uid), b = writeBatch(db); b.set(doc(db, 'chatRate', uid), { ts: serverTimestamp() }); b.set(doc(db, 'boards', '_chat', 'scores', 'm' + Math.random().toString(36).slice(2)), { uid, u: 'Zed', t: 'hello', at: serverTimestamp() }); return b.commit(); };
+await t('door off: chat works', assertSucceeds(chat('u-zed')));
+await ctrl({ gate: { on: true } });
+await seed(db => deleteDoc(doc(db, 'chatRate', 'u-zed')));
+await t('door on: a player who is not accepted cannot chat', assertFails(chat('u-zed')));
+// ---------- STAFF POWERS (28g), never run before ----------
+await ctrl();
+const mute = (by, uid, mins) => setDoc(doc(as(by), 'staffMutes', uid), { until: Timestamp.fromMillis(Date.now() + mins * 60e3), by, at: serverTimestamp(), n: 'Zed' });
+await t('staff: a Trial Helper mutes a player for 10 minutes', assertSucceeds(mute('u-trial', 'u-zed', 10)));
+await seed(db => deleteDoc(doc(db, 'staffMutes', 'u-zed')));
+await t('staff: a Trial Helper cannot mute for an hour', assertFails(mute('u-trial', 'u-zed', 60)));
+await t('staff: a Mod mutes for a day', assertSucceeds(mute('u-mod', 'u-zed', 1430)));
+await t('staff: a Mod cannot mute a Head Moderator', assertFails(mute('u-mod', 'u-head', 10)));
+await t('staff: nobody on staff can mute the owner', assertFails(mute('u-head', 'u-owner', 10)));
+await t('staff: a Mod turns slow mode on', assertSucceeds(setDoc(doc(as('u-mod'), 'staffCtl', 'chat'), { slow: true, off: false, by: 'u-mod', at: serverTimestamp() })));
+await t('staff: a Mod cannot switch chat off', assertFails(setDoc(doc(as('u-mod'), 'staffCtl', 'chat'), { slow: true, off: true, by: 'u-mod', at: serverTimestamp() })));
+await t('staff: a Head Moderator switches chat off', assertSucceeds(setDoc(doc(as('u-head'), 'staffCtl', 'chat'), { slow: true, off: true, by: 'u-head', at: serverTimestamp() })));
+await t('staff: a Mod sends a player home', assertSucceeds(setDoc(doc(as('u-mod'), 'staffKicks', 'u-zed'), { by: 'u-mod', at: serverTimestamp(), n: 'Zed' })));
+await t('staff: a Trial Helper cannot send a player home', assertFails(setDoc(doc(as('u-trial'), 'staffKicks', 'u-bob'), { by: 'u-trial', at: serverTimestamp(), n: 'Bob' })));
+await seed(db => setDoc(doc(db, 'boards', '_chat', 'scores', 'm1'), { uid: 'u-zed', u: 'Zed', t: 'hi', at: Timestamp.now() }));
+await t('staff: a Trial Helper hides a message', assertSucceeds(setDoc(doc(as('u-trial'), 'chatHides', 'm1'), { by: 'u-trial', uid: 'u-zed', n: 'Zed', at: serverTimestamp() })));
+await t('staff: a Manager changes ONLY the Events data', assertSucceeds(updateDoc(doc(as('u-mgr'), 'config', 'control'), { evj: '{}' })));
+await t('staff: a Manager cannot change the staff list', assertFails(updateDoc(doc(as('u-mgr'), 'config', 'control'), { staff: {} })));
+await t('staff: a Manager cannot switch the door', assertFails(updateDoc(doc(as('u-mgr'), 'config', 'control'), { gate: { on: true } })));
+await t('nobody but the owner switches the door', assertFails(updateDoc(doc(as('u-zed'), 'config', 'control'), { gate: { on: false } })));
+await t('the owner switches the door', assertSucceeds(updateDoc(doc(as('u-owner', OWNER), 'config', 'control'), { gate: { on: true, all: false, until: 0 } })));
+console.log('RULES ' + pass + ' pass, ' + fail + ' fail'); if (fail) process.exitCode = 1; await env.cleanup();

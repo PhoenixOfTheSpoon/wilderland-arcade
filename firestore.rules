@@ -55,6 +55,13 @@ service cloud.firestore {
     }
     // The owner can never be muted by anyone.
     function muted() { return !isAdmin() && ((hasControl() && me() in control().get('mutes', [])) || staffMuted()); }
+    // THE DOOR (28x): config/control.gate = {on, all, until}. While it is ON (and not "open to everyone"), only the owner, staff and accepted
+    // players (members/{uid}) may save progress, post scores or chat. It ships OFF: then doorOK() is true for everyone, exactly as before.
+    function gate() { return hasControl() ? control().get('gate', {}) : {}; }
+    function openAll() { return gate().get('all', false) == true && (gate().get('until', 0) == 0 || request.time.toMillis() < gate().get('until', 0)); }
+    function gateShut() { return gate().get('on', false) == true && !openAll(); }
+    function isMember(uid) { return exists(/databases/$(database)/documents/members/$(uid)); }
+    function doorOK() { return !gateShut() || isAdmin() || anyStaff() || (signedIn() && isMember(me())); }
     function chatOff() { return (hasControl() && control().get('chatOff', false) == true) || (hasChatCtl() && chatCtl().get('off', false) == true); }
     // Friendly text only: no bad words, and no links, emails or phone numbers.
     function friendly(t) { return !t.lower().matches('.*(fuck|shit|bitch|cunt|dick|nigg|fag|slut|whore|porn|nazi|rape|penis|vagina|boob|asshole|bastard|retard|kys|kill yourself).*'); }
@@ -77,7 +84,8 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if signedIn() && me() == uid;
       allow write: if signedIn() && me() == uid
-                   && data().data is string && data().data.size() < 900000;
+                   && data().data is string && data().data.size() < 900000
+                   && doorOK();   // 28x: nothing is saved for an account the closed door keeps out
     }
 
     // ---------- usernames + the overall ticket leaderboard row (one per player) ----------
@@ -108,8 +116,8 @@ service cloud.firestore {
       allow create: if signedIn() && !special() && id == me()
         && data().uid == me() && data().u is string && data().u.size() <= 16
         && data().s is number && data().s >= 0 && data().s <= cap(game())
-        && data().ts == request.time;
-      allow update: if signedIn() && !special() && id == me() && resource.data.uid == me()
+        && data().ts == request.time && doorOK();
+      allow update: if signedIn() && !special() && id == me() && resource.data.uid == me() && doorOK()
         && data().uid == me() && data().u is string && data().u.size() <= 16
         && data().s is number && data().s >= resource.data.s && data().s <= cap(game())
         && data().ts == request.time
@@ -139,7 +147,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/usernames/$(data().u.lower())).data.uid == me()
         && data().t is string && data().t.size() > 0 && data().t.size() <= 140
         && friendly(data().t) && noPersonalInfo(data().t)
-        && !muted() && !chatOff()
+        && !muted() && !chatOff() && doorOK()
         && data().at == request.time
         && getAfter(/databases/$(database)/documents/chatRate/$(me())).data.ts == request.time;
       allow delete: if isAdmin() || (canClose() && canActOn(resource.data.uid));   // heads remove messages, never a senior's
@@ -226,6 +234,32 @@ service cloud.firestore {
       allow create, update: if isAdmin();
     }
     // Settings everyone reads (control record, season, maintenance, chat on/off, mutes); only the admin writes.
+    // ================= THE DOOR (28x): applications to enter the arcade, and to become staff =================
+    // An application is the player's own record: pick-list answers as short codes (a), one typed line (t, 80 letters, the chat filters),
+    // sent at most once every 5 minutes. Only the owner reads them all; the owner accepts by writing members/{uid}.
+    function goodApp(uid) {
+      return signedIn() && me() == uid && data().keys().hasOnly(['uid', 'n', 'a', 't', 'at', 'st']) && data().uid == me()
+        && data().n is string && data().n.size() <= 16
+        && data().a is string && data().a.size() <= 40 && data().a.matches('^[a-z0-9:,]*$')
+        && data().t is string && data().t.size() <= 80 && friendly(data().t) && noPersonalInfo(data().t)
+        && data().at == request.time && data().st == 'wait'
+        && (resource == null || request.time > resource.data.at + duration.value(5, 'm'));
+    }
+    match /members/{uid} {
+      allow read: if isAdmin() || (signedIn() && me() == uid);
+      allow write: if isAdmin();
+    }
+    match /applications/{uid} {
+      allow read: if isAdmin() || (signedIn() && me() == uid);
+      allow create, update: if goodApp(uid) || isAdmin();
+      allow delete: if isAdmin();
+    }
+    // Staff applications only land in the owner's inbox; the owner hires by hand (Staff: hire and manage). Nobody becomes staff here.
+    match /staffApps/{uid} {
+      allow read: if isAdmin() || (signedIn() && me() == uid);
+      allow create, update: if (goodApp(uid) && !anyStaff() && (!gateShut() || isMember(uid))) || isAdmin();
+      allow delete: if isAdmin();
+    }
     match /config/{id} {
       allow read: if true;
       allow write: if isAdmin();

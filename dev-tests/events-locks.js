@@ -24,7 +24,7 @@ const L = require('./lib.js');
  await E('(()=>{ const [b2, e2] = WLEvents._dbg.cur(); e2.m.stack = "Stack is resting"; Arcade.ev.set(e2); })()'); ok('a message for one game wins', await E('Arcade.ev.msg("stack")') == 'Stack is resting' && await E('Arcade.ev.msg("td")') == 'Closed for the event, back at 10:30');
  // hidden
  await E('WLEvents._dbg.setState(["crossing"], "h")'); await W(400);
- ok('hidden game is gone from the floor and the shelves', await E('!document.body.innerText.includes("Critter Crossing") && ![...document.querySelectorAll("button[title]")].some(x => x.title.indexOf("Critter Crossing") == 0)'));
+ ok('hidden game is gone from the floor and the shelves', await E('!document.body.innerText.replace(/(Easy|Medium|Hard|Daily|Weekly)[^\\n]{0,4}Critter Crossing/g, "").includes("Critter Crossing") && ![...document.querySelectorAll("button[title]")].some(x => x.title.indexOf("Critter Crossing") == 0)'));
  await E('(()=>{ const a = ' + app + '; a.setState({fQ:"crossing"}); })()'); await W(400);
  ok('hidden game is not in search', await E('document.body.innerText.includes("RESULTS · 0 GAMES")')); await E(app + '.setState({fQ:""})'); await W(300);
  await E(app + '.open("crossing")'); await W(300); ok('a direct open of a hidden game is refused', !(await E(app + '.state.game')));

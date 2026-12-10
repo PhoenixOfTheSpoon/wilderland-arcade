@@ -212,6 +212,23 @@ WLCloud.actListen = (cb, n = 200) => onSnapshot(query(ACT, orderBy('at', 'desc')
 // Suggestion box (used when no Google Form link is set): stored with the boards, read in Admin tools.
 const SUG = collection(db, 'boards', '_suggest', 'scores');
 WLCloud.suggest = row => addDoc(SUG, { ...row, s: 0, d: new Date().toISOString().slice(0, 10), at: serverTimestamp() });
+// 28x THE DOOR: applications to enter the arcade and to become staff (needs the 28x firestore.rules; door.js uses these).
+const appCol = k => k == 'staff' ? 'staffApps' : 'applications';
+WLCloud.door = {
+  gate: () => C.gate || {},
+  known: () => CTRL_AT > 0,   // the live control record has arrived
+  setGate: g => ctrlSet({ gate: { on: !!(g && g.on), all: !!(g && g.all), until: Math.max(0, +(g && g.until) || 0) } }),
+  me: () => (ME && ME.uid) || '',
+  member: (uid, cb) => onSnapshot(doc(db, 'members', uid), s => cb(s.exists() ? s.data() : null), () => cb(undefined)),
+  myApp: (kind, uid, cb) => onSnapshot(doc(db, appCol(kind), uid), s => cb(s.exists() ? { ...s.data(), at: msOf(s.data().at) } : null), () => cb(undefined)),
+  apply: (kind, n, a, t) => { needMe(); return setDoc(doc(db, appCol(kind), ME.uid), { uid: ME.uid, n: String(n || '').slice(0, 16), a: String(a || '').slice(0, 40), t: String(t || '').slice(0, 80), at: serverTimestamp(), st: 'wait' }); },
+  list: (kind, cb) => onSnapshot(query(collection(db, appCol(kind)), orderBy('at', 'desc'), limit(300)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: msOf(d.data().at) }))), e => cb(null, e)),
+  members: cb => onSnapshot(query(collection(db, 'members'), limit(1000)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: msOf(d.data().at) }))), e => cb(null, e)),
+  decide: (kind, uid, yes, n) => { needMe(); const b = writeBatch(db); b.update(doc(db, appCol(kind), uid), { st: yes ? 'yes' : 'no' }); if (kind != 'staff' && yes) b.set(doc(db, 'members', uid), { ok: true, n: String(n || '').slice(0, 16), at: serverTimestamp() }); return b.commit(); },
+  admit: (uid, n) => { needMe(); return setDoc(doc(db, 'members', uid), { ok: true, n: String(n || '').slice(0, 16), at: serverTimestamp() }); },
+  remove: uid => { needMe(); return deleteDoc(doc(db, 'members', uid)); },
+  probe: async () => { needMe(); await getDocs(query(collection(db, 'members'), limit(1))); return true; }   // only the 28x rules let the owner read this
+};
 WLCloud.sugRead = () => C.sugRead || []; WLCloud.setSugRead = ids => ctrlSet({ sugRead: [...new Set(ids || [])].slice(-800) });   // 28k: which ideas the owner has marked as read (ids only; the control record is owner-write)
 WLCloud.sugDelete = id => deleteDoc(doc(db, 'boards', '_suggest', 'scores', id));
 WLCloud.sugListen = cb => onSnapshot(query(SUG, orderBy('at', 'desc'), limit(200)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data(), at: d.data().at && d.data().at.toMillis ? d.data().at.toMillis() : Date.now() }))), () => cb(null));
