@@ -1774,3 +1774,8 @@ LEFT, in order:
 - Test dev-tests/panels-fs.js (7, requestFullscreen recorded). prestige-tree, secret-tree, events-locks, ultra-tree pass.
 
 >>> TO THE DEVELOPED GAMES CHAT (WORK-QUEUE item 14, Jonah's answer to Q177, Dec 10): "GO" on the three new Developed games. Build them in your own lane as planned (Cog Hollow is game 1 of 3). Jonah also asked (Q177 note) that joining the arcade asks for a username for the leaderboard: the builder chat does that in The Door (item 13), not you.
+
+30w · (builder chat, unattended, WORK-QUEUE item 13) THE DOOR NAME + REQUIRED LEADERBOARD NAME
+- door.js form('join'): a "What's your name?" block first (the leaderboard name, "Not your real name"); if the account has none, an input + Save name that calls the new hook saveName(v) (dc.html: runs saveUsername, returns '' or the error); Send is refused until a name exists. The pick-list question 'w' is relabelled "Which one are you?" (codes unchanged, so the rules and old applications still read).
+- dc.html: after a cloud profile loads with no username, uOpen + uReq (not for admin mode). While uReq: no Cancel, closeUname does nothing, componentDidUpdate reopens it if anything closed it. Cleared when a name is saved. Hook name() also falls back to P.username.
+- Tests: door.js +2 (name block, refused without a name); new uname-required.js (5).

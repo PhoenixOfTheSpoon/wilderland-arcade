@@ -36,7 +36,7 @@ const hm = ms => { const m = Math.max(1, Math.ceil(ms / 60e3)); return m >= 60 ?
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const WAIT = 5 * 60e3;
 // pick-list questions. Each answer is a short code (the rules only accept short codes, never typed text).
-const QS = {join:[['w', 'Who are you?', [['s', 'A Wilderland student'], ['f', 'A friend or family of one'], ['o', 'Someone else']]],
+const QS = {join:[['w', 'Which one are you?',   /* 30w (Q185): "What's your name?" is asked first, as the leaderboard name (never the real name) */ [['s', 'A Wilderland student'], ['f', 'A friend or family of one'], ['o', 'Someone else']]],
     ['h', 'How did you find the arcade?', [['f', 'From a friend'], ['w', 'From Wilderland'], ['o', 'Another way']]],
     ['r', 'The arcade rules: be kind, keep personal things private, no cheating, and the owner has the final say.', [['y', 'I agree']]]],
   staff:[['j', 'What would you like to do?', [['h', 'Help new players'], ['c', 'Keep chat kind'], ['b', 'Both']]],
@@ -45,16 +45,25 @@ const QS = {join:[['w', 'Who are you?', [['s', 'A Wilderland student'], ['f', 'A
 const words = (kind, a) => String(a || '').split(',').map(p => { const [k, v] = p.split(':'); const q = QS[kind].find(x => x[0] == k), o = q && q[2].find(x => x[0] == v); return q && o ? (q[0] == 'r' || q[0] == 'p' ? o[1] : q[1].replace(/\?$/, '') + ': ' + o[1]) : null; }).filter(Boolean);
 const textProblem = t => { t = String(t || ''); if (t.length > 80) return 'Keep it to 80 letters.'; try { const f = st.hook && st.hook.filter; if (f) { const r = f(t); if (r.priv) return 'Leave out links, emails, phone numbers and where you live.'; if (r.bad) return 'Please keep it friendly.'; } } catch (e) {} return ''; };
 // a form: {kind, onSent}. Returns its element.
-const form = (kind, note) => { const ans = {}, box = el('div', 'display:flex;flex-direction:column;gap:12px;text-align:left;width:100%');
+const form = (kind, note) => { let check = null; const ans = {}, box = el('div', 'display:flex;flex-direction:column;gap:12px;text-align:left;width:100%');
+  const nameNow = () => (st.hook && st.hook.name && st.hook.name()) || '';
+  if (kind == 'join') { const nb = el('div', 'display:flex;flex-direction:column;gap:6px'); nb.setAttribute('data-door-name', '1'); const nmsg = el('div', 'font-size:13px;font-weight:700;color:#ffd0c8;min-height:16px');
+    const paintName = () => { nb.innerHTML = ''; const n = nameNow(); nb.append(el('div', 'font-size:14px;font-weight:700;color:' + CREAM, "What's your name?"), el('div', 'font-size:12px;color:#cfe3d9', 'Your leaderboard name. Not your real name.'));
+      if (n) { nb.append(el('div', 'font-size:18px;font-weight:800;color:' + LIME, n)); check && check(); return; }
+      const ni = el('input', 'font-family:' + FONT + ';font-size:15px;padding:10px 12px;border-radius:10px;border:none;width:100%;box-sizing:border-box;'); ni.maxLength = 16; ni.placeholder = 'TrailBlazer_7'; ni.setAttribute('data-door-uname', '1');
+      const sv = btn('Save name', 'background:' + LIME + ';color:' + GREEN + ';align-self:flex-start;', async () => { const v = ni.value.replace(/\s/g, ''); if (!v) { nmsg.textContent = 'Type a name first.'; return; } nmsg.textContent = 'Checking...';
+        let r = ''; try { r = st.hook && st.hook.saveName ? await st.hook.saveName(v) : 'Names cannot be saved right now.'; } catch (e) { r = 'That name could not be saved. Try again.'; } nmsg.textContent = r || ''; if (!r) paintName(); });
+      sv.setAttribute('data-door-uname-save', '1'); nb.append(ni, sv, nmsg); };
+    box.append(nb); setTimeout(paintName, 0); }
   QS[kind].forEach(([k, q, opts]) => { const row = el('div', 'display:flex;flex-wrap:wrap;gap:6px'); const paint = () => [...row.children].forEach(b => { const on = ans[k] == b.dataset.v; b.style.background = on ? LIME : 'rgba(255,255,255,.12)'; b.style.color = on ? GREEN : CREAM; });
     opts.forEach(([v, lab]) => { const b = btn(lab, 'font-size:13px;padding:8px 14px;min-height:38px;', () => { ans[k] = v; paint(); check(); }); b.dataset.v = v; b.setAttribute('data-door-a', k + ':' + v); row.append(b); });
     box.append(el('div', 'display:flex;flex-direction:column;gap:6px', [el('div', 'font-size:14px;font-weight:700;color:' + CREAM, q), row])); paint(); });
   const inp = el('input', 'font-family:' + FONT + ';font-size:15px;padding:10px 12px;border-radius:10px;border:none;width:100%;box-sizing:border-box;'); inp.maxLength = 80; inp.placeholder = note; inp.setAttribute('data-door-text', '1');
   const err = el('div', 'font-size:13px;font-weight:700;color:#ffd0c8;min-height:16px'); err.setAttribute('data-door-err', '1');
-  const send = btn('Send', 'background:' + GOLD + ';color:#121313;align-self:center;', async () => { const p = textProblem(inp.value); if (p) { err.textContent = p; return; } if (!QS[kind].every(q => ans[q[0]])) { err.textContent = 'Answer every question first.'; return; }
+  const send = btn('Send', 'background:' + GOLD + ';color:#121313;align-self:center;', async () => { const p = textProblem(inp.value); if (p) { err.textContent = p; return; } if (!QS[kind].every(q => ans[q[0]])) { err.textContent = 'Answer every question first.'; return; } if (kind == 'join' && !nameNow()) { err.textContent = 'Save your name first.'; return; }
     send.disabled = true; err.textContent = 'Sending...'; try { const name = (st.hook && st.hook.name && st.hook.name()) || ''; await D().apply(kind, name, QS[kind].map(q => q[0] + ':' + ans[q[0]]).join(','), inp.value.trim()); err.textContent = ''; if (kind == 'staff') { stOpen && stRender(); } }
     catch (e) { send.disabled = false; err.textContent = /permission/i.test(String(e && (e.code || e.message))) ? 'That could not be sent. You can send again 5 minutes after your last one.' : 'That could not be sent. Check your connection and try again.'; } });
-  send.setAttribute('data-door-send', '1'); const check = () => { send.style.opacity = QS[kind].every(q => ans[q[0]]) ? '1' : '.5'; }; check();
+  send.setAttribute('data-door-send', '1'); check = () => { send.style.opacity = QS[kind].every(q => ans[q[0]]) && (kind != 'join' || nameNow()) ? '1' : '.5'; }; check();
   inp.oninput = () => { err.textContent = textProblem(inp.value); };
   box.append(el('div', 'display:flex;flex-direction:column;gap:6px', [el('div', 'font-size:14px;font-weight:700;color:' + CREAM, kind == 'staff' ? 'Why would you be good at it? (one line, you can leave it empty)' : 'Anything you want to tell the owner? (one line, you can leave it empty)'), inp]), err, send); return box; };
 const viewOf = () => { const u = uidNow(); if (!u || !D()) return 'guest'; if (st.uid == null || st.app === undefined) return 'checking'; const a = st.app; if (!a) return 'form';
