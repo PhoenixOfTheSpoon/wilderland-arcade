@@ -199,6 +199,7 @@ WLCloud.staffX = {
   flags: cb => onSnapshot(query(collection(db, 'flags'), orderBy('at', 'desc'), limit(60)), s => cb(rows(s)), e => cb(null, e)),
   note: (rank, what) => { needMe(); return addDoc(collection(db, 'staffLog'), { by: ME.uid, rank: String(rank || ''), what: String(what).slice(0, 40), target: ME.uid, n: '', at: serverTimestamp() }); },   /* 27g: a plain line for the owner, e.g. 'finished rank tasks' */
   log: cb => onSnapshot(query(collection(db, 'staffLog'), orderBy('at', 'desc'), limit(50)), s => cb(rows(s)), e => cb(null, e)),
+  ready: cb => onSnapshot(query(collection(db, 'staffLog'), where('what', '==', 'finished rank tasks'), limit(300)), s => cb(rows(s)), e => cb(null, e)),   // 29a: staff who finished their rank list (the owner's Hire and manage tags)
 };
 // Temporary kick: the player's tabs show a countdown screen until the time is up.
 WLCloud.kick = async (uid, minutes) => { const cur = await ctrlGet(); const kicks = { ...((cur.exists() && cur.data().kicks) || {}) }; const now = Date.now();

@@ -105,7 +105,7 @@ let flash = '';
 // the one place everything is counted. kind: what happened; v: its detail.
 const note = (kind, v) => { if (!api || !W.isStaff || !W.isStaff()) return; const {all, dw} = load(), now = Date.now(), D = dw.d, Wk = dw.w, today = dkey(now);
   const both = f => { f(D); f(Wk); };
-  if (kind == 'checkin') { dw.cis.push(now); const ci = dw.cis.filter(t => dkey(t) == today); D.c.twice = ci.length && ci[ci.length - 1] - ci[0] >= 2*3600e3 ? 2 : 1; addSet(Wk, 'days', today);
+  if (kind == 'checkin') { if (!(dw.days || []).includes(today)) dw.dn = Math.max(dw.dn | 0, (dw.days || []).length) + 1;   /* 29a: lifetime days on duty (the list below keeps only 60) */ dw.cis.push(now); const ci = dw.cis.filter(t => dkey(t) == today); D.c.twice = ci.length && ci[ci.length - 1] - ci[0] >= 2*3600e3 ? 2 : 1; addSet(Wk, 'days', today);
     const days = new Set([...(dw.days || []), today]); dw.days = [...days].sort().slice(-60); let s = 0; for (let t = now; days.has(dkey(t)); t -= 864e5) s++; Wk.c.streak = Math.max(Wk.c.streak | 0, s); }
   else if (kind == 'mins') both(o => { o.c.mins = (o.c.mins | 0) + (v | 0); });
   else if (kind == 'hello') { D.c.hello = 1; addSet(Wk, 'hellodays', today); }
@@ -117,7 +117,7 @@ const note = (kind, v) => { if (!api || !W.isStaff || !W.isStaff()) return; cons
   else if (kind == 'rule') both(o => addSet(o, 'rules', String(v)));
   else if (kind == 'qday') D.c.qday = 1; else if (kind == 'qweek') Wk.c.qweek = 1; else if (kind == 'help') Wk.c.help = 1; else if (kind == 'event') Wk.c.event = 1;
   else if (kind == 'welcome') addSet(Wk, 'welcome', String(v));
-  const rc = W.STT.rankNote ? W.STT.rankNote(all, kind, v) : false;   // 28z: the rank's own counters (staff-tasks2.js)
+  const rc = W.STT.rankNote ? W.STT.rankNote(all, kind, v) : false; if (W.STT.msNote) W.STT.msNote(all, kind, v);   // 29a: milestones (staff-tasks3.js)   // 28z: the rank's own counters (staff-tasks2.js)
   pay(dw); const changed = save(all); if (rc && W._bump) setTimeout(() => { try { W._bump('sync', 0); } catch (e) {} }, 0);   // staff.js pays rank tasks
   if (changed && W._render && !drawing && !redraw) redraw = setTimeout(() => { redraw = 0; try { W._render(); } catch (e) {} }, 0); };   // redraw only when something changed, and never from inside a draw
 let drawing = false, redraw = 0;
@@ -166,13 +166,14 @@ const render = (card, ctx) => { drawing = true; try { draw(card, ctx); } finally
 const draw = (card, ctx) => { css(); const el = ctx.el, mine = ctx.mine, {all, dw} = load(), R = W.RANKS || [], i = R.findIndex(r => r[0] == mine), nx = R[i + 1], TL = W.STT.rankTasks ? W.STT.rankTasks(mine) : ctx.TASKS(mine, ctx.stage3), rr = ctx.tGet(api, mine).r, HV = (r, t) => W.STT.rankHave ? W.STT.rankHave(r, t) : ctx.tHave(r, t.k), doneN = TL.filter(t => !t.opt && rr.paid[t.k]).length, allN = TL.filter(t => !t.opt).length;
   const streak = (() => { const days = new Set(dw.days || []); let s = 0; for (let t = Date.now(); days.has(dkey(t)); t -= 864e5) s++; return s; })();
   card.append(el('div', {cls:'stt-head'}, badge(mine, 64), el('div', {style:{flex:'1 1 160px'}}, el('div', {style:{font:'900 20px inherit', fontFamily:'inherit', color:'#015640'}}, ctx.NAME(mine)), el('div', {cls:'wls-note'}, (api && api.uname && api.uname()) || ''), el('div', {cls:'wls-note', style:{fontWeight:'800'}}, (dw.days || []).length + ' day' + ((dw.days || []).length == 1 ? '' : 's') + ' on duty · streak ' + streak + ' day' + (streak == 1 ? '' : 's'))), ring(doneN, allN)));
-  card.append(el('div', {cls:'wls-sec'}, 'THE LADDER'), el('div', {cls:'stt-lad'}, R.map((r, k) => el('span', {cls:k < i ? 'd' : k == i ? 'h' : ''}, (k < i ? '✓ ' : '') + r[1]))),
+  card.append(el('div', {cls:'wls-sec'}, 'THE LADDER'), W.STT.ladder ? W.STT.ladder(ctx, mine) : el('div', {cls:'stt-lad'}, R.map((r, k) => el('span', {cls:k < i ? 'd' : k == i ? 'h' : ''}, (k < i ? '✓ ' : '') + r[1]))),
     el('div', {cls:'wls-note'}, nx ? 'Next: ' + nx[1] + (unlocks(mine, nx[0]) ? ' · unlocks ' + unlocks(mine, nx[0]) : '') + '. Only the owner promotes; finishing your rank tasks tells the owner you are ready.' : 'You are at the top of the ladder.'));
   const D = dw.d, Wk = dw.w;
   card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'TODAY · new tasks at midnight'), D.ids.map(id => taskRow(ctx, DAY.find(t => t.k == id), D))));
   card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'THIS WEEK · new tasks in ' + until(nextMon(Date.now()))), Wk.ids.map(id => taskRow(ctx, WEEK.find(t => t.k == id), Wk))));
   card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'RANK TASKS · ' + ctx.NAME(mine).toUpperCase()), TL.map(t => { const h = Math.min(t.need, HV(rr, t)), done = !!rr.paid[t.k]; return el('div', {cls:'wls-row', style:{alignItems:'center'}}, el('div', {style:{width:'26px', height:'26px', borderRadius:'50%', flex:'0 0 26px', display:'flex', alignItems:'center', justifyContent:'center', background:done ? '#015640' : '#eee8d4', color:'#fff', fontWeight:'900'}}, done ? '✓' : ''), el('div', {style:{flex:'1 1 180px', minWidth:'0'}}, el('b', {style:{fontSize:'13px'}}, t.t), el('div', {cls:'wls-note'}, (done ? 'Done · ' : h + ' of ' + t.need + ' · ') + t.pay + ' tickets')), (t.k == 'read' && !rr.read) ? el('button', {cls:'wls-btn', 'data-agree':'1', onclick:() => ctx.bump('read', 1)}, 'I have read it and I agree') : (!done && (t.quiz || t.k == 'quiz')) ? go(ctx, 'quiz') : (!done && t.k == 'rules') ? go(ctx, 'rules') : null); }),
     doneN == allN ? el('div', {cls:'wls-wait', style:{background:'#D5F367', fontWeight:'800'}}, 'Ready for review. The owner has been told. Only the owner decides promotions.') : null));
+  if (W.STT.milestones) W.STT.milestones(card, ctx, all);   // 29a
   // quizzes: the rank quiz (staff.js), today's question, this week's scenario quiz, help-desk practice
   const q = el('div', {cls:'stt-card', id:'stt-quiz'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'QUESTIONS · wrong answers cost nothing'));
   if (D.ids.includes('qday')) q.append(el('b', null, "Today's question"), quizBox(ctx, 'qday', pickQ(SCEN, 'd' + D.key, 1).map(i => SCEN[i]), !!D.c.qday));
@@ -186,6 +187,8 @@ const draw = (card, ctx) => { css(); const el = ctx.el, mine = ctx.mine, {all, d
   flash = ''; save(all); };
 let openRule = null;
 // 28z: stage 2 (a list per rank, the question bank) lives in staff-tasks2.js
+['staff-tasks3.js'].forEach(f => { try { const e = document.createElement('script'); e.src = f + '?v=' + (window.WL_BUILD || ''); e.onload = () => { try { W._render && W._render(); } catch (x) {} }; document.head.appendChild(e); } catch (x) {} });   // 29a: stage 3
 try { const e = document.createElement('script'); e.src = 'staff-tasks2.js?v=' + (window.WL_BUILD || ''); e.onload = () => { try { W._render && W._render(); } catch (x) {} }; document.head.appendChild(e); } catch (e) {}
-W.STT = {attach:(a, uid) => { api = a; uidF = uid; if (!pollT) pollT = setInterval(poll, 3000); }, note, fromBump, chatSeen, chatRows, render, DAY, WEEK, SCEN, HELP, RULES, _dbg:{load, pick3, dkey, wkey, poll, have}};
+const payT = (n, msg) => { if (!api) return; try { api.grant && api.grant(Math.min(500, n | 0)); api.toast && api.toast(msg); } catch (e) {} };
+W.STT = {badge, _pay:payT, attach:(a, uid) => { api = a; uidF = uid; if (!pollT) pollT = setInterval(poll, 3000); }, note, fromBump, chatSeen, chatRows, render, DAY, WEEK, SCEN, HELP, RULES, _dbg:{load, pick3, dkey, wkey, poll, have}};
 })();

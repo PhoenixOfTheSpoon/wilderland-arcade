@@ -8,7 +8,7 @@ const L = require('./lib.js');
  await E(`(()=>{ window.__rows = []; window.WLCloud = Object.assign(window.WLCloud || {}, {staff:() => ({'u-trial':{r:'th', n:'Tri'}}), staffLog:() => [], myUid:() => 'u-trial', setStaff:async () => {}, chatListen:cb => { window.__chatCb = cb; cb(window.__rows); return () => {}; }, staffX:{probe:async () => { throw new Error('no'); }}}); window.WLLive = Object.assign(window.WLLive || {}, {isAdmin:() => false}); })()`);
  const tix = () => E(app + '.P.tickets'), T = () => E(app + '.P.gdata.staffT');
  const t0 = await tix(); await E(app + '.openStaff("tasks")'); await W(2500);
- let r = await E('({stt:!!WLStaff.STT, svg:document.querySelectorAll(".wls-card svg").length, lad:document.querySelectorAll(".stt-lad span").length, text:document.querySelector(".wls-card").innerText})');
+ let r = await E('({stt:!!WLStaff.STT, svg:document.querySelectorAll(".wls-card svg").length, lad:document.querySelectorAll(".stt-lad span").length || document.querySelectorAll("[data-lad]").length, text:document.querySelector(".wls-card").innerText})');
  ok('the new screen: rank badge and ring, all 12 ranks on the ladder, Today, This week, Rank tasks, rule cards', r.stt && r.svg >= 2 && r.lad == 12 && /TODAY/.test(r.text) && /THIS WEEK · new tasks in/.test(r.text) && /RANK TASKS · TRIAL HELPER/.test(r.text) && /RULE CARDS/.test(r.text), {svg:r.svg, lad:r.lad});
  ok('the ladder says what the next rank unlocks', /Next: Jr\. Helper/.test(r.text), r.text.match(/Next:[^\n]*/));
  let dw = (await T())._dw; ok('3 daily and 3 weekly tasks, and today\'s check-in is counted', dw && dw.d.ids.length == 3 && dw.w.ids.length == 3 && dw.w.set.days.length == 1 && dw.cis.length >= 1, dw && {d:dw.d.ids, w:dw.w.ids});

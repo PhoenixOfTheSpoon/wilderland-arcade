@@ -1532,3 +1532,11 @@ LEFT, in order:
 - staff.js bump(): pays from the rank's own list when stage 2 is loaded, and tells the owner through told2 (so someone who finished the old short list is told again only when the new list is done).
 - Tests: dev-tests/staff-tasks2.js (14). staff-tasks 23, staff-ranks 34 (its "every task done" check now marks the Moderator's new list), staff-powers 29, door 37, smoke clean.
 - NEXT: stage 3 (milestones and badges, ladder art, the "recommended rank up" tag on Hire and manage), stage 4 (accepted flags: rules + emulator test + one file).
+
+## 29a (Dec 9, overnight chain): STAFF TASKS stage 3
+- staff-tasks3.js (new, loaded by staff-tasks.js): MS = 8 milestones (d7, d30, d100 on lifetime days _dw.dn; wel25 on _ms.wel; quiz6 on _ms.cats; ev1; fl10 and fl50 locked until stage 4). msNote(all, kind, v) counts and pays 500 once (S._pay). medal() art, milestones() shelf, ladder() (three rows of rank badges, "YOU ARE HERE", ticks).
+- staff-tasks.js: _dw.dn (lifetime days on duty, the days list keeps only 60); note() calls msNote; the screen uses ladder() and the milestone shelf; STT.badge and STT._pay exported.
+- firebase-sync.js staffX.ready(cb): staffLog lines where what == 'finished rank tasks' (single-field where, no index; the owner can read staffLog already).
+- staff.js: the owner listens to ready; Hire and manage shows "RECOMMENDED RANK UP · finished every <rank> task" when the line's rank is the person's current rank (not at the top rank). The owner still decides.
+- Tests: dev-tests/staff-tasks3.js (13). staff-tasks 23 (ladder check accepts the new art), staff-tasks2 14, staff-ranks 34, staff-powers 29, smoke clean.
+- NEXT: stage 4 (accepted flags), then the Sugar Siege list.
