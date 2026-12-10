@@ -2,7 +2,7 @@
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({save:{econV:5, achV:2, tickets:1e15, earned:1e15, founderChk:1, rebirths:2, autoRb:false}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 300) : '')); };
  const E = s => p.evaluate(s), P = app + '.P'; await p.waitForTimeout(4000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
- let r = await E('WLP.CAPS.map(c => c.id + ":" + c.odds.join(","))'); ok('four capsules; the Royal Capsule is last with better odds (Epic 10, Legendary 40, Mythic 50)', r.length == 4 && r[3] == 'royal:0,0,0,10,40,50,0,0', r);
+ let r = await E('WLP.CAPS.map(c => c.id + ":" + c.odds.join(","))'); ok('four ticket capsules (+ the 30x Golden Capsule); the Royal Capsule has better odds (Epic 10, Legendary 40, Mythic 50)', r.length == 5 && r[3] == 'royal:0,0,0,10,40,50,0,0' && r[4] == 'golden:0,0,0,0,0,45,35,20', r);
  r = await E('WLP.CAPS.map(c => c.odds.reduce((a, b) => a + b, 0))'); ok('every capsule\'s odds add up to 100', r.every(v => Math.abs(v - 100) < .01), r);
  // price: always more than the Mega, at low and high progress
  await E(app + '.openShopTab("shop")'); await p.waitForTimeout(800);

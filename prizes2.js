@@ -382,9 +382,11 @@ const CAPS = [
   {id:'cosmic', n:'Mega Capsule',   price:3e6,   col:'#4a5cff', odds:[0,0,0,35,40,25,0,0]},
   // 29y (Jonah, Dec 9: "capsules that have better chances but cost more"): always 8 times what the Mega Capsule costs you. Still Common → Mythic only.
   {id:'royal',  n:'Royal Capsule',  price:2.4e7, col:'#c89000', odds:[0,0,0,10,40,50,0,0], rel:8},
+  // 30x (Jonah's own rule change, Dec 10): the Golden Capsule is paid with GOLDEN STARS (never tickets, never money) and is the one capsule that can hold Cosmic and Wilderland prizes.
+  {id:'golden', n:'Golden Capsule', stars:40, col:'#F9BF01', odds:[0,0,0,0,0,45,35,20], gold:1},
 ];
-// Capsules can only ever roll Common → Mythic. Cosmic and Wilderland prizes are bought with Golden Stars only.
-const CAP_MAX_R = 5; CAPS.forEach(c => { for (let i = CAP_MAX_R+1; i < 8; i++) c.odds[i] = 0; const t = c.odds.reduce((a,b)=>a+b,0); if (t !== 100) c.odds = c.odds.map(o => Math.round(o*100/t*10)/10); });
+// Ticket capsules can only ever roll Common → Mythic. 30x: the Golden Capsule (Golden Stars) can also roll Cosmic and Wilderland.
+const CAP_MAX_R = 5; CAPS.forEach(c => { if (!c.gold) for (let i = CAP_MAX_R+1; i < 8; i++) c.odds[i] = 0; const t = c.odds.reduce((a,b)=>a+b,0); if (t !== 100) c.odds = c.odds.map(o => Math.round(o*100/t*10)/10); });
 W.CAPS = CAPS;
 const capPrice0 = (c, P) => c.rel ? nice(capPrice0(CAPS.find(x => x.id == 'cosmic'), P) * c.rel) : nice(Math.min(c.price * Math.max(1, Math.pow(W.globalMult(P), .25)), W.rebirthNeed(P) * .3));   /* 29y: the Royal Capsule always costs more than the Mega */
 const capPrice = (c, P) => { const v = capPrice0(c, P), m = window.WLU && window.WLU.capMult && P ? window.WLU.capMult(P, c.id) : 1; return m < 1 ? nice(v * m) : v; };   /* 30n: Ultra / Mega Tree capsule discounts (Bargain Bin, Royal Treatment) */
@@ -393,6 +395,10 @@ const rollCap = (c, P) => { const a = rollCap1(c, P); if (!(window.WLR && window
 const rollCap1 = (c, P) => { const tot = c.odds.slice(0, CAP_MAX_R+1).reduce((a,b)=>a+b,0); const r = Math.random()*tot; let acc = 0, tier = 0; for (let i=0;i<=CAP_MAX_R;i++) { if (!c.odds[i]) continue; acc += c.odds[i]; tier = i; if (r < acc) break; }
   const pool = CAT.filter(it => it.r === tier && it.r <= CAP_MAX_R && !it.season && !it.noCap && it.col !== 'golden' && !it.repeat); return pool[Math.floor(Math.random()*pool.length)] || CAT[0]; };
 W.rollCap = rollCap;
+// 30x Golden Capsule: Mythic, Cosmic or Wilderland. Wilderland = the Golden-Star prizes of the collections (not the Golden Hall's prestige pieces, not the Monument).
+const rollGold = c => { const tot = c.odds.reduce((a,b)=>a+b,0), r = Math.random()*tot; let acc = 0, tier = 5; for (let i = 0; i < 8; i++) { if (!c.odds[i]) continue; acc += c.odds[i]; tier = i; if (r < acc) break; }
+  const pool = CAT.filter(it => it.r === tier && !it.season && !it.repeat && !it.noCap && it.col !== 'golden'); return pool[Math.floor(Math.random()*pool.length)] || CAT.find(it => it.r === 5) || CAT[0]; };
+W.rollGold = rollGold; W.goldCapPrice = () => (CAPS.find(c => c.gold) || {}).stars || 40;
 
 // ---------------- rebirth ----------------
 // 10M → 10B → 10T → 10Qa → 10Qi (10 quintillion) → 10Sx … ×1,000 each Rebirth
@@ -753,7 +759,11 @@ W.mount = (root, api) => {
 
   // how many capsules the ×1 / ×10 / ×100 / Max setting opens at once (Max stops at 1,000)
   const capN = (c, p) => Math.max(1, Math.min(qty === 'max' ? 1000 : qty, Math.floor((p.tickets||0) / capPrice(c, p))));
-  const openCap = (c, free) => { const p = P(), price = capPrice(c,p);
+  const openGold = c => { const p = P(), cost = c.stars; if (freeStars(p) < cost) { api.sfx('bad'); return api.toast('NEED '+(cost - freeStars(p))+' MORE GOLDEN STARS'); }
+    const it = rollGold(c), prizes = {...(p.prizes||{})}; prizes[it.id] = (prizes[it.id]||0)+1; set({starsSpent:(p.starsSpent||0)+cost, prizes, capsules:(p.capsules||0)+1, goldCaps:(p.goldCaps||0)+1});
+    reveal(it, 'GOLDEN CAPSULE · '+R[it.r].n.toUpperCase()); checkCols(); render(); };
+  W._openGold = c => openGold(c || CAPS.find(x => x.gold));
+  const openCap = (c, free) => { if (c.gold) return openGold(c); const p = P(), price = capPrice(c,p);
     if (!free && (p.tickets||0) < price) { api.sfx('bad'); return api.toast('NEED '+W.fmt(price-(p.tickets||0))+' MORE TICKETS'); }
     const n = free ? 1 : capN(c, p), prizes = {...(p.prizes||{})}, got = []; for (let i = 0; i < n; i++) { const it = (W.rollCap || rollCap)(c, {...p, prizes, capsules:(p.capsules||0)+i});   /* 27v: through W.rollCap so the Prestige Tree's capsule nodes apply; capsules = how many were opened before this one */ prizes[it.id] = (prizes[it.id]||0)+1; got.push(it); }
     set({tickets:(p.tickets||0)-(free?0:price*n), prizes, capsules:(p.capsules||0)+n});
@@ -761,13 +771,18 @@ W.mount = (root, api) => {
     if (n > 1) { const by = {}; got.forEach(it => by[it.r] = (by[it.r]||0)+1); api.toast('OPENED '+n+' CAPSULES · '+Object.keys(by).sort((a,b)=>b-a).map(r => by[r]+' '+R[r].n).join(', ')); }
     reveal(best, (free?'FREE ':'')+(n > 1 ? 'BEST OF '+n+' · ' : '')+c.n.toUpperCase()+' · '+R[best.r].n.toUpperCase()); checkCols(); render(); };
   const caps = () => { const p = P(), box = E('div');
-    box.appendChild(E('div', {cls:'wlp-box'}, E('div', {style:{fontWeight:800, fontSize:'18px', color:'#015640'}}, 'Mystery Capsules'), E('div', {cls:'wlp-small'}, 'Paid with tickets only — never real money. The exact odds are printed on every capsule. Capsules only hold Common to Mythic prizes — Cosmic and Wilderland prizes can only be bought with Golden Stars. Duplicates add to your count in the Trophy Room.')));
+    box.appendChild(E('div', {cls:'wlp-box'}, E('div', {style:{fontWeight:800, fontSize:'18px', color:'#015640'}}, 'Mystery Capsules'), E('div', {cls:'wlp-small'}, 'Paid with tickets or Golden Stars — never real money. The exact odds are printed on every capsule. Ticket capsules only hold Common to Mythic prizes; the Golden Capsule, paid with Golden Stars, is the only one that can hold Cosmic and Wilderland prizes. Duplicates add to your count in the Trophy Room.')));
     const g = E('div', {style:{display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))', gap:'10px', marginTop:'10px'}});
-    CAPS.forEach(c => { const price = capPrice(c,p), can = (p.tickets||0) >= price;
+    CAPS.forEach(c => { if (c.gold) return; const price = capPrice(c,p), can = (p.tickets||0) >= price;
       const odds = E('div', {style:{display:'grid', gridTemplateColumns:'1fr auto', gap:'1px 8px', fontSize:'12px', margin:'6px 0'}});
       R.forEach((r,i) => { if (!c.odds[i]) return; odds.append(E('span', {cls:r.rainbow?'wlp-rain':'', style:{color:r.c, fontWeight:700}}, r.n), E('b', null, c.odds[i]+'%')); });
       const cn = capN(c, p), b = E('button', {cls:'wlp-buy', onclick:()=>openCap(c,false)}, (cn > 1 ? 'Open ×'+cn+' · '+W.fmt(price*cn) : 'Open · '+W.fmt(price))+' 🎟'); if (!can) b.disabled = true;
       g.appendChild(E('div', {cls:'wlp-box', style:{border:'3px solid '+c.col, textAlign:'center'}}, E('div', {style:{fontSize:'52px'}}, '🥚'), E('div', {style:{fontWeight:800, color:c.col, fontSize:'17px'}}, c.n), E('div', {cls:'wlp-small'}, 'ODDS FOR EACH RARITY:'), odds, b)); });
+    { const c = CAPS.find(x => x.gold), fs = freeStars(p), can = fs >= c.stars, odds = E('div', {style:{display:'grid', gridTemplateColumns:'1fr auto', gap:'1px 8px', fontSize:'12px', margin:'6px 0'}});
+      R.forEach((r,i) => { if (!c.odds[i]) return; odds.append(E('span', {cls:r.rainbow?'wlp-rain':'', style:{color:r.c, fontWeight:700}}, r.n), E('b', null, c.odds[i]+'%')); });
+      const ic = E('div', {style:{display:'flex', justifyContent:'center', height:'52px', alignItems:'center'}}); ic.innerHTML = (window.Arcade && window.Arcade.icon && window.Arcade.icon.html) ? window.Arcade.icon.html('star', 48) : '';
+      const b = E('button', {cls:'wlp-buy wlp-goldcap', onclick:()=>openGold(c)}, 'Open · '+c.stars+' Golden Stars'); if (!can) b.disabled = true;
+      g.appendChild(E('div', {cls:'wlp-box', style:{border:'3px solid '+c.col, textAlign:'center', background:'linear-gradient(160deg,#fffbe6,#fff3c4)'}}, ic, E('div', {style:{fontWeight:800, color:'#7a5200', fontSize:'17px'}}, c.n), E('div', {cls:'wlp-small'}, 'Paid with Golden Stars ('+fs+' to spend). The only capsule that can hold Cosmic and Wilderland prizes.'), E('div', {cls:'wlp-small'}, 'ODDS FOR EACH RARITY:'), odds, b)); }
     box.appendChild(g); box.appendChild(E('div', {cls:'wlp-small', style:{marginTop:'8px'}}, 'You’ve opened '+(p.capsules||0)+' capsules. Capsule prices grow a little as your multiplier grows.')); return box; };
 
   // Summary of everything Golden Star prizes give you (permanent — never reset).
