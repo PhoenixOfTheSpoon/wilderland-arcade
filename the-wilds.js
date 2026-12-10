@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
-  const FILES = ['the-wilds-areas.js', 'the-wilds-areas2.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-ascend.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js'];
+  const FILES = ['the-wilds-areas.js', 'the-wilds-areas2.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-ascend.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js', 'the-wilds-stair.js'];   /* 30d: the Stair needs the areas, the art and the music to be there first */
   const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder; past 20, x1.01 each'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience (past 20, x1.01 each); a flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
@@ -58,7 +58,7 @@
     [1, 5, 10, 100, 'max'].forEach((v, i) => B(VW - 196 + i*34, 105, 32, 14, v == 'max' ? 'Max' : 'x' + v, () => { buyN = v; }, {sel:buyN == v, f:'700 7px '}));
     B(VW/2 - 50, VH - 38, 100, 18, 'Back (C)', closeP); };
   // ---- the map (M), 25w: pick an area on the left, see its layout on the right, tap a fire to go there (Jonah: 'a big map were you can select an area and it shows the layout and you tap on fire') ----
-  const ROUTE = ['lot', 'halt', 'road', 'flats', 'shelf', 'wreck', 'mill', 'yard', 'beacon'], VIEWN = {flat:'a street with lanes', side:'a climb', top:'open ground, seen from above', grid:'one square at a time'};
+  const ROUTE = W.ROUTE = ['lot', 'halt', 'road', 'flats', 'shelf', 'wreck', 'mill', 'yard', 'beacon'], VIEWN = {flat:'a street with lanes', side:'a climb', top:'open ground, seen from above', grid:'one square at a time'};
   let mapA = 'halt';
   const fireOpen = (a, f) => (S.fr || []).includes(a + ':' + f.id) || a == 'halt';
   const mapSpots = () => (W.AREAS[mapA].fires || []).filter(f => fireOpen(mapA, f)).map(f => ({a:mapA, id:f.id}));

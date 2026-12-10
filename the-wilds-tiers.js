@@ -19,7 +19,7 @@
   const need = t => Math.round(100*Math.pow(1.6, t - 1));
   const name = t => t > 0 ? W.TIERS[t - 1] : 'No tier';
   const ups = S => UP.filter(t => (S.tier | 0) >= t).length;
-  const fires = () => { const out = []; for (const a in W.AREAS) for (const f of W.AREAS[a].fires || []) out.push(a + ':' + f.id); return out; };
+  const fires = () => { const out = []; for (const a in W.AREAS) { if (W.AREAS[a].noTier) continue; for (const f of W.AREAS[a].fires || []) out.push(a + ':' + f.id); } return out; };   /* 30d: new worlds' fires (noTier) do not count until Jonah says */
   const T0 = S => { S.tq = S.tq || {}; const q = S.tq; q.k = q.k || {}; q.f = q.f || []; q.run = q.run | 0; q.best = q.best | 0; q.yard = q.yard | 0; return q; };
   // TIER-LISTS (26v, Jonah: "this is just a more annoying repeat"): every tier now has its OWN short list instead of the same nine rows with bigger numbers.
   // On every tier: glow, your level, the cinder price. Then two or three things that belong to that tier only. Counts already made carry over (same counters as before).
@@ -39,7 +39,7 @@
   const add = (S, n) => { if ((S.tier | 0) >= MAX) return false; const was = glowFull(S); S.glow = Math.min(need((S.tier | 0) + 1), (S.glow | 0) + Math.max(0, Math.round(n))); return !was && glowFull(S); };
   const onKill = (S, k) => { const q = T0(S); q.k[k] = (q.k[k] | 0) + 1; q.run++; if (q.run > q.best) q.best = q.run; };
   const onHurt = S => { T0(S).run = 0; };
-  const onFire = (S, key) => { const q = T0(S); if (!q.f.includes(key)) q.f.push(key); };
+  const onFire = (S, key) => { const A2 = W.AREAS[String(key).split(':')[0]]; if (A2 && A2.noTier) return; const q = T0(S); if (!q.f.includes(key)) q.f.push(key); };
   const onYard = S => { T0(S).yard++; };
   const dmg = S => Math.pow(1.08, S.tier | 0);   /* 30c (brief Part 1: 'tier damage also grows faster than +5% per tier'): x1.08 a tier (Diamond x1.85, Electric x2.72; was 1.4 / 1.65) */
   const atk = S => { const a = Object.assign({}, (W.CLASSES[S.cls] || W.CLASSES.none).atk), u = ups(S); a.dmg += u; if (S.cls == 'warrior') a.reach += 4*u; if (S.cls == 'archer') a.range += 30*u; if (S.cls == 'mage') a.pierce = (a.pierce || 0) + u; return W.asc ? W.asc.mod(a, S) : a; };   /* 30c: trade ascensions (the-wilds-ascend.js) */

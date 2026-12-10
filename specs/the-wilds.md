@@ -149,3 +149,21 @@ At each growth (tiers 3 Alloy, 6 Ruby, 9 Lowpre, 12 Anomaly, 13 Electric) the tr
 - Power: the trade's attack damage x1.35 per ascension (x4.5 at the fifth). Tier damage is now x1.08 a tier (Diamond x1.85, Electric x2.72; was +5% a tier). Hearts still stop at 20.
 - Look: a cape in the trade's colour (longer each time), shoulder plates (gold from the fourth), a lamp aura (third), a trim (fourth), a gold circlet (fifth).
 - Old saves: a walk already past tier 3 / 6 gets its ascensions the first time it loads, with the scene once (S.asc). Nothing is taken away.
+
+## PART 2: THE DROWNED STAIR AND BEYOND (story, written Dec 10 overnight; proposals for Jonah)
+1. Under the Wreckers' Climb a stair winds down into Lowhaven, the old lamp-keepers' harbour town that the sea took long ago. Nobody goes down it, because the sea still follows anyone who carries a light.
+2. The Drowned Stair is the inside of Lowhaven's sunken lighthouse: ledge after ledge going down, and the water coming down the stair behind you. Every fire you pass pushes it back.
+3. At the bottom waits the Tide Warden, Mother Brine. When a fire she could not stop swept Lowhaven, she opened the sea gates and let the water in. It put the fire out, and the town with it. She has kept every light away from the gate below ever since.
+4. Beaten, she does not fight on. She says the town was gone either way, and that she only wanted it to stop hurting. She gives you the gate.
+5. The gate opens on the Sunken Crossing, a dark hall of doors where four drowned places meet: the Runners' Shafts (a parkour world), the Pit of Echoes (a combat world), the Lantern Fields (a strategy world) and the Crooked Court (a board game whose pieces will not behave).
+6. In every world, people of Lowhaven who went down with the town are still doing what they did that day. Your lamp lets them finish, and rest.
+
+### The Drowned Stair (build 30d)
+- View: a climb seen from the side that goes DOWN, ledge by ledge (the-wilds-stair.js). The water floods down the stair after you (about 26 px a second); if it reaches your head it hurts once a second and pushes you on. Walking past a fire pushes it back above that fire. The arena at the bottom stays dry.
+- Enemies: the Drowned (slow, tough walkers), Stair Eels (glow, then lunge along a ledge), Bubble Wisps (drift in the air).
+- Boss: the Tide Warden, a tall figure in a robe with a crown of shells and a lantern full of water. Three phases, each with its own attack and its own way to break her guard:
+  1. Wave Sweep: she raises the lantern (0.8 s warning, a blue line on the floor), then a wave rolls along the floor: jump it. She is open to hits all the time.
+  2. Falling Water: up to three spots glow on the floor (0.9 s warning), then water drops on them. A bubble shields her except in the 2 s after the drops land.
+  3. Undertow: arrows show the pull (1 s warning), then the water drags you toward her for 1.4 s and she slams. Hit her 5 times in a breather and she kneels for 3 s (more damage).
+  - Always: a 2 s breather after every attack, no hit over 40% of your hearts, at most 3 drops at once, and hits from the other side than your last hit do half again (she cannot guard both sides).
+- Fires: two new fires (stair1, stair2). They do NOT count for "every fire" in the tier lists (Jonah's call; asked in MORNING-REPORT).
