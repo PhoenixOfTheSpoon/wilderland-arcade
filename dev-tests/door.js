@@ -17,6 +17,8 @@ const L = require('./lib.js');
  await E(app + '.setP({tickets:777}); ' + app + '.persist(true)'); ok('door off: progress saves as always', (await saved()) == 777);
  // 2. on, guest
  await E(ctrl({on:true})); await E('WLDoor._dbg.setAuth("", undefined, undefined)'); await W(1300);
+ ok('30y: a guest sees a big YOU ARE BLOCKED BY THE DOOR banner, step 1 of 3', await E('document.querySelector("[data-door-banner=guest]") && /BLOCKED BY THE DOOR/.test(document.querySelector("[data-door-banner]").innerText) && document.querySelector("[data-door-steps]").dataset.doorSteps == "0"'));
+ await p.screenshot({path:'/tmp/door-guest.png'});
  let t = await txt(); ok('door on, a guest: the closed door, with Log in and Make an account', (await shown()) && /Members only right now/.test(t) && /Log in/.test(t) && /Make an account/.test(t), t.slice(0, 200));
  await E(app + '.setP({tickets:999}); ' + app + '.persist(true)'); ok('nothing is saved while the door keeps you out (the old save is untouched)', (await saved()) == 777, await saved());
  await p.keyboard.press('Escape'); await p.keyboard.press('y'); await W(300); ok('Escape and other keys do nothing behind the door', await shown());
@@ -36,6 +38,8 @@ const L = require('./lib.js');
  await E(app + '.setP({username:"Zed"})'); await E('document.querySelector("[data-door-send]").click()'); await W(300);
  let s = await E('__sent[0]'); ok('sent: the answers as short codes and the typed line', s && s.kind == 'join' && s.a == 'w:s,h:f,r:y' && s.t == 'I love the fishing game', s);
  await E('WLDoor._dbg.setAuth("u-zed", null, {st:"wait", at:Date.now()})'); await W(1200); ok('after sending: "Your application is in"', /application is in/.test(await txt()));
+ ok('30y: the banner says step 3 of 3, waiting for the owner', await E('!!document.querySelector("[data-door-banner=sent]") && document.querySelector("[data-door-steps]").dataset.doorSteps == "2"'));
+ await E('WLDoor._dbg.setAuth("u-zed", null, {st:"wait", at:Date.now()}, {st:"wait", at:Date.now()})'); await W(1200); ok('30y: a waiting staff application is named on the door too', await E('!!document.querySelector("[data-door-staffnote]")')); await p.screenshot({path:'/tmp/door-sent.png'});
  await E('WLDoor._dbg.setAuth("u-zed", null, {st:"no", at:Date.now() - 60e3})'); await W(1200); t = await txt(); ok('not accepted: a 4-minute wait before applying again', /not accepted this time/.test(t) && /apply again in [34]:[0-9][0-9]/.test(t), t.slice(0, 200));
  await E('WLDoor._dbg.setAuth("u-zed", null, {st:"no", at:Date.now() - 6*60e3})'); await W(1200); ok('after 5 minutes the form is back', /not accepted\. You can send a new one/.test(await txt()));
  // 4. accepted, staff, owner, everyone
