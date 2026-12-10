@@ -86,6 +86,11 @@ const RT = {
  mo:[read(100), days(5, 220), mins(45, 200), Q('mo_fair', 'fair', 7, 250), Q('mo_rep', 'rep', 7, 250), Q('mo_priv', 'priv', 6, 220), streak(4, 200), events(1, 250), times(2, 180), flags(3, 180)],
  sm:[read(100), days(6, 280), mins(60, 250), Q('sm_fair', 'fair', 8, 300), Q('sm_rep', 'rep', 8, 300), Q('sm_mentor', 'mentor', 5, 280), mentor(2, 300), streak(5, 250), events(1, 280), flags(3, 200)],
  hm:[read(100), days(7, 350), mins(90, 300), Q('hm_senior', 'senior', 8, 400), Q('hm_mentor', 'mentor', 7, 350), mentor(3, 350), streak(7, 300), events(2, 350), welcome(5, 300), flags(3, 250)],
+ eh:[read(100), events(1, 200), Q('eh_chat', 'chat', 5, 150), T('chat', 'Say something friendly in chat during the event', 1, 100), T('rules', 'Read all 7 rule cards (below)', 7, 100), flags(1, 150)],
+ ta:[read(100), days(7, 360), mins(90, 320), Q('ta_senior', 'senior', 7, 380), Q('ta_rep', 'rep', 7, 350), mentor(3, 350), streak(7, 320), events(2, 350), flags(3, 250)],
+ ja:[read(100), days(7, 370), mins(100, 330), Q('ja_fair', 'fair', 8, 380), Q('ja_priv', 'priv', 7, 360), mentor(3, 360), streak(8, 340), times(3, 300), flags(3, 250)],
+ ad:[read(100), days(8, 380), mins(110, 340), Q('ad_senior', 'senior', 8, 420), Q('ad_mentor', 'mentor', 7, 380), mentor(4, 380), streak(9, 360), events(2, 380), welcome(6, 320), flags(3, 250)],
+ sa:[read(100), days(8, 390), mins(120, 345), Q('sa_senior', 'senior', 8, 440), Q('sa_rep', 'rep', 8, 420), Q('sa_guide', 'guide', 8, 350), mentor(4, 390), streak(10, 390), events(2, 390), flags(3, 250)],
  ha:[read(100), days(8, 400), mins(120, 350), Q('ha_senior', 'senior', 8, 450), Q('ha_mentor', 'mentor', 8, 400), Q('ha_guide', 'guide', 8, 350), mentor(4, 400), streak(10, 400), events(2, 400), flags(3, 250)],
  mg:[read(100), days(10, 450), mins(150, 400), Q('mg_senior', 'senior', 8, 500), Q('mg_rep', 'rep', 8, 450), mentor(5, 450), streak(14, 450), events(3, 450), welcome(10, 400), flags(3, 300)]};
 const rankTasks = rank => RT[rank] || [];

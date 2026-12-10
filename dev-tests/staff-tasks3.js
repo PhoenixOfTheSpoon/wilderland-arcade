@@ -21,7 +21,7 @@ const pd = n => String(n).padStart(2, '0'), day = k => { const d = new Date(Date
  const paid = (await E(app + '.P.truffles || 0')) - t0; ok('four milestones paid 100 Truffles in all (was 2,000 tickets; plus small task pay), never twice', paid >= 100 && paid < 135, paid);
  await E('WLStaff.STT.note("rq", "hh_mentor"); WLStaff.STT.note("event")'); await W(500); ok('no milestone pays twice', (await E(app + '.P.truffles || 0')) - t0 == paid);
  r = await E('({n:document.querySelectorAll("[data-lad]").length, here:[...document.querySelectorAll("[data-lad]")].filter(x => /YOU ARE HERE/.test(x.innerText)).map(x => x.dataset.lad), done:[...document.querySelectorAll("[data-lad]")].filter(x => /✓/.test(x.innerText)).map(x => x.dataset.lad)})');
- ok('the ladder: 12 badges, "you are here" on Helper, the two below ticked', r.n == 12 && r.here.join() == 'he' && r.done.join() == 'th,jh', r);
+ ok('the ladder: 16 badges, "you are here" on Helper, the two below ticked', r.n == 16 && r.here.join() == 'he' && r.done.join() == 'th,jh', r);
  r = await E('[document.documentElement.scrollWidth, document.querySelector(".wls-card").scrollWidth <= document.querySelector(".wls-card").clientWidth + 1]'); ok('phone size: no sideways scrolling', r[0] <= 390 && r[1], r);
  await p.screenshot({path:'/tmp/stt3.png', fullPage:false});
  const e1 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', !e1.length, e1.slice(0, 3)); await b.close();

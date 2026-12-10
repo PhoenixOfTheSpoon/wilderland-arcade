@@ -19,7 +19,7 @@ const L = require('./lib.js');
  // Leaderboards: Remove score, two taps, never on the owner's score
  await click(E, 'boards'); await W(300); await E('document.querySelector("[data-load]").click()'); await W(500);
  r = await E('[...document.querySelectorAll(".wls-row")].filter(x => /^\\d+\\./.test(x.innerText)).map(x => x.innerText.split("\\n")[0] + ":" + !!x.querySelector("[data-rmscore]"))');
- ok('Leaderboards: a Remove score button on players and lower staff, never on the owner', r.join() == '1. Zed:true,2. Boss:false,3. Hed:true', r);
+ ok('Leaderboards: a Remove score button on players only, never on the owner or any staff member (30r, Q206)', r.join() == '1. Zed:true,2. Boss:false,3. Hed:false', r);
  await E('document.querySelector("[data-rmscore]").click()'); await W(200); r = await E('({btn:document.querySelector("[data-rmscore]").textContent, rm:__rm.length})'); ok('the first tap only asks "Sure? Remove it"', r.btn == 'Sure? Remove it' && r.rm == 0, r);
  await E('document.querySelector("[data-rmscore]").click()'); await W(400); r = await E('({rm:__rm[0], rows:[...document.querySelectorAll(".wls-row")].filter(x => /^\\d+\\./.test(x.innerText)).length})');
  ok('the second tap removes it (the game, the player and the Manager rank are sent) and the row goes', r.rm && r.rm[0] == 'u-zed' && r.rm[1] == 'snake' && r.rm[2] == 'mg' && r.rows == 2, r);

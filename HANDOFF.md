@@ -1720,3 +1720,35 @@ LEFT, in order:
 +    }
 ```
   Client plan once published: a power s_share (bough Pointer) writes {u, x, y, k, w:screen} every 2-3 s while the pointer moves on the home screen only, and draws other rows newer than 10 s on the same screen as small drawn pointers with the name. Cost: one write per 2 s per sharing player; one listener on /cursors where at > now - 10 s.
+
+30r · (builder chat, unattended, WORK-QUEUE item 6) STAFF: EVENT HELPER, FIVE ADMIN RANKS, OWN MESSAGES, NO STAFF SCORES, RANK PILLS IN CHAT
+- staff.js RANKS: eh (Event Helper, line 'e', below Trial Helper, outside the ladder) th jh he sh hh tm jm mo sm hm ta ja ad sa ha (line 'a') mg (line 'g'). ADM = ta ja ad sa ha mg get every Head Moderator power (see, close, remove, unmute, slow, send home, chat switch, 24 h mutes); only mg has Events. eh: flag, hide, flag a score, 10-minute mute. Rank ids already given (th..hm, ha, mg) are unchanged, so nobody's rank moves.
+- staff-tasks2.js: task lists for eh (6, one event) and ta ja ad sa (9-10). staff-tasks.js badge: pips = place in the line; Event Helper a blue circle, Manager a gold star. staff-tasks3.js ladder groups by line (6 columns), Event Helper not on it.
+- Q189: staff never get Flag / Mute / Hide / Remove on their own chat message; a "Delete my message" button calls WLCloud.staffX.removeOwnMsg (a plain delete: no staff log line, no task count). Q206: the Manager's Remove score button (board and flagged list) is never shown for any staff member's score.
+- Chat: dc.html staffPill(uid) + STAFF_NAMES: a rank pill next to staff names (config/control.staff is public). Milestone badges are NOT in chat: other players' milestones are only in each staff member's own save.
+- Tests: new dev-tests/staff-admin-ranks.js (9); staff-tasks (16 ladder ranks), staff-tasks2 (17 lists), staff-tasks3 (16 badges), staff-manager (no Remove on staff) updated. staff-ranks, staff-powers, staff-flags, truffle-farm pass.
+- RULES DIFF (helper chat to review, Jonah publishes). Until it is live, DO NOT give anyone eh / ta / ja / ad / sa: the rules give unknown ranks no powers (rankNum 0). The own-delete button fails harmlessly with "permission-denied" until then.
+```diff
+-    function rankNum(r) { return {'th': 1, 'jh': 2, 'he': 3, 'sh': 4, 'hh': 5, 'tm': 6, 'jm': 7, 'mo': 8, 'sm': 9, 'hm': 10, 'ha': 11, 'mg': 12}.get(r, 0); }
++    function rankNum(r) { return {'eh': 1, 'th': 2, 'jh': 3, 'he': 4, 'sh': 5, 'hh': 6, 'tm': 7, 'jm': 8, 'mo': 9, 'sm': 10, 'hm': 11, 'ta': 12, 'ja': 13, 'ad': 14, 'sa': 15, 'ha': 16, 'mg': 17}.get(r, 0); }
+-    function canSee()    { return staffRank() in ['he', 'sh', 'hh', 'mo', 'sm', 'hm', 'ha', 'mg']; }
+-    function canClose()  { return staffRank() in ['hh', 'mo', 'sm', 'hm', 'ha', 'mg']; }
+-    function canSwitch() { return staffRank() in ['hm', 'ha', 'mg']; }
++    function canSee()    { return staffRank() in ['he', 'sh', 'hh', 'mo', 'sm', 'hm', 'ta', 'ja', 'ad', 'sa', 'ha', 'mg']; }
++    function canClose()  { return staffRank() in ['hh', 'mo', 'sm', 'hm', 'ta', 'ja', 'ad', 'sa', 'ha', 'mg']; }
++    function canSwitch() { return staffRank() in ['hm', 'ta', 'ja', 'ad', 'sa', 'ha', 'mg']; }
+     function muteCap() {
+-      return (isAdmin() || rankNum(staffRank()) == 5 || rankNum(staffRank()) >= 8) ? duration.value(24, 'h')
+-        : (rankNum(staffRank()) <= 2 ? duration.value(12, 'm') : duration.value(65, 'm'));
++      return (isAdmin() || staffRank() in ['hh', 'mo', 'sm', 'hm', 'ta', 'ja', 'ad', 'sa', 'ha', 'mg']) ? duration.value(24, 'h')
++        : (staffRank() in ['eh', 'th', 'jh'] ? duration.value(12, 'm') : duration.value(65, 'm'));
+     }
+     match /boards/{board}/scores/{id} {
+-      allow delete: if isAdmin() || (canEvents() && !special() && canActOn(id));
++      allow delete: if isAdmin() || (canEvents() && !special() && canActOn(id) && staffOf(id) == '');   // 30r Q206: never any staff member's score
+     match /boards/_chat/scores/{id} {
+-      allow delete: if isAdmin() || (canClose() && canActOn(resource.data.uid));
++      allow delete: if isAdmin() || (canClose() && canActOn(resource.data.uid)) || (anyStaff() && resource.data.uid == me());   // 30r Q189: staff delete their own message
+```
+  (muteCap: same lengths as before for the old ranks: hh and mo and up 24 h, th/jh 12 min, he/sh/tm/jm 65 min.)
+- For milestone badges in chat (not built): a staffBadges/{uid} doc {m:[keys]} the staff member writes for themselves (keys from a fixed list, anyStaff() && uid == me(), hasOnly(['m','at'])); chat would read one doc per staff member. Waiting for Jonah's OK.
