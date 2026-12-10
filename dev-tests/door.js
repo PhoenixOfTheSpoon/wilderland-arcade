@@ -33,7 +33,7 @@ const L = require('./lib.js');
  await E('(()=>{ const i = document.querySelector("[data-door-text]"); i.value = "I love the fishing game"; i.dispatchEvent(new Event("input")); })()'); await E('document.querySelector("[data-door-send]").click()'); await W(300);
  let s = await E('__sent[0]'); ok('sent: the answers as short codes and the typed line', s && s.kind == 'join' && s.a == 'w:s,h:f,r:y' && s.t == 'I love the fishing game', s);
  await E('WLDoor._dbg.setAuth("u-zed", null, {st:"wait", at:Date.now()})'); await W(1200); ok('after sending: "Your application is in"', /application is in/.test(await txt()));
- await E('WLDoor._dbg.setAuth("u-zed", null, {st:"no", at:Date.now() - 60e3})'); await W(1200); t = await txt(); ok('not accepted: a 4-minute wait before applying again', /not accepted this time/.test(t) && /apply again in 4:/.test(t), t.slice(0, 200));
+ await E('WLDoor._dbg.setAuth("u-zed", null, {st:"no", at:Date.now() - 60e3})'); await W(1200); t = await txt(); ok('not accepted: a 4-minute wait before applying again', /not accepted this time/.test(t) && /apply again in [34]:[0-9][0-9]/.test(t), t.slice(0, 200));
  await E('WLDoor._dbg.setAuth("u-zed", null, {st:"no", at:Date.now() - 6*60e3})'); await W(1200); ok('after 5 minutes the form is back', /not accepted\. You can send a new one/.test(await txt()));
  // 4. accepted, staff, owner, everyone
  await E('WLDoor._dbg.setAuth("u-zed", {ok:true}, {st:"yes", at:Date.now()})'); await W(1200); ok('accepted: the door opens by itself', !(await shown()) && await E('!WLDoor.shut()'));
