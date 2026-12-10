@@ -1637,3 +1637,4 @@ LEFT, in order:
 - Overlays: one fixed canvas + one tint layer, pointer-events none, created only while a power needs them; Low FX halves the particles. Places (Hollow, Star Catcher) keep every key from the arcade while open (Escape closes).
 - ultra.js hooks: U.buttons skips a tree with hidden(P); an owned node's card can show T.actions[id] buttons; U.THEME / U._el / U._ic exported. dc.html: WLU.api = roadApi() (next to WLR.attach), PEXTRA + stree, sSpent, sOn, sBest, sSeen. icons-data.js: seed icon.
 - Test: dev-tests/secret-tree.js (18).
+- 29t INCIDENT (fixed in fefe9ea, about 2 minutes later): a pull with a stash hit a conflict on the loader line (line 10 of the dc.html) and the commit went out with <<<<<<< markers, which stops the arcade loading. The live site was still on 29s when the fix landed, then served a clean 29t (live-check: LIVE OK). Lesson for every chat: commit before pulling, never stash, and grep for '^<<<<<<<' before pushing.
