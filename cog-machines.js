@@ -44,16 +44,21 @@
     g.fillStyle = 'rgba(18,19,19,.75)'; g.font = '900 ' + Math.max(8, Math.round(ts*.2)) + 'px "Uncut Sans",system-ui,sans-serif'; g.textAlign = 'right'; g.fillText(ROMAN[m], x + ts - 5, y + ts - 12); };
   CX.low = () => false;
   // ---------- the store at the dock ----------
-  const have = m => { const G = Gx(); return Object.entries(m || {}).every(([k, n]) => (G.store && G.store[k] || 0) >= n); };
+  // 31s BUG FIX (Jonah: "it always says store 0 and I have 120" in a Storage Chest): upgrades count and use what is in your Storage Chests too (the dock store first, then chests).
+  const chests = () => Object.values(Gx().b || {}).filter(b => b.t == 'chest' && b.st);
+  const avail = k => { const G = Gx(); return (G.store && G.store[k] || 0) + chests().reduce((a, b) => a + (b.st[k] || 0), 0); };
+  CX.avail = avail;
+  const have = m => Object.entries(m || {}).every(([k, n]) => avail(k) >= n);
   const keepFor = m => { const G = Gx(); G.keep = G.keep || {}; for (const [k, n] of Object.entries(m || {})) G.keep[k] = Math.max(G.keep[k] || 0, n); };
-  const spend = (c, m) => { const G = Gx(); G.coins -= c; for (const [k, n] of Object.entries(m || {})) { G.store[k] -= n; if (G.keep[k]) G.keep[k] = Math.max(0, G.keep[k] - n); } };
+  const spend = (c, m) => { const G = Gx(); G.coins -= c; G.store = G.store || {}; G.keep = G.keep || {}; for (const [k, n] of Object.entries(m || {})) { let need = n; const fromStore = Math.min(need, G.store[k] || 0); G.store[k] = (G.store[k] || 0) - fromStore; need -= fromStore; if (G.keep[k]) G.keep[k] = Math.max(0, G.keep[k] - fromStore);
+      for (const b of chests()) { if (need <= 0) break; const t = Math.min(need, b.st[k] || 0); if (!t) continue; b.st[k] -= t; if (!b.st[k]) delete b.st[k]; need -= t; } } };
   // the belts joined to this one, front and back, that are at the same level (a "line")
   const line = b0 => { const G = Gx(), k = K(), out = [b0], seen = new Set([b0]); let go = true; while (go) { go = false; for (const b of [...out]) { for (const [dx, dy] of k.DIRS) { const n = G.b[k.key(b.x + dx, b.y + dy)]; if (!n || n.t != 'belt' || seen.has(n) || mk(n) != mk(b0)) continue;
     const intoN = b.x + k.DIRS[b.d][0] == n.x && b.y + k.DIRS[b.d][1] == n.y, intoB = n.x + k.DIRS[n.d][0] == b.x && n.y + k.DIRS[n.d][1] == b.y; if (intoN || intoB) { seen.add(n); out.push(n); go = true; } } } if (out.length > 400) break; } return out; };
   // ---------- upgrading ----------
   CX.canUp = b => mk(b) < maxMk(b);
   CX.upgrade = (b, all) => { if (!CX.canUp(b)) return 'Already at the top level'; const list = all && b.t == 'belt' ? line(b) : [b], one = cost(b), n = list.length, c = one.c*n, m = {}; for (const [k, v] of Object.entries(one.m || {})) m[k] = v*n;
-    const G = Gx(); if (G.coins < c) return 'Not enough coins (' + c + ' needed)'; if (!have(m)) return 'The dock store needs ' + Object.entries(m).map(([k, v]) => v + ' ' + K().IT[k].n.toLowerCase()).join(' and ');
+    const G = Gx(); if (G.coins < c) return 'Not enough coins (' + c + ' needed)'; if (!have(m)) return 'Your dock store and chests: it needs ' + Object.entries(m).map(([k, v]) => v + ' ' + K().IT[k].n.toLowerCase()).join(' and ');
     spend(c, m); for (const x of list) { x.mk = mk(x) + 1; x.spent = (x.spent || 0) + one.c; } G.ups = (G.ups || 0) + n; K().save(); return ''; };
   CX.mkOf = mk; CX.cost = cost; CX.line = line; CX.maxMk = maxMk;
   // ---------- cards ----------
@@ -62,7 +67,7 @@
   const btn = (txt, on, st) => { const b = K().el('button', Object.assign({font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 12px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer', margin:'3px 4px 3px 0'}, st || {}), txt); b.onclick = on; return b; };
   CX.btn = btn;
   CX.icon = (k, s) => { const c = document.createElement('canvas'), d = window.devicePixelRatio || 1; s = s || 26; c.width = c.height = s*d; c.style.width = c.style.height = s + 'px'; c.style.verticalAlign = 'middle'; const x = c.getContext('2d'); x.scale(d, d); const kk = K(), g0 = kk.g; kk.g = x; try { kk.item(k, s/2, s/2, s*.32); } finally { kk.g = g0; } c.dataset.icon = k; return c; };
-  const matTxt = m => Object.entries(m || {}).map(([k, v]) => { const G = Gx(); return v + ' ' + K().IT[k].n.toLowerCase() + ' (store ' + (G.store && G.store[k] || 0) + ')'; }).join(', ');
+  const matTxt = m => Object.entries(m || {}).map(([k, v]) => { const G = Gx(); return v + ' ' + K().IT[k].n.toLowerCase() + ' (you have ' + avail(k) + ')'; }).join(', ');
   const nameOf = b => b.t == 'belt' ? BELT_N[mk(b) - 1] : (K().BD[b.t] ? K().BD[b.t].n : b.t) + (maxMk(b) > 1 ? ' Mk ' + ROMAN[mk(b)] : '');
   const nowTxt = b => { const k = K(); if (b.t == 'belt') return 'Carries things at ' + BELT_X[mk(b) - 1] + 'x belt speed.';
     if (b.t == 'dock') return 'Sells everything that reaches it' + (mk(b) > 1 ? ' for ' + Math.round((CX.sell('gear') - 1)*100) + '% more' : '') + '. Things you ask it to keep go into its store for upgrades.';
