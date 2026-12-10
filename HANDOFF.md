@@ -1578,3 +1578,10 @@ LEFT, in order:
 - Test: dev-tests/mines-board-big.js (8). smoke pass.
 
 - 29j (Dec 10, overnight): SUGAR SIEGE power-ups grow to 17 kinds (Jonah, question 193: other kinds, picked all 8 offered + MORE). New: magnet, taffy (zone, 3 syrup stacks), boost (rateMul x1.5, towers and wand), cake (Keep +10%, drops only when the Keep is below 90%), coins2 (killE coins x2), storm, mini (Mini Me, 60% wand damage every 0.6 s), big (hurtE x3 for src 'hero' only), cloud (2 stacks on every enemy), fire (15 damage + burn near the hero), guard (hurtKeep returns). Power-up damage uses src 'power'. X gained keepMax and KEEP. Test: dev-tests/sugar-power.js (33).
+
+## 29k (Dec 9, Opus session): ULTRA TREE, build 2 of 3 (Ultra / Mega Prestige)
+- ultra.js: U.TREES.ultra = 4 branches x 5 nodes, 76 Ultra Stars in all, each branch bought in order, the strongest owned node of an effect counts.
+  Short Road (cut, log10 off every Rebirth goal: 10%, 25%, half, quarter, tenth) · Ticket Press (x2, x5, x10, x50, x1,000) · Running Start (+2, 5, 10, 15, 25% head start) · Diamond Seam (+1, 2, 3, 5 Diamond Stars per Prestige from now on; Rich Seam: each Ultra Prestige gives 25 instead of 10, counted so it includes the ones you have).
+- Hooks: prizes2.js gmF gets WLU.mult(P) (so globalMult and globalMultLog both see it); rebirth-road.js R.head adds WLU.start(P) and raises the 35% cap by the same; ultra.js wraps WLP.needLogAt (the real Rebirth check) with - WLU.cut(P), NOT WLP.rebirthNeed (the price scale).
+- Screen: WLU.open('ultra', api) — a drawn tree (house style: black outlines, warm flat colours, wood grain), landscape and portrait layouts, tap a node, Buy on its card. Escape or Close. Buttons "Open the Ultra Tree" on the Ultra / Mega card (Prestige tab). Uses saved fields utree, uSpent (already in PEXTRA since 29h).
+- Test: dev-tests/ultra-tree.js (24, desktop + phone, real taps). ultra-prestige, super-prestige, currency-ladder, roads, rebirth-*, prestige-tree*, auto-mult, admin-spend, wonders-buyall, smoke pass.
