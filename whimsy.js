@@ -25,10 +25,10 @@
   U.THEME.secret = {sky:'#4A5468', hill1:'#5E6B7A', hill2:'#6F7F6A', stars:true, leaves:['#7FA39A', '#9DB7A8', '#C9B46A', '#6E8F86']};
   U._index();
   // ---------- the overlay that draws the on-screen powers (never takes clicks) ----------
-  let cv = null, g = null, parts = [], raf = 0, tintEl = null, curEl = null, cur = {x:-99, y:-99, sx:-99, sy:-99, t:0}, chalk = [], walker = {x:-40, dir:1, t:0, blink:0, pause:0}, fishT = 8, ptr = {x:-99, y:-99};
+  let tail = [], cv = null, g = null, parts = [], raf = 0, tintEl = null, curEl = null, cur = {x:-99, y:-99, sx:-99, sy:-99, t:0}, chalk = [], walker = {x:-40, dir:1, t:0, blink:0, pause:0}, fishT = 8, ptr = {x:-99, y:-99};
   const lowFx = () => !!A().lowFx, rr = (a, b) => a + Math.random()*(b - a);
   const ensure = () => { if (cv) return; cv = document.createElement('canvas'); cv.className = 'wlw-cv'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147482000'; document.body.appendChild(cv); g = cv.getContext('2d'); };
-  const anyAnim = p => ['s_trail', 's_ripple', 's_walker', 's_weather', 's_fish', 's_halo', 's_shadow', 's_bubbles', 's_confetti', 's_chalk'].some(id => on(p, id));
+  const anyAnim = p => curKind(p) == 'comet' || ['s_trail', 's_ripple', 's_walker', 's_weather', 's_fish', 's_halo', 's_shadow', 's_bubbles', 's_confetti', 's_chalk'].some(id => on(p, id));
   const loop = t0 => { raf = 0; const p = P(); if (!anyAnim(p) && !parts.length) { if (cv) { cv.remove(); cv = null; } return; } ensure();
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (cv.width != Math.round(w*dpr) || cv.height != Math.round(h*dpr)) { cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(dpr, 0, 0, dpr, 0, 0);   /* 31c BUG FIX (Jonah: effects offset from the cursor, yellow smears): the canvas only resized when the WIDTH changed, so full screen (height only) stretched it and its lower part was never cleared */
     const dt = 1/60, wx = (p.sOn || {}).weather || 'snow';
@@ -46,6 +46,12 @@
       if (q.k == 'b') { q.vx *= .98; g.globalAlpha = Math.min(1, q.life); g.strokeStyle = 'rgba(34,30,31,.55)'; g.lineWidth = 1.5; g.fillStyle = 'rgba(191,240,255,.35)'; g.beginPath(); g.arc(q.x + Math.sin(q.a)*3, q.y, q.r, 0, 7); g.fill(); g.stroke(); g.globalAlpha = 1; return q.life > 0; }
       if (q.k == 'c') { q.vy += 380*dt; g.save(); g.translate(q.x, q.y); g.rotate(q.a*2); g.globalAlpha = Math.min(1, q.life*2); g.fillStyle = q.c; g.fillRect(-3, -1.5, 6, 3); g.globalAlpha = 1; g.restore(); return q.life > 0 && q.y < h + 10; }
       return false; });
+    // 31f Comet pointer: a glowing tail that tapers and fades behind the pointer (about half a second long)
+    if (tail.length) { const now = performance.now(); tail = tail.filter(q => now - q.t < 450); if (curKind(p) != 'comet') tail = [];
+      for (let i = 1; i < tail.length; i++) { const a = tail[i-1], c = tail[i], k = i / tail.length, f = 1 - (now - c.t)/450; g.lineCap = 'round';
+        g.strokeStyle = 'rgba(100,205,245,' + (.55*f*k) + ')'; g.lineWidth = 3 + 11*k*f; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.stroke();
+        g.strokeStyle = 'rgba(255,247,214,' + (.9*f*k) + ')'; g.lineWidth = 1.5 + 4*k*f; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.stroke(); }
+      if (Math.random() < .5 && tail.length > 2 && !lowFx()) { const q = tail[tail.length - 1]; parts.push({k:'s', x:q.x + rr(-4, 4), y:q.y + rr(-4, 4), vx:rr(-30, 30), vy:rr(-30, 30), r:rr(1.5, 3), life:.5, c:['#F9BF01', '#64CDF5', '#FBF7EE'][Math.floor(Math.random()*3)]}); } }
     // 30q Pointer: halo, chalk line, shadow friend
     cur.t += dt;
     if (on(p, 's_halo') && cur.x > -50) { const gr = g.createRadialGradient(cur.x, cur.y, 4, cur.x, cur.y, 46); gr.addColorStop(0, 'rgba(255,236,170,.55)'); gr.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cur.x, cur.y, 46, 0, 7); g.fill(); }
@@ -63,17 +69,20 @@
     raf = requestAnimationFrame(loop); };
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
   // 30q: the pointer is followed for the Pointer powers (cheap: two numbers per move)
-  document.addEventListener('pointermove', e => { cur.x = e.clientX; cur.y = e.clientY; const p = P();
+  document.addEventListener('pointermove', e => { cur.x = e.clientX; cur.y = e.clientY; const p = P(); if (curKind(p) == 'comet') { tail.push({x:e.clientX, y:e.clientY, t:performance.now()}); if (tail.length > 40) tail.shift(); kick(); }
     if (on(p, 's_bubbles') && Math.random() < (lowFx() ? .12 : .3)) parts.push({k:'b', x:e.clientX + rr(-4, 4), y:e.clientY, vx:rr(-15, 15), vy:rr(-60, -35), r:rr(3, 6), a:rr(0, 6), life:rr(1, 1.6)});
     if (on(p, 's_chalk')) chalk.push({x:e.clientX, y:e.clientY, t:performance.now()}); if (chalk.length > 240) chalk.splice(0, chalk.length - 240);
     if (on(p, 's_halo') || on(p, 's_shadow') || on(p, 's_bubbles') || on(p, 's_chalk')) kick(); }, true);
   document.addEventListener('pointerdown', e => { if (!on(P(), 's_confetti')) return; const C = ['#E4572E', '#F9BF01', '#64CDF5', '#D5F367', '#EA55AB'];
     for (let i = 0; i < (lowFx() ? 8 : 18); i++) { const a = rr(0, 6.28), v = rr(80, 220); parts.push({k:'c', x:e.clientX, y:e.clientY, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 120, a:rr(0, 6), life:rr(.8, 1.3), c:C[i % 5]}); } kick(); }, true);
   // Star Pointer: one style tag that swaps every pointer for a drawn icon (a switch and four shapes)
-  const CURS = {star:'star', paw:'paw', heart:'gheart', flame:'flame'};
+  // 31f (Jonah: "add way more cursors and a new comet one"): 20 shapes. The comet's tip is its head (top left) and it trails a glowing tail.
+  const CURS = {star:'star', comet:'comet', paw:'paw', heart:'gheart', flame:'flame', bolt:'bolt', rocket:'rocket', planet:'planet', snowflake:'snowflake', diamond:'diamond', moon:'moon', crown:'crown', fish:'fish', music:'music', cookie:'cookie', gift:'gift', bell:'bell', dice:'dice', coin:'coin', lantern:'lantern'};
+  const CUR_NAMES = [['star', 'Star'], ['comet', 'Comet'], ['paw', 'Paw'], ['heart', 'Heart'], ['flame', 'Flame'], ['bolt', 'Lightning'], ['rocket', 'Rocket'], ['planet', 'Planet'], ['snowflake', 'Snowflake'], ['diamond', 'Diamond'], ['moon', 'Moon'], ['crown', 'Crown'], ['fish', 'Fish'], ['music', 'Note'], ['cookie', 'Cookie'], ['gift', 'Gift'], ['bell', 'Bell'], ['dice', 'Dice'], ['coin', 'Coin'], ['lantern', 'Lantern']];
+  const curKind = p => on(p, 's_cursor') ? ((p.sOn || {}).cursor || 'star') : null;
   const cursor = () => { const p = P(), k = on(p, 's_cursor') ? ((p.sOn || {}).cursor || 'star') : null, url = k && A().icon && A().icon.url ? A().icon.url(CURS[k] || 'star', 28) : null;
     if (!url) { if (curEl) { curEl.remove(); curEl = null; } return; } if (!curEl) { curEl = document.createElement('style'); curEl.className = 'wlw-cursor'; document.head.appendChild(curEl); }
-    const css = '*, *::before, *::after { cursor: url(' + url + ') 14 14, auto !important; }'; if (curEl.textContent != css) curEl.textContent = css; };
+    const hot = k == 'comet' ? '7 7' : '14 14', css = '*, *::before, *::after { cursor: url(' + url + ') ' + hot + ', auto !important; }'; if (curEl.textContent != css) curEl.textContent = css; };
   document.addEventListener('pointermove', e => { const p = P(); if (!on(p, 's_trail')) return; if (Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) < (lowFx() ? 18 : 8)) return; ptr = {x:e.clientX, y:e.clientY}; parts.push({k:'s', x:e.clientX + rr(-3, 3), y:e.clientY + rr(-3, 3), vx:rr(-20, 20), vy:rr(-30, 0), r:rr(2.5, 4.5), life:.6, c:['#F9BF01', '#FBF7EE', '#9B6AD8', '#64CDF5'][parts.length % 4]}); kick(); }, true);
   document.addEventListener('pointerdown', e => { const p = P(); if (on(p, 's_ripple')) { parts.push({k:'r', x:e.clientX, y:e.clientY, vx:0, vy:0, life:.5}); kick(); }
     if (on(p, 's_squeak') && e.target && e.target.closest && e.target.closest('button') && !A().muted && A().tone) { A().tone(rr(900, 1300), .05, 'sine', .05); setTimeout(() => A().tone(rr(1400, 1700), .05, 'sine', .04), 45); } }, true);
@@ -132,7 +141,7 @@
   U.TREES.secret.actions = {s_trail:tog('s_trail'), s_ripple:tog('s_ripple'), s_walker:tog('s_walker'), s_squeak:tog('s_squeak'), s_fish:tog('s_fish'),
     s_tint:pick('s_tint', 'tint', [['dusk', 'Dusk'], ['night', 'Night']]), s_weather:pick('s_weather', 'weather', [['snow', 'Snow'], ['leaves', 'Leaves'], ['petals', 'Petals']]),
     s_song:act('Play the song', song), s_room:act('Open the Hollow', () => { U.close(); hollow(); }), s_stars:act('Play Star Catcher', a => { U.close(); catcher(a); }),
-    s_cursor:pick('s_cursor', 'cursor', [['star', 'Star'], ['paw', 'Paw'], ['heart', 'Heart'], ['flame', 'Flame']]), s_halo:tog('s_halo'), s_glow:tog('s_glow'), s_shadow:tog('s_shadow'), s_bubbles:tog('s_bubbles'), s_confetti:tog('s_confetti'), s_chalk:tog('s_chalk'),
+    s_cursor:pick('s_cursor', 'cursor', CUR_NAMES), s_halo:tog('s_halo'), s_glow:tog('s_glow'), s_shadow:tog('s_shadow'), s_bubbles:tog('s_bubbles'), s_confetti:tog('s_confetti'), s_chalk:tog('s_chalk'),
     s_well:act('Toss a coin', a => { A().tone && A().tone(1568, .08, 'sine', .05); a.toast('THE WELL SAYS: ' + FORTUNES[Math.floor(Math.random()*FORTUNES.length)].toUpperCase()); }), s_flip:act('Flip the world', () => { U.close(); flip(); })};
-  U._whimsy = {song, hollow, catcher, flip, parts:() => parts.length, tint:() => !!tintEl, overlay:() => !!cv, cursor:() => curEl ? curEl.textContent : '', chalk:() => chalk.length, cur:() => ({...cur})};
+  U._whimsy = {song, hollow, catcher, flip, parts:() => parts.length, tint:() => !!tintEl, overlay:() => !!cv, cursor:() => curEl ? curEl.textContent : '', tail:() => tail.length, curNames:() => CUR_NAMES.map(x => x[0]), chalk:() => chalk.length, cur:() => ({...cur})};
 })();

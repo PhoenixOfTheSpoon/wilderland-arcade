@@ -135,6 +135,7 @@
     const uUp = U.ultra(P1) - U.ultra(P0), mUp = U.mega(P1) - U.mega(P0);
     if (mUp > 0) msgs.unshift('MEGA PRESTIGE ' + U.mega(P1) + ' · +' + mUp + ' MEGA STAR' + (mUp == 1 ? '' : 'S') + ' · +' + (mUp * U.diaMega(P1)) + ' DIAMOND STARS');
     if (uUp > 0) msgs.unshift('ULTRA PRESTIGE ' + U.ultra(P1) + ' · +' + uUp + ' ULTRA STAR' + (uUp == 1 ? '' : 'S') + ' · +' + (uUp * U.diaUltra(P1)) + ' DIAMOND STARS');
+    { const h = Math.floor((P1.rebirths || 0) / 100) - Math.floor((P0.rebirths || 0) / 100); if (h > 0) { patch.stars = Math.min(1e300, (P1.stars || 0) + 100*h); patch.rb100 = (P1.rb100 || 0) + 100*h; msgs.push((h > 1 ? h + ' × ' : '') + '100 REBIRTHS · +' + (100*h) + ' GOLDEN STARS'); } }   // 31f (Q179): a flat +100 Golden Stars every 100 Rebirths
     if (dia) patch.diaExtra = (P1.diaExtra || 0) + dia; if (!Object.keys(patch).length && !msgs.length) return null;
     return {patch: Object.keys(patch).length ? patch : null, msgs};
   };

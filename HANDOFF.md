@@ -1806,3 +1806,7 @@ LEFT, in order:
 31e · AUTO SUPER PRESTIGE (Jonah 13:37 "auto super prestige"; he chose "a switch, free")
 - super-prestige.js: SP.setAuto(on) writes P.spAuto (PEXTRA); SP.auto() runs every 1.5 s before tick(): with spAuto on, not mid-Rebirth and SP.can(P), it applies SP.patch at once (no card) and toasts. Switch on the Super Prestige card (#wl-sp-auto) and on the Prize Counter Rebirth tab (prizes2.js, #wlp-sp-auto) so it can be turned off any time. Off by default; nothing else changes.
 - Test super-prestige-auto.js (6); super-prestige.js 20 still passes.
+
+31f · HIDDEN TREE POINTERS + 100-REBIRTH STARS
+- Jonah 13:52 "add way more cursors and a new comet one to look cooler": Star Pointer has 20 shapes (star, comet, paw, heart, flame, lightning, rocket, planet, snowflake, diamond, moon, crown, fish, note, cookie, gift, bell, dice, coin, lantern). New drawn icons in icons-data.js: comet, bolt, rocket, planet. The Comet pointer's hotspot is its head (7 7) and it trails a glowing tapered tail with sparks (whimsy.js `tail`). Secret: no What's New line. secret-tree.js 28.
+- WORK-QUEUE 12 (part, Q179): ultra.js U.onRebirth adds a flat +100 Golden Stars for every hundred Rebirths crossed (Overflow jumps count each hundred), P.rb100 keeps the total (PEXTRA). Test rb100-stars.js (3). Not a Prestige Tree node (the tree is the overnight chain's lane). PEXTRA also has capAuto reserved for the auto-open capsules still to build.
