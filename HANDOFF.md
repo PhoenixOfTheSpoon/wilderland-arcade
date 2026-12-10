@@ -1608,3 +1608,7 @@ LEFT, in order:
 - Fit: desktop shows the whole tree with its roots; phones fit the tree above the ground (roots run on behind the card), names never smaller than about 10.5 px on screen, phone branches longer and steeper.
 - OPEN (asked Jonah): more nodes to "fill out" the trees (Jonah has 5,186 Ultra Stars, so 20 nodes is nothing); the Prestige Tree's empty outer branches and short roots (its nodes are the overnight chain's stage B); a secret tree with a power every 100 achievements.
 - Tests: ultra-tree 24, mega-tree 10.
+
+## 29q (Dec 9, Opus session): Prestige Tree long roots (Jonah: "are roots THAT short?"; he chose "Longer roots, leave nodes to the other chat")
+- prestige-tree-grow.js paint: deepRoots() — 9 main roots from the trunk base, 5 tapering segments each with two forks (fixed seed), drawn with the same limb() and ROOT colours, under the Roots bough, only where y > 0. Decoration only: no slots, no nodes, the model and bounds are unchanged. OVERNIGHT CHAIN: this is the only change to your file; keep it when you edit paint().
+- Tests: prestige-tree-art 32, prestige-chains 24.

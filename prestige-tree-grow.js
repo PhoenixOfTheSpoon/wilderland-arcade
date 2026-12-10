@@ -58,6 +58,12 @@
     const names = D.BOUGHS.map(b => { const L = slots.filter(s => s.b == b.k && s.lvl == 0); const s = L[Math.min(L.length - 1, b.k == 'crown' ? 2 : 4)]; return s ? {k:b.k, n:b.n, x:s.fx, y:s.fy} : null; }).filter(Boolean);
     return {slots, pos, kids, names, bounds:{x0:x0 - 110, x1:x1 + 110, y0:y0 - 130, y1:y1 + 110}}; };
   // ---------- painting ----------
+  let DEEP = null; const deepRoots = () => { if (DEEP) return DEEP; DEEP = []; let sd = 9173; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // fixed seed: the same roots every time
+    [-168, -150, -128, -108, -90, -72, -52, -30, -12].forEach((deg, k) => { let x = (k - 4) * 30, y = 30, a = rad(-deg), w = k % 2 ? 46 : 58;   // 0 = right, angles go down into the soil
+      for (let seg = 0; seg < 5; seg++) { const L = 200 + rr()*70, nx = x + Math.cos(a)*L*1.15, ny = y + Math.sin(a)*L*.8, w2 = Math.max(8, w*.68); DEEP.push([x, y, nx, ny, w, w2]);
+        if (seg == 1 || seg == 3) { let fa = a + (rr() < .5 ? -1 : 1)*(.5 + rr()*.4), fx = nx, fy = ny, fw = w2*.6; for (let f = 0; f < 2; f++) { const FL = 150 + rr()*60, gx = fx + Math.cos(fa)*FL*1.1, gy = fy + Math.sin(fa)*FL*.8; DEEP.push([fx, fy, gx, gy, fw, Math.max(5, fw*.6)]); fx = gx; fy = gy; fw = Math.max(5, fw*.6); fa += (rr() - .5)*.5; } }
+        x = nx; y = Math.min(1250, ny); w = w2; a += (rr() - .5)*.35 + (Math.sin(a) < .3 ? .12 : 0); } });
+    return DEEP; };
   const limb = (c, pass, ax, ay, bx, by, w0, w1, fill, shade) => { const mx = (ax + bx)/2 + (by - ay)*.1, my = (ay + by)/2 - (bx - ax)*.1, n = w0 > 26 ? 8 : 5, q = u => [(1-u)*(1-u)*ax + 2*u*(1-u)*mx + u*u*bx, (1-u)*(1-u)*ay + 2*u*(1-u)*my + u*u*by];
     const seg = (dw, col, o) => { c.strokeStyle = col; for (let i = 0; i < n; i++) { const p0 = q(i/n), p1 = q((i + 1)/n); c.lineWidth = Math.max(1.5, w0 + (w1 - w0)*(i/n) + dw); c.beginPath(); c.moveTo(p0[0] + o, p0[1] + o); c.lineTo(p1[0] + o, p1[1] + o); c.stroke(); } };
     c.lineCap = 'round'; if (pass == 0) seg(6, INK, 0); else if (pass == 1) seg(0, shade, 0); else seg(-Math.max(2.5, w1*.42), fill, -Math.max(1.5, w1*.09)); };
@@ -72,6 +78,8 @@
     if (y1 > 0) { c.fillStyle = '#8a6446'; c.fillRect(x0, 0, x1 - x0, y1); if (y1 > 240) { c.fillStyle = '#6e4f37'; c.fillRect(x0, 240, x1 - x0, y1 - 240); }
       for (let gx = Math.floor(x0/230); gx <= Math.floor(x1/230); gx++) for (let gy = Math.max(0, Math.floor(y0/170)); gy <= Math.floor(y1/170); gy++) { const h = Math.abs(Math.imul(gx*73856093 ^ gy*19349663, 2654435761)) >>> 0; if (h % 3 == 0) continue; const x = gx*230 + h % 200, y = gy*170 + 40 + (h >>> 8) % 120, r = 6 + (h >>> 16) % 12; c.beginPath(); c.ellipse(x, y, r, r*.7, 0, 0, TAU); c.fillStyle = h % 2 ? '#b8a48a' : '#9a8a78'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.2; c.stroke(); }
       c.fillStyle = '#9cad88'; c.fillRect(x0, -18, x1 - x0, 40); c.strokeStyle = INK; c.lineWidth = 3.5; c.beginPath(); c.moveTo(x0 - 30, -18); for (let x = Math.floor((x0 - 30)/30)*30; x <= x1 + 30; x += 30) c.lineTo(x + 15, -18 - 9*(Math.abs(x/30) % 2 ? 1 : .3)); c.stroke(); c.beginPath(); c.moveTo(x0, 22); c.lineTo(x1, 22); c.stroke(); }
+    // 29q (Jonah: "are roots THAT short?"): long main roots spreading deep through the soil. Decoration only: no slots, no nodes; drawn under the Roots bough.
+    if (y1 > 0) { const DR = deepRoots(); for (let pass = 0; pass < 3; pass++) DR.forEach(r => { if (Math.max(r[0], r[2]) > x0 - 80 && Math.min(r[0], r[2]) < x1 + 80 && Math.max(r[1], r[3]) > y0 - 80) limb(c, pass, r[0], r[1], r[2], r[3], r[4], r[5], ROOT, ROOTS); }); }
     // limbs
     const S = M.slots, E = S.map(s => { const a = s.p >= 0 ? S[s.p] : null, ax = a ? a.fx : s.ax, ay = a ? a.fy : s.ay, w0 = a ? Math.max(s.w + 2, Math.min(a.w, s.w*1.5)) : s.w*1.35; return {s, ax, ay, w0}; }).filter(e => Math.max(e.ax, e.s.fx) > x0 - m && Math.min(e.ax, e.s.fx) < x1 + m && Math.max(e.ay, e.s.fy) > y0 - m && Math.min(e.ay, e.s.fy) < y1 + m).sort((a, b) => a.s.w - b.s.w);
     // three passes over ALL limbs (ink, shade, light side), so the outlines run together and a limb is one smooth shape, not a row of links
