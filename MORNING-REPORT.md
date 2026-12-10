@@ -580,3 +580,6 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        None of them gives tickets: completing a set already gives +3% tickets and that is unchanged.
        Also a BUG FIX in the tree's Kind Machine: with Open Hand (Crown), a sure capsule bought as a Basic Capsule missed Legendary about 1 time in 400 (the reroll used the Basic Capsule's 1% Legendary odds). It now keeps rolling on the Mega Capsule's odds; 0 misses in 3,000 tries, never above Mythic.
        184 of 600 nodes now. Rebirth Road quality of life is next on the tree when the chain starts again.
+
+## DEC 10 07:09-07:43 · ALL OPEN QUESTIONS ANSWERED (pop-ups)
+  Every answer is written as a work item in WORK-QUEUE.md (questions 151-206). The builder chat is working through it in order, Truffle Farm first.
