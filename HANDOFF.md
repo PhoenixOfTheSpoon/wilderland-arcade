@@ -1768,3 +1768,7 @@ LEFT, in order:
 - Q162 the-wilds-play.js gain(): the Wits multiplier is applied first, so the glow added to the lamp (W.tiers.add) grows with Wits like experience. Wits text: "5% more experience and glow".
 - Q176 games-more2.js pearlsFor = floor(sqrt(run / 1e5)) with no 1e9 limit (clamped to 1e300). A._dbg.fishDeep gains pearls() and setRun().
 - Test dev-tests/pearls-wits.js (3); fish-level, fish-deep, wilds-ascend, wilds-w1 pass.
+
+30v · (builder chat, unattended, WORK-QUEUE item 8) FULL SCREEN FOR MENU, CALENDAR, ACHIEVEMENTS, SHOP (Q160)
+- dc.html componentDidUpdate: when menuOpen / calOpen / achOpen / prizesOpen / shopOpen turns on, xFs(true) (real browser full screen, honours wl-autofs and does nothing on touch-full-screen devices); when all are closed again, xFs(false) unless a game, Sugar Siege, The Wilds or the Learn Arcade is open. xFs(false) never leaves a full screen the player switched on themselves (state.fs).
+- Test dev-tests/panels-fs.js (7, requestFullscreen recorded). prestige-tree, secret-tree, events-locks, ultra-tree pass.
