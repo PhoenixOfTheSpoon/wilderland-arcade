@@ -1,8 +1,26 @@
-# TONIGHT (Dec 9 to 10, overnight chain, in progress: the full summary goes here at 4 am)
-THE MINES, the reading I took: "2 million more caves" = 2,000,000 new caves BELOW layer 300 of Deep Mines, opened by calming the Armageddon Core (build 28w).
-- They are not more layers: ore is capped at 1e300 and the 300 layers already use that whole range. So each cave is DUG: it needs 6 seconds of your mine's work, growing slowly to 806 seconds for the last one (about 812 million seconds for all of them). Your miners, taps, bursts and time away all count. Cave Lamps (a new ore upgrade, shown only past the Core) dig 10% faster per level.
-- Regions of 1,000 caves; each region is one of the 14 deep biomes (its own look, mechanic and hazards); every cave has a name and a twist. Caves dug are kept forever, through every Rebirth.
-- Questions 183 and 184 are about it.
+# THE NIGHT IN ONE SCREEN (Dec 9 evening to Dec 10, builds 29b to 30k; live build 2026-12-30l = 30k plus this report; nothing was published after this report)
+DO THESE FIRST (only you can):
+1. Publish the firestore.rules file I sent with staff tasks (29b: the flagOk check). Until then "Correct flag" saves nothing and accepted-flag badges stay at 0. Everything else works without it.
+2. Question 208: Aurel is now about 2.4x easier for a Diamond Warrior after the trade ascensions. I proposed his health x1.35 per ascension (not done; the new bosses already scale that way).
+3. Question 209: should the new worlds' fires (Drowned Stair, Shafts, Pit, Fields, Court) count for "every fire" on the tier lists? Right now they do NOT (it would make every tier longer for everyone).
+4. Note: music-areas.js (3 checks) and music-adapt.js (1) fail ONLY in December (Camp Cocoa plays the Frostlight Festival tune). Date-based, not a bug.
+WHAT WAS BUILT (every build tested, pushed and LIVE OK; mine were also copied to your artifact; "other" = the other chat):
+- 29b staff tasks stage 4: Correct flag button and flag badges (needs rule 1 above) · 29c / 29d (other): Beat Hopper arrow keys, then a square stage
+- 29e evil faces on the Broccoli Army · 29f (other): huge payouts post bests again · 29g Sugar Siege power-ups (+ pathfinding view moved J to U, your bug)
+- 29h / 29k / 29l (other): Ultra and Mega Prestige, the Ultra Tree, the Mega Tree · 29i (other): daily repost of saved bests · 29j 11 more power-ups (17 in all)
+- 29m lollipop helpers · 29n / 29p / 29q / 29r (other): Ultra/Mega Trees redrawn, roots, 315 and 200 nodes · 29o Bouncy Houses · 29s safe zones · 29t (other): a hidden extra
+- 29u castle levels 6-10 · 29v Sugar Workshop · 29w duck army and Gold Candy Palace · 29x Sugar Siege's own pop tune and a Music switch
+- 29y the Royal Capsule · 29z Fishing Hole Fisher Level · 30a Manager Events tab and Remove score · 30b Cog Hollow stage 1 (a factory builder)
+- THE WILDS brief, all of it: 30c trade ascensions · 30d the Drowned Stair and the Tide Warden · 30e the Sunken Crossing and the Runners' Shafts (parkour, Edda) · 30f the Pit of Echoes (combat, Guard K / Dodge Shift or L, Captain Hesk) · 30g the Lantern Fields (strategy boards, the Hush) · 30h the Crooked Court (really bad chess, the Judge)
+- PRESTIGE TREE 144 to 184 of 600: 30i 28 more links on 18 chains · 30j Treasure Nose (a pet finds free capsules daily, from 5 stars) · 30k home set perks + a fix (Open Hand's sure capsule could miss Legendary 1 time in 400)
+- Bugs caught and fixed on the way: Aurel's stair area was briefly overwritten (30d, before publishing); the Tide Warden went invisible if you rested mid-fight (30e); Hesk never staggered if her echoes broke while she rested (30f); a draw crash in the Pit (30f); pet finds not saved over a reload (30j).
+QUESTIONS 193 TO 216 (details further down, each says what I chose; change anything):
+193 Sugar power-up drop rates · 194 lollipop helper prices · 195 Bouncy House numbers · 196 safe zone times · 197 Ultra/Mega tree prices · 198-199 Hidden Tree visibility and seeds
+200 castle levels 6-10 · 201 Sugar Workshop · 202 ducks and the Palace · 203 the pop tune · 204 Royal Capsule odds · 205 Fisher Level · 206 Manager events and Remove score · 207 Cog Hollow stage 1
+208 ascension names and power (+ Aurel balance) · 209 the Drowned Stair (+ new fires) · 210 the Shafts (falls cost no heart, Edda's times, a real leaderboard?) · 211 the Pit (keys, combo up to x2)
+212 the Fields (boards don't scale with your tier) · 213 the Court (no check rule, opponent strength) · 214 tree links (raise the 3 capped chains?) · 215 Treasure Nose (Royal daily too generous?) · 216 home set perks
+NEXT IN THE QUEUE: Prestige Tree, Rebirth Road quality of life (I stopped: Rebirth Road already has popups off, auto-claim and next-milestone; tell me what bugs you), then Cog Hollow stage 2, Lantern Watch, Dice and Deep.
+EARLIER TONIGHT, THE MINES: "2 million more caves" was built as 2,000,000 dug caves below the Armageddon Core (28w; questions 183 and 184).
 THE DOOR (build 28x): applications to get in, and to become staff. It is switched OFF, so nothing changes until you turn it on.
 - DONE: you published the new rules at 18:04 (I checked from outside: they are live). Staff powers work now.
 - Then Menu > ADMIN > The door: who gets in. Accept your regulars first (Accepted > "Let them in", or from their applications), THEN turn the door on.
