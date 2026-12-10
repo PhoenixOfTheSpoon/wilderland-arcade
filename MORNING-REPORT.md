@@ -602,4 +602,9 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        - Products for upgrades come from the Truck Dock's store: the dock keeps what you ask it to ("Keep what it needs" on the card) instead of selling it. OK, or would you rather it always kept a little of everything?
        - Sorter: if all three sides are set, anything else is not taken in (it waits on the belt and the Sorter shows "!"). Splitter outputs go left and right (not front).
        - New keys inside Cog Hollow: Q / E tool groups, 7 8 9 0 A the Move tools, I Look. Quest giver: Tilda Brassbottom, the tinker (original). OK?
+  227. COG HOLLOW STAGE 2 (31m): proposals, tell me what to change.
+       - 34 things. Prices from 1 (ores, slag) to 900 (the automaton); every recipe sells for more than it costs. The new patches are fixed spots on today's map (tin and coal top right, stone top, water right, wood left edge, sand bottom middle, silver and oil bottom right); bigger land comes in Stage 3.
+       - The six Factory machines unlock one at a time with the quests, so a player has to finish chapter 1 (ending with 800 coins a minute) before the Furnace. Should chapter 2 start sooner (for example after quest 9)?
+       - Characters: Tilda Brassbottom (tinker), Marlo Hatch (runs the dock), Professor Quill Ottoline (inventor). 32 quests in 6 chapters so far; more come with Stages 3 and 4.
+       - Keys: F Furnace, B Blender, L Lathe, G Glassworks, N Circuit Bench, K Grand Assembler (the Factory tab). Perk: Furnace Mk IV makes no slag.
 

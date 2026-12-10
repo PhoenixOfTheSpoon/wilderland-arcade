@@ -17,11 +17,11 @@ let saved = null; const api = {cloud:{get:() => saved, set:v => { saved = JSON.p
   const W = win.WLCog, X = win.WLCogX; W.open(api); await new Promise(r => setTimeout(r, 30));
   const d = W._dbg, G = () => d.G(), k = d.key, run = (s, h = 1/60) => { for (let i = 0; i < s/h; i++) { T += h; d.step(h); } };
   const clear = () => { const dk = Object.values(G().b).find(b => b.t == 'dock'); G().b = {[k(dk.x, dk.y)]:dk}; };
-  ok('the add-ons load: Move tools added after the old tools, cards, quests', W.BD.split && X.card && X.quest && X.K.TOOLS.join() == 'belt,gath,smelt,press,wire,asm,split,merge,filt,sort,arm,del', X.K.TOOLS.join());
+  ok('the add-ons load: Move tools added after the old tools, cards, quests', W.BD.split && X.card && X.quest && X.K.TOOLS.join() == 'belt,gath,smelt,press,wire,asm,furnace,blend,lathe,glass,circuit,grand,split,merge,filt,sort,arm,del', X.K.TOOLS.join());
   // ---------- old saves ----------
   { const old = {v:1, made:{gear:3}, coins:77, b:{[k(20, 6)]:{t:'dock', x:20, y:6, d:2}, [k(2, 4)]:{t:'gath', x:2, y:4, d:0}, [k(3, 4)]:{t:'belt', x:3, y:4, d:0, items:[{k:'iron_ore', p:.3}]}}, goal:8, sold:{}, soldAll:5, t:Date.now(), rate:0};
     W.close(); saved = old; W.open(api); await new Promise(r => setTimeout(r, 10)); const g = G();
-    ok('an old save loads: same coins, buildings and goal; no Mk on old machines (= Mk I); store and keep start empty; quest line starts at quest 1', g.coins >= 77 && g.b[k(2, 4)].t == 'gath' && !g.b[k(2, 4)].mk && g.goal == 8 && JSON.stringify(g.store) == '{}' && /QUEST 1 of 10/.test(X.quest.line(g)), {coins:g.coins, q:X.quest.line(g).slice(0, 30)});
+    ok('an old save loads: same coins, buildings and goal; no Mk on old machines (= Mk I); store and keep start empty; quest line starts at quest 1', g.coins >= 77 && g.b[k(2, 4)].t == 'gath' && !g.b[k(2, 4)].mk && g.goal == 8 && JSON.stringify(g.store) == '{}' && /^TILDA · TOOLS OF THE TRADE · 1\/32/.test(X.quest.line(g)), {coins:g.coins, q:X.quest.line(g).slice(0, 30)});
     run(2); ok('an old belt item (no "came in from" side) still rides and the old line still works', g.b[k(3, 4)].items.length >= 0 && !Number.isNaN(g.b[k(3, 4)].items[0] ? g.b[k(3, 4)].items[0].p : 0)); }
   // ---------- upgrades ----------
   clear(); d.set({coins:1e7, store:{iron_plate:999, gear:999, wire:999, clock:999}, keep:{}});
@@ -98,8 +98,8 @@ let saved = null; const api = {cloud:{get:() => saved, set:v => { saved = JSON.p
     ok('a Wire Mill set to send wire DOWN puts none on the belt to its right', right == 0 && g.b[k(10, 9)].items.length > 0, {right, down}); }
   // ---------- quests ----------
   { clear(); const g = G(); g.goal = 8; g.q = 0; d.set({coins:5000}); d.place('smelt', 10, 2, 0); g.b[k(10, 2)].mk = 2; X.quest.tick(g, .1); ok('after the 8 goals, quest 1 (upgrade a machine) is done when one reaches Mk II and pays 150', g.q == 1, {q:g.q});
-    ok('the goal line now shows Tilda\'s quest 2 (Splitter), not "coming in the next update"', /TILDA · QUEST 2 of 10: .*SPLITTER/.test(X.quest.line(g)) && !/next update/.test(X.quest.line(g)), X.quest.line(g).slice(0, 60));
-    g.q = 10; ok('after the last quest it says chapter 1 is done and promises only what comes next (materials, machines, quests)', /Chapter 1 done/.test(X.quest.line(g)) && !/research|power|contract/i.test(X.quest.line(g)), X.quest.line(g)); }
+    ok('the goal line now shows Tilda\'s quest 2 (Splitter), not "coming in the next update"', /TILDA · TOOLS OF THE TRADE · 2\/32: .*SPLITTER/.test(X.quest.line(g)) && !/next update/.test(X.quest.line(g)), X.quest.line(g).slice(0, 60));
+    g.q = 32; ok('after the last quest it says so and names only the next stage (power, land, jam finder), not research or contracts', /Every quest done/.test(X.quest.line(g)) && !/research|contract/i.test(X.quest.line(g)), X.quest.line(g)); }
   // ---------- removing gives back half of what upgrades cost ----------
   { clear(); const g = G(); d.set({coins:1000}); g.store = {iron_plate:9}; d.place('press', 10, 2, 0); const c0 = g.coins; X.upgrade(g.b[k(10, 2)]); const c1 = g.coins; d.remove(10, 2); ok('removing an upgraded Gear Press gives back half its price and half the upgrade coins', g.coins - c1 == 40 + 80, {spentUp:c0 - c1, back:g.coins - c1}); }
   // ---------- every building draws and every card opens without an error ----------

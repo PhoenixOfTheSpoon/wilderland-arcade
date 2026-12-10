@@ -9,8 +9,9 @@
 (function () {
   'use strict';
   const CX = window.WLCogX = window.WLCogX || {}, TAU = Math.PI*2, K = () => CX.K, Gx = () => CX.K.G;
-  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'], MACH = ['gath', 'smelt', 'press', 'wire', 'asm'];
-  const maxMk = b => b.t == 'belt' ? 3 : b.t == 'arm' ? 3 : (MACH.includes(b.t) || b.t == 'dock') ? 5 : 1;
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+  const isM = b => b.t == 'gath' || !!(CX.K && CX.K.BD[b.t] && CX.K.BD[b.t].rec);   /* 31m: every machine with recipes (the Factory machines too) */
+  const maxMk = b => b.t == 'belt' ? 3 : b.t == 'arm' ? 3 : (isM(b) || b.t == 'dock') ? 5 : 1;
   const mk = b => b.mk || 1;
   const BELT_N = ['Belt', 'Fast Belt', 'Express Belt'], BELT_X = [1, 1.5, 2.2];
   // the cost of going from level m to m+1
@@ -20,10 +21,10 @@
     if (b.t == 'arm') return m == 1 ? {c:60, m:{gear:4}} : {c:150, m:{gear:8, wire:10}};
     if (b.t == 'dock') return {c:[0, 100, 300, 900, 2500][m], m:MAT[m]};
     return {c:K().BD[b.t].cost*[0, 2, 4, 8, 16][m], m:MAT[m]}; };
-  const PERK = {gath:{3:'Digs 2 ores at a time'}, smelt:{4:'Smelts two at once'}, wire:{4:'Makes 3 wire from each plate'}, press:{5:'1 press in 5 makes a bonus gear'}, asm:{5:'1 clockwork in 10 comes with a free extra one'}, dock:{5:'Clockwork sells for 25% more'}};
+  const PERK = {furnace:{4:'Makes no slag'}, gath:{3:'Digs 2 ores at a time'}, smelt:{4:'Smelts two at once'}, wire:{4:'Makes 3 wire from each plate'}, press:{5:'1 press in 5 makes a bonus gear'}, asm:{5:'1 clockwork in 10 comes with a free extra one'}, dock:{5:'Clockwork sells for 25% more'}};
   // ---------- the numbers the game asks for ----------
-  CX.spd = b => MACH.includes(b.t) ? 1 + .35*(mk(b) - 1) : 1;
-  CX.buf = b => MACH.includes(b.t) ? 2*(mk(b) - 1) : 0;
+  CX.spd = b => isM(b) ? 1 + .35*(mk(b) - 1) : 1;
+  CX.buf = b => isM(b) ? 2*(mk(b) - 1) : 0;
   CX.dig = b => b.t == 'gath' && mk(b) >= 3 ? 2 : 1;
   CX.two = b => b.t == 'smelt' && mk(b) >= 4;
   CX.outN = (b, k, n) => { if (b.t == 'wire' && k == 'wire' && mk(b) >= 4) return n + 1; if (b.t == 'press' && k == 'gear' && mk(b) >= 5 && Math.random() < .2) return n + 1; if (b.t == 'asm' && k == 'clock' && mk(b) >= 5 && Math.random() < .1) return n + 1; return n; };
@@ -65,7 +66,7 @@
   const nowTxt = b => { const k = K(); if (b.t == 'belt') return 'Carries things at ' + BELT_X[mk(b) - 1] + 'x belt speed.';
     if (b.t == 'dock') return 'Sells everything that reaches it' + (mk(b) > 1 ? ' for ' + Math.round((CX.sell('gear') - 1)*100) + '% more' : '') + '. Things you ask it to keep go into its store for upgrades.';
     if (b.t == 'gath') return 'Digs ' + CX.dig(b) + ' ore every ' + (k.GATH_T/CX.spd(b)).toFixed(1) + ' s.';
-    if (MACH.includes(b.t)) return k.BD[b.t].d + ' Works ' + (+CX.spd(b).toFixed(2)) + 'x as fast, holds ' + k.bufOf(b) + ' of each.' + Object.entries(PERK[b.t] || {}).filter(([l]) => mk(b) >= +l).map(([, p]) => ' ' + p + '.').join('');
+    if (isM(b)) return k.BD[b.t].d + ' Works ' + (+CX.spd(b).toFixed(2)) + 'x as fast, holds ' + k.bufOf(b) + ' of each.' + Object.entries(PERK[b.t] || {}).filter(([l]) => mk(b) >= +l).map(([, p]) => ' ' + p + '.').join('');
     return k.BD[b.t] ? k.BD[b.t].d : ''; };
   const nextTxt = b => { const m = mk(b) + 1; if (b.t == 'belt') return BELT_N[m - 1] + ': ' + BELT_X[m - 1] + 'x belt speed.'; if (b.t == 'arm') return 'Mk ' + ROMAN[m] + ': swings faster.';
     if (b.t == 'dock') return 'Mk ' + ROMAN[m] + ': sells for ' + Math.round(6*(m - 1)) + '% more' + (PERK.dock[m] ? '. ' + PERK.dock[m] : '') + '.';
