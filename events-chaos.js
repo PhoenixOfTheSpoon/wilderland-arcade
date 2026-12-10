@@ -5,7 +5,7 @@
 //   WLChaos.state()                            {on, calm, kinds, n} for tests
 // Never in The Wilds (a separate world: nothing from the arcade goes in).
 // CALM (a thin coloured frame and a small label, nothing moving) is used when: the player chose calm here or for all event effects,
-// Performance mode is on, the host says so (Learn mode, the Learn games, the whole Snow Kingdom: that covers its boss fights),
+// Performance mode is on, the host says so (Learn mode, the Learn games, Snow Kingdom boss fights: 30s, the rest of the Kingdom gets full chaos),
 // the Learn Arcade is open, or the device is slow (frames over 40 ms for two seconds).
 (function () { const A = window.Arcade = window.Arcade || {games:{}}; const KEY = 'wl-evfx-game';
   const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };

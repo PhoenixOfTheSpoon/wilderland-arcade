@@ -1752,3 +1752,10 @@ LEFT, in order:
 ```
   (muteCap: same lengths as before for the old ranks: hh and mo and up 24 h, th/jh 12 min, he/sh/tm/jm 65 min.)
 - For milestone badges in chat (not built): a staffBadges/{uid} doc {m:[keys]} the staff member writes for themselves (keys from a fixed list, anyStaff() && uid == me(), hasOnly(['m','at'])); chat would read one doc per staff member. Waiting for Jonah's OK.
+
+30s · (builder chat, unattended, WORK-QUEUE item 7) EVENTS
+- Q171: dc.html A.blockToast now shows a big card (#wl-lockcard: drawn lock icon, "Closed for now", the owner's message as typed via the new events-core.js A.evMsgRaw, an OK button; Enter / Escape / OK / tapping outside close it). Falls back to the old toast if anything fails.
+- Q172: events-admin.js stopAll saves {g:[], p:[]}: STOP EVERYTHING also reopens closed parts (chat, shop, boards...).
+- Q174: snow-world.js sets A._snowBoss = () => !!S.boss next to A.snowSaga(S) (one line, read only). dc.html calmHere: the Snow Kingdom is calm only while S.boss is set (saga, raids, keeps); the rest of the Kingdom gets full chaos. Slow devices and the player's own Calm switch still calm it as before. Boss fights that do not use S.boss (if any) would get effects: tell me if you see one.
+- Q187: prizes2.js genChal skips games that A.ev.hidden() says are hidden (falls back to all if every game is hidden). Today's existing challenges are not regenerated, so it starts with the next new day / week.
+- Tests: events-locks.js +3 (card, Enter closes, hidden game never picked, STOP reopens parts) = 39; events-chaos.js Kingdom = full chaos, calm in a boss fight = 21; door 37.

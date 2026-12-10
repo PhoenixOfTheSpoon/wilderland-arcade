@@ -1923,6 +1923,7 @@ A.snowWorld = function(X) {
       get holdMates() { return holdMates; }, set holdMates(v) { holdMates = v; }, lball:() => lballLure(), get quiz() { return quiz; }, set quiz(v) { quiz = v; }, get lastReg() { return lastReg; }, set lastReg(v) { lastReg = v; }};
     Object.keys(BOSS).forEach(k => { if (BOSS[k].saga && !LAIR[k]) LAIR[k] = {x:-1e6, y:-1e6}; });
     try { SG = A.snowSaga(S); } catch (e) { console.error('[saga] failed to start', e); SG = null; }
+    A._snowBoss = () => !!(S && S.boss);   /* 30s (Q174): event effects stay calm during Snow Kingdom boss fights only (events-chaos.js via calmHere) */
     if (A.snowPhases) { try { PH = A.snowPhases(Object.assign(Object.create(S), {stgNeed, stunB, isRB, addStg})); } catch (e) { console.error('[phases] failed to start', e); } }
     if (A.snowFury) { try { FU = A.snowFury(Object.assign(Object.create(S), {thr, thrName:i => THR[i].n, isRB})); } catch (e) { console.error('[fury] failed to start', e); } }
     if (A.snowLit) { try { SG = A.snowLit(S, SG); } catch (e) { console.error('[lit] failed to start', e); } }   // THE BURNING WINTER: Lit story (snow-lit.js)

@@ -1,7 +1,7 @@
 // EVENTS-ADMIN (27i): Menu > ADMIN > Events, owner only. Loaded when first opened (the host's openEvents). Tabs: Locks, Spotlight, Chaos (27j).
 // Stage 2 (not built): Chaos, Races, Run sheet. Data shape and the player side are in events-core.js.
 //   WLEvents.open(api)   api = {games:[{id, title}], toast(text), owner() -> bool}
-// Every change is ONE write of config/control {ev, blocks} (WLCloud.setEv). Parts (blocks.p) are never touched here.
+// Every change is ONE write of config/control {ev, blocks} (WLCloud.setEv). Parts (blocks.p) are only touched by STOP EVERYTHING (30s: it reopens them too).
 // The owner's typed lock messages and spotlight title ARE sent (on purpose: that is the feature). Nothing else typed is kept.
 (function () { const A = window.Arcade = window.Arcade || {games:{}}; let ov = null, api = null, tab = 'locks', q = '', tick = {}, timer = 0;
   const el = (t, a, ...k) => { const e = document.createElement(t); Object.entries(a || {}).forEach(([n, v]) => { if (n == 'cls') e.className = v; else if (n == 'style') Object.assign(e.style, v); else if (n.slice(0, 2) == 'on') e[n] = v; else if (v != null && v !== false) e.setAttribute(n, v); }); k.flat().forEach(c => c != null && e.append(c)); return e; };
@@ -30,7 +30,7 @@
   const setMany = groups => { const [bl, ev] = cur(); groups.forEach(([ids, st, until]) => ids.forEach(id => { bl.g = bl.g.filter(x => x != id); ev.h = ev.h.filter(x => x != id); delete ev.until[id];
       if (st != 'o') { bl.g.push(id); if (st == 'h') ev.h.push(id); if (until) ev.until[id] = until; } })); return save(bl, ev); };
   const setState = (ids, st, until) => setMany([[ids, st, until]]);
-  const stopAll = () => { const [bl] = cur();   /* the cleared ev also switches chaos-in-games off */ try { window.WLLive && window.WLLive.endAll && window.WLLive.endAll().catch(() => {}); } catch (e) {} tick = {}; return save({g:[], p:bl.p}, A.ev.norm({})); };
+  const stopAll = () => { const [bl] = cur();   /* the cleared ev also switches chaos-in-games off */ try { window.WLLive && window.WLLive.endAll && window.WLLive.endAll().catch(() => {}); } catch (e) {} tick = {}; return save({g:[], p:[]}, A.ev.norm({})); };   /* 30s (Q172): STOP EVERYTHING also reopens closed parts of the arcade */
   const locks = body => { const [bl, ev] = cur(), G = all(), until = el('input', {type:'time', id:'wlev-until', title:'Reopen at this time (empty = stays closed until you open it)'});
     const mAll = el('input', {cls:'m', id:'wlev-mall', maxlength:'120', placeholder:'One message for every closed game, e.g. Closed for the event, back at 10:30'}); mAll.value = ev.mAll;
     body.append(el('div', {cls:'wlev-sec'}, 'MESSAGE AND REOPEN TIME'), el('div', {cls:'wlev-bar'}, mAll, el('button', {id:'wlev-mall-save', onclick:() => { const [b2, e2] = cur(); e2.mAll = mAll.value.trim(); save(b2, e2); }}, 'Save message'),

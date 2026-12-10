@@ -19,7 +19,7 @@ const L = require('./lib.js');
  await E('WLChaos.setMode("full"); WLChaos._slow(true); WLChaos._sync()'); ok('slow device backs off to calm', (await E('WLChaos.state()')).calm); await E('WLChaos._slow(false)');
  await E(app + '.closeAll()'); await W(800); ok('gone on the floor (the floor has its own effects)', !(await E('!!document.querySelector("#wlc-layer")')));
  await E(app + '.open("rootout")'); await W(1500); ok('a Learn game gets calm', (await E('WLChaos.state()')).calm === true && (await E('WLChaos.state()')).on); await E(app + '.closeAll()'); await W(700);
- await E(app + '.open("snowball")'); await W(1800); ok('the Snow Kingdom gets calm', (await E('WLChaos.state()')).calm === true); await E(app + '.closeAll()'); await W(700);
+ await E(app + '.open("snowball")'); await W(1800); ok('the Snow Kingdom gets full chaos outside boss fights (30s, Q174)', (await E('WLChaos.state()')).calm !== true); await E('window.Arcade._snowBoss = () => true'); await W(1200); ok('and calm during a boss fight', (await E('WLChaos.state()')).calm === true); await E(app + '.closeAll()'); await W(700);
  await ev(['mult', 'golden']); await E(app + '.open("stack")'); await W(1200); ok('reward events draw nothing over a game', !(await E('!!document.querySelector("#wlc-layer")')));
  await ev(['blizzard']); await W(800); ok('back with a chaos event', (await E('WLChaos.state()')).on); await ev([]); await W(800); ok('gone when the event ends', !(await E('!!document.querySelector("#wlc-layer")')));
  await E(app + '.closeAll()'); await W(400);

@@ -356,7 +356,7 @@ const CH_TYPES = [
   {t:'playG', txt:(n,g)=>'Finish '+n+' games of '+g, n:[2,3,4], w:[8,12,20], game:1},
   {t:'score', txt:(n,g,tg)=>'Score '+W.fmt(tg)+'+ in '+g+' (one run)', n:[1,1,1], w:[1,1,1], game:1, tgt:1},
 ];
-const genChal = (key, weekly, P, games) => { const r = rng(key); const pick = [...CH_TYPES].sort(()=>r()-.5).slice(0,3); const gm = games.filter(g=>!g.idle && g.id!='2048' && g.target);
+const genChal = (key, weekly, P, games) => { const r = rng(key); const pick = [...CH_TYPES].sort(()=>r()-.5).slice(0,3); const EVh = id => { try { const A2 = window.Arcade; return !!(A2 && A2.ev && A2.ev.hidden && A2.ev.hidden(id)); } catch (e) { return false; } }, gm0 = games.filter(g=>!g.idle && g.id!='2048' && g.target), gm1 = gm0.filter(g => !EVh(g.id)), gm = gm1.length ? gm1 : gm0;   /* 30s (Q187): new challenges never pick a game the owner has hidden (today's stay as they are) */
   return pick.map((ty, i) => { const d = Math.floor(r()*3), g = ty.game ? gm[Math.floor(r()*gm.length)] : null;
     let n = (weekly ? ty.w : ty.n)[d]; if (ty.scale) n = nice(n * Math.max(1, W.globalMult(P)));
     const tgt = ty.tgt && g ? nice(g.target * (weekly ? 2 : 1) * (1 + d*.5)) : 0;

@@ -19,6 +19,10 @@ const L = require('./lib.js');
  ok('offline save says so, and still applies here', /NOT SAVED ONLINE/.test(await E('window._t')), await E('window._t'));
  await E('WLEvents.close()'); await E(app + '.open("stack")'); await W(400);
  ok('opening it shows my message, game stays shut', !(await E(app + '.state.game')) && await E('document.body.innerText.toUpperCase().includes("CLOSED FOR THE EVENT, BACK AT 10:30")'));
+ ok('30s (Q171): a big card with the message as typed and an OK button', await E('!!document.querySelector("#wl-lockcard .wl-lockok") && document.querySelector("#wl-lockcard .wl-lockmsg").textContent == "Closed for the event, back at 10:30"'));
+ await p.screenshot({path:'/tmp/lockcard.png'}); await p.keyboard.press('Enter'); await W(200); ok('Enter (or OK) closes the card', !(await E('!!document.querySelector("#wl-lockcard")')));
+ // 30s (Q187): new daily challenges never pick a hidden game
+ { const r = await E('(()=>{ const G = [{id:"stack", title:"Timber Stack", target:100}, {id:"crossing", title:"Critter Crossing", target:100}]; const was = Arcade.ev.hidden; Arcade.ev.hidden = id => id == "stack"; const picks = []; for (let i = 0; i < 40; i++) { const c = WLP.ensureChal({chal:{d:{key:"x"}, w:{key:"x"}}, tickets:0}, G); [...c.chal.d.list, ...c.chal.w.list].forEach(x => x.g && picks.push(x.g)); } Arcade.ev.hidden = was; return picks; })()'); ok('new challenges never pick a hidden game', r.length > 0 && !r.includes('stack'), r.slice(0, 6)); }
  ok('LOCKED badge on its card', await E('[...document.querySelectorAll("span")].some(x => x.textContent == "LOCKED")'));
  // per-game message wins
  await E('(()=>{ const [b2, e2] = WLEvents._dbg.cur(); e2.m.stack = "Stack is resting"; Arcade.ev.set(e2); })()'); ok('a message for one game wins', await E('Arcade.ev.msg("stack")') == 'Stack is resting' && await E('Arcade.ev.msg("td")') == 'Closed for the event, back at 10:30');
@@ -48,8 +52,9 @@ const L = require('./lib.js');
  await p.reload(); await W(5000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
  ok('after a reload: lock, hidden and spotlight are still there', await E('Arcade.blocks.game("td") && Arcade.ev.hidden("crossing") && !!document.querySelector(".wl-spot")'));
  // stop everything
+ await E('Arcade.blocks.set({...Arcade.blocks.all(), p:["chat", "road"]})');   // 30s (Q172): closed parts too
  await E('new Promise(r=>{ const s=document.createElement("script"); s.src="events-admin.js"; s.onload=r; document.head.appendChild(s); })'); await E('WLEvents.open({toast:()=>{}, owner:()=>true, games:[{id:"td",title:"Trailhead Defense"}]}); document.querySelector("#wlev-stop").click()'); await W(500);
- ok('STOP EVERYTHING opens all and clears the spotlight', await E('!Arcade.blocks.all().g.length && !Arcade.ev.spot() && !Arcade.ev.get().mAll && !document.querySelector(".wl-spot")'));
+ ok('STOP EVERYTHING opens all and clears the spotlight', await E('!Arcade.blocks.all().p.length && !Arcade.blocks.all().g.length && !Arcade.ev.spot() && !Arcade.ev.get().mAll && !document.querySelector(".wl-spot")'));
  ok('Escape closes the pane', await (async()=>{ await p.keyboard.press('Escape'); await W(200); return !(await E('!!document.querySelector(".wlev")')); })());
  // welcome card for a brand new player
  const n = await L.start({ctx:{viewport:{width:390,height:780}}, save:{econV:5, achV:2, founderChk:1}}); await n.p.waitForTimeout(4500);

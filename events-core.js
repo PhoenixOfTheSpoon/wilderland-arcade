@@ -29,6 +29,7 @@
   const spot = () => { const s = EV.spot; if (!s || (s.until && Date.now() >= s.until)) return null; const ids = s.ids.filter(id => !locked(id)); return ids.length ? {ids, title:s.title, badge:s.badge} : null; };
   A.ev = {get:() => JSON.parse(JSON.stringify(EV)), set, norm, locked, hidden, msg, spot};
   A.evMsg = k => { if (k != 'game') return ''; const m = msg(last); return m ? m.toUpperCase() : ''; };
+  A.evMsgRaw = k => k != 'game' ? '' : (msg(last) || '');   // 30s: the owner's message as typed, for the big closed card
   // a reopen time or the spotlight's end passing must redraw the home screen (and nothing else)
   let sig = ''; setInterval(() => { const n = Object.keys(EV.until).filter(open2).join() + '|' + (EV.spot && EV.spot.until && Date.now() >= EV.spot.until ? 1 : 0); if (n != sig) { sig = n; ping(); } }, 5000);
   const css = () => { if (document.getElementById('wl-ev-css')) return; const s = document.createElement('style'); s.id = 'wl-ev-css';
