@@ -1524,3 +1524,11 @@ LEFT, in order:
 - dc.html openStaff api: P(), view(), go(k) (prizes, upg, tree, road, cal, ach, home, lb, chat).
 - Tests: dev-tests/staff-tasks.js (23). staff-powers 29, staff-ranks 34, door 37 (its countdown check now accepts 3:59 too), smoke clean.
 - NEXT (stage 2): a task list per rank for all 12 ranks (8 to 12 each) and the question bank to 60+ in six categories; then stage 3 (milestones, badges, ladder art, the "recommended rank up" tag on Hire and manage); stage 4 (accepted flags: rule lines + emulator test).
+
+## 28z (Dec 9, overnight chain): STAFF TASKS stage 2 (Jonah published the 28x rules at 18:04; checked from outside: staffCtl / chatHides readable, members refuses strangers)
+- staff-tasks2.js (new, loaded by staff-tasks.js): BANK of 62 questions [question, [right, wrong, wrong], why] in fair 12 / chat 10 / priv 10 / rep 10 / guide 12 (the 10 help-desk + 2) / mentor 8; RT = a list per rank (9 to 12 tasks, pay 100 to 500); rankTasks(rank), rankHave(r, t), rankItems(t) (a quiz's own questions, seeded by its key; 'senior' mixes fair, rep, priv, mentor), rankNote(all, kind, v).
+  New counters in the rank record r.x = {qz, rules, welcome, visits, games, lbdays, times (morning / afternoon / evening), mentor (days on duty when a Trial or Jr. Helper chats), events, streak}. Old keys (read, days, mins, quiz, tabs, chat, flags) mean what they did, so paid stays paid.
+- staff-tasks.js: save() compares the whole record; note() calls rankNote and then W._bump('sync') so staff.js pays rank tasks; chatRows counts the mentoring day; the quiz box takes question lists; rank quizzes and Go buttons on the rank list. The first check-in reaches the rank record through note('rankinit') when staff-tasks2.js arrives.
+- staff.js bump(): pays from the rank's own list when stage 2 is loaded, and tells the owner through told2 (so someone who finished the old short list is told again only when the new list is done).
+- Tests: dev-tests/staff-tasks2.js (14). staff-tasks 23, staff-ranks 34 (its "every task done" check now marks the Moderator's new list), staff-powers 29, door 37, smoke clean.
+- NEXT: stage 3 (milestones and badges, ladder art, the "recommended rank up" tag on Hire and manage), stage 4 (accepted flags: rules + emulator test + one file).

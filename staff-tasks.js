@@ -94,7 +94,7 @@ const fresh = (key, uid, pool) => ({key, ids:pick3(pool, uid + '|' + key), c:{},
 const load = () => { let all = null; try { all = api && api.tasks && api.tasks.get(); } catch (e) {} all = all && typeof all == 'object' ? all : {}; const u = uidF() || 'me', now = Date.now(), dw = all._dw = all._dw && typeof all._dw == 'object' ? all._dw : {};
   if (!dw.d || dw.d.key != dkey(now)) dw.d = fresh(dkey(now), u, DAY); if (!dw.w || dw.w.key != wkey(now)) dw.w = fresh(wkey(now), u, WEEK); dw.cis = Array.isArray(dw.cis) ? dw.cis.slice(-40) : [];
   ['d', 'w'].forEach(x => { dw[x].c = dw[x].c || {}; dw[x].paid = dw[x].paid || {}; dw[x].set = dw[x].set || {}; }); return {all, dw}; };
-const save = all => { try { const v = JSON.stringify(all._dw); if (v == lastSave) return false; lastSave = v; api.tasks.set(all); return true; } catch (e) { return false; } };
+const save = all => { try { const v = JSON.stringify(all); if (v == lastSave) return false; lastSave = v; api.tasks.set(all); return true; } catch (e) { return false; } };
 const addSet = (o, name, v, cap) => { const a = o.set[name] = Array.isArray(o.set[name]) ? o.set[name] : []; if (a.includes(v)) return false; a.push(v); if (cap && a.length > cap) a.splice(0, a.length - cap); return true; };
 const have = (o, t) => { const s = t.src, S = o.set; if (s == 'mins') return o.c.mins | 0; if (s == 'seen') return o.c.seen | 0; if (s.indexOf('v:') == 0) return (S.visits || []).includes(s.slice(2)) ? 1 : 0; if (s.indexOf('tab:') == 0) return (S.tabs || []).includes(s.slice(4)) ? 1 : 0;
   if (s == 'games') return (S.games || []).length; if (s == 'rules') return (S.rules || []).length; if (s == 'tabs') return (S.tabs || []).length; if (s == 'visits') return (S.visits || []).length; if (s == 'days') return (S.days || []).length;
@@ -117,7 +117,9 @@ const note = (kind, v) => { if (!api || !W.isStaff || !W.isStaff()) return; cons
   else if (kind == 'rule') both(o => addSet(o, 'rules', String(v)));
   else if (kind == 'qday') D.c.qday = 1; else if (kind == 'qweek') Wk.c.qweek = 1; else if (kind == 'help') Wk.c.help = 1; else if (kind == 'event') Wk.c.event = 1;
   else if (kind == 'welcome') addSet(Wk, 'welcome', String(v));
-  pay(dw); if (save(all) && W._render && !drawing && !redraw) redraw = setTimeout(() => { redraw = 0; try { W._render(); } catch (e) {} }, 0); };   // redraw only when something changed, and never from inside a draw
+  const rc = W.STT.rankNote ? W.STT.rankNote(all, kind, v) : false;   // 28z: the rank's own counters (staff-tasks2.js)
+  pay(dw); const changed = save(all); if (rc && W._bump) setTimeout(() => { try { W._bump('sync', 0); } catch (e) {} }, 0);   // staff.js pays rank tasks
+  if (changed && W._render && !drawing && !redraw) redraw = setTimeout(() => { redraw = 0; try { W._render(); } catch (e) {} }, 0); };   // redraw only when something changed, and never from inside a draw
 let drawing = false, redraw = 0;
 // staff.js tells us through bump(): check-ins, minutes, a hello seen in chat, panel tabs, leaderboard looks
 const fromBump = (k, n) => { if (k == 'checkin') note('checkin'); else if (k == 'mins') note('mins', n); else if (k == 'chat') note('hello'); else if (k == 'tabs') note('tab', n); else if (k == 'boards') note('lb'); };
@@ -131,6 +133,7 @@ const poll = () => { if (!api || !W.isStaff || !W.isStaff() || document.hidden) 
 // is not near the top of what we can see is new; saying something within 5 minutes after it counts once per new player)
 const chatSeen = rows => { if (rows && rows.length) note('seen', rows.map(m => m.id).filter(Boolean)); };
 const chatRows = (rows, me) => { if (!rows || !rows.length || !me) return; const first = {}; rows.forEach((m, i) => { if (m.uid && first[m.uid] == null) first[m.uid] = i; });
+  try { const td = dkey(Date.now()), {dw} = load(); if ((dw.days || []).includes(td) && rows.some(m => m.uid != me && ['th', 'jh'].includes(W.rankOf(m.uid)) && dkey(m.at || 0) == td)) note('mentor'); } catch (e) {}   // 28z mentoring stand-in (agreed): on duty on a day a Trial or Jr. Helper chats
   Object.keys(first).forEach(u => { if (u == me || first[u] < 5) return; const t0 = rows[first[u]].at || 0; if (rows.some(m => m.uid == me && m.at > t0 && m.at - t0 <= 5*60e3)) note('welcome', u); }); };
 // ---------- the screen ----------
 const GROUP = {h:['#D9A441', 'Helpers'], m:['#7FA88B', 'Moderators'], a:['#C8507F', 'Admin line']};
@@ -144,12 +147,12 @@ const unlocks = (a, b) => { const P3 = W.PERMS3; if (!P3) return ''; const A = P
 const until = t => { const m = Math.max(1, Math.ceil((t - Date.now()) / 60e3)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? d + ' d ' + h + ' h' : h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; };
 const qa = {}; let qmsg = {};
 // one quiz box: kind ('qday' | 'qweek' | 'help'), the question numbers, the bank
-const quizBox = (ctx, kind, idx, bank, done) => { const el = ctx.el, box = el('div', {style:{display:'flex', flexDirection:'column', gap:'8px'}});
+const quizBox = (ctx, kind, list, done, onPass) => { const el = ctx.el, box = el('div', {style:{display:'flex', flexDirection:'column', gap:'8px'}});
   if (done) { box.append(el('div', {cls:'wls-note', style:{color:'#015640', fontWeight:'800'}}, 'Done. Nice work.')); return box; }
-  idx.forEach((qi, n) => { const [q, opts, why] = bank[qi], key = kind + qi, order = [0, 1, 2].map(i => (i + qi + n + 1) % 3), pickd = qa[key];
-    box.append(el('div', null, el('b', {style:{fontSize:'13px'}}, (idx.length > 1 ? (n + 1) + '. ' : '') + q), el('div', {style:{display:'flex', gap:'6px', flexWrap:'wrap', marginTop:'4px'}}, order.map(i => el('button', {cls:'wls-btn ' + (pickd === i ? (i === 0 ? '' : 'red') : 'dim'), 'data-stq':kind + '-' + qi + '-' + i, onclick:() => { qa[key] = i; qmsg[kind] = ''; ctx.render(); }}, opts[i]))),
+  const idx = list.map((x, n) => n); list.forEach((item, n) => { const [q, opts, why] = item, qi = n, key = kind + qi, order = [0, 1, 2].map(i => (i + q.length + n + 1) % 3), pickd = qa[key];
+    box.append(el('div', null, el('b', {style:{fontSize:'13px'}}, (list.length > 1 ? (n + 1) + '. ' : '') + q), el('div', {style:{display:'flex', gap:'6px', flexWrap:'wrap', marginTop:'4px'}}, order.map(i => el('button', {cls:'wls-btn ' + (pickd === i ? (i === 0 ? '' : 'red') : 'dim'), 'data-stq':kind + '-' + qi + '-' + i, onclick:() => { qa[key] = i; qmsg[kind] = ''; ctx.render(); }}, opts[i]))),
       pickd != null ? el('div', {cls:'wls-note', style:{marginTop:'4px', color:pickd === 0 ? '#015640' : '#8a3a1a'}}, (pickd === 0 ? 'Right. ' : 'Not that one. ') + why) : null)); });
-  box.append(el('div', {cls:'wls-row'}, el('button', {cls:'wls-btn gold', 'data-stqgo':kind, onclick:() => { const all = idx.every(qi => qa[kind + qi] === 0); if (all) { note(kind); qmsg[kind] = ''; } else { qmsg[kind] = idx.some(qi => qa[kind + qi] == null) ? 'Answer every question first.' : 'Have another look at the red ones. Wrong answers cost nothing.'; ctx.render(); } }}, 'Check'), el('span', {cls:'wls-note'}, qmsg[kind] || '')));
+  box.append(el('div', {cls:'wls-row'}, el('button', {cls:'wls-btn gold', 'data-stqgo':kind, onclick:() => { const all = idx.every(qi => qa[kind + qi] === 0); if (all) { (onPass || (() => note(kind)))(); qmsg[kind] = ''; } else { qmsg[kind] = idx.some(qi => qa[kind + qi] == null) ? 'Answer every question first.' : 'Have another look at the red ones. Wrong answers cost nothing.'; ctx.render(); } }}, 'Check'), el('span', {cls:'wls-note'}, qmsg[kind] || '')));
   return box; };
 const go = (ctx, g) => { if (!g) return null; return ctx.el('button', {cls:'wls-btn dim', style:{padding:'6px 12px', fontSize:'12px'}, 'data-stgo':g, onclick:() => {
   if (g.indexOf('tab:') == 0) ctx.setTab(g.slice(4)); else if (g == 'rules' || g == 'quiz') { const t = document.getElementById(g == 'rules' ? 'stt-rules' : 'stt-quiz'); t && t.scrollIntoView({behavior:'smooth', block:'start'}); }
@@ -160,7 +163,7 @@ const taskRow = (ctx, t, o) => { const el = ctx.el, h = Math.min(t.need, have(o,
     done ? null : go(ctx, t.go)); };
 const css = () => { if (document.getElementById('stt-css')) return; const s = document.createElement('style'); s.id = 'stt-css'; s.textContent = '@keyframes sttf{0%{background:#D5F367}100%{background:transparent}}.stt-flash{animation:sttf 1.6s ease-out}.stt-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.stt-lad{display:flex;flex-wrap:wrap;gap:4px}.stt-lad span{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;background:#eee8d4;color:#6b6b6b}.stt-lad span.d{background:#cfe3d9;color:#015640}.stt-lad span.h{background:#015640;color:#fff}.stt-card{background:#faf7ee;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}.stt-rc{display:flex;flex-wrap:wrap;gap:6px}'; document.head.appendChild(s); };
 const render = (card, ctx) => { drawing = true; try { draw(card, ctx); } finally { drawing = false; } };
-const draw = (card, ctx) => { css(); const el = ctx.el, mine = ctx.mine, {all, dw} = load(), R = W.RANKS || [], i = R.findIndex(r => r[0] == mine), nx = R[i + 1], TL = ctx.TASKS(mine, ctx.stage3), rr = ctx.tGet(api, mine).r, doneN = TL.filter(t => !t.opt && rr.paid[t.k]).length, allN = TL.filter(t => !t.opt).length;
+const draw = (card, ctx) => { css(); const el = ctx.el, mine = ctx.mine, {all, dw} = load(), R = W.RANKS || [], i = R.findIndex(r => r[0] == mine), nx = R[i + 1], TL = W.STT.rankTasks ? W.STT.rankTasks(mine) : ctx.TASKS(mine, ctx.stage3), rr = ctx.tGet(api, mine).r, HV = (r, t) => W.STT.rankHave ? W.STT.rankHave(r, t) : ctx.tHave(r, t.k), doneN = TL.filter(t => !t.opt && rr.paid[t.k]).length, allN = TL.filter(t => !t.opt).length;
   const streak = (() => { const days = new Set(dw.days || []); let s = 0; for (let t = Date.now(); days.has(dkey(t)); t -= 864e5) s++; return s; })();
   card.append(el('div', {cls:'stt-head'}, badge(mine, 64), el('div', {style:{flex:'1 1 160px'}}, el('div', {style:{font:'900 20px inherit', fontFamily:'inherit', color:'#015640'}}, ctx.NAME(mine)), el('div', {cls:'wls-note'}, (api && api.uname && api.uname()) || ''), el('div', {cls:'wls-note', style:{fontWeight:'800'}}, (dw.days || []).length + ' day' + ((dw.days || []).length == 1 ? '' : 's') + ' on duty · streak ' + streak + ' day' + (streak == 1 ? '' : 's'))), ring(doneN, allN)));
   card.append(el('div', {cls:'wls-sec'}, 'THE LADDER'), el('div', {cls:'stt-lad'}, R.map((r, k) => el('span', {cls:k < i ? 'd' : k == i ? 'h' : ''}, (k < i ? '✓ ' : '') + r[1]))),
@@ -168,18 +171,21 @@ const draw = (card, ctx) => { css(); const el = ctx.el, mine = ctx.mine, {all, d
   const D = dw.d, Wk = dw.w;
   card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'TODAY · new tasks at midnight'), D.ids.map(id => taskRow(ctx, DAY.find(t => t.k == id), D))));
   card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'THIS WEEK · new tasks in ' + until(nextMon(Date.now()))), Wk.ids.map(id => taskRow(ctx, WEEK.find(t => t.k == id), Wk))));
-  card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'RANK TASKS · ' + ctx.NAME(mine).toUpperCase()), TL.map(t => { const h = Math.min(t.need, ctx.tHave(rr, t.k)), done = !!rr.paid[t.k]; return el('div', {cls:'wls-row', style:{alignItems:'center'}}, el('div', {style:{width:'26px', height:'26px', borderRadius:'50%', flex:'0 0 26px', display:'flex', alignItems:'center', justifyContent:'center', background:done ? '#015640' : '#eee8d4', color:'#fff', fontWeight:'900'}}, done ? '✓' : ''), el('div', {style:{flex:'1 1 180px', minWidth:'0'}}, el('b', {style:{fontSize:'13px'}}, t.t), el('div', {cls:'wls-note'}, (done ? 'Done · ' : h + ' of ' + t.need + ' · ') + t.pay + ' tickets')), (t.k == 'read' && !rr.read) ? el('button', {cls:'wls-btn', 'data-agree':'1', onclick:() => ctx.bump('read', 1)}, 'I have read it and I agree') : null); }),
+  card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'RANK TASKS · ' + ctx.NAME(mine).toUpperCase()), TL.map(t => { const h = Math.min(t.need, HV(rr, t)), done = !!rr.paid[t.k]; return el('div', {cls:'wls-row', style:{alignItems:'center'}}, el('div', {style:{width:'26px', height:'26px', borderRadius:'50%', flex:'0 0 26px', display:'flex', alignItems:'center', justifyContent:'center', background:done ? '#015640' : '#eee8d4', color:'#fff', fontWeight:'900'}}, done ? '✓' : ''), el('div', {style:{flex:'1 1 180px', minWidth:'0'}}, el('b', {style:{fontSize:'13px'}}, t.t), el('div', {cls:'wls-note'}, (done ? 'Done · ' : h + ' of ' + t.need + ' · ') + t.pay + ' tickets')), (t.k == 'read' && !rr.read) ? el('button', {cls:'wls-btn', 'data-agree':'1', onclick:() => ctx.bump('read', 1)}, 'I have read it and I agree') : (!done && (t.quiz || t.k == 'quiz')) ? go(ctx, 'quiz') : (!done && t.k == 'rules') ? go(ctx, 'rules') : null); }),
     doneN == allN ? el('div', {cls:'wls-wait', style:{background:'#D5F367', fontWeight:'800'}}, 'Ready for review. The owner has been told. Only the owner decides promotions.') : null));
   // quizzes: the rank quiz (staff.js), today's question, this week's scenario quiz, help-desk practice
   const q = el('div', {cls:'stt-card', id:'stt-quiz'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'QUESTIONS · wrong answers cost nothing'));
-  if (D.ids.includes('qday')) q.append(el('b', null, "Today's question"), quizBox(ctx, 'qday', pickQ(SCEN, 'd' + D.key, 1), SCEN, !!D.c.qday));
-  if (Wk.ids.includes('qweek')) q.append(el('b', null, "This week's scenario quiz"), quizBox(ctx, 'qweek', pickQ(SCEN, 'w' + Wk.key, 3), SCEN, !!Wk.c.qweek));
-  if (Wk.ids.includes('help')) q.append(el('b', null, 'Help-desk practice'), quizBox(ctx, 'help', pickQ(HELP, 'h' + Wk.key, 5), HELP, !!Wk.c.help));
-  if (!rr.quiz) q.append(el('b', null, 'The rank quiz (a rank task)'), ctx.rankQuiz());
+  if (D.ids.includes('qday')) q.append(el('b', null, "Today's question"), quizBox(ctx, 'qday', pickQ(SCEN, 'd' + D.key, 1).map(i => SCEN[i]), !!D.c.qday));
+  if (Wk.ids.includes('qweek')) q.append(el('b', null, "This week's scenario quiz"), quizBox(ctx, 'qweek', pickQ(SCEN, 'w' + Wk.key, 3).map(i => SCEN[i]), !!Wk.c.qweek));
+  if (Wk.ids.includes('help')) q.append(el('b', null, 'Help-desk practice'), quizBox(ctx, 'help', pickQ(HELP, 'h' + Wk.key, 5).map(i => HELP[i]), !!Wk.c.help));
+  if (!rr.quiz && TL.some(t => t.k == 'quiz')) q.append(el('b', null, 'The staff quiz (a rank task)'), ctx.rankQuiz());
+  TL.filter(t => t.quiz && !HV(rr, t)).forEach(t => q.append(el('b', null, t.t.replace(/ \(.*$/, '') + ' (a rank task)'), quizBox(ctx, 'rq' + t.k, W.STT.rankItems(t), false, () => note('rq', t.k.slice(3)))));
   if (q.children.length > 1) card.append(q);
   const rs = (Wk.set.rules || []).concat(D.set.rules || []); card.append(el('div', {cls:'stt-card', id:'stt-rules'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'RULE CARDS · tap one to read it'), el('div', {cls:'stt-rc'}, RULES.map((r, k) => el('button', {cls:'wls-btn ' + (rs.includes(String(k)) ? '' : 'dim'), 'data-rule':k, style:{fontSize:'12px', padding:'7px 12px'}, onclick:() => { openRule = k; note('rule', k); }}, 'Card ' + (k + 1)))),
     openRule != null ? el('div', {cls:'wls-note', 'data-rulet':'1', style:{background:'#fff', borderRadius:'10px', padding:'8px 10px', color:'#121313', fontWeight:'700'}}, 'Card ' + (openRule + 1) + ': ' + RULES[openRule]) : null));
   flash = ''; save(all); };
 let openRule = null;
+// 28z: stage 2 (a list per rank, the question bank) lives in staff-tasks2.js
+try { const e = document.createElement('script'); e.src = 'staff-tasks2.js?v=' + (window.WL_BUILD || ''); e.onload = () => { try { W._render && W._render(); } catch (x) {} }; document.head.appendChild(e); } catch (e) {}
 W.STT = {attach:(a, uid) => { api = a; uidF = uid; if (!pollT) pollT = setInterval(poll, 3000); }, note, fromBump, chatSeen, chatRows, render, DAY, WEEK, SCEN, HELP, RULES, _dbg:{load, pick3, dkey, wkey, poll, have}};
 })();

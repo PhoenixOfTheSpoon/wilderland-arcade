@@ -4,7 +4,7 @@ THE MINES, the reading I took: "2 million more caves" = 2,000,000 new caves BELO
 - Regions of 1,000 caves; each region is one of the 14 deep biomes (its own look, mechanic and hazards); every cave has a name and a twist. Caves dug are kept forever, through every Rebirth.
 - Questions 183 and 184 are about it.
 THE DOOR (build 28x): applications to get in, and to become staff. It is switched OFF, so nothing changes until you turn it on.
-- FIRST: paste the new firestore.rules and Publish (one file: it holds the bigger staff powers AND the door). Until you do, the door panel will not switch on.
+- DONE: you published the new rules at 18:04 (I checked from outside: they are live). Staff powers work now.
 - Then Menu > ADMIN > The door: who gets in. Accept your regulars first (Accepted > "Let them in", or from their applications), THEN turn the door on.
 - Players apply from the closed door; staff applications come from Menu > Apply to be staff. You read both in the same panel. You still hire by hand.
 - "Open to everyone" for 1, 2 or 4 hours (or until you close it) is for events. Nothing anyone has is ever taken away.
@@ -480,3 +480,4 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   187. FOUND, not fixed: today's daily challenge can name a game you have hidden in Events (today it says "Hard: Critter Crossing"). Changing how challenges are picked would swap today's challenges for everyone, so I left it. Fix it from tomorrow's challenges on?
   188. STAFF TASKS stage 1 (28y) is live: 3 daily tasks from 21 and 3 weekly from 16, plus the old rank tasks, on a new screen. Pay is daily 25 to 50 and weekly 150 to 300 tickets, so a busy staff member can earn about 1,400 a week from these. OK, or smaller?
   189. STAFF TASKS: "Look at the Muted by staff tab" is a daily task (looking only; muting is never counted). Keep it, or drop it so nothing even points at mutes?
+  190. STAFF TASKS stage 2 (28z): every rank has its own list (9 to 12 tasks). Pay per task grows from 100 to 150 at Trial Helper up to 400 to 500 at Manager, once per task per rank. A full rank list is about 1,200 tickets at the bottom and about 3,500 at the top. OK?
