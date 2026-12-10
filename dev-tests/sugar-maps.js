@@ -21,7 +21,7 @@ const L = require('./lib.js');
  // a run saved before this build keeps its old map
  r = await S(`for (let q = 1; q < 24; q++) d.SV.done[q] = {s:1, d:'normal'}; const oldRun = {n:7, diff:'normal', wave:2, phase:'build', coins:500, keepLv:1, keepHP:400, specs:{}, wand:{d:0, r:0, s:0}, spots:d.genLevel(7).spots.map(() => null), rub:[], t:50, flood:0, stormCd:0, reload:0};
    d.startLevel(7, 'normal', oldRun); const a = {w:d.GW, h:d.GH, gv:d.L.gv, wave:d.R.wave, coins:d.R.coins}; d.startLevel(7, 'normal'); return {a, b:{w:d.GW, h:d.GH, gv:d.L.gv, rgv:d.R.gv}};`);
- ok('an old saved run on level 7 opens on its old 36 x 22 map with its wave and coins; a new run gets the new 50 x 28 one', r.a.w == 36 && r.a.h == 22 && r.a.gv == 1 && r.a.wave == 2 && r.a.coins == 500 && r.b.w == 50 && r.b.h == 28 && r.b.gv == 2 && r.b.rgv == 2, r);
+ ok('an old saved run on level 7 opens on its old 36 x 22 map with its wave and coins; a new run gets the new 50 x 28 one (31r: layout 3, the same shape with the new ground)', r.a.w == 36 && r.a.h == 22 && r.a.gv == 1 && r.a.wave == 2 && r.a.coins == 500 && r.b.w == 50 && r.b.h == 28 && r.b.gv == 3 && r.b.rgv == 3, r);
  // play a wave on a big map: nothing throws, enemies arrive
  r = await S(`d.startLevel(20, 'normal'); d.startWave(); d.hero.max = d.hero.hp = 99; let moved = 0; const k0 = d.R.keepHP; for (let q = 0; q < 3200 && d.scr() == 'play' && d.R.phase == 'wave' && d.R.keepHP >= k0; q++) { d.hero.inv = 9; d.update(0.05); } return {w:d.GW, keepLost:k0 - d.R.keepHP, scr:d.scr(), alive:d.enemies.filter(e => !e.dead).length, t:Math.round(d.R.t)};`);
  ok('level 20 (62 x 34): a whole undefended wave walks the map and reaches the keep', r.w == 62 && r.keepLost > 0, r);

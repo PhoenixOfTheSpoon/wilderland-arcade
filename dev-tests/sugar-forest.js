@@ -20,7 +20,7 @@ const L = require('./lib.js');
    const ns = d.field; let got = null; for (let k = 0; k < 200 && got == null; k++) { d.update(.05); if (d.L.T[i] != 4) got = d.L.T[i]; if (k == 0) { /* steer the tank into the tree: make the tree its next step */ } }
    d.L.T[i] = 4; d.R.rub = []; d.R.stump = []; const out = X.L.T; void out; const r1 = window.WLSugar.forest.chewed(i, 4, false, X), st = d.R.stump.slice(), r2 = window.WLSugar.forest.chewed(i, 4, true, X); return {r1, st, r2};`);
  ok('a tank chewing a forest tree leaves a STUMP (saved in the run); the Potato Drill leaves rubble as before', r.r1 == 16 && r.st.length == 1 && r.r2 == 6, r);
- r = await S(`d.startLevel(2, 'normal'); const i = d.L.T.findIndex(v => v == 4); return i < 0 ? 'none' : window.WLSugar.forest.chewed(i, 4, false, X);`);
+ r = await S(`d.startLevel(1, 'normal'); const i = d.L.T.findIndex(v => v == 4); return i < 0 ? 'none' : window.WLSugar.forest.chewed(i, 4, false, X);`);
  ok('on a level without grove floor a chewed tree is rubble, exactly as before', r == 6 || r == 'none', r);
  r = await S(mkForest + `const tr = window.__trees.slice(0, 3).map(([x, y]) => y*d.GW + x); for (const i of tr) { d.L.T[i] = 16; d.R.rub.push(i); } d.R.stump = tr.slice(); const snap = JSON.parse(JSON.stringify(d.R)); d.startLevel(1, 'normal', snap);
    /* the resumed level is a fresh layout, so put the grove back, then restore */ return tr.map(i => d.L.T[i]);`);

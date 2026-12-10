@@ -1888,3 +1888,9 @@ LEFT, in order:
 
 31s (build label after rebase) · BUG FIX Cog Hollow (Jonah 16:38: belt upgrade "always says store 0 and I have 120" in a Storage Chest)
 - >>> DEVELOPED GAMES CHAT: cog-machines.js have/spend/matTxt only looked at G.store. New avail(k) = dock store + every Storage Chest (CX.avail); spend takes from the store first, then chests; the cost line says "(you have N)". Test cog-chest-upgrade.js (3); cog-stage1/2/4-sim pass.
+
+31u · SUGAR SIEGE TERRAIN STAGE 4: THE 24 LEVELS ON LAYOUT 3 (scheduled check-in)
+- New sugar-maps3.js (SS.maps3.PLAN per level, paint(n, ctx, out)): only grass, never the keep area (6 x 5 around it), x < 9, the edges, or crystal within 2 tiles of a bridge (out.bridges); own seeded random numbers so spawns and spots are drawn as on layout 2; forest levels use SS.forest.grove through a filter.
+- sugar-siege.js: genLevel paints when gv >= 3 (after MAPS.build, before clearKeep); L.gv = 3; newRun uses genLevel(n, 3) and R.gv = 3 (saved runs keep their R.gv); on layout 3 spot candidates may stand on buildable new ground.
+- Tests: dev-tests/sugar-maps3.js (14); sugar-maps.js (new runs are layout 3), sugar-terrain.js (float), sugar-forest.js (level 1 for the no-grove case) updated. All 41 sugar-*.js pass except the old sugar-sneaky.js one; sugar-heroes.js Donut Lord failed once in the full run and passed alone (timing).
+- Next: terrain stage 5, Creative brushes for the new ground (old Creative maps load unchanged).
