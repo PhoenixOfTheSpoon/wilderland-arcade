@@ -1595,3 +1595,8 @@ LEFT, in order:
 - Test: dev-tests/mega-tree.js (10). ultra-prestige 10, ultra-tree 24, super-prestige, currency-ladder, rebirth-*, prestige-*, roads, smoke, mines-board-big pass.
 
 - 29m (Dec 10, overnight): SUGAR SIEGE lollipop helpers (approved list, item 3). New sugar-lolly.js (ADDONS after sugar-power.js): SS.lolly {tick, draw, rows, buy, owned}. Stored in the run (R.lolly {zap, scoop, mend}, 0 to 3), bought in keepUI rows. Hooks: update calls lolly.tick after pw.tick; draw calls lolly.draw before pw.drawTop. Zap damage uses src 'helper'. Scoop pulls SS.pw.drops. Mend counts only while the hero (or at lv3 the Keep) is hurt. Tests can set WLSugar.pw.chance = 0 to stop random power-up drops (sugar-heroes.js does now: a picked Mini Me made the Donut Lord splash test flaky). Test: dev-tests/sugar-lolly.js (14).
+
+## 29n (Dec 9, Opus session): Ultra / Mega Tree redraw (Jonah: "ultra tree and mega tree look uggggleee!")
+- ultra.js tree screen rewritten in the Prestige Tree's look: full screen; sky (Ultra: lavender twilight with stars; Mega: warm with a sun), clouds, two outlined hills, soil with pebbles and roots; tapered outlined bark trunk with grain and knots; curved tapering branches with twigs and leaves; grey badge nodes (cream + tree colour ring when owned, green ring + yellow dot when you can buy), leaves round owned nodes, a name under every node, branch name tags.
+- Top bar: Stars pill, title pill (hidden under 520px), "Close · Esc". Card bottom-left like the Prestige Tree card; on phones the tree is fitted above the card.
+- Same data, same classes (.wlu-ov, .wlu-free, .wlu-buy, .wlu-close), same WLU._dbg. Tests: ultra-tree 24, mega-tree 10.

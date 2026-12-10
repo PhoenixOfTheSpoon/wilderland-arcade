@@ -81,64 +81,98 @@
       el('div', {style:{fontSize:'13px', lineHeight:'1.45', marginTop:'6px'}}, 'Every 10 Prestige (100 Rebirths) is an Ultra Prestige: +1 Ultra Star and +10 Diamond Stars. Every 10 Ultra Prestige is a Mega Prestige: +1 Mega Star and +100 Diamond Stars. Nothing is ever reset.'),
       el('div', {style:{display:'flex', gap:'8px', alignItems:'center', fontSize:'13px', lineHeight:'1.45', marginTop:'6px'}}, ic('diamond', 18), el('span', null, 'More Diamond Stars: +1 every ' + U.STREAK_DAYS + ' days of Rebirth day streak, +1 every time a Rebirth beats your fastest. From these so far: ' + U.diaLayers(p) + '.')));
     if (U.buttons) U.buttons(a, box); return box; };
-  // ---------- the tree screen (Ultra Tree now, Mega Tree in build 3): a drawn tree, tap a node, buy it on its card ----------
-  // House style: bold even black outlines, flat warm colours, one darker shade, wood grain on the trunk. Escape or Close leaves.
+  // ---------- the tree screen (29n redraw, Jonah: "ultra tree and mega tree look uggggleee!"): full screen in the Prestige Tree's look ----------
+  // Sky, far hills, soil with roots; a tapered bark trunk with knots; curved tapering branches with twigs and leaves; grey badge nodes
+  // (cream + accent ring when owned, green ring + yellow dot when you can buy), names under every node. Ultra = twilight sky with stars, Mega = warm sky with a sun.
   let ov = null;
-  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
-  const layout = (portrait, nb) => { const L = portrait ? {W:600, H:900, r:22, trunk:[300, 885, 300, 150], br:[[300, 730, 40, 610], [300, 590, 560, 470], [300, 450, 40, 330], [300, 310, 560, 190]]}
-      : {W:960, H:600, r:26, trunk:[480, 585, 480, 280], br:[[480, 430, 70, 345], [480, 310, 240, 95], [480, 310, 720, 95], [480, 430, 890, 345]]};
-    L.br = L.br.slice(0, nb); return L; };
-  const posOf = (L, bi, i, n) => { const [x0, y0, x1, y1] = L.br[bi], t = .26 + (i / Math.max(1, n - 1)) * .74; return {x:x0 + (x1 - x0)*t, y:y0 + (y1 - y0)*t}; };
-  U.open = (tid, a) => { if (ov) U.close(); const T = U.TREES[tid]; if (!T) return; let sel = null;
-    const FONT = (window.Arcade && window.Arcade.font) || 'sans-serif', box = el('div', {cls:'wlu-ov', style:{position:'fixed', inset:'0', zIndex:'9000', background:'rgba(34,30,31,.55)', display:'flex', alignItems:'center', justifyContent:'center', padding:'10px', fontFamily:FONT}});
-    const pan = el('div', {style:{background:'#F3EAD6', border:'3px solid #221E1F', borderRadius:'18px', width:'min(1000px, 100%)', maxHeight:'100%', display:'flex', flexDirection:'column', overflow:'hidden', color:'#3b2a17'}});
-    const head = el('div', {style:{display:'flex', alignItems:'center', gap:'10px', padding:'10px 14px', borderBottom:'3px solid #221E1F', background:'#E8DCC0', flexWrap:'wrap'}});
-    const cv = el('canvas', {cls:'wlu-cv', style:{display:'block', width:'100%', touchAction:'manipulation', cursor:'pointer', background:'#EFE3C8'}});
-    const card = el('div', {cls:'wlu-tcard', style:{padding:'10px 14px 14px', borderTop:'3px solid #221E1F', minHeight:'92px'}});
-    pan.append(head, cv, card); box.appendChild(pan); document.body.appendChild(box); ov = {box, a, tid};
-    const g = cv.getContext('2d'); let L, sc = 1;
-    const P = () => a.P();
-    const fill = () => { head.textContent = ''; const f = T.free(P());
-      head.append(ic(T.icon, 30), el('div', {style:{fontWeight:800, fontSize:'20px', flex:'1 1 auto'}}, T.title), el('div', {cls:'wlu-free', style:{fontWeight:800, fontSize:'15px'}}, f + ' ' + T.cur + (f == 1 ? '' : 's') + ' to spend'),
-        el('button', {cls:'wlu-close', style:{border:'2px solid #221E1F', borderRadius:'999px', background:'#fff', fontFamily:'inherit', fontWeight:800, fontSize:'14px', padding:'6px 16px', cursor:'pointer', minHeight:'40px'}, onclick:() => U.close()}, 'Close'));
-      cardFill(); draw(); };
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'], INK = '#221E1F', BARK = '#9B6A43', BARK2 = '#7A5233';
+  const THEME = {ultra:{sky:'#D8D2E4', sky2:'#E6E1EC', hill1:'#C3C7CF', hill2:'#B4C5AC', stars:true}, mega:{sky:'#F1DCC2', sky2:'#F6E8D4', hill1:'#D9C4A2', hill2:'#B4C5AC', sun:true}};
+  const GEO = {land:{W:1000, H:700, ground:615, trunk:[500, 230], r:30, br:[[500, 480, 330, 500, 75, 430], [500, 330, 360, 250, 120, 150], [500, 330, 640, 250, 880, 150], [500, 480, 670, 500, 925, 430]]},
+    port:{W:600, H:1000, ground:935, trunk:[300, 190], r:25, br:[[300, 770, 175, 760, 48, 655], [300, 630, 425, 620, 552, 515], [300, 490, 175, 480, 48, 375], [300, 350, 425, 340, 552, 235]]}};
+  const bez = (B, t) => { const [x0, y0, cx, cy, x1, y1] = B, u = 1 - t; return {x:u*u*x0 + 2*u*t*cx + t*t*x1, y:u*u*y0 + 2*u*t*cy + t*t*y1}; };
+  const tOf = (i, n) => .34 + (n > 1 ? i / (n - 1) : 0) * .66;
+  U.open = (tid, a) => { if (ov) U.close(); const T = U.TREES[tid]; if (!T || !a) return; const TH = THEME[tid] || THEME.ultra; let sel = null, G, sc = 1, ox = 0, oy = 0, vw = 0, vh = 0;
+    const FONT = (window.Arcade && window.Arcade.font) || 'sans-serif';
+    const box = el('div', {cls:'wlu-ov', style:{position:'fixed', inset:'0', zIndex:'9600', background:TH.sky, fontFamily:FONT, color:'#121313', userSelect:'none'}});
+    const cv = el('canvas', {cls:'wlu-cv', style:{position:'absolute', inset:'0', width:'100%', height:'100%', display:'block', touchAction:'manipulation', cursor:'pointer'}});
+    const pill = (extra) => ({border:'3px solid ' + INK, borderRadius:'999px', fontFamily:'inherit', fontWeight:800, fontSize:'14px', minHeight:'44px', padding:'4px 16px', boxSizing:'border-box', display:'flex', alignItems:'center', gap:'8px', ...extra});
+    const top = el('div', {style:{position:'absolute', left:'10px', right:'10px', top:'10px', display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap', pointerEvents:'none'}});
+    const card = el('div', {cls:'wlu-tcard', style:{position:'absolute', left:'10px', bottom:'10px', width:'min(360px, calc(100% - 20px))', background:'#f6efdc', border:'3px solid ' + INK, borderRadius:'16px', padding:'12px', boxSizing:'border-box'}});
+    box.append(cv, top, card); document.body.appendChild(box); ov = {box, a, tid};
+    const g = cv.getContext('2d'), P = () => a.P();
+    const fillTop = () => { top.textContent = ''; const f = T.free(P());
+      top.append(el('div', {style:pill({background:INK, color:'#fff', pointerEvents:'auto'})}, ic(T.icon, 22), el('span', {cls:'wlu-free'}, f + ' ' + T.cur + (f == 1 ? '' : 's') + ' to spend')),
+        ...(window.innerWidth >= 520 ? [el('div', {style:pill({background:'#f6efdc', color:INK, pointerEvents:'auto'})}, T.title)] : []), el('div', {style:{flex:'1 1 auto'}}),
+        el('button', {cls:'wlu-close', style:pill({background:'#f6efdc', color:INK, cursor:'pointer', pointerEvents:'auto'}), onclick:() => U.close()}, 'Close · Esc')); };
     const cardFill = () => { card.textContent = ''; const p = P();
-      if (!sel) { card.append(el('div', {style:{fontSize:'14px', lineHeight:'1.5'}}, 'Tap a node to see what it does. Each branch is bought in order, and only the strongest node on a branch counts. Everything here is permanent: nothing is reset by a Rebirth or a Prestige.')); return; }
+      if (!sel) { card.append(el('b', {style:{display:'block', fontSize:'17px', marginBottom:'4px'}}, T.title), el('div', {style:{fontSize:'13px', lineHeight:'1.45'}}, 'Tap a node to see what it does. Each branch is bought from the trunk out, and only the strongest node on a branch counts. Everything here is permanent.')); return; }
       const nd = U.node(sel), c = U.can(p, sel), own = U.has(p, sel), B = T.boughs[nd.b];
-      card.append(el('div', {style:{display:'flex', gap:'8px', alignItems:'center', fontWeight:800, fontSize:'18px'}}, ic(B.icon, 24), el('span', null, nd.n + ' · ' + B.n + ' ' + ROMAN[nd.i])),
-        el('div', {style:{fontSize:'14px', margin:'4px 0 8px'}}, nd.d));
-      const btn = el('button', {cls:'wlu-buy', style:{border:'3px solid #221E1F', borderRadius:'14px', background:c.ok ? '#F9BF01' : '#D8CFBE', color:'#221E1F', fontFamily:'inherit', fontWeight:800, fontSize:'16px', padding:'8px 18px', minHeight:'46px', cursor:c.ok ? 'pointer' : 'default'}},
+      card.append(el('div', {style:{display:'inline-flex', alignItems:'center', gap:'6px', background:T.accent, color:'#fff', border:'2px solid ' + INK, borderRadius:'999px', padding:'2px 10px', fontSize:'12px', fontWeight:800}}, ic(B.icon, 16), B.n + ' ' + ROMAN[nd.i]),
+        el('b', {style:{display:'block', fontSize:'18px', margin:'6px 0 2px'}}, nd.n), el('div', {style:{fontSize:'13px', lineHeight:'1.4'}}, nd.d),
+        el('div', {style:{fontSize:'13px', margin:'6px 0 8px', fontWeight:700}}, 'Cost: ' + nd.cost + ' ' + T.cur + (nd.cost == 1 ? '' : 's')));
+      const row = el('div', {style:{display:'flex', gap:'8px'}});
+      const btn = el('button', {cls:'wlu-buy', style:pill({flex:'1 1 auto', justifyContent:'center', background:c.ok ? '#F9BF01' : '#e3dccb', color:INK, cursor:c.ok ? 'pointer' : 'default', fontSize:'15px'})},
         own ? 'Owned' : c.why == 'req' ? 'Buy ' + c.req.n + ' first' : c.why == 'stars' ? 'Needs ' + nd.cost + ' ' + T.cur + (nd.cost == 1 ? '' : 's') + ' (' + c.short + ' more)' : 'Buy for ' + nd.cost + ' ' + T.cur + (nd.cost == 1 ? '' : 's'));
       if (!c.ok) btn.disabled = true;
-      btn.addEventListener('click', () => { const p2 = P(), patch = U.buy(p2, sel); if (!patch) { a.sfx && a.sfx('bad'); return; } a.setP(patch); a.sfx && a.sfx('win'); a.toast && a.toast(T.title.toUpperCase() + ' · ' + nd.n.toUpperCase() + ' · ' + nd.d.toUpperCase()); fill(); });
-      card.append(btn); };
-    const draw = () => { const w = Math.max(280, pan.clientWidth), portrait = w < 620; L = layout(portrait, T.boughs.length);
-      const maxH = Math.max(240, window.innerHeight - 230), cssW = Math.min(w, maxH * L.W / L.H), cssH = cssW * L.H / L.W, dpr = Math.min(2, window.devicePixelRatio || 1);
-      cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px'; cv.style.margin = '0 auto'; cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); sc = cssW / L.W;
-      g.setTransform(cv.width / L.W, 0, 0, cv.height / L.H, 0, 0); const p = P(), INK = '#221E1F';
-      g.fillStyle = '#EFE3C8'; g.fillRect(0, 0, L.W, L.H);                                   // warm wall
-      g.fillStyle = '#E6D7B6'; for (let x = 0; x < L.W; x += 120) g.fillRect(x, 0, 60, L.H);     // soft panels
-      g.fillStyle = '#A9B88F'; g.fillRect(0, L.H - 40, L.W, 40); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(0, L.H - 40); g.lineTo(L.W, L.H - 40); g.stroke();   // sage ground
-      const limb = (x0, y0, x1, y1, wd) => { g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = wd + 8; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = '#8A5A34'; g.lineWidth = wd; g.stroke();
-        g.strokeStyle = '#6E4528'; g.lineWidth = Math.max(2, wd*.18); g.beginPath(); g.moveTo(x0 + wd*.2, y0); g.lineTo(x1 + wd*.12, y1); g.stroke(); };
-      const [tx0, ty0, tx1, ty1] = L.trunk; L.br.forEach(([x0, y0, x1, y1]) => limb(x0, y0, x1, y1, portrait ? 16 : 20)); limb(tx0, ty0, tx1, ty1, portrait ? 40 : 46);
-      g.strokeStyle = '#6E4528'; g.lineWidth = 3; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(tx0 - 12 + k*8, ty0 - 10); g.lineTo(tx1 - 12 + k*8, ty1 + 30); g.stroke(); }   // wood grain
-      T.boughs.forEach((B, bi) => B.nodes.forEach((nd, i) => { const q = posOf(L, bi, i, B.nodes.length), id = nd[0], own = U.has(p, id), c = U.can(p, id), r = L.r;
-        if (sel == id) { g.fillStyle = 'rgba(249,191,1,.55)'; g.beginPath(); g.arc(q.x, q.y, r + 12, 0, Math.PI*2); g.fill(); }
-        g.fillStyle = own ? T.accent : c.ok ? '#F9BF01' : c.why == 'stars' ? '#E8DCC0' : '#C9C2B4'; g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI*2); g.fill();
-        g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.arc(q.x, q.y, r, Math.PI*.15, Math.PI*.85); g.fill();     // one flat darker shade (light from above)
-        g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI*2); g.stroke();
-        const A = window.Arcade; if (A && A.icon) A.icon.draw(g, B.icon, q.x, q.y, r*1.15);
-        g.fillStyle = INK; g.font = '800 ' + Math.round(r*.62) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(ROMAN[i], q.x, q.y + r + 4); }));
-      g.textBaseline = 'alphabetic'; T.boughs.forEach((B, bi) => { const q = posOf(L, bi, B.nodes.length - 1, B.nodes.length), up = !portrait && q.y > L.H*.5 ? 1 : -1; g.fillStyle = INK; g.font = '800 ' + (portrait ? 18 : 20) + 'px ' + FONT; g.textAlign = 'center'; g.fillText(B.n, Math.min(L.W - 70, Math.max(70, q.x)), q.y + (up > 0 ? L.r + 46 : -L.r - 12)); }); };
-    cv.addEventListener('click', e => { const rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left) / sc, y = (e.clientY - rc.top) / sc; let hit = null;
-      T.boughs.forEach((B, bi) => B.nodes.forEach((nd, i) => { const q = posOf(L, bi, i, B.nodes.length); if (Math.hypot(q.x - x, q.y - y) < L.r + 12) hit = nd[0]; }));
+      btn.addEventListener('click', () => { const patch = U.buy(P(), sel); if (!patch) { a.sfx && a.sfx('bad'); return; } a.setP(patch); a.sfx && a.sfx('win'); a.toast && a.toast(T.title.toUpperCase() + ' · ' + nd.n.toUpperCase() + ' · ' + nd.d.toUpperCase()); fillTop(); cardFill(); draw(); });
+      row.append(btn, el('button', {style:pill({background:'#fff', color:INK, cursor:'pointer'}), onclick:() => { sel = null; cardFill(); draw(); }}, 'Close')); card.append(row); };
+    const W2S = q => ({x:ox + q.x*sc, y:oy + q.y*sc});
+    const nodeAt = (bi, i) => bez(G.br[bi], tOf(i, T.boughs[bi].nodes.length));
+    // ----- drawing -----
+    const limb = (B, w0, w1) => { const N = 26, pts = []; for (let k = 0; k <= N; k++) pts.push(bez(B, k / N)); g.lineCap = 'round';
+      for (const pass of [0, 1]) for (let k = 0; k < N; k++) { const w = w0 + (w1 - w0) * (k / N); g.strokeStyle = pass ? BARK : INK; g.lineWidth = pass ? w : w + 7; g.beginPath(); g.moveTo(pts[k].x, pts[k].y); g.lineTo(pts[k + 1].x, pts[k + 1].y); g.stroke(); }
+      g.strokeStyle = BARK2; g.lineWidth = 2.5; g.beginPath(); for (let k = 2; k < N - 3; k++) { const q = pts[k], d = (k % 2 ? 1 : -1) * (w0 + (w1 - w0) * (k / N)) * .18; if (k % 3 == 0) { g.moveTo(q.x - 5, q.y + d); g.lineTo(q.x + 5, q.y + d); } } g.stroke(); };
+    const leaf = (x, y, rot, col, sz) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, sz, sz*.55, 0, 0, Math.PI*2); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke();
+      g.beginPath(); g.moveTo(-sz*.7, 0); g.lineTo(sz*.6, 0); g.lineWidth = 1.5; g.stroke(); g.restore(); };
+    const twig = (B, t, side, len) => { const q = bez(B, t), q2 = bez(B, Math.min(1, t + .02)), ang = Math.atan2(q2.y - q.y, q2.x - q.x) + side*.9, ex = q.x + Math.cos(ang)*len, ey = q.y + Math.sin(ang)*len;
+      g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(ex, ey); g.stroke(); g.strokeStyle = BARK; g.lineWidth = 4.5; g.stroke(); leaf(ex, ey, ang, '#A9B895', 10); };
+    const sky = () => { g.fillStyle = TH.sky; g.fillRect(0, 0, vw, vh);
+      if (TH.stars) { g.fillStyle = '#FBF7EE'; for (let k = 0; k < 40; k++) { const y = ((k*53) % 100) / 100 * vh*.45; g.beginPath(); g.arc((k*173) % vw, y + 8, k % 3 ? 1.6 : 2.6, 0, Math.PI*2); g.fill(); } }
+      if (TH.sun) { const x = vw*.82, y = vh*.16, r = Math.min(vw, vh)*.07; g.fillStyle = '#F2C46B'; g.beginPath(); g.arc(x, y, r, 0, Math.PI*2); g.fill(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.fillStyle = 'rgba(0,0,0,.08)'; g.beginPath(); g.arc(x, y, r, Math.PI*.1, Math.PI*.9); g.fill(); }
+      const cloud = (x, y, k) => { g.fillStyle = '#F7F2E8'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 18*k, Math.PI*.5, Math.PI*1.5); g.arc(x + 22*k, y - 14*k, 22*k, Math.PI, Math.PI*2); g.arc(x + 48*k, y - 4*k, 16*k, Math.PI*1.3, Math.PI*.5); g.closePath(); g.fill(); g.stroke(); };
+      cloud(vw*.12, vh*.14, 1.1); cloud(vw*.58, vh*.08, .8);
+      const gy = oy + G.ground*sc, hill = (base, amp, col, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, vh); g.lineTo(0, base); for (let x = 0; x <= vw + 20; x += 20) g.lineTo(x, base - Math.sin(x / vw * Math.PI * 1.6 + ph) * amp - amp); g.lineTo(vw, vh); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); };
+      hill(gy - 90*sc, 40*sc, TH.hill1, .4); hill(gy - 30*sc, 28*sc, TH.hill2, 2.1);
+      g.fillStyle = '#8A5A3A'; g.fillRect(0, gy, vw, vh - gy); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(0, gy); g.lineTo(vw, gy); g.stroke();
+      g.fillStyle = '#A07A55'; for (let k = 0; k < 18; k++) { g.beginPath(); g.ellipse((k*211) % vw, gy + 14 + (k*37) % Math.max(10, vh - gy - 20), 5, 3, 0, 0, Math.PI*2); g.fill(); } };
+    const tree = () => { const [cx, ty] = G.trunk, gy = G.ground, p = P();
+      // roots
+      for (const [dx, ex, ey] of [[-1, -170, 70], [1, 170, 60], [-1, -70, 95], [1, 80, 90]]) { const R = [cx + dx*30, gy - 4, cx + dx*60, gy + 20, cx + ex, gy + ey]; limb(R, 22, 6); }
+      // branches (behind the trunk top)
+      G.br.forEach((B, bi) => { limb(B, G === GEO.port ? 20 : 26, 9); [.45, .7, .9].forEach((t, k) => twig(B, t, (k + bi) % 2 ? 1 : -1, 26)); });
+      // trunk: tapered, outlined, bark lines and knots
+      const bw = G === GEO.port ? 54 : 70, tw = G === GEO.port ? 22 : 28; g.fillStyle = BARK; g.strokeStyle = INK; g.lineWidth = 6; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(cx - bw, gy + 6); g.quadraticCurveTo(cx - bw*.45, (gy + ty)/2, cx - tw, ty); g.lineTo(cx + tw, ty); g.quadraticCurveTo(cx + bw*.45, (gy + ty)/2, cx + bw, gy + 6); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = BARK2; g.lineWidth = 3; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(cx + k*bw*.28, gy - 10); g.quadraticCurveTo(cx + k*bw*.18, (gy + ty)/2, cx + k*tw*.5, ty + 30); g.stroke(); }
+      for (const [kx, ky] of [[-.15, .62], [.2, .4], [-.05, .25]]) { const x = cx + kx*bw, y = ty + (gy - ty)*ky; g.fillStyle = BARK2; g.beginPath(); g.ellipse(x, y, 9, 13, 0, 0, Math.PI*2); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.beginPath(); g.ellipse(x, y, 4, 6, 0, 0, Math.PI*2); g.stroke(); }
+      // crown leaves at the top of the trunk
+      for (let k = 0; k < 7; k++) leaf(cx - 40 + k*13, ty - 10 - (k % 2)*14, -1 + k*.35, k % 3 ? '#A9B895' : '#B4C5AC', 16);
+      // leaves round owned nodes
+      T.boughs.forEach((B, bi) => B.nodes.forEach((nd, i) => { if (!U.has(p, nd[0])) return; const q = nodeAt(bi, i); for (let k = 0; k < 4; k++) leaf(q.x + Math.cos(k*1.7)*G.r*1.15, q.y + Math.sin(k*1.7)*G.r*.9, k*1.7, k % 2 ? '#C9B46A' : '#A9B895', 13); }));
+      // nodes
+      T.boughs.forEach((B, bi) => B.nodes.forEach((nd, i) => { const q = nodeAt(bi, i), id = nd[0], own = U.has(p, id), c = U.can(p, id), r = G.r;
+        if (sel == id) { g.fillStyle = 'rgba(249,191,1,.6)'; g.beginPath(); g.arc(q.x, q.y, r + 12, 0, Math.PI*2); g.fill(); }
+        g.fillStyle = own ? '#F6EFDC' : '#D6CFC1'; g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI*2); g.fill(); g.fillStyle = 'rgba(0,0,0,.1)'; g.beginPath(); g.arc(q.x, q.y, r, Math.PI*.12, Math.PI*.88); g.fill();
+        g.strokeStyle = '#9A8F80'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, r*.78, 0, Math.PI*2); g.stroke();
+        g.strokeStyle = INK; g.lineWidth = 3.5; g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI*2); g.stroke();
+        if (own || c.ok) { g.strokeStyle = own ? T.accent : '#2E9E4F'; g.lineWidth = 5; g.beginPath(); g.arc(q.x, q.y, r + 4.5, 0, Math.PI*2); g.stroke(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, r + 7.5, 0, Math.PI*2); g.stroke(); }
+        if (c.ok) { g.fillStyle = '#F9BF01'; g.beginPath(); g.arc(q.x + r*.72, q.y - r*.72, 7, 0, Math.PI*2); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); }
+        const A = window.Arcade; g.globalAlpha = own || c.ok ? 1 : .55; if (A && A.icon) A.icon.draw(g, B.icon, q.x, q.y, r*1.05); g.globalAlpha = 1;
+        g.font = '800 ' + (G === GEO.port ? 12 : 13) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round'; g.strokeStyle = '#F6EFDC'; g.lineWidth = 4; g.strokeText(nd[1], q.x, q.y + r + 9); g.fillStyle = INK; g.fillText(nd[1], q.x, q.y + r + 9); }));
+      // branch name tags at the tips
+      T.boughs.forEach((B, bi) => { const q = bez(G.br[bi], 1), up = G === GEO.land && bi % 3 != 0 ? -1 : -1; g.font = '800 ' + (G === GEO.port ? 13 : 15) + 'px ' + FONT; const tw2 = g.measureText(B.n).width + 22, x = Math.min(G.W - tw2/2 - 6, Math.max(tw2/2 + 6, q.x)), y = q.y + up*(G.r + 34);
+        g.fillStyle = '#F6EFDC'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.roundRect ? g.roundRect(x - tw2/2, y - 13, tw2, 26, 13) : g.rect(x - tw2/2, y - 13, tw2, 26); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(B.n, x, y + 1); }); };
+    const draw = () => { vw = box.clientWidth; vh = box.clientHeight; const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(vw*dpr); cv.height = Math.round(vh*dpr);
+      G = vw < vh*.95 ? GEO.port : GEO.land; const topPad = 64, cardH = (card.offsetHeight || 150) + 14, bot = G === GEO.port || vw < 900 ? cardH : cardH*.3, avail = vh - topPad - bot;   /* the tree fits above the card on phones */
+      sc = Math.min(vw / G.W, avail / G.H); ox = (vw - G.W*sc)/2; oy = topPad + Math.max(0, (avail - G.H*sc)/2);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); sky(); g.setTransform(dpr*sc, 0, 0, dpr*sc, dpr*ox, dpr*oy); tree(); g.setTransform(1, 0, 0, 1, 0, 0); };
+    cv.addEventListener('click', e => { const rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left - ox) / sc, y = (e.clientY - rc.top - oy) / sc; let hit = null;
+      T.boughs.forEach((B, bi) => B.nodes.forEach((nd, i) => { const q = nodeAt(bi, i); if (Math.hypot(q.x - x, q.y - y) < G.r + 14) hit = nd[0]; }));
       sel = hit; cardFill(); draw(); });
     const onKey = e => { if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); U.close(); } };
     document.addEventListener('keydown', onKey, true); window.addEventListener('resize', draw); ov.off = () => { document.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', draw); };
-    box.addEventListener('click', e => { if (e.target === box) U.close(); });
-    U._dbg = {sel:id => { sel = id; cardFill(); draw(); }, pos:id => { const nd = U.node(id), q = posOf(L, nd.b, nd.i, T.boughs[nd.b].nodes.length), rc = cv.getBoundingClientRect(); return {x:rc.left + q.x*sc, y:rc.top + q.y*sc}; }};
-    fill(); };
+    U._dbg = {sel:id => { sel = id; cardFill(); draw(); }, pos:id => { const nd = U.node(id), q = W2S(nodeAt(nd.b, nd.i)), rc = cv.getBoundingClientRect(); return {x:rc.left + q.x, y:rc.top + q.y}; }};
+    fillTop(); cardFill(); draw(); };
   U.close = () => { if (!ov) return; const a = ov.a; ov.off && ov.off(); ov.box.remove(); ov = null; try { a.rerender && a.rerender(); } catch (e) {} };
   U.isOpen = () => !!ov;
   U.buttons = (a, box) => { const b = el('div', {style:{display:'flex', gap:'10px', flexWrap:'wrap', marginTop:'10px'}});
