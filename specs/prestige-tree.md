@@ -289,3 +289,15 @@ The brief's "a pet that finds a free capsule a day". Your ACTIVE pet finds capsu
 | pets_find4 | Truffle Hunter | Rare | pets_find2 | Mega Capsules |
 | pets_find5 | Three Finds | Rare | pets_find3 | 3 capsules a day |
 | pets_find6 | Buried Treasure | Epic | pets_find4 | Royal Capsules |
+
+## 30k · STAGE B, part 9: Pets and Home, home set perks (6 nodes, 184 built in all). File: prestige-tree-home.js. Test: dev-tests/prestige-home.js (8)
+The brief's "home set perks". A home furniture set is complete when every piece of it is placed (WLH.setsDone). Completing a set already gives +3% tickets (unchanged). These nodes add a perk to each complete set, never tickets. E.ptVal is wrapped once: for these keys the perk joins the strongest owned value ('max'), so nothing you own gets smaller.
+| id | name | rarity | grows from | while this set is complete |
+|---|---|---|---|---|
+| home_cozy | Hearth Corner | Common | pets_xp1 | Cozy Cabin: resting pets get 10% of your active pet's run XP |
+| home_crystal | Crystal Window | Common | home_cozy | Crystal Cave: a duplicate capsule prize rolls 1 more time |
+| home_space | Star Chart | Common | home_crystal | Space Station: golden critters come 3 s sooner |
+| home_ruins | Old Scrolls | Common | home_space | Ancient Ruins: 1 wrong Learn answer per run keeps the streak |
+| home_royal | Royal Kennel | Common | home_ruins | Royal Castle: your pet finds a free Basic Capsule a day |
+| home_full | Full House | Uncommon | home_royal | ALL FIVE: every perk doubled (20%, 2 rolls, 6 s, 2 answers, 2 capsules) |
+Also in 30k: BUG FIX in prestige-tree-fx.js, Kind Machine / Open Hand: the sure capsule rerolled the same capsule up to 600 times; from a Basic Capsule (1% Legendary) Open Hand still missed about 1 time in 400. It now keeps rolling on the Mega Capsule's odds when the 600 tries miss (never above Mythic). Measured: 0 misses in 3,000.

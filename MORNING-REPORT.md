@@ -557,3 +557,8 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        My call: in admin mode the find waits (admin mode stops earning) and the day is not used up, so you get it once admin mode is off. Challenge capsules DO open in admin mode today; say if pet finds should too.
        Is a free Royal Capsule every day (Epic node, 1,000 stars) too generous? Say a cheaper top capsule if so.
        178 of 600 nodes now.
+  216. PRESTIGE TREE: HOME SET PERKS (30k, built while you slept: CHANGE ANY OF THESE):
+       From your brief's 'home set perks'. 6 nodes: five Common (5 stars each) and Full House (Uncommon). Each gives a perk only while that furniture set is complete in your home: Cozy Cabin (resting pets get 10% of pet XP), Crystal Cave (a duplicate capsule prize rolls once more), Space Station (critters 3 s sooner), Ancient Ruins (1 Learn mistake per run keeps the streak), Royal Castle (a free Basic Capsule a day from your pet). Full House doubles them all when all five sets are complete.
+       None of them gives tickets: completing a set already gives +3% tickets and that is unchanged.
+       Also a BUG FIX in the tree's Kind Machine: with Open Hand (Crown), a sure capsule bought as a Basic Capsule missed Legendary about 1 time in 400 (the reroll used the Basic Capsule's 1% Legendary odds). It now keeps rolling on the Mega Capsule's odds; 0 misses in 3,000 tries, never above Mythic.
+       184 of 600 nodes now. Rebirth Road quality of life is next on the tree when the chain starts again.
