@@ -292,6 +292,12 @@ const MSHOP = [
   {k:'combo',  n:'Combo Streak', d:'Play different machines in a row: +bonus per machine (up to 10)', max:Infinity, cost:l=>300*Math.pow(1.45,l), eff:l=>.02+.02*l, show:l=>'+'+Math.round((.02+.02*l)*100)+'% per machine'},
   {k:'daily',  n:'Daily Login Streak', d:'Each day in a row you visit adds a bonus (up to 30 days)', max:Infinity, cost:l=>250*Math.pow(1.45,l), eff:l=>.01+.01*l, show:l=>'+'+Math.round((.01+.01*l)*100)+'% per day'},
   {k:'learn',  n:'Learn Mode Bonus', d:'Bonus tickets for every correct answer in Learn mode', max:Infinity, cost:l=>120*Math.pow(1.33,l), eff:l=>5*Math.pow(1.25,Math.min(l,3000)), show:l=>'+'+W.fmt(5*Math.pow(1.25,Math.min(l,3000)))+' per answer (× your multipliers)'},
+  // 31g (Jonah: "add more multiplier upgrades"): five more, each its own kind of bonus. All in xMult (gmF) and shown in the breakdown.
+  {k:'turbo',  n:'Turbo Multiplier', d:'Every ticket you earn ×1.08 per level (multiplies, on top of the Ticket Multiplier)', max:Infinity, cost:l=>2000*Math.pow(1.4,l), eff:l=>Math.pow(1.08,Math.min(l,5000)), show:l=>'×'+W.fmt(Math.pow(1.08,Math.min(l,5000)))},
+  {k:'weekend',n:'Weekend Boost', d:'On Saturdays and Sundays every ticket ×(1 + 0.25 per level)', max:Infinity, cost:l=>800*Math.pow(1.38,l), eff:l=>1+.25*l, show:l=>'×'+W.fmt(1+.25*l)+' on weekends'},
+  {k:'nightx', n:'Night Owl Payout', d:'From 8 in the evening to 6 in the morning every ticket ×(1 + 0.2 per level)', max:Infinity, cost:l=>800*Math.pow(1.38,l), eff:l=>1+.2*l, show:l=>'×'+W.fmt(1+.2*l)+' at night'},
+  {k:'trophy', n:'Trophy Hunter', d:'Every achievement you have adds +0.02% tickets per level', max:Infinity, cost:l=>1500*Math.pow(1.42,l), eff:l=>.0002*l, show:l=>'+'+(.02*l).toFixed(2)+'% per achievement'},
+  {k:'hoard',  n:'Prize Hoarder', d:'Every different prize you own adds +0.01% tickets per level', max:Infinity, cost:l=>1500*Math.pow(1.42,l), eff:l=>.0001*l, show:l=>'+'+(.01*l).toFixed(2)+'% per prize owned'},
   {k:'lucky',  n:'Lucky Payout', d:'Chance for a ×10 or ×100 jackpot when a game pays out', max:30, cost:l=>400*Math.pow(1.6,l), eff:l=>({x10:Math.min(.3,.01*l), x100:Math.min(.03,.001*l)}), show:l=>(Math.min(30,l))+'% for ×10 · '+(Math.min(3,.1*l)).toFixed(1)+'% for ×100'},
 ];
 const GAME_UP = {n:'Machine Multiplier', max:Infinity, cost:l=>100*Math.pow(1.4,l), eff:l=>1+.2*l};
@@ -316,6 +322,12 @@ W.autoMultTick = (P, gameIds) => { const A2 = P.autoMult || {}; if (!(A2.u || A2
   Object.keys(pl.buy).forEach(id => { const v = pl.buy[id]; if (!v) return; const k = id.slice(2); if (id[0] == 'u') mult[k] = (mult[k]|0) + v; else gm[k] = (gm[k]|0) + v; });
   mult.game = gm; return {tickets:P.tickets - pl.spent, mult}; };
 const lv = (P,k) => ((P.mult||{})[k])|0;
+const MS = k => MSHOP.find(m => m.k == k);
+// 31g: the five new multipliers together (1 when none is bought)
+const xMult = P => { let m = 1; const L = k => lv(P, k); if (!P || !P.mult) return 1; if (L('turbo')) m *= MS('turbo').eff(L('turbo')); const d = new Date(), wd = d.getDay(), h = d.getHours();
+  if (L('weekend') && (wd == 0 || wd == 6)) m *= MS('weekend').eff(L('weekend')); if (L('nightx') && (h >= 20 || h < 6)) m *= MS('nightx').eff(L('nightx'));
+  if (L('trophy')) m *= 1 + MS('trophy').eff(L('trophy')) * Math.min(5000, (P.ach||[]).length); if (L('hoard')) m *= 1 + MS('hoard').eff(L('hoard')) * Math.min(5000, Object.keys(P.prizes||{}).length); return Math.min(1e300, m); };
+W.xMult = xMult;
 const glv = (P,g) => (((P.mult||{}).game||{})[g])|0;
 // Golden Stars: every star you've ever EARNED counts (spending them on Wilderland prizes doesn't lower this).
 const starMult = P => Math.pow(1 + (P.stars||0), 0.6);
@@ -325,14 +337,14 @@ const loginMult = P => 1 + Math.min(30, (P.login||{}).streak||0) * (lv(P,'daily'
 const comboN = P => { const c = P.combo||{}, E2 = window.WLE, warm = E2 ? E2.comboWarmMs(P) : 300000; return c.t && Date.now() - c.t > warm ? 1 : (c.n||1); };
 const comboMult = P => { const E2 = window.WLE, cap = E2 ? E2.comboCap(P) : 10, str = E2 ? E2.comboStrength(P) : 1; return 1 + Math.min(cap, Math.max(0, comboN(P)-1)) * (lv(P,'combo') ? MSHOP[1].eff(lv(P,'combo')) : .01) * str; };
 // 24s: the multipliers as a list, so they can also be added up as powers of ten (no overflow, however big they get)
-const gmF = P => [MSHOP[0].eff(lv(P,'global')), starMult(P), colMult(P), loginMult(P), W.perks(P).all, window.WLE ? window.WLE.ptAll(P) : 1, window.WLA && window.WLA.bonus ? window.WLA.bonus(P) : 1, window.WLH ? window.WLH.petAll(P) * window.WLH.homeMult(P) : 1, window.WLR ? window.WLR.mult(P) : 1, window.WLW ? window.WLW.all(P) : 1, window.WLU && window.WLU.mult ? window.WLU.mult(P) : 1, window.WLTF ? window.WLTF.mult(P) : 1];   // 30m: + Truffle Farm (staff)   // 29k: + Ultra / Mega Tree ticket multiplier (ultra.js)
+const gmF = P => [MSHOP[0].eff(lv(P,'global')), starMult(P), colMult(P), loginMult(P), W.perks(P).all, window.WLE ? window.WLE.ptAll(P) : 1, window.WLA && window.WLA.bonus ? window.WLA.bonus(P) : 1, window.WLH ? window.WLH.petAll(P) * window.WLH.homeMult(P) : 1, window.WLR ? window.WLR.mult(P) : 1, window.WLW ? window.WLW.all(P) : 1, window.WLU && window.WLU.mult ? window.WLU.mult(P) : 1, window.WLTF ? window.WLTF.mult(P) : 1, xMult(P)];   // 30m: + Truffle Farm (staff)   // 31g: + the five new multipliers   // 29k: + Ultra / Mega Tree ticket multiplier (ultra.js)
 const tmF = (P, g) => [comboMult(P), ...(g ? [GAME_UP.eff(glv(P,g)), W.perks(P).game[g]||1, window.WLE ? window.WLE.ptGame(P,g) : 1, window.WLH ? window.WLH.petGame(P,g) : 1, window.WLW ? window.WLW.games(P,g) : 1] : []), window.WLE ? window.WLE.gameMult(P) : 1];
 const lg10 = x => { x = +x; return x > 0 ? Math.log10(Math.min(x, 1e300)) : (x === 0 ? -Infinity : 0); };
 W.globalMult = P => gmF(P).reduce((a, x) => a*x, 1);
 W.totalMult = (P, g) => W.globalMult(P) * tmF(P, g).reduce((a, x) => a*x, 1);
 W.globalMultLog = P => gmF(P).reduce((a, x) => a + lg10(x), 0);
 W.totalMultLog = (P, g) => W.globalMultLog(P) + tmF(P, g).reduce((a, x) => a + lg10(x), 0);
-W.breakdown = P => [['Ticket Multiplier', MSHOP[0].eff(lv(P,'global'))], ['Golden Stars ('+(P.stars||0)+')', starMult(P)], ['Collections ('+Object.keys(P.colDone||{}).length+')', colMult(P)], ['Login streak ('+(((P.login||{}).streak)||0)+' days)', loginMult(P)], ['Wilderland prizes', W.perks(P).all], ['Prestige Tree 💎', window.WLE ? window.WLE.ptAll(P) * window.WLE.pt(P).games : 1], ['Arcade Expansions', window.WLE ? window.WLE.allMult(P) : 1], ['Achievements (Platinum & Diamond)', window.WLA && window.WLA.bonus ? window.WLA.bonus(P) : 1], ['Combo streak ('+(((P.combo||{}).n)||0)+')', comboMult(P)]];
+W.breakdown = P => [['Ticket Multiplier', MSHOP[0].eff(lv(P,'global'))], ['More multipliers (Turbo, Weekend, Night Owl, Trophy, Hoarder)', xMult(P)], ['Golden Stars ('+(P.stars||0)+')', starMult(P)], ['Collections ('+Object.keys(P.colDone||{}).length+')', colMult(P)], ['Login streak ('+(((P.login||{}).streak)||0)+' days)', loginMult(P)], ['Wilderland prizes', W.perks(P).all], ['Prestige Tree 💎', window.WLE ? window.WLE.ptAll(P) * window.WLE.pt(P).games : 1], ['Arcade Expansions', window.WLE ? window.WLE.allMult(P) : 1], ['Achievements (Platinum & Diamond)', window.WLA && window.WLA.bonus ? window.WLA.bonus(P) : 1], ['Combo streak ('+(((P.combo||{}).n)||0)+')', comboMult(P)]];
 
 // ---------------- hooks the arcade calls ----------------
 // A game paid out `tix` base tickets: apply multipliers, combo and lucky jackpots.
@@ -341,7 +353,7 @@ W.payout = (P, g, tix) => { const lines = []; const prev = {...(P.combo||{}), n:
   const m = W.totalMult(P2, g); let out = tix * m, lgOut = Math.log10(Math.max(1, tix)) + W.totalMultLog(P2, g);   /* 24s: lgOut = the payout as a power of ten (used when it is ≥ 1e300) */
   if (m > 1.01) lines.push('MULTIPLIER ×'+(isFinite(m) ? W.fmt(m) : '1e'+Math.floor(lgOut - Math.log10(Math.max(1, tix)))));
   if (n > 1) lines.push('COMBO ×'+n+' MACHINES');
-  const L = lv(P,'lucky'), lb = window.WLE ? window.WLE.luckBonus(P) : 0, jk = W.perks(P).jack * (window.WLE && window.WLE.jackMult ? window.WLE.jackMult(P) : 1); if (L || lb || jk > 1) { const o = MSHOP[4].eff(L); o.x10 += lb; if (jk > 1) { o.x10 = Math.min(.5, Math.max(o.x10, .01) * jk); o.x100 = Math.min(.05, Math.max(o.x100, .001) * jk); } const r = Math.random(); if (r < o.x100) { out *= 100; lgOut += 2; lines.push('JACKPOT ×100!!'); } else if (r < o.x100 + o.x10) { out *= 10; lgOut += 1; lines.push('LUCKY ×10!'); } }
+  const L = lv(P,'lucky'), lb = window.WLE ? window.WLE.luckBonus(P) : 0, jk = W.perks(P).jack * (window.WLE && window.WLE.jackMult ? window.WLE.jackMult(P) : 1); if (L || lb || jk > 1) { const o = MS("lucky").eff(L); o.x10 += lb; if (jk > 1) { o.x10 = Math.min(.5, Math.max(o.x10, .01) * jk); o.x100 = Math.min(.05, Math.max(o.x100, .001) * jk); } const r = Math.random(); if (r < o.x100) { out *= 100; lgOut += 2; lines.push('JACKPOT ×100!!'); } else if (r < o.x100 + o.x10) { out *= 10; lgOut += 1; lines.push('LUCKY ×10!'); } }
   return {tix: Math.max(1, Math.round(Math.min(out, 1e300))), lines, patch:{combo}, ...(lgOut >= 300 || !(out < 1e300) ? {lg:lgOut} : {})}; };
 W.learnBonus = P => Math.round((lv(P,'learn') ? MSHOP[3].eff(lv(P,'learn')) : 2) * W.globalMult(P) * (window.WLE ? window.WLE.learnMult(P) : 1) * W.perks(P).learn * (window.WLH ? window.WLH.petLearn(P) : 1) * (window.WLW ? window.WLW.learn(P) : 1));
 W.login = P => { const L = P.login||{}, t = today(); if (L.last === t) return null; const streak = L.last === yesterday() ? (L.streak||0)+1 : 1; return {login:{last:t, streak, best:Math.max(L.best||0, streak)}}; };
@@ -450,7 +462,13 @@ W.doRebirth = P => { const stars = W.rebirthStars(P); if (!stars) return null;
   const hs = W.headStart(P); Object.assign(upg, hs.upg); // Golden Star head starts survive
   // Rebirth Road speed-ups: starting tickets, Quick Start Workshop levels, keep part of your Arcade Expansions
   const road = window.WLR ? window.WLR.head(P, upg, hs.exp) : {tickets:0, exp:hs.exp};
-  return {stars, patch:{tickets:road.tickets, cur:{}, mult:{}, exp:road.exp, expUp:{}, combo:{}, stars:(P.stars||0)+stars, rebirths:(P.rebirths||0)+1, saves:{}, idle, upg, snowLeg:{}}}; };   // (old Snowball Workshop power ends with the Workshop levels it came from)
+  const patch = {tickets:road.tickets, cur:{}, mult:{}, exp:road.exp, expUp:{}, combo:{}, stars:(P.stars||0)+stars, rebirths:(P.rebirths||0)+1, saves:{}, idle, upg, snowLeg:{}};
+  // 31g (Jonah: "we go from 0 to rebirth and then we have no tickets"): a Rebirth keeps 10% of your wallet (tickets and the currency ladder),
+  // but never so much that it pays for the next Rebirth by itself (then it keeps nothing extra, as before).
+  { const kt = Math.max(0, +P.tickets || 0) * W.KEEP, hl = W.highLog(P), k = {...patch, tickets:road.tickets + kt, cur:isFinite(hl) ? {lg:hl + Math.log10(W.KEEP)} : {}}, P2 = {...P, ...k};
+    if (W.wealthLog(P2) < W.needLog(P2) - 1e-9) { patch.tickets = k.tickets; patch.cur = k.cur; patch.rbKept = kt; } }
+  return {stars, patch}; };
+W.KEEP = .1;   // (old Snowball Workshop power ends with the Workshop levels it came from)
 W.rebirthCard = (stars, total, n) => ({n:'+'+W.fmt(stars)+' Golden Star'+(stars>1?'s':''), d:'Every ticket is now worth ×'+W.fmt(Math.pow(1.5,total))+'. Your next milestone is '+W.fmt(W.rebirthNeed({rebirths:n}))+' tickets.', e:'⭐', r:7, colName:'Rebirth #'+n});
 const SKINS = [{id:'',n:'Classic',stars:0},{id:'gold',n:'Gold Trim',stars:1},{id:'neon',n:'Neon Glow',stars:3},{id:'galaxy',n:'Galaxy',stars:6},{id:'rainbow',n:'Wilderland Rainbow',stars:10},{id:'reborn',n:'Reborn Glow',stars:0,rb:2},{id:'goldcab',n:'Golden Arcade',stars:0,rb:50}];
 const skinOk = (P, s) => s.rb ? (P.rebirths||0) >= s.rb : (P.stars||0) >= s.stars;
@@ -798,7 +816,7 @@ W.mount = (root, api) => {
   const rebirth = () => { const p = P(), box = E('div'), need = W.rebirthNeed(p), needTxt = W.fmtLog(W.needLog(p)), stars = W.rebirthStars(p), pct = W.rbFrac(p)*100;
     box.appendChild(E('div', {cls:'wlp-box', style:{border:'3px solid #F9BF01'}},
       E('div', {style:{fontWeight:800, fontSize:'20px', color:'#015640'}}, '⭐ Rebirth'),
-      E('div', {cls:'wlp-small'}, 'When you reach the milestone you Rebirth automatically: your tickets and Multiplier upgrades reset, every game’s saved run restarts, the whole Upgrade Workshop resets, and Deep Mines clears its miners, ore and mine upgrades (you keep the depth you reached). In return you get Golden Stars: they boost every ticket forever (×'+W.fmt(starMult(p))+' right now), buy Star prizes with permanent powers and unlock Golden Hall prizes and cabinet skins — and Deep Mines’ max miner level grows 15% (now '+W.fmt((function(){ let m = 30; for (let i=0;i<(p.rebirths||0) && m < 1000;i++) m = Math.floor(m*1.15); return Math.min(1000, m); })())+'). You keep high scores, prizes, collections and achievements.'),
+      E('div', {cls:'wlp-small'}, 'When you reach the milestone you Rebirth automatically: your tickets (you keep 10% of them) and Multiplier upgrades reset, every game’s saved run restarts, the whole Upgrade Workshop resets, and Deep Mines clears its miners, ore and mine upgrades (you keep the depth you reached). In return you get Golden Stars: they boost every ticket forever (×'+W.fmt(starMult(p))+' right now), buy Star prizes with permanent powers and unlock Golden Hall prizes and cabinet skins — and Deep Mines’ max miner level grows 15% (now '+W.fmt((function(){ let m = 30; for (let i=0;i<(p.rebirths||0) && m < 1000;i++) m = Math.floor(m*1.15); return Math.min(1000, m); })())+'). You keep high scores, prizes, collections and achievements.'),
       E('div', {style:{marginTop:'10px', fontWeight:700}}, 'Rebirths: '+(p.rebirths||0)+' · Prestige '+(window.WLE?window.WLE.prestige(p):0)+' ('+(window.WLE?window.WLE.diaFree(p):0)+' 💎 to spend · Rebirth '+((p.rebirths||0)%10)+' / 10 to next Diamond Star) · Golden Stars earned: '+W.fmt(p.stars||0)+' ('+W.fmt(freeStars(p))+' to spend) · star bonus ×'+W.fmt(starMult(p))),
       E('div', {style:{marginTop:'6px', fontSize:'13px'}}, 'Next milestone: '+needTxt+(W.needLog(p) < 300 ? ' tickets' : '')+' · you have '+W.fmtLog(W.wealthLog(p))+(W.wealthLog(p) < 300 ? ' tickets' : '')),
       E('div', {cls:'wlp-small'}, 'Milestones: '+[0,1,2,3,4,5].map(i=>W.fmtLog(W.needLogAt(p, (p.rebirths||0)+i))).join(' → ')+' → …'),
