@@ -1885,3 +1885,6 @@ LEFT, in order:
 
 31r · BUG FIX Cog Hollow (Jonah 16:35: "I put iron plates into storage chest and it doesn't count them")
 - >>> DEVELOPED GAMES CHAT: cog-belts.js chest "Sell everything inside" paid coins but never added to G.sold / G.soldAll, and contracts (ctProgress) and sold() goals count G.sold, so chest sales never counted. It now adds them. Contract board text mentions it. Test cog-chest-count.js; cog-hollow, stage3-sim, stage4-sim pass.
+
+31s (build label after rebase) · BUG FIX Cog Hollow (Jonah 16:38: belt upgrade "always says store 0 and I have 120" in a Storage Chest)
+- >>> DEVELOPED GAMES CHAT: cog-machines.js have/spend/matTxt only looked at G.store. New avail(k) = dock store + every Storage Chest (CX.avail); spend takes from the store first, then chests; the cost line says "(you have N)". Test cog-chest-upgrade.js (3); cog-stage1/2/4-sim pass.
