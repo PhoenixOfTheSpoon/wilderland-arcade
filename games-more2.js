@@ -547,7 +547,10 @@ A.register('fishing', { mount(host, api){
   const ghostTier = () => { const mx = Math.min(3, UL('ghost')); return G.ghostSel == null ? mx : Math.max(0, Math.min(mx, G.ghostSel)); };
   const ghosty = o => { const tier = ghostTier(); return tier > 0 && !o.jelly && !o.pred && (o.f.junk || (!o.f.chest && !o.gold && o.f.i < tier)); };
   // the bottom is 1.7976931348623157e308 m down, the biggest number a computer can hold (deep dives use a moving origin, so the hook never freezes)
-  const FLOOR = Number.MAX_VALUE; const lineM = L => Math.min(FLOOR, Math.round((30 + 12*L + .6*L*L) * spoolMult(UL('spool')) * pearlM()));
+  const FLOOR = Number.MAX_VALUE; const lineM = L => Math.min(FLOOR, Math.round((30 + 12*L + .6*L*L) * spoolMult(UL('spool')) * pearlM() * flvM()));
+  // 29z FISHER LEVEL (kid suggestion, Jonah approved: "In the fish game you level up so you can go deeper then the boundary"). Landing fish earns
+  // experience (1 + the fish's rarity each); every level your line reaches 6% further, on top of every upgrade. Levels get a little harder each time. Old saves start at 0.
+  const FLV_STEP = 1.06, flvM = () => Math.pow(FLV_STEP, (G.flv | 0)), flNeed = l => Math.round(20 * Math.pow(1.2, l));
   // 🧵 Mega Spool: every 4 levels reaches about one more deep layer (so each new layer takes about the same effort)
   const spoolMult = k => { if (!(k > 0)) return 1; const x = Math.min(k / 4, 46), i = Math.floor(x), f = x - i, a = layerLg(i), b = layerLg(i + 1); return Math.pow(10, Math.min(308, a + f*(b - a))) / 2000; };
   // pearls: +10% each up to 100, then they keep helping more gently
@@ -820,7 +823,9 @@ A.register('fishing', { mount(host, api){
     coins = fin(coins * coinMult()); let bonus = 0; fillBounties();
     caught.forEach(x => { const bq = G.bounties.find(b => b.k == x.f.k && b.have < b.need); if (bq) { bq.have++; if (bq.have >= bq.need) { bonus += bq.reward; A.sfx('win'); } } }); if (bonus) { coins = fin(coins + bonus); setTimeout(() => say('📜 Bounty complete! +🪙' + fmt(bonus), 2.5), 300); } fillBounties();
     G.coins = fin(G.coins + coins); G.run = fin(G.run + coins); G.tot = fin(G.tot + coins); G.dives++; G.caught += caught.length;
-    score = fin(score + pts); api.score(score); tally = {coins, pts, n:caught.length, news, list:caught.slice(0, 40), bounty:bonus, at:t}; save(); refreshBar();
+    let xp = 0, ups = 0; caught.forEach(x => { xp += 1 + Math.min(13, x.f.r | 0); }); G.fxp = (G.fxp || 0) + xp; while (G.fxp >= flNeed(G.flv | 0)) { G.fxp -= flNeed(G.flv | 0); G.flv = (G.flv | 0) + 1; ups++; }   /* 29z Fisher Level */
+    if (ups) setTimeout(() => { say('⭐ Fisher Level ' + G.flv + '! Your line reaches ' + Math.round((flvM() - 1)*100) + '% further than it would', 3); A.sfx('win'); }, 600);
+    score = fin(score + pts); api.score(score); tally = {coins, pts, n:caught.length, news, list:caught.slice(0, 40), bounty:bonus, at:t, xp, ups}; save(); refreshBar();
     A.sfx(caught.length ? 'win' : 'blip'); if (news.length) setTimeout(() => A.sfx('coin'), 300); };
   const preview = () => { caught = []; genUp = -1; base = 0; fish = fish.filter(o => !o.dead && !o.pred && o.d >= 0 && o.d < 150);
     // keep the fish that are still swimming under the boat, fill in any empty stretches, and make fresh fish everywhere below 150 m on the next dive
@@ -895,6 +900,7 @@ A.register('fishing', { mount(host, api){
     panel.appendChild(el('div', {font:'800 18px '+A.font, color:['sup', 'sbook'].includes(panelTab) ? '#bfe9ff' : ['pshop', 'plakes', 'pbook'].includes(panelTab) ? '#7fe08a' : '#F9BF01', margin:'2px 0 8px'}, ['sup', 'sbook'].includes(panelTab) ? '🪶 ' + fmt(SG.feathers) + ' feathers' : ['pshop', 'plakes', 'pbook'].includes(panelTab) ? '💵 ' + fmt(PG.bucks) + ' bucks' : '🪙 ' + fmt(G.coins) + ' coins'));
     const body = el('div', {overflowY:'auto', flex:'1', display:'flex', flexDirection:'column', gap:'6px'}); body.className = 'fl-body'; panel.appendChild(body);
     const row = () => { const r = el('div', {display:'flex', alignItems:'center', gap:'8px', background:'rgba(255,255,255,.07)', borderRadius:'10px', padding:'8px 10px'}); body.appendChild(r); return r; };
+    if (panelTab == 'up') { const nd = flNeed(G.flv | 0), r = row(), info = el('div', {flex:'1', minWidth:0}); info.appendChild(el('div', {font:'700 14px '+A.font, color:'#F9BF01'}, '⭐ Fisher Level ' + (G.flv | 0))); info.appendChild(el('div', {font:'500 12px '+A.font, color:'#b9d9e6'}, 'Land fish to level up (rarer fish give more). Every level your line reaches 6% further, on top of the upgrades: now ×' + flvM().toFixed(2) + '. Next level: ' + fmt(G.fxp || 0) + ' / ' + fmt(nd) + ' xp')); r.appendChild(info); }   /* 29z */
     if (panelTab == 'up') UP.forEach(u => { const L = UL(u.k), maxed = u.max != null && L >= u.max, cst = cost(u, L), r = row();
       const info = el('div', {flex:'1', minWidth:0}); info.appendChild(el('div', {font:'700 14px '+A.font}, u.n + ' · Lv ' + L)); info.appendChild(el('div', {font:'500 12px '+A.font, color:'#b9d9e6'}, u.d(L))); r.appendChild(info);
       if (maxed) { r.appendChild(el('div', {font:'700 12px '+A.font, color:'#D5F367'}, 'MAX')); return; }
@@ -1259,11 +1265,12 @@ A.register('fishing', { mount(host, api){
       g.fillStyle = '#fff'; g.font = '800 22px '+A.font; A.FT(g, tally.kg + ' kg · ' + tally.cm + ' cm', W/2, 300); g.fillStyle = '#7fe08a'; g.font = '800 24px '+A.font; A.FT(g, '+💵 ' + fmt(tally.coins) + '   +' + fmt(tally.pts) + ' pts', W/2, 336);
       g.fillStyle = '#E9B9F7'; g.font = '700 14px '+A.font; A.FT(g, tally.first ? '🏆 New in your Trophy Book!' : tally.best ? '⭐ New personal best!' : 'Trophy size: ' + tally.f.troph + ' kg+', W/2, 372);
       g.fillStyle = '#cfe3d9'; g.font = '600 12px '+A.font; A.FT(g, 'Tap to cast again (closes by itself)', W/2, 430); }
-    else if (phase == 'tally' && tally) { const tw = 460, tx2 = W/2 - tw/2; g.fillStyle = 'rgba(1,40,30,.92)'; rr(g, tx2, 110, tw, 350, 18); g.fill(); g.strokeStyle = '#D5F367'; g.lineWidth = 2; g.stroke(); g.textAlign = 'center'; g.fillStyle = '#D5F367'; g.font = '800 24px '+A.font; A.FT(g, tally.n ? (tally.sky ? 'Catch of the sky!' : 'Catch of the dive!') : 'Nothing this time', W/2, 148);
+    else if (phase == 'tally' && tally) { const tw = 460, tx2 = W/2 - tw/2; g.fillStyle = 'rgba(1,40,30,.92)'; rr(g, tx2, 110, tw, 372, 18); g.fill(); g.strokeStyle = '#D5F367'; g.lineWidth = 2; g.stroke(); g.textAlign = 'center'; g.fillStyle = '#D5F367'; g.font = '800 24px '+A.font; A.FT(g, tally.n ? (tally.sky ? 'Catch of the sky!' : 'Catch of the dive!') : 'Nothing this time', W/2, 148);
       g.fillStyle = '#F9BF01'; g.font = '800 28px '+A.font; A.FT(g, '+' + (tally.cur || '🪙') + ' ' + fmt(tally.coins), W/2, 188); g.fillStyle = '#fff'; g.font = '700 14px '+A.font; A.FT(g, '+' + fmt(tally.pts) + ' points · ' + tally.n + ' fish' + (tally.bounty ? ' · 📜 +' + fmt(tally.bounty) : ''), W/2, 214);
       const cnt = {}; tally.list.forEach(x => { const k = x.f.n + (x.gold ? ' ✨' : ''); cnt[k] = (cnt[k]||0) + 1; }); g.font = '600 13px '+A.font; Object.entries(cnt).slice(0, 8).forEach(([n, k], i) => { g.fillStyle = '#e8f4ff'; A.FT(g, n + (k > 1 ? ' ×' + k : ''), W/2, 242 + i*20); });
       if (tally.news.length) { g.fillStyle = '#E9B9F7'; g.font = '700 13px '+A.font; A.FT(g, (tally.sky ? '🐦 New in your Sky Book: ' : '📖 New in your Fish Book: ') + tally.news.slice(0, 2).join(', ') + (tally.news.length > 2 ? ' +' + (tally.news.length - 2) : ''), W/2, 410); }
-      g.fillStyle = '#cfe3d9'; g.font = '600 12px '+A.font; A.FT(g, 'Tap to keep fishing (closes by itself)', W/2, 440); }
+      if (tally.xp != null) { const nd = flNeed(G.flv | 0), bw = 260, bx = W/2 - bw/2; g.fillStyle = tally.ups ? '#F9BF01' : '#9fe8ff'; g.font = '700 13px '+A.font; A.FT(g, (tally.ups ? '⭐ LEVEL UP! ' : '') + 'Fisher Level ' + (G.flv | 0) + ' · +' + tally.xp + ' xp', W/2, 432); g.fillStyle = 'rgba(255,255,255,.15)'; rr(g, bx, 440, bw, 7, 3); g.fill(); g.fillStyle = '#9fe8ff'; rr(g, bx, 440, bw*Math.min(1, (G.fxp || 0)/nd), 7, 3); g.fill(); }   /* 29z */
+      g.fillStyle = '#cfe3d9'; g.font = '600 12px '+A.font; A.FT(g, 'Tap to keep fishing (closes by itself)', W/2, 466); }
     if (st == 'ready') A.overlayText(g, W, H, 'FISHING HOLE', __skip ? 'Saved trip · tap or press Space to continue' : 'Endless dive fishing · tap to start');
     if (st == 'over') A.overlayText(g, W, H, 'TICKETS CASHED IN!', fmt(score) + ' points · your coins & upgrades are saved · tap to fish on'); };
 
@@ -1322,7 +1329,7 @@ A.register('fishing', { mount(host, api){
       if (G.coins > fair) G.coins = fair; if (G.run > fair) G.run = fair; if (G.tot > fair * 10) G.tot = fair * 10;
     } catch(e) { console.error('[fishing] rebalance failed', e); } G.bal = 2; save(); }
   refreshBar();
-  A._dbg = A._dbg || {}; A._dbg.fishDeep = {st:() => ({phase, st, depth:AB(hd), maxD, reel:reelEff(), sink:sinkEff()}), deep:(mx, at) => { maxD = mx; skipD = at; base = 0; hd = at; rebase(); phase = 'drop'; }, G:o => Object.assign(G, o), up:() => startReel('Coming up!')};   /* 27l: test hooks only */
+  A._dbg = A._dbg || {}; A._dbg.fishDeep = {fishOf:rr => ALL.find(x => (x.r | 0) == rr && x.look && !x.bird && !x.junk && !x.chest) || ALL[0], lv:() => ({flv:G.flv | 0, fxp:G.fxp || 0, need:flNeed(G.flv | 0), mult:flvM(), line:lineM(UL('line')), use:lineUse()}), finish:() => finishDive(), caughtSet:list => { caught = list; }, st:() => ({phase, st, depth:AB(hd), maxD, reel:reelEff(), sink:sinkEff()}), deep:(mx, at) => { maxD = mx; skipD = at; base = 0; hd = at; rebase(); phase = 'drop'; }, G:o => Object.assign(G, o), up:() => startReel('Coming up!')};   /* 27l: test hooks only */
   A._dbg = A._dbg || {}; A._dbg.fish = { birdPic: (s0) => SKYALL.filter(f => f.bird).map(f => { const cv = document.createElement('canvas'); cv.width = s0*5; cv.height = s0*3.2; const g0 = g; try { g = cv.getContext('2d'); g.translate(s0*2.6, s0*1.7); drawBird(f, s0, .7 - t*10); } catch(e) { console.error(e); } g = g0; return {n:f.n, src:cv.toDataURL()}; }), encyclo: () => { const it = f => ({n:f.n, r:RN[f.r], c:RC[f.r], src:fishIcon(f)});
       const big = f => { const cv = document.createElement('canvas'); cv.width = 760; cv.height = 520; const g0 = g; try { g = cv.getContext('2d'); g.translate(380, 300); drawFish({f, vx:1, ph:0, gold:false}, 0, 0); } catch(e) {} g = g0; return cv.toDataURL(); };
       const fishG = LOCS.map(L => ({g:L.n, items:[].concat(...FISH[L.k]).concat(SPEC[L.k].filter(f => f.special != 'fishmax')).map(it)}));
