@@ -139,3 +139,13 @@ Built in 25l: west out of Cinder Halt, the Back Lot, a door, a room, a wizard ca
 
 ## Tiers as built (25p). Jonah: "climbing a tier is really hard take inspiration from uhhh.... cradle by will wight"
 See the header of the-wilds-tiers.js for the rules and numbers. Inspiration only: gather slowly, then a breakthrough you can fail. Nothing is copied.
+
+## TRADE ASCENSIONS (build 30c, Part 1 of Jonah's brief "wilds-ascensions-and-drowned-stair.txt")
+At each growth (tiers 3 Alloy, 6 Ruby, 9 Lowpre, 12 Anomaly, 13 Electric) the trade ASCENDS: a new name, a new look, a new rule and a big jump in power, with a short scene. File: the-wilds-ascend.js (W.asc). All names and numbers are proposals (MORNING-REPORT).
+- Warrior: Warrior, Blade-Sworn, Ironhand, Warbreaker, Lord of the Lowmarch Blade, The Last Edge. Rules: Wide Swing (+10 reach), Round Cut (hits behind too), Iron Skin (+1 heart), Heavy Edge (throws enemies back), The Last Edge (swings a quarter faster).
+- Archer: Archer, Longeye, Windcutter, Storm Fletcher, Marsh-Lantern Hunter, Skyfall. Rules: Twin Shot (2 arrows), Piercing Arrow (+1 pierce), Quick Draw (a fifth faster), Volley (3 arrows), Skyfall (pierces everything).
+- Tank: Tank, Bulwark, Stonewall, Cinder Gate, The Unmoving, The Mountain That Walks. Rules: Shield Bash (0.8 s stun; never a boss), Stonewall (+2 hearts), Quake (hits all around), The Unmoving (+8 reach), The Mountain That Walks (+2 hearts).
+- Mage: Mage, Lampwright, Emberseer, Flamecaller, Keeper of the Ninth Flame, The Living Lantern. Rules: Chain Bolt (jumps to a second enemy), Piercing Fire (+1 pierce), Burst (half damage to enemies near the hit), Quick Cast (a fifth faster), The Living Lantern (chains 4 times).
+- Power: the trade's attack damage x1.35 per ascension (x4.5 at the fifth). Tier damage is now x1.08 a tier (Diamond x1.85, Electric x2.72; was +5% a tier). Hearts still stop at 20.
+- Look: a cape in the trade's colour (longer each time), shoulder plates (gold from the fourth), a lamp aura (third), a trim (fourth), a gold circlet (fifth).
+- Old saves: a walk already past tier 3 / 6 gets its ascensions the first time it loads, with the scene once (S.asc). Nothing is taken away.

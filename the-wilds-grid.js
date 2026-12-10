@@ -42,7 +42,7 @@
     for (const f of A.fires) list.push({y:f.gy*TS + 26, f:() => { g.save(); g.translate(f.gx*TS + 15, f.gy*TS + 26); art.fire(g, t, true); g.restore(); }});
     for (const q of A.gates) list.push({y:q.gy*TS + 27, f:() => { g.save(); g.translate(q.gx*TS + 15, q.gy*TS + 27); g.scale(.8, .8); art.gate(g, q.label); g.restore(); }});
     for (const e of G.foes) list.push({y:e.dy*TS + 26, f:() => { g.save(); g.translate(e.dx*TS + 15, e.dy*TS + 26); g.scale(e.dir, 1); if (e.hurt > 0) g.globalAlpha = .5; art.FOE[e.k](g, t, {ph:e.i, mode:e.mode == 'tele' ? 'tele' : ''}); g.restore(); }});
-    list.push({y:G.dy*TS + 26.5, f:() => { g.save(); g.translate(G.dx*TS + 15, G.dy*TS + 26 - (G.hop > 0 ? Math.sin(Math.PI*(1 - G.hop/.3))*8 : 0)); g.scale(G.fx < 0 ? -1 : 1, 1); art.lamp(g, t); art.person(g, S.cls, t, false, G.swing > 0 ? G.swing/.16 : 0); g.restore(); }});
+    list.push({y:G.dy*TS + 26.5, f:() => { g.save(); g.translate(G.dx*TS + 15, G.dy*TS + 26 - (G.hop > 0 ? Math.sin(Math.PI*(1 - G.hop/.3))*8 : 0)); g.scale(G.fx < 0 ? -1 : 1, 1); W.asc && W.asc.back(g, S, t); art.lamp(g, t); art.person(g, S.cls, t, false, G.swing > 0 ? G.swing/.16 : 0); W.asc && W.asc.front(g, S, t); g.restore(); }});
     list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     g.strokeStyle = art.LAMP; g.lineWidth = 1.5; g.strokeRect((G.x + G.fx)*TS + 4.5, (G.y + G.fy)*TS + 4.5, TS - 9, TS - 9);   // the square you face
     if (G.shot) { g.strokeStyle = art.LAMP; g.lineWidth = 2; g.beginPath(); g.moveTo(G.shot.x0*TS + 15, G.shot.y0*TS + 12); g.lineTo(G.shot.x1*TS + 15, G.shot.y1*TS + 12); g.stroke(); }

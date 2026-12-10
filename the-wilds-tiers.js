@@ -41,16 +41,16 @@
   const onHurt = S => { T0(S).run = 0; };
   const onFire = (S, key) => { const q = T0(S); if (!q.f.includes(key)) q.f.push(key); };
   const onYard = S => { T0(S).yard++; };
-  const dmg = S => 1 + .05*(S.tier | 0);
-  const atk = S => { const a = Object.assign({}, (W.CLASSES[S.cls] || W.CLASSES.none).atk), u = ups(S); a.dmg += u; if (S.cls == 'warrior') a.reach += 4*u; if (S.cls == 'archer') a.range += 30*u; if (S.cls == 'mage') a.pierce = (a.pierce || 0) + u; return a; };
-  const hearts = S => S.cls == 'tank' ? ups(S) : 0;
+  const dmg = S => Math.pow(1.08, S.tier | 0);   /* 30c (brief Part 1: 'tier damage also grows faster than +5% per tier'): x1.08 a tier (Diamond x1.85, Electric x2.72; was 1.4 / 1.65) */
+  const atk = S => { const a = Object.assign({}, (W.CLASSES[S.cls] || W.CLASSES.none).atk), u = ups(S); a.dmg += u; if (S.cls == 'warrior') a.reach += 4*u; if (S.cls == 'archer') a.range += 30*u; if (S.cls == 'mage') a.pierce = (a.pierce || 0) + u; return W.asc ? W.asc.mod(a, S) : a; };   /* 30c: trade ascensions (the-wilds-ascend.js) */
+  const hearts = S => (S.cls == 'tank' ? ups(S) : 0) + (W.asc ? W.asc.hearts(S) : 0);
   // ---- steadying the flame ----
   let T = null;
   const rules = t => ({rounds:3, speed:1.5, width:.3, time:12});
   const zone = () => { T.zc = .15 + Math.random()*.7; T.left = T.R.time; };
   const start = () => { const sh = W.sh, S = sh.S(); if (!full(S)) { const n = left(S); if ((S.tier | 0) < MAX) sh.say('Not yet. ' + n + ' thing' + (n == 1 ? '' : 's') + ' left before the flame. Press G to see them.', 5); return false; } const t = (S.tier | 0) + 1; T = {t, R:rules(t), n:0, ph:Math.random()*6, m:0, zc:.5, left:5}; zone(); sh.openP({k:'trial'}); return true; };
   const fail = (why, quit) => { const sh = W.sh; if (quit) { T = null; sh.closeP(); return sh.say('You step back from the fire. Nothing is lost. Come back when you like.', 4); } T.n = 0; zone(); sh.say(why + ' Nothing is lost. Go again.', 3); };
-  const win = () => { const sh = W.sh, S = sh.S(); S.cin = Math.max(0, (S.cin | 0) - 40*T.t*T.t); S.tier = T.t; S.glow = 0; S.tq = {}; S.hp = sh.maxHp(S); sh.save(); const grew = UP.includes(T.t); T = null; sh.closeP(); W.play.fx && W.play.fx(); sh.say('You are ' + name(S.tier) + '.' + (grew && S.cls != 'none' ? ' Your trade grows.' : '') + ' The next list is a different one.', 7); };
+  const win = () => { const sh = W.sh, S = sh.S(); S.cin = Math.max(0, (S.cin | 0) - 40*T.t*T.t); S.tier = T.t; S.glow = 0; S.tq = {}; S.hp = sh.maxHp(S); sh.save(); const grew = UP.includes(T.t); T = null; sh.closeP(); W.play.fx && W.play.fx(); sh.say('You are ' + name(S.tier) + '.' + (grew && S.cls != 'none' ? ' Your trade ascends.' : '') + ' The next list is a different one.', 7); if (grew && W.asc) W.asc.ascend(S); };   /* 30c: the ascension scene */
   const press = c => { if (!T) return; if (c == 'me') return fail('', true); if (c != 'use' && c != 'jump' && c != 'hit') return; if (Math.abs(T.m - T.zc) <= T.R.width/2) { T.n++; if (T.n >= T.R.rounds) win(); else zone(); } else fail('The flame slipped.'); };
   const tick = dt => { if (!T) return; T.ph += dt*T.R.speed; T.m = (Math.sin(T.ph) + 1)/2; T.left -= dt; if (T.left <= 0) fail('You waited too long.'); };
   const draw = (g, t) => { if (!T) return; const sh = W.sh, F = sh.FONT, x0 = 70, w = 340, y = 132; g.fillStyle = 'rgba(29,26,24,.93)'; g.fillRect(40, 44, 400, 180); g.strokeStyle = '#f2c84b'; g.lineWidth = 1.5; g.strokeRect(40, 44, 400, 180);
