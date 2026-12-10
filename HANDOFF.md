@@ -1882,3 +1882,6 @@ LEFT, in order:
 - Hooks in sugar-siege.js: BT.ltree + base stats, bStats, towerTick, field cost (held tree), both chew lines, both rubble restores, endWave, the gate signature (tree towers), the canopy draw, the build list on a tile. sugar-place.js: types(L, X, x, y) (Lollipop Tree only on grove floor, a tree only the shooting kinds), canPlace allows trees.
 - Tests: dev-tests/sugar-forest.js (15). All 40 sugar-*.js tests run: all pass except the old sugar-sneaky.js 'Little Mushroom' one (unchanged, Q224).
 - Next: terrain stage 4 (the 24 levels on layout gv 3; runs in progress keep gv 2).
+
+31r · BUG FIX Cog Hollow (Jonah 16:35: "I put iron plates into storage chest and it doesn't count them")
+- >>> DEVELOPED GAMES CHAT: cog-belts.js chest "Sell everything inside" paid coins but never added to G.sold / G.soldAll, and contracts (ctProgress) and sold() goals count G.sold, so chest sales never counted. It now adds them. Contract board text mentions it. Test cog-chest-count.js; cog-hollow, stage3-sim, stage4-sim pass.
