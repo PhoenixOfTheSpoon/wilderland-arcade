@@ -537,3 +537,12 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        Boss: the Hush, 150. Phase 1 it snuffs your lamps (two lamps lighting it at once dazzles it); phase 2 it knocks down lamplighters (sparks from three of them at once make it reel); phase 3 it sweeps whole rows (Flare with E when it nears the hearth to blind it). Warnings 0.8 s, 2 s still after each, orbs at most 3, hearth hits at most 3 of 10.
        Rewards: Near Rows +40 cinders, Old Ford +60, the Hush 200 and experience, first time only.
        Fires: the Fields' fires don't count for 'every fire' (still waiting on 209).
+  213. THE CROOKED COURT (30h, Part 2 world 4, 'really bad chess', built while you slept: CHANGE ANY OF THESE):
+       A 6 x 6 board, you play white, take their king to win (I left out check and checkmate: simpler for kids, and the misbehaving pieces make 'check' messy). Pawns don't double-step; they become queens at the far side.
+       Table 1, the Stubborn Pawns: Gerald (your pawn) thinks he is a queen and moves 1 square any way; Doris (their pawn) jumps like a knight, forwards only; the rooks won't move along a line the other rook is on.
+       Table 2, the Runaway King: their king runs up to 2 squares when threatened (that is his move); bishops swap every 3rd turn (they glow first); knights are tired the turn after they move.
+       The Judge: ruling 1 take their queen; ruling 2 take 3 pieces (different piece kinds count double) while a gavel square removes whoever stands on it after their next move (never kings, one at a time, warned a full turn ahead); ruling 3 take the king with swapping bishops and tired knights.
+       The opponent looks one move ahead (takes the most valuable piece it can, avoids leaving pieces hanging). It is beatable with care. Want it smarter or kinder?
+       No randomness except the opponent's tie-breaks, so every rule can be planned around (my call, so it stays 'winnable with real thinking').
+       Rewards: +40 and +60 cinders for the tables, the Judge 200 and experience, first time only.
+       This finishes Part 2: all four doors of the Sunken Crossing are open. Fires in all four worlds still don't count for 'every fire' (209).
