@@ -36,7 +36,7 @@ const pick = X => { const H = X.hero, R = X.R, pool = ['rush', 'shield', 'coins'
   if (H && H.hp < maxH(X)) pool.push('heart', 'heart'); if (R && X.keepMax && R.keepHP < X.keepMax()*.9) pool.push('cake', 'guard'); else pool.push('guard'); return pool[Math.floor(Math.random()*pool.length)]; };
 const put = (X, x, y, k) => { if (X.R !== runR) { runR = X.R; reset(); } if (drops.length >= MAXF) return; drops.push({k:k || pick(X), x, y, t:LIFE, a:Math.random()*TAU}); };
 // called from killE: e = the defeated enemy (boss = true for a boss)
-P.drop = (e, X, boss) => { try { if (!X.R || X.R.phase != 'wave') return; if (boss) { put(X, e.x - 14, e.y); put(X, e.x + 14, e.y); return; } if (Math.random() < CH) put(X, e.x, e.y); } catch (er) {} };
+P.drop = (e, X, boss) => { try { if (!X.R || X.R.phase != 'wave') return; if (boss) { put(X, e.x - 14, e.y); put(X, e.x + 14, e.y); return; } if (Math.random() < (P.chance == null ? CH : P.chance)) put(X, e.x, e.y);   /* P.chance: tests set 0 so random drops never change other tests */ } catch (er) {} };
 const alive = X => X.enemies.filter(e => !e.dead);
 const take = (d, X) => { const K = KINDS[d.k], H = X.hero, R = X.R; X.fxBurst(d.x, d.y, 16, K.col); try { X.tone(880, .06, 'triangle', .03); X.tone(1320, .08, 'triangle', .025); } catch (er) {}
   if (K.d) T[d.k] = K.d;

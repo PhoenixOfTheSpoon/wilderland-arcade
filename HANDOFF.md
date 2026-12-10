@@ -1593,3 +1593,5 @@ LEFT, in order:
 - Safety: the cut can never bring a Rebirth goal below 1e7 (the first Rebirth), so no free instant Rebirth loops. Head start total stays under 100% (Ultra max 25% + Road 35% cap).
 - economy.js Prestige card: the "Rebirth N / 10" bar counts Echo Rebirths.
 - Test: dev-tests/mega-tree.js (10). ultra-prestige 10, ultra-tree 24, super-prestige, currency-ladder, rebirth-*, prestige-*, roads, smoke, mines-board-big pass.
+
+- 29m (Dec 10, overnight): SUGAR SIEGE lollipop helpers (approved list, item 3). New sugar-lolly.js (ADDONS after sugar-power.js): SS.lolly {tick, draw, rows, buy, owned}. Stored in the run (R.lolly {zap, scoop, mend}, 0 to 3), bought in keepUI rows. Hooks: update calls lolly.tick after pw.tick; draw calls lolly.draw before pw.drawTop. Zap damage uses src 'helper'. Scoop pulls SS.pw.drops. Mend counts only while the hero (or at lv3 the Keep) is hurt. Tests can set WLSugar.pw.chance = 0 to stop random power-up drops (sugar-heroes.js does now: a picked Mini Me made the Donut Lord splash test flaky). Test: dev-tests/sugar-lolly.js (14).

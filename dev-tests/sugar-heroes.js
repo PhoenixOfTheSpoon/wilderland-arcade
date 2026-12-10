@@ -1,7 +1,7 @@
 // 25c: Sugar Siege: choose your character (sugar-heroes.js): the card, the four heroes, saving, a reload, the Sorcerer untouched
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:768}}}); let fails = 0; const ok = (n, c, v) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 320) : '')); };
- await p.evaluate(app + '.openSugar()'); await p.waitForTimeout(3000);
+ await p.evaluate(app + '.openSugar()'); await p.waitForTimeout(800); await p.evaluate('window.WLSugar.pw && (window.WLSugar.pw.chance = 0)');   /* 29m: no random power-up drops in this test */ await p.waitForTimeout(3000);
  const S = s => p.evaluate('(()=>{ const d = window.WLSugar._dbg(), HS = window.WLSugar.heroes, TS = 32; ' + s + ' })()');
  let r = await S(`for (let q = 1; q < 24; q++) d.SV.done[q] = {s:1, d:'normal'}; d.startLevel(6, 'normal'); return {hero:d.R.hero || null, hp:d.hero.hp, max:d.hmax()}`);
  ok('a new run starts as the Sugar Sorcerer with 2 hearts', !r.hero && r.hp == 2 && r.max == 2, r);
