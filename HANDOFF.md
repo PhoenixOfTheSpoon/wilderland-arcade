@@ -1624,3 +1624,16 @@ LEFT, in order:
 - Tests: dev-tests/ultra-big.js (11), ultra-tree 24, mega-tree 10, ultra-prestige 10.
 
 - 29s (Dec 10, overnight): SUGAR SIEGE safe zones (approved list, item 5; Jonah's answers 20:24). New sugar-safe.js (ADDONS after sugar-bounce.js): SS.safe {zones, protect, blocks, tick, draw, txt, full} and SS.artFn.gazebo. BT.gazebo (cost 90/120/170, br Grand / Healing, hp 200, from 1, 1 a level). Hooks: hurtHero returns while SS.safe.protect(X); eStep and the flow-field walk refuse a step into a working ring; towerTick returns for gazebo; update calls safe.tick; draw calls safe.draw before the y-sorted entities. Starts on stepping IN (wasIn), 8 s on, 20 s rest, one timer. sugar-lolly.js test made deterministic (a frozen enemy keeps the wave going). Test: dev-tests/sugar-safe.js (14). Jonah at 21:00: stop asking questions tonight, he is asleep: decide and list choices in MORNING-REPORT.
+
+## 29t (Dec 9, Opus session, Jonah away): THE HIDDEN TREE — SECRET, never mention it to players (no What's New line, no tips, no help text)
+- Jonah: "secret tree which for every 100 achievements you get a secret power that has to do with something completely unrelated but so cool and everyone else wants to know how to get it". He chose all four kinds (things others can see, change your world, hidden places, silly tricks) and "invisible until 100 achievements".
+- whimsy.js (loaded after ultra.js): U.TREES.secret "Hidden Tree", hidden(P) while seeds < 1, so its button (third, on the Ultra / Mega card) does not exist below 100 achievements. 1 Secret Seed per 100 achievements (U.achCount = (P.ach||[]).length; tests replace U.achCount because achievements are rebuilt from stats). The first time a player has a seed: one toast "SOMETHING NEW GREW IN THE PRESTIGE TAB" (P.sSeen).
+- 12 powers, 1 seed each, 4 branches of 3 bought in order. NOTHING gives tickets, stars or any currency.
+  Showy: Comet Trail (pointer sparks), Ripple Taps, Little Walker (house-style round deadpan creature walking along the bottom, blinks, waves when it rests).
+  Your World: Dusk and Night (a multiply tint over the whole page), Weather (snow / leaves / petals), The Hidden Song (original music-box tune, WebAudio).
+  Hidden Places: The Hollow (a cosy drawn room inside the tree: round moon window, shelf with a trophy per 100 achievements, lamp, the walker), Star Catcher (30-second catch game, best in P.sBest, no reward), Wishing Well (a random original fortune as a toast).
+  Silly Tricks: Squeaky Buttons, Topsy-Turvy (the page turns upside down for 2 s), Fish Bowl (three fish swim across the top now and then).
+- "Others can see" = people looking at your screen (no other player sees anything: that would need a firestore.rules change, which Jonah publishes by hand). Powers can be switched off on their card (P.sOn).
+- Overlays: one fixed canvas + one tint layer, pointer-events none, created only while a power needs them; Low FX halves the particles. Places (Hollow, Star Catcher) keep every key from the arcade while open (Escape closes).
+- ultra.js hooks: U.buttons skips a tree with hidden(P); an owned node's card can show T.actions[id] buttons; U.THEME / U._el / U._ic exported. dc.html: WLU.api = roadApi() (next to WLR.attach), PEXTRA + stree, sSpent, sOn, sBest, sSeen. icons-data.js: seed icon.
+- Test: dev-tests/secret-tree.js (18).

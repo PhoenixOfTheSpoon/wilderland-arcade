@@ -126,6 +126,7 @@
   let ov = null;
   const INK = '#221E1F', BARK = '#9B6A43', BARK2 = '#7A5233', ROOT = '#B08A5A', ROOTS = '#8A6946', NR = 34;
   const THEME = {ultra:{sky:'#D8D2E4', hill1:'#C3C7CF', hill2:'#B4C5AC', stars:true, leaves:['#A9B895', '#B4C5AC', '#B9AFCF', '#9CAD88']}, mega:{sky:'#F1DCC2', hill1:'#D9C4A2', hill2:'#B4C5AC', sun:true, leaves:['#C9B46A', '#D9A45B', '#A9B895', '#C59A6A']}};
+  U.THEME = THEME; U._el = el; U._ic = ic;
   const RNG = k => { const x = Math.sin(k*127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
   const scene = (T, lay) => { if (T._scene) return T._scene; const clumps = [], roots = [];   // built once: the crown clumps and the roots
     let k = 0; T.boughs.forEach(B => B.nodes.forEach((nd, i) => { if (i % 2) return; const q = lay.pos[nd[0]]; if (!q) return; k++; const a = RNG(k)*Math.PI*2, d = 40 + RNG(k + 3)*50; clumps.push({x:q.x + Math.cos(a)*d, y:q.y + Math.sin(a)*d, r:85 + RNG(k + 9)*55, c:k % 4}); }));
@@ -165,7 +166,8 @@
         own ? 'Owned' : c.why == 'req' ? 'Buy ' + c.req.n + ' first' : c.why == 'stars' ? 'Needs ' + nd.cost.toLocaleString('en-US') + ' ' + T.cur + (nd.cost == 1 ? '' : 's') + ' (' + c.short.toLocaleString('en-US') + ' more)' : 'Buy for ' + nd.cost.toLocaleString('en-US') + ' ' + T.cur + (nd.cost == 1 ? '' : 's'));
       if (!c.ok) btn.disabled = true;
       btn.addEventListener('click', () => { const patch = U.buy(P(), sel); if (!patch) { a.sfx && a.sfx('bad'); return; } a.setP(patch); a.sfx && a.sfx('win'); a.toast && a.toast(T.title.toUpperCase() + ' · ' + nd.n.toUpperCase() + ' · ' + nd.d.toUpperCase()); fillTop(); cardFill(); ask(); });
-      row.append(btn, el('button', {style:pill({background:'#fff', color:INK, cursor:'pointer'}), onclick:() => { sel = null; cardFill(); ask(); }}, 'Close')); card.append(row); };
+      row.append(btn, el('button', {style:pill({background:'#fff', color:INK, cursor:'pointer'}), onclick:() => { sel = null; cardFill(); ask(); }}, 'Close')); card.append(row);
+      if (own && T.actions && T.actions[sel]) { const xr = el('div', {cls:'wlu-acts', style:{display:'flex', gap:'8px', flexWrap:'wrap', marginTop:'8px'}}); T.actions[sel](a, xr, () => cardFill(), pill); card.append(xr); } };   // a tree can add its own buttons to an owned node's card
     // ----- drawing (world units; ground at y = 0) -----
     const seg = (x0, y0, x1, y1, w0, w1, col, pass) => { const mx = (x0 + x1)/2 + (y1 - y0)*.08, my = (y0 + y1)/2 - (x1 - x0)*.08, N = 6; g.lineCap = 'round';
       for (let k = 0; k < N; k++) { const t0 = k/N, t1 = (k + 1)/N, p = t => [(1-t)*(1-t)*x0 + 2*t*(1-t)*mx + t*t*x1, (1-t)*(1-t)*y0 + 2*t*(1-t)*my + t*t*y1], A = p(t0), Bq = p(t1), w = w0 + (w1 - w0)*t0;
@@ -225,7 +227,7 @@
   U.close = () => { if (!ov) return; const a = ov.a; ov.off && ov.off(); ov.box.remove(); ov = null; try { a.rerender && a.rerender(); } catch (e) {} };
   U.isOpen = () => !!ov;
   U.buttons = (a, box) => { const b = el('div', {style:{display:'flex', gap:'10px', flexWrap:'wrap', marginTop:'10px'}});
-    for (const tid in U.TREES) { const T = U.TREES[tid]; b.appendChild(el('button', {cls:'wlu-open wlu-open-' + tid, style:{flex:'1 1 200px', minHeight:'52px', border:'3px solid #221E1F', borderRadius:'14px', background:T.accent, color:'#fff', fontFamily:'inherit', fontWeight:800, fontSize:'16px', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:'8px'}, onclick:() => U.open(tid, a)}, ic(T.icon, 24), el('span', null, 'Open the ' + T.title))); }
+    for (const tid in U.TREES) { const T = U.TREES[tid]; if (T.hidden && T.hidden(a.P())) continue; b.appendChild(el('button', {cls:'wlu-open wlu-open-' + tid, style:{flex:'1 1 200px', minHeight:'52px', border:'3px solid #221E1F', borderRadius:'14px', background:T.accent, color:'#fff', fontFamily:'inherit', fontWeight:800, fontSize:'16px', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:'8px'}, onclick:() => U.open(tid, a)}, ic(T.icon, 24), el('span', null, 'Open the ' + T.title))); }
     box.appendChild(b); };
   const wrap = () => { const W = E(); if (!W || !W.ptPanel || W.ptPanel._wlu) return false; const old = W.ptPanel;
     W.ptPanel = a => { const box = old(a); try { const first = box.firstChild; box.insertBefore(U.card(a), first ? first.nextSibling : null); } catch (e) { console.error('[ultra] card', e); } return box; }; W.ptPanel._wlu = true; return true; };
