@@ -1695,3 +1695,28 @@ LEFT, in order:
 - place(): a saved rest index that is no longer a rest ledge falls back to the nearest rest ledge below (S.rest updated). Nothing else in the save changes.
 - _dbg gains build, airDrain, airMax, MOUNTS, SPEED. Test dev-tests/monty-air.js (4): 3 rests each, a careful climber (1.25 × walk + 0.7 s per jump) uses under half a bottle per stretch on every mountain, faster drain than before, saved rest is a rest. monty-jump, monty-admin, learn-arcade, learn-reload pass.
 - NOT DONE: re-checking facts 13-18 against the full source pages (Q156). WebFetch needs Jonah's approval in this session and he is away; next check-in tries again.
+
+30q · (builder chat, unattended, WORK-QUEUE item 5) HIDDEN TREE: SEEDS EVERY 50, POINTER POWERS, GLOWING NAMES. SECRET: no What's New line, nothing player-facing.
+- whimsy.js: U.seeds = achievements / 50 (was 100); the tree appears from 50 achievements. Hollow jars count per 50.
+- 7 new powers (19 in all): bough Pointer (s_cursor Star Pointer: star / paw / heart / flame, one style tag; s_halo Halo; s_shadow Shadow Friend, a small round creature that trails the pointer), bough Pointer Tricks (s_bubbles, s_confetti, s_chalk Chalk Line fading in 2 s), and s_glow Glowing Name as a 4th Showy node.
+- Glowing Name: dc.html addScore adds gl:1 to the game-board row when U.glowOn(P); the board fetch maps r.gl; nmCss adds a gold text-shadow. NO rules change needed: boards/{board}/scores create/update do not limit the field list. It shows from the player's next new best on that board (a row is only written when the score goes up). Not on the usernames-based overall boards (would need the setTix field list and the usernames rule; left out).
+- Test secret-tree.js now 24 (thresholds 50, seed count 5 at 250, pointer powers, paw cursor, glow mark).
+- NOT BUILT, NEEDS A RULES CHANGE (helper chat to review, Jonah publishes): SEEING OTHER PLAYERS' CURSORS. Proposed rule (firestore.rules, next to /presence):
+```diff
++    // 30q Hidden Tree: live pointer of players who own the Shared Pointer power. One small row per player,
++    // at most one write every 2 seconds, positions as 0..1 fractions of the screen, only the screen name (no game data).
++    match /cursors/{uid} {
++      allow read: if signedIn();
++      allow create, update: if signedIn() && uid == me()
++        && request.resource.data.keys().hasOnly(['u', 'x', 'y', 'k', 'w', 'at'])
++        && request.resource.data.u is string && request.resource.data.u.size() <= 16
++        && request.resource.data.x is number && request.resource.data.x >= 0 && request.resource.data.x <= 1
++        && request.resource.data.y is number && request.resource.data.y >= 0 && request.resource.data.y <= 1
++        && request.resource.data.k in ['star', 'paw', 'heart', 'flame', 'dot']
++        && request.resource.data.w is string && request.resource.data.w.size() <= 20
++        && request.resource.data.at == request.time
++        && (resource == null || request.time > resource.data.at + duration.value(2, 's'));
++      allow delete: if signedIn() && (uid == me() || isAdmin());
++    }
+```
+  Client plan once published: a power s_share (bough Pointer) writes {u, x, y, k, w:screen} every 2-3 s while the pointer moves on the home screen only, and draws other rows newer than 10 s on the same screen as small drawn pointers with the name. Cost: one write per 2 s per sharing player; one listener on /cursors where at > now - 10 s.

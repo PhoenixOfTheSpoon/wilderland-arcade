@@ -1,31 +1,34 @@
 // Wilderland Arcade · build 29t. Jonah, Dec 9: "secret tree which for every 100 achievements you get a secret power that has to do with something
 // completely unrelated but so cool and everyone else wants to know how to get it". He chose: things others can see, change your world, hidden places,
-// silly tricks; invisible until 100 achievements. SECRET: nothing player-facing mentions this before a player has 100 achievements (no What's New line,
+// silly tricks; invisible until the first Secret Seed (50 achievements since 30q). SECRET: nothing player-facing mentions this before a player has 100 achievements (no What's New line,
 // no tip, no help text). Players who qualify find a third button on the Prestige tab, under the Ultra and Mega Tree buttons.
-//  · 1 Secret Seed per 100 achievements ((P.ach||[]).length / 100). 12 powers, 1 seed each, four branches of three, each bought in order.
+//  · 1 Secret Seed per 50 achievements (30q, was 100). 18 powers, 1 seed each, six branches of three, each bought in order. 30q added Pointer and Pointer Tricks (Jonah: cursor powers).
 //  · Nothing here gives tickets, stars or any currency: they are just for fun (and for showing off on your screen).
 //  · Save fields (PEXTRA in the dc.html): stree {id:true}, sSpent, sOn {id:false when switched off, tint:'dusk'|'night', weather:'snow'|'leaves'|'petals'}, sBest (Star Catcher), sSeen.
 (() => {
   const U = window.WLU; if (!U || !U.TREES) return;
   const A = () => window.Arcade || {}, INK = '#221E1F', api = () => U.api, P = () => (api() ? api().P() : null) || {};
+  U.glowOn = p => on(p, 's_glow');   // 30q: dc.html addScore puts gl:1 on game leaderboard rows (boards/{g}/scores allow extra fields; no rules change)
   U.achCount = p => ((p && p.ach) || []).length;   // achievements are rebuilt from stats on every save, so tests replace this function instead
-  U.seeds = p => Math.floor(U.achCount(p) / 100);
+  U.seeds = p => Math.floor(U.achCount(p) / 50);   // 30q: was 100
   const on = (p, id) => U.has(p, id) && !((p.sOn || {})[id] === false);
   const setOn = (a, k, v) => { const p = a.P(); a.setP({sOn:{...(p.sOn || {}), [k]:v}}); };
   const B = (n, icon, nodes) => ({n, icon, fx:'secret', nodes:nodes.map(([id, nm, d]) => [id, nm, 1, 1, d])});
   U.TREES.secret = {key:'stree', spent:'sSpent', title:'Hidden Tree', cur:'Secret Seed', icon:'seed', accent:'#3E8E8A', main:3,
     free:p => Math.max(0, U.seeds(p) - (p.sSpent || 0)), hidden:p => U.seeds(p) < 1, boughs:[
-    B('Showy', 'star', [['s_trail', 'Comet Trail', 'Your pointer leaves a trail of little sparks.'], ['s_ripple', 'Ripple Taps', 'Every tap or click sends out a ring.'], ['s_walker', 'Little Walker', 'A small round friend walks along the bottom of your screen.']]),
+    B('Showy', 'star', [['s_trail', 'Comet Trail', 'Your pointer leaves a trail of little sparks.'], ['s_ripple', 'Ripple Taps', 'Every tap or click sends out a ring.'], ['s_walker', 'Little Walker', 'A small round friend walks along the bottom of your screen.'], ['s_glow', 'Glowing Name', 'Your name glows on the game leaderboards, for everyone to see (from your next new best).']]),
     B('Your World', 'moon', [['s_tint', 'Dusk and Night', 'Turn the whole arcade to dusk or night, just for you.'], ['s_weather', 'Weather', 'Snow, falling leaves or petals drift over your screen.'], ['s_song', 'The Hidden Song', 'A song nobody else has heard.']]),
     B('Hidden Places', 'key', [['s_room', 'The Hollow', 'A cosy room inside the tree. Only you have the key.'], ['s_stars', 'Star Catcher', 'A little game: catch the falling stars.'], ['s_well', 'Wishing Well', 'Toss a coin and hear your fortune.']]),
-    B('Silly Tricks', 'dice', [['s_squeak', 'Squeaky Buttons', 'Every button you press squeaks.'], ['s_flip', 'Topsy-Turvy', 'Turn the whole arcade upside down for a moment.'], ['s_fish', 'Fish Bowl', 'Little fish swim across the top of your screen.']])]};
+    B('Silly Tricks', 'dice', [['s_squeak', 'Squeaky Buttons', 'Every button you press squeaks.'], ['s_flip', 'Topsy-Turvy', 'Turn the whole arcade upside down for a moment.'], ['s_fish', 'Fish Bowl', 'Little fish swim across the top of your screen.']]),
+    B('Pointer', 'target', [['s_cursor', 'Star Pointer', 'Your mouse pointer becomes a star, a paw, a heart or a flame.'], ['s_halo', 'Halo', 'A soft light follows your pointer around.'], ['s_shadow', 'Shadow Friend', 'A small round friend follows your pointer, always a little behind.']]),
+    B('Pointer Tricks', 'gift', [['s_bubbles', 'Bubble Pointer', 'Bubbles rise from your pointer as it moves.'], ['s_confetti', 'Confetti Clicks', 'Every click throws a little confetti.'], ['s_chalk', 'Chalk Line', 'Your pointer draws a chalk line that fades away.']])]};
   U.THEME.secret = {sky:'#4A5468', hill1:'#5E6B7A', hill2:'#6F7F6A', stars:true, leaves:['#7FA39A', '#9DB7A8', '#C9B46A', '#6E8F86']};
   U._index();
   // ---------- the overlay that draws the on-screen powers (never takes clicks) ----------
-  let cv = null, g = null, parts = [], raf = 0, tintEl = null, walker = {x:-40, dir:1, t:0, blink:0, pause:0}, fishT = 8, ptr = {x:-99, y:-99};
+  let cv = null, g = null, parts = [], raf = 0, tintEl = null, curEl = null, cur = {x:-99, y:-99, sx:-99, sy:-99, t:0}, chalk = [], walker = {x:-40, dir:1, t:0, blink:0, pause:0}, fishT = 8, ptr = {x:-99, y:-99};
   const lowFx = () => !!A().lowFx, rr = (a, b) => a + Math.random()*(b - a);
   const ensure = () => { if (cv) return; cv = document.createElement('canvas'); cv.className = 'wlw-cv'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147482000'; document.body.appendChild(cv); g = cv.getContext('2d'); };
-  const anyAnim = p => ['s_trail', 's_ripple', 's_walker', 's_weather', 's_fish'].some(id => on(p, id));
+  const anyAnim = p => ['s_trail', 's_ripple', 's_walker', 's_weather', 's_fish', 's_halo', 's_shadow', 's_bubbles', 's_confetti', 's_chalk'].some(id => on(p, id));
   const loop = t0 => { raf = 0; const p = P(); if (!anyAnim(p) && !parts.length) { if (cv) { cv.remove(); cv = null; } return; } ensure();
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (cv.width != Math.round(w*dpr)) { cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     const dt = 1/60, wx = (p.sOn || {}).weather || 'snow';
@@ -40,7 +43,17 @@
         g.restore(); return q.y < h + 20 && q.on !== false && on(P(), 's_weather'); }
       if (q.k == 'f') { g.save(); g.translate(q.x, q.y + Math.sin(q.a)*4); g.scale(q.vx > 0 ? 1 : -1, 1); g.fillStyle = q.c; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, 0, 13, 8, 0, 0, 7); g.fill(); g.stroke();
         g.beginPath(); g.moveTo(-11, 0); g.lineTo(-21, -7 + Math.sin(q.a*2)*2); g.lineTo(-21, 7 + Math.sin(q.a*2)*2); g.closePath(); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(6, -2, 1.8, 0, 7); g.fill(); g.restore(); return q.x > -80 && q.x < w + 80; }
+      if (q.k == 'b') { q.vx *= .98; g.globalAlpha = Math.min(1, q.life); g.strokeStyle = 'rgba(34,30,31,.55)'; g.lineWidth = 1.5; g.fillStyle = 'rgba(191,240,255,.35)'; g.beginPath(); g.arc(q.x + Math.sin(q.a)*3, q.y, q.r, 0, 7); g.fill(); g.stroke(); g.globalAlpha = 1; return q.life > 0; }
+      if (q.k == 'c') { q.vy += 380*dt; g.save(); g.translate(q.x, q.y); g.rotate(q.a*2); g.globalAlpha = Math.min(1, q.life*2); g.fillStyle = q.c; g.fillRect(-3, -1.5, 6, 3); g.globalAlpha = 1; g.restore(); return q.life > 0 && q.y < h + 10; }
       return false; });
+    // 30q Pointer: halo, chalk line, shadow friend
+    cur.t += dt;
+    if (on(p, 's_halo') && cur.x > -50) { const gr = g.createRadialGradient(cur.x, cur.y, 4, cur.x, cur.y, 46); gr.addColorStop(0, 'rgba(255,236,170,.55)'); gr.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cur.x, cur.y, 46, 0, 7); g.fill(); }
+    if (chalk.length) { const now = performance.now(); chalk = chalk.filter(c => now - c.t < 2000); g.lineCap = 'round'; g.lineJoin = 'round'; for (let i = 1; i < chalk.length; i++) { const a = chalk[i-1], c = chalk[i]; if (c.t - a.t > 120) continue; g.strokeStyle = 'rgba(251,247,238,' + (1 - (now - c.t)/2000)*.85 + ')'; g.lineWidth = 4; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.stroke(); } }
+    if (on(p, 's_shadow') && cur.x > -50) { if (cur.sx < -50) { cur.sx = cur.x; cur.sy = cur.y; } cur.sx += (cur.x - 28 - cur.sx)*Math.min(1, dt*3); cur.sy += (cur.y + 26 - cur.sy)*Math.min(1, dt*3);
+      const x = cur.sx, y = cur.sy + Math.sin(cur.t*5)*1.5, look = Math.max(-2, Math.min(2, (cur.x - x)/30));
+      g.fillStyle = '#5E6B7A'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.arc(x, y, 11, .3, 2.8); g.fill();
+      g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(x - 3.5 + look, y - 2, 2.6, 0, 7); g.arc(x + 3.5 + look, y - 2, 2.6, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(x - 3.5 + look*1.4, y - 2, 1.2, 0, 7); g.arc(x + 3.5 + look*1.4, y - 2, 1.2, 0, 7); g.fill(); }
     if (on(p, 's_walker')) { const W = walker; W.t += dt; if (W.pause > 0) W.pause -= dt; else { W.x += W.dir*38*dt; if (W.x > w + 30) { W.dir = -1; W.pause = rr(1, 3); } if (W.x < -30) { W.dir = 1; W.pause = rr(1, 3); } if (Math.random() < .002) W.pause = rr(1.5, 3); }
       W.blink -= dt; if (W.blink < -3.5) W.blink = .15; const x = W.x, y = h - 26, step = W.pause > 0 ? 0 : Math.floor(W.t*4) % 2;   // pose-to-pose: two walking poses and a hold
       g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 5, y + 6); g.lineTo(x - 7 + step*4, y + 18); g.moveTo(x + 5, y + 6); g.lineTo(x + 7 - step*4, y + 18); g.stroke();
@@ -49,6 +62,18 @@
       g.fillRect(x - 2 + W.dir*2, y + 1, 4, 1.5); if (W.pause > 0 && Math.sin(W.t*6) > .6) { g.beginPath(); g.moveTo(x + 12, y - 2); g.lineTo(x + 20, y - 12); g.stroke(); } }   // a wave while it rests
     raf = requestAnimationFrame(loop); };
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+  // 30q: the pointer is followed for the Pointer powers (cheap: two numbers per move)
+  document.addEventListener('pointermove', e => { cur.x = e.clientX; cur.y = e.clientY; const p = P();
+    if (on(p, 's_bubbles') && Math.random() < (lowFx() ? .12 : .3)) parts.push({k:'b', x:e.clientX + rr(-4, 4), y:e.clientY, vx:rr(-15, 15), vy:rr(-60, -35), r:rr(3, 6), a:rr(0, 6), life:rr(1, 1.6)});
+    if (on(p, 's_chalk')) chalk.push({x:e.clientX, y:e.clientY, t:performance.now()}); if (chalk.length > 240) chalk.splice(0, chalk.length - 240);
+    if (on(p, 's_halo') || on(p, 's_shadow') || on(p, 's_bubbles') || on(p, 's_chalk')) kick(); }, true);
+  document.addEventListener('pointerdown', e => { if (!on(P(), 's_confetti')) return; const C = ['#E4572E', '#F9BF01', '#64CDF5', '#D5F367', '#EA55AB'];
+    for (let i = 0; i < (lowFx() ? 8 : 18); i++) { const a = rr(0, 6.28), v = rr(80, 220); parts.push({k:'c', x:e.clientX, y:e.clientY, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 120, a:rr(0, 6), life:rr(.8, 1.3), c:C[i % 5]}); } kick(); }, true);
+  // Star Pointer: one style tag that swaps every pointer for a drawn icon (a switch and four shapes)
+  const CURS = {star:'star', paw:'paw', heart:'gheart', flame:'flame'};
+  const cursor = () => { const p = P(), k = on(p, 's_cursor') ? ((p.sOn || {}).cursor || 'star') : null, url = k && A().icon && A().icon.url ? A().icon.url(CURS[k] || 'star', 28) : null;
+    if (!url) { if (curEl) { curEl.remove(); curEl = null; } return; } if (!curEl) { curEl = document.createElement('style'); curEl.className = 'wlw-cursor'; document.head.appendChild(curEl); }
+    const css = '*, *::before, *::after { cursor: url(' + url + ') 14 14, auto !important; }'; if (curEl.textContent != css) curEl.textContent = css; };
   document.addEventListener('pointermove', e => { const p = P(); if (!on(p, 's_trail')) return; if (Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) < (lowFx() ? 18 : 8)) return; ptr = {x:e.clientX, y:e.clientY}; parts.push({k:'s', x:e.clientX + rr(-3, 3), y:e.clientY + rr(-3, 3), vx:rr(-20, 20), vy:rr(-30, 0), r:rr(2.5, 4.5), life:.6, c:['#F9BF01', '#FBF7EE', '#9B6AD8', '#64CDF5'][parts.length % 4]}); kick(); }, true);
   document.addEventListener('pointerdown', e => { const p = P(); if (on(p, 's_ripple')) { parts.push({k:'r', x:e.clientX, y:e.clientY, vx:0, vy:0, life:.5}); kick(); }
     if (on(p, 's_squeak') && e.target && e.target.closest && e.target.closest('button') && !A().muted && A().tone) { A().tone(rr(900, 1300), .05, 'sine', .05); setTimeout(() => A().tone(rr(1400, 1700), .05, 'sine', .04), 45); } }, true);
@@ -56,7 +81,7 @@
   const tint = () => { const p = P(), m = on(p, 's_tint') ? ((p.sOn || {}).tint || 'dusk') : null; if (!m) { if (tintEl) { tintEl.remove(); tintEl = null; } return; }
     if (!tintEl) { tintEl = document.createElement('div'); tintEl.className = 'wlw-tint'; tintEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147481000;mix-blend-mode:multiply;transition:background 1s'; document.body.appendChild(tintEl); }
     tintEl.style.background = m == 'night' ? 'rgba(70,80,130,.42)' : 'rgba(240,160,110,.28)'; };
-  setInterval(() => { try { const p = P(); tint(); if (anyAnim(p)) kick();
+  setInterval(() => { try { const p = P(); tint(); cursor(); if (anyAnim(p)) kick();
       if (U.seeds(p) >= 1 && !p.sSeen && api()) { api().setP({sSeen:1}); setTimeout(() => api().toast('SOMETHING NEW GREW IN THE PRESTIGE TAB'), 1500); } } catch (e) {} }, 1000);
   // ---------- the hidden song (original): a little music-box tune ----------
   const song = () => { const T = A().tone; if (!T) return; const N = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 988, 784, 659, 523], L = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 3];
@@ -77,7 +102,7 @@
       g2.fillStyle = '#2F3A55'; g2.beginPath(); g2.arc(450, 150, 70, 0, 7); g2.fill(); g2.strokeStyle = INK; g2.lineWidth = 6; g2.stroke(); g2.fillStyle = '#F3EAD6'; g2.beginPath(); g2.arc(475, 135, 22, 0, 7); g2.fill();   // round window and the moon
       g2.fillStyle = '#FBF7EE'; for (let i = 0; i < 6; i++) { g2.beginPath(); g2.arc(410 + (i*37) % 90, 110 + (i*53) % 80, 2, 0, 7); g2.fill(); }
       g2.fillStyle = '#6E4528'; g2.fillRect(120, 200, 200, 14); g2.strokeStyle = INK; g2.lineWidth = 4; g2.strokeRect(120, 200, 200, 14);   // a shelf with a trophy per hundred
-      for (let i = 0; i < Math.min(11, Math.floor(n/100)); i++) { const x = 135 + i*17; g2.fillStyle = '#F9BF01'; g2.fillRect(x, 180, 12, 20); g2.strokeStyle = INK; g2.lineWidth = 2.5; g2.strokeRect(x, 180, 12, 20); }
+      for (let i = 0; i < Math.min(11, Math.floor(n/50)); i++) { const x = 135 + i*17; g2.fillStyle = '#F9BF01'; g2.fillRect(x, 180, 12, 20); g2.strokeStyle = INK; g2.lineWidth = 2.5; g2.strokeRect(x, 180, 12, 20); }
       g2.fillStyle = INK; g2.font = '800 18px ' + (A().font || 'sans-serif'); g2.textAlign = 'center'; g2.fillText(n + ' achievements', 220, 250);
       g2.fillStyle = '#F2C46B'; g2.beginPath(); g2.arc(700, 300, 26 + Math.sin(t*3)*2, 0, 7); g2.fill(); g2.strokeStyle = INK; g2.lineWidth = 4; g2.stroke(); g2.fillStyle = '#6E4528'; g2.fillRect(694, 326, 12, 54); g2.strokeRect(694, 326, 12, 54);   // a glowing lamp
       const bl = (t % 4) < .15, x = 450, y = 345; g2.fillStyle = '#D9C4A2'; g2.beginPath(); g2.arc(x, y, 34, 0, 7); g2.fill(); g2.strokeStyle = INK; g2.lineWidth = 5; g2.stroke();   // the little walker, sitting
@@ -107,6 +132,7 @@
   U.TREES.secret.actions = {s_trail:tog('s_trail'), s_ripple:tog('s_ripple'), s_walker:tog('s_walker'), s_squeak:tog('s_squeak'), s_fish:tog('s_fish'),
     s_tint:pick('s_tint', 'tint', [['dusk', 'Dusk'], ['night', 'Night']]), s_weather:pick('s_weather', 'weather', [['snow', 'Snow'], ['leaves', 'Leaves'], ['petals', 'Petals']]),
     s_song:act('Play the song', song), s_room:act('Open the Hollow', () => { U.close(); hollow(); }), s_stars:act('Play Star Catcher', a => { U.close(); catcher(a); }),
+    s_cursor:pick('s_cursor', 'cursor', [['star', 'Star'], ['paw', 'Paw'], ['heart', 'Heart'], ['flame', 'Flame']]), s_halo:tog('s_halo'), s_glow:tog('s_glow'), s_shadow:tog('s_shadow'), s_bubbles:tog('s_bubbles'), s_confetti:tog('s_confetti'), s_chalk:tog('s_chalk'),
     s_well:act('Toss a coin', a => { A().tone && A().tone(1568, .08, 'sine', .05); a.toast('THE WELL SAYS: ' + FORTUNES[Math.floor(Math.random()*FORTUNES.length)].toUpperCase()); }), s_flip:act('Flip the world', () => { U.close(); flip(); })};
-  U._whimsy = {song, hollow, catcher, flip, parts:() => parts.length, tint:() => !!tintEl, overlay:() => !!cv};
+  U._whimsy = {song, hollow, catcher, flip, parts:() => parts.length, tint:() => !!tintEl, overlay:() => !!cv, cursor:() => curEl ? curEl.textContent : '', chalk:() => chalk.length, cur:() => ({...cur})};
 })();
