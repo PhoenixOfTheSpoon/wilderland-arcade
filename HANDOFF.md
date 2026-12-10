@@ -1495,3 +1495,11 @@ LEFT, in order:
 - prestige-tree-grow.js: several trunk-grown nodes on one bough each take the next free place (before, only the first got a place). prestige-tree-art.js: the card names the first missing need.
 - Tests: prestige-crown.js 8.
 - Tree status: 144 of 600 built. Still to do on the tree: home set perks, a pet that finds a capsule a day, Rebirth Road quality of life, more forks on Automation / Machines / Combos / Prizes / Luck. Next on the chain: the mines (about 2,000,000 more caves).
+
+## 28w (Dec 9, overnight chain): DEEP MINES · THE ENDLESS DEEP (Jonah: "add like 2m more caves on the mines", "he means like 2million more caves")
+- games-idle-caves.js (new, loaded right after games-idle.js): window.WLCaves {N:2,000,000, secs(i) = 6 + i/2500 seconds of work, cum(k), fit(pos) (exact, quadratic), dig(S, n, rate, lampLv, atCore), layer(i, ...) (name, region, biome), region(i), fmtI}.
+- games-idle.js hooks: give() feeds WLCaves.dig while S.core300 and standing on the last layer; S.cref = the best dig rate seen there (only goes up, so selling miners or a Rebirth cannot make caves cheaper); new save fields S.cave, S.cdig, S.cref (a Rebirth keeps them: its idle patch spreads the old idle).
+  caveOn() / DD() stand in for DEPTHS[depthIdx()] everywhere (look, mechanic, hazards, story), trait() uses traitOf(LAST + 1 + cave); LY(i) gives the look of layer numbers past LAST (scenery cache keyed by LAST + 1 + cave; the chest stays the layer's).
+  Top line "CAVE x OF 2,000,000 · NAME", bar "% dug · region r: the ... ", new cave / new region messages (at most one every 3.5 s), resetMech() on a new region, stat 'mineCave'. Upgrade 'clamp' Cave Lamps (u.deep: listed only past the Core). The info text said "/100" layers; it now says /300.
+- Tests: dev-tests/mines-caves.js (13). currency-ladder 16, under-mines 9, rebirth-open-game 9, prestige-stars 7 pass.
+- Not done: the layer map (M) still shows only the 300 layers; caves give no reward (question 183).

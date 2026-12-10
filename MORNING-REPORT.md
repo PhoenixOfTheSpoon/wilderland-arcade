@@ -1,3 +1,9 @@
+# TONIGHT (Dec 9 to 10, overnight chain, in progress: the full summary goes here at 4 am)
+THE MINES, the reading I took: "2 million more caves" = 2,000,000 new caves BELOW layer 300 of Deep Mines, opened by calming the Armageddon Core (build 28w).
+- They are not more layers: ore is capped at 1e300 and the 300 layers already use that whole range. So each cave is DUG: it needs 6 seconds of your mine's work, growing slowly to 806 seconds for the last one (about 812 million seconds for all of them). Your miners, taps, bursts and time away all count. Cave Lamps (a new ore upgrade, shown only past the Core) dig 10% faster per level.
+- Regions of 1,000 caves; each region is one of the 14 deep biomes (its own look, mechanic and hazards); every cave has a name and a twist. Caves dug are kept forever, through every Rebirth.
+- Questions 183 and 184 are about it.
+
 # THE NIGHT IN ONE SCREEN (Dec 8 evening to Dec 9, builds 27i to 28c; live build 2026-12-28c; nothing was published after 3:40 am)
 BEFORE THE EVENT, two minutes: lock one game with a message in Menu > ADMIN > Events, look at it on a second device, press STOP EVERYTHING, check it opens there. (The save to the cloud is the one part no test here can reach. If it fails: F9 and F8 work as before.)
 - 27i Events pane: locks with a message, remove from view, reopen time, spotlight row, STOP EVERYTHING; a welcome card for new players.
@@ -460,3 +466,6 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
   180. PRESTIGE TREE, 600 nodes: to fit about 600 nodes into the same 1,000,000 stars WITHOUT changing any price, I changed how many of each rarity are planned (specs/prestige-tree.md, "28h"). Common, Uncommon and Rare together now cost 20,850 stars (it was 6,850) because there are 413 of them, not 155; there are only 5 Mythic and 1 Cosmic node now, and 110 Epic and 45 Legendary. OK, or do you want a different shape?
   181. PRESTIGE TREE: Third Favorite and Machine of the Day each give one more machine your full favorite bonus (x5 with all favorite nodes). That is strong. Keep it, or make the extra favorites pay half?
   182. ADMIN MODE (28p): shopping now works in admin mode, as you said. Two things still stop in admin mode because they are automatic or a refund: Auto-buy / auto multipliers spending by themselves, and the Undo button for a purchase. Should those also work in admin mode? ANSWERED Dec 9 14:42: "they should work" (built in 28t).
+  180. ANSWERED Dec 9: the tree shape is OK. 181. ANSWERED Dec 9: extra favorites keep the full bonus.
+  183. DEEP MINES, the Endless Deep: caves give nothing but the journey (a name, a region, a new look, an achievement stat 'mineCave'). Should a region (every 1,000 caves) give something? Gems would flood the Gem Tree; a ticket bonus would touch the arcade economy. Your call.
+  184. DEEP MINES: Cave Lamps reset with the other upgrades on a Rebirth (like every ore upgrade). The Prestige Tree's Pit Props nodes keep part of them. Keep it that way, or make the lamps permanent?

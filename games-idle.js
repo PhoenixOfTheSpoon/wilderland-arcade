@@ -127,6 +127,7 @@ const GEM = [ // what each Gem Sense level adds (shown in the upgrade card)
   'Rare gems more often', 'Sometimes two gems at once', 'Treasure rooms worth +25%', 'Gems last longer · wider glow', 'Treasure rooms worth +50%',
   'Rare gems even more often', 'Hazards are disarmed for double ore', 'Starlight gems can appear (×25)', 'Treasure rooms worth +100%', 'GEM STORM: a burst of 6 gems every 3 minutes'];
 const UPS = [
+  {id:'clamp', n:'Cave Lamps', d:'The Endless Deep: every level digs caves 10% faster', max:Infinity, cost:l=>1e30*Math.pow(1.2,l), deep:1},   // 28w: shown only once the Core is calmed
   {id:'pick',  n:'Sharper Pick',  d:'Taps dig more',                    max:Infinity, cost:l=>25*Math.pow(1.55,l)},
   {id:'cart',  n:'Mine Carts',    d:'+25% ore from every miner',        max:Infinity, cost:l=>150*Math.pow(1.7,l)},
   {id:'drill', n:'Deep Charges',  d:'+10% of ALL ore, stacks forever',  max:Infinity, cost:l=>5000*Math.pow(1.45,l)},
@@ -221,13 +222,13 @@ A.register('idle', { mount(host, api){
     if (U('brush')) { rushT = Math.max(rushT, Math.min(60, 3*U('brush'))); parts2.push('GOLD RUSH '+Math.min(60, 3*U('brush'))+' s'); }
     if (U('bgem')) { addGems(U('bgem')*n); parts2.push('+'+(U('bgem')*n)+' 💎'); }
     if (parts2.length) setTimeout(() => say('BREAKTHROUGH BONUS!', parts2.join(' · '), C.gold), 1200); };
-  const give = n => { n = fin(n); if (rushT > 0) n *= 3; S.ore = fin(S.ore + n); S.life = fin(S.life + n); };
+  const give = n => { n = fin(n); if (rushT > 0) n *= 3; S.ore = fin(S.ore + n); S.life = fin(S.life + n); if (S.core300 && window.WLCaves) window.WLCaves.dig(S, n, rate(), U('clamp'), depthIdx() == LAST); };   // 28w: the Endless Deep
   /* ORE-PAY (26b, Jonah: 'make ore pay more'): ore was worth its square root / 3. It is now worth ore^0.75 / 3: ten times more at 10,000 ore, and far more the bigger the pile. */
   const tixFor = ore => Math.floor(Math.pow(Math.max(0, fin(ore)), .75)/3);
   const score = () => Math.floor(fin(S.ore));   // Best = the most ore you've held (no cap)
 
   // ---------- effects ----------
-  let parts = [], floats = [], shake = 0, sel = -1, drag = null, msg = null, gems = [], gemT = 6 + Math.random()*8, autoAcc = 0, foT = 0, digAcc = 0, saveT = 0, t = 0, busy = false, lastDepth = depthIdx(), sellArm = 0;
+  let parts = [], floats = [], shake = 0, sel = -1, drag = null, msg = null, gems = [], gemT = 6 + Math.random()*8, autoAcc = 0, foT = 0, digAcc = 0, saveT = 0, t = 0, busy = false, lastDepth = depthIdx(), sellArm = 0, lastCave = S.cave|0, caveSayT = 0;
   let hazard = null, hazardT = 70 + Math.random()*50, stormT = 180;
   const say = (txt, sub, col) => { msg = {txt, sub:sub||'', t:2.4, col:col||C.lime}; };
   const float = (x,y,txt,col) => { if (floats.length < 30) { const ing = y > GY-14; floats.push({x, y: ing ? GY-16 : y, txt, col:col||'#fff', t: ing ? .7 : 1}); } };   // never on top of the miner grid
@@ -246,12 +247,17 @@ A.register('idle', { mount(host, api){
   // ---------- the dig scene: one layer at a time. The bar fills, you break through, a new layer appears. ----------
   const ROCK = {x: 322, y: VIEW.y + 122, r: 56};       // the dig face
   const LEDGE = VIEW.y + VIEW.h - 34;                  // where the miners stand
-  const trait = () => traitOf(depthIdx());
+  // 28w THE ENDLESS DEEP: while digging caves past the Core, the mine looks and plays like that cave's region (biome, mechanic, hazards) and the cave has its own twist.
+  const caveOn = () => !!(S.core300 && window.WLCaves && (S.cave|0) < window.WLCaves.N && depthIdx() == LAST);
+  const DD = () => caveOn() ? window.WLCaves.layer((S.cave|0) + 1, DEPTHS[LAST], BI, ORDER, NAMES) : DEPTHS[depthIdx()];
+  const trait = () => caveOn() ? traitOf(LAST + 1 + (S.cave|0)) : traitOf(depthIdx());
   const hasT = k => { const tr = trait(); return !!tr && tr.k === k; };
   // scenery for one layer, cached (a few layers at most): same biome → different layout and tint per layer
   const sceneCache = new Map();
+  // 28w: a layer number past the last (LAST + 1 + caves dug) is a cave of the Endless Deep; LY gives its look (the cache below already keeps only 6 pictures).
+  const LY = i => i > LAST && window.WLCaves ? window.WLCaves.layer(i - LAST, DEPTHS[LAST], BI, ORDER, NAMES) : DEPTHS[i];
   const sceneBg = i => { if (sceneCache.has(i)) return sceneCache.get(i);
-    const D = DEPTHS[i], B = D.b, o = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio||1); o.width = W*dpr; o.height = VIEW.h*dpr; const x = o.getContext('2d'); x.scale(dpr, dpr);
+    const D = LY(i), B = D.b, o = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio||1); o.width = W*dpr; o.height = VIEW.h*dpr; const x = o.getContext('2d'); x.scale(dpr, dpr);
     const H2 = VIEW.h, R = k => hashL(i, k), gr = x.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, B.a); gr.addColorStop(1, B.b); x.fillStyle = gr; x.fillRect(0, 0, W, H2);
     // far wall texture + strata
     x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 3; for (let k=0;k<4;k++) { const yy = 30 + k*55 + R(k)*14; x.beginPath(); for (let xx=0; xx<=W; xx+=20) x.lineTo(xx, yy + Math.sin(xx*.03 + k + i)*6); x.stroke(); }
@@ -288,7 +294,7 @@ A.register('idle', { mount(host, api){
 
   // ---------- biome events: every biome has its own thing to tap ----------
   let objs = [], evT = 4, chimeN = 0, sporeN = 0, noise = 0, wakeT = 0, glyph = null, glyphT = 8, noteRun = 0, noteT = 0, chain = 0, lamp = {x: W/2, y: VIEW.y + VIEW.h/2};
-  const reward = (mul, x, y, label, col) => { const n = Math.max(tapAmt()*mul*.5, rate()*mul) * (hasT('vein') ? 1.2 : 1); give(n); float(x, y-14, (label ? label+' ' : '')+'+'+fmt(n), col || DEPTHS[depthIdx()].b.ore); burst(x, y, col || DEPTHS[depthIdx()].b.ore, 12); A.tone(900+Math.random()*300, .06, 'triangle', .04); return n; };
+  const reward = (mul, x, y, label, col) => { const n = Math.max(tapAmt()*mul*.5, rate()*mul) * (hasT('vein') ? 1.2 : 1); give(n); float(x, y-14, (label ? label+' ' : '')+'+'+fmt(n), col || DD().b.ore); burst(x, y, col || DD().b.ore, 12); A.tone(900+Math.random()*300, .06, 'triangle', .04); return n; };
   const rx = () => 40 + Math.random()*(W-120), ry = () => VIEW.y + 30 + Math.random()*(VIEW.h - 100);
   const M = {
     worms:   {every:5, max:3, spawn:()=>({x:rx(), y:LEDGE+4, t:0, life:3}), tap:o=>reward(8, o.x, o.y-20, 'WIGGLE!'), hit:o=>({x:o.x, y:o.y-14-Math.min(1,o.t*3)*16, r:18})},
@@ -313,8 +319,8 @@ A.register('idle', { mount(host, api){
     dark:    {every:3, max:4, spawn:()=>({x:rx(), y:ry(), life:12}), tap:o=>{ reward(12, o.x, o.y, 'GLIMMER!', '#b48cff'); if (Math.random() < .4) addGems(1, o.x, o.y); }},
     final:   {every:999, max:0},
   };
-  const mechOf = () => M[DEPTHS[depthIdx()].b.mech] || M.worms;
-  const pulseOn = () => DEPTHS[depthIdx()].b.mech == 'pulse' && Math.sin(t*1.7) > .55;
+  const mechOf = () => M[DD().b.mech] || M.worms;
+  const pulseOn = () => DD().b.mech == 'pulse' && Math.sin(t*1.7) > .55;
   const gearHit = () => { const a = (t*1.6) % TAU; return a < .35 || a > TAU-.35; };
   const GEAR = {x: 90, y: VIEW.y + 110, r: 40};
   const GOLD = {x: 96, y: LEDGE - 14};
@@ -326,7 +332,7 @@ A.register('idle', { mount(host, api){
   let dlg = null; const dlgQ = [];
   const story = (key, lines) => { S.story = S.story || {}; if (S.story[key] || !lines) return; S.story[key] = 1; lines.forEach(l => dlgQ.push(l)); if (!dlg) nextDlg(); };
   const nextDlg = () => { dlg = dlgQ.length ? {txt:dlgQ.shift(), shown:0} : null; };
-  const replayStory = () => { const B = DEPTHS[depthIdx()].b; (STORY[B.id] || STORY.intro).concat(trait() ? ['This layer’s twist: '+trait().n+' — '+trait().d+'.'] : []).forEach(l => dlgQ.push(l)); if (!dlg) nextDlg(); };
+  const replayStory = () => { const B = DD().b; (STORY[B.id] || STORY.intro).concat(trait() ? ['This layer’s twist: '+trait().n+' — '+trait().d+'.'] : []).forEach(l => dlgQ.push(l)); if (!dlg) nextDlg(); };
   // layer-change animation
   let trans = null;
 
@@ -360,7 +366,7 @@ A.register('idle', { mount(host, api){
     if (onCrack) { crack = {a:Math.random()*7, r:.3+Math.random()*.6}; float(sx, sy-46, 'CRACK ×'+cr, '#fff'); A.tone(1100,.06,'square',.04); }
     const lucky = Math.random() < Math.min(.5, .02*U('luck')); let mul = (lucky ? 10 + Math.max(0, U('luck')-25) : 1)*cm*(onCrack?cr:1)*(hasT('vein')?1.5:1)*(pulseOn()?3:1); if (sporeN > 0) { mul *= 2; sporeN--; }
     const n = tapAmt()*mul; give(n); if (lucky) { float(sx, sy-30, 'LUCKY ×'+(10 + Math.max(0, U('luck')-25))+'!', C.gold); A.tone(1400,.08,'triangle',.05); }
-    shake = .12; float(sx, sy-10, '+'+fmt(n), DEPTHS[depthIdx()].b.ore); burst(sx, sy, DEPTHS[depthIdx()].b.ore, 6); A.tone(180+Math.random()*60,.05,'square',.04); };
+    shake = .12; float(sx, sy-10, '+'+fmt(n), DD().b.ore); burst(sx, sy, DD().b.ore, 6); A.tone(180+Math.random()*60,.05,'square',.04); };
   const bossDown = () => {
     if (core) { const n = Math.max(1e6, rate()*3000 + tapAmt()*5000) * (1+.5*GL2('boss')); give(n); addGems(100); S.coreCleared = Date.now(); S.core300 = Date.now(); stat(api,'mineCore',1,'add'); A.sfx('win'); [0,300,600].forEach(d => setTimeout(()=>A.sfx('win'), d));
       rushT = 120; say('THE ARMAGEDDON CORE IS CALM!', '+'+fmt(n)+' ore · all 300 layers cleared · GOLD RUSH ×3 for 2 minutes', C.gold); core = null; shake = .6; for (let k=0;k<4;k++) burst(W/2 + (k-1.5)*80, VIEW.y+VIEW.h/2, ['#ff3a1a','#F9BF01','#fff','#ff9f3a'][k], 30); story('calm', STORY.calm); persist(); return; }
@@ -403,7 +409,7 @@ A.register('idle', { mount(host, api){
     const n = Math.max(200, rate()*90*(1 + i*.04)) * bonus, sp = chestPos(i); give(n);
     float(sp.x, sp.y-24, '+'+fmt(n)+' · '+DEPTHS[i].b.tr.toUpperCase(), C.gold); addGems(hasT('trove') ? 9 : 3, sp.x, sp.y-20); burst(sp.x, sp.y, C.gold, 30); A.sfx('win'); stat(api,'mineChests',1,'add'); persist(); };
   // hazards — tap to disarm before the fuse runs out
-  const spawnHazard = () => { const d = depthIdx(), B = DEPTHS[d].b; hazard = {x: 40 + Math.random()*(W-140), y: VIEW.y + 70 + Math.random()*(VIEW.h-140), fuse: 7 + (GL()>=8 ? 3 : 0), max: 7 + (GL()>=8 ? 3 : 0), n: B.hz};
+  const spawnHazard = () => { const d = depthIdx(), B = DD().b; hazard = {x: 40 + Math.random()*(W-140), y: VIEW.y + 70 + Math.random()*(VIEW.h-140), fuse: 7 + (GL()>=8 ? 3 : 0), max: 7 + (GL()>=8 ? 3 : 0), n: B.hz};
     say('⚠ '+B.hz.toUpperCase()+'!', 'Tap it before it goes off — or your miners slow down for a bit', '#ffb3ab'); A.sfx('bad'); };
   const disarm = () => { const sp = {x:hazard.x, y:hazard.y}, n = Math.max(30, rate()*12) * (GL()>=17 ? 2 : 1); give(n); float(sp.x, sp.y-20, 'DISARMED +'+fmt(n), C.lime); burst(sp.x, sp.y, C.lime, 16); A.sfx('coin'); hazard = null; hazardT = 70 + Math.random()*60; };
 
@@ -429,7 +435,7 @@ A.register('idle', { mount(host, api){
     const qHolder = el('div'); qHolder.append(qRow()); shop.append(qHolder); shopQ = () => { qHolder.innerHTML = ''; qHolder.append(qRow()); };
     const list = el('div',{display:'flex',flexDirection:'column',gap:'8px'}); shop.append(list);
     const render = () => { oreLine.textContent = '⛏ '+fmt(S.ore)+' ore · Upgrades cost ore, not tickets'; list.innerHTML = '';
-      UPS.forEach(u => { const l = U(u.id), maxed = l >= u.max, pl = plan(u.cost, l, u.max, S.ore), cost = pl.n ? pl.tot : Math.min(BIG, Math.ceil(u.cost(l))), can = !maxed && pl.n > 0;
+      UPS.forEach(u => { if (u.deep && !S.core300) return; const l = U(u.id), maxed = l >= u.max, pl = plan(u.cost, l, u.max, S.ore), cost = pl.n ? pl.tot : Math.min(BIG, Math.ceil(u.cost(l))), can = !maxed && pl.n > 0;
         const row = el('div',{display:'flex',alignItems:'center',gap:'10px',background:'rgba(255,255,255,.07)',borderRadius:'12px',padding:'10px 12px'});
         const txt = el('div',{flex:'1',minWidth:0}); txt.append(el('div',{fontWeight:700,fontSize:'15px'},u.n+'  '), el('div',{fontSize:'12px',color:'#cfc6a8',lineHeight:1.35},upDesc(u,l)+(u.max==1 ? (l ? ' · owned' : '') : ' · level '+l+(u.max<999 && isFinite(u.max)?'/'+u.max:''))));
         const pips = el('div',{display:'flex',gap:'2px',marginTop:'4px',flexWrap:'wrap'}); if (u.max<=25 && u.max>1) for (let k=0;k<u.max;k++) pips.append(el('div',{width:'9px',height:'5px',borderRadius:'3px',background:k<l?C.gold:'rgba(255,255,255,.18)'}));
@@ -441,7 +447,7 @@ A.register('idle', { mount(host, api){
           b.onclick = () => { S.fo = S.fo || {}; S.fo[u.id] = !foOn(u.id); A.sfx('blip'); persist(); render(); }; }
         row.append(txt, b); list.append(row); });
       const info = el('div',{fontSize:'12px',color:'#cfc6a8',lineHeight:'1.5',marginTop:'4px'});
-      info.innerHTML = 'Layer <b style="color:#fff">'+(depthIdx()+1)+'/100 · '+DEPTHS[depthIdx()].n+'</b> (+'+(depthIdx()*20)+'% ore). Dig more lifetime ore to reach deeper layers.<br>Miners dig while you’re playing, and keep digging at '+(GL2('owl')?'75%':'half')+' speed while you’re away for up to '+(2+2*U('night'))+' hours (Night Shift adds more).'+(extraStart()?'<br>Extra hire levels past the top miner: <b style="color:#fff">+'+(extraStart()*15)+'% ore</b>.':'')+'<br>Selling ore: 9 ore = 1 ticket, 900 = 10, 1M = 333 · no daily limit.';
+      info.innerHTML = 'Layer <b style="color:#fff">'+(depthIdx()+1)+'/'+(LAST+1)+' · '+DD().n+'</b> (+'+(depthIdx()*20)+'% ore). Dig more lifetime ore to reach deeper layers.<br>Miners dig while you’re playing, and keep digging at '+(GL2('owl')?'75%':'half')+' speed while you’re away for up to '+(2+2*U('night'))+' hours (Night Shift adds more).'+(extraStart()?'<br>Extra hire levels past the top miner: <b style="color:#fff">+'+(extraStart()*15)+'% ore</b>.':'')+'<br>Selling ore: 9 ore = 1 ticket, 900 = 10, 1M = 333 · no daily limit.';
       const calmB = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',border:'none',borderRadius:'999px',padding:'8px 14px',cursor:'pointer',background:'rgba(255,255,255,.14)',color:'#fff',alignSelf:'flex-start'}, 'Performance mode · '+(S.calm?'ON (fewer effects)':'OFF'));
       calmB.onclick = () => { S.calm = !S.calm; A.sfx('blip'); persist(); render(); };
       // code bar (one-time codes, remembered in your save even through Rebirths)
@@ -535,7 +541,7 @@ A.register('idle', { mount(host, api){
     if (dlg) { if (dlg.shown < dlg.txt.length) dlg.shown = dlg.txt.length; else nextDlg(); A.sfx('blip'); return; }
     const b = BTN.find(b => p.x>=b.x && p.x<=b.x+b.w && p.y>=b.y && p.y<=b.y+b.h);
     if (b) { if (b.k=='story') replayStory(); if (b.k=='gem') openGemTree(); if (b.k=='map') openMap(); A.sfx('blip'); return; }
-    const d = depthIdx(), mech = DEPTHS[d].b.mech, MM = mechOf();
+    const d = depthIdx(), mech = DD().b.mech, MM = mechOf();
     if (core && core.meteors) { const m = core.meteors.find(m => near(p, m.x, m.y, 30)); if (m) { core.meteors = core.meteors.filter(x => x!==m); burst(p.x, p.y, '#ff9f3a', 14); give(Math.max(50, rate()*3)); A.tone(500,.05,'square',.04); return; } }
     if (hazard && near(p, hazard.x, hazard.y, 34)) { disarm(); return; }
     if (gcart && near(p, gcart.x, LEDGE+6, 36)) { const n = Math.max(50, rate()*45); give(n); float(p.x, p.y-30, '+'+fmt(n)+' GOLD CART!', C.gold); burst(p.x, p.y, C.gold, 30); gcart = null; A.sfx('win'); return; }
@@ -582,7 +588,7 @@ A.register('idle', { mount(host, api){
     if (L >= 5 && !lowFx()) { gx.globalAlpha = .18 + .1*Math.sin(t*4); gx.fillStyle = '#fff6b0'; gx.beginPath(); gx.moveTo(0,-17); gx.lineTo(-14,-34); gx.lineTo(14,-34); gx.fill(); gx.globalAlpha = 1; } });
     gx.restore(); };
   // animated biome details over the cached scenery (computed from time — no particle arrays)
-  const drawLayerFx = (i, oy) => { const B = DEPTHS[i].b, y0 = VIEW.y + oy, LH = VIEW.h, low = lowFx(), n = low ? 4 : 12;
+  const drawLayerFx = (i, oy) => { const B = LY(i).b, y0 = VIEW.y + oy, LH = VIEW.h, low = lowFx(), n = low ? 4 : 12;
     if (B.fx=='drip' || B.fx=='bubbles') for (let k=0;k<n;k++) { const x = hashL(i, 100+k)*W, ph = ((t*.5 + hashL(i,200+k)) % 1); g.fillStyle = B.fx=='bubbles' ? 'rgba(159,232,255,.6)' : 'rgba(159,216,255,.7)'; const yy = B.fx=='bubbles' ? y0 + LH - ph*LH : y0 + ph*LH; g.beginPath(); g.arc(x, yy, B.fx=='bubbles' ? 3 : 2, 0, TAU); g.fill(); }
     if (B.fx=='dust' || B.fx=='spores' || B.fx=='snow') for (let k=0;k<n;k++) { const x = (hashL(i,300+k)*W + t*(B.fx=='snow'?6:12)*(k%2?1:-1) + W*10) % W, yy = y0 + ((hashL(i,400+k)*LH + t*(B.fx=='snow'?18:4)) % LH);
       g.fillStyle = B.fx=='spores' ? 'rgba(159,255,176,.6)' : B.fx=='snow' ? 'rgba(255,255,255,.8)' : 'rgba(255,240,210,.35)'; g.beginPath(); g.arc(x, yy, B.fx=='snow' ? 2.2 : 1.8, 0, TAU); g.fill(); }
@@ -594,7 +600,7 @@ A.register('idle', { mount(host, api){
     [110, 250, 400].forEach(x => { const a = low ? 0 : Math.sin(t*1.6 + x*.01)*.25; g.save(); g.translate(x, y0+8); g.rotate(a); g.strokeStyle = '#3a2a1c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0,0); g.lineTo(0,14); g.stroke();
       if (!low) { g.fillStyle = 'rgba(249,191,1,.16)'; g.beginPath(); g.arc(0,20,24,0,TAU); g.fill(); } g.fillStyle = C.gold; rrect(g,-4,14,8,10,2); g.fill(); g.restore(); }); };
   // the biome's special things
-  const drawMech = () => { const d = depthIdx(), mech = DEPTHS[d].b.mech, B = DEPTHS[d].b;
+  const drawMech = () => { const d = depthIdx(), mech = DD().b.mech, B = DD().b;
     for (const o of objs) { g.save();
       switch (mech) {
         case 'worms': { const up2 = Math.min(1, o.t*3) * Math.min(1, (o.life||0)*2), yy = o.y - up2*18; g.fillStyle = '#2a1a0e'; g.beginPath(); g.ellipse(o.x, o.y, 16, 5, 0, 0, TAU); g.fill();
@@ -634,7 +640,7 @@ A.register('idle', { mount(host, api){
     if (mech == 'pulse' && pulseOn()) { g.fillStyle = '#ffb03a'; g.font = '700 13px '+A.font; g.textAlign = 'center'; A.FT(g, 'HOT! DIG NOW ×3', ROCK.x, ROCK.y + ROCK.r + 18); }
     if (sporeN > 0) { g.fillStyle = '#9fffb0'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'SPORE BOOST ×2 · '+sporeN+' digs', 12, VIEW.y+VIEW.h-44); }
     if (noteRun > 0) { g.fillStyle = '#ff9fe8'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'NOTES '+noteRun+'/4', 12, VIEW.y+VIEW.h-44); } };
-  const drawRock = () => { const B = DEPTHS[depthIdx()].b, hot = pulseOn(), pulse = lowFx() ? 1 : 1 + Math.sin(t*2)*.02; g.save(); g.translate(ROCK.x, ROCK.y); g.scale(pulse, pulse);
+  const drawRock = () => { const B = DD().b, hot = pulseOn(), pulse = lowFx() ? 1 : 1 + Math.sin(t*2)*.02; g.save(); g.translate(ROCK.x, ROCK.y); g.scale(pulse, pulse);
     if (hot && !lowFx()) { g.fillStyle = 'rgba(255,140,40,.35)'; g.beginPath(); g.arc(0, 0, ROCK.r+18, 0, TAU); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(4, ROCK.r*.7, ROCK.r*.9, 10, 0, 0, TAU); g.fill();
     g.fillStyle = hot ? '#8a4a2a' : '#5b5b60'; g.beginPath(); for (let k=0;k<11;k++) { const a = k/11*TAU, rr = ROCK.r*(.82 + .18*Math.sin(k*2.3 + depthIdx())); g.lineTo(Math.cos(a)*rr, Math.sin(a)*rr*.82); } g.closePath(); g.fill();
@@ -642,11 +648,12 @@ A.register('idle', { mount(host, api){
     for (let k=0;k<7;k++) { const a = k*1.1 + depthIdx(), rr = 10 + (k*11)%28; g.fillStyle = B.ore; g.beginPath(); g.moveTo(Math.cos(a)*rr, Math.sin(a)*rr*.8-5); g.lineTo(Math.cos(a)*rr+5, Math.sin(a)*rr*.8); g.lineTo(Math.cos(a)*rr, Math.sin(a)*rr*.8+5); g.lineTo(Math.cos(a)*rr-5, Math.sin(a)*rr*.8); g.fill(); }
     const gl = lowFx() ? .8 : .55+.45*Math.sin(t*8), ccx = Math.cos(crack.a)*40*crack.r, ccy = Math.sin(crack.a)*34*crack.r; g.strokeStyle = 'rgba(255,255,255,'+gl+')'; g.lineWidth = 3; g.beginPath(); g.moveTo(ccx-8,ccy-6); g.lineTo(ccx-2,ccy-1); g.lineTo(ccx-4,ccy+4); g.lineTo(ccx+7,ccy+7); g.stroke();
     // cracks spread as the layer nears breakthrough
-    const nd = DEPTHS[depthIdx()+1]; if (nd) { const f = Math.max(0, Math.min(1, (S.life - DEPTHS[depthIdx()].at)/(nd.at - DEPTHS[depthIdx()].at))); g.strokeStyle = 'rgba(20,10,4,.55)'; g.lineWidth = 2; for (let k=0;k<Math.floor(f*7);k++) { const a = k*.9; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(a)*ROCK.r*.5, Math.sin(a)*ROCK.r*.4); g.lineTo(Math.cos(a+.3)*ROCK.r*.85, Math.sin(a+.3)*ROCK.r*.7); g.stroke(); } }
+    const nd = DEPTHS[depthIdx()+1]; if (nd) { const f = Math.max(0, Math.min(1, (S.life - DD().at)/(nd.at - DD().at))); g.strokeStyle = 'rgba(20,10,4,.55)'; g.lineWidth = 2; for (let k=0;k<Math.floor(f*7);k++) { const a = k*.9; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(a)*ROCK.r*.5, Math.sin(a)*ROCK.r*.4); g.lineTo(Math.cos(a+.3)*ROCK.r*.85, Math.sin(a+.3)*ROCK.r*.7); g.stroke(); } }
     g.restore(); };
   // one layer's scene (oy shifts it for the breakthrough animation)
-  const drawScene = (i, oy, full) => { g.drawImage(sceneBg(i), 0, VIEW.y + oy, W, VIEW.h); drawLayerFx(i, oy); if (!full) return;
-    const d = i, mech = DEPTHS[d].b.mech;
+  const drawScene = (i, oy, full) => { const vi = i == LAST && caveOn() ? LAST + 1 + (S.cave|0) : i;   // 28w: the cave's own scenery; the hidden chest stays the layer's
+    g.drawImage(sceneBg(vi), 0, VIEW.y + oy, W, VIEW.h); drawLayerFx(vi, oy); if (!full) return;
+    const d = i, mech = LY(vi).b.mech;
     // hidden chest
     if (!S.chests[d]) { const cp = chestPos(d), gl = GL()>=5 && !lowFx() ? .35+.3*Math.sin(t*4) : .12; g.fillStyle = 'rgba(249,191,1,'+gl+')'; g.beginPath(); g.arc(cp.x, cp.y, 26, 0, TAU); g.fill();
       g.fillStyle = '#8D5B1D'; rrect(g, cp.x-15, cp.y-10, 30, 21, 4); g.fill(); g.fillStyle = C.gold; g.fillRect(cp.x-15, cp.y-3, 30, 4); g.fillRect(cp.x-3, cp.y-4, 6, 8); }
@@ -703,7 +710,7 @@ A.register('idle', { mount(host, api){
       g.font = '700 40px '+A.font; A.FT(g, B.e, 0, -40); g.fillStyle = B.ore; g.font = '700 14px '+A.font; A.FT(g, 'LAYER '+(to+1)+' OF '+(LAST+1)+(trans.n > 1 ? ' · +'+trans.n+' LAYERS' : ''), 0, -8);
       g.fillStyle = '#fff'; g.font = '700 26px '+A.font; A.FT(g, DEPTHS[to].n.toUpperCase(), 0, 22); const tr = traitOf(to); g.fillStyle = C.lime; g.font = '600 13px '+A.font; A.FT(g, tr ? 'Twist: '+tr.n+' · '+tr.d : B.n, 0, 44); g.restore(); g.globalAlpha = 1; }
     g.restore(); };
-  const draw = () => { const D = DEPTHS[depthIdx()], r = rate(), d = depthIdx();
+  const draw = () => { const D = DD(), r = rate(), d = depthIdx();
     g.fillStyle = '#1b130c'; g.fillRect(0,0,w,h);
     g.save(); if (shake > 0 && !lowFx()) g.translate((Math.random()-.5)*8*shake/.15, (Math.random()-.5)*6*shake/.15);
     g.save(); g.beginPath(); g.rect(0, VIEW.y, W, VIEW.h); g.clip();
@@ -722,11 +729,12 @@ A.register('idle', { mount(host, api){
     g.textAlign = 'left'; g.fillStyle = C.gold; g.font = '700 24px '+A.font; A.FT(g, '⛏ '+fmt(S.ore), 12, 28);
     g.fillStyle = '#cfc6a8'; g.font = '600 11px '+A.font; A.FT(g, (Date.now()-(A.lastAct||0)<15000 ? '+'+fmt(r)+' ore/s' : 'Miners resting · tap to dig')+(d?' · +'+d*20+'% depth':''), 13, 46);
     A.FT(g, '💎 '+fmt(S.gemBank||0)+(U('auto') ? ' · Foreman '+sec(foreInt(U('auto'))) : ''), 13, 58);
-    const nd = DEPTHS[d+1], mx = 200, mw = 266; g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'right'; A.FT(g, D.b.e+' LAYER '+(d+1)+'/'+(LAST+1)+' · '+D.n.toUpperCase(), w-12, 16, mw);
+    const nd = DEPTHS[d+1], mx = 200, mw = 266; g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'right'; A.FT(g, D.cave ? 'CAVE '+window.WLCaves.fmtI(D.cave)+' OF '+window.WLCaves.fmtI(window.WLCaves.N)+' · '+D.n.toUpperCase() : D.b.e+' LAYER '+(d+1)+'/'+(LAST+1)+' · '+D.n.toUpperCase(), w-12, 16, mw);
     g.fillStyle = 'rgba(255,255,255,.12)'; rrect(g, mx, 24, mw, 14, 7); g.fill();
     if (nd) { const f = Math.max(0, Math.min(1, (S.life-D.at)/(nd.at-D.at))); const gr = g.createLinearGradient(mx, 0, mx+mw, 0); gr.addColorStop(0, D.b.ore); gr.addColorStop(1, nd.b.ore); g.fillStyle = gr; rrect(g, mx, 24, Math.max(10, mw*f), 14, 7); g.fill();
       g.fillStyle = '#121313'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, Math.floor(f*100)+'% to '+nd.n, mx+mw/2, 35, mw-10); }
-    else { g.fillStyle = S.core300 ? C.lime : '#ff3a1a'; rrect(g, mx, 24, mw, 14, 7); g.fill(); g.fillStyle = '#121313'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, S.core300 ? 'ALL 300 LAYERS CLEARED!' : 'FINAL LAYER · CALM THE CORE', mx+mw/2, 35); }
+    else if (D.cave) { const f = Math.max(0, Math.min(1, +S.cdig || 0)); g.fillStyle = D.b.ore; rrect(g, mx, 24, Math.max(10, mw*f), 14, 7); g.fill(); g.fillStyle = '#121313'; g.font = '700 10px '+A.font; g.textAlign = 'center'; const tx = Math.floor(f*100)+'% dug · region '+window.WLCaves.fmtI(D.region)+': '+D.rname; g.fillStyle = '#fff'; A.FT(g, tx, mx+mw/2, 35, mw-10); g.save(); g.beginPath(); g.rect(mx, 24, mw*f, 14); g.clip(); g.fillStyle = '#121313'; A.FT(g, tx, mx+mw/2, 35, mw-10); g.restore(); }   // 28w: white over the empty part, dark over the filled part
+    else { g.fillStyle = S.core300 ? C.lime : '#ff3a1a'; rrect(g, mx, 24, mw, 14, 7); g.fill(); g.fillStyle = '#121313'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, S.core300 ? (window.WLCaves && (S.cave|0) >= window.WLCaves.N ? 'ALL 2,000,000 CAVES DUG!' : 'ALL 300 LAYERS CLEARED!') : 'FINAL LAYER · CALM THE CORE', mx+mw/2, 35); }
     const tr = trait(); g.fillStyle = '#cfc6a8'; g.font = '600 10px '+A.font; g.textAlign = 'right'; A.FT(g, (tr ? '✦ '+tr.n+' · ' : '')+D.b.n, w-12, 52, mw);
     g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(mx, 56, mw, 3); g.fillStyle = C.lime; g.fillRect(mx, 56, mw*(d+1)/(LAST+1), 3);
     // ----- miner grid -----
@@ -763,6 +771,9 @@ A.register('idle', { mount(host, api){
     // breaking through to a new layer: the floor gives way and the next layer slides in
     if (d > lastDepth && !trans) { trans = {from:lastDepth, to:d, t:0, dur:lowFx() ? 1.9 : 2.7, n:d-lastDepth}; breakBonus(d - lastDepth); lastDepth = d; resetMech(); golem = null; A.sfx('win'); A.tone(70,.6,'sawtooth',.05); stat(api,'mineDepth',d+1); shake = .3; }
     else if (d < lastDepth) lastDepth = d;
+    if (window.WLCaves && (S.cave|0) > lastCave) { const CV = window.WLCaves, c = S.cave|0, n = c - lastCave, newReg = CV.region(c + 1) != CV.region(lastCave + 1); lastCave = c; stat(api,'mineCave',c);   // 28w
+      if (newReg) resetMech(); if (caveSayT <= 0 && !trans) { caveSayT = 3.5; const L = DD(); say(c >= CV.N ? 'THE LAST CAVE IS DUG!' : 'CAVE '+CV.fmtI(c + 1)+': '+L.n.toUpperCase(), c >= CV.N ? 'All 2,000,000 caves of the Endless Deep' : (n > 1 ? '+'+CV.fmtI(n)+' caves · ' : '')+(newReg ? 'NEW REGION: ' : '')+L.rname, L.b.ore); } }
+    caveSayT = Math.max(0, caveSayT - dt);
     if (trans) { trans.t += dt; if (trans.t >= trans.dur) { const tr = trans; trans = null; arrive(tr.from, tr.to); } }
     if (dlg) dlg.shown = Math.min(dlg.txt.length, dlg.shown + dt*45);
     // Armageddon Core: the final boss waits on the last layer until it's calmed
@@ -778,7 +789,7 @@ A.register('idle', { mount(host, api){
     else if (active && !busy && !learn && d >= 2 && !trans && !hasT('calm')) { hazardT -= dt; if (hazardT <= 0) spawnHazard(); }
     gcartT -= dt*(hasT('fever') ? 2.5 : 1); if (!gcart && gcartT <= 0 && !trans) { gcart = {x:-40}; gcartT = 40 + Math.random()*40; A.tone(880,.1,'triangle',.05); } if (gcart) { gcart.x += 140*dt; if (gcart.x > W+40) gcart = null; }
     // this biome's special event
-    if (!trans && !core && !golem && !busy) { const MM = mechOf(), mech = DEPTHS[d].b.mech;
+    if (!trans && !core && !golem && !busy) { const MM = mechOf(), mech = DD().b.mech;
       evT -= dt*(hasT('busy') ? 2 : 1); if (evT <= 0) { evT = MM.every*(.7 + Math.random()*.6); if (active && objs.length < MM.max) objs.push(MM.spawn()); }
       let k = 0; for (const o of objs) { o.t = (o.t||0) + dt; let keep = true; if (o.life !== undefined) { o.life -= dt; if (o.life <= 0) { keep = false; if (MM.miss) MM.miss(o); } } if (keep && MM.up) keep = MM.up(o, dt); if (keep) objs[k++] = o; } objs.length = k;
       if (mech == 'glyphs' && !glyph) { glyphT -= dt; if (glyphT <= 0) { newGlyph(); A.tone(660,.2,'sine',.05); } }
@@ -813,11 +824,11 @@ A.register('idle', { mount(host, api){
     say('WHILE YOU WERE AWAY: +'+fmt(earned)+' ORE', 'Your miners dug for '+(hh?hh+'h ':'')+mm+'m'+(away>cap?' (Night Shift raises the limit)':''), C.gold); A.sfx('win'); }
   else if (!api.stored) say('WELCOME TO DEEP MINES', learn ? 'Crack math geodes for big ore · merge matching miners' : 'Tap the rock to dig · merge matching miners', C.lime);
   if (!minerCount()) setTimeout(() => say('NO MINERS LEFT', 'Hire one with ore — or open Upgrades and use the code MINERRESCUE', '#ffb3ab'), 2600);
-  story('intro', STORY.intro); { const B = DEPTHS[depthIdx()].b; if (B.id != 'soil') story(B.id, STORY[B.id]); }
+  story('intro', STORY.intro); { const B = DD().b; if (B.id != 'soil') story(B.id, STORY[B.id]); }
   stat(api,'minerLevel',S.best||1); stat(api,'mineDepth',depthIdx()+1);
   paintBar(); persist();
-  A._mines = {openGemTree: () => openGemTree(), get: () => ({gemBank:S.gemBank, gtree:{...S.gtree}, slots:S.grid.length, H, ore:S.ore, life:S.life, grid:S.grid.slice(), up:{...S.up}, codes:{...(S.codes||{})}, depth:depthIdx(), layers:DEPTHS.length, last:DEPTHS[LAST].n, core:core?{hp:core.hp,max:core.max}:null, coreCleared:!!S.core300, foreInt:foreInt(U('auto')), merges:quietMerges,
-      trans:trans?{...trans}:null, dlg:dlg?dlg.txt:null, dlgQ:dlgQ.length, mech:DEPTHS[depthIdx()].b.mech, biome:DEPTHS[depthIdx()].b.id, trait:trait()?trait().k:null, objs:objs.length, story:{...(S.story||{})}}),
+  A._mines = {openGemTree: () => openGemTree(), get: () => ({gemBank:S.gemBank, gtree:{...S.gtree}, slots:S.grid.length, H, ore:S.ore, life:S.life, grid:S.grid.slice(), up:{...S.up}, codes:{...(S.codes||{})}, depth:depthIdx(), layers:DEPTHS.length, last:DEPTHS[LAST].n, core:core?{hp:core.hp,max:core.max}:null, coreCleared:!!S.core300, cave:S.cave|0, cdig:+S.cdig||0, cref:S.cref||0, caveOn:caveOn(), caveName:caveOn() ? DD().n : '', caveBiome:DD().b.id, foreInt:foreInt(U('auto')), merges:quietMerges,
+      trans:trans?{...trans}:null, dlg:dlg?dlg.txt:null, dlgQ:dlgQ.length, mech:DD().b.mech, biome:DD().b.id, trait:trait()?trait().k:null, objs:objs.length, story:{...(S.story||{})}}),
     set: p => { Object.assign(S, p); if (p.up) S.up = {...S.up, ...p.up}; paintBar(); }, cashOut, sellMiner, tapRock: () => tapRock(ROCK.x, ROCK.y), hurtCore: n => { if (core) { core.hp = n; core.idle = 0; } },
     skipDlg: () => { dlgQ.length = 0; dlg = null; }, spawnMech: () => { const o = mechOf().spawn && mechOf().max ? mechOf().spawn() : null; if (o) objs.push(o); return o; }, tapAt: (x, y) => viewTap({x, y}), hire: () => hire(), merge: (a, b) => merge(a, b, true), autoMerge: () => autoMerge(true), hireLv, rate: L => lvRate(L), ROCK, VIEW, foreInt, GEM, DEPTHS, BIOMES, TRAITS};
   A.admins = A.admins || {}; A.admins.idle = [
