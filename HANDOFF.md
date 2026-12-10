@@ -1817,3 +1817,8 @@ LEFT, in order:
 - DOOR: an idea box on the door (data-door-sug), hook suggest() in dc.html (guest or signed in; the _suggest rule already allows both, no rules change). Applying: after Send the door switches to "waiting" at once (optimistic), not after the database answers.
 - COG HOLLOW (Developed games chat's lane, Jonah asked me directly, so only the arcade side was touched): dc.html openCog's cloud.set now also persists to the device and flushes the cloud at least every 10 s (the game already hands over its save every 5 s), and on close. cog-hollow.js untouched.
 - Test door-ideas-mults.js (6). door 43, admin-spend, prestige-tree-art, super-prestige pass.
+
+31h · COG HOLLOW SMOOTH TURNS (Jonah 14:35 asked the builder chat directly: "it goes from the end of one belt facing right to the bottom of a belt facing up")
+- >>> DEVELOPED GAMES CHAT: I changed cog-hollow.js in three small places, please keep them: accept() stores it.e (the side an item came in from, when the feeder is a neighbour tile), beltPos(b, it) draws the item on a quadratic curve from that edge to the exit edge (a straight belt is unchanged), drawB uses it; _dbg.beltPos. Old saved items without e draw as before.
+- Test dev-tests/cog-smooth.js (5); cog-hollow 19 and cog-turn 10 pass.
+- RULES: Jonah asked for the FULL rules file. Sent in chat: the current firestore.rules + the 30r staff change + the Snow Kingdom snowLive / snowHits rules (for "see each other and throw snowballs", not built yet: waiting for his "go"). The repo copy of firestore.rules is unchanged until he publishes.

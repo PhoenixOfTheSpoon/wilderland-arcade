@@ -50,7 +50,7 @@ const say = (m, t) => { msg = m; msgT = t || 2.5; };
 // ---------- the simulation ----------
 const BELT_SP = 1.6, GATH_T = 2, BUF = 6;
 const accept = (b, k, fromB) => { if (!b) return false;
-  if (b.t == 'belt') { if (fromB && fromB.t == 'belt') { const [dx, dy] = DIRS[b.d]; if (fromB.x == b.x + dx && fromB.y == b.y + dy) return false; } if (b.items.some(it => it.p < .5)) return false; b.items.push({k, p:0}); return true; }
+  if (b.t == 'belt') { if (fromB && fromB.t == 'belt') { const [dx, dy] = DIRS[b.d]; if (fromB.x == b.x + dx && fromB.y == b.y + dy) return false; } if (b.items.some(it => it.p < .5)) return false; const e = fromB && Math.abs(fromB.x - b.x) + Math.abs(fromB.y - b.y) == 1 ? [fromB.x - b.x, fromB.y - b.y] : null; b.items.push(e ? {k, p:0, e} : {k, p:0}); return true; }   /* 31h: e = the side it came in from, so a turn is drawn as a smooth curve */
   if (b.t == 'dock') { const v = IT[k].v; G.coins += v; G.earned += v; G.sold[k] = (G.sold[k] || 0) + 1; G.soldAll = (G.soldAll || 0) + 1; earnLog.push([now(), v]); return true; }
   const R = BD[b.t].rec; if (!R) return false; if (!R.some(r => r.in[k])) { if (b.out.length >= BUF) return false; b.out.push(k); return true; }   /* something it cannot use goes straight through, so a line never jams for good */
   if ((b.inb[k] || 0) >= BUF) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; };
@@ -84,10 +84,14 @@ const item = (k, x, y, s) => { const c = IT[k].c; s = s || ts*.2;
   else if (k.endsWith('plate')) { g.fillStyle = c; rr(x - s, y - s*.6, s*2, s*1.2, 2); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x - s*.8, y - s*.45, s*1.6, s*.25); }
   else { g.fillStyle = c; g.beginPath(); g.moveTo(x - s, y + s*.3); g.lineTo(x - s*.4, y - s*.8); g.lineTo(x + s*.6, y - s*.6); g.lineTo(x + s, y + s*.4); g.lineTo(x, y + s*.8); g.closePath(); g.fill(); } };
 const T = () => now();
+// 31h (Jonah: items jumped "from the end of one belt facing right to the bottom of a belt facing up"): an item travels on a curve from the edge
+// it came in at to the edge the belt points to (a quadratic curve through the middle; a straight belt stays a straight line). Offsets in tiles.
+const beltPos = (b, it) => { const [dx, dy] = DIRS[b.d], e = it.e || [-dx, -dy], t = Math.max(0, Math.min(1, it.p)), u = 1 - t;
+  return [u*u*e[0]*.5 + t*t*dx*.5, u*u*e[1]*.5 + t*t*dy*.5]; };
 const drawB = b => { const x = ox + b.x*ts, y = oy + b.y*ts, cx = x + ts/2, cy = y + ts/2, t = T();
   if (b.t == 'belt') { g.fillStyle = '#4a4650'; rr(x + 2, y + 2, ts - 4, ts - 4, 5); g.fill(); g.save(); g.translate(cx, cy); g.rotate(b.d*Math.PI/2); g.strokeStyle = 'rgba(255,220,120,.55)'; g.lineWidth = 2; const off = (t*BELT_SP*ts) % (ts/3);
       for (let k = -1; k < 3; k++) { const ax = -ts/2 + k*ts/3 + off; if (ax < -ts/2 + 4 || ax > ts/2 - 4) continue; g.beginPath(); g.moveTo(ax - 4, -6); g.lineTo(ax + 2, 0); g.lineTo(ax - 4, 6); g.stroke(); } g.restore();
-    const [dx, dy] = DIRS[b.d]; b.items.forEach(it => item(it.k, cx + dx*(it.p - .5)*ts, cy + dy*(it.p - .5)*ts)); return; }
+    const [dx, dy] = DIRS[b.d]; b.items.forEach(it => { const [p0, p1] = beltPos(b, it); item(it.k, cx + p0*ts, cy + p1*ts); }); return; }
   if (b.t == 'dock') { g.fillStyle = '#2f6f9f'; rr(x + 1, y + 3, ts - 2, ts - 6, 6); g.fill(); g.fillStyle = '#ffffff'; rr(x + ts*.18, y + ts*.28, ts*.48, ts*.34, 3); g.fill(); g.fillStyle = '#ff5f9e'; rr(x + ts*.62, y + ts*.36, ts*.24, ts*.26, 3); g.fill(); circ(x + ts*.3, y + ts*.74, ts*.08, '#1a1a20'); circ(x + ts*.7, y + ts*.74, ts*.08, '#1a1a20'); g.fillStyle = '#1a1a20'; g.font = '900 ' + Math.round(ts*.18) + 'px sans-serif'; g.textAlign = 'center'; g.fillText('SELL', x + ts*.42, y + ts*.52); return; }
   const col = {gath:'#5a8a5a', smelt:'#a8503a', press:'#6a6a8a', wire:'#b8863a', asm:'#7a4aa8'}[b.t] || '#666';
   g.fillStyle = col; rr(x + 3, y + 3, ts - 6, ts - 6, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke();
@@ -159,5 +163,5 @@ const open = a => { api = a; if (ov) return; load(); G.plays = (G.plays || 0) + 
   if (pay > 0) { G.coins += pay; say('While you were away: +' + pay.toLocaleString('en-US') + ' coins (' + Math.round(secs/60) + ' min, at most 2 hours)', 5); } G.lastAway = {secs, pay};
   if (G.plays <= 3) showHelp(true); last = 0; raf = requestAnimationFrame(loop); save(); };
 const close = () => { if (!ov) return; G.rate = rateNow(); save(); cancelAnimationFrame(raf); document.removeEventListener('keydown', keyd); window.removeEventListener('resize', layout); ov.remove(); ov = null; helpEl = null; help = false; try { api && api.closed && api.closed(); } catch (e) {} };
-window.WLCog = {open, close, BD, IT, GOALS, NODES, DOCK, _dbg:{G:() => G, step, place, remove, rate:rateNow, set:o => Object.assign(G, o), tool:t => { tool = t; }, accept, key}};
+window.WLCog = {open, close, BD, IT, GOALS, NODES, DOCK, _dbg:{G:() => G, beltPos, step, place, remove, rate:rateNow, set:o => Object.assign(G, o), tool:t => { tool = t; }, accept, key}};
 })();
