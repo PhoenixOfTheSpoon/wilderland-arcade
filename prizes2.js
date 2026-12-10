@@ -407,6 +407,12 @@ const rollCap = (c, P) => { const a = rollCap1(c, P); if (!(window.WLR && window
 const rollCap1 = (c, P) => { const tot = c.odds.slice(0, CAP_MAX_R+1).reduce((a,b)=>a+b,0); const r = Math.random()*tot; let acc = 0, tier = 0; for (let i=0;i<=CAP_MAX_R;i++) { if (!c.odds[i]) continue; acc += c.odds[i]; tier = i; if (r < acc) break; }
   const pool = CAT.filter(it => it.r === tier && it.r <= CAP_MAX_R && !it.season && !it.noCap && it.col !== 'golden' && !it.repeat); return pool[Math.floor(Math.random()*pool.length)] || CAT[0]; };
 W.rollCap = rollCap;
+// 31i AUTO CAPSULES (Q178a): P.capAuto = {on, id, lim}. Every 5 s it opens the chosen ticket capsule with at most lim% of your tickets
+// (up to 200 at a time). Off by default. The Golden Capsule is never opened by itself.
+W.autoCapTick = P => { const A0 = P.capAuto||{}; if (!A0.on) return null; const c = CAPS.find(x => x.id == A0.id && !x.gold) || CAPS[0], price = capPrice(c, P), lim = Math.max(1, Math.min(50, A0.lim||10)), budget = (P.tickets||0)*lim/100;
+  const n = Math.min(200, Math.floor(budget/price)); if (n < 1) return null; const prizes = {...(P.prizes||{})}; let best = null;
+  for (let i = 0; i < n; i++) { const it = (W.rollCap || rollCap)(c, {...P, prizes, capsules:(P.capsules||0)+i}); prizes[it.id] = (prizes[it.id]||0)+1; if (!best || it.r > best.r) best = it; }
+  return {n, best:best ? R[best.r].n : '', patch:{tickets:(P.tickets||0) - n*price, prizes, capsules:(P.capsules||0)+n, capAutoN:((P.capAutoN||0) + n)}}; };
 // 30x Golden Capsule: Mythic, Cosmic or Wilderland. Wilderland = the Golden-Star prizes of the collections (not the Golden Hall's prestige pieces, not the Monument).
 const rollGold = c => { const tot = c.odds.reduce((a,b)=>a+b,0), r = Math.random()*tot; let acc = 0, tier = 5; for (let i = 0; i < 8; i++) { if (!c.odds[i]) continue; acc += c.odds[i]; tier = i; if (r < acc) break; }
   const pool = CAT.filter(it => it.r === tier && !it.season && !it.repeat && !it.noCap && it.col !== 'golden'); return pool[Math.floor(Math.random()*pool.length)] || CAT.find(it => it.r === 5) || CAT[0]; };
@@ -801,7 +807,12 @@ W.mount = (root, api) => {
       const ic = E('div', {style:{display:'flex', justifyContent:'center', height:'52px', alignItems:'center'}}); ic.innerHTML = (window.Arcade && window.Arcade.icon && window.Arcade.icon.html) ? window.Arcade.icon.html('star', 48) : '';
       const b = E('button', {cls:'wlp-buy wlp-goldcap', onclick:()=>openGold(c)}, 'Open · '+c.stars+' Golden Stars'); if (!can) b.disabled = true;
       g.appendChild(E('div', {cls:'wlp-box', style:{border:'3px solid '+c.col, textAlign:'center', background:'linear-gradient(160deg,#fffbe6,#fff3c4)'}}, ic, E('div', {style:{fontWeight:800, color:'#7a5200', fontSize:'17px'}}, c.n), E('div', {cls:'wlp-small'}, 'Paid with Golden Stars ('+fs+' to spend). The only capsule that can hold Cosmic and Wilderland prizes.'), E('div', {cls:'wlp-small'}, 'ODDS FOR EACH RARITY:'), odds, b)); }
-    box.appendChild(g); box.appendChild(E('div', {cls:'wlp-small', style:{marginTop:'8px'}}, 'You’ve opened '+(p.capsules||0)+' capsules. Capsule prices grow a little as your multiplier grows.')); return box; };
+    { const ca = p.capAuto||{}, setA = o => { set({capAuto:{...(P().capAuto||{}), ...o}}); render(); }, pill = (t, on, fn, id) => { const b = E('button', {cls:'wlp-buy', onclick:fn, style:{background:on ? '#015640' : '#fff', color:on ? '#fff' : '#015640', border:'2px solid #015640', marginRight:'4px', marginTop:'4px'}}, t); if (id) b.id = id; return b; };
+      const ab = E('div', {cls:'wlp-box'}, E('div', {style:{fontWeight:800, fontSize:'16px', color:'#015640'}}, 'Auto-open capsules'), E('div', {cls:'wlp-small'}, 'When ON, every few seconds it opens the capsule you pick, spending at most the share of your tickets you pick. Tickets only, never Golden Stars or money. Opened so far: '+W.fmt(p.capAutoN||0)+'.'));
+      ab.append(pill(ca.on ? 'ON' : 'OFF', !!ca.on, () => setA({on:!ca.on, id:ca.id||'basic', lim:ca.lim||10}), 'wlp-capauto'));
+      const r1 = E('div'); CAPS.filter(c => !c.gold).forEach(c => r1.append(pill(c.n, (ca.id||'basic') == c.id, () => setA({id:c.id})))); const r2 = E('div'); [1, 5, 10, 25].forEach(v => r2.append(pill('Up to '+v+'%', (ca.lim||10) == v, () => setA({lim:v}))));
+      ab.append(r1, r2); box._auto = ab; }
+    box.appendChild(g); if (box._auto) box.appendChild(box._auto); box.appendChild(E('div', {cls:'wlp-small', style:{marginTop:'8px'}}, 'You’ve opened '+(p.capsules||0)+' capsules. Capsule prices grow a little as your multiplier grows.')); return box; };
 
   // Summary of everything Golden Star prizes give you (permanent — never reset).
   const perkCard = () => { const p = P(), L = W.perkLines(p), o = W.perks(p);

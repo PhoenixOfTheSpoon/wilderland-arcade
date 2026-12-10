@@ -1822,3 +1822,8 @@ LEFT, in order:
 - >>> DEVELOPED GAMES CHAT: I changed cog-hollow.js in three small places, please keep them: accept() stores it.e (the side an item came in from, when the feeder is a neighbour tile), beltPos(b, it) draws the item on a quadratic curve from that edge to the exit edge (a straight belt is unchanged), drawB uses it; _dbg.beltPos. Old saved items without e draw as before.
 - Test dev-tests/cog-smooth.js (5); cog-hollow 19 and cog-turn 10 pass.
 - RULES: Jonah asked for the FULL rules file. Sent in chat: the current firestore.rules + the 30r staff change + the Snow Kingdom snowLive / snowHits rules (for "see each other and throw snowballs", not built yet: waiting for his "go"). The repo copy of firestore.rules is unchanged until he publishes.
+
+31i · WORK-QUEUE 12 done (Q178a + b), as free features (the Prestige Tree nodes stay the overnight chain's lane)
+- Auto-open capsules: prizes2.js W.autoCapTick(P) with P.capAuto {on, id, lim%}; dc.html runs it every 5 s (spending, so also in admin mode like auto-buy); up to 200 a round, at most lim% (1/5/10/25) of tickets, ticket capsules only (never the Golden Capsule). Box on the Capsules tab under the cards (#wlp-capauto). P.capAutoN counts.
+- Keep Earning: grantTix records P.bestPay[game] (biggest payout); startSess remembers the cabinet played before (_prevCab); dc.html keepEarnTick every 10 s pays 5% of that cabinet's best payout per full minute while another cabinet is open (not admin mode, not Deep Mines). P.keepEarned counts. All new fields in PEXTRA.
+- Test auto-caps-keep.js (6); capsule-royal (the auto box sits below the cards), capsule-golden, door pass.
