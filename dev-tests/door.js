@@ -48,7 +48,7 @@ const L = require('./lib.js');
  // 4. accepted, staff, owner, everyone
  await E('WLDoor._dbg.setAuth("u-zed", {ok:true}, {st:"yes", at:Date.now()})'); await W(1200); ok('accepted: the door opens by itself', !(await shown()) && await E('!WLDoor.shut()'));
  await E(app + '.setP({tickets:1234}); ' + app + '.persist(true)'); ok('accepted: saving works again', (await saved()) == 1234);
- await E('WLDoor._dbg.setAuth("u-st", null, null)'); await E(ctrl({on:true}, {'u-st':{r:'th', n:'Tri'}})); await W(1200); ok('staff are always let in', !(await shown()));
+ await E('WLDoor._dbg.setAuth("u-st", null, null)'); await E(ctrl({on:true}, {'u-st':{r:'th', n:'Tri'}})); await W(1200); ok('31k: staff who are not accepted members are kept out too', await shown());
  await E('WLDoor._dbg.setAuth("u-bob", null, null)'); await E(ctrl({on:true, all:true, until:Date.now() + 3600e3})); await W(1200); ok('open to everyone for an hour: everyone gets in', !(await shown()));
  await E(ctrl({on:true, all:true, until:Date.now() - 1000})); await W(1200); ok('when that hour is over the door is back', await shown());
  // 5. the device copy at reload: an accepted player is not stopped while the database answers; a player who is not accepted sees the door at once

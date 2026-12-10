@@ -1832,3 +1832,7 @@ LEFT, in order:
 - New snow-others.js (A.snowOthers, loaded after snow-world.js): tick (sends my spot every 2.2 s, open world only, not admin mode), drawWorld (others glide between updates: round friend, hat + scarf colour from the name, name tag), hitAt (click near a player: a snowball flies, snowHits doc, once per 1.5 s), incoming hits (splat on me + "X got you", 3 a minute max, each deleted). "Other players: ON/OFF" switch under the minimap (localStorage wl-snow-others). Listening stops and my spot is removed 5 s after leaving the Kingdom.
 - firebase-sync.js WLCloud.snowLive {set, off, listen, hit, hits, clearHit, me}. snow-world.js: three guarded one-line hooks (update, the world draw chain, throwAt). dc.html: Arcade._appState and Arcade.username getter.
 - Test dev-tests/snow-others.js (7, cloud stubbed); base12-migrate 15, events-chaos 21 pass.
+
+31k · THE DOOR KEEPS STAFF OUT TOO (Jonah 14:50: "make the close arcade close the arcade for staff too")
+- door.js pass(): staff are no longer let through a closed door automatically; only the owner and accepted members (members/{uid}). Owner panel text says so. door.js test "staff are kept out too".
+- RULES: doorOK() loses anyStaff(). Jonah got the whole firestore.rules (current + 30r staff + snowLive/snowHits + this) to publish. Staff who should still get in: accept them as members in the Door's owner panel.

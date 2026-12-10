@@ -2,7 +2,7 @@
 // staff automatically are let in but everyone else who has not applied and been accepted does not get in, and I can open it for events".
 // HOW IT WORKS
 //   · config/control.gate = {on, all, until} (only the owner writes it). It ships OFF: then nothing here shows and nothing changes for anyone.
-//   · While it is ON, the owner, staff and accepted players (members/{uid}) play as always. Everyone else, guests included, sees the closed door,
+//   · While it is ON, the owner and accepted players (members/{uid}) play as always (31k: staff are no longer let in automatically). Everyone else, guests included, sees the closed door,
 //     can log in / switch account, and can apply (pick-list answers + one short typed line, at most once every 5 minutes).
 //   · "Open to everyone" (all, with an optional end time) lets everyone in for an event. Progress is ALWAYS kept.
 //   · While the door keeps an account out, NOTHING is saved for it (the page skips saving; the rules refuse saves, scores and chat),
@@ -24,7 +24,7 @@ const owner = () => { if (ownerAcct()) return true; try { return !!(st.hook && s
 const staffList = () => st.ctrl ? (st.ctrl.staff || {}) : null;
 // may this account play? Known answers win; while something has not answered yet, the last answer kept on this device counts.
 const pass = u => { if (owner()) { if (u) cache.m[u] = 'o'; return true; } if (!u) return false; const S = staffList();
-  if (S && S[u]) { cache.m[u] = 's'; return true; } if (st.member) { cache.m[u] = 'y'; return true; }
+  if (st.member) { cache.m[u] = 'y'; return true; }   /* 31k (Jonah: "make the close arcade close the arcade for staff too"): staff no longer walk past a closed door; only the owner and accepted members do */
   if (st.uid != null && st.member === null && S) { if (cache.m[u] != 'o') delete cache.m[u]; return false; }
   return ['o', 's', 'y'].includes(cache.m[u]); };
 const shut = () => { const g = st.gate || {}; if (!g.on || openAll(g)) return false; return !pass(uidNow()); };
@@ -144,7 +144,7 @@ const adRender = () => { if (!adOpen) return; const b = adOpen.body, d = D(), g 
   if (rulesOk === false) b.append(el('div', 'background:#7a2a1a;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4', 'The new database rules are not live yet. Paste firestore.rules into Firebase > Firestore > Rules and press Publish. Until then the door cannot be switched on (accepted players could not be told apart).'));
   else if (rulesOk == null) b.append(el('div', 'font-size:13px;color:#cfe3d9', 'Checking the database rules...'));
   const sw = el('div', 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px');
-  sw.append(el('div', 'flex:1 1 220px;font-size:14px;line-height:1.35', on ? [el('b', 'color:' + GOLD, 'The door is ON. '), 'Only you, staff and accepted players get in.'] : [el('b', 'color:' + LIME, 'The door is OFF. '), 'Everyone plays, as always.']));
+  sw.append(el('div', 'flex:1 1 220px;font-size:14px;line-height:1.35', on ? [el('b', 'color:' + GOLD, 'The door is ON. '), 'Only you and accepted players get in. Staff too must be accepted.'] : [el('b', 'color:' + LIME, 'The door is OFF. '), 'Everyone plays, as always.']));
   const can = rulesOk === true;
   if (!on) { const t = btn(arm == 'on' ? 'YES · CLOSE THE DOOR' : 'Turn the door on', 'background:' + (arm == 'on' ? '#c0392b;color:#fff' : GOLD + ';color:#121313') + ';opacity:' + (can ? 1 : .45), () => { if (!can) return; if (arm != 'on') { arm = 'on'; setMsg('Everyone who is not accepted, and not staff, will see the closed door. Accepted now: ' + (mem ? mem.length : '?') + '. Tap again to close it.'); return; } arm = ''; act('The door is on.', () => d.setGate({on:true, all:false, until:0})); }); t.setAttribute('data-door-on', '1'); sw.append(t); }
   else { const t = btn('Turn the door off', 'background:' + LIME + ';color:' + GREEN, () => act('The door is off. Everyone can play.', () => d.setGate({on:false, all:false, until:0}))); t.setAttribute('data-door-off', '1'); sw.append(t); }
