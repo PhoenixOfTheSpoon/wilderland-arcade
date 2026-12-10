@@ -1570,3 +1570,9 @@ LEFT, in order:
 - Prestige tab: an Ultra / Mega card under the Prestige card (wraps WLE.ptPanel). New drawn icons in icons-data.js: diamond, ultrastar, megastar.
 - Tests: dev-tests/ultra-prestige.js (10). prestige-tree.js and prestige-tree-art.js expected Diamond Star totals updated (their saves have 250 Rebirths = Ultra 2 = +20). All prestige-*, rebirth-*, roads, wonders-buyall, super-prestige, currency-ladder, smoke pass.
 - NEXT (builds 2 and 3): Ultra Tree (Ultra Stars: cheaper Rebirths, ticket multiplier, head start, more Diamond Stars per Prestige via WLU.fx.perPrestige) and Mega Tree (Mega Stars: each Rebirth counts as 2, 3 via P.rbBonus).
+
+## 29i (Dec 9, Opus session): BUG follow-up, Jonah's Deep Mines board still 100.0M after 29f
+- Real reason it never posted: the admin account turns admin mode ON at every sign-in (cloud sign-in, ADMIN_EMAILS), and grantTix returns 0 in admin mode before anything posts. His P.best.idle is already 1e300 (the header Best reads P.best).
+- Fix: dc.html syncBests(), started 6 s after cloud sign-in: once a day per account (localStorage wl-bsync-<uid>), posts every saved best (P.best) to its board, 400 ms apart. It only posts what was already earned, so it runs in admin mode too (Jonah: admin mode only stops earning). firebase-sync postScore writes only when the board is lower (and clamps to 9.99e299, which the rules allow).
+- Cost: up to one transaction read per game with a best, once a day per player.
+- Test: dev-tests/mines-board-big.js (8). smoke pass.
