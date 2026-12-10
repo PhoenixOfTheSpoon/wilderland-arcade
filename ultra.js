@@ -86,9 +86,12 @@
   // (cream + accent ring when owned, green ring + yellow dot when you can buy), names under every node. Ultra = twilight sky with stars, Mega = warm sky with a sun.
   let ov = null;
   const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'], INK = '#221E1F', BARK = '#9B6A43', BARK2 = '#7A5233';
-  const THEME = {ultra:{sky:'#D8D2E4', sky2:'#E6E1EC', hill1:'#C3C7CF', hill2:'#B4C5AC', stars:true}, mega:{sky:'#F1DCC2', sky2:'#F6E8D4', hill1:'#D9C4A2', hill2:'#B4C5AC', sun:true}};
-  const GEO = {land:{W:1000, H:700, ground:615, trunk:[500, 230], r:30, br:[[500, 480, 330, 500, 75, 430], [500, 330, 360, 250, 120, 150], [500, 330, 640, 250, 880, 150], [500, 480, 670, 500, 925, 430]]},
-    port:{W:600, H:1000, ground:935, trunk:[300, 190], r:25, br:[[300, 770, 175, 760, 48, 655], [300, 630, 425, 620, 552, 515], [300, 490, 175, 480, 48, 375], [300, 350, 425, 340, 552, 235]]}};
+  const THEME = {ultra:{sky:'#D8D2E4', hill1:'#C3C7CF', hill2:'#B4C5AC', stars:true, leaves:['#A9B895', '#B4C5AC', '#B9AFCF', '#9CAD88']}, mega:{sky:'#F1DCC2', hill1:'#D9C4A2', hill2:'#B4C5AC', sun:true, leaves:['#C9B46A', '#D9A45B', '#A9B895', '#C59A6A']}};
+  const ROOT = '#B08A5A', ROOTS = '#8A6946';
+  // 29p (Jonah: "fill out the whole tree and are roots THAT short?"): a taller tree with a full leafy crown, side limbs off every branch, and long forked roots deep in the soil.
+  const GEO = {land:{W:1000, H:830, ground:575, trunk:[500, 230], r:32, crown:[500, 265, 470, 245], br:[[500, 455, 330, 470, 78, 400], [500, 300, 370, 220, 125, 110], [500, 300, 630, 220, 875, 110], [500, 455, 670, 470, 922, 400]]},
+    port:{W:600, H:1080, ground:840, trunk:[300, 200], r:27, crown:[300, 450, 290, 380], br:[[300, 770, 200, 710, 62, 540], [300, 650, 400, 590, 538, 420], [300, 530, 200, 470, 62, 300], [300, 410, 400, 350, 538, 160]]}};
+  const RNG = k => { const x = Math.sin(k*127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
   const bez = (B, t) => { const [x0, y0, cx, cy, x1, y1] = B, u = 1 - t; return {x:u*u*x0 + 2*u*t*cx + t*t*x1, y:u*u*y0 + 2*u*t*cy + t*t*y1}; };
   const tOf = (i, n) => .34 + (n > 1 ? i / (n - 1) : 0) * .66;
   U.open = (tid, a) => { if (ov) U.close(); const T = U.TREES[tid]; if (!T || !a) return; const TH = THEME[tid] || THEME.ultra; let sel = null, G, sc = 1, ox = 0, oy = 0, vw = 0, vh = 0;
@@ -136,17 +139,32 @@
       g.fillStyle = '#8A5A3A'; g.fillRect(0, gy, vw, vh - gy); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(0, gy); g.lineTo(vw, gy); g.stroke();
       g.fillStyle = '#A07A55'; for (let k = 0; k < 18; k++) { g.beginPath(); g.ellipse((k*211) % vw, gy + 14 + (k*37) % Math.max(10, vh - gy - 20), 5, 3, 0, 0, Math.PI*2); g.fill(); } };
     const tree = () => { const [cx, ty] = G.trunk, gy = G.ground, p = P();
-      // roots
-      for (const [dx, ex, ey] of [[-1, -170, 70], [1, 170, 60], [-1, -70, 95], [1, 80, 90]]) { const R = [cx + dx*30, gy - 4, cx + dx*60, gy + 20, cx + ex, gy + ey]; limb(R, 22, 6); }
-      // branches (behind the trunk top)
-      G.br.forEach((B, bi) => { limb(B, G === GEO.port ? 20 : 26, 9); [.45, .7, .9].forEach((t, k) => twig(B, t, (k + bi) % 2 ? 1 : -1, 26)); });
+      const port = G === GEO.port, deep = G.H - gy - 20;
+      // long roots: six main roots spreading down and out, each with two forks, all tapering (drawn on the soil)
+      const rootLimb = (B, w0, w1) => { const N = 22, pts = []; for (let k = 0; k <= N; k++) pts.push(bez(B, k / N)); g.lineCap = 'round';
+        for (const pass of [0, 1]) for (let k = 0; k < N; k++) { const w = w0 + (w1 - w0) * (k / N); g.strokeStyle = pass ? ROOT : INK; g.lineWidth = pass ? w : w + 6; g.beginPath(); g.moveTo(pts[k].x, pts[k].y); g.lineTo(pts[k + 1].x, pts[k + 1].y); g.stroke(); }
+        g.strokeStyle = ROOTS; g.lineWidth = 2; g.beginPath(); for (let k = 3; k < N - 3; k += 3) { const q = pts[k]; g.moveTo(q.x - 4, q.y - 2); g.lineTo(q.x + 4, q.y + 2); } g.stroke(); };
+      const spread = port ? 280 : 470, RT = [[-1, .95, .55], [-1, .6, .95], [-1, .25, 1], [1, .3, .98], [1, .65, .9], [1, 1, .5]];
+      RT.forEach(([sd, wx, wy], k) => { const x0 = cx + sd*(18 + k % 3 * 10), ex = cx + sd*spread*wx, ey = gy + deep*wy, R = [x0, gy - 6, cx + sd*spread*wx*.35, gy + deep*wy*.75, ex, ey];
+        [.45, .72].forEach((t, j) => { const q = bez(R, t), fx = q.x + sd*(55 + 35*j)*(port ? .7 : 1), fy = q.y + deep*(.2 + .08*j); rootLimb([q.x, q.y, q.x + sd*(fx - q.x)*.3*sd, (q.y + fy)/2 + 12, fx, fy], 9 - j*2, 2.5); });
+        rootLimb(R, k % 3 == 1 ? 26 : 20, 3); });
+      // the crown: big leaf clumps filling the whole top, drawn as one outlined mass (outline pass, then fill pass)
+      const [ccx, ccy, crx, cry] = G.crown, clumps = []; for (let k = 0; k < 46; k++) { const a = RNG(k)*Math.PI*2, d = Math.sqrt(RNG(k + 99)); clumps.push({x:ccx + Math.cos(a)*crx*d*.92, y:ccy + Math.sin(a)*cry*d*.92, r:(port ? 42 : 52) + RNG(k + 7)*(port ? 26 : 34), c:TH.leaves[k % TH.leaves.length]}); }
+      g.fillStyle = INK; clumps.forEach(q => { g.beginPath(); g.arc(q.x, q.y, q.r + 4, 0, Math.PI*2); g.fill(); });
+      clumps.forEach(q => { g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, Math.PI*2); g.fill(); g.fillStyle = 'rgba(0,0,0,.07)'; g.beginPath(); g.arc(q.x, q.y + q.r*.25, q.r*.8, Math.PI*.15, Math.PI*.85); g.fill(); });
+      g.strokeStyle = 'rgba(34,30,31,.35)'; g.lineWidth = 2; clumps.forEach((q, k) => { if (k % 3) return; g.beginPath(); g.arc(q.x - q.r*.2, q.y - q.r*.1, q.r*.45, Math.PI*1.1, Math.PI*1.6); g.stroke(); });   // leaf texture
+      // branches with side limbs reaching into the crown
+      G.br.forEach((B, bi) => { [.4, .68].forEach((t, k) => { const q = bez(B, t), up = B[5] < B[1] ? -1 : -1, side = (B[4] > B[0] ? 1 : -1), ex = q.x + side*(port ? 40 : 70), ey = q.y + up*(port ? 80 : 110) * (k ? .8 : 1);
+          limb([q.x, q.y, (q.x + ex)/2 - side*10, (q.y + ey)/2, ex, ey], port ? 10 : 13, 4); twig([q.x, q.y, (q.x + ex)/2, (q.y + ey)/2, ex, ey], .8, k ? 1 : -1, 22); });
+        limb(B, port ? 20 : 26, 9); [.45, .7, .9].forEach((t, k) => twig(B, t, (k + bi) % 2 ? 1 : -1, 26)); });
       // trunk: tapered, outlined, bark lines and knots
-      const bw = G === GEO.port ? 54 : 70, tw = G === GEO.port ? 22 : 28; g.fillStyle = BARK; g.strokeStyle = INK; g.lineWidth = 6; g.lineJoin = 'round';
+      const bw = G === GEO.port ? 56 : 74, tw = G === GEO.port ? 24 : 30; g.fillStyle = BARK; g.strokeStyle = INK; g.lineWidth = 6; g.lineJoin = 'round';
       g.beginPath(); g.moveTo(cx - bw, gy + 6); g.quadraticCurveTo(cx - bw*.45, (gy + ty)/2, cx - tw, ty); g.lineTo(cx + tw, ty); g.quadraticCurveTo(cx + bw*.45, (gy + ty)/2, cx + bw, gy + 6); g.closePath(); g.fill(); g.stroke();
       g.strokeStyle = BARK2; g.lineWidth = 3; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(cx + k*bw*.28, gy - 10); g.quadraticCurveTo(cx + k*bw*.18, (gy + ty)/2, cx + k*tw*.5, ty + 30); g.stroke(); }
       for (const [kx, ky] of [[-.15, .62], [.2, .4], [-.05, .25]]) { const x = cx + kx*bw, y = ty + (gy - ty)*ky; g.fillStyle = BARK2; g.beginPath(); g.ellipse(x, y, 9, 13, 0, 0, Math.PI*2); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.beginPath(); g.ellipse(x, y, 4, 6, 0, 0, Math.PI*2); g.stroke(); }
-      // crown leaves at the top of the trunk
-      for (let k = 0; k < 7; k++) leaf(cx - 40 + k*13, ty - 10 - (k % 2)*14, -1 + k*.35, k % 3 ? '#A9B895' : '#B4C5AC', 16);
+      // leaf clumps in front of the top of the trunk, so it disappears into the crown
+      { const fc = [[-1.1, -.3, .8], [-.3, -.75, 1], [.5, -.5, .9], [1.15, -.1, .75], [0, -.05, .7]], R0 = port ? 30 : 40; g.fillStyle = INK; fc.forEach(([dx, dy, k]) => { g.beginPath(); g.arc(cx + dx*tw*1.6, ty + dy*R0, R0*k + 4, 0, Math.PI*2); g.fill(); });
+        fc.forEach(([dx, dy, k], i) => { g.fillStyle = TH.leaves[i % TH.leaves.length]; g.beginPath(); g.arc(cx + dx*tw*1.6, ty + dy*R0, R0*k, 0, Math.PI*2); g.fill(); }); }
       // leaves round owned nodes
       T.boughs.forEach((B, bi) => B.nodes.forEach((nd, i) => { if (!U.has(p, nd[0])) return; const q = nodeAt(bi, i); for (let k = 0; k < 4; k++) leaf(q.x + Math.cos(k*1.7)*G.r*1.15, q.y + Math.sin(k*1.7)*G.r*.9, k*1.7, k % 2 ? '#C9B46A' : '#A9B895', 13); }));
       // nodes
@@ -158,13 +176,13 @@
         if (own || c.ok) { g.strokeStyle = own ? T.accent : '#2E9E4F'; g.lineWidth = 5; g.beginPath(); g.arc(q.x, q.y, r + 4.5, 0, Math.PI*2); g.stroke(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, r + 7.5, 0, Math.PI*2); g.stroke(); }
         if (c.ok) { g.fillStyle = '#F9BF01'; g.beginPath(); g.arc(q.x + r*.72, q.y - r*.72, 7, 0, Math.PI*2); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); }
         const A = window.Arcade; g.globalAlpha = own || c.ok ? 1 : .55; if (A && A.icon) A.icon.draw(g, B.icon, q.x, q.y, r*1.05); g.globalAlpha = 1;
-        g.font = '800 ' + (G === GEO.port ? 12 : 13) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round'; g.strokeStyle = '#F6EFDC'; g.lineWidth = 4; g.strokeText(nd[1], q.x, q.y + r + 9); g.fillStyle = INK; g.fillText(nd[1], q.x, q.y + r + 9); }));
+        g.font = '800 ' + Math.max(G === GEO.port ? 12 : 13, 10.5 / sc) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round'; g.strokeStyle = '#F6EFDC'; g.lineWidth = 4; g.strokeText(nd[1], q.x, q.y + r + 9); g.fillStyle = INK; g.fillText(nd[1], q.x, q.y + r + 9); }));
       // branch name tags at the tips
-      T.boughs.forEach((B, bi) => { const q = bez(G.br[bi], 1), up = G === GEO.land && bi % 3 != 0 ? -1 : -1; g.font = '800 ' + (G === GEO.port ? 13 : 15) + 'px ' + FONT; const tw2 = g.measureText(B.n).width + 22, x = Math.min(G.W - tw2/2 - 6, Math.max(tw2/2 + 6, q.x)), y = q.y + up*(G.r + 34);
+      T.boughs.forEach((B, bi) => { const q = bez(G.br[bi], 1), up = G === GEO.land && bi % 3 != 0 ? -1 : -1; g.font = '800 ' + Math.max(G === GEO.port ? 13 : 15, 11.5 / sc) + 'px ' + FONT; const tw2 = g.measureText(B.n).width + 22, x = Math.min(G.W - tw2/2 - 6, Math.max(tw2/2 + 6, q.x)), y = q.y + up*(G.r + 34);
         g.fillStyle = '#F6EFDC'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.roundRect ? g.roundRect(x - tw2/2, y - 13, tw2, 26, 13) : g.rect(x - tw2/2, y - 13, tw2, 26); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(B.n, x, y + 1); }); };
     const draw = () => { vw = box.clientWidth; vh = box.clientHeight; const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(vw*dpr); cv.height = Math.round(vh*dpr);
       G = vw < vh*.95 ? GEO.port : GEO.land; const topPad = 64, cardH = (card.offsetHeight || 150) + 14, bot = G === GEO.port || vw < 900 ? cardH : cardH*.3, avail = vh - topPad - bot;   /* the tree fits above the card on phones */
-      sc = Math.min(vw / G.W, avail / G.H); ox = (vw - G.W*sc)/2; oy = topPad + Math.max(0, (avail - G.H*sc)/2);
+      const fitH = G === GEO.port ? G.ground + 70 : G.H; sc = Math.min(vw / G.W, avail / fitH); ox = (vw - G.W*sc)/2; oy = topPad + Math.max(0, (avail - fitH*sc)/2);   /* fit the tree above the ground; the roots run on down behind the card */
       g.setTransform(dpr, 0, 0, dpr, 0, 0); sky(); g.setTransform(dpr*sc, 0, 0, dpr*sc, dpr*ox, dpr*oy); tree(); g.setTransform(1, 0, 0, 1, 0, 0); };
     cv.addEventListener('click', e => { const rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left - ox) / sc, y = (e.clientY - rc.top - oy) / sc; let hit = null;
       T.boughs.forEach((B, bi) => B.nodes.forEach((nd, i) => { const q = nodeAt(bi, i); if (Math.hypot(q.x - x, q.y - y) < G.r + 14) hit = nd[0]; }));

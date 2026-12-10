@@ -1602,3 +1602,9 @@ LEFT, in order:
 - Same data, same classes (.wlu-ov, .wlu-free, .wlu-buy, .wlu-close), same WLU._dbg. Tests: ultra-tree 24, mega-tree 10.
 
 - 29o (Dec 10, overnight): SUGAR SIEGE Bouncy Houses (approved list, item 4; Jonah chose the design by AskUserQuestion). BT.bounce in sugar-siege.js (cost 120/160/230, br Mega Bouncer / Party Castle, hp 260, from 1); bStats base {rng 115, rate .9, dmg 7}. New sugar-bounce.js (ADDONS after sugar-lolly.js): SS.bounce {pull, tick, txt, full, houses} and SS.artFn.bounce. towerTick hands bounce to SS.bounce.tick (shoot via X.shoot, BOING enemies that have been on it 0.9 s, heal the hero within 34). enemyAI calls SS.bounce.pull just before the flow-field walk (after gates, bullies and the Keep attack); each enemy is held 6 s in all (e.pullT). The build menu hides it when 3 stand (SS.bounce.full). X gained shoot, hurtB, walkable, DMG, shots. Only the big Keep decides losing (unchanged). Test: dev-tests/sugar-bounce.js (15).
+
+## 29p (Dec 9, Opus session): Ultra / Mega Trees fuller (Jonah: "fill out the whole tree and are roots THAT short?", "-‾- l_l0/ly" = ugly)
+- ultra.js screen: a full crown of outlined leaf clumps (one outlined mass, theme leaf colours), two side limbs off every branch, leaf clumps in front of the trunk top, six long tapering roots with forks spreading through the soil (Prestige Tree root colours). Taller world (land 1000x830, port 600x1080), bigger nodes on desktop.
+- Fit: desktop shows the whole tree with its roots; phones fit the tree above the ground (roots run on behind the card), names never smaller than about 10.5 px on screen, phone branches longer and steeper.
+- OPEN (asked Jonah): more nodes to "fill out" the trees (Jonah has 5,186 Ultra Stars, so 20 nodes is nothing); the Prestige Tree's empty outer branches and short roots (its nodes are the overnight chain's stage B); a secret tree with a power every 100 achievements.
+- Tests: ultra-tree 24, mega-tree 10.
