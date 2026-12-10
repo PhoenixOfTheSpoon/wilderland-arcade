@@ -36,17 +36,22 @@
   const root = () => !!cv;
   // ---- the mountain: a fixed list of ledges, the same every time ----
   const build = n => { const Mt = MOUNTS[n], H = Mt.top*PX; let seed = 1234 + n*77; const rnd = () => (seed = (seed*1103515245 + 12345) & 0x7fffffff)/0x7fffffff; const led = [{x:0, y:0, w:VW, base:1}]; let y = 0, x = 240, i = 0;
-    while (y < H - 40) { const high = y > H*.5, st2 = high ? Mt.hi : Mt.lo, step = st2[0] + rnd()*st2[1]; y += step; const w = 70 + rnd()*50; x = Math.max(y < 90 ? 150 : 20, Math.min(VW - w - 20, x + (rnd() - .5)*220)); const o = {x, y, w, i:++i};   /* the lowest ledges keep clear of the shop roof */ if (Mt.iceFrom && y > H*Mt.iceFrom) o.ice = 1; if (Math.floor(y/(150*PX)) > Math.floor((y - step)/(150*PX))) { o.rest = 1; o.ice = 0; o.w = 130; o.x = Math.max(20, Math.min(VW - 150, o.x)); } led.push(o); }
+    while (y < H - 40) { const high = y > H*.5, st2 = high ? Mt.hi : Mt.lo, step = st2[0] + rnd()*st2[1]; y += step; const w = 70 + rnd()*50; x = Math.max(y < 90 ? 150 : 20, Math.min(VW - w - 20, x + (rnd() - .5)*220)); const o = {x, y, w, i:++i};   /* the lowest ledges keep clear of the shop roof */ if (Mt.iceFrom && y > H*Mt.iceFrom) o.ice = 1; if (y < H*.9 && Math.floor(y/(Mt.top/4*PX)) > Math.floor((y - step)/(Mt.top/4*PX))) {   /* 30o (Jonah: far too many rest points): one rest ledge every quarter of the mountain (was every 150 m) */ o.rest = 1; o.ice = 0; o.w = 130; o.x = Math.max(20, Math.min(VW - 150, o.x)); } led.push(o); }
     led.push({x:150, y:H, w:180, top:1, rest:1, i:++i});
     let k = 0; for (const o of led) { if (o.base || o.top || o.rest) continue; k++; if (k % 3 == 1) o.mat = (o.y < H*.55 && k % 6 == 1) || o.y < H*.25 ? Mt.mlo : Mt.mhi; else if (k % 3 == 2 && o.y > H*.2) o.mat = Mt.mhi; if (o.mat && k % 2 == 0 && o.y < H*.5) o.mat = Mt.mlo; if (Mt.alt && o.mat == Mt.mlo && k % 4 == 0) o.mat = Mt.alt; if (o.mat == 'ice' && !o.ice) o.mat = Mt.mlo; if (Mt.mtop && o.mat && o.y > H*Mt.topFrom) o.mat = Mt.mtop; }
-    return {n, Mt, H, led}; };
+    // 30o: the most ledges between two rests (the hardest stretch), used to time the air
+    let seg = 0, run = 0; for (const o of led) { if (o.rest || o.top || o.base) { seg = Math.max(seg, run); run = 0; } else run++; }
+    return {n, Mt, H, led, seg}; };
+  // 30o AIR (Jonah: the air ran out far too slowly). A full bottle (no Bigger Air Bottle) lasts about 2.2 s per ledge of the longest
+  // stretch between rests at the foot of the mountain, down to 1.6 s per ledge near the top (a quick climber needs about 1.1 s). The Bigger Air Bottle still adds 60%.
+  const airDrain = a => AIR / (Math.max(6, L.seg | 0) * (2.2 - .6*Math.min(1, a/L.Mt.top)));
   const airMax = () => AIR + 60*(S.gear.air | 0);
   const jumpV = () => [JUMP0, JUMP1, JUMP2, JUMP3, JUMP4][Math.min(4, S.gear.boots | 0)];
   const gk = o => L.n == 1 ? o.i : L.n + ':' + o.i;   // which pick-ups are taken, per mountain (mountain 1 keeps its old plain keys)
   const open2 = n => !MOUNTS[n].after || !!S.top[MOUNTS[n].after];
   const go = n => { if (!MOUNTS[n] || !open2(n) || n == L.n) return; S.mt = n; S.rest = 0; L = build(n); place(0); st = 'play'; save(true); say(MOUNTS[n].n + ': ' + MOUNTS[n].top + ' m to the top.', 4); };
   const newDay = () => { for (const k of Object.keys(S.got)) if (k != 'air' && k != 'summit') delete S.got[k]; S.days = (S.days | 0) + 1; forgeMsg = 'A new day. Everything on the mountains has grown back or been uncovered.'; save(true); };
-  const place = i => { const o = L.led[i] || L.led[0]; P = {x:o.x + o.w/2, y:o.y, vx:0, vy:0, on:o, dir:1, air:airMax(), walk:false}; cam = Math.max(0, P.y - 70); };
+  const place = i => { while (i > 0 && L.led[i] && !L.led[i].rest) i--; if (!L.led[i]) i = 0; if ((S.rest | 0) != i && i >= 0) S.rest = i; const o = L.led[i] || L.led[0]; P = {x:o.x + o.w/2, y:o.y, vx:0, vy:0, on:o, dir:1, air:airMax(), walk:false}; cam = Math.max(0, P.y - 70); };
   const say = (t, s) => { msg = {t, s:s || 3}; };
   const alt = () => Math.max(0, Math.round(P.y/PX));
   // ---- picking up: the bag, the deck, the lecture, the notes ----
@@ -69,7 +74,7 @@
     /* 27n: the fall is worked out in small exact steps (1/240 s), so a slow frame (Chromebooks, a busy page) no longer makes the jump lower. Before this, Crown Boots reached 98 px at 60 fps and 95 px at 30 fps, but the gap above 1770 m on Old Crown is 97 px. */
     if (!P.on) { let rem = dt; while (rem > 1e-6 && !P.on) { const h = Math.min(1/240, rem); rem -= h; const y0 = P.y; P.y += P.vy*h - .5*GRAV*h*h; P.vy -= GRAV*h; if (P.vy <= 0) for (const o of L.led) if (P.x >= o.x - 4 && P.x <= o.x + o.w + 4 && y0 >= o.y - .5 && P.y <= o.y) { P.y = o.y; P.vy = 0; P.on = o; break; } if (P.y < 0) { P.y = 0; P.vy = 0; P.on = L.led[0]; } } }
     const a = alt(); if (a > (S.best[L.n] | 0)) S.best[L.n] = a;
-    const resting = P.on && (P.on.rest || P.on.base) && !mx && !slide; if (resting) { P.air = Math.min(airMax(), P.air + 30*dt); if (P.on.i != null && (S.rest | 0) != L.led.indexOf(P.on) && P.on.rest) { S.rest = L.led.indexOf(P.on); save(); say('Rest ledge. You will wake here if the air runs out.', 3); } } else P.air -= (1 + a/400)*dt;
+    const resting = P.on && (P.on.rest || P.on.base) && !mx && !slide; if (resting) { P.air = Math.min(airMax(), P.air + 30*dt); if (P.on.i != null && (S.rest | 0) != L.led.indexOf(P.on) && P.on.rest) { S.rest = L.led.indexOf(P.on); save(); say('Rest ledge. You will wake here if the air runs out.', 3); } } else P.air -= airDrain(a)*dt;
     if (P.air <= 0) { P.air = 0; return passOut(); }
     if (P.on && P.on.top && !S.top[L.n]) { S.top[L.n] = 1; save(true); say('The top of ' + L.Mt.n + ': ' + L.Mt.top + ' m. Monty will want to hear about this.', 6); }
     near = null; if (P.on) { if (P.on.base && Math.abs(P.x - 70) < 34) near = {t:'monty'}; else if (P.on.mat && !S.got[gk(P.on)] && Math.abs(P.x - (P.on.x + P.on.w/2)) < 22) near = {t:'mat', o:P.on}; }
@@ -138,5 +143,5 @@
   M._jumpTest = (boots, fps, flat) => { const keep = {S, P, L, st, paused, keys, lec, msg}; S = JSON.parse(JSON.stringify(S)); S.gear.boots = boots; S.gear.axe = 1; L = build(4); paused = false; st = 'play'; keys = {};
     let o = L.led.find(q => q.y/PX > 1765 && q.y/PX < 1775) || L.led[1]; if (flat) o = L.led[0]; P = {x:flat ? 240 : 205, y:o.y, vx:0, vy:0, on:o, dir:1, air:1e9, walk:false};
     let peak = 0, landed = null; keys.jump = true; jt = true; try { for (let f = 0; f < fps*3; f++) { tick(1/fps); keys.jump = false; peak = Math.max(peak, P.y - o.y); if (P.on && P.on !== o) { landed = Math.round(P.on.y/PX); break; } } } finally { jt = false; ({S, P, L, st, paused, keys, lec, msg} = keep); } return {peak, landed}; };
-  M._dbg = () => ({get S() { return S; }, get P() { return P; }, get L() { return L; }, get st() { return st; }, set st(v) { st = v; }, get lec() { return lec; }, get paused() { return paused; }, set paused(v) { paused = v; }, get near() { return near; }, get dark() { return dark; }, tick, pick, passOut, forge, use, save, go, newDay, build, RECIPES, MOUNTS, AIR, airMax, jumpV, place, alt, btns:() => btns});
+  M._dbg = () => ({build, airDrain, airMax, MOUNTS, SPEED, get S() { return S; }, get P() { return P; }, get L() { return L; }, get st() { return st; }, set st(v) { st = v; }, get lec() { return lec; }, get paused() { return paused; }, set paused(v) { paused = v; }, get near() { return near; }, get dark() { return dark; }, tick, pick, passOut, forge, use, save, go, newDay, build, RECIPES, MOUNTS, AIR, airMax, jumpV, place, alt, btns:() => btns});
 })();

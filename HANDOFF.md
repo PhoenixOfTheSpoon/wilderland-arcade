@@ -1688,3 +1688,10 @@ LEFT, in order:
 - Q184: Cave Lamps unchanged (keep resetting).
 - Old emoji in the Mines (the Gem Tree button, '+n gems' floats) are older work and untouched; the new tree screen uses drawn icons only.
 - Test: dev-tests/mines-gemtree.js (24). mines-caves, mines-board-big, under-mines still pass.
+
+30p · (builder chat, unattended, WORK-QUEUE item 4) MONTY'S MOUNTAINS AIR AND REST LEDGES
+- montys-mountains.js build(): a rest ledge every quarter of the mountain (Mt.top/4, none in the top 10%), was every 150 m: 3 rests per mountain now (were 5-21). L.seg = most ledges between two rests.
+- Air: airDrain(a) = AIR / (seg × (2.2 − 0.6 × height/top)) per second: a full plain bottle lasts 2.2 s per ledge of the longest stretch at the foot, 1.6 s near the top (a quick climber needs about 1.1 s). Greenfoot Hill drains about 2-3 times faster than before. The Bigger Air Bottle still adds 60%.
+- place(): a saved rest index that is no longer a rest ledge falls back to the nearest rest ledge below (S.rest updated). Nothing else in the save changes.
+- _dbg gains build, airDrain, airMax, MOUNTS, SPEED. Test dev-tests/monty-air.js (4): 3 rests each, a careful climber (1.25 × walk + 0.7 s per jump) uses under half a bottle per stretch on every mountain, faster drain than before, saved rest is a rest. monty-jump, monty-admin, learn-arcade, learn-reload pass.
+- NOT DONE: re-checking facts 13-18 against the full source pages (Q156). WebFetch needs Jonah's approval in this session and he is away; next check-in tries again.
