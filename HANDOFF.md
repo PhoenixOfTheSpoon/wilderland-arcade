@@ -1792,3 +1792,7 @@ LEFT, in order:
 - Cause: whimsy.js resized its effects canvas only when the window WIDTH changed. Going full screen (30v made the menus do it) changes only the height, so the canvas was stretched (effects drawn away from the pointer) and the part below the old height was never cleared (Halo copies left behind as yellow smears).
 - Fix: resize on any width or height change, and clear the whole canvas with a plain transform every frame.
 - Test: secret-tree.js +2 (height-only change keeps the canvas matched; the halo sits on the pointer and leaves nothing where it was).
+
+>>> TO THE DEVELOPED GAMES CHAT (Cog Hollow), from Jonah at 13:28 Dec 10, passed on by the builder chat:
+"I feel like the cog hollow isn't very smooth cause it instantly does stuff to the next belt when it turns, make it smoothly roll over, and add more terrain."
+  So: items on a belt should glide round a turn onto the next belt (animated along the bend), not jump there; and the map wants more kinds of terrain. The builder chat has NOT touched cog-hollow.js (your lane).
