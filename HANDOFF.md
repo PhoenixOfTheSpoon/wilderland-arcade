@@ -1759,3 +1759,7 @@ LEFT, in order:
 - Q174: snow-world.js sets A._snowBoss = () => !!S.boss next to A.snowSaga(S) (one line, read only). dc.html calmHere: the Snow Kingdom is calm only while S.boss is set (saga, raids, keeps); the rest of the Kingdom gets full chaos. Slow devices and the player's own Calm switch still calm it as before. Boss fights that do not use S.boss (if any) would get effects: tell me if you see one.
 - Q187: prizes2.js genChal skips games that A.ev.hidden() says are hidden (falls back to all if every game is hidden). Today's existing challenges are not regenerated, so it starts with the next new day / week.
 - Tests: events-locks.js +3 (card, Enter closes, hidden game never picked, STOP reopens parts) = 39; events-chaos.js Kingdom = full chaos, calm in a boss fight = 21; door 37.
+
+30t · (builder chat, unattended, WORK-QUEUE item 9) PARACHUTE REFUND (Q161)
+- dc.html normP: once per profile (P.chuteV), Parachute (upg.bounce.life) above 5 goes back to 5 and the tickets for levels 6+ (upgCost, the same prices they paid) are added; P.chuteRefund keeps the amount. chuteV and chuteRefund are in PEXTRA. Buying past 5 is still possible as for every capped Workshop upgrade (+2% tickets each).
+- Test dev-tests/parachute-refund.js (4): 8 levels refund 17,700, nothing again after a reload, 3 levels untouched.
