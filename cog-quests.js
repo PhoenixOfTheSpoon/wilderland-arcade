@@ -11,7 +11,7 @@
   const isM = b => b.t == 'gath' || !!(K().BD[b.t] && K().BD[b.t].rec);
   const all = G => Object.values(G.b), n = (o, s) => (o && o[s]) || 0, made = (k, v) => G => n(G.made, k) >= v, sold = (k, v) => G => n(G.sold, k) >= v;
   const WHO = {T:'TILDA', M:'MARLO', P:'PROFESSOR QUILL'};
-  const CH = ['', 'Tools of the Trade', 'Fire and Steel', 'New Metals', 'The Lathe', 'Glass and Circuits', 'Grand Designs', 'Power and Land'];
+  const CH = ['', 'Tools of the Trade', 'Fire and Steel', 'New Metals', 'The Lathe', 'Glass and Circuits', 'Grand Designs', 'Power and Land', 'Big Business'];
   const Q = [
     // chapter 1 (31h)
     {c:1, w:'T', t:'Tap a machine (or press I for Look) to open its card. Upgrade any machine to Mk II: tap "Keep what it needs at the dock" so the dock saves the plates.', pay:150, done:G => all(G).some(b => isM(b) && (b.mk || 1) >= 2)},
@@ -62,9 +62,17 @@
     {c:7, w:'M', t:'Send junk to a BIN (key Z): throw away 10 things you do not want (slag is perfect).', pay:200, done:G => all(G).some(b => b.t == 'bin' && n(b, 'n') >= 10)},
     {c:7, w:'T', t:'On a Splitter card pick "Left first": the right side only gets the overflow. Send 10 each way.', pay:300, done:G => all(G).some(b => b.t == 'split' && b.pm && Object.values(b.nOut || {}).filter(v => v >= 10).length >= 2)},
     {c:7, w:'P', t:'Press J for the JAM FINDER and fix whatever it shows until nothing is stuck.', pay:400, done:G => !!G.jamSeen && CX.jams && CX.jams().length == 0 && Object.keys(G.b).length > 5},
-    {c:7, w:'P', t:'Grow your factory to 5,000 coins a minute.', pay:8000, done:(G, r) => r*60 >= 5000}];
+    {c:7, w:'P', t:'Grow your factory to 5,000 coins a minute.', pay:8000, done:(G, r) => r*60 >= 5000},
+    // chapter 8: Big Business (Marlo and Professor Quill, 31o)
+    {c:8, w:'M', t:'My CONTRACTS board is open (the Contracts button, top right). Take an order and deliver it to the dock in time.', pay:500, done:G => (G.ct && G.ct.done || 0) >= 1},
+    {c:8, w:'P', t:'Contracts give research points. Open RESEARCH and finish your first one.', pay:500, done:G => (G.rsd || []).length >= 1},
+    {c:8, w:'P', t:'Research the Blueprint Table, then COPY part of your factory (C, drag over it) and STAMP it somewhere else (V, tap).', pay:800, done:G => (G.bpStamps || 0) >= 1},
+    {c:8, w:'T', t:'Open STATS: see what you make, use and sell each minute, and which thing sells best.', pay:200, done:G => !!G.statSeen},
+    {c:8, w:'M', t:'Finish one of today\'s big DAILY orders.', pay:1500, done:G => (G.ct && G.ct.dailyN || 0) >= 1},
+    {c:8, w:'M', t:'Finish 10 contracts (a LAND GRANT shows up on the board after 10).', pay:3000, done:G => (G.ct && G.ct.done || 0) >= 10},
+    {c:8, w:'P', t:'The best factory in the hollow: 10,000 coins a minute. Check the BOARD to see how you rank.', pay:20000, done:(G, r) => r*60 >= 10000}];
   CX.Q = Q; CX.Q1 = Q.filter(q => q.c == 1);
   CX.quest = {
-    line:G => { const i = G.q || 0, q = Q[i]; return q ? WHO[q.w] + ' · ' + CH[q.c].toUpperCase() + ' · ' + (i + 1) + '/' + Q.length + ': ' + q.t + '  (+' + q.pay + ')' : 'Every quest done! Contracts, research and blueprints come next.'; },
+    line:G => { const i = G.q || 0, q = Q[i]; return q ? WHO[q.w] + ' · ' + CH[q.c].toUpperCase() + ' · ' + (i + 1) + '/' + Q.length + ': ' + q.t + '  (+' + q.pay + ')' : 'Every quest done! Keep taking contracts, finish your research, and climb the board.'; },
     tick:(G, dt) => { const i = G.q || 0, q = Q[i]; if (!q) return; if (q.done(G, K().rateNow())) { G.coins += q.pay; G.q = i + 1; const nx = Q[i + 1]; K().say(nx && nx.c != q.c ? 'Chapter ' + q.c + ' done! +' + q.pay + ' coins' : 'Quest done! +' + q.pay + ' coins', 3); K().save(); if (K().toolBar) K().toolBar(); } }};
 })();

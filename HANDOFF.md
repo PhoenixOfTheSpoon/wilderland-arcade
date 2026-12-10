@@ -1863,3 +1863,11 @@ LEFT, in order:
 - BUG FOUND AND FIXED before publishing: old saves would not have been re-keyed (fresh() already had gw). Also CX.dig name clash (Gatherer dig count vs digging rock) renamed CX.digLand.
 - Tests: cog-stage3-sim.js (37), cog-stage3-ui.js (14 + 15 phone); stage1-sim 36, stage2-sim 23, stage1-ui 27, stage2-ui 19, cog-hollow 19, cog-turn 10, cog-smooth 5.
 - Next: Stage 4 (contracts, research incl. Repair Bots, blueprints C / V, stats, achievements, leaderboard).
+
+31o · COG HOLLOW STAGE 4 (contracts, research, blueprints, stats, achievements, leaderboard; scheduled check-in) · Cog Hollow's 4-stage brief is DONE
+- New cog-business.js: contracts (G.ct: offers, daily by date, land grant every 10, one active, counted from G.sold at the dock), research (CX.RES 12 nodes, CX.rs(id), G.rp / G.rsd / G.rpBase), stats (snapshots every 10 s, CX.rates), 16 achievements (G.ach, in-game only, no tickets), leaderboard 'cog' (WLCloud.postScore best coins a minute, every 30 s at most; WLCloud.top), the Contracts / Research / Stats / Board buttons. CX.biz runs every frame through the quest tick.
+- New cog-blueprint.js: Copy (C, drag) and Paste (V, tap) after the Blueprint Table research; G.bp keeps type, way and settings (f, s, rc, os, pm), not Mk; Escape leaves Copy / Paste (capture listener) instead of closing the game.
+- Research hooks: cog-machines.js (Hyper Belt Mk IV, Mk VI with Master Craft, Oiled Belts), cog-power.js (Turbines 45, Repair Bots fix any worn machine after 20 s), cog-belts.js (Long Tunnels 8 between, Bigger Chests 400, Quick Hands); gatherers and Sharp Bargains in cog-business.js.
+- cog-hollow.js: tool hooks (toolDown / toolMove / toolUp / toolDraw, barExtra), K.place / canPlace / api / tool setter; layout measures the toolbar (flexShrink 0) and starts the map under the button bar (CX.barBottom, cog-land.js). dc.html: the Cog api gets user() (one line). Chapter 8 Big Business (7 quests, 50 in all).
+- Tests: cog-stage4-sim.js (29), cog-stage4-ui.js (12 + 13 phone); all other Cog Hollow tests updated to ask the game where a tile is, all pass.
+- Next in this chat's plan: the Sugar Siege Lollipop Forest, stages 3-7 of specs/sugar-terrain.md (read the 'Sugar Siege answers (WORK-QUEUE 15)' HANDOFF entry first).

@@ -20,9 +20,10 @@
   // ---------- each step, before the machines ----------
   CX.pre = (dt, list) => { const G = K().G; let s = G.pwBase || BASE_MIN, d = 0;
     for (const b of list) {
-      if (b.t == 'boiler') { b.inb = b.inb || {}; if (!(b.fuel > 0) && (b.inb.coal || 0) >= 1 && (b.inb.water || 0) >= 1) { b.inb.coal--; b.inb.water--; b.fuel = BURN_T; } if (b.fuel > 0) { b.fuel -= dt; s += BOIL; b.on = 1; } else b.on = 0; }
+      if (b.t == 'boiler') { b.inb = b.inb || {}; if (!(b.fuel > 0) && (b.inb.coal || 0) >= 1 && (b.inb.water || 0) >= 1) { b.inb.coal--; b.inb.water--; b.fuel = BURN_T; } if (b.fuel > 0) { b.fuel -= dt; s += BOIL*(CX.rs && CX.rs('turbine') ? 1.5 : 1); b.on = 1; } else b.on = 0; }
       else if (b.t == 'wheel') { if (CX.ground && CX.ground(b.x, b.y) == CX.G_.WATER) s += WHEEL; }
       else if (isM(b) && working(b)) { d += use(b); b.wr = (b.wr || 0) + dt/WEAR_T; if (b.wr >= 1 && !b.wornSaid) { b.wornSaid = 1; K().say('A ' + K().BD[b.t].n + ' is worn: tap it to fix it', 3); } }
+      if ((b.wr || 0) >= 1 && CX.rs && CX.rs('bots')) { b.botT = (b.botT || 0) + dt; if (b.botT >= 20) { b.wr = 0; b.botT = 0; b.wornSaid = 0; G.botFix = (G.botFix || 0) + 1; } }   /* research Repair Bots: a worn machine fixes itself after 20 s (busy or not) */
       if (b.t == 'belt') b.stk = b.items.length && b.items.reduce((m, it) => Math.max(m, it.p), 0) >= 1 ? (b.stk || 0) + dt : 0; }
     G.pw = {s, d, f:d <= s ? 1 : Math.max(.25, s/d)}; };
   const sp0 = CX.spd; CX.spd = b => (sp0 ? sp0(b) : 1)*(isM(b) ? ((K().G.pw && K().G.pw.f) || 1)*((b.wr || 0) >= 1 ? .75 : 1) : 1);

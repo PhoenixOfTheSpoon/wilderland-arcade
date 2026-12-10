@@ -8,8 +8,8 @@ const run = async (vp, phone) => { const {b, p, errs, app} = await L.start({ctx:
   const cvr = () => E(`(()=>{ const c = document.querySelector("[aria-label='Cog Hollow'] canvas").getBoundingClientRect(); return {l:c.left, t:c.top, w:c.width, h:c.height}; })()`);
   const tapCell = async (x, y) => { const r = await cvr(), k = await E('({ts:WLCogX.K.ts, ox:WLCogX.K.ox, oy:WLCogX.K.oy})'); await p.mouse.click(r.l + k.ox + x*k.ts + k.ts/2, r.t + k.oy + y*k.ts + k.ts/2); };
   let r = await E('[...document.querySelectorAll("[data-v]")].map(x => x.dataset.v).join()'); ok('the view buttons: zoom in, zoom out, Fit, Jams', r == 'in,out,fit,jam', r);
-  const k0 = await E('({ts:WLCogX.K.ts, ox:WLCogX.K.ox, oy:WLCogX.K.oy})'), c0 = await cvr(); const fitTs = Math.max(18, Math.floor(Math.min(c0.w/22, (c0.h - 60)/13)));
-  ok('the view opens fitted to the home plot exactly as before (old taps land on the same tiles)', k0.ts == fitTs && k0.ox == Math.floor((c0.w - 22*fitTs)/2) && k0.oy == 56, {k0, fitTs});
+  const k0 = await E('({ts:WLCogX.K.ts, ox:WLCogX.K.ox, oy:WLCogX.K.oy, top:WLCogX.barBottom() + 4})'), c0 = await cvr(); const fitTs = Math.max(18, Math.floor(Math.min(c0.w/22, (c0.h - k0.top - 4)/13)));
+  ok('the view opens fitted to the home plot, starting under the button bar (31o: no button covers the map)', k0.ts == fitTs && k0.ox == Math.floor((c0.w - 22*fitTs)/2) && k0.oy == k0.top && k0.top > 56, {k0, fitTs});
   await E('document.querySelector("[data-v=in]").click()'); await W(100); r = await E('WLCogX.K.ts'); ok('+ zooms in', r > k0.ts, r);
   await p.keyboard.press('ArrowLeft'); await W(100); const k1 = await E('WLCogX.K.ox'); await p.keyboard.press('ArrowRight'); await W(100); const k2 = await E('WLCogX.K.ox'); ok('arrow keys move the view', k1 != k2, {k1, k2});
   await p.mouse.move(c0.l + c0.w/2, c0.t + c0.h/2); await p.mouse.wheel(0, 400); await W(200); r = await E('WLCogX.K.ts'); ok('the mouse wheel zooms out', r < await E('WLCogX.K.ts + 1') && r <= k0.ts*1.3, r);

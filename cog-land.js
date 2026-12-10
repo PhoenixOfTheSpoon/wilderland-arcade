@@ -65,7 +65,7 @@
   const cam = {z:1, px:0, py:0, fit:1};
   CX.cam = cam;
   CX.view = (W, H) => { const G = K().G, ps = PLOTS.filter(p => owned(G).includes(p.id)); let x0 = 99, y0 = 99, x1 = 0, y1 = 0; for (const p of ps) { x0 = Math.min(x0, p.x0); y0 = Math.min(y0, p.y0); x1 = Math.max(x1, p.x0 + p.w); y1 = Math.max(y1, p.y0 + p.h); }
-    if (cam.fit) { cam.z = 1; cam.px = 0; cam.py = 0; cam.fit = 0; } return {x0, y0, w:x1 - x0, h:y1 - y0, z:cam.z, px:cam.px, py:cam.py}; };
+    if (cam.fit) { cam.z = 1; cam.px = 0; cam.py = 0; cam.fit = 0; } return {x0, y0, w:x1 - x0, h:y1 - y0, z:cam.z, px:cam.px, py:cam.py, top:CX.barBottom && CX.barBottom() ? CX.barBottom() + 4 : 56}; };
   const zoom = (f, sx, sy) => { const k = K(), wx = (sx - k.ox)/k.ts, wy = (sy - k.oy)/k.ts; cam.z = Math.max(.6, Math.min(3, cam.z*f)); k.layout(); cam.px += sx - (k.ox + wx*k.ts); cam.py += sy - (k.oy + wy*k.ts); k.layout(); };   // the point under (sx, sy) stays put
   const pan = (dx, dy) => { cam.px += dx; cam.py += dy; K().layout(); };
   CX.zoom = zoom; CX.pan = pan;
@@ -84,11 +84,12 @@
     if (e.key == 'ArrowLeft') pan(step, 0); else if (e.key == 'ArrowRight') pan(-step, 0); else if (e.key == 'ArrowUp') pan(0, step); else if (e.key == 'ArrowDown') pan(0, -step); else if (e.key == '+' || e.key == '=') zoom(1.15, k.cv.clientWidth/2, k.cv.clientHeight/2); else if (e.key == '-' || e.key == '_') zoom(1/1.15, k.cv.clientWidth/2, k.cv.clientHeight/2); else return; e.preventDefault(); };
   const op0 = CX.opened; CX.opened = () => { if (op0) op0(); const k = K(); hookCanvas(k.cv); if (!keysOn) { keysOn = true; document.addEventListener('keydown', onKey); } cam.fit = 1; k.layout();
     // the view buttons (top right, under the coins line)
-    const box = k.el('div', {position:'absolute', right:'10px', top:'56px', display:'flex', gap:'4px', zIndex:'2'}); box.dataset.view = '1';
+    const box = k.el('div', {position:'absolute', left:'10px', right:'10px', top:'54px', display:'flex', gap:'4px', zIndex:'2', flexWrap:'wrap', justifyContent:'flex-end'}); box.dataset.view = '1'; CX.btnBar = box;   /* one bar for every button (Stage 4 adds its own), under the coins line */
     const mk = (txt, title, on, id) => { const b = k.el('button', {font:'900 14px "Uncut Sans",system-ui,sans-serif', minWidth:'34px', height:'32px', borderRadius:'10px', border:'2px solid #121313', background:'#EDE9D8', color:'#121313', cursor:'pointer'}, txt); b.title = title; b.dataset.v = id; b.onclick = () => { on(); b.blur(); }; box.append(b); };
     mk('+', 'Zoom in (wheel, pinch, +)', () => zoom(1.25, k.cv.clientWidth/2, k.cv.clientHeight/2), 'in'); mk('−', 'Zoom out (wheel, pinch, -)', () => zoom(1/1.25, k.cv.clientWidth/2, k.cv.clientHeight/2), 'out'); mk('Fit', 'Show all your land', () => { cam.fit = 1; k.layout(); }, 'fit');
     if (CX.jamToggle) mk('Jams (J)', 'Show what is stuck and why', () => CX.jamToggle(), 'jam');
-    k.ov.append(box); };
+    k.ov.append(box); k.layout(); };
+  CX.barBottom = () => { const b = CX.btnBar; return b && b.isConnected && b.offsetHeight ? b.offsetTop + b.offsetHeight : 0; };
   const ld = CX.loaded; CX.loaded = G => { if (ld) ld(G); G.plots = G.plots || ['home']; G.dug = G.dug || {}; build(); const k = K(); for (const n of NODES3) if (!k.NODES.some(o => o[0] == n[0] && o[1] == n[1])) k.NODES.push(n); cam.fit = 1; };
   CX.NODES3 = NODES3; CX.GNAME = GNAME;
 })();

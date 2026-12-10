@@ -612,4 +612,10 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        - WEAR: after about 45 minutes of work a machine runs at 75% until you tap it (free). Too often, too rare, or should it wait for Repair Bots (Stage 4 research)?
        - LAND: East Ridge 3,000, Low Marsh 8,000, Far Quarry 20,000. Rock: 25 coins to dig (+2 stone); trees free to chop (+2 wood); belts on water cost 5; belts on hills 70%; machines on sand 90%. The Boiler, Water Wheel, Tunnel, Chest and Bin are not locked behind quests (power can matter before chapter 7). OK?
        - Keys: O Boiler, W Water Wheel, D Tunnel, S Chest, Z Bin, J jam finder, arrow keys move the view, + and - zoom.
+  229. COG HOLLOW STAGE 4 (31o): proposals, tell me what to change.
+       - ACHIEVEMENTS: your brief said "through the achievements system", but every arcade achievement pays tickets and Cog Hollow has none. So its 16 achievements are kept inside Cog Hollow (in Stats), like Sugar Siege. Do you want them in the arcade's system anyway (that would give tickets)?
+       - CONTRACTS: three orders sized to about 3 minutes of your factory (6 minutes to do), three daily orders (4x pay, until midnight), a land grant after every 10 contracts. One at a time; running out of time costs nothing; things count when sold at the dock.
+       - RESEARCH POINTS: from contracts, and 1 for every 5,000 coins earned from this update on (not backdated). 12 research nodes, 3 to 16 points each.
+       - LEADERBOARD 'cog': best coins a minute (cap 5,000,000 a minute; anything higher goes to the flags list). No rules change was needed (new boards use the default cap).
+       - Also fixed while testing: on phones the toolbar wraps to several rows, and the rows past the first used to sit below the screen (Turn, ? and Close were unreachable). The game now measures the toolbar. All the top buttons sit in one bar and the map starts under it, so no button covers a tile.
 

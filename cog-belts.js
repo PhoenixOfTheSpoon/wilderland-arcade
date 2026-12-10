@@ -13,7 +13,8 @@
 (function () {
   'use strict';
   const CX = window.WLCogX = window.WLCogX || {}, TAU = Math.PI*2, K = () => CX.K, Gx = () => CX.K.G;
-  const LOG = new Set(['split', 'merge', 'filt', 'sort', 'tunnel']), SP = 2.2, TUN = 5, CHEST_MAX = 200;   /* 31n: tunnel, chest, bin */   // Move tiles run at Express speed, so they never slow a line down
+  const LOG = new Set(['split', 'merge', 'filt', 'sort', 'tunnel']), SP = 2.2, TUN0 = 5, CHEST0 = 200;
+  const TUN_ = () => CX.rs && CX.rs('longtun') ? 9 : TUN0, CHEST_ = () => CX.rs && CX.rs('bigchest') ? 400 : CHEST0;   /* research: Long Tunnels (8 tiles between), Bigger Chests */   /* 31n: tunnel, chest, bin */   // Move tiles run at Express speed, so they never slow a line down
   const NEW = {split:{n:'Splitter', cost:20, key:'7', grp:'move', d:'In from behind, out to the left and the right in turn.'},
     merge:{n:'Merger', cost:20, key:'8', grp:'move', d:'In from behind, the left and the right, taking turns; out the front.'},
     filt:{n:'Filter Splitter', cost:40, key:'9', grp:'move', d:'The items you pick go left; everything else goes straight on.'},
@@ -28,8 +29,8 @@
   const sideOf = (b, o) => o ? K().DIRS.findIndex(([dx, dy]) => o.x == b.x + dx && o.y == b.y + dy) : -1;
   const into = (n, b) => { const [dx, dy] = K().DIRS[n.d]; return n.x + dx == b.x && n.y + dy == b.y; };
   // tunnels: an ENTRANCE has another tunnel pointing the same way up to TUN tiles ahead; that one is its EXIT. A chain pairs from the back.
-  const ahead = b => { const k = K(), G = Gx(), [dx, dy] = k.DIRS[b.d]; for (let i = 1; i <= TUN; i++) { const n = G.b[k.key(b.x + dx*i, b.y + dy*i)]; if (n && n.t == 'tunnel' && n.d == b.d) return [n, i]; } return null; };
-  const behind = b => { const k = K(), G = Gx(), [dx, dy] = k.DIRS[b.d]; for (let i = 1; i <= TUN; i++) { const n = G.b[k.key(b.x - dx*i, b.y - dy*i)]; if (n && n.t == 'tunnel' && n.d == b.d) return n; } return null; };
+  const ahead = b => { const k = K(), G = Gx(), [dx, dy] = k.DIRS[b.d]; for (let i = 1; i <= TUN_(); i++) { const n = G.b[k.key(b.x + dx*i, b.y + dy*i)]; if (n && n.t == 'tunnel' && n.d == b.d) return [n, i]; } return null; };
+  const behind = b => { const k = K(), G = Gx(), [dx, dy] = k.DIRS[b.d]; for (let i = 1; i <= TUN_(); i++) { const n = G.b[k.key(b.x - dx*i, b.y - dy*i)]; if (n && n.t == 'tunnel' && n.d == b.d) return n; } return null; };
   const isExit = (b, depth = 0) => { const p = behind(b); return !!p && depth < 40 && !isExit(p, depth + 1); };
   const pairOf = b => isExit(b) ? null : ahead(b);
   CX.tunnelPair = pairOf; CX.tunnelExit = isExit;
@@ -47,7 +48,7 @@
     if (b.t == 'sort') { const s = slots(b), sd = [L_(b.d), b.d, R_(b.d)], i = s.indexOf(k); if (i >= 0) return sd[i]; for (const j of [1, 0, 2]) if (!s[j]) return sd[j]; return -1; }
     if (b.t == 'merge' || b.t == 'tunnel') return b.d; return null; };
   CX.accept = (b, k, from) => { if (b.t == 'arm') return false;
-    if (b.t == 'chest') { b.st = b.st || {}; const f = pick(b); if (f.length && !f.includes(k)) return false; if (Object.values(b.st).reduce((a, v) => a + v, 0) >= CHEST_MAX) return false; b.st[k] = (b.st[k] || 0) + 1; return true; }
+    if (b.t == 'chest') { b.st = b.st || {}; const f = pick(b); if (f.length && !f.includes(k)) return false; if (Object.values(b.st).reduce((a, v) => a + v, 0) >= CHEST_()) return false; b.st[k] = (b.st[k] || 0) + 1; return true; }
     if (b.t == 'bin') { if (from && isMach(from)) return false; b.n = (b.n || 0) + 1; b.nk = b.nk || {}; b.nk[k] = (b.nk[k] || 0) + 1; return true; }
     if (!LOG.has(b.t)) return null; const f = sideOf(b, from); if (!ins(b).includes(f)) return false; b.q = b.q || [];
     if (b.q.some(it => it.p < .5)) { if (b.t == 'merge') { b.w = b.w || {}; b.w[f] = now(); } return false; }
@@ -77,7 +78,7 @@
             let done = go(n); if (!done && b.t == 'split' && (!b.pm || blocked(n, b))) {   /* with a priority side, overflow only when that side is really backed up */ const o2 = o == L_(b.d) ? R_(b.d) : L_(b.d); if (go(nb(b, o2))) { done = true; o = o2; } }
             if (done) { q.splice(i, 1); i--; count(b, o); if (b.t == 'filt' && o == L_(b.d)) b.nL = (b.nL || 0) + 1; lim = 1; continue; } }
           lim = it.p - .5; } }
-      else if (b.t == 'arm') { const T = ARM_T[Math.min(2, (b.mk || 1) - 1)];
+      else if (b.t == 'arm') { const T = ARM_T[Math.min(2, (b.mk || 1) - 1)]/(CX.rs && CX.rs('hands') ? 1.3 : 1);
         if (!b.h) { if (b.p < .5) b.p = Math.min(.5, b.p + dt/T); else { const got = lift(nb(b, B_(b.d)), pick(b)); if (got) { b.h = got; } } }
         else { if (b.p < 1) b.p = Math.min(1, b.p + dt/T); else { const n = nb(b, b.d); if (n && n.t != 'arm' && !(n.t == 'belt' && into(n, b)) && k.accept(n, b.h, b)) { b.moved = (b.moved || 0) + 1; if (pick(b).length) b.movedF = (b.movedF || 0) + 1; b.h = null; b.p = 0; } } } } } };
   // ---------- drawing ----------
@@ -148,7 +149,7 @@
     if (b.t == 'merge') choose('Priority (the others only fill gaps)', [[null, 'Take turns'], [0, 'Behind first'], [1, 'Left first'], [2, 'Right first']], b.pm == null ? null : b.pm, v => { if (v == null) delete b.pm; else b.pm = v; });
     if (b.t == 'tunnel') sec.append(el('p', {margin:'4px 0'}, isExit(b) ? 'A tunnel EXIT: things come up here and go ' + side(b.d) + '. Moved so far: ' + ((behind(b) || {}).moved || 0) + '.' : pairOf(b) ? 'A tunnel ENTRANCE: things go down here and come up ' + ahead(b)[1] + ' tiles ' + side(b.d) + '.' : 'No exit yet: put another tunnel pointing ' + side(b.d) + ', up to 4 tiles ahead of this one.'));
     if (b.t == 'bin') sec.append(el('p', {margin:'4px 0'}, 'Thrown away so far: ' + (b.n || 0) + '. Only belts, arms and Move tiles feed it, so a machine next to it never empties into it.'));
-    if (b.t == 'chest') { const f = pick(b), st = b.st || {}, n = Object.values(st).reduce((a, v) => a + v, 0); sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Inside: ' + n + ' of ' + CHEST_MAX));
+    if (b.t == 'chest') { const f = pick(b), st = b.st || {}, n = Object.values(st).reduce((a, v) => a + v, 0); sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Inside: ' + n + ' of ' + CHEST_()));
       const row = el('div', {display:'flex', flexWrap:'wrap', gap:'6px', margin:'4px 0'}); for (const [q, v] of Object.entries(st)) { const sp = el('span', {display:'flex', alignItems:'center', gap:'2px'}); sp.append(CX.icon(q, 22), el('span', null, String(v))); row.append(sp); } sec.append(row);
       if (n) { const sb = CX.btn('Sell everything inside', () => { let got = 0; for (const [q, v] of Object.entries(st)) got += v*k.IT[q].v*(CX.sell ? CX.sell(q) : 1); b.st = {}; const G = Gx(); G.coins += got; G.earned = (G.earned || 0) + got; k.say('+' + Math.floor(got) + ' coins', 2); again(); }, {background:'#fff'}); sb.dataset.sellChest = '1'; sec.append(sb); }
       sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif', marginTop:'6px'}, 'Only keep: ' + (f.length ? f.map(q => k.IT[q].n).join(', ') : 'anything')));
