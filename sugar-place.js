@@ -27,7 +27,7 @@ PL.extraSpots = (L, at, GW, GH, X) => { const P = L.path, isP = (x, y) => x >= 0
     const k = added; mk(L, x, y, [ty[k % ty.length], ty[(k + 1) % ty.length], ty[(k + 2) % ty.length]].filter((v, j, a) => a.indexOf(v) == j), {good:1}); added++; break; } } };
 // 2. build anywhere
 PL.count = R => (R.custom || []).length;
-PL.canPlace = (X, tx, ty) => { const L = X.L, R = X.R, GW = X.GW; if (!L || !R || PL.count(R) >= CUSTOM_MAX) return false; if (tx < 0 || ty < 0 || tx >= GW || ty >= X.GH || L.T[ty*GW + tx] != G || L.path.has(ty*GW + tx)) return false;
+PL.canPlace = (X, tx, ty) => { const L = X.L, R = X.R, GW = X.GW; if (!L || !R || PL.count(R) >= CUSTOM_MAX) return false; if (tx < 0 || ty < 0 || tx >= GW || ty >= X.GH || (L.T[ty*GW + tx] != G && !(L.T[ty*GW + tx] >= 8 && SS.terr && SS.terr.build(L.T[ty*GW + tx]))) || L.path.has(ty*GW + tx)) return false;   /* sugar-terrain.js: grove floor, snow, hills and sand can be built on too */
   if ((L.sp || []).some(s => Math.abs(s.x - tx) <= 1 && Math.abs(s.y - ty) <= 1)) return false;   // not on a Broccoli Field
   return !L.spots.some(o => o.x == tx && o.y == ty); };   // 24v: every open grass tile that is not on the enemies' road (it used to need the road within 2 tiles and 3 tiles between spots)
 PL.why = (X, tx, ty) => 'You can build on any open grass that is not on the enemies’ road: stand on it and press E, or tap it';

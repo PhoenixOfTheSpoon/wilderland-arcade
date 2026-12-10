@@ -13,7 +13,7 @@
   let cv = null, key = '', rivers = [];
   const sigOf = (L, n) => { let s = 0; const T = L.T; for (let i = 0; i < n; i++) s = (s*31 + T[i]) | 0; return s; };
   const paint = (c, o) => { const {L, GW, GH, TS, WW, WH} = o, LK = L.look || {}, ga = LK.a || '#ffe3ee', gb = LK.b || '#ffdbe9', wat = LK.water || '#6b3a1f', dots = LK.dots || ['#ff8ab8', '#9fe8ff', '#ffe066', '#b8f08a'];
-    const at = (x, y) => x < 0 || y < 0 || x >= GW || y >= GH ? -1 : L.T[y*GW + x], wet = v => v == RIV || v == BRG, dark = mix(gb, '#b07a4a', .2), lite = mix(ga, '#ffffff', .45);
+    const at = (x, y) => x < 0 || y < 0 || x >= GW || y >= GH ? -1 : L.T[y*GW + x], wet = v => v == RIV || v == BRG || v == 12,   /* 12: chocolate river (sugar-terrain.js): bridges over it turn the right way */ dark = mix(gb, '#b07a4a', .2), lite = mix(ga, '#ffffff', .45);
     c.fillStyle = gb; c.fillRect(0, 0, WW, WH);
     // 1. grass in soft patches, a little darker in the hollows
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const n = noise(x/3.2, y/3.2)*.7 + noise(x/1.3 + 40, y/1.3)*.3; c.fillStyle = n > .5 ? mix(gb, lite, (n - .5)*1.2) : mix(gb, dark, (.5 - n)*1.1); c.fillRect(x*TS, y*TS, TS + 1, TS + 1); }
@@ -39,12 +39,14 @@
     // 6. rubble, and the Keep's paved yard
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const v = at(x, y), px = x*TS, py = y*TS; if (v == RUB) { for (let k = 0; k < 5; k++) { c.fillStyle = k % 2 ? '#d8a0c0' : '#b98aa6'; c.beginPath(); c.arc(px + 6 + hash(x + k, y)*20, py + 8 + hash(x, y + k)*16, 2.4 + hash(x + k, y + k)*1.6, 0, TAU); c.fill(); } }
       if (v == KEEPT) { c.fillStyle = mix(gb, '#ffffff', .45); c.fillRect(px + 1, py + 1, TS - 2, TS - 2); c.strokeStyle = mix(gb, '#7a4a2a', .22); c.lineWidth = 1; c.strokeRect(px + 1.5, py + 1.5, TS - 3, TS - 3); c.beginPath(); c.moveTo(px + TS/2, py + 2); c.lineTo(px + TS/2, py + TS - 2); c.stroke(); } }
+    // 6b. the new ground (sugar-terrain-art.js): painted here, once, like everything above
+    if (SS.terrArt) try { SS.terrArt.paint(c, o, {at, hash, noise, mix}); } catch (e) {}
     // 7. a soft shade round the edge of the map
     for (const [x0, y0, x1, y1, w, h] of [[0, 0, 0, 26, WW, 26], [0, WH, 0, WH - 26, WW, 26], [0, 0, 26, 0, 26, WH], [WW, 0, WW - 26, 0, 26, WH]]) { const gr = c.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(60,20,50,.2)'); gr.addColorStop(1, 'rgba(60,20,50,0)'); c.fillStyle = gr; c.fillRect(Math.min(x0, x1), Math.min(y0, y1), w, h); } };
   // returns true when it drew the ground (the old tile loop is then skipped)
   GR.draw = (g, o) => { try { const {L, GW, GH, TS, WW, WH} = o; if (!L || !L.T || !(WW > 0)) return false; const k = [L.n, L.name, GW, GH, sigOf(L, GW*GH), L.path ? L.path.size : 0, L.look ? L.look.a : ''].join('|');
       if (!cv) cv = document.createElement('canvas'); if (k != key || cv.width != WW || cv.height != WH) { cv.width = WW; cv.height = WH; paint(cv.getContext('2d'), o); key = k; }
-      g.drawImage(cv, 0, 0);
+      g.drawImage(cv, 0, 0); if (SS.terrArt) try { SS.terrArt.frame(g, o); } catch (e) {}
       if (!o.low) { g.strokeStyle = 'rgba(255,240,220,.3)'; g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i < rivers.length; i += 2) { const x = rivers[i], y = rivers[i + 1], px = x*TS, py = y*TS, ph = (o.t*14 + x*11 + y*7) % TS; g.moveTo(px + 6, py + ph); g.quadraticCurveTo(px + 16, py + ph - 5, px + 26, py + ph); } g.stroke(); }
       return true; } catch (e) { return false; } };
   GR.reset = () => { key = ''; };
