@@ -107,6 +107,7 @@ const draw = () => { const W = cv.width, H = cv.height; g.setTransform(1, 0, 0, 
   Object.values(G.b).forEach(drawB);
   // where the next thing would go
   if (hover && tool != 'del' && !drag) { const why = canPlace(tool, hover[0], hover[1]); g.strokeStyle = why ? 'rgba(255,69,57,.8)' : 'rgba(213,243,103,.9)'; g.lineWidth = 2; rr(ox + hover[0]*ts + 2, oy + hover[1]*ts + 2, ts - 4, ts - 4, 6); g.stroke();
+    if (!why && tool == 'belt') { g.save(); g.translate(ox + hover[0]*ts + ts/2, oy + hover[1]*ts + ts/2); g.rotate(rot*Math.PI/2); g.strokeStyle = 'rgba(213,243,103,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-ts*.15, -ts*.2); g.lineTo(ts*.12, 0); g.lineTo(-ts*.15, ts*.2); g.stroke(); g.restore(); }
     if (!why && tool != 'belt') { const [dx, dy] = DIRS[rot]; circ(ox + hover[0]*ts + ts/2 + dx*ts*.36, oy + hover[1]*ts + ts/2 + dy*ts*.36, ts*.07, 'rgba(213,243,103,.9)'); } }
   if (hover && tool == 'del') { g.strokeStyle = 'rgba(255,69,57,.9)'; g.lineWidth = 2; rr(ox + hover[0]*ts + 2, oy + hover[1]*ts + 2, ts - 4, ts - 4, 6); g.stroke(); }
   // top: coins, rate, the goal
@@ -118,20 +119,22 @@ const el = (t, st, txt) => { const e = document.createElement(t); if (st) Object
 let bar = null, helpEl = null, awayEl = null;
 const layout = () => { const dpr = window.devicePixelRatio || 1, W = ov.clientWidth, H = ov.clientHeight - 64; cv.width = W*dpr; cv.height = H*dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ts = Math.max(18, Math.floor(Math.min(W/GW, (H - 60)/GH))); ox = Math.floor((W - GW*ts)/2); oy = 56; };
 const cellAt = e => { const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left - ox)/ts), y = Math.floor((e.clientY - r.top - oy)/ts); return x >= 0 && y >= 0 && x < GW && y < GH ? [x, y] : null; };
+const ARW = ['→', '↓', '←', '↑'], ARN = ['right', 'down', 'left', 'up'];
+let rotB = null; const turn = () => { rot = (rot + 1) % 4; if (rotB) rotB.textContent = 'Turn (R) ' + ARW[rot]; say('Next belt or machine points ' + ARN[rot], 1.2); };   // 30-: Turn also sets which way a tapped belt points
 const toolBar = () => { bar.innerHTML = ''; TOOLS.forEach(k => { const b = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'2px solid ' + (tool == k ? '#D5F367' : 'transparent'), background:tool == k ? '#3a4a2a' : '#2a2630', color:'#fff', cursor:'pointer', minWidth:'78px'}, k == 'del' ? 'Remove (X)' : BD[k].n + ' ' + BD[k].cost + ' (' + BD[k].key + ')'); b.dataset.tool = k; b.title = k == 'del' ? 'Take a building or belt away (you get half back)' : BD[k].d; b.onclick = () => { tool = k; toolBar(); }; bar.append(b); });
-  const rb = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'none', background:'#2a2630', color:'#fff', cursor:'pointer'}, 'Turn (R)'); rb.onclick = () => { rot = (rot + 1) % 4; }; bar.append(rb);
+  const rb = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'none', background:'#2a2630', color:'#fff', cursor:'pointer'}, 'Turn (R) ' + ARW[rot]); rb.dataset.turn = '1'; rb.title = 'Pick which way the next belt or machine points'; rb.onclick = () => { turn(); rb.blur(); }; rotB = rb; bar.append(rb);
   const hb = el('button', {font:'900 15px "Uncut Sans",system-ui,sans-serif', padding:'8px 12px', borderRadius:'10px', border:'none', background:'#F9BF01', color:'#121313', cursor:'pointer', marginLeft:'auto'}, '?'); hb.dataset.help = '1'; hb.onclick = () => showHelp(true); bar.append(hb);
   const xb = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 12px', borderRadius:'10px', border:'none', background:'#a83a3a', color:'#fff', cursor:'pointer'}, 'Close'); xb.dataset.close = '1'; xb.onclick = close; bar.append(xb); };
 const showHelp = on => { help = on; if (helpEl) { helpEl.remove(); helpEl = null; } if (!on) return;
   helpEl = el('div', {position:'absolute', inset:'0', background:'rgba(18,19,19,.82)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:'3'}); const c = el('div', {background:'#EDE9D8', color:'#121313', borderRadius:'16px', border:'3px solid #121313', padding:'18px 20px', maxWidth:'520px', font:'500 14px "Uncut Sans",system-ui,sans-serif', lineHeight:'1.45'});
   c.append(el('div', {font:'900 20px "Uncut Sans",system-ui,sans-serif', marginBottom:'8px'}, 'How to play Cog Hollow'));
-  ['Build a factory that makes things and sells them at the Truck Dock.', 'GATHERER: put it on an ore patch. BELT: drag to draw; things ride the way the arrows point. A machine takes things from belts that point into it and puts what it makes on a belt next to it.',
+  ['Build a factory that makes things and sells them at the Truck Dock.', 'GATHERER: put it on an ore patch. BELT: drag to draw, or tap to place one pointing the way Turn shows; things ride the way the arrows point. A machine takes things from belts that point into it and puts what it makes on a belt next to it.',
    'Smelter: ore to plate. Gear Press: 2 iron plates to a gear. Wire Mill: a copper plate to 2 wire. Assembler: a gear and 2 wire to a clockwork. Anything a machine cannot use goes straight through it.', 'Follow the GOAL at the top. While you are away your factory earns half of what it was earning, for up to 2 hours.',
-   'Mouse or touch: pick a tool below, then tap or drag on the floor. Keys: 1 to 6 pick a tool, X Remove, R turns the next machine, ? this card, Esc closes.'].forEach(p => c.append(el('p', {margin:'6px 0'}, p)));
+   'Mouse or touch: pick a tool below, then tap or drag on the floor. Keys: 1 to 6 pick a tool, X Remove, R (or the Turn button) picks which way the next belt or machine points; tap a belt to point it that way, ? this card, Esc closes.'].forEach(p => c.append(el('p', {margin:'6px 0'}, p)));
   const ok = el('button', {font:'800 15px "Uncut Sans",system-ui,sans-serif', padding:'10px 18px', borderRadius:'999px', border:'none', background:'#00B451', color:'#fff', cursor:'pointer', marginTop:'8px'}, 'Let’s build'); ok.dataset.ok = '1'; ok.onclick = () => showHelp(false); c.append(ok); helpEl.append(c); ov.append(helpEl); };
 const down = e => { if (help) return; const c = cellAt(e); if (!c) return; e.preventDefault(); cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
   if (tool == 'del') { remove(c[0], c[1]); drag = {del:1}; return; }
-  if (tool == 'belt') { drag = {belt:1, last:c, placed:0}; const b = G.b[key(c[0], c[1])]; if (!b || b.t == 'belt') { if (place('belt', c[0], c[1], b ? b.d : 0)) drag.placed = 1; } return; }
+  if (tool == 'belt') { drag = {belt:1, last:c, placed:0}; const b = G.b[key(c[0], c[1])]; if (!b || b.t == 'belt') { if (place('belt', c[0], c[1], rot)) drag.placed = 1; } return; }
   place(tool, c[0], c[1], rot); };
 const move = e => { const c = cellAt(e); hover = c; if (!drag || !c) return;
   if (drag.del) { remove(c[0], c[1]); return; }
@@ -139,8 +142,8 @@ const move = e => { const c = cellAt(e); hover = c; if (!drag || !c) return;
     const d = DIRS.findIndex(([dx, dy]) => dx == cx - lx && dy == cy - ly), prev = G.b[key(lx, ly)]; if (prev && prev.t == 'belt') prev.d = d;
     const nb = G.b[key(cx, cy)]; if (!nb || nb.t == 'belt') place('belt', cx, cy, d); drag.last = [cx, cy]; } };
 const up = () => { drag = null; save(); };
-const keyd = e => { if (!ov) return; const k = e.key; if (k == 'Escape') { e.preventDefault(); if (help) showHelp(false); else close(); return; } if (k == '?' ) { showHelp(!help); return; }
-  const t = TOOLS.find(x => BD[x] && BD[x].key == k); if (t) { tool = t; toolBar(); return; } if (k == 'x' || k == 'X' || k == 'Delete') { tool = 'del'; toolBar(); return; } if (k == 'r' || k == 'R') rot = (rot + 1) % 4; };
+const keyd = e => { if (!ov) return; const k = e.key; if (!/^(y|Y|F8|F9)$/.test(k) && !(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) e.stopPropagation();   /* the arcade's floor keys (R Rebirth Road, M, U, P, T) used to open things hidden under the game */ if (k == 'Escape') { e.preventDefault(); if (help) showHelp(false); else close(); return; } if (k == '?' ) { showHelp(!help); return; }
+  const t = TOOLS.find(x => BD[x] && BD[x].key == k); if (t) { tool = t; toolBar(); return; } if (k == 'x' || k == 'X' || k == 'Delete') { tool = 'del'; toolBar(); return; } if (k == 'r' || k == 'R') turn(); };
 const loop = ms => { if (!ov) return; const t = ms/1000, dt = Math.min(.1, last ? t - last : 0); last = t; step(dt); msgT = Math.max(0, msgT - dt);
   const gl = GOALS[G.goal]; if (gl && gl.done(G, {rate:rateNow()})) { G.coins += gl.pay; say('Goal done!' + (gl.pay ? ' +' + gl.pay + ' coins' : ''), 3); G.goal++; save(); }
   saveT -= dt; if (saveT <= 0) { saveT = 5; G.rate = rateNow(); save(); } draw(); raf = requestAnimationFrame(loop); };
