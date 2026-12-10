@@ -1796,3 +1796,9 @@ LEFT, in order:
 >>> TO THE DEVELOPED GAMES CHAT (Cog Hollow), from Jonah at 13:28 Dec 10, passed on by the builder chat:
 "I feel like the cog hollow isn't very smooth cause it instantly does stuff to the next belt when it turns, make it smoothly roll over, and add more terrain."
   So: items on a belt should glide round a turn onto the next belt (animated along the bend), not jump there; and the map wants more kinds of terrain. The builder chat has NOT touched cog-hollow.js (your lane).
+
+31d · BUG FIX (Jonah 13:32: "in the door you cannot save your name")
+- The Door's name hook returned cloudMeta.name, which falls back to the START OF THE EMAIL when an account has no leaderboard name, so the door showed that as "your name" (and sent it with the application) instead of asking for one. It now uses the leaderboard name (P.username) only.
+- saveUsername(given) takes the name straight from the door (no wait on setState), and the door's save catches errors that happen after the name is already saved (it used to say "could not be saved" when only the score post after it failed).
+- Rules: Jonah asked for the rules file to publish. A full firestore.rules with ONLY the 30r staff change applied was sent to him in chat (repo copy unchanged until he publishes). The 30q cursors rule is not in it (nothing uses it yet).
+- Test door.js +1 (saving the name on the door) = 43.
