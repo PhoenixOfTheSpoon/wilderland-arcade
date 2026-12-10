@@ -28,7 +28,7 @@ const msNote = (all, kind, v) => { const m = ms(all), before = JSON.stringify(m)
   if (kind == 'qweek' || kind == 'qday') { if (!m.cats.includes('fair')) m.cats.push('fair'); } if (kind == 'help' && !m.cats.includes('guide')) m.cats.push('guide');
   if (kind == 'event') m.ev = 1;
   if (kind == 'fa') { const n = Math.max(0, v | 0), d = n - (m.flSeen | 0); if (d > 0) { m.fl = (m.fl | 0) + d; const rank = W.myRank && W.myRank(); if (rank && all[rank]) all[rank].fa = (all[rank].fa | 0) + d; } m.flSeen = Math.max(m.flSeen | 0, n); }   // 29b: flags marked correct (new ones count at the rank you hold now)
-  MS.forEach(t => { if ((t.locked && !S.faLive) || m.paid[t.k] || have(all, t) < t.need) return; m.paid[t.k] = 1; try { S._pay && S._pay(PAY, 'STAFF MILESTONE · ' + t.n.toUpperCase() + ' · +' + PAY + ' TICKETS'); } catch (e) {} });
+  MS.forEach(t => { if ((t.locked && !S.faLive) || m.paid[t.k] || have(all, t) < t.need) return; m.paid[t.k] = 1; try { S._pay && S._pay(PAY, 'STAFF MILESTONE · ' + t.n.toUpperCase() + ' · +' + (window.WLTF ? window.WLTF.LAB(PAY) : PAY + ' TICKETS')); } catch (e) {} });
   return JSON.stringify(m) != before; };
 // ---------- art: bold even outlines with round ends, flat muted warm colours, one or two accents ----------
 const COL = {days:'#D9A441', wel:'#C8507F', cats:'#7FA88B', ev:'#E6B84A', fl:'#8FA6C8'};
@@ -42,7 +42,7 @@ const medal = (t, on, size) => { const c = on ? COL[t.src] || '#D9A441' : '#e6e1
 const milestones = (card, ctx, all) => { const el = ctx.el, m = ms(all), shelf = el('div', {style:{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(92px, 1fr))', gap:'8px'}});
   MS.forEach(t => { const h = Math.min(t.need, have(all, t)), on = !!m.paid[t.k]; const b = el('div', {'data-ms':t.k, style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'2px', textAlign:'center', padding:'6px 4px', borderRadius:'12px', background:on ? '#fff' : 'transparent'}}, medal(t, on, 52),
       el('b', {style:{fontSize:'12px', color:on ? '#015640' : '#8a8a8a'}}, t.n), el('div', {cls:'wls-note', style:{fontSize:'11px', lineHeight:'1.25'}}, (t.locked && !S.faLive) ? t.d + ' · coming soon' : on ? t.d : h + ' of ' + t.need + ' · ' + t.d)); shelf.append(b); });
-  card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'MILESTONES · ' + PAY + ' tickets each, shown here only'), shelf)); };
+  card.append(el('div', {cls:'stt-card'}, el('div', {cls:'wls-sec', style:{margin:'0'}}, 'MILESTONES · ' + (window.WLTF ? window.WLTF.lab(PAY) : PAY + ' tickets') + ' each, shown here only'), shelf)); };
 // the ladder: three rows of badges joined by a line
 const ladder = (ctx, mine) => { const el = ctx.el, R = W.RANKS || [], i = R.findIndex(r => r[0] == mine), rows = [['Helpers', R.slice(0, 5), 0], ['Moderators', R.slice(5, 10), 5], ['Admin line', R.slice(10), 10]], box = el('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}});
   rows.forEach(([name, list, off]) => { const row = el('div', {style:{position:'relative', display:'grid', gridTemplateColumns:'repeat(5, 1fr)', gap:'2px', alignItems:'start'}});

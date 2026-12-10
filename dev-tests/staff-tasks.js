@@ -6,7 +6,7 @@ const L = require('./lib.js');
  const E = s => p.evaluate(s), W = ms => p.waitForTimeout(ms);
  await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
  await E(`(()=>{ window.__rows = []; window.WLCloud = Object.assign(window.WLCloud || {}, {staff:() => ({'u-trial':{r:'th', n:'Tri'}}), staffLog:() => [], myUid:() => 'u-trial', setStaff:async () => {}, chatListen:cb => { window.__chatCb = cb; cb(window.__rows); return () => {}; }, staffX:{probe:async () => { throw new Error('no'); }}}); window.WLLive = Object.assign(window.WLLive || {}, {isAdmin:() => false}); })()`);
- const tix = () => E(app + '.P.tickets'), T = () => E(app + '.P.gdata.staffT');
+ const tix = () => E('' + app + '.P.truffles || 0')   /* 30m: staff pay is Truffles now */, T = () => E(app + '.P.gdata.staffT');
  const t0 = await tix(); await E(app + '.openStaff("tasks")'); await W(2500);
  let r = await E('({stt:!!WLStaff.STT, svg:document.querySelectorAll(".wls-card svg").length, lad:document.querySelectorAll(".stt-lad span").length || document.querySelectorAll("[data-lad]").length, text:document.querySelector(".wls-card").innerText})');
  ok('the new screen: rank badge and ring, all 12 ranks on the ladder, Today, This week, Rank tasks, rule cards', r.stt && r.svg >= 2 && r.lad == 12 && /TODAY/.test(r.text) && /THIS WEEK · new tasks in/.test(r.text) && /RANK TASKS · TRIAL HELPER/.test(r.text) && /RULE CARDS/.test(r.text), {svg:r.svg, lad:r.lad});
@@ -15,16 +15,16 @@ const L = require('./lib.js');
  r = await E('(()=>{ const S = WLStaff.STT, bad = []; for (let k = 0; k < 400; k++) { for (const [pool, n] of [[S.DAY, "d"], [S.WEEK, "w"]]) { const ids = S._dbg.pick3(pool, "u" + k + "|" + n + k), f = ids.map(i => pool.find(t => t.k == i).fam).filter(Boolean); if (ids.length != 3 || new Set(ids).size != 3 || new Set(f).size != f.length) bad.push(ids); } } return {bad:bad.length, d:S.DAY.length, w:S.WEEK.length, srcs:[...new Set(S.DAY.concat(S.WEEK).map(t => t.src))]}; })()');
  ok('pools of 21 daily and 16 weekly; every pick is 3 different tasks, never two of one kind', r.bad == 0 && r.d >= 20 && r.w >= 15, r);
  ok('no task counts mutes, removals, closed reports or flags', !r.srcs.some(s => /mute(?!d)|remove|close|flag|report/.test(s)), r.srcs);
- ok('old progress kept: the promise and the tour stay paid, nothing paid twice', (await E('document.querySelector(".wls-card").innerText')).includes('Done · 100 tickets') && (await T()).th.paid.read == 1 && (await T()).th.paid.tabs == 1);
+ ok('old progress kept: the promise and the tour stay paid, nothing paid twice', (await E('document.querySelector(".wls-card").innerText')).includes('Done · 5 Truffles') && (await T()).th.paid.read == 1 && (await T()).th.paid.tabs == 1);
  // force a known set so every counter can be checked
  await E(`(()=>{ const a = ${app}, o = JSON.parse(JSON.stringify(a.P.gdata.staffT)); o._dw.d.ids = ['mins15', 'read10', 'v_prize']; o._dw.w.ids = ['qweek', 'help', 'welcome3']; const gd = {...a.P.gdata, staffT:o}; a.setP({gdata:gd}); WLStaff._render(); })()`); await W(300);
  let a0 = await tix(); await E('WLStaff._bump("mins", 14)'); await W(100); ok('14 minutes: not yet', !(await T())._dw.d.paid.mins15 && (await tix()) == a0);
- await E('WLStaff._bump("mins", 1)'); await W(200); ok('15 minutes on duty: paid 40 tickets once', (await T())._dw.d.paid.mins15 == 1 && (await tix()) == a0 + 40, (await tix()) - a0);
- await E('WLStaff._bump("mins", 5)'); await W(100); ok('... and never paid twice', (await tix()) == a0 + 40);
+ await E('WLStaff._bump("mins", 1)'); await W(200); ok('15 minutes on duty: paid 2 Truffles (was 40 tickets) once', (await T())._dw.d.paid.mins15 == 1 && (await tix()) == a0 + 2, (await tix()) - a0);
+ await E('WLStaff._bump("mins", 5)'); await W(100); ok('... and never paid twice', (await tix()) == a0 + 2);
  // reading chat
  a0 = await tix(); await E('window.__rows = Array.from({length:12}, (x, i) => ({id:"m" + i, uid:"u" + (i % 3), u:"P" + i, t:"hi " + i, at:Date.now() - (12 - i)*1000})); __chatCb(window.__rows)');
  await E('[...document.querySelectorAll(".wls-tab")].find(x => x.dataset.tab == "chat").click()'); await W(300);
- ok('read 10 chat messages in the Chat tab: paid 30', (await T())._dw.d.paid.read10 == 1 && (await tix()) == a0 + 30, (await T())._dw.d.c);
+ ok('read 10 chat messages in the Chat tab: paid 2 Truffles (was 30)', (await T())._dw.d.paid.read10 == 1 && (await tix()) == a0 + 2, (await T())._dw.d.c);
  // welcomes: a new player's first message, then mine within 5 minutes
  const now = Date.now(); await E(`window.__rows = Array.from({length:8}, (x, i) => ({id:"w" + i, uid:"old" + (i % 2), u:"Old", t:"x", at:${now} - 600e3 + i*1000})).concat([{id:"n1", uid:"u-new1", u:"New", t:"hello all", at:${now} - 120e3}, {id:"me1", uid:"u-trial", u:"Tri", t:"welcome!", at:${now} - 60e3}]); __chatCb(window.__rows)`); await W(200);
  r = (await T())._dw.w.set.welcome || []; ok('welcoming a new player within 5 minutes counts them once', r.length == 1 && r[0] == 'u-new1', r);
@@ -36,15 +36,15 @@ const L = require('./lib.js');
  a0 = await tix(); await E('document.querySelector("[data-stq=\'qweek-' + qs[0] + '-1\']").click()'); await W(150);
  r = await E('document.querySelector("#stt-quiz").innerText'); ok('a wrong answer shows why, and costs nothing', /Not that one\./.test(r) && (await tix()) == a0);
  for (const q of qs) { await E('document.querySelector("[data-stq=\'qweek-' + q + '-0\']").click()'); await W(80); } await E('document.querySelector("[data-stqgo=\'qweek\']").click()'); await W(250);
- ok('all three right: the weekly quiz pays 200', (await T())._dw.w.paid.qweek == 1 && (await tix()) == a0 + 200, (await tix()) - a0);
+ ok('all three right: the weekly quiz pays 10 Truffles (was 200)', (await T())._dw.w.paid.qweek == 1 && (await tix()) == a0 + 10, (await tix()) - a0);
  r = await E('[...new Set([...document.querySelectorAll("[data-stq^=\'help-\']")].map(b => b.dataset.stq.split("-")[1]))]'); a0 = await tix();
  for (const q of r) { await E('document.querySelector("[data-stq=\'help-' + q + '-0\']").click()'); await W(80); } await E('document.querySelector("[data-stqgo=\'help\']").click()'); await W(250);
- ok('help-desk practice: 5 questions, all right pays 200', r.length == 5 && (await T())._dw.w.paid.help == 1 && (await tix()) == a0 + 200, r.length);
+ ok('help-desk practice: 5 questions, all right pays 10 Truffles (was 200)', r.length == 5 && (await T())._dw.w.paid.help == 1 && (await tix()) == a0 + 10, r.length);
  // rule cards
  await E('document.querySelector("[data-rule=\'5\']").click()'); await W(200); ok('a rule card opens and is counted', /Card 6: Links, emails/.test(await E('document.querySelector("[data-rulet]").innerText')) && ((await T())._dw.w.set.rules || []).includes('5'));
  // Go: the Prize Counter, and the visit is counted by looking at the screen
  a0 = await tix(); await E('document.querySelector("[data-stt=\'v_prize\'] [data-stgo]").click()'); await W(3800);
- ok('Go opens the Prize Counter and the visit is counted (paid 25)', (await E(app + '.state.prizesOpen')) === true && (await T())._dw.d.paid.v_prize == 1 && (await tix()) == a0 + 25, (await T())._dw.d.set);
+ ok('Go opens the Prize Counter and the visit is counted (paid 1 Truffle, was 25)', (await E(app + '.state.prizesOpen')) === true && (await T())._dw.d.paid.v_prize == 1 && (await tix()) == a0 + 1, (await T())._dw.d.set);
  await E(app + '.setState({prizesOpen:false})');
  // games played today (from the save's run counts)
  await E(app + '.setP({played:{...' + app + '.P.played, snake:5, maze:1}})'); await W(3500); r = (await T())._dw.d.set.games || []; ok('finished runs in 2 games today are counted', r.includes('snake') && r.includes('maze') && !r.includes('pong'), r);

@@ -19,13 +19,13 @@ const STUB = staff => `(()=>{ window.__rows = []; window.WLCloud = Object.assign
  let t = await E('document.querySelector(".wls-card").innerText'); let T = () => E(app + '.P.gdata.staffT');
  ok('old save kept: the promise and the tour still say Done; the new list is on screen', /RANK TASKS · TRIAL HELPER/.test(t) && /Pass the Arcade guide quiz/.test(t) && (await T()).th.paid.read == 1 && (await T()).th.paid.tabs == 1, t.match(/RANK TASKS[\s\S]{0,120}/));
  // a rank quiz
- let a0 = await E(app + '.P.tickets'); r = await E('[...document.querySelectorAll("[data-stq^=\'rqqz:th_guide\']")].map(b => b.dataset.stq)');
+ let a0 = await E(app + '.P.truffles || 0'); r = await E('[...document.querySelectorAll("[data-stq^=\'rqqz:th_guide\']")].map(b => b.dataset.stq)');
  const n = [...new Set(r.map(x => x.split('-')[0]))]; const idx = [...new Set(r.map(x => x.split('-')[1]))]; ok('the Arcade guide quiz is on screen with 5 questions', idx.length == 5, idx);
  for (const i of idx) { await E('document.querySelector("[data-stq=\'rqqz:th_guide-' + i + '-0\']").click()'); await W(60); } await E('document.querySelector("[data-stqgo=\'rqqz:th_guide\']").click()'); await W(500);
- ok('passing it pays the rank task (150) once', (await T()).th.x.qz.th_guide == 1 && (await T()).th.paid['qz:th_guide'] == 1 && (await E(app + '.P.tickets')) == a0 + 150, (await E(app + '.P.tickets')) - a0);
+ ok('passing it pays the rank task (150) once', (await T()).th.x.qz.th_guide == 1 && (await T()).th.paid['qz:th_guide'] == 1 && (await E(app + '.P.truffles || 0')) == a0 + 8, (await E(app + '.P.truffles || 0')) - a0);
  // rule cards count for the rank too
- a0 = await E(app + '.P.tickets'); for (let k = 0; k < 7; k++) { await E('document.querySelector("[data-rule=\'' + k + '\']").click()'); await W(60); } await W(400);
- r = await T(); ok('reading all 7 rule cards pays the rank task', r.th.paid.rules == 1 && (r.th.x.rules || []).length == 7, (await E(app + '.P.tickets')) - a0);
+ a0 = await E(app + '.P.truffles || 0'); for (let k = 0; k < 7; k++) { await E('document.querySelector("[data-rule=\'' + k + '\']").click()'); await W(60); } await W(400);
+ r = await T(); ok('reading all 7 rule cards pays the rank task', r.th.paid.rules == 1 && (r.th.x.rules || []).length == 7, (await E(app + '.P.truffles || 0')) - a0);
  const e1 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', !e1.length, e1.slice(0, 3)); await b.close();
  // ---- a Head Helper: mentoring stand-in and streaks ----
  const pd = n => String(n).padStart(2, '0'), day = k => { const d = new Date(Date.now() - k*864e5); return d.getFullYear() + '-' + pd(d.getMonth() + 1) + '-' + pd(d.getDate()); };
