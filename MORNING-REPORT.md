@@ -530,3 +530,10 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        Boss: Captain Hesk, 200 health x the Warden's scaling. Phase 1 Guard the gold 3rd strike, phase 2 Guard each echo's strike to shatter them, phase 3 Dodge through her chain 3 times. Spears at most 3, warnings 0.7 to 0.8 s, breathers 2 s, nothing over 40%.
        It's seen from above (the 'top' view), so you dodge in any direction.
        Fires: the Pit's fires don't count for 'every fire' (still waiting on 209).
+  212. THE LANTERN FIELDS (30g, Part 2 world 3, the strategy world, built while you slept: CHANGE ANY OF THESE):
+       How it plays: walk up to a Field Table and press E. A board opens: 12 x 7 squares, your hearth on the left, the dark coming from the right. Plan with oil (Lamp 3, Barrier 1, Lamplighter 4, at most 3 lamplighters), press Start, watch, adjust, three rounds. You can never wall the hearth in completely.
+       No new keys: arrows, F (tool), E (place, or Flare), Space (start), C (back). On phones everything is a tap (squares and buttons). I added a general 'own screen' panel to the Wilds shell for this; the chess world will use it too.
+       My calls: losing a round just replays it with what you had (no hearts, nothing lost). The board doesn't use your hearts or your trade's power at all, so it plays the same for everyone (I did NOT scale it with your tier like the fighting worlds). Want it to?
+       Boss: the Hush, 150. Phase 1 it snuffs your lamps (two lamps lighting it at once dazzles it); phase 2 it knocks down lamplighters (sparks from three of them at once make it reel); phase 3 it sweeps whole rows (Flare with E when it nears the hearth to blind it). Warnings 0.8 s, 2 s still after each, orbs at most 3, hearth hits at most 3 of 10.
+       Rewards: Near Rows +40 cinders, Old Ford +60, the Hush 200 and experience, first time only.
+       Fires: the Fields' fires don't count for 'every fire' (still waiting on 209).

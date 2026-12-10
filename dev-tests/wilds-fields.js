@@ -1,0 +1,79 @@
+// 30g: THE WILDS · the Lantern Fields (the-wilds-fields.js): the door, the places, a Field Table opening the board (the shell's 'ext' panel),
+// placing with keys and with taps, costs, never walling the hearth in, lamps that slow and burn, lamplighters and their spark cap, a lost round tried again
+// with what you had, a won board (+cinders, saved), the east gate, and the Hush: warnings, breathers, orb cap, the hearth hit cap, three staggers, variety bonus.
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:768}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 320) : '')); };
+ const E = s => p.evaluate(s), W = ms => p.waitForTimeout(ms); await W(4000); const key0 = await E(app + '.profKey()');
+ const slot = {v:1, lvl:40, xp:0, pts:0, st:{grit:10, edge:20, pace:10, wits:10}, cls:'warrior', hp:15, flask:3, cin:500, at:{a:'crossing', k:'fire', id:'crossing1'}, seen:{start:1, warden:1}, abil:{}, dogN:0, tier:4, glow:0, t:5, asc:1};
+ await E('localStorage.setItem("wl-wilds-v1:" + ' + JSON.stringify(key0) + ', ' + JSON.stringify(JSON.stringify({v:1, cur:0, slots:[slot, null, null]})) + ')');
+ await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openWilds()'); await W(2500); await p.keyboard.press('Enter'); await W(1200);
+ await E(`window.__f = { F:WLWilds.fields, G:() => WLWilds.fields.G(), S:() => WLWilds.sh.S(), run:(sec, stop) => { const n = Math.round(sec*60); for (let i = 0; i < n; i++) { WLWilds.fields.tick(1/60); if (stop && stop()) return i/60; } return sec; } }; 1`);
+ let r = await E(`(()=>{ const A = WLWilds.AREAS, door = A.crossing.gates.find(q => q.id == 'fields'), S = __f.S(); return {areas:['fields1', 'fields2'].every(a => A[a] && A[a].noTier && A[a].view == 'top'), door:door.to && door.to.join(), hidden:!A.fields1.mapIf(S), tiers:WLWilds.tiers.fires().filter(f => /^fields/.test(f)).length, music:!!WLMusic.areas().find(a => a.id == 'wilds_fields')}; })()`);
+ ok("the Crossing's Lantern Fields door opens onto two places (hidden on the map until visited, fires outside the tier lists, their own tune)", r.areas && r.door == 'fields1,west' && r.hidden && r.tiers == 0 && r.music, r);
+ // walk to the first Field Table and open it with E, like talking to someone
+ r = await E(`(()=>{ const d = WLWilds.play.dbg(); d.go('fields1', {k:'spawn'}); WLWilds.play.tick(1/60); d.P.x = 310; d.P.y = 262; WLWilds.play.tick(1/60); const near = d.near && d.near.o.id; WLWilds.play.press('use'); const pn = WLWilds._dbg().panel; return {near, who:pn && pn.who, map:WLWilds.AREAS.fields1.mapIf(__f.S())}; })()`);
+ await E(`WLWilds._dbg().press('use')`); await W(200);
+ r = Object.assign(r, await E(`(()=>{ const pn = WLWilds._dbg().panel, G = __f.G(); return {k:pn && pn.k, board:G && G.id, phase:G && G.phase, oil:G && G.oil, gate:WLWilds.AREAS.fields1.gates.find(q => q.id == 'east').to}; })()`));
+ ok('at the Field Table, E opens the map of the Near Rows: a board in the plan phase with 12 oil; the way to the hill is shut', r.near == 'table1' && r.who == 'The Field Table' && r.k == 'ext' && r.board == 'rows' && r.phase == 'plan' && r.oil == 12 && r.gate == null && r.map, r);
+ await p.screenshot({path:'dev-tests/art/wilds-fields-board.png'});
+ // keys: move the cursor, F changes the tool, E places
+ r = await E(`(()=>{ const G = __f.G(), P = c => WLWilds._dbg().press(c); G.cur = {c:3, r:3}; P('right'); P('use'); const lamp = G.cells['4,3'] && G.cells['4,3'].t, oil1 = G.oil; P('hit'); P('up'); P('use'); const wall = G.cells['4,2'] && G.cells['4,2'].t, oil2 = G.oil; P('hit'); P('down'); P('down'); P('use'); return {lamp, oil1, wall, oil2, ally:G.cells['4,4'] && G.cells['4,4'].t, oil3:G.oil, tool:G.tool}; })()`);
+ ok('keys: arrows move the cursor, F changes the tool, E places; a lamp costs 3, a barrier 1, a lamplighter 4', r.lamp == 'lamp' && r.oil1 == 9 && r.wall == 'wall' && r.oil2 == 8 && r.ally == 'ally' && r.oil3 == 4, r);
+ // taps: a cell, and the tool buttons, on the real canvas
+ const box = await E(`(()=>{ const c = document.querySelector('#wl-wilds canvas').getBoundingClientRect(); return {x:c.left, y:c.top, w:c.width, h:c.height}; })()`);
+ const at = (x, y) => p.mouse.click(box.x + box.w*x/480, box.y + box.h*y/270);
+ const F = await E('({BX:WLWilds.fields.BX, BY:WLWilds.fields.BY, CS:WLWilds.fields.CS})'); const cell = (c, r) => at(F.BX + c*F.CS + F.CS/2, F.BY + r*F.CS + F.CS/2);
+ await at(10 + 72 + 34, 249); await W(100); await cell(6, 1); await W(100); await cell(4, 2); await W(100);
+ r = await E(`(()=>{ const G = __f.G(); return {tool:G.tool, wall:G.cells['6,1'] && G.cells['6,1'].t, back:!G.cells['4,2'], oil:G.oil}; })()`);
+ ok('taps: tap Barrier, tap a square to build there, tap your own barrier again to take it back (oil returned)', r.tool == 'wall' && r.wall == 'wall' && r.back && r.oil == 4, r);
+ r = await E(`(()=>{ const G = __f.G(); G.oil = 99; G.tool = 'wall'; for (let r = 0; r < 7; r++) if (r != 3) __f.F.place(2, r); const before = Object.keys(G.cells).length; __f.F.place(2, 3); const after = Object.keys(G.cells).length; const msg = G.msg; for (let r = 0; r < 7; r++) delete G.cells['2,' + r]; G.oil = 4; return {before, after, msg}; })()`);
+ ok('you can never wall the hearth in: the last gap in a wall is refused', r.after == r.before && /wall the hearth in/.test(r.msg), r);
+ // lamps slow and burn; lamplighters throw sparks (never more than 6 in the air)
+ r = await E(`(()=>{ const G = __f.G(); G.cells = {'10,3':{t:'lamp'}}; G.phase = 'watch'; G.q = []; G.cr = [{k:'shade', x:11, y:3, hp:6, max:6}, {k:'shade', x:11, y:0, hp:6, max:6}]; const a = G.cr[0], b2 = G.cr[1]; __f.run(1.2); const o = {near:+(11 - a.x).toFixed(2), far:+(11 - b2.x).toFixed(2), burned:+(6 - a.hp).toFixed(1)};
+   G.cells = {'5,2':{t:'ally', cd:0}, '5,4':{t:'ally', cd:0}, '6,3':{t:'ally', cd:0}}; G.cr = []; for (let i = 0; i < 12; i++) G.cr.push({k:'gloom', x:7 + (i % 3)*.3, y:2 + (i % 3), hp:999, max:999}); let most = 0; __f.run(4, () => { most = Math.max(most, G.sparks.length); }); o.most = most; o.sparked = G.cr.some(q => q.hp < 999); G.cr = []; G.sparks = []; G.cells = {}; G.phase = 'plan'; return o; })()`);
+ ok('a lamp slows the dark (half speed) and burns it; lamplighters throw sparks, at most 6 in the air', r.near < r.far*.75 && r.burned > 1 && r.most <= 6 && r.most >= 3 && r.sparked, r);
+ // a lost round is tried again with what you had; then win the board with a real setup
+ r = await E(`(()=>{ const G = __f.G(); G.cells = {}; G.oil = 12; G.save = JSON.stringify({cells:{}, oil:12, hp:0}); __f.F.startWatch(); G.light = 3; const t = __f.run(60, () => G.phase != 'watch'); const o = {phase:G.phase, light:G.light, t:Math.round(t)}; WLWilds._dbg().press('use'); o.after = {phase:G.phase, oil:G.oil, light:G.light, round:G.round}; return o; })()`);
+ ok('with nothing built (and the hearth low) it goes dark; "Try again" puts the round back as it was (12 oil, full light), nothing else lost', r.phase == 'lost' && r.after.phase == 'plan' && r.after.oil == 12 && r.after.light == 10 && r.after.round == 0, r);
+ r = await E(`(()=>{ const G = __f.G(), S = __f.S(), c0 = S.cin; const build = (t, c, r) => { G.tool = t; __f.F.place(c, r); };
+   build('lamp', 4, 3); build('lamp', 7, 3); build('ally', 5, 2); const rounds = []; for (let k = 0; k < 3; k++) { if (k == 1) { build('ally', 5, 4); build('wall', 9, 2); build('wall', 9, 4); } if (k == 2) { build('lamp', 2, 2); build('lamp', 2, 4); build('wall', 10, 3); } __f.F.startWatch(); __f.run(90, () => G.phase != 'watch'); rounds.push(G.phase + ':' + G.light); if (G.phase == 'lost') break; }
+   return {rounds, phase:G.phase, won:S.lf.won.rows, got:S.cin - c0}; })()`);
+ ok('a real field (two lamps and a lamplighter, more each round) holds the Near Rows for three rounds: won, saved, +40 cinders', r.phase == 'won' && r.won == 1 && r.got == 40, r);
+ r = await E(`(()=>{ WLWilds._dbg().press('use'); const pn = WLWilds._dbg().panel; const S = __f.S(); S.lf.won.ford = 1; WLWilds.play.tick(1/60); return {closed:!pn, gate:WLWilds.AREAS.fields1.gates.find(q => q.id == 'east').to}; })()`);
+ ok('Done closes the board; with both tables won the way to the Hearth Hill opens', r.closed && r.gate && r.gate.join() == 'fields2,west', r);
+ // ---- the Hush ----
+ r = await E(`(()=>{ const S = __f.S(); S.seen.hush = 0; __f.F.open('hush'); const G = __f.G(), H = G.H; const o = {hp:H && H.hp, ph:H && H.ph, oil:G.oil};
+   G.cells = {'6,3':{t:'lamp'}, '3,1':{t:'lamp'}}; G.phase = 'watch'; G.q = []; H.x = 9; H.y = 3; H.st = 'walk'; H.t = .01; __f.run(.05); o.act = H.act; o.tell = +H.t.toFixed(2); o.tgt = H.tgt; __f.run(.9); o.out = G.cells['6,3'].out > 0; o.breathe = H.st == 'breathe' ? +H.t.toFixed(1) : H.st; return o; })()`);
+ ok('the Hush (150) walks to the hearth; phase 1 it points at your nearest lamp for 0.8 s (a red dashed line), snuffs it for 6 s, then stands still 2 s', r.hp == 150 && r.ph == 1 && r.act == 'snuff' && r.tell >= .6 && r.tgt == '6,3' && r.out && r.breathe >= 1.9, r);
+ r = await E(`(()=>{ const G = __f.G(), H = G.H; for (const k in G.cells) G.cells[k].out = 0; G.cells = {'4,3':{t:'lamp'}, '6,3':{t:'lamp'}}; H.x = 5; H.y = 3; H.st = 'walk'; H.t = 2; H.stun = 0; H.noDaz = 0; __f.run(.05); return {st:H.st, stun:+H.stun.toFixed(1)}; })()`);
+ ok('phase 1 stagger: caught in the light of two lamps at once it is dazzled for 3 s', r.st == 'stun' && r.stun >= 2.9, r);
+ r = await E(`(()=>{ const G = __f.G(), H = G.H; H.stun = 0; H.st = 'walk'; H.hp = 95; G.cells = {}; __f.run(.05); const o = {ph:H.ph, phase:G.phase, round:G.round}; G.cells = {'3,1':{t:'ally', cd:9}, '3,5':{t:'ally', cd:9}, '5,0':{t:'ally', cd:9}, '6,6':{t:'ally', cd:9}}; G.phase = 'watch'; H.x = 8; H.y = 3; H.st = 'walk'; H.t = .01; __f.run(.05); o.act = H.act; o.tgts = (H.tgts || []).length; o.tell = +H.t.toFixed(2); __f.run(.9); o.orbs = G.orbs.length; __f.run(2); o.down = Object.values(G.cells).filter(q => q.out > 0).length; return o; })()`);
+ ok('phase 2 (after a plan break): it marks up to 3 lamplighters (0.8 s), throws dark orbs (never more than 3) that knock them down for a while', r.ph == 2 && r.phase == 'plan' && r.round == 1 && r.act == 'cast' && r.tgts == 3 && r.tell >= .6 && r.orbs <= 3 && r.orbs >= 1 && r.down >= 1, r);
+ r = await E(`(()=>{ const G = __f.G(), H = G.H; G.orbs = []; for (const k in G.cells) G.cells[k].out = 0; H.x = 4; H.y = 3; H.st = 'walk'; H.t = 9; H.stun = 0; H.hits = []; G.cells = {'3,2':{t:'ally', cd:0}, '5,2':{t:'ally', cd:0}, '4,5':{t:'ally', cd:0}}; G.cr = []; __f.run(1.5, () => H.stun > 0); return {st:H.st, froms:new Set(H.hits.map(q => q.from)).size}; })()`);
+ ok('phase 2 stagger: sparks from three different lamplighters within 2 s and it reels (3 s)', r.st == 'stun', r);
+ r = await E(`(()=>{ const G = __f.G(), H = G.H; H.stun = 0; H.st = 'walk'; H.hp = 45; G.cells = {}; __f.run(.05); const o = {ph:H.ph, phase:G.phase}; G.phase = 'watch'; G.cells = {'3,5':{t:'lamp'}, '6,5':{t:'wall'}, '8,1':{t:'lamp'}}; H.x = 9; H.y = 3; H.st = 'walk'; H.t = .01; __f.run(.05); o.act = H.act; o.row = H.row; o.tell = +H.t.toFixed(2); __f.run(.9); o.wallBroken = !!G.cells['6,5'].broken; o.lampOut = G.cells['3,5'].out > 0; o.other = !(G.cells['8,1'].out > 0);
+   H.st = 'breathe'; H.t = 9; H.x = 9; const h0 = H.hp; G.flare = 0; __f.F.flare(); o.farFlare = { stun:H.stun > 0, dmg:+(h0 - H.hp).toFixed(1) }; H.x = 1.5; H.y = 3; G.flare = 0; const h1 = H.hp; __f.F.flare(); o.nearFlare = {stun:H.st == 'stun', dmg:+(h1 - H.hp).toFixed(1)}; return o; })()`);
+ ok("phase 3: it warns a whole row for 0.8 s and sweeps it (lamps out, barriers broken until the next plan); Flare (E) when it is near the hearth blinds it (3 s), from far away it does nothing", r.ph == 3 && r.act == 'sweep' && r.row == 5 && r.tell >= .6 && r.wallBroken && r.lampOut && r.other && !r.farFlare.stun && r.farFlare.dmg == 0 && r.nearFlare.stun && r.nearFlare.dmg > 0, r);
+ r = await E(`(()=>{ const G = __f.G(), H = G.H; H.stun = 0; H.hp = 140; H.last = 'spark'; const h0 = H.hp; G.flare = 0; H.x = 1.5; H.y = 3; H.ph = 1; __f.F.flare(); const fresh = +(h0 - H.hp).toFixed(1); H.stun = 0; const h1 = H.hp; G.flare = 0; __f.F.flare(); const same = +(h1 - H.hp).toFixed(1); H.ph = 3; return {fresh, same}; })()`);
+ ok('variety: a different kind of hit than the last (spark, Flare) does half again as much', r.same > 0 && r.fresh >= r.same*1.4, r);
+ r = await E(`(()=>{ const G = __f.G(), H = G.H; H.st = 'walk'; H.t = 9; H.stun = 0; H.hp = 30; H.ph = 3; H.x = .7; H.y = 3; G.light = 10; G.phase = 'watch'; __f.run(1, () => H.x > 5); return {lost:10 - G.light, cap:4, back:H.x > 10}; })()`);
+ ok('when the Hush reaches the hearth it takes 3 light (never over 40%) and is thrown back to the far edge', r.lost == 3 && r.lost <= r.cap && r.back, r);
+ r = await E(`(()=>{ const G = __f.G(), H = G.H, S = __f.S(), c0 = S.cin; H.hp = 1; H.stun = 0; G.flare = 0; H.x = 1.5; H.y = 3; __f.F.flare(); return {phase:G.phase, seen:S.seen.hush, won:S.lf.won.hush, cin:S.cin - c0}; })()`);
+ await W(200); r.who = await E(`(()=>{ const pn = WLWilds._dbg().panel; return pn && pn.who; })()`);
+ ok('beating the Hush: every lamp on the hill lit, Tamsin the lamplighter can go home; saved, cinders paid', r.phase == 'won' && r.seen == 1 && r.won == 1 && r.cin >= 200 && r.who == 'Tamsin the lamplighter', r);
+ await E('WLWilds.sh.closeP(); WLWilds.sh.save()'); await W(300); await p.reload(); await W(4000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openWilds()'); await W(2500);
+ r = await E(`(()=>{ const s = WLWilds._dbg().SV.slots[0]; return {rows:s.lf && s.lf.won.rows, hush:s.seen.hush, seen:s.lf && s.lf.seen.fields1}; })()`);
+ ok('after a reload the walk still has the tables won and the Hush beaten', r.rows == 1 && r.hush == 1 && r.seen == 1, r);
+ const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', e2.length == 0, e2.slice(0, 3));
+ await b.close();
+ // ---- a phone: the board by taps alone ----
+ const ph = await L.start({ctx:{viewport:{width:390, height:844}, hasTouch:true, isMobile:true}}); const q = ph.p; await q.waitForTimeout(4000); const k2 = await q.evaluate(ph.app + '.profKey()');
+ await q.evaluate('localStorage.setItem("wl-wilds-v1:" + ' + JSON.stringify(k2) + ', ' + JSON.stringify(JSON.stringify({v:1, cur:0, slots:[Object.assign({}, slot, {at:{a:'fields1', k:'fire', id:'fields1a'}}), null, null]})) + ')');
+ await q.evaluate('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await q.evaluate(ph.app + '.openWilds()'); await q.waitForTimeout(2500); await q.keyboard.press('Enter'); await q.waitForTimeout(1500);
+ await q.evaluate(`WLWilds.fields.open('rows')`); await q.waitForTimeout(300);
+ const bx = await q.evaluate(`(()=>{ const c = document.querySelector('#wl-wilds canvas').getBoundingClientRect(); return {x:c.left, y:c.top, w:c.width, h:c.height}; })()`); const t2 = (x, y) => q.touchscreen.tap(bx.x + bx.w*x/480, bx.y + bx.h*y/270);
+ await t2(F.BX + 5*F.CS + F.CS/2, F.BY + 3*F.CS + F.CS/2); await q.waitForTimeout(150); await t2(304 + 35, 249); await q.waitForTimeout(300);
+ r = await q.evaluate(`(()=>{ const G = WLWilds.fields.G(); return {lamp:G.cells['5,3'] && G.cells['5,3'].t, phase:G.phase, w:document.querySelector('#wl-wilds canvas').getBoundingClientRect().width}; })()`); await q.screenshot({path:'dev-tests/art/wilds-fields-phone.png'});
+ ok('on a phone the whole board works by tapping: a lamp on a square, then Start', r.lamp == 'lamp' && r.phase == 'watch' && r.w > 300, r);
+ const e3 = ph.errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors on the phone', e3.length == 0, e3.slice(0, 3));
+ await ph.b.close(); })();

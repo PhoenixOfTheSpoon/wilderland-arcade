@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
-  const FILES = ['the-wilds-areas.js', 'the-wilds-areas2.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-ascend.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js', 'the-wilds-stair.js', 'the-wilds-shafts.js', 'the-wilds-pit.js'];   /* 30d: the Stair needs the areas, the art and the music to be there first */
+  const FILES = ['the-wilds-areas.js', 'the-wilds-areas2.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-ascend.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js', 'the-wilds-stair.js', 'the-wilds-shafts.js', 'the-wilds-pit.js', 'the-wilds-fields.js'];   /* 30d: the Stair needs the areas, the art and the music to be there first */
   const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder; past 20, x1.01 each'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience (past 20, x1.01 each); a flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
@@ -100,7 +100,7 @@
     g.setTransform(SC, 0, 0, SC, 0, 0); btns = [];
     if (scr == 'title') drawTitle();
     else if (cbtn.length) { const ar = scr == 'play' && W.play && W.play.area && W.play.area(), dsp = ar && ar.combat ? 'flex' : 'none'; if (cbtn[0].style.display != dsp) cbtn.forEach(q => q.style.display = dsp); }
-    if (scr == 'play') { if (!panel && !(W.asc && W.asc.state())) { W.play.tick(dt); S.n = (S.n || 0) + dt; } W.play.draw(g, T, !!panel); if (panel && panel.k == 'talk') drawTalk(); if (panel && panel.k == 'char') drawChar(); if (panel && panel.k == 'trial') { W.tiers.tick(dt); W.tiers.draw(g, T); } if (panel && panel.k == 'tier') W.tiers.drawList(g, S); if (panel && panel.k == 'map') drawMap(); if (W.asc) W.asc.draw(g, T, dt); }   /* 30c: the ascension scene */
+    if (scr == 'play') { if (!panel && !(W.asc && W.asc.state())) { W.play.tick(dt); S.n = (S.n || 0) + dt; } W.play.draw(g, T, !!panel); if (panel && panel.k == 'talk') drawTalk(); if (panel && panel.k == 'char') drawChar(); if (panel && panel.k == 'trial') { W.tiers.tick(dt); W.tiers.draw(g, T); } if (panel && panel.k == 'tier') W.tiers.drawList(g, S); if (panel && panel.k == 'map') drawMap(); if (panel && panel.k == 'ext') { panel.tick && panel.tick(dt); panel && panel.draw && panel.draw(g, T); }   /* 30g: a world's own screen (the Lantern Fields board) */ if (W.asc) W.asc.draw(g, T, dt); }   /* 30c: the ascension scene */
     if (toast) { toast.s -= dt; g.font = '700 10px ' + FONT; const w = Math.min(VW - 20, g.measureText(toast.t).width + 20); g.fillStyle = 'rgba(29,26,24,.88)'; g.fillRect(VW/2 - w/2, 30, w, 18); g.fillStyle = '#f2c84b'; g.textAlign = 'center'; g.fillText(toast.t, VW/2, 42, w - 8); if (toast.s <= 0) toast = null; }
     mood(); };
   let moodNow = '';
@@ -111,6 +111,7 @@
     if (scr == 'title') { if (c == 'left') sel = (sel + 2) % 3; if (c == 'right') sel = (sel + 1) % 3; if (c == 'use' || c == 'jump') begin(sel); return; }
     if (panel && panel.k == 'talk') { const n = panel.choices ? panel.choices.length : 0; if (n && c == 'up') sel = (sel + n - 1) % n; else if (n && c == 'down') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') pick(sel); return; }
     if (panel && panel.k == 'trial') return W.tiers.press(c);
+    if (panel && panel.k == 'ext') { if (panel.press) panel.press(c); return; }
     if (panel && panel.k == 'tier') { if (c == 'tier' || c == 'me' || c == 'use') closeP(); return; }
     if (panel && panel.k == 'map') { const n = mapSpots().length, RT = route(), ai = Math.max(0, RT.indexOf(mapA)); if (c == 'map' || c == 'me') closeP(); else if (c == 'up') { mapA = RT[(ai + RT.length - 1) % RT.length]; sel = 0; } else if (c == 'down') { mapA = RT[(ai + 1) % RT.length]; sel = 0; } else if (n && c == 'left') sel = (sel + n - 1) % n; else if (n && c == 'right') sel = (sel + 1) % n; else if (c == 'use' || c == 'jump') { const o = mapSpots()[sel]; if (o) { closeP(); W.play.warp(o.a, o.id); } } return; }
     if (panel && panel.k == 'char') { if (c == 'up') sel = (sel + 3) % 4; else if (c == 'down') sel = (sel + 1) % 4; else if (c == 'use' || c == 'jump') { const b = btns[sel]; b && b.fn(); } else if (c == 'me') closeP(); return; }
@@ -118,7 +119,7 @@
     W.play.press(c); };
   const kd = e => { if (!root) return; if (e.code == 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); return; } const c = MAP[e.code]; if (!c) return; e.preventDefault(); e.stopPropagation(); if (!keys[c]) { keys[c] = true; press(c); } };
   const ku = e => { const c = MAP[e.code]; if (c) { keys[c] = false; if (root) e.stopPropagation(); } };
-  const tap = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left)/r.width*VW, y = (e.clientY - r.top)/r.height*VH; for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); return; } } if (scr == 'play' && !panel && e.pointerType == 'mouse') press('hit'); };
+  const tap = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left)/r.width*VW, y = (e.clientY - r.top)/r.height*VH; for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); return; } } if (scr == 'play' && panel && panel.k == 'ext') { if (panel.tap) panel.tap(x, y); return; } if (scr == 'play' && !panel && e.pointerType == 'mouse') press('hit'); };
   let cbtn = [];
   const touchUI = () => { cbtn = []; const mk = (label, code, css) => { const b = document.createElement('div'); b.textContent = label; b.dataset.c = code; b.style.cssText = 'position:absolute;display:flex;align-items:center;justify-content:center;border:2px solid #1d1a18;background:rgba(216,201,176,.72);color:#1d1a18;font:700 14px ' + FONT + ';border-radius:10px;touch-action:none;' + css;
       const dn = e => { e.preventDefault(); e.stopPropagation(); keys[code] = true; press(code); }, up = e => { e.preventDefault(); keys[code] = false; }; b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); root.appendChild(b); return b; };
