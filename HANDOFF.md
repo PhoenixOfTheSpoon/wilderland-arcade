@@ -1585,3 +1585,11 @@ LEFT, in order:
 - Hooks: prizes2.js gmF gets WLU.mult(P) (so globalMult and globalMultLog both see it); rebirth-road.js R.head adds WLU.start(P) and raises the 35% cap by the same; ultra.js wraps WLP.needLogAt (the real Rebirth check) with - WLU.cut(P), NOT WLP.rebirthNeed (the price scale).
 - Screen: WLU.open('ultra', api) — a drawn tree (house style: black outlines, warm flat colours, wood grain), landscape and portrait layouts, tap a node, Buy on its card. Escape or Close. Buttons "Open the Ultra Tree" on the Ultra / Mega card (Prestige tab). Uses saved fields utree, uSpent (already in PEXTRA since 29h).
 - Test: dev-tests/ultra-tree.js (24, desktop + phone, real taps). ultra-prestige, super-prestige, currency-ladder, roads, rebirth-*, prestige-tree*, auto-mult, admin-spend, wonders-buyall, smoke pass.
+
+## 29l (Dec 9, Opus session): MEGA TREE, build 3 of 3 (Ultra / Mega Prestige done)
+- ultra.js U.TREES.mega (Mega Stars, 4 branches x 3 nodes, 24 in all; same screen, WLU.open('mega', api), button "Open the Mega Tree"):
+  Echo (rbx: each Rebirth counts as 2 / 3 / 5 toward Prestige, Ultra, Mega: WLU.onRebirth adds gained x (k-1) to P.rbBonus; Rebirth costs never see it) · Mega Press (mmult x1e6, 1e15, 1e50) · Long Stride (mcut: goal /100, /1e6, /1e15) · Diamond Heart (Heartstone: each Mega Prestige 250 instead of 100, counted; +10 / +25 Diamond Stars per Prestige from now on).
+- Mega effects STACK with the Ultra Tree's: U.mult = best ultra x best mega; U.cut = ultra cut + mega cut; perPrestige = ultra dia + mega dia.
+- Safety: the cut can never bring a Rebirth goal below 1e7 (the first Rebirth), so no free instant Rebirth loops. Head start total stays under 100% (Ultra max 25% + Road 35% cap).
+- economy.js Prestige card: the "Rebirth N / 10" bar counts Echo Rebirths.
+- Test: dev-tests/mega-tree.js (10). ultra-prestige 10, ultra-tree 24, super-prestige, currency-ladder, rebirth-*, prestige-*, roads, smoke, mines-board-big pass.

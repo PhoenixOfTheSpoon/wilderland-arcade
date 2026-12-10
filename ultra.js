@@ -19,7 +19,8 @@
   U.megaFree = P => Math.max(0, U.megaStars(P) - (P.mSpent || 0));
   U.DIA_ULTRA = 10; U.DIA_MEGA = 100; U.STREAK_DAYS = 7;
   U.diaUltra = P => U.has(P, 'u_d4') ? 25 : U.DIA_ULTRA;   // Ultra Tree "Rich Seam": counts the Ultra Prestige you already have too
-  U.diaLayers = P => U.diaUltra(P) * U.ultra(P) + U.DIA_MEGA * U.mega(P) + (P.diaExtra || 0);   // added to economy.js E.diamonds
+  U.diaMega = P => U.has(P, 'm_d1') ? 250 : U.DIA_MEGA;   // Mega Tree "Heartstone": counts the Mega Prestige you already have too
+  U.diaLayers = P => U.diaUltra(P) * U.ultra(P) + U.diaMega(P) * U.mega(P) + (P.diaExtra || 0);   // added to economy.js E.diamonds
   // ---------- the trees (29k: Ultra Tree; the Mega Tree joins TREES in build 3) ----------
   // Each bough is bought in order; for each effect the strongest node you own counts (no adding up).
   U.TREES = U.TREES || {};
@@ -28,22 +29,30 @@
     {n:'Ticket Press', icon:'ticket', fx:'mult', nodes:[['u_tix1', 'Ticket Press', 1, 2, 'Every ticket you earn ×2'], ['u_tix2', 'Double Press', 2, 5, 'Every ticket you earn ×5'], ['u_tix3', 'Steam Press', 3, 10, 'Every ticket you earn ×10'], ['u_tix4', 'Great Press', 5, 50, 'Every ticket you earn ×50'], ['u_tix5', 'Ultra Press', 8, 1000, 'Every ticket you earn ×1,000']]},
     {n:'Running Start', icon:'boots', fx:'start', nodes:[['u_hs1', 'Warm Up', 1, 2, 'Start every Rebirth with 2% more of the next Rebirth’s tickets'], ['u_hs2', 'Jog', 2, 5, 'Start every Rebirth with 5% more of the next Rebirth’s tickets'], ['u_hs3', 'Running Start', 3, 10, 'Start every Rebirth with 10% more of the next Rebirth’s tickets'], ['u_hs4', 'Flying Start', 5, 15, 'Start every Rebirth with 15% more of the next Rebirth’s tickets'], ['u_hs5', 'Head of the Line', 8, 25, 'Start every Rebirth with 25% more of the next Rebirth’s tickets']]},
     {n:'Diamond Seam', icon:'diamond', fx:'dia', nodes:[['u_d1', 'Glint', 1, 1, 'From now on each Prestige gives 1 more Diamond Star'], ['u_d2', 'Sparkle', 2, 2, 'From now on each Prestige gives 2 more Diamond Stars'], ['u_d3', 'Seam', 3, 3, 'From now on each Prestige gives 3 more Diamond Stars'], ['u_d4', 'Rich Seam', 5, 0, 'Each Ultra Prestige gives 25 Diamond Stars instead of 10, the ones you already have too'], ['u_d5', 'Mother Lode', 8, 5, 'From now on each Prestige gives 5 more Diamond Stars']]}]};
+  // 29l: the MEGA TREE (Mega Stars). Its effects stack with the Ultra Tree's (they multiply or add), unlike nodes on one branch.
+  U.TREES.mega = {key:'mtree', spent:'mSpent', title:'Mega Tree', cur:'Mega Star', icon:'megastar', accent:'#E4572E', free:P => U.megaFree(P), boughs:[
+    {n:'Echo', icon:'bell', fx:'rbx', nodes:[['m_rb1', 'Echo', 1, 2, 'Each Rebirth counts as 2 toward Prestige, Ultra and Mega (Rebirth costs do not change)'], ['m_rb2', 'Double Echo', 2, 3, 'Each Rebirth counts as 3 toward Prestige, Ultra and Mega'], ['m_rb3', 'Great Echo', 3, 5, 'Each Rebirth counts as 5 toward Prestige, Ultra and Mega']]},
+    {n:'Mega Press', icon:'ticket', fx:'mmult', nodes:[['m_tix1', 'Mega Press', 1, 1e6, 'Every ticket you earn ×1,000,000'], ['m_tix2', 'Giant Press', 2, 1e15, 'Every ticket you earn ×1e15'], ['m_tix3', 'Endless Press', 3, 1e50, 'Every ticket you earn ×1e50']]},
+    {n:'Long Stride', icon:'flag', fx:'mcut', nodes:[['m_cut1', 'Long Stride', 1, 2, 'Every Rebirth needs a hundredth of the tickets'], ['m_cut2', 'Leap', 2, 6, 'Every Rebirth needs a millionth of the tickets'], ['m_cut3', 'Bound', 3, 15, 'Every Rebirth needs 1e15 times fewer tickets']]},
+    {n:'Diamond Heart', icon:'diamond', fx:'mdia', nodes:[['m_d1', 'Heartstone', 1, 0, 'Each Mega Prestige gives 250 Diamond Stars instead of 100, the ones you already have too'], ['m_d2', 'Bright Heart', 2, 10, 'From now on each Prestige gives 10 more Diamond Stars'], ['m_d3', 'Star Heart', 3, 25, 'From now on each Prestige gives 25 more Diamond Stars']]}]};
   const NODES = {}; const index = () => { for (const t in U.TREES) U.TREES[t].boughs.forEach((b, bi) => b.nodes.forEach((nd, i) => { NODES[nd[0]] = {id:nd[0], n:nd[1], cost:nd[2], v:nd[3], d:nd[4], tree:t, b:bi, i, fx:b.fx, req:i ? b.nodes[i - 1][0] : null}; })); }; index(); U._index = index;
   U.node = id => NODES[id];
   U.has = (P, id) => { const nd = NODES[id]; return !!(nd && P && P[U.TREES[nd.tree].key] && P[U.TREES[nd.tree].key][id]); };
   U.best = (P, fx) => { let v = 0; for (const id in NODES) { const nd = NODES[id]; if (nd.fx == fx && U.has(P, id)) v = Math.max(v, nd.v); } return v; };
-  U.cut = P => U.best(P, 'cut');                 // log10 taken off every Rebirth goal
-  U.mult = P => Math.max(1, U.best(P, 'mult'));  // joins the arcade's ticket multiplier list (prizes2.js gmF)
+  U.cut = P => U.best(P, 'cut') + U.best(P, 'mcut');                         // log10 taken off every Rebirth goal (never below the first Rebirth's 1e7)
+  U.mult = P => Math.max(1, U.best(P, 'mult')) * Math.max(1, U.best(P, 'mmult'));  // joins the arcade's ticket multiplier list (prizes2.js gmF)
+  U.rbx = P => Math.max(1, U.best(P, 'rbx'));                                  // Echo: each Rebirth counts as this many toward Prestige / Ultra / Mega
   U.start = P => U.best(P, 'start');             // % of the next Rebirth's tickets, added to the Rebirth Road head start (rebirth-road.js R.head)
   U.can = (P, id) => { const nd = NODES[id], T = nd && U.TREES[nd.tree]; if (!nd) return {ok:false, why:'none'}; if (U.has(P, id)) return {ok:false, why:'own'};
     if (nd.req && !U.has(P, nd.req)) return {ok:false, why:'req', req:NODES[nd.req]}; const f = T.free(P); if (f < nd.cost) return {ok:false, why:'stars', short:nd.cost - f}; return {ok:true}; };
   U.buy = (P, id) => { if (!U.can(P, id).ok) return null; const nd = NODES[id], T = U.TREES[nd.tree]; return {[T.key]:{...(P[T.key] || {}), [id]:true}, [T.spent]:(P[T.spent] || 0) + nd.cost}; };
   // cheaper Rebirths: every Rebirth goal (the real check, prizes2.js W.needLogAt) is lowered; the scale other prices use (W.rebirthNeed) is not
-  const wrapNeed = () => { const W = window.WLP; if (!W || !W.needLogAt || W.needLogAt._wlu) return !!(W && W.needLogAt && W.needLogAt._wlu); const o = W.needLogAt; W.needLogAt = (P, rb) => o(P, rb) - (P ? U.cut(P) : 0); W.needLogAt._wlu = true; return true; };
+  const wrapNeed = () => { const W = window.WLP; if (!W || !W.needLogAt || W.needLogAt._wlu) return !!(W && W.needLogAt && W.needLogAt._wlu); const o = W.needLogAt; W.needLogAt = (P, rb) => { const v = o(P, rb), c = P ? U.cut(P) : 0; return c ? Math.max(Math.min(v, 7), v - c) : v; }; W.needLogAt._wlu = true; return true; };
   if (!wrapNeed()) { let n = 0; const t = setInterval(() => { if (wrapNeed() || ++n > 40) clearInterval(t); }, 250); }
-  U.fx = {perPrestige:P => U.best(P, 'dia')};
+  U.fx = {perPrestige:P => U.best(P, 'dia') + U.best(P, 'mdia')};
   // called by the app right after a Rebirth is saved (P0 = before, P1 = after). Returns {patch, msgs} or null.
-  U.onRebirth = (P0, P1) => { let dia = 0; const msgs = [];
+  U.onRebirth = (P0, P1) => { let dia = 0; const msgs = [], patch = {};
+    const k = U.rbx(P1), gained = (P1.rebirths || 0) - (P0.rebirths || 0); if (k > 1 && gained > 0) { patch.rbBonus = (P1.rbBonus || 0) + gained * (k - 1); P1 = {...P1, rbBonus:patch.rbBonus}; }   // Echo (Mega Tree)
     const s0 = P0.rbStr || {}, s1 = P1.rbStr || {};
     if (s1.n && s1.d !== s0.d && s1.n % U.STREAK_DAYS == 0) { dia += 1; msgs.push(s1.n + '-DAY REBIRTH STREAK · +1 DIAMOND STAR'); }
     if (P0.rbFast && P1.rbFast && P1.rbFast < P0.rbFast) { dia += 1; msgs.push('FASTEST REBIRTH EVER · +1 DIAMOND STAR'); }
@@ -51,8 +60,8 @@
     const uUp = U.ultra(P1) - U.ultra(P0), mUp = U.mega(P1) - U.mega(P0);
     if (mUp > 0) msgs.unshift('MEGA PRESTIGE ' + U.mega(P1) + ' · +' + mUp + ' MEGA STAR' + (mUp == 1 ? '' : 'S') + ' · +' + (mUp * U.DIA_MEGA) + ' DIAMOND STARS');
     if (uUp > 0) msgs.unshift('ULTRA PRESTIGE ' + U.ultra(P1) + ' · +' + uUp + ' ULTRA STAR' + (uUp == 1 ? '' : 'S') + ' · +' + (uUp * U.DIA_ULTRA) + ' DIAMOND STARS');
-    if (!dia && !msgs.length) return null;
-    return {patch: dia ? {diaExtra: (P1.diaExtra || 0) + dia} : null, msgs};
+    if (dia) patch.diaExtra = (P1.diaExtra || 0) + dia; if (!Object.keys(patch).length && !msgs.length) return null;
+    return {patch: Object.keys(patch).length ? patch : null, msgs};
   };
 
   // ---------- the Prestige tab: an Ultra / Mega card under the Prestige card ----------

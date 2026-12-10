@@ -265,7 +265,7 @@ E.expPanel = api => { ensureCss(); const p = api.P(), need = window.WLP ? window
   return box; };
 
 // ---------------- Prestige Tree panel (Prize Counter tab) ----------------
-E.ptPanel = api => { ensureCss(); const p = api.P(), box = el('div', {cls:'wle'}), free = E.diaFree(p), rb = p.rebirths||0, toNext = E.toNextDia(p);
+E.ptPanel = api => { ensureCss(); const p = api.P(), box = el('div', {cls:'wle'}), free = E.diaFree(p), rb = (p.rebirths||0) + (p.rbBonus||0), toNext = E.toNextDia(p);   /* 29l: + Echo Rebirths (Mega Tree) */
   const games = (api.games ? api.games() : []).filter(g => g.id !== '2048');
   box.appendChild(el('div', {cls:'wle-card', style:{marginBottom:'10px', background:'linear-gradient(160deg,#f2fbff,#dff3ff)', boxShadow:'0 0 0 3px #64CDF5 inset'}},
     el('div', {style:{display:'flex', justifyContent:'space-between', gap:'8px', flexWrap:'wrap', alignItems:'center'}},
