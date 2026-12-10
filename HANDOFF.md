@@ -1612,3 +1612,13 @@ LEFT, in order:
 ## 29q (Dec 9, Opus session): Prestige Tree long roots (Jonah: "are roots THAT short?"; he chose "Longer roots, leave nodes to the other chat")
 - prestige-tree-grow.js paint: deepRoots() — 9 main roots from the trunk base, 5 tapering segments each with two forks (fixed seed), drawn with the same limb() and ROOT colours, under the Roots bough, only where y > 0. Decoration only: no slots, no nodes, the model and bounds are unchanged. OVERNIGHT CHAIN: this is the only change to your file; keep it when you edit paint().
 - Tests: prestige-tree-art 32, prestige-chains 24.
+
+## 29r (Dec 9, Opus session, Jonah away): HUNDREDS of nodes on the Ultra / Mega Trees (Jonah chose "Hundreds each"; "fill out the whole tree")
+- ultra.js data is GENERATED (UB / MB tables): each branch is a chain of levels; the first levels are the hand-made 29k / 29l nodes (same ids, names, prices, values) so nothing bought is lost.
+  Ultra: 7 branches x 45 = 315 nodes, 48,384 Ultra Stars in all: Short Road (cut, log10 up to 5), Ticket Press (mult, log10 up to 23), Running Start (start, up to 55%), Diamond Seam (dia, up to +45 per Prestige), NEW Long Run (streak reward 2..46 instead of 1), NEW Quick Feet (fastest-Rebirth reward 2..46), NEW Ultra Shine (each Ultra Prestige 30..250 Diamond Stars, counted).
+  Mega: 5 branches x 40 = 200 nodes, 9,255 Mega Stars: Echo (rbx up to 23), Mega Press (mmult log10 up to 145), Long Stride (mcut up to 52), Diamond Heart (mdia up to +469 per Prestige), NEW Mega Glow (each Mega Prestige 300..2250, counted).
+  Prices: Ultra 1,2,3,5,8 then ceil(8 x 1.12^(k-4)); Mega 1,2,3 then ceil(3 x 1.12^(k-2)).
+- mult / mmult are now stored as log10 (U.mult = 10^(sum), capped at 1e300); start capped at 55% (35% Road + 55% stays under 100%); the cut still never takes a goal under 1e7.
+- Layout (U.layout): main limbs round-robin from the trunk, then twigs off them (alternating sides), nothing closer than 92 units; a node's req is its parent on the limb/twig.
+- Screen: pans and zooms (drag, two-finger pinch, wheel, + / - / Fit, "Next to buy" = cheapest buyable node), names fade in when zoomed, full leafy crown (clumps round the nodes), long forked roots. About 20 ms a frame at Fit on the test machine; if Chromebooks feel slow, cache the still layers (sky / roots / crown / limbs) to an offscreen canvas.
+- Tests: dev-tests/ultra-big.js (11), ultra-tree 24, mega-tree 10, ultra-prestige 10.
