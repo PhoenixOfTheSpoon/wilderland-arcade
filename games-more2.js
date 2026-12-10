@@ -1341,12 +1341,13 @@ A.register('fishing', { mount(host, api){
 }});
 
 // =====================================================================================================
-// BEAT HOPPER — notes fall down 4 lanes; tap them on the line, in time with the music.
+// BEAT HOPPER — notes fly at the box from all four sides; hit each with its arrow as it reaches its square, in time with the music.
 // =====================================================================================================
 A.register('rhythm', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
-  const {c,g,w,h} = A.canvas(host, 400, 560); c.style.touchAction = 'none';
-  const LANES = 4, LW = w/LANES, HIT = h - 90, COLS = ['#FF4539','#F9BF01','#00B451','#64CDF5'], ALT = ['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'], ARW = [Math.PI, Math.PI/2, -Math.PI/2, 0],   /* 29c (Jonah: arrows only): the lanes are the arrow keys, D F J K are gone */ NOTE_F = [262,330,392,523];
+  const {c,g,w,h} = A.canvas(host, 480, 480); c.style.touchAction = 'none';
+  /* 29d (Jonah: "more like a square and beats come at you from all four sides"): a box in the middle, notes fly in from the left, below, above and right; the arrow for that side hits them */
+  const CX = w/2, CY = h/2 + 14, BOX = 30, HD = 78, FAR = 228, DIRS = [[-1,0],[0,1],[0,-1],[1,0]], SIDE = (x, y) => { const dx = x - CX, dy = y - CY; return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 3) : (dy > 0 ? 1 : 2); }, COLS = ['#FF4539','#F9BF01','#00B451','#64CDF5'], ALT = ['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'], ARW = [Math.PI, Math.PI/2, -Math.PI/2, 0],   /* 29c (Jonah: arrows only): the lanes are the arrow keys, D F J K are gone */ NOTE_F = [262,330,392,523];
   let st = 'ready', notes, score, combo, best, miss, songT, bpm, beat, nextBeat, t = 0, flash = [0,0,0,0], judge = '', judgeT = 0, quiz = false, song = 0;
   const reset = () => { if (__skip) { __skip = false; return; } notes = []; score = 0; combo = 0; best = 0; miss = 0; songT = 0; bpm = A.D(96,116,136); beat = 60/bpm; nextBeat = 1.5; song++; api.score(0); };
   const fallT = () => A.D(2.2, 1.8, 1.45) / (1 + .06*A.U('slow') * -1 + 0);
@@ -1357,7 +1358,8 @@ A.register('rhythm', { mount(host, api){
     if (bestN && bd < win) { bestN.hit = true; combo++; best = Math.max(best, combo); const perfect = bd < win*.4; score += (perfect ? 100 : 50) * (1 + Math.floor(combo/10)*.5); api.score(Math.round(score)); judge = perfect ? 'PERFECT' : 'GOOD'; judgeT = .4; A.tone(NOTE_F[lane] * (perfect ? 2 : 1), .12, 'triangle', .06); }
     else { combo = 0; judge = 'MISS'; judgeT = .4; } };
   const offK = A.keys(e => { if (e.type != 'keydown' || e.repeat) return; const j = ALT.indexOf(e.key); if (j >= 0) { e.preventDefault && e.preventDefault(); tap(j); } else if ((e.key == ' ' || e.key == 'Enter') && st != 'play') { reset(); st = 'play'; } });
-  c.addEventListener('pointerdown', e => tap(clamp(Math.floor(pt(c, e, w, h).x / LW), 0, 3)));
+  c.addEventListener('pointerdown', e => { const q = pt(c, e, w, h); tap(SIDE(q.x, q.y)); });
+  const arrow = (x, y, a, sz, col, lw) => { g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-sz, 0); g.lineTo(sz, 0); g.moveTo(sz*.2, -sz*.75); g.lineTo(sz, 0); g.lineTo(sz*.2, sz*.75); g.stroke(); g.restore(); };
   const offL = A.loop(dt => { t += dt; for (let i = 0; i < 4; i++) flash[i] = Math.max(0, flash[i] - dt); judgeT = Math.max(0, judgeT - dt);
     if (st == 'play' && !quiz) { songT += dt; while (nextBeat < songT + 3) { spawn(); nextBeat += beat; if (Math.floor(nextBeat/beat) % 32 == 0) { bpm += A.D(4,6,8); beat = 60/bpm; } }
       // backing beat
@@ -1367,13 +1369,18 @@ A.register('rhythm', { mount(host, api){
       const maxMiss = A.D(14, 10, 7) + 2*A.U('life');
       if (miss >= maxMiss) { miss = 0; quiz = learn2(host, api, 'TOO MANY MISSES! ANSWER TO KEEP DANCING', () => { quiz = false; }, () => { quiz = false; st = 'over'; A.sfx('over'); stat(api,'rhythmCombo',best,'max'); api.over(Math.round(score)); }); } }
     g.fillStyle = '#120a24'; g.fillRect(0,0,w,h);
-    for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.07)'; g.fillRect(i*LW, 0, LW, h); if (flash[i]) { g.fillStyle = COLS[i]; g.globalAlpha = flash[i]*3; g.fillRect(i*LW, 0, LW, h); g.globalAlpha = 1; } }
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, HIT-2, w, 4);
-    if (notes) { const ft = fallT(); for (const n of notes) { if (n.hit) continue; const y = HIT - (n.at - songT) / ft * HIT; if (y < -30 || y > h + 30) continue; g.fillStyle = COLS[n.lane]; rr(g, n.lane*LW + 10, y - 12, LW - 20, 24, 12); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; rr(g, n.lane*LW + 16, y - 9, LW - 32, 6, 3); g.fill(); } }
-    for (let i = 0; i < 4; i++) { g.strokeStyle = COLS[i]; g.lineWidth = 3; g.beginPath(); g.arc(i*LW + LW/2, HIT, 18, 0, TAU); g.stroke(); { const ax = i*LW + LW/2, ay = h - 34; g.save(); g.translate(ax, ay); g.rotate(ARW[i]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 3.5; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-9, 0); g.lineTo(9, 0); g.moveTo(2, -7); g.lineTo(9, 0); g.lineTo(2, 7); g.stroke(); g.restore(); } }
+    const ph = songT && beat ? (songT % beat) / beat : 0, pulse = st == 'play' ? Math.max(0, 1 - ph*4) : 0;
+    for (let i = 0; i < 4; i++) { const [dx, dy] = DIRS[i], x0 = CX + dx*BOX, y0 = CY + dy*BOX, x1 = CX + dx*(FAR + 30), y1 = CY + dy*(FAR + 30);   // the four tracks
+      g.strokeStyle = flash[i] ? COLS[i] : 'rgba(255,255,255,.07)'; g.globalAlpha = flash[i] ? .35 + flash[i]*3 : 1; g.lineWidth = 46; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1; }
+    if (notes) { const ft = fallT(); for (const n of notes) { if (n.hit) continue; const d = HD + (n.at - songT) / ft * (FAR - HD); if (d < BOX || d > FAR + 40) continue; const [dx, dy] = DIRS[n.lane], x = CX + dx*d, y = CY + dy*d;
+        g.fillStyle = COLS[n.lane]; rr(g, x - 17, y - 17, 34, 34, 9); g.fill(); g.strokeStyle = '#120a24'; g.lineWidth = 3; g.stroke(); arrow(x, y, ARW[n.lane], 8, 'rgba(18,10,36,.75)', 3.5); } }
+    for (let i = 0; i < 4; i++) { const [dx, dy] = DIRS[i], x = CX + dx*HD, y = CY + dy*HD;   // where each side's notes must be hit
+      g.strokeStyle = COLS[i]; g.lineWidth = 3; rr(g, x - 21, y - 21, 42, 42, 11); g.stroke(); arrow(x, y, ARW[i], 9, flash[i] ? '#fff' : 'rgba(255,255,255,.6)', 3.5); }
+    { const sz = BOX + pulse*4; g.fillStyle = '#2a1d48'; rr(g, CX - sz, CY - sz, sz*2, sz*2, 10); g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.stroke();   // the box in the middle, thumping with the beat
+      g.fillStyle = 'rgba(255,255,255,'+(.25 + pulse*.5)+')'; g.beginPath(); g.arc(CX, CY, 7 + pulse*3, 0, TAU); g.fill(); }
     g.fillStyle = '#fff'; g.font = '700 18px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(Math.round(score||0)), 12, 26); g.textAlign = 'right'; A.FT(g, 'Combo '+(combo||0), w-12, 26);
-    if (judgeT > 0) { g.fillStyle = judge == 'MISS' ? '#ff6a6a' : judge == 'PERFECT' ? '#F9BF01' : '#D5F367'; g.font = '800 30px '+A.font; g.textAlign = 'center'; A.FT(g, judge, w/2, HIT - 160); }
-    if (st == 'ready') A.overlayText(g, w, h, 'BEAT HOPPER', __skip ? 'Saved game · tap or press Space to continue' : 'Arrow keys (or tap the lanes) when notes hit the line');
+    if (judgeT > 0) { g.fillStyle = judge == 'MISS' ? '#ff6a6a' : judge == 'PERFECT' ? '#F9BF01' : '#D5F367'; g.font = '800 26px '+A.font; g.textAlign = 'center'; A.FT(g, judge, CX - 135, CY - 120); }
+    if (st == 'ready') A.overlayText(g, w, h, 'BEAT HOPPER', __skip ? 'Saved game · tap or press Space to continue' : 'Press the arrow for each side as its note reaches the box (or tap that side)');
     if (st == 'over') A.overlayText(g, w, h, 'SONG OVER', A.fmt(Math.round(score))+' points · best combo '+best+' · tap to dance again'); });
   const tick = {b:-1};
   // ---- save & resume (Save & leave, reloads, closing the browser) ----

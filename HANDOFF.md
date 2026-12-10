@@ -1546,3 +1546,8 @@ LEFT, in order:
 ## 29c (Dec 9, Opus session): Beat Hopper is arrow keys only (Jonah: "make beat hopper be arrow keys", then chose "Arrows only")
 - games-more2.js rhythm: Left Down Up Right = lanes 1-4 (they already worked), D F J K removed, arrow keys preventDefault so the page never scrolls. Lane labels are drawn arrows (canvas strokes, no text symbols). Start screen and TIPS.rhythm say arrow keys.
 - Test: dev-tests/beat-arrows.js (5, real key presses).
+
+## 29d (Dec 9, Opus session): Beat Hopper is a square, notes from all four sides (Jonah: "make beat hopper more like a square and beats come at you from all four sides like arrow [arrow above] [box below] [arrow below] arrow")
+- games-more2.js rhythm: canvas 480x480. A box in the middle that thumps on the beat; notes fly in along four tracks (left, below, above, right) to an outlined square on each side, drawn with its arrow. Lanes keep the same numbers (0 Left, 1 Down, 2 Up, 3 Right), so timing, scoring, misses, the quiz and saved games are unchanged. Tap = the side of the box you tap. Judge text sits in the top-left corner.
+- What's New: the 29c Beat Hopper line now describes the square (one line, not two). TIPS.rhythm updated.
+- Test: dev-tests/beat-arrows.js (7: arrows, no D F J K, no scrolling, square, taps on all four sides). Checked on a 390px phone.
