@@ -43,7 +43,7 @@
   const hitFoe = (e, d) => { if (e.bell) return W.boss.bellHit(e);
     d = Math.max(1, Math.round(d*W.statMul(S.st.edge, .1)*(W.tiers ? W.tiers.dmg(S) : 1))); if (e.boss) return W.boss.hit(e, d); if (W.FOES[e.k].front && A.view != 'grid' && (P.x - e.x)*e.dir > 0) { const pc = S.buy && S.buy.pierce; d = pc ? Math.max(1, Math.round(d/2)) : 1; fl(e.x, e.y - 40, pc ? 'Pierced' : 'Shell', '#b9a88e'); }   /* 26m: the Piercing Point (the Salt Trader) gets half your damage through the shell */ e.hp -= d; e.hurt = .15; e.x += P.dir*6; fl(e.x, e.y - 30, '' + d, '#efe6d6'); snd(300, .05); if (e.hp <= 0) { const D = W.FOES[e.k]; e.dead = true; W.tiers && W.tiers.onKill(S, e.k); if (e.loot) { S.cin += e.loot*2; fl(e.x, e.y - 44, '+' + e.loot*2 + ' cinders back', '#f2c84b'); } puff(e.x, e.y - 10, '#8c857d', 12); gain(D.xp, D.cin, e.x, e.y); } };
   // ---- pressing things ----
-  const press = c => { if (!P) return;
+  const press = c => { if (!P) return; if (A.press && A.press(c, CTX)) return;   /* 30f: an area's own moves (the Pit of Echoes: Guard, Dodge) */
     if (c == 'tier') return sh().openP({k:'tier'});
     if (c == 'map') return sh().openP({k:'map'});
     if (c == 'auto') { S.opt = S.opt || {}; S.opt.auto = S.opt.auto ? 0 : 1; sh().save(); return sh().say('Auto attack: ' + (S.opt.auto ? 'ON' : 'off'), 2); }

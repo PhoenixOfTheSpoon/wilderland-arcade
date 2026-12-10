@@ -522,3 +522,11 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        Also fixed: resting at a fire during the Tide Warden fight left her half there (invisible). Now resting restarts the fight (Edda too).
        The map (M) only shows the Crossing and the Shafts once you have been there, and its rows get shorter when there are many.
        Fires: the Shafts' fires don't count for 'every fire' (still waiting for your answer in 209).
+  211. THE PIT OF ECHOES (30f, Part 2 world 2, the combat world, built while you slept: CHANGE ANY OF THESE):
+       New keys, only used in the Pit: Guard = K, Dodge = Shift or L. I checked them against the arcade-wide keys (Y M R U P T ? Esc F8 F9) and every other Wilds key: no clashes. On phones, Guard and Dodge buttons appear above the arrows, only while you are in the Pit.
+       Guard is a 0.25 s parry (then 0.5 s before the next one). Dodge is a 0.22 s dash of about 110 px with no damage (0.6 s between). Arrows can be Guarded back into the archer.
+       Combo meter: +5% damage per step up to +100%, fades after 3 s, breaks when hit. Too strong? Say a lower cap.
+       Waves: Echo Steps 3 waves, Ring of Echoes 6 waves (Echo Sergeant elite in waves 4 and 6). At most two enemies wind up at once (my fairness rule). A gong lets you redo a won place; the way on never closes again.
+       Boss: Captain Hesk, 200 health x the Warden's scaling. Phase 1 Guard the gold 3rd strike, phase 2 Guard each echo's strike to shatter them, phase 3 Dodge through her chain 3 times. Spears at most 3, warnings 0.7 to 0.8 s, breathers 2 s, nothing over 40%.
+       It's seen from above (the 'top' view), so you dodge in any direction.
+       Fires: the Pit's fires don't count for 'every fire' (still waiting on 209).
