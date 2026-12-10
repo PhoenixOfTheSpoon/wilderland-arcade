@@ -34,10 +34,10 @@ E.clickRefund = P => { let t = 0; OLD_CLICK.forEach(x => { const L = lvOf(P,x.k)
 E.clickKeys = OLD_CLICK.map(x=>x.k);
 
 // ---------------- PRESTIGE: every 10 Rebirths = 1 Diamond Star, spent only in the Prestige Tree ----------------
-E.prestige = P => Math.floor((P.rebirths||0) / 10);
-E.diamonds = P => E.prestige(P) + (P.diaBonus||0);                                    // Diamond Stars earned (1 per prestige)
+E.prestige = P => Math.floor(((P.rebirths||0) + (P.rbBonus||0)) / 10);   // 29h: + Mega Tree bonus Rebirths (ultra.js), which count here but never toward Rebirth costs
+E.diamonds = P => E.prestige(P) + (P.diaBonus||0) + (window.WLU ? window.WLU.diaLayers(P) : 0);   // 29h: + Ultra / Mega Prestige, streak and fast-Rebirth Diamond Stars (ultra.js)                                    // Diamond Stars earned (1 per prestige)
 E.diaFree = P => Math.max(0, E.diamonds(P) - (P.diaSpent||0));
-E.toNextDia = P => 10 - ((P.rebirths||0) % 10);
+E.toNextDia = P => 10 - (((P.rebirths||0) + (P.rbBonus||0)) % 10);
 // Tiers get pricier the deeper they are. Each node needs the one above it in the same branch.
 const DCOST = [1, 2, 3, 5];
 const PT = [

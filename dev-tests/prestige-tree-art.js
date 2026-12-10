@@ -18,8 +18,8 @@ const SAVE = {econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, rebirths:2
  const at = async id => { await E(D + '.goTo("' + id + '")'); await W(250); return E(D + '.W2S("' + id + '")'); }; let q = await at('all3'); await p.mouse.click(q.x, q.y); await W(300);
  ok('tapping a medallion shows its card: name, rarity, what it does, cost, what it grows from', await E('(()=>{ const t = (document.querySelector(".wlt-card") || {}).innerText || ""; return t.includes("Ticket Avalanche") && /RARE/i.test(t) && t.includes("×3 ALL ticket payouts") && t.includes("Cost: ◆ 3") && t.includes("grows from Treasure Vault"); })()'), await E('(document.querySelector(".wlt-card")||{}).innerText'));
  await E('document.querySelector(".wlt-buy").click()'); await W(400);
- ok('Buy: the node is owned, 3 stars spent, nothing else changed', await E(P + '.ptree.all3 === true && ' + P + '.diaSpent == 14 && Object.keys(' + P + '.ptree).length == 8 && WLE.diaFree(' + P + ') == 14'));
- ok('the star count on screen follows', await E('document.querySelector(".wlt-stars").textContent.includes("◆ 14 ")'));
+ ok('Buy: the node is owned, 3 stars spent, nothing else changed', await E(P + '.ptree.all3 === true && ' + P + '.diaSpent == 14 && Object.keys(' + P + '.ptree).length == 8 && WLE.diaFree(' + P + ') == 14 + WLU.diaLayers(' + P + ')'));   // 29h: + Ultra Prestige Diamond Stars (250 Rebirths = Ultra 2 = +20)
+ ok('the star count on screen follows', await E('document.querySelector(".wlt-stars").textContent.includes("◆ " + (14 + WLU.diaLayers(' + P + ')) + " ")'));
  q = await at('learn4'); await p.mouse.click(q.x, q.y); await W(300); ok('a node whose parent is missing cannot be bought and says why', await E('document.querySelector(".wlt-buy").disabled && document.querySelector(".wlt-why").textContent.includes("first")'));
  // keys
  await p.keyboard.press('Escape'); await W(200); ok('Escape first closes the card', !(await E('!!document.querySelector(".wlt-card")')) && await E(D + '.open'));

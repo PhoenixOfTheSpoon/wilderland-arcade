@@ -6,7 +6,7 @@ const L = require('./lib.js');
  ok('loaded', await E('!!(window.WLTree && WLE.ptHas && WLE.ptVal)'));
  ok('an old save keeps every node, its spent count and its favourite', await E('JSON.stringify(' + P + '.ptree) == ' + JSON.stringify(JSON.stringify(old)) + ' && ' + P + '.diaSpent == 11 && ' + P + '.ptFav == "stack"'));
  ok('the old combined effects are exactly as before', await E('JSON.stringify(WLE.pt(' + P + '))') == JSON.stringify({all:4, games:1, fav:5, learn:1, learnGame:1, comboStep:1, critter:2, buffLen:2, comboCap:0, combo:1, buffPow:1, jack:1, boost:5, expLv:0}), await E('WLE.pt(' + P + ')'));
- ok('stars: 25 from Rebirths + 3 bonus - 11 spent = 17 free', await E('WLE.diaFree(' + P + ')') == 17);
+ ok('stars: 25 from Rebirths + 3 bonus + 20 from Ultra Prestige 2 (29h) - 11 spent = 37 free', await E('WLE.diaFree(' + P + ')') == 37);
  const N = await E('WLTree.nodes().map(n => [n.id, n.cost, n.req, n.b, n.r, n.old])');
  const O = N.filter(n => n[5] == 1);
  ok('22 old nodes, same ids, old prices 1 / 2 / 3 / 5, 58 stars in all', O.length == 22 && O.reduce((s, n) => s + n[1], 0) == 58 && await E('WLE.PT.every(nd => WLTree.cost(nd.id) == WLE.DCOST[nd.t] && WLTree.req(nd.id) == ((WLE.ptReq(nd) || {}).id || null))'), N.length);
@@ -15,7 +15,7 @@ const L = require('./lib.js');
  ok('ptHas reads old nodes', await E('WLE.ptHas(' + P + ', "auto1") && !WLE.ptHas(' + P + ', "all3")'));
  ok('can: owned / needs its parent / ok', (await E('WLTree.can(' + P + ', "all1").why')) == 'owned' && (await E('WLTree.can(' + P + ', "all4").why')) == 'need' && (await E('WLTree.can(' + P + ', "all3").ok')) === true);
  ok('buy returns a patch that only adds a key and the price', await E('(()=>{ const q = WLTree.buy(' + P + ', "all3"); return q && q.diaSpent == 14 && q.ptree.all3 === true && Object.keys(q.ptree).length == 8 && q.ptree.luck1 === true; })()'));
- ok('buy is refused without enough stars', await E('WLTree.buy({...' + P + ', diaSpent:27}, "all3")') === null);
+ ok('buy is refused without enough stars', await E('WLTree.buy({...' + P + ', diaSpent:47}, "all3")') === null);
  // a new node: only counted when well formed; ptVal combines by its rule; old E.pt is not touched by new keys
  await E('WLTreeData.NODES.push({id:"t_a", b:"roots", r:"common", req:"head1", n:"Test A", d:"", fx:{tWarm:2}}, {id:"t_b", b:"roots", r:"rare", req:"t_a", n:"Test B", d:"", fx:{tWarm:3, tFlag:1}}, {id:"t_bad", b:"nope", r:"common", n:"x"}, {id:"all1", b:"roots", r:"common", n:"clash"}, {id:"t_orphan", b:"roots", r:"common", req:"missing", n:"x"}); WLTreeData.VAL.tFlag = "flag"; WLTree._rebuild()');
  ok('badly formed, clashing and orphan nodes are left out', await E('WLTree.nodes().length') == N.length + 2);

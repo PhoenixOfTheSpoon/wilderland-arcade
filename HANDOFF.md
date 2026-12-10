@@ -1560,3 +1560,13 @@ LEFT, in order:
 - Test: dev-tests/mines-board-big.js (6). mines-caves 10, currency-ladder 16, smoke 41 pass.
 
 - 29g (Dec 10, overnight): SUGAR SIEGE power-ups (approved list, item 2). New sugar-power.js (ADDONS): SS.pw {drop, tick, drawGround, drawTop, speed, shield}. Hooks in sugar-siege.js: killE end and the boss branch call pw.drop; update calls pw.tick after heroTick; draw calls drawGround after the y-sorted entities and drawTop after drawFx; hero move speed x pw.speed(); hurtHero returns while pw.shield(); X.coinMul added. Drops are not saved (they melt at wave end). Bug (Jonah): the owner's pathfinding grid toggle moved from J (the attack key) to U. Test: dev-tests/sugar-power.js (19).
+
+## 29h (Dec 9, Opus session): ULTRA and MEGA PRESTIGE, build 1 of 3 (Jonah: "add ultra prestige and more ways to get diamond stars and rebirths faster"; he chose milestone / nothing reset, Ultra Stars + trees, and said "gp" to the plan)
+- New file ultra.js (window.WLU), loaded after super-prestige.js. Ultra Prestige = 1 per 10 Prestige (100 Rebirths), Mega = 1 per 10 Ultra (1,000). Counted, never stored, so players past 100 Rebirths have theirs at once.
+- Each Ultra: +1 Ultra Star, +10 Diamond Stars. Each Mega: +1 Mega Star, +100 Diamond Stars. economy.js E.diamonds adds WLU.diaLayers(P) = 10 x Ultra + 100 x Mega + P.diaExtra.
+- P.diaExtra grows on a Rebirth (dc.html hook right after rbStr/rbFast are saved, WLU.onRebirth): +1 when the Rebirth day streak reaches a multiple of 7 days (once per day), +1 when a Rebirth beats your fastest time. Toasts follow the REBIRTH toast (none when Rebirth pop-ups are off).
+- P.rbBonus (for the Mega Tree, build 3): counts in E.prestige / E.toNextDia and Ultra/Mega, never in Rebirth costs.
+- New save fields added to PEXTRA (dc.html), WITHOUT THIS THEY ARE DROPPED ON LOAD: diaExtra, rbBonus, uSpent, mSpent, utree, mtree.
+- Prestige tab: an Ultra / Mega card under the Prestige card (wraps WLE.ptPanel). New drawn icons in icons-data.js: diamond, ultrastar, megastar.
+- Tests: dev-tests/ultra-prestige.js (10). prestige-tree.js and prestige-tree-art.js expected Diamond Star totals updated (their saves have 250 Rebirths = Ultra 2 = +20). All prestige-*, rebirth-*, roads, wonders-buyall, super-prestige, currency-ladder, smoke pass.
+- NEXT (builds 2 and 3): Ultra Tree (Ultra Stars: cheaper Rebirths, ticket multiplier, head start, more Diamond Stars per Prestige via WLU.fx.perPrestige) and Mega Tree (Mega Stars: each Rebirth counts as 2, 3 via P.rbBonus).
