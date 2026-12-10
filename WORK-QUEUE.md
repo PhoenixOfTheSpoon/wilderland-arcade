@@ -11,8 +11,8 @@ Jonah: "do all your dang work and schedule prompts to keep working". He cannot a
 7. [x] (30s) EVENTS: locked game shows a bigger card with OK (Q171); STOP EVERYTHING also reopens closed parts (Q172); full chaos in the Snow Kingdom outside boss fights (Q174, needs a boss signal); daily challenges never pick a hidden game, from tomorrow's challenges on (Q187).
 8. [ ] FULL SCREEN: menu, calendar, achievements and shop go full screen too (Q160).
 9. [x] (30t) PARACHUTE: refund tickets spent on levels 6+ automatically (Q161).
-10. [ ] WILDS: Glow per kill also uses Wits (Q162). Note Jonah changed the past-20 multiplier to 1.01 himself.
-11. [ ] FISHING HOLE: drop the billion-coin limit on pearls, sqrt(coins / 100,000) all the way (Q176).
+10. [x] (30u) WILDS: Glow per kill also uses Wits (Q162). Note Jonah changed the past-20 multiplier to 1.01 himself.
+11. [x] (30u) FISHING HOLE: drop the billion-coin limit on pearls, sqrt(coins / 100,000) all the way (Q176).
 12. [ ] PRESTIGE TREE (LANE: overnight chain owns the tree nodes; coordinate): auto-open capsules with a switch and a spending limit; a cabinet keeps earning while you play another (5% of its best run per minute, only while playing) (Q178); flat +100 Golden Stars every 100 Rebirths (Q179). Prices fine (Q175).
 13. [ ] THE DOOR: "Who are you?" becomes "What's your name?" (Q185); a pop-up on joining that requires a username for the leaderboard (Q177 note). Let not-accepted players look at boards and chat (Q186, as built).
 14. [ ] DEVELOPED GAMES (LANE): Jonah said GO on the three new Developed games (Q177): tell that chat in HANDOFF.

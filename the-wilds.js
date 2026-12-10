@@ -5,7 +5,7 @@
   'use strict';
   const W = window.WLWilds = window.WLWilds || {};
   const FILES = ['the-wilds-areas.js', 'the-wilds-areas2.js', 'the-wilds-art.js', 'the-wilds-story.js', 'the-wilds-tiers.js', 'the-wilds-ascend.js', 'the-wilds-boss.js', 'the-wilds-grid.js', 'the-wilds-play.js', 'music-wilds.js', 'the-wilds-stair.js', 'the-wilds-shafts.js', 'the-wilds-pit.js', 'the-wilds-fields.js', 'the-wilds-court.js'];   /* 30d: the Stair needs the areas, the art and the music to be there first */
-  const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder; past 20, x1.01 each'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience (past 20, x1.01 each); a flask sip every 2']];
+  const VW = 480, VH = 270, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', STATS = [['grit', 'Grit', 'one more heart (20 hearts at most)'], ['edge', 'Edge', 'hits 10% harder; past 20, x1.01 each'], ['pace', 'Pace', 'moves 4% faster'], ['wits', 'Wits', '5% more experience and glow (past 20, x1.01 each); a flask sip every 2']];
   let api = null, root = null, cv = null, g = null, raf = 0, last = 0, SC = 2, T = 0, SV = null, SVbad = false, S = null, scr = 'load', panel = null, btns = [], sel = 0, toast = null, ready = false, onKD = null, onKU = null, onRS = null;
   const keys = {};
   const KEY = () => 'wl-wilds-v1:' + ((api && api.profKey && api.profKey()) || 'guest');

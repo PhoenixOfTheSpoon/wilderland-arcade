@@ -1763,3 +1763,8 @@ LEFT, in order:
 30t · (builder chat, unattended, WORK-QUEUE item 9) PARACHUTE REFUND (Q161)
 - dc.html normP: once per profile (P.chuteV), Parachute (upg.bounce.life) above 5 goes back to 5 and the tickets for levels 6+ (upgCost, the same prices they paid) are added; P.chuteRefund keeps the amount. chuteV and chuteRefund are in PEXTRA. Buying past 5 is still possible as for every capped Workshop upgrade (+2% tickets each).
 - Test dev-tests/parachute-refund.js (4): 8 levels refund 17,700, nothing again after a reload, 3 levels untouched.
+
+30u · (builder chat, unattended, WORK-QUEUE items 10 + 11)
+- Q162 the-wilds-play.js gain(): the Wits multiplier is applied first, so the glow added to the lamp (W.tiers.add) grows with Wits like experience. Wits text: "5% more experience and glow".
+- Q176 games-more2.js pearlsFor = floor(sqrt(run / 1e5)) with no 1e9 limit (clamped to 1e300). A._dbg.fishDeep gains pearls() and setRun().
+- Test dev-tests/pearls-wits.js (3); fish-level, fish-deep, wilds-ascend, wilds-w1 pass.
