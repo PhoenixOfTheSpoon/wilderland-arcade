@@ -584,3 +584,4 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
 ## DEC 10 07:09-07:43 · ALL OPEN QUESTIONS ANSWERED (pop-ups)
   Every answer is written as a work item in WORK-QUEUE.md (questions 151-206). The builder chat is working through it in order, Truffle Farm first.
   207. ULTRA / MEGA TREES (30n): every node is now its own idea, so the trees are 33 and 16 nodes, not hundreds (hundreds of truly different effects would mean repeats again). All of them work through game payouts, Rebirth, Diamond Stars, capsules or pets. Want more nodes (tell me ideas or areas), or is this right?
+  217. DEEP MINES GEM TREE (30o): 20 different nodes, each bought once, every gem from the old tree refunded. Want more nodes, or different prices? Region gems are 25 per 1,000 caves: more or less?

@@ -21,8 +21,8 @@ const LV = [null,
 ['Moon Miner','Comet Catcher','Star Breaker','Nebula Drill','Solar Smelter','Void Digger','Galaxy Grinder','Black-Hole Borer','Time Tunneler','Dimension Delver','Reality Ripper','Cosmic Quarry','Infinity Pick','Big Bang Boss','Multiverse Miner','The Last Miner','Legend of the Deep','Wilderland Titan']
   .forEach((n,i)=>LV.push({n, c:'hsl('+((i*37)%360)+',85%,'+(62+(i%3)*8)+'%)'}));
 // Ore per miner: ×2.7 per level up to Lv 241, then ×2.05 per level — always more than two miners of the level below,
-// so a merge is never wasted. Numbers are clamped to 1e300 so they stay real (never Infinity).
-const BIG = 1e300, fin = v => (v = Number(v), v !== v) ? 0 : v > BIG ? BIG : v < -BIG ? -BIG : v;
+// so a merge is never wasted. Numbers are clamped to 1e307 (30o, was 1e300) so they stay real (never Infinity).
+const BIG = 1e307, fin = v => (v = Number(v), v !== v) ? 0 : v > BIG ? BIG : v < -BIG ? -BIG : v;
 const LV241 = 3 * Math.pow(2.7, 240);
 const lvRate = L => !L ? 0 : L <= 241 ? 3 * Math.pow(2.7, L-1) : Math.min(BIG, LV241 * Math.pow(2.05, Math.min(L-241, 2000)));
 
@@ -151,8 +151,7 @@ const UPS = [
   {id:'bdepth',n:'🏔 Depth Mastery',     d:'Every layer you\'ve reached gives +1% ore per level', max:Infinity, cost:l=>100000*Math.pow(2.3,l)},
   {id:'fsell2',n:'💰 Foreman: Better Deals', d:'Clean Sweep and selling pay +50% more per level', max:Infinity, cost:l=>400000*Math.pow(2.2,l), fo:1},
 ];
-// ---------------- GEM TREE: permanent Mines upgrades bought with gems — never reset by Rebirth ----------------
-// Gems: 1 per gem you grab (rare ones give more), 3 per treasure room, 1 per math geode, 5 for a Cave Golem, 100 for the Armageddon Core.
+// ---------------- OLD GEM TREE (levels bought again and again). 30o: kept ONLY so old levels can be refunded as gems once (gtRefund). ----------------
 const GT = [
   {k:'slots',  e:'🧱', n:'Bigger Mine',        d:'+4 miner slots',                          max:6,  cost:l=>20*Math.pow(2,l),     fx:l=>(12+4*l)+' slots'},
   {k:'ore',    e:'⚙️', n:'Gem-Powered Drills', d:'+25% ore from everything',                max:Infinity, cost:l=>10*Math.pow(1.45,l),  fx:l=>'×'+(1+.25*l).toFixed(2)+' ore'},
@@ -162,17 +161,61 @@ const GT = [
   {k:'owl',    e:'🦉', n:'Night Owls',          d:'Away digging at 75% speed instead of 50%', max:1,  cost:()=>60,                 fx:l=>l?'75% while away':'50% while away'},
   {k:'boss',   e:'🪨', n:'Golem Tamer',         d:'Bosses drop +50% ore',                    max:Infinity,  cost:l=>25*Math.pow(1.8,l),   fx:l=>'×'+(1+.5*l).toFixed(1)+' boss ore'},
 ];
+// ---------------- 30o GEM TREE (Jonah: "replace the repeat upgrades with a Gem Tree of different nodes paid with gems"). ----------------
+// Every node is its own idea and is bought ONCE with gems; a node opens when the one above it is owned. Never reset by Rebirth.
+// node = [id, name, cost, needs, what it does, icon]. Effects are read with has(id) inside mount().
+const GT2 = [
+  {b:'Crew', icon:'hat', c:'#F9BF01', nodes:[
+    ['shaft',  'Side Shaft',      40,   null,    '+8 miner slots', 'pick'],
+    ['vet',    'Veteran Crew',    80,   'shaft', 'New miners are hired 3 levels higher', 'shield'],
+    ['whistle','Lunch Whistle',   250,  'vet',   'Hiring a miner: 1 in 5 chance a friend comes along free (if there is room)', 'bell'],
+    ['hall',   'Great Hall',      1500, 'whistle','+16 more miner slots', 'castle'],
+    ['buddy',  'Buddy System',    5000, 'hall',  'Merging: 1 in 10 merges jump 2 levels instead of 1', 'heart']]},
+  {b:'Ore', icon:'pick', c:'#FF8A3C', nodes:[
+    ['drills', 'Gem-Powered Drills', 30, null,   'All ore ×2', 'gear'],
+    ['hammer', 'Heavy Hammer',    90,   'drills','Tapping the rock digs ×3', 'hammer'],
+    ['tamer',  'Golem Tamer',     300,  'hammer','Cave Golems and the Core drop ×3 ore', 'swords'],
+    ['lattice','Crystal Lattice', 600,  'tamer', 'Gems you keep power your drills: +25% ore for every ×10 gems in your bank', 'diamond'],
+    ['veins',  'Deep Veins',      4000, 'lattice','+10% more ore for every layer you have reached', 'map']]},
+  {b:'Gems', icon:'diamond', c:'#64CDF5', nodes:[
+    ['magnet', 'Gem Magnet',      25,   null,    '1 in 4 gems you find count double', 'target'],
+    ['geode',  'Geode Sense',     120,  'magnet','Math geodes give +2 gems', 'search'],
+    ['tmap',   'Treasure Map',    200,  'geode', 'Treasure rooms give +6 gems', 'chest'],
+    ['hoard',  'Region Hoard',    1200, 'tmap',  'The gems for every 1,000 caves are doubled', 'flag'],
+    ['teeth',  'Golem Teeth',     2500, 'hoard', 'Cave Golems give +15 gems', 'crown']]},
+  {b:'Market', icon:'ticket', c:'#D5F367', nodes:[
+    ['market', 'Gem Market',      50,   null,    '+25% tickets when you cash out', 'ticket'],
+    ['owl',    'Night Owls',      150,  'market','Miners dig at 75% speed while you are away (not 50%)', 'moon'],
+    ['keep',   'Keep the Change', 700,  'owl',   'Cashing out keeps 10% of your ore', 'coin'],
+    ['night',  'Long Night',      2000, 'keep',  'Away digging lasts 4 hours longer', 'lantern'],
+    ['bargain','Bargain Shop',    8000, 'night', 'Ore upgrades cost 15% less', 'shop']]}];
+const GT2N = {}; GT2.forEach(br => br.nodes.forEach(n => { GT2N[n[0]] = n; }));
+// one-time refund: every gem spent on old Gem Tree levels comes back (levels past 100,000 are counted as 100,000)
+const gtRefund = gt => { let t = 0; GT.forEach(n => { const l = Math.min(100000, Math.floor(+((gt||{})[n.k]) || 0)); for (let i = 0; i < l && t < BIG; i++) t += Math.min(BIG, Math.ceil(n.cost(i))); }); return Math.min(BIG, t); };
+const REGION = 1000, REGION_GEMS = 25;   // Q183: every 1,000 caves dug in the Endless Deep pays gems
 // Bulk buy: shares the ×1 / ×10 / ×100 / Max setting with the rest of the arcade
 const getQ = () => { try { const v = JSON.parse(localStorage.getItem('wl-prize-qty')); return v === 'max' ? 'max' : (+v || 1); } catch(e) { return 1; } };
 const setQ = v => { try { localStorage.setItem('wl-prize-qty', JSON.stringify(v)); } catch(e){} };
 const qN = cap => { const q = getQ(); return q === 'max' ? cap : Math.min(cap, q); };
 // how many levels of an upgrade you can afford right now (and their total cost)
-const plan = (costFn, L, max, bank) => { let n = 0, tot = 0; const want = qN(5000); while (n < want && L+n < max) { const c = Math.min(1e300, Math.ceil(costFn(L+n))); if (tot + c > bank) break; tot += c; n++; } return {n, tot}; };
+const plan = (costFn, L, max, bank) => { let n = 0, tot = 0; const want = qN(5000); while (n < want && L+n < max) { const c = Math.min(BIG, Math.ceil(costFn(L+n))); if (tot + c > bank) break; tot += c; n++; } return {n, tot}; };
 const fmt = n => { n = Math.max(0, n); if (!isFinite(n)) return '∞'; if (n < 10 && n % 1) return n.toFixed(1); if (n < 1000) return String(Math.floor(n));
   const u = ['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','UDc','DDc','TDc']; if (n >= 1e45 || (n >= 1e4 && window.WLP && window.WLP.sci && window.WLP.sci())) return n.toExponential(2).replace('e+','e');
   let i = -1; while (n >= 1000 && i < u.length-1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
 const sec = s => s >= 1 ? s.toFixed(s >= 10 ? 0 : 1)+' s' : s.toFixed(2)+' s';
 const hash = (a, b) => { let h = (a*374761393 + b*668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// 30o AUTO CASH OUT AWAY FROM THE MINES (Q169 "Both"): with Auto Cash Out on, the app calls A.minesBg(app) every minute while you are on the home
+// screen or in another game, and once when the arcade opens again after being closed. Miners dig at the away speed (50%, 75% with Night Owls)
+// for the time since the Mines last saved (up to the Night Shift limit), and all that ore is sold at the normal rate (not easier). Not in admin mode.
+A.minesBg = app => { try { if (!app || !app.P || app.mounted === 'idle' || (app.state && app.state.admin) || !(A.autoCashOn && A.autoCashOn('idle'))) return 0;
+  const S0 = app.P.idle; if (!S0 || S0.v != 1 || !S0.last || !(S0.rps > 0) || !Array.isArray(S0.grid) || !S0.grid.some(v => v)) return 0;
+  const now = Date.now(), away = (now - S0.last)/1000; if (away < 50) return 0;
+  const g2 = S0.gt2 || {}, up = S0.up || {}, cap = (2 + 2*(up.night||0) + (g2.night ? 4 : 0))*3600, secs = Math.min(away, cap);
+  const ore = fin((S0.ore||0) + fin(S0.rps)*secs*(g2.owl ? .75 : .5)), mk = g2.market ? 1.25 : 1, n = Math.floor(Math.floor(Math.pow(Math.max(0, ore), .75)/3) * mk);
+  const S = JSON.parse(JSON.stringify(S0)); S.last = now; S.life = fin((S.life||0) + (ore - (S0.ore||0)));
+  let got = 0; if (n >= 1) { got = app.grantTix('idle', n, Math.floor(ore), 'DEEP MINES AUTO CASH OUT') || 0; S.ore = g2.keep ? fin(ore*.1) : 0; S.bgPaid = (S.bgPaid||0) + 1; } else S.ore = ore;
+  app.P = {...app.P, idle: S}; if (app.persist) app.persist(); return got; } catch (e) { console.error('[mines-bg]', e); return 0; } };
 
 A.register('idle', { mount(host, api){
   ensureLV(30);   // no level cap: merging two of your best miners always makes a new, higher level
@@ -183,11 +226,17 @@ A.register('idle', { mount(host, api){
   if (Array.isArray(S.grid)) ensureLV(Math.max(30, S.best|0, ...S.grid.map(v => v|0)));
   S.up = S.up || {}; S.tix = S.tix || {d:'',n:0}; S.chests = S.chests || {}; S.gtree = S.gtree || {}; if (!Array.isArray(S.grid) || !S.grid.length) S.grid = fresh().grid;
   if (S.gemBank == null) S.gemBank = (S.gems||0) + (S.geodes||0);   // gems you already found count toward the Gem Tree
-  const GL2 = k => S.gtree[k] || 0, SLOTS = () => 12 + 4*GL2('slots');
+  // 30o: the new Gem Tree. Old levels (S.gtree) are refunded as gems once and stay in the save untouched.
+  S.gt2 = S.gt2 || {}; if (!S.gt2v) { const r = gtRefund(S.gtree); if (r > 0) { S.gemBank = Math.min(BIG, (S.gemBank||0) + r); S.gtRefunded = r; } S.gt2v = 1; }
+  const has = id => S.gt2[id] ? 1 : 0, SLOTS = () => 12 + 8*has('shaft') + 16*has('hall');
+  const gemOre = () => (has('drills') ? 2 : 1) * (has('lattice') ? 1 + .25*Math.log10(1 + Math.max(0, S.gemBank||0)) : 1) * (has('veins') ? 1 + .1*depthIdx() : 1);
+  const MK = () => has('market') ? 1.25 : 1, upCost = u => has('bargain') ? (l => u.cost(l)*.85) : u.cost;
   while (S.grid.length < SLOTS()) S.grid.push(0);
-  const addGems = (n, x, y) => { if (Math.random() < .1*GL2('magnet') + (A.petGems||0)) n *= 2; S.gemBank = (S.gemBank||0) + n; if (x != null) float(x, y-40, '+'+n+' 💎', '#bff0ff'); };
+  // Q183: gems for every 1,000 caves (back pay for caves dug before this, once)
+  const payRegions = () => { const r = Math.floor((S.cave|0) / REGION), had = S.rgem|0; if (r <= had) return 0; const n = (r - had) * REGION_GEMS * (has('hoard') ? 2 : 1); S.rgem = r; addGems(n); return n; };
+  const addGems = (n, x, y) => { if (Math.random() < .25*has('magnet') + (A.petGems||0)) n *= 2; S.gemBank = (S.gemBank||0) + n; if (x != null) float(x, y-40, '+'+n+' 💎', '#bff0ff'); };
   // repair saves that overflowed to Infinity / NaN before this fix
-  { const F = v => (v = Number(v), v !== v) ? 0 : v > 1e300 ? 1e300 : v < 0 ? 0 : v; S.ore = F(S.ore); S.life = F(S.life); S.gemBank = S.gemBank == null ? S.gemBank : F(S.gemBank); }
+  { const F = v => (v = Number(v), v !== v) ? 0 : v > BIG ? BIG : v < 0 ? 0 : v; S.ore = F(S.ore); S.life = F(S.life); S.gemBank = S.gemBank == null ? S.gemBank : F(S.gemBank); }
   // one-time fix: the Infinity repair set lifetime ore to the maximum, which jumped players to the last layer
   if (!S.fixLife) { if (S.life >= 1e299) S.life = 0; S.fixLife = 1; }
   const U = k => S.up[k] || 0; let codeMsg = '';
@@ -205,15 +254,15 @@ A.register('idle', { mount(host, api){
   // ---------- economy ----------
   const depthIdx = () => { const life = S.life * (1 + .1*((S.up||{}).bexp||0)); let d = 0; for (let i=0;i<DEPTHS.length;i++) if (life >= DEPTHS[i].at) d = i; return d; };   // Express Shaft makes lifetime ore count for more
   const extraStart = () => 0;   // (old level-cap overflow bonus: every Better Hires level now raises the hire level itself)
-  const mult = () => (window.WLW ? window.WLW.mineOre() : 1) * (window.WLLive ? window.WLLive.mineOre() : 1) * (1 + .01*U('bdepth')*depthIdx()) * (1 + .05*Math.max(0, U('gem')-GEM_MAX)) * (1 + .02*Math.max(0, U('auto')-FORE_MAX)) * (1 + .25*GL2('ore')) * (1 + .25*U('cart')) * (1 + .2*depthIdx()) * (1 + .1*U('drill')) * (1 + .15*extraStart()) * (traitOf(depthIdx()) && traitOf(depthIdx()).k == 'crew' ? 1.25 : 1);
+  const mult = () => (window.WLW ? window.WLW.mineOre() : 1) * (window.WLLive ? window.WLLive.mineOre() : 1) * (1 + .01*U('bdepth')*depthIdx()) * (1 + .05*Math.max(0, U('gem')-GEM_MAX)) * (1 + .02*Math.max(0, U('auto')-FORE_MAX)) * gemOre() * (1 + .25*U('cart')) * (1 + .2*depthIdx()) * (1 + .1*U('drill')) * (1 + .15*extraStart()) * (traitOf(depthIdx()) && traitOf(depthIdx()).k == 'crew' ? 1.25 : 1);
   const minerCount = () => S.grid.reduce((a,L)=>a+(L?1:0),0);
   let trouble = 0;   // a hazard went off: miners dig at half speed for a few seconds
   const rate = () => S.grid.reduce((a,L)=>a+lvRate(L),0) * mult() * (trouble > 0 ? .5 : 1);
   // A tap always digs at least 10% of what the next miner costs, so nobody gets stuck with no miners and a huge hire price.
-  const tapAmt = () => Math.max(.1*hireCost(), (learn ? 1/3 : 1) * ((1 + 2*U('pick')) + rate()*.01*(1+.1*U('pick'))));
+  const tapAmt = () => (has('hammer') ? 3 : 1) * Math.max(.1*hireCost(), (learn ? 1/3 : 1) * ((1 + 2*U('pick')) + rate()*.01*(1+.1*U('pick'))));
   const hireCost = () => Math.min(BIG, Math.ceil(8*Math.pow(1.09, S.hires) * Math.pow(2.5, Math.min(U('hire'), 60)) * Math.pow(.85, A.U('cheap'))));
   // Hires come in at the full level your Better Hires / Starting Crew / Veteran upgrades allow — even your best level
-  const hireLv = () => Math.max(1, 1 + U('hire') + A.U('start') + GL2('vet'));
+  const hireLv = () => Math.max(1, 1 + U('hire') + A.U('start') + 3*has('vet'));
   const placeHire = i => { const L = hireLv(); ensureLV(L+1); S.grid[i] = L; if (L > (S.best||1)) { S.best = L; stat(api,'minerLevel',L); } };
   let rushT = 0, golem = null, golemT = 110 + Math.random()*60, core = null;
   // rewards from the breakthrough upgrades (n = how many layers you went down at once)
@@ -337,21 +386,22 @@ A.register('idle', { mount(host, api){
   let trans = null;
 
   // ---------- actions ----------
-  const persist = () => { S.last = Date.now(); try { api.store && api.store(S); } catch(e){} };
+  const persist = () => { S.last = Date.now(); try { S.rps = fin(rate()); } catch(e){} try { api.store && api.store(S); } catch(e){} };   // 30o: rps = ore per second, for auto cash out away from the Mines
   const hire = () => { if (busy) return; const want = qN(S.grid.length); let k = 0; while (k < want && S.grid.indexOf(0) >= 0 && S.ore >= hireCost()) { hireOne(true); k++; } if (k > 1) { say('HIRED '+k+' MINERS', 'Buy amount: '+(getQ()==='max'?'Max':'×'+getQ())+' · change it in Upgrades', C.lime); paintBar(); return; } if (k == 1) return; hireOne(); };
   const hireOne = quiet => { const cost = hireCost(), i = S.grid.indexOf(0);
     if (i<0) { say('NO ROOM','Merge two matching miners to free a spot', '#ffb3ab'); A.sfx('bad'); return; }
     if (S.ore < cost) { say('NEED '+fmt(cost)+' ORE','Tap the dig face to dig faster', '#ffb3ab'); A.sfx('bad'); return; }
-    S.ore -= cost; S.hires++; placeHire(i); const p = cell(i); burst(p.x+CW/2, p.y+CH/2, LV[S.grid[i]].c, 14); A.sfx('coin'); paintBar(); };
+    S.ore -= cost; S.hires++; placeHire(i); if (has('whistle') && Math.random() < .2) { const j = S.grid.indexOf(0); if (j >= 0) { placeHire(j); if (!quiet) { const q2 = cell(j); float(q2.x+CW/2, q2.y+10, 'A FRIEND CAME ALONG', C.lime); } } } const p = cell(i); burst(p.x+CW/2, p.y+CH/2, LV[S.grid[i]].c, 14); A.sfx('coin'); paintBar(); };
   const sellMiner = i => { const L = S.grid[i]; if (!L || busy) return;
     if (minerCount() == 1 && !(sellArm > 0)) { sellArm = 3; say('THAT’S YOUR LAST MINER!', 'Without miners you can’t cash out · tap Sell again to sell anyway', '#ffb3ab'); A.sfx('bad'); paintBar(); return; }
     sellArm = 0; const v = fin(sellVal(L)); S.grid[i] = 0; S.ore = fin(S.ore + v); const p = cell(i);
     float(p.x+CW/2, p.y+20, '+'+fmt(v)+' ORE', C.gold); burst(p.x+CW/2, p.y+CH/2, '#FF8A3C', 12); sel = -1; A.sfx('coin'); paintBar(); };
   let quietMerges = 0;
   const merge = (a, b, quiet) => { const L = S.grid[a]; if (L+1 >= LV.length) ensureLV(L+1); if (!L || S.grid[b]!==L || a===b) return false;
-    S.grid[b] = L+1; S.grid[a] = 0; const p = cell(b);
+    const up = (has('buddy') && Math.random() < .1) ? 2 : 1; if (L+up >= LV.length) ensureLV(L+up);   // 30o Buddy System
+    S.grid[b] = L+up; S.grid[a] = 0; const p = cell(b); if (up == 2 && !quiet) float(p.x+CW/2, p.y+10, 'BUDDY BOOST +2', C.lime);
     if (!quiet || (quietMerges++ % 6 == 0)) { burst(p.x+CW/2, p.y+CH/2, LV[L+1].c, quiet ? 6 : 26); if (!quiet) { shake = .15; A.sfx('point'); } else A.tone(700,.02,'square',.015); }
-    if (L+1 > (S.best||1)) { S.best = L+1; say('NEW MINER: '+LV[L+1].n.toUpperCase(), fmt(lvRate(L+1)*mult())+' ore/s each', LV[L+1].c); stat(api,'minerLevel',L+1); }
+    if (L+up > (S.best||1)) { S.best = L+up; say('NEW MINER: '+LV[L+up].n.toUpperCase(), fmt(lvRate(L+up)*mult())+' ore/s each', LV[L+up].c); stat(api,'minerLevel',L+up); }
     return true; };
   const moveOrSwap = (a, b) => { if (a===b || a<0 || b<0) return; if (merge(a,b)) { paintBar(); return; } const t0 = S.grid[b]; S.grid[b] = S.grid[a]; S.grid[a] = t0; A.sfx('flip'); };
   // Foreman: finds the lowest matching pair with one quick scan (no array building) — cheap enough for 10 merges a second.
@@ -368,13 +418,13 @@ A.register('idle', { mount(host, api){
     const n = tapAmt()*mul; give(n); if (lucky) { float(sx, sy-30, 'LUCKY ×'+(10 + Math.max(0, U('luck')-25))+'!', C.gold); A.tone(1400,.08,'triangle',.05); }
     shake = .12; float(sx, sy-10, '+'+fmt(n), DD().b.ore); burst(sx, sy, DD().b.ore, 6); A.tone(180+Math.random()*60,.05,'square',.04); };
   const bossDown = () => {
-    if (core) { const n = Math.max(1e6, rate()*3000 + tapAmt()*5000) * (1+.5*GL2('boss')); give(n); addGems(100); S.coreCleared = Date.now(); S.core300 = Date.now(); stat(api,'mineCore',1,'add'); A.sfx('win'); [0,300,600].forEach(d => setTimeout(()=>A.sfx('win'), d));
+    if (core) { const n = Math.max(1e6, rate()*3000 + tapAmt()*5000) * (has('tamer') ? 3 : 1); give(n); addGems(100); S.coreCleared = Date.now(); S.core300 = Date.now(); stat(api,'mineCore',1,'add'); A.sfx('win'); [0,300,600].forEach(d => setTimeout(()=>A.sfx('win'), d));
       rushT = 120; say('THE ARMAGEDDON CORE IS CALM!', '+'+fmt(n)+' ore · all 300 layers cleared · GOLD RUSH ×3 for 2 minutes', C.gold); core = null; shake = .6; for (let k=0;k<4;k++) burst(W/2 + (k-1.5)*80, VIEW.y+VIEW.h/2, ['#ff3a1a','#F9BF01','#fff','#ff9f3a'][k], 30); story('calm', STORY.calm); persist(); return; }
-    const n = Math.max(500, rate()*150 + tapAmt()*250) * (1+.5*GL2('boss')); give(n); addGems(5); S.golems = (S.golems||0)+1; stat(api,'mineGolem',1,'add'); A.sfx('win');
+    const n = Math.max(500, rate()*150 + tapAmt()*250) * (has('tamer') ? 3 : 1); give(n); addGems(5 + 15*has('teeth')); S.golems = (S.golems||0)+1; stat(api,'mineGolem',1,'add'); A.sfx('win');
     rushT = 30; say('CAVE GOLEM DEFEATED!', '+'+fmt(n)+' ore · +5 💎 · GOLD RUSH: all ore ×3 for 30 s', C.gold); golem = null; golemT = 140 + Math.random()*80; };
   // What a cash-out pays right now. Deep Mines ticket counter holds at most 5% of a Rebirth and refills over time
   // (so ore can't jump you straight to a Rebirth). Cashing out always sells ALL your ore and pays what the counter allows.
-  const cashQuote = () => { const can = tixFor(S.ore), mk = 1+.1*GL2('market'), mul = (api.tixMul ? api.tixMul() : 1) * mk;
+  const cashQuote = () => { const can = tixFor(S.ore), mk = MK(), mul = (api.tixMul ? api.tixMul() : 1) * mk;
     const cap = api.tixCap ? Math.floor(api.tixCap() / mk) : Infinity, n = Math.max(0, Math.min(can, cap)), full = api.tixCap ? api.tixCap() : 0, max = api.tixMax ? api.tixMax() : 0;
     return {can, cap, n, capped: can > cap, got: Math.floor(n*mul), pct: max ? Math.round(100*Math.min(1, full*(api.tixMul ? api.tixMul() : 1)/max)) : 100}; };
   /* 25y (Jonah's screenshot: the button showed a ticket, the banner said Night Stars): the Mines name the currency you are really paid in */
@@ -383,8 +433,8 @@ A.register('idle', { mount(host, api){
     const q = cashQuote();
     if (q.can < 1) { say('NOT ENOUGH ORE','9 ore = 1 ticket · it grows from there', '#ffb3ab'); A.sfx('bad'); return; }
     if (q.n < 1) { const w = api.tixWait ? api.tixWait() : 60; say('TICKET COUNTER IS EMPTY', 'It refills in about '+w+' s · your ore is safe and keeps piling up', '#ffb3ab'); A.sfx('bad'); return; }
-    let got = q.n; try { got = api.tix ? api.tix(Math.floor(q.n*(1+.1*GL2('market'))), Math.floor(fin(S.ore)), 'DEEP MINES') : 0; } catch(e) { got = 0; }
-    const used = S.ore; S.ore = 0; const td = new Date().toISOString().slice(0,10); if (S.tix.d != td) S.tix = {d:td, n:0}; S.tix.n += q.n;
+    let got = q.n; try { got = api.tix ? api.tix(Math.floor(q.n*MK()), Math.floor(fin(S.ore)), 'DEEP MINES') : 0; } catch(e) { got = 0; }
+    const used = S.ore; S.ore = has('keep') ? fin(used*.1) : 0; const td = new Date().toISOString().slice(0,10); if (S.tix.d != td) S.tix = {d:td, n:0}; S.tix.n += q.n;
     if (quiet === true) { persist(); paintBar(); return; }
     say(got ? '+'+fmt(got)+' '+UNIT().toUpperCase() : 'NO TICKETS IN ADMIN MODE', 'Sold '+fmt(used)+' ore'+(q.capped ? ' · the Mines ticket counter pays up to 5% of a Rebirth at a time' : ''), C.gold); A.sfx(got?'win':'blip'); persist(); paintBar(); };
   // gems: Gem Sense makes them come sooner, last longer, glow wider and sometimes be rare
@@ -401,13 +451,13 @@ A.register('idle', { mount(host, api){
     if (!learn) { const n = Math.max(20, rate()*30) * (gm.rare ? gm.rare.m : 1); give(n); float(sp.x, sp.y-20, '+'+fmt(n)+' ORE'+(gm.rare?' · '+gm.rare.k.toUpperCase():''), gm.rare ? gm.rare.c : '#9fd8ff'); burst(sp.x, sp.y, gm.rare ? gm.rare.c : '#9fd8ff', gm.rare ? 34 : 24); S.gems = (S.gems||0)+1; addGems(gm.rare ? ({Ruby:2, Emerald:3, Diamond:5, Starlight:10})[gm.rare.k] : 1, sp.x, sp.y); if (!gems.length) gemT = gemGap(); A.sfx('coin'); return; }
     busy = true;
     A.quiz(wrap, 'MATH GEODE · ANSWER TO CRACK IT OPEN', (ok, p) => { busy = false; edu(api, ok);
-      if (ok) { const n = Math.max(60, rate()*90); give(n); S.geodes = (S.geodes||0)+1; addGems(1, sp.x, sp.y); stat(api,'geodes',1,'add'); float(sp.x, sp.y-20, '+'+fmt(n)+' ORE', C.lime); burst(sp.x, sp.y, '#9fd8ff', 34); say('GEODE CRACKED', '+'+fmt(n)+' ore · '+S.geodes+' solved', C.lime); }
+      if (ok) { const n = Math.max(60, rate()*90); give(n); S.geodes = (S.geodes||0)+1; addGems(1 + 2*has('geode'), sp.x, sp.y); stat(api,'geodes',1,'add'); float(sp.x, sp.y-20, '+'+fmt(n)+' ORE', C.lime); burst(sp.x, sp.y, '#9fd8ff', 34); say('GEODE CRACKED', '+'+fmt(n)+' ore · '+S.geodes+' solved', C.lime); }
       else say('THE GEODE CRUMBLED', A.solved(p), '#ffb3ab');
       gemT = gemGap(); persist(); }); };
   // a hidden treasure chest on every layer (once each)
   const openChest = i => { if (S.chests[i] || i > depthIdx()) return; S.chests[i] = 1; const L = GL(), bonus = (L>=13?1.25:1)*(L>=15?1.2:1)*(L>=19?1.33:1)*(hasT('trove')?3:1);
     const n = Math.max(200, rate()*90*(1 + i*.04)) * bonus, sp = chestPos(i); give(n);
-    float(sp.x, sp.y-24, '+'+fmt(n)+' · '+DEPTHS[i].b.tr.toUpperCase(), C.gold); addGems(hasT('trove') ? 9 : 3, sp.x, sp.y-20); burst(sp.x, sp.y, C.gold, 30); A.sfx('win'); stat(api,'mineChests',1,'add'); persist(); };
+    float(sp.x, sp.y-24, '+'+fmt(n)+' · '+DEPTHS[i].b.tr.toUpperCase(), C.gold); addGems((hasT('trove') ? 9 : 3) + 6*has('tmap'), sp.x, sp.y-20); burst(sp.x, sp.y, C.gold, 30); A.sfx('win'); stat(api,'mineChests',1,'add'); persist(); };
   // hazards — tap to disarm before the fuse runs out
   const spawnHazard = () => { const d = depthIdx(), B = DD().b; hazard = {x: 40 + Math.random()*(W-140), y: VIEW.y + 70 + Math.random()*(VIEW.h-140), fuse: 7 + (GL()>=8 ? 3 : 0), max: 7 + (GL()>=8 ? 3 : 0), n: B.hz};
     say('⚠ '+B.hz.toUpperCase()+'!', 'Tap it before it goes off — or your miners slow down for a bit', '#ffb3ab'); A.sfx('bad'); };
@@ -435,19 +485,19 @@ A.register('idle', { mount(host, api){
     const qHolder = el('div'); qHolder.append(qRow()); shop.append(qHolder); shopQ = () => { qHolder.innerHTML = ''; qHolder.append(qRow()); };
     const list = el('div',{display:'flex',flexDirection:'column',gap:'8px'}); shop.append(list);
     const render = () => { oreLine.textContent = '⛏ '+fmt(S.ore)+' ore · Upgrades cost ore, not tickets'; list.innerHTML = '';
-      UPS.forEach(u => { if (u.deep && !S.core300) return; const l = U(u.id), maxed = l >= u.max, pl = plan(u.cost, l, u.max, S.ore), cost = pl.n ? pl.tot : Math.min(BIG, Math.ceil(u.cost(l))), can = !maxed && pl.n > 0;
+      UPS.forEach(u => { if (u.deep && !S.core300) return; const uc = upCost(u), l = U(u.id), maxed = l >= u.max, pl = plan(uc, l, u.max, S.ore), cost = pl.n ? pl.tot : Math.min(BIG, Math.ceil(uc(l))), can = !maxed && pl.n > 0;
         const row = el('div',{display:'flex',alignItems:'center',gap:'10px',background:'rgba(255,255,255,.07)',borderRadius:'12px',padding:'10px 12px'});
         const txt = el('div',{flex:'1',minWidth:0}); txt.append(el('div',{fontWeight:700,fontSize:'15px'},u.n+'  '), el('div',{fontSize:'12px',color:'#cfc6a8',lineHeight:1.35},upDesc(u,l)+(u.max==1 ? (l ? ' · owned' : '') : ' · level '+l+(u.max<999 && isFinite(u.max)?'/'+u.max:''))));
         const pips = el('div',{display:'flex',gap:'2px',marginTop:'4px',flexWrap:'wrap'}); if (u.max<=25 && u.max>1) for (let k=0;k<u.max;k++) pips.append(el('div',{width:'9px',height:'5px',borderRadius:'3px',background:k<l?C.gold:'rgba(255,255,255,.18)'}));
         else if (u.max==FORE_MAX) pips.append(el('div',{width:'100%',height:'6px',borderRadius:'3px',background:'linear-gradient(90deg,'+C.gold+' '+l+'%,rgba(255,255,255,.18) '+l+'%)'})); txt.append(pips);
         const b = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'9px 12px',minWidth:'96px',cursor:can?'pointer':'default',background:maxed?'rgba(255,255,255,.12)':can?C.gold:'rgba(255,255,255,.18)',color:maxed?'#cfc6a8':can?'#2a1d12':'#cfc6a8'}, maxed?'MAXED':(pl.n > 1 ? '×'+pl.n+' · ' : '')+fmt(cost)+' ore');
-        b.onclick = () => { if (u.fo && !U('auto')) { A.sfx('bad'); say('HIRE THE FOREMAN FIRST', 'Foreman perks need Foreman level 1', '#ffb3ab'); return; } const q = plan(u.cost, U(u.id), u.max, S.ore); if (!q.n) { A.sfx('bad'); return; } S.ore -= q.tot; S.up[u.id] = U(u.id)+q.n; A.sfx('coin'); persist(); render(); paintBar(); };
+        b.onclick = () => { if (u.fo && !U('auto')) { A.sfx('bad'); say('HIRE THE FOREMAN FIRST', 'Foreman perks need Foreman level 1', '#ffb3ab'); return; } const q = plan(upCost(u), U(u.id), u.max, S.ore); if (!q.n) { A.sfx('bad'); return; } S.ore -= q.tot; S.up[u.id] = U(u.id)+q.n; A.sfx('coin'); persist(); render(); paintBar(); };
         if (u.fo && !U('auto') && !maxed) { b.textContent = '🔒 Foreman first'; b.style.background = 'rgba(255,255,255,.12)'; b.style.color = '#cfc6a8'; }
         if (u.tog && maxed) { const on = foOn(u.id); b.textContent = on ? 'ON' : 'OFF'; b.style.cursor = 'pointer'; b.style.background = on ? C.lime : 'rgba(255,255,255,.18)'; b.style.color = on ? C.forest : '#fff';
           b.onclick = () => { S.fo = S.fo || {}; S.fo[u.id] = !foOn(u.id); A.sfx('blip'); persist(); render(); }; }
         row.append(txt, b); list.append(row); });
       const info = el('div',{fontSize:'12px',color:'#cfc6a8',lineHeight:'1.5',marginTop:'4px'});
-      info.innerHTML = 'Layer <b style="color:#fff">'+(depthIdx()+1)+'/'+(LAST+1)+' · '+DD().n+'</b> (+'+(depthIdx()*20)+'% ore). Dig more lifetime ore to reach deeper layers.<br>Miners dig while you’re playing, and keep digging at '+(GL2('owl')?'75%':'half')+' speed while you’re away for up to '+(2+2*U('night'))+' hours (Night Shift adds more).'+(extraStart()?'<br>Extra hire levels past the top miner: <b style="color:#fff">+'+(extraStart()*15)+'% ore</b>.':'')+'<br>Selling ore: 9 ore = 1 ticket, 900 = 10, 1M = 333 · no daily limit.';
+      info.innerHTML = 'Layer <b style="color:#fff">'+(depthIdx()+1)+'/'+(LAST+1)+' · '+DD().n+'</b> (+'+(depthIdx()*20)+'% ore). Dig more lifetime ore to reach deeper layers.<br>Miners dig while you’re playing, and keep digging at '+(has('owl')?'75%':'half')+' speed while you’re away for up to '+(2+2*U('night')+4*has('night'))+' hours (Night Shift adds more).'+(extraStart()?'<br>Extra hire levels past the top miner: <b style="color:#fff">+'+(extraStart()*15)+'% ore</b>.':'')+'<br>Selling ore: 9 ore = 1 ticket, 900 = 10, 1M = 333 · no daily limit.';
       const calmB = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',border:'none',borderRadius:'999px',padding:'8px 14px',cursor:'pointer',background:'rgba(255,255,255,.14)',color:'#fff',alignSelf:'flex-start'}, 'Performance mode · '+(S.calm?'ON (fewer effects)':'OFF'));
       calmB.onclick = () => { S.calm = !S.calm; A.sfx('blip'); persist(); render(); };
       // code bar (one-time codes, remembered in your save even through Rebirths)
@@ -468,24 +518,33 @@ A.register('idle', { mount(host, api){
 
   // ---------- Gem Tree overlay (permanent, paid in gems) ----------
   let gemO = null;
+  // 30o: the Gem Tree is a real tree: four branches growing up from a trunk, every node bought once. Drawn icons only (no emoji).
+  const ico = (n, s) => (A.icon && A.icon.html) ? A.icon.html(n, s) : '';
+  const canBuy = n => !S.gt2[n[0]] && (!n[3] || S.gt2[n[3]]) && (S.gemBank||0) >= n[2];
+  const buyNode = id => { const n = GT2N[id]; if (!n || !canBuy(n)) { A.sfx('bad'); return false; } S.gemBank -= n[2]; S.gt2[id] = 1; A.sfx('win');
+    if (id == 'shaft' || id == 'hall') { while (S.grid.length < SLOTS()) S.grid.push(0); relayout(); }
+    stat(api,'mineGemTree',Object.keys(S.gt2).length); persist(); paintBar(); return true; };
   const openGemTree = () => { if (gemO) return; if (shop) { shop.remove(); shop = null; shopQ = shopRender = null; } busy = true; A.sfx('blip');
-    gemO = el('div',{position:'absolute',inset:0,background:'radial-gradient(circle at 50% 0%,#1d3a5a,#0b1220 70%)',zIndex:32,display:'flex',flexDirection:'column',padding:'14px',boxSizing:'border-box',gap:'8px',color:'#fff',overflow:'auto'});
-    const head = el('div',{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'8px'}); head.append(el('div',{fontWeight:700,fontSize:'20px',color:'#bff0ff'},'💎 Gem Tree'));
-    const close = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'8px 16px',background:C.lime,color:C.forest,cursor:'pointer'},'Back to digging'); close.onclick = () => { gemO.remove(); gemO = null; gemQ = gemRender = null; busy = false; };
+    gemO = el('div',{position:'absolute',inset:0,background:'linear-gradient(#173049,#0b1220 75%)',zIndex:32,display:'flex',flexDirection:'column',padding:'12px',boxSizing:'border-box',gap:'8px',color:'#fff',overflow:'auto'}); gemO.className = 'wlm-gt';
+    const head = el('div',{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'8px'}); const ttl = el('div',{fontWeight:700,fontSize:'20px',color:'#bff0ff',display:'flex',alignItems:'center',gap:'6px'}); ttl.innerHTML = ico('diamond', 24)+'Gem Tree'; head.append(ttl);
+    const close = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'8px 16px',background:C.lime,color:C.forest,cursor:'pointer'},'Back to digging'); close.className = 'wlm-gt-close'; close.onclick = () => { gemO.remove(); gemO = null; gemQ = gemRender = null; busy = false; };
     head.append(close); gemO.append(head);
-    const bank = el('div',{fontSize:'14px',color:'#dff6ff',lineHeight:1.45}); const list = el('div',{display:'flex',flexDirection:'column',gap:'8px'}); const gq = el('div'); gemQ = () => { gq.innerHTML = ''; const r = el('div',{display:'flex',gap:'5px',alignItems:'center',flexWrap:'wrap'}); r.append(el('span',{fontSize:'12px',fontWeight:700,color:'#bff0ff'},'BUY'));
-      [1,10,100,'max'].forEach(v => { const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'12px',border:'1.5px solid #64CDF5',borderRadius:'999px',padding:'4px 10px',cursor:'pointer',background:getQ()===v?'#64CDF5':'transparent',color:getQ()===v?'#06324a':'#bff0ff'}, v==='max'?'Max':'×'+v); x.onclick = () => { setQ(v); A.sfx('blip'); rerenderAll(); }; r.append(x); }); gq.append(r); }; gemQ(); gemO.append(bank, gq, list);
-    const render = () => { bank.innerHTML = '<b style="font-size:18px">💎 '+fmt(S.gemBank||0)+' gems</b><br>Permanent upgrades for Deep Mines — they <b>never reset</b>, not even when you Rebirth. Earn gems by grabbing gems in the rock (rare ones give more), opening treasure rooms (+3), beating Cave Golems (+5) and the Armageddon Core (+100).'; list.innerHTML = '';
-      GT.forEach(n => { const l = GL2(n.k), maxed = l >= n.max, pl = plan(n.cost, l, n.max, S.gemBank||0), cost = pl.n ? pl.tot : Math.ceil(n.cost(l)), can = !maxed && pl.n > 0;
-        const row = el('div',{display:'flex',alignItems:'center',gap:'10px',background:'rgba(191,240,255,.08)',border:'1px solid rgba(191,240,255,.18)',borderRadius:'12px',padding:'10px 12px'});
-        const txt = el('div',{flex:'1',minWidth:0}); txt.append(el('div',{fontWeight:700,fontSize:'15px'},n.e+' '+n.n), el('div',{fontSize:'12px',color:'#b9d6e6',lineHeight:1.35},n.d+' · level '+l+(isFinite(n.max) ? '/'+n.max : '')), el('div',{fontSize:'12px',fontWeight:700,color:'#bff0ff'},'Now: '+n.fx(l)+(maxed?' · MAXED':' → next: '+n.fx(l+1))));
-        const pips = el('div',{display:'flex',gap:'2px',marginTop:'4px'}); if (isFinite(n.max) && n.max <= 30) for (let k=0;k<n.max;k++) pips.append(el('div',{width:Math.max(6, Math.min(14, 120/n.max))+'px',height:'5px',borderRadius:'3px',background:k<l?'#64CDF5':'rgba(255,255,255,.18)'})); txt.append(pips);
-        const b = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'9px 12px',minWidth:'92px',cursor:can?'pointer':'default',background:maxed?'rgba(255,255,255,.12)':can?'#64CDF5':'rgba(255,255,255,.18)',color:maxed?'#b9d6e6':can?'#06324a':'#b9d6e6'}, maxed?'MAXED':(pl.n > 1 ? '×'+pl.n+' · ' : '')+fmt(cost)+' 💎');
-        b.onclick = () => { const q = plan(n.cost, GL2(n.k), n.max, S.gemBank||0); if (!q.n) { A.sfx('bad'); return; } S.gemBank -= q.tot; S.gtree[n.k] = GL2(n.k)+q.n; A.sfx('win');
-          if (n.k == 'slots') { while (S.grid.length < SLOTS()) S.grid.push(0); relayout(); }
-          stat(api,'mineGemTree',Object.values(S.gtree).reduce((a,x)=>a+x,0)); persist(); render(); paintBar(); };
-        row.append(txt, b); list.append(row); }); };
-    gemRender = render; render(); wrap.append(gemO); };
+    const bank = el('div',{fontSize:'13px',color:'#dff6ff',lineHeight:1.45}); const grid = el('div',{display:'grid',gridTemplateColumns:'repeat(4, minmax(0,1fr))',gap:'6px',position:'relative'});
+    const render = () => { const own = Object.keys(S.gt2).length, all = Object.keys(GT2N).length;
+      bank.innerHTML = '<b style="font-size:18px;display:inline-flex;align-items:center;gap:4px">'+ico('diamond', 18)+fmt(S.gemBank||0)+' gems</b> · '+own+'/'+all+' nodes<br>Each node is bought once and <b>never resets</b>, not even on a Rebirth. A node opens when the one below it is grown. Gems come from gems in the rock, treasure rooms, geodes, Cave Golems, the Core and every 1,000 caves of the Endless Deep.'+(S.gtRefunded ? '<br><span style="color:#D5F367">Your old Gem Tree levels were turned back into '+fmt(S.gtRefunded)+' gems.</span>' : '');
+      grid.innerHTML = '';
+      GT2.forEach(br => { const col = el('div',{display:'flex',flexDirection:'column-reverse',alignItems:'stretch',gap:'0',position:'relative'});
+        const root = el('div',{textAlign:'center',fontWeight:700,fontSize:'12px',color:'#221E1F',background:br.c,border:'2px solid #221E1F',borderRadius:'10px',padding:'4px 2px',display:'flex',alignItems:'center',justifyContent:'center',gap:'3px'}); root.innerHTML = ico(br.icon, 16)+br.b; col.append(root);
+        br.nodes.forEach(n => { const got = !!S.gt2[n[0]], open = !n[3] || !!S.gt2[n[3]], can = canBuy(n);
+          col.append(el('div',{width:'6px',height:'12px',margin:'0 auto',background:got || open ? '#8a6a44' : '#3b3f4a',borderLeft:'2px solid #221E1F',borderRight:'2px solid #221E1F'}));
+          const card = el('button',{fontFamily:A.font,textAlign:'center',border:'2px solid #221E1F',borderRadius:'12px',padding:'6px 4px',cursor:can?'pointer':'default',display:'flex',flexDirection:'column',alignItems:'center',gap:'2px',
+            background: got ? br.c : open ? 'rgba(191,240,255,.14)' : 'rgba(255,255,255,.05)', color: got ? '#221E1F' : open ? '#fff' : '#8a93a3', opacity: open || got ? 1 : .7, boxShadow: can ? '0 0 0 2px #D5F367' : 'none'});
+          card.className = 'wlm-gt-node wlm-gt-'+n[0]+(got ? ' got' : can ? ' can' : '');
+          card.innerHTML = '<span style="opacity:'+(open||got?1:.45)+'">'+ico(n[5], 26)+'</span><b style="font-size:12px;line-height:1.1">'+n[1]+'</b><span style="font-size:10.5px;line-height:1.2">'+n[4]+'</span><b style="font-size:11px;margin-top:2px">'+(got ? 'GROWN' : open ? fmt(n[2])+' gems' : 'Needs '+GT2N[n[3]][1])+'</b>';
+          card.onclick = () => { if (buyNode(n[0])) render(); };
+          col.append(card); });
+        grid.append(col); }); };
+    gemRender = render; render(); gemO.append(bank, grid); wrap.append(gemO); requestAnimationFrame(() => { if (gemO) gemO.scrollTop = gemO.scrollHeight; }); };   // open at the roots
 
   // ---------- map of all 300 layers (scroll with one finger, pinch or +/− to zoom) ----------
   let mapO = null;
@@ -529,7 +588,7 @@ A.register('idle', { mount(host, api){
     setH(bShop, '<div>Upgrades</div><div style="font-size:12px;font-weight:600;opacity:.75">pick · foreman · codes</div>');
     const q = cashQuote();
     if (none) { setH(bCash, '<div>Cash out locked</div><div style="font-size:12px;font-weight:600;opacity:.8">You need at least one miner</div>'); bCash.style.opacity = '.45'; bCash.disabled = false; bCash.style.cursor = 'not-allowed'; }
-    else { setH(bCash, '<div>Cash out → '+(isFinite(q.got) ? fmt(q.got) : (() => { const lg = Math.log10(Math.max(1, q.n)) + Math.log10(Math.max(1e-300, api.tixMul ? api.tixMul() : 1)*(1+.1*GL2('market'))); return Math.pow(10, lg - Math.floor(lg)).toFixed(2)+'e'+Math.floor(lg); })())+' '+(UNIT() == 'tickets' ? '🎟' : UNIT())+'</div><div style="font-size:12px;font-weight:600;opacity:.8">'+(q.capped ? 'counter '+q.pct+'% full · sells all ore' : 'sells all your ore')+'</div>'); bCash.style.opacity = q.got>=1 ? '1' : '.6'; bCash.style.cursor = 'pointer'; } };
+    else { setH(bCash, '<div>Cash out → '+(isFinite(q.got) ? fmt(q.got) : (() => { const lg = Math.log10(Math.max(1, q.n)) + Math.log10(Math.max(1e-300, api.tixMul ? api.tixMul() : 1)*MK()); return Math.pow(10, lg - Math.floor(lg)).toFixed(2)+'e'+Math.floor(lg); })())+' '+(UNIT() == 'tickets' ? '🎟' : UNIT())+'</div><div style="font-size:12px;font-weight:600;opacity:.8">'+(q.capped ? 'counter '+q.pct+'% full · sells all ore' : 'sells all your ore')+'</div>'); bCash.style.opacity = q.got>=1 ? '1' : '.6'; bCash.style.cursor = 'pointer'; } };
 
   // ---------- input: tap the scene to dig and to grab things; drag miners in the grid to merge ----------
   const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX-r.left)*w/r.width, y:(e.clientY-r.top)*h/r.height}; };
@@ -771,7 +830,7 @@ A.register('idle', { mount(host, api){
     // breaking through to a new layer: the floor gives way and the next layer slides in
     if (d > lastDepth && !trans) { trans = {from:lastDepth, to:d, t:0, dur:lowFx() ? 1.9 : 2.7, n:d-lastDepth}; breakBonus(d - lastDepth); lastDepth = d; resetMech(); golem = null; A.sfx('win'); A.tone(70,.6,'sawtooth',.05); stat(api,'mineDepth',d+1); shake = .3; }
     else if (d < lastDepth) lastDepth = d;
-    if (window.WLCaves && (S.cave|0) > lastCave) { const CV = window.WLCaves, c = S.cave|0, n = c - lastCave, newReg = CV.region(c + 1) != CV.region(lastCave + 1); lastCave = c; stat(api,'mineCave',c);   // 28w
+    if (window.WLCaves && (S.cave|0) > lastCave) { const CV = window.WLCaves, c = S.cave|0, n = c - lastCave, newReg = CV.region(c + 1) != CV.region(lastCave + 1); lastCave = c; stat(api,'mineCave',c); { const rg = payRegions(); if (rg) setTimeout(() => say('+'+fmt(rg)+' GEMS', 'Every 1,000 caves pays '+REGION_GEMS*(has('hoard')?2:1)+' gems', '#bff0ff'), 3600); }   // 28w
       if (newReg) resetMech(); if (caveSayT <= 0 && !trans) { caveSayT = 3.5; const L = DD(); say(c >= CV.N ? 'THE LAST CAVE IS DUG!' : 'CAVE '+CV.fmtI(c + 1)+': '+L.n.toUpperCase(), c >= CV.N ? 'All 2,000,000 caves of the Endless Deep' : (n > 1 ? '+'+CV.fmtI(n)+' caves · ' : '')+(newReg ? 'NEW REGION: ' : '')+L.rname, L.b.ore); } }
     caveSayT = Math.max(0, caveSayT - dt);
     if (trans) { trans.t += dt; if (trans.t >= trans.dur) { const tr = trans; trans = null; arrive(tr.from, tr.to); } }
@@ -819,15 +878,16 @@ A.register('idle', { mount(host, api){
     try { draw(); } catch(e) { if (!drawErr) { drawErr = 1; console.error('Mines draw error', e); } } });
 
   // ---------- Night Shift: away from the arcade, miners keep digging at half speed (2 h + 2 h per Night Shift level) ----------
-  const away = Math.max(0, (Date.now() - (S.last||Date.now()))/1000), cap = (2 + 2*U('night'))*3600, secs = Math.min(away, cap), earned = rate()*secs*(GL2('owl') ? .75 : .5);
+  const away = Math.max(0, (Date.now() - (S.last||Date.now()))/1000), cap = (2 + 2*U('night') + 4*has('night'))*3600, secs = Math.min(away, cap), earned = rate()*secs*(has('owl') ? .75 : .5);
   if (api.stored && secs > 60 && earned >= 1) { give(earned); lastDepth = depthIdx(); const hh = Math.floor(secs/3600), mm = Math.floor(secs%3600/60);
     say('WHILE YOU WERE AWAY: +'+fmt(earned)+' ORE', 'Your miners dug for '+(hh?hh+'h ':'')+mm+'m'+(away>cap?' (Night Shift raises the limit)':''), C.gold); A.sfx('win'); }
   else if (!api.stored) say('WELCOME TO DEEP MINES', learn ? 'Crack math geodes for big ore · merge matching miners' : 'Tap the rock to dig · merge matching miners', C.lime);
   if (!minerCount()) setTimeout(() => say('NO MINERS LEFT', 'Hire one with ore — or open Upgrades and use the code MINERRESCUE', '#ffb3ab'), 2600);
   story('intro', STORY.intro); { const B = DD().b; if (B.id != 'soil') story(B.id, STORY[B.id]); }
   stat(api,'minerLevel',S.best||1); stat(api,'mineDepth',depthIdx()+1);
+  { const rg = payRegions(); if (rg) setTimeout(() => say('+'+fmt(rg)+' GEMS FROM THE ENDLESS DEEP', 'Every 1,000 caves you dig pays gems', '#bff0ff'), 2800); }   // 30o back pay
   paintBar(); persist();
-  A._mines = {openGemTree: () => openGemTree(), get: () => ({gemBank:S.gemBank, gtree:{...S.gtree}, slots:S.grid.length, H, ore:S.ore, life:S.life, grid:S.grid.slice(), up:{...S.up}, codes:{...(S.codes||{})}, depth:depthIdx(), layers:DEPTHS.length, last:DEPTHS[LAST].n, core:core?{hp:core.hp,max:core.max}:null, coreCleared:!!S.core300, cave:S.cave|0, cdig:+S.cdig||0, cref:S.cref||0, caveOn:caveOn(), caveName:caveOn() ? DD().n : '', caveBiome:DD().b.id, foreInt:foreInt(U('auto')), merges:quietMerges,
+  A._mines = {openGemTree: () => openGemTree(), buyNode, payRegions, get: () => ({gemBank:S.gemBank, gtree:{...S.gtree}, gt2:{...S.gt2}, rgem:S.rgem|0, cave:S.cave|0, gtRefunded:S.gtRefunded||0, mult:mult(), tap:tapAmt(), hireLv:hireLv(), mk:MK(), slots:S.grid.length, H, ore:S.ore, life:S.life, grid:S.grid.slice(), up:{...S.up}, codes:{...(S.codes||{})}, depth:depthIdx(), layers:DEPTHS.length, last:DEPTHS[LAST].n, core:core?{hp:core.hp,max:core.max}:null, coreCleared:!!S.core300, cave:S.cave|0, cdig:+S.cdig||0, cref:S.cref||0, caveOn:caveOn(), caveName:caveOn() ? DD().n : '', caveBiome:DD().b.id, foreInt:foreInt(U('auto')), merges:quietMerges,
       trans:trans?{...trans}:null, dlg:dlg?dlg.txt:null, dlgQ:dlgQ.length, mech:DD().b.mech, biome:DD().b.id, trait:trait()?trait().k:null, objs:objs.length, story:{...(S.story||{})}}),
     set: p => { Object.assign(S, p); if (p.up) S.up = {...S.up, ...p.up}; paintBar(); }, cashOut, sellMiner, tapRock: () => tapRock(ROCK.x, ROCK.y), hurtCore: n => { if (core) { core.hp = n; core.idle = 0; } },
     skipDlg: () => { dlgQ.length = 0; dlg = null; }, spawnMech: () => { const o = mechOf().spawn && mechOf().max ? mechOf().spawn() : null; if (o) objs.push(o); return o; }, tapAt: (x, y) => viewTap({x, y}), hire: () => hire(), merge: (a, b) => merge(a, b, true), autoMerge: () => autoMerge(true), hireLv, rate: L => lvRate(L), ROCK, VIEW, foreInt, GEM, DEPTHS, BIOMES, TRAITS};
