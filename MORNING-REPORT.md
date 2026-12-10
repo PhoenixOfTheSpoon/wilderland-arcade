@@ -618,4 +618,9 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        - RESEARCH POINTS: from contracts, and 1 for every 5,000 coins earned from this update on (not backdated). 12 research nodes, 3 to 16 points each.
        - LEADERBOARD 'cog': best coins a minute (cap 5,000,000 a minute; anything higher goes to the flags list). No rules change was needed (new boards use the default cap).
        - Also fixed while testing: on phones the toolbar wraps to several rows, and the rows past the first used to sit below the screen (Turn, ? and Close were unreachable). The game now measures the toolbar. All the top buttons sit in one bar and the map starts under it, so no button covers a tile.
+  230. SUGAR SIEGE LOLLIPOP FOREST (31q, terrain stage 3): built but not on any level yet (stage 4 puts it on the levels, stage 6 makes 23.5). My calls, change any:
+       - Towers in trees: only the shooting kinds (Sprinkle, Gumball, Syrup, Rock Candy), +25% range, and tanks never chew a tree that holds a tower.
+       - Lollipop Tree tower: 90 / 110 / 160 coins, health 220, swats everything within about 2 tiles for 10 (a second hit every 1.25 s) and adds one slow stack. Giant Swirl: 40% further, 60% harder. Taffy Wrappers: two stacks and a half-second hold (not on bosses).
+       - Only tanks and the Pumpkin leave stumps; the Potato Drill still leaves rubble that grows back at once.
+       - Waiting from the builder chat's note (WORK-QUEUE 15): more Lollipop Helper kinds, helpers with the extra Bouncy House keeps; castle levels 6-10 paid with a new bounty currency (I will make that the Sugar Cubes of stage 7, one currency for both, unless you want two); Sprinkle Pop in battle and in the arcade playlist. I will do these after the terrain stages.
 

@@ -16,7 +16,7 @@ PL.COMBOS = [
 const near = (X, i) => { const L = X.L, R = X.R, s = L.spots[i], out = []; if (!s) return out; R.spots.forEach((o, j) => { if (!o || o.rub || j == i) return; const t2 = L.spots[j]; if (t2 && Math.hypot(t2.px - s.px, t2.py - s.py) <= NEAR) out.push(o); }); return out; };
 // the combos a building gets right now (names), applying them to its stats s when given
 PL.combo = (b, i, s, X) => { if (i < 0 || !X.R) return []; const nb = near(X, i), got = []; for (const C of PL.COMBOS) if (nb.some(o => C.ok(b, o, X))) { got.push(C); if (s) C.fx(s); } return got; };
-const types = (L, X) => Object.keys(X.BT).filter(k => X.BT[k].from <= L.n && !X.BT[k].gate);
+const types = (L, X, x, y) => Object.keys(X.BT).filter(k => X.BT[k].from <= L.n && !X.BT[k].gate && (SS.forest ? SS.forest.allow(k, L, x, y) : k != 'ltree'));   /* 31p: the Lollipop Tree only on grove floor; a tower in a tree only the shooting kinds */
 const mk = (L, x, y, opts, extra) => { const s = Object.assign({x, y, opts, i:L.spots.length, px:(x + .5)*32, py:(y + .5)*32}, extra); L.spots.push(s); return s; };
 // 1. called by genLevel before the spots get their positions; extra spots go at the END of L.spots
 PL.extraSpots = (L, at, GW, GH, X) => { const P = L.path, isP = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH && P.has(y*GW + x), good = [];
@@ -27,14 +27,14 @@ PL.extraSpots = (L, at, GW, GH, X) => { const P = L.path, isP = (x, y) => x >= 0
     const k = added; mk(L, x, y, [ty[k % ty.length], ty[(k + 1) % ty.length], ty[(k + 2) % ty.length]].filter((v, j, a) => a.indexOf(v) == j), {good:1}); added++; break; } } };
 // 2. build anywhere
 PL.count = R => (R.custom || []).length;
-PL.canPlace = (X, tx, ty) => { const L = X.L, R = X.R, GW = X.GW; if (!L || !R || PL.count(R) >= CUSTOM_MAX) return false; if (tx < 0 || ty < 0 || tx >= GW || ty >= X.GH || (L.T[ty*GW + tx] != G && !(L.T[ty*GW + tx] >= 8 && SS.terr && SS.terr.build(L.T[ty*GW + tx]))) || L.path.has(ty*GW + tx)) return false;   /* sugar-terrain.js: grove floor, snow, hills and sand can be built on too */
+PL.canPlace = (X, tx, ty) => { const L = X.L, R = X.R, GW = X.GW; if (!L || !R || PL.count(R) >= CUSTOM_MAX) return false; if (tx < 0 || ty < 0 || tx >= GW || ty >= X.GH || (L.T[ty*GW + tx] != G && !(L.T[ty*GW + tx] >= 8 && SS.terr && SS.terr.build(L.T[ty*GW + tx])) && !(L.T[ty*GW + tx] == 4 && SS.forest)) || L.path.has(ty*GW + tx)) return false;   /* sugar-terrain.js: grove floor, snow, hills and sand can be built on too */
   if ((L.sp || []).some(s => Math.abs(s.x - tx) <= 1 && Math.abs(s.y - ty) <= 1)) return false;   // not on a Broccoli Field
   return !L.spots.some(o => o.x == tx && o.y == ty); };   // 24v: every open grass tile that is not on the enemies' road (it used to need the road within 2 tiles and 3 tiles between spots)
 PL.why = (X, tx, ty) => 'You can build on any open grass that is not on the enemies’ road: stand on it and press E, or tap it';
-PL.add = (X, tx, ty) => { const L = X.L, R = X.R; if (!PL.canPlace(X, tx, ty)) return -1; (R.custom = R.custom || []).push({x:tx, y:ty}); const s = mk(L, tx, ty, types(L, X), {custom:1}); R.spots[s.i] = null; return s.i; };
+PL.add = (X, tx, ty) => { const L = X.L, R = X.R; if (!PL.canPlace(X, tx, ty)) return -1; (R.custom = R.custom || []).push({x:tx, y:ty}); const s = mk(L, tx, ty, types(L, X, tx, ty), {custom:1}); R.spots[s.i] = null; return s.i; };
 PL.remove = (X, i) => { const L = X.L, R = X.R, s = L.spots[i]; if (!s || !s.custom || R.spots[i] || i != L.spots.length - 1) return; L.spots.pop(); R.spots.length = L.spots.length; R.custom.pop(); };
 // called by startLevel: put back your own spots, and give older saved runs a place for the new spots
-PL.restore = (X) => { const L = X.L, R = X.R; for (const c of R.custom || []) mk(L, c.x, c.y, types(L, X), {custom:1}); while (R.spots.length < L.spots.length) R.spots.push(null); };
+PL.restore = (X) => { const L = X.L, R = X.R; for (const c of R.custom || []) mk(L, c.x, c.y, types(L, X, c.x, c.y), {custom:1}); while (R.spots.length < L.spots.length) R.spots.push(null); };
 // 4. drawing (world coordinates): range circles for the open panel, gold dotted links to combo partners, and a hint square where you can build
 PL.draw = (g, panel, X, bStats) => { const L = X.L, R = X.R, t = X.t; if (!L || !R) return; g.save();
   const ringAt = (x, y, r, col) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([6, 5]); g.lineDashOffset = -t*12; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.fillStyle = col.replace(/[\d.]+\)$/, '.07)'); g.fill(); g.setLineDash([]); };
