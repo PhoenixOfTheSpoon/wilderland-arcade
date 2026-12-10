@@ -7,9 +7,9 @@ const run = async (vp, phone) => { const {b, p, errs, app} = await L.start({ctx:
   await E('document.querySelector("[data-ok]") && document.querySelector("[data-ok]").click()'); await W(200);
   const tapCell = async (x, y) => { const r = await E(`(()=>{ const c = document.querySelector("[aria-label='Cog Hollow'] canvas").getBoundingClientRect(); return {l:c.left, t:c.top, w:c.width, h:c.height}; })()`); const ts = Math.max(18, Math.floor(Math.min(r.w/22, (r.h - 60)/13))), ox = Math.floor((r.w - 22*ts)/2); await p.mouse.click(r.l + ox + x*ts + ts/2, r.t + 56 + y*ts + ts/2); };
   const tools = () => E('[...document.querySelectorAll("[data-tool]")].map(x => x.dataset.tool).join()');
-  let r = await tools(); ok('the toolbar shows the Make tools, Remove and Look, with Make / Move tabs', r == 'belt,gath,smelt,press,wire,asm,del,look' && await E('document.querySelectorAll("[data-grp]").length') == 2, r);
-  await p.keyboard.press('q'); await W(150); r = await tools(); ok('Q switches to the Move tools', r == 'split,merge,filt,sort,arm,del,look', r);
-  await p.keyboard.press('e'); await W(150); r = await tools(); ok('E switches back', r.startsWith('belt,'), r);
+  let r = await tools(); ok('the toolbar shows the Make tools, Remove and Look, with Make / Factory / Move tabs', r == 'belt,gath,smelt,press,wire,asm,del,look' && await E('document.querySelectorAll("[data-grp]").length') == 3, r);
+  await p.keyboard.press('q'); await W(150); await p.keyboard.press('q'); await W(150); r = await tools(); ok('Q twice: past the Factory tools to the Move tools', r == 'split,merge,filt,sort,arm,tunnel,chest,bin,del,look', r);
+  await p.keyboard.press('e'); await p.keyboard.press('e'); await W(150); r = await tools(); ok('E twice goes back', r.startsWith('belt,'), r);
   await p.keyboard.press('9'); await W(150); r = await E('document.querySelector("[data-tool=filt]") && document.querySelector("[data-tool=filt]").style.borderColor'); ok('9 picks the Filter Splitter (and shows the Move group)', !!r, r);
   // a smelter, tapped: its card
   await E(`(()=>{ const d = ${D}; d.set({coins:5000, store:{iron_plate:2}, keep:{}}); d.place('smelt', 10, 6, 0); })()`);

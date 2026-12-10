@@ -1854,3 +1854,12 @@ LEFT, in order:
   - Q194: more Lollipop Helper kinds; helpers come with the extra Bouncy House keeps.
   - Q200: castle levels 6-10 are paid with a NEW currency earned from a bounty list / tasks, instead of coins.
   - Q203: Sprinkle Pop also plays in battle and is in the arcade's music playlist.
+
+31n · COG HOLLOW STAGE 3 (power, wear, priority / overflow, chest, bin, tunnels, land and terrain, jam finder; scheduled check-in)
+- MAP 44 x 26 (cog-hollow.js GW/GH; home plot = the old 22 x 13). load() re-keys old saves once (s.gw missing = 22 wide; buildings keep x, y). layout() asks CX.view (cog-land.js) and fits the owned land (home only = exactly the old size, so old taps and tests still hit the same tiles); only on-screen floor is drawn; a band behind the top text.
+- New cog-land.js: plots (G.plots), terrain TER (seeded), G.dug, landWhy / costAt / digLand / tapLand / buy, belt speed on hills, machine speed on sand, 23 new patches, camera (CX.cam: wheel, pinch, two fingers, right / middle drag, arrow keys, + - Fit buttons, data-view).
+- New cog-power.js: CX.pre (power supply / demand each step, wear, belt stuck time), Boiler + Water Wheel (BD, Factory tab, keys O W, not locked), G.pwBase (set once on first load), tap a worn machine to fix (CX.tapB), the jam finder (CX.jams, J and the Jams button, a list card and red rings), the power meter (CX.hud).
+- cog-belts.js: Tunnel (D, pairs entrance / exit up to 4 apart), Storage Chest (S, 200, filter, arms take out, sell), Bin (Z, never fed by a machine directly), Splitter priority (b.pm 'L' / 'R': overflow only when the priority side is backed up), Merger priority (b.pm 0/1/2). cog-machines.js: CX.panel (any card); cards moved down under the view buttons. cog-quests.js: chapter 7 Power and Land (11 quests, 43 in all).
+- BUG FOUND AND FIXED before publishing: old saves would not have been re-keyed (fresh() already had gw). Also CX.dig name clash (Gatherer dig count vs digging rock) renamed CX.digLand.
+- Tests: cog-stage3-sim.js (37), cog-stage3-ui.js (14 + 15 phone); stage1-sim 36, stage2-sim 23, stage1-ui 27, stage2-ui 19, cog-hollow 19, cog-turn 10, cog-smooth 5.
+- Next: Stage 4 (contracts, research incl. Repair Bots, blueprints C / V, stats, achievements, leaderboard).

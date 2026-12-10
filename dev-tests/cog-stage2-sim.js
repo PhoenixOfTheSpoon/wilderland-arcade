@@ -50,7 +50,7 @@ let saved = null; const api = {cloud:{get:() => saved, set:v => { saved = JSON.p
   { clear(); const g = G(); g.goal = 8; g.q = 10; g.made = {}; g.sold = {}; const seen = []; for (let i = 0; i < 40 && (g.q || 0) < 26; i++) { const q = X.Q[g.q]; seen.push(g.q);
       g.made.steel = 99; g.sold.slag = 99; g.made.brick = 99; g.sold.steel = 99; g.b[k(9, 9)] = {t:'furnace', x:9, y:9, d:0, mk:2, items:[], inb:{}, out:[], p:0}; for (const kk of ['bronze', 'silver_bar', 'grease', 'bolt', 'spring', 'pipe', 'plank', 'glass', 'lens', 'circuit']) g.made[kk] = 99; g.sold.circuit = 99; X.quest.tick(g, .1); }
     ok('chapters 2 to 5 complete one quest at a time, in order', g.q == 26 && seen.join() == '10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25', seen.join());
-    ok('the goal line shows Professor Quill and the Grand Assembler for quest 27', /^PROFESSOR QUILL · GRAND DESIGNS · 27\/32: The GRAND ASSEMBLER/.test(X.quest.line(g)), X.quest.line(g).slice(0, 70)); }
+    ok('the goal line shows Professor Quill and the Grand Assembler for quest 27', /^PROFESSOR QUILL · GRAND DESIGNS · 27\/\d+: The GRAND ASSEMBLER/.test(X.quest.line(g)), X.quest.line(g).slice(0, 70)); }
   // icons and machines draw
   { clear(); const g = G(); g.goal = 8; g.q = 99; d.set({coins:1e6}); let i = 0, err = null; for (const t of ['furnace', 'blend', 'lathe', 'glass', 'circuit', 'grand']) { d.place(t, 6 + 2*i, 6, 0); g.b[k(6 + 2*i, 6)].cur = 0; i++; }
     try { for (const q of Object.keys(IT)) X.K.item(q, 50, 50, 8); for (const b of Object.values(g.b)) { X.drawB(b, b.x*40, b.y*40, T); if (b.t != 'dock') { X.machArt(b, b.x*40 + 20, b.y*40 + 20, true, T); X.card(b); X.cardClose(); } } } catch (e) { err = e.stack; }

@@ -607,4 +607,9 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        - The six Factory machines unlock one at a time with the quests, so a player has to finish chapter 1 (ending with 800 coins a minute) before the Furnace. Should chapter 2 start sooner (for example after quest 9)?
        - Characters: Tilda Brassbottom (tinker), Marlo Hatch (runs the dock), Professor Quill Ottoline (inventor). 32 quests in 6 chapters so far; more come with Stages 3 and 4.
        - Keys: F Furnace, B Blender, L Lathe, G Glassworks, N Circuit Bench, K Grand Assembler (the Factory tab). Perk: Furnace Mk IV makes no slag.
+  228. COG HOLLOW STAGE 3 (31n): proposals, tell me what to change.
+       - POWER: free supply 60, or for an existing factory 110% of what it could use at full speed (so nobody is slowed by the update). Use per working machine: Gatherer 1 ... Grand Assembler 10, +20% a Mk. Boiler 30 (1 coal + 1 water every 5 s), Water Wheel 10 (on water). Short of power, everything slows to the share there is, never below 25%.
+       - WEAR: after about 45 minutes of work a machine runs at 75% until you tap it (free). Too often, too rare, or should it wait for Repair Bots (Stage 4 research)?
+       - LAND: East Ridge 3,000, Low Marsh 8,000, Far Quarry 20,000. Rock: 25 coins to dig (+2 stone); trees free to chop (+2 wood); belts on water cost 5; belts on hills 70%; machines on sand 90%. The Boiler, Water Wheel, Tunnel, Chest and Bin are not locked behind quests (power can matter before chapter 7). OK?
+       - Keys: O Boiler, W Water Wheel, D Tunnel, S Chest, Z Bin, J jam finder, arrow keys move the view, + and - zoom.
 

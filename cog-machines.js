@@ -72,7 +72,7 @@
     if (b.t == 'dock') return 'Mk ' + ROMAN[m] + ': sells for ' + Math.round(6*(m - 1)) + '% more' + (PERK.dock[m] ? '. ' + PERK.dock[m] : '') + '.';
     return 'Mk ' + ROMAN[m] + ': ' + (+(1 + .35*(m - 1)).toFixed(2)) + 'x as fast, holds ' + (K().BUF + 2*(m - 1)) + (PERK[b.t] && PERK[b.t][m] ? '. NEW: ' + PERK[b.t][m] : '') + '.'; };
   CX.card = b => { CX.cardClose(); const k = K(), G = Gx(), el = k.el; cardB = b;
-    card = el('div', {position:'absolute', right:'12px', top:'60px', width:'min(380px, calc(100% - 24px))', maxHeight:'calc(100% - 140px)', overflowY:'auto', background:'#EDE9D8', color:'#121313', borderRadius:'16px', border:'3px solid #121313', padding:'14px 16px', font:'500 14px "Uncut Sans",system-ui,sans-serif', lineHeight:'1.4', zIndex:'4', boxShadow:'0 6px 0 rgba(0,0,0,.35)', boxSizing:'border-box'}); card.dataset.card = b.t;
+    card = el('div', {position:'absolute', right:'12px', top:'96px', width:'min(380px, calc(100% - 24px))', maxHeight:'calc(100% - 180px)', overflowY:'auto', background:'#EDE9D8', color:'#121313', borderRadius:'16px', border:'3px solid #121313', padding:'14px 16px', font:'500 14px "Uncut Sans",system-ui,sans-serif', lineHeight:'1.4', zIndex:'4', boxShadow:'0 6px 0 rgba(0,0,0,.35)', boxSizing:'border-box'}); card.dataset.card = b.t;
     const head = el('div', {display:'flex', alignItems:'center', gap:'8px'}); head.append(el('div', {font:'900 19px "Uncut Sans",system-ui,sans-serif', flex:'1'}, nameOf(b))); const x = btn('Close', CX.cardClose, {background:'#121313', color:'#fff', margin:'0'}); x.dataset.cardClose = '1'; head.append(x); card.append(head);
     card.append(el('p', {margin:'6px 0'}, nowTxt(b)));
     // upgrade
@@ -99,6 +99,9 @@
       const sb = btn('Sell everything in the store', () => { let got = 0; for (const q of ks) { const n = G.store[q] || 0; if (!n) continue; got += n*k.IT[q].v*CX.sell(q); G.store[q] = 0; G.keep[q] = 0; } G.coins += got; G.earned = (G.earned || 0) + got; k.say('+' + Math.floor(got) + ' coins', 2); k.save(); CX.card(b); }, {background:'#fff'}); sb.dataset.sellStore = '1'; sec.append(sb); card.append(sec); }
     if (CX.cardMore) CX.cardMore(b, card);   /* filters and sides for the Move tools (cog-belts.js) */
     k.ov.append(card); };
+  // 31n: a card with any content (buying land, the jam list), in the same place as the building cards
+  CX.panel = (title, tag, fill) => { CX.cardClose(); const k = K(), el = k.el; card = el('div', {position:'absolute', right:'12px', top:'96px', width:'min(380px, calc(100% - 24px))', maxHeight:'calc(100% - 180px)', overflowY:'auto', background:'#EDE9D8', color:'#121313', borderRadius:'16px', border:'3px solid #121313', padding:'14px 16px', font:'500 14px "Uncut Sans",system-ui,sans-serif', lineHeight:'1.4', zIndex:'4', boxShadow:'0 6px 0 rgba(0,0,0,.35)', boxSizing:'border-box'}); card.dataset.card = tag;
+    const head = el('div', {display:'flex', alignItems:'center', gap:'8px'}); head.append(el('div', {font:'900 19px "Uncut Sans",system-ui,sans-serif', flex:'1'}, title)); const x = btn('Close', CX.cardClose, {background:'#121313', color:'#fff', margin:'0'}); x.dataset.cardClose = '1'; head.append(x); card.append(head); fill(card, el); k.ov.append(card); };
   CX.cardB = () => cardB;
   CX.loaded = G => { G.store = G.store || {}; G.keep = G.keep || {}; };
 })();
