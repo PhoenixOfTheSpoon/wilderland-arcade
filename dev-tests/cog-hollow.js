@@ -6,7 +6,7 @@ const L = require('./lib.js');
  let r = await E('(()=>{ const c = [...document.querySelectorAll("*")].find(x => x.children.length < 6 && /COG HOLLOW/.test(x.textContent || "") && x.offsetParent); return !!c; })()'); ok('the Developed Games row has a Cog Hollow card', r);
  await E(app + '.openCog()'); await W(2500);
  r = await E('({ov:!!document.querySelector("[aria-label=\'Cog Hollow\']"), help:/How to play Cog Hollow/.test(document.body.innerText), tools:[...document.querySelectorAll("[data-tool]")].map(x => x.dataset.tool).join()})');
- ok('it opens full screen with the How to play card first, and the tools', r.ov && r.help && r.tools == 'belt,gath,smelt,press,wire,asm,del', r);
+ ok('it opens full screen with the How to play card first, and the tools', r.ov && r.help && r.tools == 'belt,gath,smelt,press,wire,asm,del,look', r);
  await E('document.querySelector("[data-ok]").click()'); await W(200);
  r = await E(D + '.G()'); ok('a new factory: 60 coins, the Truck Dock, goal 1', r.coins == 60 && Object.values(r.b).some(b => b.t == 'dock') && r.goal == 0, {coins:r.coins, goal:r.goal});
  // build a line by hand (through the game's own placing): gatherer on iron (2,4), belt right to the dock at (20,6)

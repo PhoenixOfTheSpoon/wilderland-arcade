@@ -9,6 +9,7 @@
 // window.WLCog.open(api)  api = {cloud:{get, set}, liveKey, profKey, admin, lowFx, closed}
 (function(){
 'use strict';
+const CX = window.WLCogX = window.WLCogX || {};   /* 31h: Stage 1 add-ons (cog-machines.js, cog-belts.js, cog-quests.js) hook in through CX */
 const TAU = Math.PI*2, GW = 22, GH = 13, DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 // ---------- items (value = coins at the Truck Dock) ----------
 const IT = {
@@ -49,22 +50,26 @@ const save = () => { try { G.t = Date.now(); api.cloud && api.cloud.set(G); } ca
 const say = (m, t) => { msg = m; msgT = t || 2.5; };
 // ---------- the simulation ----------
 const BELT_SP = 1.6, GATH_T = 2, BUF = 6;
-const accept = (b, k, fromB) => { if (!b) return false;
-  if (b.t == 'belt') { if (fromB && fromB.t == 'belt') { const [dx, dy] = DIRS[b.d]; if (fromB.x == b.x + dx && fromB.y == b.y + dy) return false; } if (b.items.some(it => it.p < .5)) return false; const e = fromB && Math.abs(fromB.x - b.x) + Math.abs(fromB.y - b.y) == 1 ? [fromB.x - b.x, fromB.y - b.y] : null; b.items.push(e ? {k, p:0, e} : {k, p:0}); return true; }   /* 31h: e = the side it came in from, so a turn is drawn as a smooth curve */
-  if (b.t == 'dock') { const v = IT[k].v; G.coins += v; G.earned += v; G.sold[k] = (G.sold[k] || 0) + 1; G.soldAll = (G.soldAll || 0) + 1; earnLog.push([now(), v]); return true; }
-  const R = BD[b.t].rec; if (!R) return false; if (!R.some(r => r.in[k])) { if (b.out.length >= BUF) return false; b.out.push(k); return true; }   /* something it cannot use goes straight through, so a line never jams for good */
-  if ((b.inb[k] || 0) >= BUF) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; };
+const bufOf = b => BUF + (CX.buf ? CX.buf(b) : 0);
+const accept = (b, k, fromB) => { if (!b) return false; if (CX.accept) { const xa = CX.accept(b, k, fromB); if (xa != null) return xa; }   /* splitters, sorters, arms ... (cog-belts.js) */
+  if (b.t == 'belt') { if (fromB && fromB.t == 'belt') { const [dx, dy] = DIRS[b.d]; if (fromB.x == b.x + dx && fromB.y == b.y + dy) return false; } if (b.items.some(it => it.p < .5)) return false; const e = fromB && Math.abs(fromB.x - b.x) + Math.abs(fromB.y - b.y) == 1 ? [fromB.x - b.x, fromB.y - b.y] : null; b.items.push(e ? {k, p:0, e, f:DIRS.findIndex(([dx, dy]) => dx == e[0] && dy == e[1])} : {k, p:0, f:-1}); return true; }   /* 31h: e (the other chat's 31h) and f = the side it came in from, so a turn is a smooth curve */
+  if (b.t == 'dock') { if (CX.keep && CX.keep(k)) return true; const v = IT[k].v*(CX.sell ? CX.sell(k) : 1); G.coins += v; G.earned += v; G.sold[k] = (G.sold[k] || 0) + 1; G.soldAll = (G.soldAll || 0) + 1; earnLog.push([now(), v]); return true; }
+  const R = BD[b.t].rec; if (!R) return false; if (!R.some(r => r.in[k])) { if (b.out.length >= bufOf(b)) return false; b.out.push(k); return true; }   /* something it cannot use goes straight through, so a line never jams for good */
+  if ((b.inb[k] || 0) >= bufOf(b)) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; };
 const now = () => performance.now()/1000;
 // a building hands its output to a neighbour: a belt that does not point back into it, or the dock
-const pushOut = b => { if (!b.out.length) return; for (let i = 0; i < 4; i++) { const d = (b.d + i) % 4, [dx, dy] = DIRS[d], n = G.b[key(b.x + dx, b.y + dy)]; if (!n) continue;
-    if (n.t == 'belt') { const [ex, ey] = DIRS[n.d]; if (n.x + ex == b.x && n.y + ey == b.y) continue; } else if (n.t != 'dock') continue;
-    if (accept(n, b.out[0], b)) { b.out.shift(); return; } } };
+// 31h: each kind of thing waiting tries in turn (one stuck kind no longer holds up the rest), and a machine can send a product out of one chosen side only (b.os, set on its card)
+const pushOut = b => { if (!b.out.length) return; const tried = new Set(); for (let j = 0; j < b.out.length; j++) { const k = b.out[j]; if (tried.has(k)) continue; tried.add(k); const only = b.os && b.os[k] != null ? b.os[k] : -1;
+  for (let i = 0; i < 4; i++) { const d = (b.d + i) % 4; if (only >= 0 && d != only) continue; const [dx, dy] = DIRS[d], n = G.b[key(b.x + dx, b.y + dy)]; if (!n) continue;
+    if (n.t == 'belt') { const [ex, ey] = DIRS[n.d]; if (n.x + ex == b.x && n.y + ey == b.y) continue; } else if (n.t != 'dock' && !(CX.isLog && CX.isLog(n))) continue;
+    if (accept(n, k, b)) { b.out.splice(j, 1); return; } } } };
 const step = dt => { const list = Object.values(G.b);
-  for (const b of list) { if (b.t == 'gath') { const k = nodeAt(b.x, b.y); if (k && b.out.length < 2) { b.p += dt; if (b.p >= GATH_T) { b.p = 0; b.out.push(k); } } pushOut(b); }
-    else if (BD[b.t].rec) { const R = BD[b.t].rec; if (b.cur == null) { const r = R.findIndex(r => Object.entries(r.in).every(([k, n]) => (b.inb[k] || 0) >= n)); if (r >= 0 && b.out.length < BUF) { b.cur = r; Object.entries(R[r].in).forEach(([k, n]) => b.inb[k] -= n); b.p = 0; } }
-      if (b.cur != null) { b.p += dt; if (b.p >= R[b.cur].t) { Object.entries(R[b.cur].out).forEach(([k, n]) => { for (let i = 0; i < n; i++) b.out.push(k); G.made[k] = (G.made[k] || 0) + n; }); b.cur = null; b.p = 0; b.made = (b.made || 0) + 1; } } pushOut(b); } }
+  for (const b of list) { if (b.t == 'gath') { const k = nodeAt(b.x, b.y); if (k && b.out.length < 2 + (CX.buf ? CX.buf(b) : 0)) { b.p += dt*(CX.spd ? CX.spd(b) : 1); if (b.p >= GATH_T) { b.p = 0; const n = CX.dig ? CX.dig(b) : 1; for (let i = 0; i < n; i++) b.out.push(k); } } pushOut(b); }
+    else if (BD[b.t].rec) { const R = BD[b.t].rec; if (b.cur == null) { const r = R.findIndex(r => Object.entries(r.in).every(([k, n]) => (b.inb[k] || 0) >= n)); if (r >= 0 && b.out.length < bufOf(b)) { b.cur = r; b.x2 = CX.two && CX.two(b) && Object.entries(R[r].in).every(([k, n]) => (b.inb[k] || 0) >= 2*n) ? 2 : 1; Object.entries(R[r].in).forEach(([k, n]) => b.inb[k] -= n*b.x2); b.p = 0; } }   /* x2: two at once (Smelter Mk IV) */
+      if (b.cur != null) { b.p += dt*(CX.spd ? CX.spd(b) : 1); if (b.p >= R[b.cur].t) { Object.entries(R[b.cur].out).forEach(([k, n]) => { n = (CX.outN ? CX.outN(b, k, n) : n)*(b.x2 || 1); for (let i = 0; i < n; i++) b.out.push(k); G.made[k] = (G.made[k] || 0) + n; }); b.cur = null; b.p = 0; b.made = (b.made || 0) + (b.x2 || 1); b.x2 = 1; } } pushOut(b); } }
+  if (CX.step) CX.step(dt, list);   /* splitters, mergers, sorters, picker arms (cog-belts.js) */
   for (const b of list) { if (b.t != 'belt') continue; b.items.sort((a, c) => c.p - a.p); let lim = 1;
-    for (let i = 0; i < b.items.length; i++) { const it = b.items[i]; it.p = Math.min(it.p + BELT_SP*dt, lim); if (it.p >= 1 && i == 0) { const [dx, dy] = DIRS[b.d]; if (accept(G.b[key(b.x + dx, b.y + dy)], it.k, b)) { b.items.splice(i, 1); i--; lim = 1; continue; } } lim = it.p - .5; } }
+    for (let i = 0; i < b.items.length; i++) { const it = b.items[i]; it.p = Math.min(it.p + BELT_SP*(CX.beltSp ? CX.beltSp(b) : 1)*dt, lim); if (it.p >= 1 && i == 0) { const [dx, dy] = DIRS[b.d]; if (accept(G.b[key(b.x + dx, b.y + dy)], it.k, b)) { b.items.splice(i, 1); i--; lim = 1; continue; } } lim = it.p - .5; } }
   const t = now(); while (earnLog.length && earnLog[0][0] < t - 60) earnLog.shift(); };
 const rateNow = () => { if (!earnLog.length) return 0; const span = Math.max(10, now() - earnLog[0][0]); return earnLog.reduce((a, e) => a + e[1], 0)/span; };   // coins a second, over the last minute
 // ---------- building ----------
@@ -73,7 +78,7 @@ const canPlace = (t, x, y) => { if (x < 0 || y < 0 || x >= GW || y >= GH) return
   if (b) return 'Something is already there'; if (t == 'gath') return nodeAt(x, y) ? '' : 'A gatherer must go on an ore patch'; if (nodeAt(x, y)) return 'Only a gatherer can go on an ore patch'; return ''; };
 const place = (t, x, y, d) => { const why = canPlace(t, x, y); if (why) { say(why); return false; } const k = key(x, y), old = G.b[k];
   if (t == 'belt' && old) { old.d = d; return true; } const c = BD[t].cost; if (G.coins < c) { say('Not enough coins (' + c + ' needed)'); return false; } G.coins -= c; G.b[k] = {t, x, y, d, items:[], inb:{}, out:[], p:0}; return true; };
-const remove = (x, y) => { const b = G.b[key(x, y)]; if (!b) return; if (b.t == 'dock') { say('The Truck Dock stays'); return; } G.coins += b.t == 'belt' ? 1 : Math.floor(BD[b.t].cost/2); delete G.b[key(x, y)]; };
+const remove = (x, y) => { const b = G.b[key(x, y)]; if (!b) return; if (b.t == 'dock') { say('The Truck Dock stays'); return; } G.coins += (b.t == 'belt' ? 1 : Math.floor(BD[b.t].cost/2)) + (CX.refund ? CX.refund(b) : 0); delete G.b[key(x, y)]; };
 // ---------- drawing ----------
 const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const circ = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
@@ -89,12 +94,13 @@ const T = () => now();
 const beltPos = (b, it) => { const [dx, dy] = DIRS[b.d], e = it.e || [-dx, -dy], t = Math.max(0, Math.min(1, it.p)), u = 1 - t;
   return [u*u*e[0]*.5 + t*t*dx*.5, u*u*e[1]*.5 + t*t*dy*.5]; };
 const drawB = b => { const x = ox + b.x*ts, y = oy + b.y*ts, cx = x + ts/2, cy = y + ts/2, t = T();
+  if (CX.drawB && CX.drawB(b, x, y, t)) return;   /* belts (smooth turns) and the new tiles are drawn by cog-belts.js; their items in CX.over */
   if (b.t == 'belt') { g.fillStyle = '#4a4650'; rr(x + 2, y + 2, ts - 4, ts - 4, 5); g.fill(); g.save(); g.translate(cx, cy); g.rotate(b.d*Math.PI/2); g.strokeStyle = 'rgba(255,220,120,.55)'; g.lineWidth = 2; const off = (t*BELT_SP*ts) % (ts/3);
       for (let k = -1; k < 3; k++) { const ax = -ts/2 + k*ts/3 + off; if (ax < -ts/2 + 4 || ax > ts/2 - 4) continue; g.beginPath(); g.moveTo(ax - 4, -6); g.lineTo(ax + 2, 0); g.lineTo(ax - 4, 6); g.stroke(); } g.restore();
     const [dx, dy] = DIRS[b.d]; b.items.forEach(it => { const [p0, p1] = beltPos(b, it); item(it.k, cx + p0*ts, cy + p1*ts); }); return; }
   if (b.t == 'dock') { g.fillStyle = '#2f6f9f'; rr(x + 1, y + 3, ts - 2, ts - 6, 6); g.fill(); g.fillStyle = '#ffffff'; rr(x + ts*.18, y + ts*.28, ts*.48, ts*.34, 3); g.fill(); g.fillStyle = '#ff5f9e'; rr(x + ts*.62, y + ts*.36, ts*.24, ts*.26, 3); g.fill(); circ(x + ts*.3, y + ts*.74, ts*.08, '#1a1a20'); circ(x + ts*.7, y + ts*.74, ts*.08, '#1a1a20'); g.fillStyle = '#1a1a20'; g.font = '900 ' + Math.round(ts*.18) + 'px sans-serif'; g.textAlign = 'center'; g.fillText('SELL', x + ts*.42, y + ts*.52); return; }
   const col = {gath:'#5a8a5a', smelt:'#a8503a', press:'#6a6a8a', wire:'#b8863a', asm:'#7a4aa8'}[b.t] || '#666';
-  g.fillStyle = col; rr(x + 3, y + 3, ts - 6, ts - 6, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke();
+  const ins = 3 - .6*((b.mk || 1) - 1); g.fillStyle = CX.tint ? CX.tint(b, col) : col; rr(x + ins, y + ins, ts - 2*ins, ts - 2*ins, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke();
   const busy = b.cur != null || (b.t == 'gath' && nodeAt(b.x, b.y));
   if (b.t == 'gath') { g.strokeStyle = '#e8e0c8'; g.lineWidth = 3; const a = busy ? Math.sin(t*6)*.6 : 0; g.beginPath(); g.moveTo(cx - ts*.2, cy + ts*.2); g.lineTo(cx + Math.cos(-.8 + a)*ts*.25, cy + Math.sin(-.8 + a)*ts*.25); g.stroke(); circ(cx + Math.cos(-.8 + a)*ts*.25, cy + Math.sin(-.8 + a)*ts*.25, ts*.08, '#c8ccd4'); }
   else if (b.t == 'smelt') { g.fillStyle = busy ? '#ffb347' : '#6a3a2a'; g.beginPath(); g.moveTo(cx - ts*.18, cy + ts*.18); g.quadraticCurveTo(cx, cy - ts*.3 - (busy ? Math.sin(t*10)*3 : 0), cx + ts*.18, cy + ts*.18); g.fill(); }
@@ -103,12 +109,13 @@ const drawB = b => { const x = ox + b.x*ts, y = oy + b.y*ts, cx = x + ts/2, cy =
   else if (b.t == 'asm') { gearShape(cx - ts*.1, cy, ts*.12, '#d8dce8', busy ? t*3 : 0); gearShape(cx + ts*.13, cy - ts*.08, ts*.09, '#F9BF01', busy ? -t*4 : 0); }
   // which way it prefers to send things out
   const [dx, dy] = DIRS[b.d]; g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(cx + dx*ts*.36, cy + dy*ts*.36, ts*.06, 0, TAU); g.fill();
+  if (CX.deco) CX.deco(b, x, y, t);   /* Mk II to Mk V show on the machine */
   if (b.cur != null) { const R = BD[b.t].rec[b.cur]; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 6, y + ts - 9, ts - 12, 4); g.fillStyle = '#D5F367'; g.fillRect(x + 6, y + ts - 9, (ts - 12)*Math.min(1, b.p/R.t), 4); } };
 const draw = () => { const W = cv.width, H = cv.height; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1e1b22'; g.fillRect(0, 0, W, H); const dpr = window.devicePixelRatio || 1; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   // the hollow floor
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { g.fillStyle = (x + y) % 2 ? '#3a3540' : '#36313c'; g.fillRect(ox + x*ts, oy + y*ts, ts, ts); }
   NODES.forEach(([x, y, k]) => { const px = ox + x*ts, py = oy + y*ts; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(px + ts/2, py + ts*.62, ts*.42, ts*.24, 0, 0, TAU); g.fill(); for (const [a, b2, s] of [[.3, .45, .2], [.62, .4, .17], [.48, .62, .22]]) item(k, px + ts*a, py + ts*b2, ts*s); });
-  Object.values(G.b).forEach(drawB);
+  Object.values(G.b).forEach(drawB); if (CX.over) CX.over();
   // where the next thing would go
   if (hover && tool != 'del' && !drag) { const why = canPlace(tool, hover[0], hover[1]); g.strokeStyle = why ? 'rgba(255,69,57,.8)' : 'rgba(213,243,103,.9)'; g.lineWidth = 2; rr(ox + hover[0]*ts + 2, oy + hover[1]*ts + 2, ts - 4, ts - 4, 6); g.stroke();
     if (!why && tool == 'belt') { g.save(); g.translate(ox + hover[0]*ts + ts/2, oy + hover[1]*ts + ts/2); g.rotate(rot*Math.PI/2); g.strokeStyle = 'rgba(213,243,103,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-ts*.15, -ts*.2); g.lineTo(ts*.12, 0); g.lineTo(-ts*.15, ts*.2); g.stroke(); g.restore(); }
@@ -116,7 +123,7 @@ const draw = () => { const W = cv.width, H = cv.height; g.setTransform(1, 0, 0, 
   if (hover && tool == 'del') { g.strokeStyle = 'rgba(255,69,57,.9)'; g.lineWidth = 2; rr(ox + hover[0]*ts + 2, oy + hover[1]*ts + 2, ts - 4, ts - 4, 6); g.stroke(); }
   // top: coins, rate, the goal
   g.textAlign = 'left'; g.font = '800 16px "Uncut Sans",system-ui,sans-serif'; g.fillStyle = '#F9BF01'; g.fillText('◉ ' + Math.floor(G.coins).toLocaleString('en-US') + ' coins', 14, 24); g.fillStyle = '#D5F367'; g.fillText(Math.round(rateNow()*60).toLocaleString('en-US') + ' a minute', 200, 24);
-  const gl = GOALS[G.goal]; g.font = '700 13px "Uncut Sans",system-ui,sans-serif'; g.fillStyle = '#ffffff'; g.fillText(gl ? 'GOAL ' + (G.goal + 1) + ' of ' + GOALS.length + ': ' + gl.t + (gl.pay ? '  (+' + gl.pay + ')' : '') : 'All goals done for now. Research, power and contracts are coming in the next update.', 14, 46);
+  const gl = GOALS[G.goal]; g.font = '700 13px "Uncut Sans",system-ui,sans-serif'; g.fillStyle = '#ffffff'; g.fillText(gl ? 'GOAL ' + (G.goal + 1) + ' of ' + GOALS.length + ': ' + gl.t + (gl.pay ? '  (+' + gl.pay + ')' : '') : CX.quest ? CX.quest.line(G) : 'All goals done for now.', 14, 46);
   if (msgT > 0) { g.font = '800 15px "Uncut Sans",system-ui,sans-serif'; const w = g.measureText(msg).width + 30, bx = (W/dpr - w)/2, by = oy + GH*ts - 46; g.fillStyle = 'rgba(18,19,19,.88)'; rr(bx, by, w, 32, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(msg, W/dpr/2, by + 21); } };
 // ---------- the overlay, toolbar and input ----------
 const el = (t, st, txt) => { const e = document.createElement(t); if (st) Object.assign(e.style, st); if (txt != null) e.textContent = txt; return e; };
@@ -125,7 +132,10 @@ const layout = () => { const dpr = window.devicePixelRatio || 1, W = ov.clientWi
 const cellAt = e => { const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left - ox)/ts), y = Math.floor((e.clientY - r.top - oy)/ts); return x >= 0 && y >= 0 && x < GW && y < GH ? [x, y] : null; };
 const ARW = ['→', '↓', '←', '↑'], ARN = ['right', 'down', 'left', 'up'];
 let rotB = null; const turn = () => { rot = (rot + 1) % 4; if (rotB) rotB.textContent = 'Turn (R) ' + ARW[rot]; say('Next belt or machine points ' + ARN[rot], 1.2); };   // 30-: Turn also sets which way a tapped belt points
-const toolBar = () => { bar.innerHTML = ''; TOOLS.forEach(k => { const b = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'2px solid ' + (tool == k ? '#D5F367' : 'transparent'), background:tool == k ? '#3a4a2a' : '#2a2630', color:'#fff', cursor:'pointer', minWidth:'78px'}, k == 'del' ? 'Remove (X)' : BD[k].n + ' ' + BD[k].cost + ' (' + BD[k].key + ')'); b.dataset.tool = k; b.title = k == 'del' ? 'Take a building or belt away (you get half back)' : BD[k].d; b.onclick = () => { tool = k; toolBar(); }; bar.append(b); });
+let grp = 'make'; const GRPS = [['make', 'Make'], ['move', 'Move']];   /* 31h: two groups of tools (Q / E switch); Remove, Look and Turn are always there */
+const toolBar = () => { bar.innerHTML = ''; if (TOOLS.some(k => BD[k] && BD[k].grp)) GRPS.forEach(([id, nm]) => { const b = el('button', {font:'900 12px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'999px', border:'2px solid ' + (grp == id ? '#F9BF01' : '#4a4650'), background:grp == id ? '#F9BF01' : 'transparent', color:grp == id ? '#121313' : '#fff', cursor:'pointer'}, nm); b.dataset.grp = id; b.title = 'Q / E switch between the Make and Move tools'; b.onclick = () => { grp = id; toolBar(); }; bar.append(b); });
+  TOOLS.filter(k => k == 'del' || (BD[k].grp || 'make') == grp).forEach(k => { const b = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'2px solid ' + (tool == k ? '#D5F367' : 'transparent'), background:tool == k ? '#3a4a2a' : '#2a2630', color:'#fff', cursor:'pointer', minWidth:'78px'}, k == 'del' ? 'Remove (X)' : BD[k].n + ' ' + BD[k].cost + ' (' + BD[k].key + ')'); b.dataset.tool = k; b.title = k == 'del' ? 'Take a building or belt away (you get half back)' : BD[k].d; b.onclick = () => { tool = k; toolBar(); }; bar.append(b); });
+  if (CX.card) { const lb = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'2px solid ' + (tool == 'look' ? '#D5F367' : 'transparent'), background:tool == 'look' ? '#3a4a2a' : '#2a2630', color:'#fff', cursor:'pointer'}, 'Look (I)'); lb.dataset.tool = 'look'; lb.title = 'Tap anything to open its card: upgrades, filters, which side things come out'; lb.onclick = () => { tool = 'look'; toolBar(); }; bar.append(lb); }
   const rb = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'none', background:'#2a2630', color:'#fff', cursor:'pointer'}, 'Turn (R) ' + ARW[rot]); rb.dataset.turn = '1'; rb.title = 'Pick which way the next belt or machine points'; rb.onclick = () => { turn(); rb.blur(); }; rotB = rb; bar.append(rb);
   const hb = el('button', {font:'900 15px "Uncut Sans",system-ui,sans-serif', padding:'8px 12px', borderRadius:'10px', border:'none', background:'#F9BF01', color:'#121313', cursor:'pointer', marginLeft:'auto'}, '?'); hb.dataset.help = '1'; hb.onclick = () => showHelp(true); bar.append(hb);
   const xb = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 12px', borderRadius:'10px', border:'none', background:'#a83a3a', color:'#fff', cursor:'pointer'}, 'Close'); xb.dataset.close = '1'; xb.onclick = close; bar.append(xb); };
@@ -134,26 +144,30 @@ const showHelp = on => { help = on; if (helpEl) { helpEl.remove(); helpEl = null
   c.append(el('div', {font:'900 20px "Uncut Sans",system-ui,sans-serif', marginBottom:'8px'}, 'How to play Cog Hollow'));
   ['Build a factory that makes things and sells them at the Truck Dock.', 'GATHERER: put it on an ore patch. BELT: drag to draw, or tap to place one pointing the way Turn shows; things ride the way the arrows point. A machine takes things from belts that point into it and puts what it makes on a belt next to it.',
    'Smelter: ore to plate. Gear Press: 2 iron plates to a gear. Wire Mill: a copper plate to 2 wire. Assembler: a gear and 2 wire to a clockwork. Anything a machine cannot use goes straight through it.', 'Follow the GOAL at the top. While you are away your factory earns half of what it was earning, for up to 2 hours.',
-   'Mouse or touch: pick a tool below, then tap or drag on the floor. Keys: 1 to 6 pick a tool, X Remove, R (or the Turn button) picks which way the next belt or machine points; tap a belt to point it that way, ? this card, Esc closes.'].forEach(p => c.append(el('p', {margin:'6px 0'}, p)));
+   'MOVE tools (Q or E switch to them): Splitter, Merger, Filter Splitter (the items you pick go left), Sorter (one item for each side) and Picker Arm (lifts from behind it, puts down in front; set Only take). Tap any building, or use Look (I), to open its card: upgrades from Mk I to Mk V, filters, and which side things come out. Upgrades cost coins and your own products, which the Truck Dock keeps in its store when you ask it to.', 'Mouse or touch: pick a tool below, then tap or drag on the floor. Keys: 1 to 6 pick a tool, 7 8 9 0 and A the Move tools, Q or E switch tool groups, I Look, X Remove, R (or the Turn button) picks which way the next belt or machine points; tap a belt to point it that way, ? this card, Esc closes.'].forEach(p => c.append(el('p', {margin:'6px 0'}, p)));
   const ok = el('button', {font:'800 15px "Uncut Sans",system-ui,sans-serif', padding:'10px 18px', borderRadius:'999px', border:'none', background:'#00B451', color:'#fff', cursor:'pointer', marginTop:'8px'}, 'Let’s build'); ok.dataset.ok = '1'; ok.onclick = () => showHelp(false); c.append(ok); helpEl.append(c); ov.append(helpEl); };
-const down = e => { if (help) return; const c = cellAt(e); if (!c) return; e.preventDefault(); cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+const down = e => { if (help || (CX.cardOpen && CX.cardOpen())) return; const c = cellAt(e); if (!c) return; e.preventDefault(); cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+  { const ob = G.b[key(c[0], c[1])]; if (CX.card && ob && (tool == 'look' || (tool != 'del' && tool != 'belt' && !(BD[tool] && BD[tool].belty && ob.t == 'belt')))) { CX.card(ob); return; } if (tool == 'look') return; }   /* 31h: tap a building to open its card */
   if (tool == 'del') { remove(c[0], c[1]); drag = {del:1}; return; }
   if (tool == 'belt') { drag = {belt:1, last:c, placed:0}; const b = G.b[key(c[0], c[1])]; if (!b || b.t == 'belt') { if (place('belt', c[0], c[1], rot)) drag.placed = 1; } return; }
-  place(tool, c[0], c[1], rot); };
+  if (place(tool, c[0], c[1], rot) && CX.placed) CX.placed(G.b[key(c[0], c[1])]); };
 const move = e => { const c = cellAt(e); hover = c; if (!drag || !c) return;
   if (drag.del) { remove(c[0], c[1]); return; }
   if (drag.belt && (c[0] != drag.last[0] || c[1] != drag.last[1])) { const [lx, ly] = drag.last; let cx = c[0], cy = c[1]; if (Math.abs(cx - lx) + Math.abs(cy - ly) != 1) { if (Math.abs(cx - lx) >= Math.abs(cy - ly)) { cx = lx + Math.sign(cx - lx); cy = ly; } else { cy = ly + Math.sign(cy - ly); cx = lx; } }
     const d = DIRS.findIndex(([dx, dy]) => dx == cx - lx && dy == cy - ly), prev = G.b[key(lx, ly)]; if (prev && prev.t == 'belt') prev.d = d;
     const nb = G.b[key(cx, cy)]; if (!nb || nb.t == 'belt') place('belt', cx, cy, d); drag.last = [cx, cy]; } };
 const up = () => { drag = null; save(); };
-const keyd = e => { if (!ov) return; const k = e.key; if (!/^(y|Y|F8|F9)$/.test(k) && !(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) e.stopPropagation();   /* the arcade's floor keys (R Rebirth Road, M, U, P, T) used to open things hidden under the game */ if (k == 'Escape') { e.preventDefault(); if (help) showHelp(false); else close(); return; } if (k == '?' ) { showHelp(!help); return; }
-  const t = TOOLS.find(x => BD[x] && BD[x].key == k); if (t) { tool = t; toolBar(); return; } if (k == 'x' || k == 'X' || k == 'Delete') { tool = 'del'; toolBar(); return; } if (k == 'r' || k == 'R') turn(); };
+const keyd = e => { if (!ov) return; const k = e.key; if (!/^(y|Y|F8|F9)$/.test(k) && !(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) e.stopPropagation();   /* the arcade's floor keys (R Rebirth Road, M, U, P, T) used to open things hidden under the game */ if (k == 'Escape') { e.preventDefault(); if (CX.cardOpen && CX.cardOpen()) { CX.cardClose(); return; } if (help) showHelp(false); else close(); return; } if (k == '?' ) { showHelp(!help); return; } if (CX.cardOpen && CX.cardOpen()) return;
+  if ((k == 'q' || k == 'Q' || k == 'e' || k == 'E') && TOOLS.some(x => BD[x] && BD[x].grp)) { grp = grp == 'make' ? 'move' : 'make'; toolBar(); return; } if ((k == 'i' || k == 'I') && CX.card) { tool = 'look'; toolBar(); return; }
+  const t = TOOLS.find(x => BD[x] && BD[x].key == k.toLowerCase()); if (t) { tool = t; grp = BD[t].grp || 'make'; toolBar(); return; } if (k == 'x' || k == 'X' || k == 'Delete') { tool = 'del'; toolBar(); return; } if (k == 'r' || k == 'R') turn(); };
 const loop = ms => { if (!ov) return; const t = ms/1000, dt = Math.min(.1, last ? t - last : 0); last = t; step(dt); msgT = Math.max(0, msgT - dt);
-  const gl = GOALS[G.goal]; if (gl && gl.done(G, {rate:rateNow()})) { G.coins += gl.pay; say('Goal done!' + (gl.pay ? ' +' + gl.pay + ' coins' : ''), 3); G.goal++; save(); }
+  const gl = GOALS[G.goal]; if (gl && gl.done(G, {rate:rateNow()})) { G.coins += gl.pay; say('Goal done!' + (gl.pay ? ' +' + gl.pay + ' coins' : ''), 3); G.goal++; save(); } else if (!gl && CX.quest) CX.quest.tick(G, dt);
   saveT -= dt; if (saveT <= 0) { saveT = 5; G.rate = rateNow(); save(); } draw(); raf = requestAnimationFrame(loop); };
 // ---------- open / close ----------
 const AWAY_CAP = 2*3600, AWAY_SHARE = .5;
-const open = a => { api = a; if (ov) return; load(); G.plays = (G.plays || 0) + 1; earnLog = [];
+const ADDONS = ['cog-machines.js', 'cog-belts.js', 'cog-quests.js']; let addP = null;   /* 31h: Stage 1 add-ons, loaded once before the first open */
+const loadAddons = () => addP || (addP = Promise.all(ADDONS.map(f => new Promise(res => { const e = document.createElement('script'); e.src = f + '?v=' + (window.WL_BUILD || ''); e.onload = e.onerror = () => res(); document.head.append(e); }))));
+const open = a => { if (addP !== true) { if (!addP) loadAddons().then(() => { addP = true; open(a); }); return; } api = a; if (ov) return; load(); if (CX.loaded) CX.loaded(G); G.plays = (G.plays || 0) + 1; earnLog = [];
   ov = el('div', {position:'fixed', inset:'0', zIndex:'99960', background:'#1e1b22', display:'flex', flexDirection:'column'}); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Cog Hollow');
   cv = el('canvas', {display:'block', touchAction:'none', flex:'1 1 auto'}); g = cv.getContext('2d'); bar = el('div', {display:'flex', gap:'6px', padding:'8px', background:'#121313', flexWrap:'wrap', alignItems:'center', minHeight:'64px', boxSizing:'border-box'});
   ov.append(cv, bar); document.body.append(ov); layout(); toolBar();
@@ -163,5 +177,6 @@ const open = a => { api = a; if (ov) return; load(); G.plays = (G.plays || 0) + 
   if (pay > 0) { G.coins += pay; say('While you were away: +' + pay.toLocaleString('en-US') + ' coins (' + Math.round(secs/60) + ' min, at most 2 hours)', 5); } G.lastAway = {secs, pay};
   if (G.plays <= 3) showHelp(true); last = 0; raf = requestAnimationFrame(loop); save(); };
 const close = () => { if (!ov) return; G.rate = rateNow(); save(); cancelAnimationFrame(raf); document.removeEventListener('keydown', keyd); window.removeEventListener('resize', layout); ov.remove(); ov = null; helpEl = null; help = false; try { api && api.closed && api.closed(); } catch (e) {} };
+CX.K = {DOCK, NODES, GOALS, get G() { return G; }, get g() { return g; }, set g(v) { g = v; }, get ts() { return ts; }, get ox() { return ox; }, get oy() { return oy; }, get ov() { return ov; }, get tool() { return tool; }, get rot() { return rot; }, IT, BD, TOOLS, DIRS, GW, GH, BELT_SP, BUF, GATH_T, key, accept, nodeAt, say, save, now, rr, circ, gearShape, item, el, rateNow, toolBar:() => toolBar(), bufOf};
 window.WLCog = {open, close, BD, IT, GOALS, NODES, DOCK, _dbg:{G:() => G, beltPos, step, place, remove, rate:rateNow, set:o => Object.assign(G, o), tool:t => { tool = t; }, accept, key}};
 })();
