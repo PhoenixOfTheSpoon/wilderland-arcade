@@ -1849,3 +1849,8 @@ LEFT, in order:
 - cog-quests.js: 32 quests in 6 chapters (Tilda, Marlo, Professor Quill); cog-machines.js: every machine with recipes can be upgraded (was a fixed list).
 - Tests: cog-stage2-sim.js (23), cog-stage2-ui.js (9 x 2, laptop and phone); cog-stage1-sim 36, cog-stage1-ui 27, cog-hollow 19, cog-turn 10, cog-smooth 5 pass.
 - Next: Stage 3 (power, wear, priority / overflow, chest, bin, underground belts and bridges, plots and terrain, jam finder).
+
+>>> TO THE SUGAR SIEGE CHAT (WORK-QUEUE item 15, Jonah's answers of Dec 10, passed on by the builder chat; I did not touch sugar-*.js because you are working there):
+  - Q194: more Lollipop Helper kinds; helpers come with the extra Bouncy House keeps.
+  - Q200: castle levels 6-10 are paid with a NEW currency earned from a bounty list / tasks, instead of coins.
+  - Q203: Sprinkle Pop also plays in battle and is in the arcade's music playlist.
