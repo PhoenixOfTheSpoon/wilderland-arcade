@@ -815,7 +815,10 @@ W.mount = (root, api) => {
       const b = E('button', {cls:'wlp-chip'+(on?' on':''), style:{boxShadow:W.skinStyle(s.id), opacity:ok?1:.5}, onclick:()=>{ if (!ok) return api.sfx('bad'); set({skin:s.id}); api.sfx('blip'); render(); }}, s.n+(ok?'':s.rb ? ' · 🔒 Rebirth '+s.rb : ' · 🔒 '+s.stars+' ⭐')); sk.appendChild(b); });
     box.appendChild(sk);
     box.appendChild(E('div', {cls:'wlp-h'}, 'GOLDEN HALL · WILDERLAND PRIZES (GOLDEN STARS)'));
-    const gg = E('div', {cls:'wlp-grid'}); CAT.filter(it => it.col==='golden').forEach(it => gg.appendChild(prizeCard(it))); box.appendChild(gg); return box; };
+    const gg = E('div', {cls:'wlp-grid'}); CAT.filter(it => it.col==='golden').forEach(it => gg.appendChild(prizeCard(it))); box.appendChild(gg);
+    if (W.sp && W.sp.setAuto) { const on = !!p.spAuto, t = E('button', {cls:'wlp-buy', onclick:()=>{ W.sp.setAuto(!on); setTimeout(render, 50); }}, 'Auto Super Prestige: '+(on ? 'ON' : 'OFF')); t.id = 'wlp-sp-auto';   /* 31e: the switch is here too, so it can be turned off any time */
+      box.insertBefore(E('div', {cls:'wlp-box'}, E('div', {style:{fontWeight:800, color:'#14204a'}}, 'Super Prestige'), E('div', {cls:'wlp-small'}, 'When this is ON, Super Prestige happens by itself as soon as your next Rebirth costs a new currency, with no pop-up. It cannot be undone.'), t), box.children[1] || null); }
+    return box; };
 
   const stats = () => { const p = P(), box = E('div'); const rows = games.map(g => ({g, n:(p.played||{})[g.id]||0, best:(p.best||{})[g.id]||0})).sort((a,b)=>b.n-a.n), mx = Math.max(1, ...rows.map(r=>r.n));
     box.appendChild(E('div', {cls:'wlp-small', style:{marginBottom:'8px'}}, W.fmt(Object.values(p.played||{}).reduce((a,b)=>a+b,0))+' games finished in total · kept with your profile across every update'));

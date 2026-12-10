@@ -49,13 +49,17 @@
         line('• Rebirth costs start again at ' + W.fmt(SP.START) + ' ' + to + '.'),
         line('• You keep every star, prize, pet, upgrade and saved game. What is in your wallet stays there.'),
         el('div', {margin:'8px 0', fontSize:'13px', fontWeight:'800', color:'#B3001B'}, 'This cannot be undone.'),
+        (() => { const P0 = A._rbP(), on = !!(P0 && P0.spAuto), t = btn('Auto Super Prestige: ' + (on ? 'ON' : 'OFF'), on ? '#D5F367' : '#e4dfca', '#14204a', () => { SP.setAuto(!(A._rbP() || {}).spAuto); close(); open(); }); t.id = 'wl-sp-auto'; t.title = 'When ON, Super Prestige happens by itself as soon as it is ready, with no pop-up'; return el('div', {marginTop:'8px'}, t); })(),
         el('div', {display:'flex', gap:'8px', flexWrap:'wrap', justifyContent:'flex-end', marginTop:'10px'},
           btn('Not now', '#e4dfca', '#14204a', close),
           btn('Super Prestige', '#015640', '#fff', () => { const P2 = A._rbP(), pt = SP.patch(P2); close(); if (!pt || !A._rbSet) return; A._rbSet(pt); if (A.sfx) A.sfx('win'); if (A._rbToast) A._rbToast('SUPER PRESTIGE · YOU NOW EARN ' + W.curName(pt.sp.k).toUpperCase()); tick(); }))));
     document.body.appendChild(card); };
   SP.open = open;
+  // 31e AUTO SUPER PRESTIGE (Jonah: "auto super prestige", a free switch): when P.spAuto is on, it happens by itself as soon as it is ready (no pop-up). Off by default.
+  SP.setAuto = on => { if (!A._rbSet) return; A._rbSet({spAuto:!!on}); if (A._rbToast) A._rbToast('AUTO SUPER PRESTIGE ' + (on ? 'ON' : 'OFF')); };
+  SP.auto = () => { try { const P = A._rbP && A._rbP(); if (!P || !P.spAuto || !A._rbSet || (A._rbBusy && A._rbBusy()) || !SP.can(P)) return false; const pt = SP.patch(P); if (!pt) return false; close(); A._rbSet(pt); if (A.sfx) A.sfx('win'); if (A._rbToast) A._rbToast('AUTO SUPER PRESTIGE · YOU NOW EARN ' + W.curName(pt.sp.k).toUpperCase()); return true; } catch (e) { return false; } };
   const tick = () => { let show = false; try { const P = A._rbP && A._rbP(); show = !!(P && A._rbSet && !(A._rbBusy && A._rbBusy()) && SP.can(P)); } catch (e) {}
     if (show && !pill) { pill = el('button', {position:'fixed', left:'10px', bottom:'10px', zIndex:'470', border:'2px solid #ffd08a', borderRadius:'999px', padding:'9px 14px', fontFamily:'inherit', fontWeight:'900', fontSize:'13px', letterSpacing:'.06em', cursor:'pointer', background:'#14204a', color:'#ffd08a', boxShadow:'0 4px 14px rgba(0,0,0,.4)'}, 'SUPER PRESTIGE'); pill.id = 'wl-sp-pill'; pill.onclick = open; document.body.appendChild(pill); }
     else if (!show && pill) { pill.remove(); pill = null; } };
-  setInterval(tick, 1500);
+  setInterval(() => { SP.auto(); tick(); }, 1500);
 })();

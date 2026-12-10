@@ -1802,3 +1802,7 @@ LEFT, in order:
 - saveUsername(given) takes the name straight from the door (no wait on setState), and the door's save catches errors that happen after the name is already saved (it used to say "could not be saved" when only the score post after it failed).
 - Rules: Jonah asked for the rules file to publish. A full firestore.rules with ONLY the 30r staff change applied was sent to him in chat (repo copy unchanged until he publishes). The 30q cursors rule is not in it (nothing uses it yet).
 - Test door.js +1 (saving the name on the door) = 43.
+
+31e · AUTO SUPER PRESTIGE (Jonah 13:37 "auto super prestige"; he chose "a switch, free")
+- super-prestige.js: SP.setAuto(on) writes P.spAuto (PEXTRA); SP.auto() runs every 1.5 s before tick(): with spAuto on, not mid-Rebirth and SP.can(P), it applies SP.patch at once (no card) and toasts. Switch on the Super Prestige card (#wl-sp-auto) and on the Prize Counter Rebirth tab (prizes2.js, #wlp-sp-auto) so it can be turned off any time. Off by default; nothing else changes.
+- Test super-prestige-auto.js (6); super-prestige.js 20 still passes.
