@@ -1540,3 +1540,5 @@ LEFT, in order:
 - staff.js: the owner listens to ready; Hire and manage shows "RECOMMENDED RANK UP · finished every <rank> task" when the line's rank is the person's current rank (not at the top rank). The owner still decides.
 - Tests: dev-tests/staff-tasks3.js (13). staff-tasks 23 (ladder check accepts the new art), staff-tasks2 14, staff-ranks 34, staff-powers 29, smoke clean.
 - NEXT: stage 4 (accepted flags), then the Sugar Siege list.
+
+- 29b (Dec 10, overnight): STAFF TASKS stage 4, accepted flags. New rules match /flagOk/{uid} {n, day, dn, at}: closers (canClose) or the owner, never for themselves, +1 at a time, 3 a day; batched with the report delete and a staffLog line (rules-test.mjs: 61 pass on the emulator). Client: staffX.acceptFlag / myFlagOk (firebase-sync.js), a Correct flag button in Reports (staff.js), S.faLive switches the rank flag bonus to r.fa and opens the fl10/fl50 milestones (staff-tasks2/3). Until Jonah publishes the rules, myFlagOk errors, faLive stays false and old flag counting is unchanged. Test: dev-tests/staff-flags.js (11).

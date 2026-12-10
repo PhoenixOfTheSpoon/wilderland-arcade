@@ -88,4 +88,19 @@ await t('staff: a Manager cannot change the staff list', assertFails(updateDoc(d
 await t('staff: a Manager cannot switch the door', assertFails(updateDoc(doc(as('u-mgr'), 'config', 'control'), { gate: { on: true } })));
 await t('nobody but the owner switches the door', assertFails(updateDoc(doc(as('u-zed'), 'config', 'control'), { gate: { on: false } })));
 await t('the owner switches the door', assertSucceeds(updateDoc(doc(as('u-owner', OWNER), 'config', 'control'), { gate: { on: true, all: false, until: 0 } })));
+// ---------- ACCEPTED FLAGS (29b) ----------
+await ctrl();
+const okw = (by, uid, n, day, dn) => setDoc(doc(as(by, by == 'u-owner' ? OWNER : null), 'flagOk', uid), { n, day, dn, at: serverTimestamp() });
+await t('flags: a Mod marks a Trial Helper\'s flag correct (first one)', assertSucceeds(okw('u-mod', 'u-trial', 1, '2026-12-10', 1)));
+await t('flags: the second and third the same day', assertSucceeds(okw('u-mod', 'u-trial', 2, '2026-12-10', 2).then(() => okw('u-head', 'u-trial', 3, '2026-12-10', 3))));
+await t('flags: a fourth the same day is refused', assertFails(okw('u-mod', 'u-trial', 4, '2026-12-10', 4)));
+await t('flags: the next day counts again', assertSucceeds(okw('u-mod', 'u-trial', 4, '2026-12-11', 1)));
+await t('flags: jumping by two is refused', assertFails(okw('u-mod', 'u-trial', 6, '2026-12-11', 2)));
+await t('flags: a Trial Helper cannot mark flags correct', assertFails(okw('u-trial', 'u-zed', 1, '2026-12-11', 1)));
+await t('flags: nobody marks their own', assertFails(okw('u-mod', 'u-mod', 1, '2026-12-11', 1)));
+await t('flags: the owner marks one correct', assertSucceeds(okw('u-owner', 'u-mod', 1, '2026-12-11', 1)));
+await t('flags: the flagger reads their own count', assertSucceeds(getDoc(doc(as('u-trial'), 'flagOk', 'u-trial'))));
+await t('flags: another player cannot read it', assertFails(getDoc(doc(as('u-zed'), 'flagOk', 'u-trial'))));
+await seed(db => setDoc(doc(db, 'reports', 'r1'), { mid: 'm1', t: 'STAFF Trial Helper: Unkind', u: 'Zed', uid: 'u-zed', by: 'u-trial', byU: 'Tri', at: Timestamp.now() }));
+await t('flags: mark correct + close the report + log it, in one batch', assertSucceeds((() => { const db = as('u-mod'), b = writeBatch(db); b.set(doc(db, 'flagOk', 'u-trial'), { n: 5, day: '2026-12-11', dn: 2, at: serverTimestamp() }); b.delete(doc(db, 'reports', 'r1')); b.set(doc(db, 'staffLog', 'l1'), { by: 'u-mod', rank: 'mo', what: 'flag marked correct', target: 'u-trial', n: 'Tri', at: serverTimestamp() }); return b.commit(); })()));
 console.log('RULES ' + pass + ' pass, ' + fail + ' fail'); if (fail) process.exitCode = 1; await env.cleanup();

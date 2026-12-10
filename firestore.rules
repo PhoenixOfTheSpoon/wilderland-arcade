@@ -234,6 +234,18 @@ service cloud.firestore {
       allow create, update: if isAdmin();
     }
     // Settings everyone reads (control record, season, maintenance, chat on/off, mutes); only the admin writes.
+    // ================= ACCEPTED FLAGS (29b): staff tasks stage 4 =================
+    // When a closer (Head Helper, Mod and up) or the owner marks a staff member's flag "correct", that flagger's record goes up by exactly one,
+    // at most 3 a day. Nobody marks their own. The flagger can read their own count; it pays a small task bonus and two milestones. It is never
+    // a count of punishments: it only says the flag was right.
+    match /flagOk/{uid} {
+      function okShape() { return data().keys().hasOnly(['n', 'day', 'dn', 'at']) && data().day is string && data().day.size() <= 10 && data().at == request.time; }
+      allow read: if isAdmin() || canClose() || (signedIn() && me() == uid);
+      allow create: if (isAdmin() || canClose()) && uid != me() && okShape() && data().n == 1 && data().dn == 1;
+      allow update: if (isAdmin() || canClose()) && uid != me() && okShape() && data().n == resource.data.n + 1
+        && ((data().day == resource.data.day && data().dn == resource.data.dn + 1 && data().dn <= 3) || (data().day != resource.data.day && data().dn == 1));
+      allow delete: if isAdmin();
+    }
     // ================= THE DOOR (28x): applications to enter the arcade, and to become staff =================
     // An application is the player's own record: pick-list answers as short codes (a), one typed line (t, 80 letters, the chat filters),
     // sent at most once every 5 minutes. Only the owner reads them all; the owner accepts by writing members/{uid}.

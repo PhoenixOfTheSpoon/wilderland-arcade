@@ -199,6 +199,11 @@ WLCloud.staffX = {
   flags: cb => onSnapshot(query(collection(db, 'flags'), orderBy('at', 'desc'), limit(60)), s => cb(rows(s)), e => cb(null, e)),
   note: (rank, what) => { needMe(); return addDoc(collection(db, 'staffLog'), { by: ME.uid, rank: String(rank || ''), what: String(what).slice(0, 40), target: ME.uid, n: '', at: serverTimestamp() }); },   /* 27g: a plain line for the owner, e.g. 'finished rank tasks' */
   log: cb => onSnapshot(query(collection(db, 'staffLog'), orderBy('at', 'desc'), limit(50)), s => cb(rows(s)), e => cb(null, e)),
+  // 29b ACCEPTED FLAGS (needs the 29b rules): mark a staff member's flag correct = their count + 1 (3 a day), the report closed, one log line. All in one transaction.
+  acceptFlag: (rid, by, name, rank, day) => { needMe(); const ref = doc(db, 'flagOk', by); return runTransaction(db, async tx => { const cur = await tx.get(ref), o = cur.exists() ? cur.data() : null, n = ((o && o.n) | 0) + 1, dn = o && o.day == day ? ((o.dn | 0) + 1) : 1;
+    if (dn > 3) throw Object.assign(new Error('That staff member already has 3 flags marked correct today. Close the report the usual way.'), { code: 'cap' });
+    tx.set(ref, { n, day: String(day).slice(0, 10), dn, at: serverTimestamp() }); tx.delete(doc(db, 'reports', rid)); tx.set(doc(collection(db, 'staffLog')), { by: ME.uid, rank: String(rank), what: 'flag marked correct', target: String(by), n: String(name || '').slice(0, 16), at: serverTimestamp() }); }); },
+  myFlagOk: cb => { if (!ME) return () => {}; return onSnapshot(doc(db, 'flagOk', ME.uid), s => cb(s.exists() ? s.data() : { n: 0 }), e => cb(null, e)); },
   ready: cb => onSnapshot(query(collection(db, 'staffLog'), where('what', '==', 'finished rank tasks'), limit(300)), s => cb(rows(s)), e => cb(null, e)),   // 29a: staff who finished their rank list (the owner's Hire and manage tags)
 };
 // Temporary kick: the player's tabs show a countdown screen until the time is up.

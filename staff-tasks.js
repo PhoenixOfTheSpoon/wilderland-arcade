@@ -117,8 +117,8 @@ const note = (kind, v) => { if (!api || !W.isStaff || !W.isStaff()) return; cons
   else if (kind == 'rule') both(o => addSet(o, 'rules', String(v)));
   else if (kind == 'qday') D.c.qday = 1; else if (kind == 'qweek') Wk.c.qweek = 1; else if (kind == 'help') Wk.c.help = 1; else if (kind == 'event') Wk.c.event = 1;
   else if (kind == 'welcome') addSet(Wk, 'welcome', String(v));
-  const rc = W.STT.rankNote ? W.STT.rankNote(all, kind, v) : false; if (W.STT.msNote) W.STT.msNote(all, kind, v);   // 29a: milestones (staff-tasks3.js)   // 28z: the rank's own counters (staff-tasks2.js)
-  pay(dw); const changed = save(all); if (rc && W._bump) setTimeout(() => { try { W._bump('sync', 0); } catch (e) {} }, 0);   // staff.js pays rank tasks
+  const rc = W.STT.rankNote ? W.STT.rankNote(all, kind, v) : false; const mc = W.STT.msNote ? W.STT.msNote(all, kind, v) : false;   // 29a: milestones (staff-tasks3.js)   // 28z: the rank's own counters (staff-tasks2.js)
+  pay(dw); const changed = save(all); if ((rc || mc) && W._bump) setTimeout(() => { try { W._bump('sync', 0); } catch (e) {} }, 0);   // staff.js pays rank tasks
   if (changed && W._render && !drawing && !redraw) redraw = setTimeout(() => { redraw = 0; try { W._render(); } catch (e) {} }, 0); };   // redraw only when something changed, and never from inside a draw
 let drawing = false, redraw = 0;
 // staff.js tells us through bump(): check-ins, minutes, a hello seen in chat, panel tabs, leaderboard looks
@@ -190,5 +190,5 @@ let openRule = null;
 ['staff-tasks3.js'].forEach(f => { try { const e = document.createElement('script'); e.src = f + '?v=' + (window.WL_BUILD || ''); e.onload = () => { try { W._render && W._render(); } catch (x) {} }; document.head.appendChild(e); } catch (x) {} });   // 29a: stage 3
 try { const e = document.createElement('script'); e.src = 'staff-tasks2.js?v=' + (window.WL_BUILD || ''); e.onload = () => { try { W._render && W._render(); } catch (x) {} }; document.head.appendChild(e); } catch (e) {}
 const payT = (n, msg) => { if (!api) return; try { api.grant && api.grant(Math.min(500, n | 0)); api.toast && api.toast(msg); } catch (e) {} };
-W.STT = {badge, _pay:payT, attach:(a, uid) => { api = a; uidF = uid; if (!pollT) pollT = setInterval(poll, 3000); }, note, fromBump, chatSeen, chatRows, render, DAY, WEEK, SCEN, HELP, RULES, _dbg:{load, pick3, dkey, wkey, poll, have}};
+W.STT = {badge, _pay:payT, attach:(a, uid) => { api = a; uidF = uid; try { W.STT.faListen && W.STT.faListen(); } catch (e) {} if (!pollT) pollT = setInterval(poll, 3000); }, note, fromBump, chatSeen, chatRows, render, DAY, WEEK, SCEN, HELP, RULES, _dbg:{load, pick3, dkey, wkey, poll, have}};
 })();
