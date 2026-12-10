@@ -178,6 +178,15 @@ WLCloud.uidOfName = async name => { const s = await getDoc(doc(db, 'usernames', 
 // STAFF STAGE 2 (27f, staff.js; needs the stage 2 firestore.rules to be published). Every action goes in ONE batch with its staffLog line, so a button press cannot skip the log.
 const sLog = (b, rank, what, target, n) => b.set(doc(collection(db, 'staffLog')), { by: ME.uid, rank: String(rank || ''), what: String(what).slice(0, 40), target: String(target || '').slice(0, 128), n: String(n || '').slice(0, 16), at: serverTimestamp() });
 const needMe = () => { if (!ME) throw Object.assign(new Error('Log in first'), { code: 'not-logged-in' }); };
+// 31j SNOW KINGDOM TOGETHER (rules: snowLive/{uid}, snowHits/{id}): see other players in the Snow Kingdom and throw harmless snowballs.
+WLCloud.snowLive = {
+  set: row => { if (!ME) return Promise.resolve(); return setDoc(doc(db, 'snowLive', ME.uid), { u: String(row.u || 'player').slice(0, 16), x: Math.round(+row.x || 0), y: Math.round(+row.y || 0), a: String(row.a || '').slice(0, 20), av: String(row.av || '').slice(0, 200), at: serverTimestamp() }); },
+  off: () => ME ? deleteDoc(doc(db, 'snowLive', ME.uid)).catch(() => {}) : Promise.resolve(),
+  listen: cb => onSnapshot(query(collection(db, 'snowLive'), orderBy('at', 'desc'), limit(40)), s => cb(s.docs.map(d => ({ uid: d.id, ...d.data(), at: msOf(d.data().at) }))), () => cb(null)),
+  hit: (to, u) => ME ? addDoc(collection(db, 'snowHits'), { by: ME.uid, u: String(u || 'player').slice(0, 16), to: String(to), at: serverTimestamp() }) : Promise.resolve(),
+  hits: cb => ME ? onSnapshot(query(collection(db, 'snowHits'), where('to', '==', ME.uid), limit(20)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: msOf(d.data().at) }))), () => cb([])) : () => {},
+  clearHit: id => deleteDoc(doc(db, 'snowHits', id)).catch(() => {}),
+  me: () => ME ? ME.uid : '' };
 WLCloud.staffX = {
   probe: async reports => { needMe(); await getDocs(query(collection(db, 'staffMutes'), limit(1))); if (reports) await getDocs(query(collection(db, 'reports'), limit(1))); return true; },   // a harmless read the new rules allow
   mutes: cb => onSnapshot(query(collection(db, 'staffMutes'), limit(200)), s => cb(s.docs.map(d => ({ uid: d.id, ...d.data(), until: d.data().until && d.data().until.toMillis ? d.data().until.toMillis() : 0 }))), e => cb(null, e)),

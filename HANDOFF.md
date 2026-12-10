@@ -1827,3 +1827,8 @@ LEFT, in order:
 - Auto-open capsules: prizes2.js W.autoCapTick(P) with P.capAuto {on, id, lim%}; dc.html runs it every 5 s (spending, so also in admin mode like auto-buy); up to 200 a round, at most lim% (1/5/10/25) of tickets, ticket capsules only (never the Golden Capsule). Box on the Capsules tab under the cards (#wlp-capauto). P.capAutoN counts.
 - Keep Earning: grantTix records P.bestPay[game] (biggest payout); startSess remembers the cabinet played before (_prevCab); dc.html keepEarnTick every 10 s pays 5% of that cabinet's best payout per full minute while another cabinet is open (not admin mode, not Deep Mines). P.keepEarned counts. All new fields in PEXTRA.
 - Test auto-caps-keep.js (6); capsule-royal (the auto box sits below the cards), capsule-golden, door pass.
+
+31j · SNOW KINGDOM TOGETHER (Jonah: "see them and throw snowballs", "continue", rules published by him)
+- New snow-others.js (A.snowOthers, loaded after snow-world.js): tick (sends my spot every 2.2 s, open world only, not admin mode), drawWorld (others glide between updates: round friend, hat + scarf colour from the name, name tag), hitAt (click near a player: a snowball flies, snowHits doc, once per 1.5 s), incoming hits (splat on me + "X got you", 3 a minute max, each deleted). "Other players: ON/OFF" switch under the minimap (localStorage wl-snow-others). Listening stops and my spot is removed 5 s after leaving the Kingdom.
+- firebase-sync.js WLCloud.snowLive {set, off, listen, hit, hits, clearHit, me}. snow-world.js: three guarded one-line hooks (update, the world draw chain, throwAt). dc.html: Arcade._appState and Arcade.username getter.
+- Test dev-tests/snow-others.js (7, cloud stubbed); base12-migrate 15, events-chaos 21 pass.
