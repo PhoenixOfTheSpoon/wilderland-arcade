@@ -244,3 +244,37 @@ A Crown node grows from the trunk and has a `needs` list: every node on it must 
 | crown_ever | Evergreen | 92,273 | World Roots, Heart of the Forge, Heirlooms, Loyal Company, Grand Plan | a Rebirth no longer lowers your Arcade Expansions |
 | crown_hand | Open Hand | 92,273 | Kindest Machine, Collector's Eye, Critter Parade, Third Try | Kind Machine's sure capsule is Legendary or better (never Cosmic or Wilderland) |
 None multiplies all tickets. Festival gives the favorite bonus to two more machines a day (question 181 covers how strong extra favorites are).
+
+## 30i · STAGE B, part 7: the next links on 18 chains (28 nodes, 172 built in all). File: prestige-tree-forks.js. Test: dev-tests/prestige-forks.js (13)
+Every link reuses an effect key that is already wired and read as 'max' (the strongest owned link counts), so it works the moment it is bought. Chains whose code has a hard cap were not extended: Machine Mastery's level cap (mastCap, 5), Quick Hands (critFast, 15), Full Grown (petFull, 40).
+| id | name | rarity | grows from | value |
+|---|---|---|---|---|
+| combo_warm9 | Night Watch Embers | Legendary | combo_warm8 | combo warm for 6 hours |
+| combo_warm10 | Hearth That Never Sleeps | Mythic | combo_warm9 | combo warm for 8 hours |
+| combo_fav4 | Home Fire, Two Days | Legendary | combo_fav3 | 48 hours on your favorite |
+| luck_again3 | Fourth Chance | Epic | luck_again2 | a missed golden critter comes back up to 4 times |
+| luck_again4 | Never Gone | Legendary | luck_again3 | up to 5 times |
+| luck_pair4 | Whole Parade | Legendary | luck_pair3 | a catch sends up to 4 more |
+| prize_fresh5 | Keen Eyes | Legendary | prize_fresh4 | Fresh Eyes rolls up to 5 times |
+| prize_fresh6 | Curator | Legendary | prize_fresh5 | up to 6 times (never Cosmic or Wilderland) |
+| mach_quick3 | Muscle Memory | Epic | mach_quick2 | favorite runs count 4 times toward Mastery |
+| mach_quick4 | Born to It | Legendary | mach_quick3 | 5 times |
+| auto_plan4 | Long Game | Legendary | auto_plan3 | the Rebirth Planner can wait for 1,000 in a row |
+| auto_plan5 | Patience of Ages | Mythic | auto_plan4 | 2,500 in a row |
+| stars_mine4 | Deep Workings | Epic | stars_mine3 | keep 75% of every Deep Mines upgrade level |
+| stars_mine5 | The Mine Remembers | Legendary | stars_mine4 | keep EVERY level |
+| stars_crew4 | Loyal Guild | Legendary | stars_crew3 | your 6 best miners stay |
+| stars_crew5 | The Whole Shift | Mythic | stars_crew4 | your 8 best miners stay |
+| stars_str4 | Long Holiday | Legendary | stars_str3 | 7 days off keep the Rebirth day streak |
+| pets_xp7 | Fast Learner | Epic | pets_xp6 | active pet +150% XP |
+| pets_xp8 | Prodigy | Legendary | pets_xp7 | +200% XP |
+| pets_share5 | Pack Lessons | Legendary | pets_share4 | resting pets get 40% |
+| pets_share6 | Everyone Grows | Legendary | pets_share5 | resting pets get 50% |
+| pets_treat4 | Banquet | Epic | pets_treat3 | treats +150% XP |
+| pets_treat5 | Royal Banquet | Legendary | pets_treat4 | treats +200% XP |
+| learn_shield5 | Unhurried | Epic | learn_shield4 | 7 wrong answers in a run keep the streak |
+| learn_shield6 | Unshakable | Legendary | learn_shield5 | 10 wrong answers |
+| learn_deck4 | The Whole Library | Legendary | learn_deck3 | the notebook keeps the last 100 missed questions |
+| root_keep8 | Heartwood | Legendary | root_keep7 | keep 60% of every Arcade Expansion level |
+| root_keep9 | Ancient Rings | Mythic | root_keep8 | keep 75% (Evergreen in the Crown keeps 100%) |
+Rarity counts stay within the plan (checked by the test); the plan total is still 1,000,000. None of these is a plain number: each makes one named rule stronger.

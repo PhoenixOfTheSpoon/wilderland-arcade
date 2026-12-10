@@ -1,0 +1,33 @@
+// 30i: Prestige Tree, the next links on 18 chains (prestige-tree-forks.js): 28 nodes, 172 built. Each link grows from the last one of its chain,
+// stays within the planned count of its rarity, and its value really reaches the game (checked through the same code the game uses).
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({save:{econV:5, achV:2, tickets:1000, earned:1e9, founderChk:1, rebirths:2, autoRb:false}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 320) : '')); };
+ const E = s => p.evaluate(s), W = ms => p.waitForTimeout(ms);
+ await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await W(600);
+ const IDS = ['combo_warm9', 'combo_warm10', 'combo_fav4', 'luck_again3', 'luck_again4', 'luck_pair4', 'prize_fresh5', 'prize_fresh6', 'mach_quick3', 'mach_quick4', 'auto_plan4', 'auto_plan5', 'stars_mine4', 'stars_mine5', 'stars_crew4', 'stars_crew5', 'stars_str4', 'pets_xp7', 'pets_xp8', 'pets_share5', 'pets_share6', 'pets_treat4', 'pets_treat5', 'learn_shield5', 'learn_shield6', 'learn_deck4', 'root_keep8', 'root_keep9'];
+ let r = await E(`(()=>{ const ids = ${JSON.stringify(IDS)}, got = ids.map(i => WLTree.node(i)); const byR = {}; WLTree.nodes().filter(n => !n.old).forEach(n => byR[n.r] = (byR[n.r] || 0) + 1); const over = WLTreeData.RAR.filter(x => (byR[x.id] || 0) > x.plan).map(x => x.id + ' ' + byR[x.id] + '/' + x.plan);
+   return {missing:ids.filter((i, k) => !got[k]), all:WLTree.nodes().length, plan:WLTree.planTotal(), over, chain:got.every(n => n && WLTree.node(n.req) && WLTree.node(n.req).fx[Object.keys(n.fx)[0]] != null), names:new Set(WLTree.nodes().map(n => n.n)).size == WLTree.nodes().length}; })()`);
+ ok('28 new links all exist, each grows from the last link of its own chain, no rarity goes past its planned count, the plan is still 1,000,000, every name is different', !r.missing.length && r.chain && !r.over.length && r.plan == 1000000 && r.names, r);
+ const n = await E('WLTree.nodes().length'); ok('the tree now has 172 nodes (144 + 28)', n == 172, n);
+ r = await E(`(()=>{ const can = WLTree.can({ptree:{combo_warm8:true}, diaBonus:1e7, rebirths:10}, 'combo_warm10'), can2 = WLTree.can({ptree:{combo_warm8:true}, diaBonus:1e7, rebirths:10}, 'combo_warm9'); return {can10:can.why, can9:can2.ok}; })()`);
+ ok('links are bought in order: the next link only after the one before it', r.can10 == 'need' && r.can9 === true, r);
+ r = await E(`[WLE.comboWarmMs({ptree:{combo_warm9:true}})/3600000, WLE.comboWarmMs({ptree:{combo_warm10:true}})/3600000, WLE.comboWarmMs({ptree:{combo_fav4:true}, ptFav:'snake', combo:{g:'snake'}})/3600000].join()`);
+ ok('Combos: warm for 6 hours, then 8 hours; Home Fire, Two Days keeps it warm 48 hours on your favorite', r == '6,8,48', r);
+ r = await E(`(()=>{ const P = t => ({ptree:t, ptFav:'snake', played:{snake:30}}); return [WLTreeFx.mastLv(P({mach_mast:true, mach_quick2:true}), 'snake'), WLTreeFx.mastLv(P({mach_mast:true, mach_quick4:true}), 'snake'), WLE.ptVal(P({mach_quick3:true}), 'mastFavX')]; })()`);
+ ok('Machines: Born to It counts each favorite run 5 times toward Mastery (30 runs reach a higher level than with 3 times)', r[1] > r[0] && r[2] == 4, r);
+ r = await E(`[WLE.ptVal({ptree:{luck_again4:true}}, 'critBackN'), WLE.ptVal({ptree:{luck_pair4:true}}, 'critPairN'), WLE.ptVal({ptree:{prize_fresh6:true}}, 'capFreshN'), WLE.ptVal({ptree:{pets_xp8:true}}, 'petXp'), WLE.ptVal({ptree:{pets_share6:true}}, 'petShare'), WLE.ptVal({ptree:{pets_treat5:true}}, 'treatXp'), WLE.ptVal({ptree:{learn_shield6:true}}, 'eduShield'), WLE.ptVal({ptree:{learn_deck4:true}}, 'eduDeck'), WLE.ptVal({ptree:{stars_str4:true}}, 'rbStrDays')].join()`);
+ ok('the strongest link of each chain is the value the game reads: Come Back 5, Two by Two 4, Fresh Eyes 6, pet XP +200%, share 50%, treats +200%, 10 shielded answers, a 100-question notebook, 7 days off', r == '5,4,6,200,50,200,10,100,7', r);
+ r = await E(`(()=>{ const P = {ptree:{prize_pity:true, prize_fresh:true, prize_fresh6:true}, prizes:{}, capsules:3}; const c = WLP.CAPS[Object.keys(WLP.CAPS)[0]]; let ok2 = 0; for (let i = 0; i < 40; i++) { const it = WLP.rollCap(c, P); if (it && it.r <= 5) ok2++; } return ok2; })()`);
+ ok('Fresh Eyes at 6 rolls still never gives Cosmic or Wilderland prizes', r == 40, r);
+ r = await E(`(()=>{ const P = (t, tgt) => ({ptree:Object.assign({auto1:true, over1:true, auto_plan:true}, t), rbTarget:tgt, tickets:0}); const n5 = WLE.ptVal(P({auto_plan5:true}, 2500), 'rbMax'); const nd = WLTree.node('auto_plan5'); return {n5, opts:nd.pick && nd.pick.opts.map(o => o[0]).join(), held:WLTreeFx.holdRb(P({auto_plan5:true}, 2500))}; })()`);
+ ok('Automation: Patience of Ages lets the Rebirth Planner wait for 2,500 in a row (a choice on its card), and it waits', r.n5 == 2500 && r.opts == '1,100,500,1000,2500' && r.held === true, r);
+ r = await E(`(()=>{ const old = {up:{drill:40, cart:8}, grid:[9, 3, 7, 12, 5, 8, 2, 11, 6]}, patch = {idle:{up:{}, grid:new Array(9).fill(0)}}; const a = WLTreeStars.mines({ptree:{stars_mine5:true}, idle:old}, patch).idle.up, b2 = WLTreeStars.mines({ptree:{stars_mine4:true}, idle:old}, patch).idle.up, c = WLTreeStars.mines({ptree:{stars_crew5:true}, idle:old}, patch).idle.grid; return {all:a, most:b2, crew:c}; })()`);
+ ok('Rebirth and Stars: The Mine Remembers keeps EVERY Deep Mines upgrade level, Deep Workings 75%; The Whole Shift keeps your 8 best miners', r.all.drill == 40 && r.all.cart == 8 && r.most.drill == 30 && r.most.cart == 6 && r.crew.filter(v => v > 0).length == 8 && r.crew[0] == 12, r);
+ r = await E(`WLTreeFx.roots({ptree:{root_keep9:true}, exp:{a:40, b:3}}, {}).exp`);
+ ok('Roots: Ancient Rings keeps 75% of every Arcade Expansion level through a Rebirth', r && r.a == 30 && r.b == 2, r);
+ r = await E(`(()=>{ const s = {}; WLTreeLearn.shield({ptree:{learn_shield6:true}}, s); let n = 1; while (WLTreeLearn.shield({ptree:{learn_shield6:true}}, s)) n++; return n; })()`);
+ ok('Learning: Unshakable shields 10 wrong answers in one run, then no more', r == 10, r);
+ r = await E(`${JSON.stringify(IDS)}.map(i => WLTree.node(i)).filter(n => !/\\d/.test(n.d)).map(n => n.id)`);
+ ok('every new card names its exact value (The Mine Remembers says EVERY level)', r.join() == 'stars_mine5', r);
+ const e2 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors', e2.length == 0, e2.slice(0, 3));
+ await b.close(); })();

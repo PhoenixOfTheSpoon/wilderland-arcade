@@ -546,3 +546,8 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        No randomness except the opponent's tie-breaks, so every rule can be planned around (my call, so it stays 'winnable with real thinking').
        Rewards: +40 and +60 cinders for the tables, the Judge 200 and experience, first time only.
        This finishes Part 2: all four doors of the Sunken Crossing are open. Fires in all four worlds still don't count for 'every fire' (209).
+  214. PRESTIGE TREE: 28 more links (30i, built while you slept: CHANGE ANY NAME OR NUMBER):
+       I extended 18 chains that were already working, so every new node works the moment you buy it: warm combo 6 h / 8 h, Home Fire 48 h, Come Back 4 / 5, Two by Two 4, Fresh Eyes 5 / 6, favorite Mastery x4 / x5, Rebirth Planner 1,000 / 2,500, Deep Mines kept 75% / every level, miners kept 6 / 8, 7 days off for the day streak, pet XP +150% / +200%, resting pets 40% / 50%, treats +150% / +200%, Learn shields 7 / 10, the notebook 100 questions, Expansions kept 60% / 75%.
+       Most are Legendary (6,000) and four are Mythic (30,000): these are the high ends of chains. The cheap rarities (Common 130 planned, about 12 built) still need NEW mechanics, which need your ideas or answers (175, 176, 178, 179 and the 'not built' notes in specs/prestige-tree.md).
+       Not extended because the code has a hard cap: Machine Mastery level cap, Quick Hands (critters every 5 s), Full Grown pets. Want those caps raised?
+       172 of 600 nodes now.
