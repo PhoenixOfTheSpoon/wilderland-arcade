@@ -386,7 +386,8 @@ const CAPS = [
 // Capsules can only ever roll Common → Mythic. Cosmic and Wilderland prizes are bought with Golden Stars only.
 const CAP_MAX_R = 5; CAPS.forEach(c => { for (let i = CAP_MAX_R+1; i < 8; i++) c.odds[i] = 0; const t = c.odds.reduce((a,b)=>a+b,0); if (t !== 100) c.odds = c.odds.map(o => Math.round(o*100/t*10)/10); });
 W.CAPS = CAPS;
-const capPrice = (c, P) => c.rel ? nice(capPrice(CAPS.find(x => x.id == 'cosmic'), P) * c.rel) : nice(Math.min(c.price * Math.max(1, Math.pow(W.globalMult(P), .25)), W.rebirthNeed(P) * .3));   /* 29y: the Royal Capsule always costs more than the Mega */
+const capPrice0 = (c, P) => c.rel ? nice(capPrice0(CAPS.find(x => x.id == 'cosmic'), P) * c.rel) : nice(Math.min(c.price * Math.max(1, Math.pow(W.globalMult(P), .25)), W.rebirthNeed(P) * .3));   /* 29y: the Royal Capsule always costs more than the Mega */
+const capPrice = (c, P) => { const v = capPrice0(c, P), m = window.WLU && window.WLU.capMult && P ? window.WLU.capMult(P, c.id) : 1; return m < 1 ? nice(v * m) : v; };   /* 30n: Ultra / Mega Tree capsule discounts (Bargain Bin, Royal Treatment) */
 // Lucky Charm (Rebirth Road, rebirth 13): 20% of capsules roll twice and keep the rarer prize
 const rollCap = (c, P) => { const a = rollCap1(c, P); if (!(window.WLR && window.WLR.charm(P)) || Math.random() >= .2) return a; const b = rollCap1(c, P); return b.r > a.r ? b : a; };
 const rollCap1 = (c, P) => { const tot = c.odds.slice(0, CAP_MAX_R+1).reduce((a,b)=>a+b,0); const r = Math.random()*tot; let acc = 0, tier = 0; for (let i=0;i<=CAP_MAX_R;i++) { if (!c.odds[i]) continue; acc += c.odds[i]; tier = i; if (r < acc) break; }

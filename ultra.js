@@ -13,39 +13,50 @@
   U.prestige = P => Math.floor(U.rbAll(P) / 10);
   U.ultra = P => Math.floor(U.prestige(P) / 10);
   U.mega = P => Math.floor(U.ultra(P) / 10);
-  U.ultraStars = P => U.ultra(P);
+  U.ultraStars = P => U.ultra(P) + (U.has && U.has(P, 'm_light') ? Math.floor(U.ultra(P) / 5) : 0);   // Mega Tree Starlight
   U.megaStars = P => U.mega(P);
   U.ultraFree = P => Math.max(0, U.ultraStars(P) - (P.uSpent || 0));
   U.megaFree = P => Math.max(0, U.megaStars(P) - (P.mSpent || 0));
-  // ---------- the trees: 29r (Jonah chose "Hundreds each"): every branch is a long chain of levels, generated. The first levels are the
-  // hand-made nodes of 29k / 29l (same ids, names, prices, effects), so everything already bought stays bought. Ultra: 7 branches x 45 = 315 nodes.
-  // Mega: 5 branches x 40 = 200 nodes. A node needs its parent (the one before it on its limb or twig). For each effect the strongest owned level counts.
-  // Values: cut / mcut / mult / mmult are powers of ten (log10); start is %; the rest are plain numbers.
-  const L10 = Math.log10, big = v => { if (v < 6) return Math.round(Math.pow(10, v)).toLocaleString('en-US'); const e = Math.floor(v + 1e-9), m = Math.pow(10, v - e); return (m >= 9.95 ? '1' : (Math.round(m*10)/10).toString().replace(/\.0$/, '')) + 'e' + (m >= 9.95 ? e + 1 : e); };
-  const DESC = {cut:v => 'Every Rebirth needs ' + (v < .3 ? Math.round((1 - Math.pow(10, -v))*100) + '% fewer' : big(v) + ' times fewer') + ' tickets', mcut:v => DESC.cut(v),
-    mult:v => 'Every ticket you earn ×' + big(v), mmult:v => DESC.mult(v), start:v => 'Start every Rebirth with ' + (Math.round(v*10)/10) + '% more of the next Rebirth’s tickets',
-    dia:v => 'From now on each Prestige gives ' + v + ' more Diamond Star' + (v == 1 ? '' : 's'), mdia:v => DESC.dia(v),
-    streak:v => 'Every 7 days of Rebirth day streak gives ' + v + ' Diamond Stars instead of 1', fast:v => 'A Rebirth that beats your fastest gives ' + v + ' Diamond Stars instead of 1',
-    udia:v => 'Each Ultra Prestige gives ' + v + ' Diamond Stars instead of 10, the ones you already have too', mudia:v => 'Each Mega Prestige gives ' + v + ' Diamond Stars instead of 100, the ones you already have too',
-    rbx:v => 'Each Rebirth counts as ' + v + ' toward Prestige, Ultra and Mega (Rebirth costs do not change)'};
-  // [branch name, icon, fx, id prefix, size, first hand-made levels [id, name, cost, value, desc?], value(k), cost(k)] — k counts from 0 along the branch
-  const UB = [['Short Road', 'map', 'cut', 'u_cut', 45, [['u_cut1', 'Shortcut', 1, .0458], ['u_cut2', 'Back Way', 2, .1249], ['u_cut3', 'Tunnel', 3, .30103], ['u_cut4', 'Bridge', 5, .60206], ['u_cut5', 'Straight Line', 8, 1]], k => Math.round((1 + (k - 4)*.1)*100)/100],
-    ['Ticket Press', 'ticket', 'mult', 'u_tix', 45, [['u_tix1', 'Ticket Press', 1, L10(2)], ['u_tix2', 'Double Press', 2, L10(5)], ['u_tix3', 'Steam Press', 3, 1], ['u_tix4', 'Great Press', 5, L10(50)], ['u_tix5', 'Ultra Press', 8, 3]], k => 3 + (k - 4)*.5],
-    ['Running Start', 'boots', 'start', 'u_hs', 45, [['u_hs1', 'Warm Up', 1, 2], ['u_hs2', 'Jog', 2, 5], ['u_hs3', 'Running Start', 3, 10], ['u_hs4', 'Flying Start', 5, 15], ['u_hs5', 'Head of the Line', 8, 25]], k => Math.round((25 + (k - 4)*.75)*10)/10],
-    ['Diamond Seam', 'diamond', 'dia', 'u_d', 45, [['u_d1', 'Glint', 1, 1], ['u_d2', 'Sparkle', 2, 2], ['u_d3', 'Seam', 3, 3], ['u_d4', 'Rich Seam', 5, 0, 'Each Ultra Prestige gives 25 Diamond Stars instead of 10, the ones you already have too'], ['u_d5', 'Mother Lode', 8, 5]], k => 5 + (k - 4)],
-    ['Long Run', 'calendar', 'streak', 'u_st', 45, [], k => 2 + k],
-    ['Quick Feet', 'flag', 'fast', 'u_ft', 45, [], k => 2 + k],
-    ['Ultra Shine', 'ultrastar', 'udia', 'u_ud', 45, [], k => 30 + k*5]];
-  const MB = [['Echo', 'bell', 'rbx', 'm_rb', 40, [['m_rb1', 'Echo', 1, 2], ['m_rb2', 'Double Echo', 2, 3], ['m_rb3', 'Great Echo', 3, 5]], k => 5 + Math.floor((k - 2)/2)],
-    ['Mega Press', 'ticket', 'mmult', 'm_tix', 40, [['m_tix1', 'Mega Press', 1, 6], ['m_tix2', 'Giant Press', 2, 15], ['m_tix3', 'Endless Press', 3, 50]], k => 50 + (k - 2)*2.5],
-    ['Long Stride', 'flag', 'mcut', 'm_cut', 40, [['m_cut1', 'Long Stride', 1, 2], ['m_cut2', 'Leap', 2, 6], ['m_cut3', 'Bound', 3, 15]], k => 15 + (k - 2)],
-    ['Diamond Heart', 'diamond', 'mdia', 'm_d', 40, [['m_d1', 'Heartstone', 1, 0, 'Each Mega Prestige gives 250 Diamond Stars instead of 100, the ones you already have too'], ['m_d2', 'Bright Heart', 2, 10], ['m_d3', 'Star Heart', 3, 25]], k => 25 + (k - 2)*12],
-    ['Mega Glow', 'megastar', 'mudia', 'm_ud', 40, [], k => 300 + k*50]];
-  const ucost = k => k < 5 ? [1, 2, 3, 5, 8][k] : Math.ceil(8 * Math.pow(1.12, k - 4)), mcost = k => k < 3 ? [1, 2, 3][k] : Math.ceil(3 * Math.pow(1.12, k - 2));
-  const mkTree = (spec, cost) => spec.map(([n, icon, fx, pre, size, first, val]) => ({n, icon, fx, nodes:Array.from({length:size}, (_, k) => { const h = first[k], v = h ? h[3] : val(k);
-    return [h ? h[0] : pre + (k + 1), h ? h[1] : n + ' ' + (k + 1), h ? h[2] : cost(k), v, (h && h[4]) || DESC[fx](v)]; })}));
-  U.TREES = {ultra:{key:'utree', spent:'uSpent', title:'Ultra Tree', cur:'Ultra Star', icon:'ultrastar', accent:'#9B6AD8', free:P => U.ultraFree(P), boughs:mkTree(UB, ucost), main:10},
-    mega:{key:'mtree', spent:'mSpent', title:'Mega Tree', cur:'Mega Star', icon:'megastar', accent:'#E4572E', free:P => U.megaFree(P), boughs:mkTree(MB, mcost), main:9}};
+  // ---------- the trees: 30n (Jonah: "literally all a repeat and same with mega tree too"; "every node its own idea"; "weaker"). Every node does something
+  // different. Nodes kept from 29k-29r keep their ids (u_cut1, u_tix1, u_hs1, u_d1, u_d4, u_st1, u_ft1, u_ud1, m_rb1, m_tix1, m_cut1, m_d1, m_d2, m_ud1);
+  // every other node bought before is refunded once (U.migrate). Node: [id, name, cost, value, description, effect]. A node needs the one before it on its branch.
+  const L10 = Math.log10, N = (id, n, c, v, d, fx) => [id, n, c, v, d, fx];
+  const UB = [
+    {n:'Clockwork', icon:'calendar', nodes:[N('u_early', 'Early Bird', 3, 1.5, 'Games pay ×1.5 from 5 to 9 in the morning', 'early'), N('u_owl', 'Night Owl', 5, 1.5, 'Games pay ×1.5 from 9 at night to 1 in the morning', 'owl'),
+      N('u_hour', 'Top of the Hour', 8, 2, 'Games pay ×2 in the first 5 minutes of every hour', 'hour'), N('u_lunch', 'Lunch Break', 12, 1.5, 'Games pay ×1.5 from 11:30 to 1:30', 'lunch'),
+      N('u_monday', 'Monday Mood', 20, 2, 'Games pay ×2 on Mondays', 'monday'), N('u_weekend', 'Weekend Warrior', 30, 1.4, 'Games pay ×1.4 on Saturdays and Sundays', 'weekend'), N('u_moon', 'Full Moon', 45, 2, 'Games pay ×2 on the three days round a full moon', 'moon')]},
+    {n:'Seasons', icon:'snowflake', nodes:[N('u_spring', 'Spring Rain', 4, 1.3, 'Games pay ×1.3 from March to May', 'spring'), N('u_summer', 'Summer Sun', 6, 1.3, 'Games pay ×1.3 from June to August', 'summer'),
+      N('u_autumn', 'Autumn Leaves', 9, 1.3, 'Games pay ×1.3 from September to November', 'autumn'), N('u_winter', 'Winter Snow', 14, 1.3, 'Games pay ×1.3 from December to February', 'winter'), N('u_firstday', 'First of the Month', 25, 3, 'Games pay ×3 on the 1st of every month', 'firstday')]},
+    {n:'Habits', icon:'heart', nodes:[N('u_coffee', 'Morning Coffee', 3, 5, 'Your first game payout of the day ×5', 'firstpay'), N('u_seven', 'Lucky Seven', 6, 7, 'Every 7th game payout of the day ×7', 'seventh'),
+      N('u_pb', 'Personal Best', 10, 1.5, 'A run that beats your best pays ×1.5', 'pb'), N('u_fresh', 'Fresh Face', 15, 2, 'Games you have played fewer than 5 times pay ×2', 'fresh'),
+      N('u_back', 'Welcome Back', 20, 2, 'A game you have not played for 7 days pays ×2', 'back'), N('u_fav', 'Favorite Things', 30, 1.3, 'Your favorite games pay ×1.3', 'fav'), N('u_oldfriend', 'Old Friend', 40, 1.5, 'Your most-played game pays ×1.5', 'oldfriend')]},
+    {n:'Collections', icon:'trophy', nodes:[N('u_shelf', 'Trophy Shelf', 8, .001, 'Every achievement you have: +0.1% tickets (up to ×2)', 'achpm'), N('u_veteran', 'Veteran', 15, .0005, 'Every Rebirth you have done: +0.05% tickets (up to ×2)', 'rbpm'),
+      N('u_explorer', 'Explorer', 25, .02, 'Every different game you have played: +2% tickets (up to ×1.8)', 'explore'), N('u_tix1', 'Ticket Press', 35, L10(2), 'Every ticket you earn ×2', 'mult')]},
+    {n:'Rebirth', icon:'map', nodes:[N('u_cut1', 'Shortcut', 5, .30103, 'Every Rebirth needs half the tickets', 'cut'), N('u_hs1', 'Warm Up', 10, 10, 'Start every Rebirth with 10% of the next Rebirth’s tickets', 'start'),
+      N('u_polish', 'Star Polish', 20, .15, 'Rebirths give 15% more Golden Stars', 'gold'), N('u_st1', 'Long Run', 30, 3, 'Every 7 days of Rebirth day streak gives 3 Diamond Stars instead of 1', 'streak'), N('u_ft1', 'Quick Feet', 40, 3, 'A Rebirth that beats your fastest gives 3 Diamond Stars instead of 1', 'fast')]},
+    {n:'Diamond Seam', icon:'diamond', nodes:[N('u_d1', 'Glint', 5, 1, 'From now on each Prestige gives 1 more Diamond Star', 'dia'), N('u_d4', 'Rich Seam', 20, 0, 'Each Ultra Prestige gives 25 Diamond Stars instead of 10, the ones you already have too', 'richseam'),
+      N('u_ud1', 'Ultra Shine', 50, 40, 'Each Ultra Prestige gives 40 Diamond Stars instead of 10, the ones you already have too', 'udia')]},
+    {n:'Odds and Ends', icon:'gift', nodes:[N('u_bargain', 'Bargain Bin', 10, .1, 'Capsules cost 10% less', 'capdisc'), N('u_snack', 'Pet Snacks', 15, .5, 'Pets gain experience 50% faster', 'petxp')]}];
+  const MB = [
+    {n:'Echo', icon:'bell', nodes:[N('m_rb1', 'Echo', 2, 2, 'Each Rebirth counts as 2 toward Prestige, Ultra and Mega (Rebirth costs do not change)', 'rbx'), N('m_snowball', 'Snowball', 4, .1, 'Every game payout within 2 minutes of the last adds ×0.1, up to ×3', 'snowball')]},
+    {n:'Mega Press', icon:'ticket', nodes:[N('m_tix1', 'Mega Press', 3, 2, 'Every ticket you earn ×100', 'mmult'), N('m_hattrick', 'Hat Trick', 5, 3, 'The third payout in a row from the same game pays ×3', 'hattrick')]},
+    {n:'Long Stride', icon:'flag', nodes:[N('m_cut1', 'Long Stride', 3, 1, 'Every Rebirth needs a tenth of the tickets', 'mcut'), N('m_crowd', 'Crowd Pleaser', 6, 2, 'After 10 different games in a day, all games pay ×2 for the rest of the day', 'crowd')]},
+    {n:'Diamond Heart', icon:'diamond', nodes:[N('m_d1', 'Heartstone', 2, 0, 'Each Mega Prestige gives 250 Diamond Stars instead of 100, the ones you already have too', 'heartstone'), N('m_d2', 'Bright Heart', 4, 5, 'From now on each Prestige gives 5 more Diamond Stars', 'mdia'),
+      N('m_ud1', 'Mega Glow', 8, 400, 'Each Mega Prestige gives 400 Diamond Stars instead of 100, the ones you already have too', 'mudia')]},
+    {n:'Fortune', icon:'star', nodes:[N('m_golden', 'Golden Hour', 3, 10, 'One hour each evening (8, 9 or 10 o’clock, a different one every day) pays ×10', 'goldhour'), N('m_jackpot', 'Jackpot', 5, 50, '1 game payout in 100 pays ×50', 'jackpot'),
+      N('m_marathon', 'Marathon', 6, 2, 'From your 20th game payout of the day, games pay ×2', 'marathon'), N('m_twin', 'Twin Stars', 8, .5, 'Rebirths give 50% more Golden Stars', 'gold2')]},
+    {n:'Royal', icon:'crown', nodes:[N('m_royal', 'Royal Treatment', 4, .25, 'Mega and Royal Capsules cost 25% less', 'royaldisc'), N('m_feast', 'Pet Feast', 5, 1, 'Pets gain experience twice as fast', 'petxp2'),
+      N('m_light', 'Starlight', 10, 5, 'One more Ultra Star for every 5 Ultra Prestige, the ones you already have too', 'ustar')]}];
+  U.TREES = {ultra:{key:'utree', spent:'uSpent', title:'Ultra Tree', cur:'Ultra Star', icon:'ultrastar', accent:'#9B6AD8', free:P => U.ultraFree(P), boughs:UB, main:3},
+    mega:{key:'mtree', spent:'mSpent', title:'Mega Tree', cur:'Mega Star', icon:'megastar', accent:'#E4572E', free:P => U.megaFree(P), boughs:MB, main:2}};
+  // the one-time refund (30n): nodes from the old repeat trees that are gone give back what they cost then
+  const OLDU = {u_cut:1, u_tix:1, u_hs:1, u_d:1, u_st:0, u_ft:0, u_ud:0}, OLDM = {m_rb:1, m_tix:1, m_cut:1, m_d:1, m_ud:0};
+  const oldCost = id => { const m = /^([um]_[a-z]+?)(\d+)$/.exec(id); if (!m) return 0; const k = +m[2] - 1;
+    if (m[1] in OLDU) return OLDU[m[1]] ? (k < 5 ? [1, 2, 3, 5, 8][k] : Math.ceil(8 * Math.pow(1.12, k - 4))) : (k < 5 ? [1, 2, 3, 5, 8][k] : Math.ceil(8 * Math.pow(1.12, k - 4)));
+    if (m[1] in OLDM) return OLDM[m[1]] ? (k < 3 ? [1, 2, 3][k] : Math.ceil(3 * Math.pow(1.12, k - 2))) : (k < 3 ? [1, 2, 3][k] : Math.ceil(3 * Math.pow(1.12, k - 2))); return 0; };
+  U.migrate = P => { if (!P || P.treeV >= 2) return null; const out = {treeV:2}; let back = 0;
+    for (const [t, key, spent] of [['ultra', 'utree', 'uSpent'], ['mega', 'mtree', 'mSpent']]) { const own = P[key] || {}, keep = {}; let r = 0; for (const id in own) { if (!own[id]) continue; if (NODES[id] && NODES[id].tree == t) keep[id] = true; else r += oldCost(id); }
+      out[key] = keep; out[spent] = Math.max(0, (P[spent] || 0) - r); back += r; } out._back = back; return out; };
   // ---------- layout: each branch is a main limb from the trunk (its first levels) with twigs off it (the later levels), nothing closer than MIN ----------
   // World units: ground at y = 0, the trunk rises to y = -760. Built once per tree; gives every node a place and a parent.
   const MIN = 92, TRUNK_TOP = -760, THW = y => 48 + 70*Math.pow(Math.max(0, Math.min(1, (y - TRUNK_TOP)/(-TRUNK_TOP))), 1.3);
@@ -69,7 +80,7 @@
     const parent = {}; T.boughs.forEach(B => B.nodes.forEach(nd => { parent[nd[0]] = par[nd[0]]; }));
     return (T._lay = {pos, parent, limbs, bounds:{x0:x0 - 220, x1:x1 + 220, y0:y0 - 260, y1:900}}); };
   U.layout = tid => layout(U.TREES[tid]);
-  const NODES = {}; const index = () => { for (const t in U.TREES) { const lay = layout(U.TREES[t]); U.TREES[t].boughs.forEach((b, bi) => b.nodes.forEach((nd, i) => { NODES[nd[0]] = {id:nd[0], n:nd[1], cost:nd[2], v:nd[3], d:nd[4], tree:t, b:bi, i, fx:b.fx, req:lay.parent[nd[0]] || null}; })); } }; index(); U._index = index;
+  const NODES = {}; const index = () => { for (const t in U.TREES) { const lay = layout(U.TREES[t]); U.TREES[t].boughs.forEach((b, bi) => b.nodes.forEach((nd, i) => { NODES[nd[0]] = {id:nd[0], n:nd[1], cost:nd[2], v:nd[3], d:nd[4], tree:t, b:bi, i, fx:nd[5] || b.fx, req:lay.parent[nd[0]] || null}; })); } }; index(); U._index = index;
   U.node = id => NODES[id];
   U.has = (P, id) => { const nd = NODES[id]; return !!(nd && P && P[U.TREES[nd.tree].key] && P[U.TREES[nd.tree].key][id]); };
   U.best = (P, fx) => { let v = 0; const T = NODES; for (const t in U.TREES) { const own = P && P[U.TREES[t].key]; if (!own) continue; for (const id in own) { const nd = T[id]; if (own[id] && nd && nd.fx == fx) v = Math.max(v, nd.v); } } return v; };
@@ -89,6 +100,31 @@
   const wrapNeed = () => { const W = window.WLP; if (!W || !W.needLogAt || W.needLogAt._wlu) return !!(W && W.needLogAt && W.needLogAt._wlu); const o = W.needLogAt; W.needLogAt = (P, rb) => { const v = o(P, rb), c = P ? U.cut(P) : 0; return c ? Math.max(Math.min(v, 7), v - c) : v; }; W.needLogAt._wlu = true; return true; };
   if (!wrapNeed()) { let n = 0; const t = setInterval(() => { if (wrapNeed() || ++n > 40) clearInterval(t); }, 250); }
   U.fx = {perPrestige:P => U.best(P, 'dia') + U.best(P, 'mdia')};
+  // ---------- game payouts (dc.html grantTix calls this once per payout): every owned "when / which game" node that applies multiplies the pay ----------
+  // Returns {f, patch}: f is the factor, patch keeps today's payout counters (P.uPay). Nothing here runs in admin mode (grantTix returns before).
+  const has = (P, id) => U.has(P, id), dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h*31 + s.charCodeAt(i)) % 1000003; return h; };
+  U.moonAge = t => { const d = (t - 947182440000) / 86400000; return ((d % 29.530588) + 29.530588) % 29.530588; };   // days since a new moon
+  U.payMult = (P, id, score, best, now = Date.now(), rnd = Math.random) => { if (!P || !(P.utree || P.mtree)) return null; const d = new Date(now), h = d.getHours() + d.getMinutes()/60, mo = d.getMonth(), wd = d.getDay(), tk = dayKey(d);
+    const u0 = P.uPay && P.uPay.d == tk ? P.uPay : {d:tk, n:0, gs:[], g:(P.uPay && P.uPay.g) || {}}, n = u0.n + 1, gs = u0.gs.includes(id) ? u0.gs : u0.gs.concat([id]).slice(-60);
+    const lastDay = u0.g[id], ls = u0.lg == id ? (u0.ls || 1) + 1 : 1, ch = u0.lt && now - u0.lt < 120000 ? (u0.ch || 0) + 1 : 0; let f = 1; const on = (k, c) => { if (has(P, k) && c) f *= U.node(k).v; };
+    on('u_early', h >= 5 && h < 9); on('u_owl', h >= 21 || h < 1); on('u_hour', d.getMinutes() < 5); on('u_lunch', h >= 11.5 && h < 13.5); on('u_monday', wd == 1); on('u_weekend', wd == 0 || wd == 6);
+    { const a = U.moonAge(now); on('u_moon', Math.abs(a - 14.77) <= 1.5); }
+    on('u_spring', mo >= 2 && mo <= 4); on('u_summer', mo >= 5 && mo <= 7); on('u_autumn', mo >= 8 && mo <= 10); on('u_winter', mo == 11 || mo <= 1); on('u_firstday', d.getDate() == 1);
+    on('u_coffee', n == 1); on('u_seven', n % 7 == 0); on('u_pb', score > (best || 0) && (best || 0) > 0); on('u_fresh', ((P.played || {})[id] || 0) < 5);
+    const dn = Math.floor(now / 864e5); on('u_back', typeof lastDay == 'number' && dn - lastDay >= 7);
+    on('u_fav', !!(P.favs || {})[id]); { const pl = P.played || {}; let top = null; for (const k in pl) if (!top || pl[k] > pl[top]) top = k; on('u_oldfriend', top == id); }
+    if (has(P, 'u_shelf')) f *= Math.min(2, 1 + .001 * ((P.ach || []).length)); if (has(P, 'u_veteran')) f *= Math.min(2, 1 + .0005 * (P.rebirths || 0)); if (has(P, 'u_explorer')) f *= Math.min(1.8, 1 + .02 * Object.keys(P.played || {}).filter(k => P.played[k] > 0).length);
+    if (has(P, 'm_snowball')) f *= Math.min(3, 1 + .1 * ch); on('m_hattrick', ls == 3); on('m_crowd', gs.length >= 10); on('m_golden', d.getHours() == 20 + (hash(tk) % 3)); on('m_jackpot', rnd() < .01); on('m_marathon', n >= 20);
+    return {f, patch:{uPay:{d:tk, n, gs, g:{...u0.g, [id]:dn}, lg:id, ls, lt:now, ch}}}; };
+  U.goldBonus = P => U.best(P, 'gold') + U.best(P, 'gold2');           // more Golden Stars from a Rebirth (wraps WLP.rebirthStars)
+  U.capMult = (P, cid) => (1 - U.best(P, 'capdisc')) * (cid == 'mega' || cid == 'royal' ? 1 - U.best(P, 'royaldisc') : 1);   // capsule prices (prizes2.js capPrice)
+  U.petMult = P => 1 + U.best(P, 'petxp') + U.best(P, 'petxp2');       // pet experience (dc.html petXp)
+  const wrapStars = () => { const W = window.WLP; if (!W || !W.rebirthStars) return false; if (W.rebirthStars._wlu) return true; const o = W.rebirthStars; W.rebirthStars = P => { const s = o(P); return s ? Math.floor(s * (1 + (P ? U.goldBonus(P) : 0))) : s; }; W.rebirthStars._wlu = true; return true; };
+  if (!wrapStars()) { let n2 = 0; const t = setInterval(() => { if (wrapStars() || ++n2 > 40) clearInterval(t); }, 250); }
+  // the one-time refund of the old repeat trees (needs the app's save handle, set by the dc.html)
+  setInterval(() => { try { const a = U.api; if (!a) return; const P = a.P(); if (!P || P.treeV >= 2) return; const m = U.migrate(P); if (!m) return; const back = m._back; delete m._back; a.setP(m);
+    if (back > 0) a.toast('ULTRA AND MEGA TREES REBUILT · EVERY NODE IS NEW · ' + back.toLocaleString('en-US') + ' STARS GIVEN BACK'); } catch (e) {} }, 1500);
   // called by the app right after a Rebirth is saved (P0 = before, P1 = after). Returns {patch, msgs} or null.
   U.onRebirth = (P0, P1) => { let dia = 0; const msgs = [], patch = {};
     const k = U.rbx(P1), gained = (P1.rebirths || 0) - (P0.rebirths || 0); if (k > 1 && gained > 0) { patch.rbBonus = (P1.rbBonus || 0) + gained * (k - 1); P1 = {...P1, rbBonus:patch.rbBonus}; }   // Echo (Mega Tree)
