@@ -15,7 +15,7 @@ Jonah: "do all your dang work and schedule prompts to keep working". He cannot a
 11. [x] (30u) FISHING HOLE: drop the billion-coin limit on pearls, sqrt(coins / 100,000) all the way (Q176).
 12. [ ] PRESTIGE TREE (LANE: overnight chain owns the tree nodes; coordinate): auto-open capsules with a switch and a spending limit; a cabinet keeps earning while you play another (5% of its best run per minute, only while playing) (Q178); flat +100 Golden Stars every 100 Rebirths (Q179). Prices fine (Q175).
 13. [ ] THE DOOR: "Who are you?" becomes "What's your name?" (Q185); a pop-up on joining that requires a username for the leaderboard (Q177 note). Let not-accepted players look at boards and chat (Q186, as built).
-14. [ ] DEVELOPED GAMES (LANE): Jonah said GO on the three new Developed games (Q177): tell that chat in HANDOFF.
+14. [x] (note in HANDOFF, Dec 10) DEVELOPED GAMES (LANE): Jonah said GO on the three new Developed games (Q177): tell that chat in HANDOFF.
 15. [ ] SUGAR SIEGE (LANE: built by the overnight chain): more Lollipop Helper kinds; helpers come with the extra Bouncy House keeps (Q194); castle levels 6-10 paid with a new currency from a bounty list / tasks instead of coins (Q200); Sprinkle Pop also in battle and in the arcade playlist (Q203).
 16. [ ] CAPSULES: Royal Capsule fine as built (Q204). NEW: a capsule paid with GOLDEN STARS that can roll Cosmic and Wilderland items (Jonah's own rule change, Dec 10: before this, capsules never held Cosmic or Wilderland).
 

@@ -1772,3 +1772,5 @@ LEFT, in order:
 30v · (builder chat, unattended, WORK-QUEUE item 8) FULL SCREEN FOR MENU, CALENDAR, ACHIEVEMENTS, SHOP (Q160)
 - dc.html componentDidUpdate: when menuOpen / calOpen / achOpen / prizesOpen / shopOpen turns on, xFs(true) (real browser full screen, honours wl-autofs and does nothing on touch-full-screen devices); when all are closed again, xFs(false) unless a game, Sugar Siege, The Wilds or the Learn Arcade is open. xFs(false) never leaves a full screen the player switched on themselves (state.fs).
 - Test dev-tests/panels-fs.js (7, requestFullscreen recorded). prestige-tree, secret-tree, events-locks, ultra-tree pass.
+
+>>> TO THE DEVELOPED GAMES CHAT (WORK-QUEUE item 14, Jonah's answer to Q177, Dec 10): "GO" on the three new Developed games. Build them in your own lane as planned (Cog Hollow is game 1 of 3). Jonah also asked (Q177 note) that joining the arcade asks for a username for the leaderboard: the builder chat does that in The Door (item 13), not you.
