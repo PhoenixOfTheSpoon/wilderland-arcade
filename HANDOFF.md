@@ -1551,3 +1551,5 @@ LEFT, in order:
 - games-more2.js rhythm: canvas 480x480. A box in the middle that thumps on the beat; notes fly in along four tracks (left, below, above, right) to an outlined square on each side, drawn with its arrow. Lanes keep the same numbers (0 Left, 1 Down, 2 Up, 3 Right), so timing, scoring, misses, the quiz and saved games are unchanged. Tap = the side of the box you tap. Judge text sits in the top-left corner.
 - What's New: the 29c Beat Hopper line now describes the square (one line, not two). TIPS.rhythm updated.
 - Test: dev-tests/beat-arrows.js (7: arrows, no D F J K, no scrolling, square, taps on all four sides). Checked on a 390px phone.
+
+- 29e (Dec 10, overnight): SUGAR SIEGE evil faces (Jonah's approved list, item 1). New sugar-faces.js (in the ADDONS list): SS.evilFace(g, x, ey, s, t, e) and SS.evilBossFace(g, x, ey, r, s2, t). drawEnemy's and drawBoss's eyes() now call them (falls back to the old eyes if the file is missing); mini-bosses get it through the eyes passed to SS.drawMini. Drawing only, no stats changed. Test: dev-tests/sugar-faces.js (6, writes sugar-faces.png).
