@@ -1576,3 +1576,5 @@ LEFT, in order:
 - Fix: dc.html syncBests(), started 6 s after cloud sign-in: once a day per account (localStorage wl-bsync-<uid>), posts every saved best (P.best) to its board, 400 ms apart. It only posts what was already earned, so it runs in admin mode too (Jonah: admin mode only stops earning). firebase-sync postScore writes only when the board is lower (and clamps to 9.99e299, which the rules allow).
 - Cost: up to one transaction read per game with a best, once a day per player.
 - Test: dev-tests/mines-board-big.js (8). smoke pass.
+
+- 29j (Dec 10, overnight): SUGAR SIEGE power-ups grow to 17 kinds (Jonah, question 193: other kinds, picked all 8 offered + MORE). New: magnet, taffy (zone, 3 syrup stacks), boost (rateMul x1.5, towers and wand), cake (Keep +10%, drops only when the Keep is below 90%), coins2 (killE coins x2), storm, mini (Mini Me, 60% wand damage every 0.6 s), big (hurtE x3 for src 'hero' only), cloud (2 stacks on every enemy), fire (15 damage + burn near the hero), guard (hurtKeep returns). Power-up damage uses src 'power'. X gained keepMax and KEEP. Test: dev-tests/sugar-power.js (33).
