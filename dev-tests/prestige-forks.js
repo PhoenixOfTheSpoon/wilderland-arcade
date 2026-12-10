@@ -8,7 +8,7 @@ const L = require('./lib.js');
  let r = await E(`(()=>{ const ids = ${JSON.stringify(IDS)}, got = ids.map(i => WLTree.node(i)); const byR = {}; WLTree.nodes().filter(n => !n.old).forEach(n => byR[n.r] = (byR[n.r] || 0) + 1); const over = WLTreeData.RAR.filter(x => (byR[x.id] || 0) > x.plan).map(x => x.id + ' ' + byR[x.id] + '/' + x.plan);
    return {missing:ids.filter((i, k) => !got[k]), all:WLTree.nodes().length, plan:WLTree.planTotal(), over, chain:got.every(n => n && WLTree.node(n.req) && WLTree.node(n.req).fx[Object.keys(n.fx)[0]] != null), names:new Set(WLTree.nodes().map(n => n.n)).size == WLTree.nodes().length}; })()`);
  ok('28 new links all exist, each grows from the last link of its own chain, no rarity goes past its planned count, the plan is still 1,000,000, every name is different', !r.missing.length && r.chain && !r.over.length && r.plan == 1000000 && r.names, r);
- const n = await E('WLTree.nodes().length'); ok('the tree now has 172 nodes (144 + 28)', n == 172, n);
+ const n = await E('WLTree.nodes().length'); ok('the tree now has at least 172 nodes (144 + 28; later stages add more)', n >= 172, n);
  r = await E(`(()=>{ const can = WLTree.can({ptree:{combo_warm8:true}, diaBonus:1e7, rebirths:10}, 'combo_warm10'), can2 = WLTree.can({ptree:{combo_warm8:true}, diaBonus:1e7, rebirths:10}, 'combo_warm9'); return {can10:can.why, can9:can2.ok}; })()`);
  ok('links are bought in order: the next link only after the one before it', r.can10 == 'need' && r.can9 === true, r);
  r = await E(`[WLE.comboWarmMs({ptree:{combo_warm9:true}})/3600000, WLE.comboWarmMs({ptree:{combo_warm10:true}})/3600000, WLE.comboWarmMs({ptree:{combo_fav4:true}, ptFav:'snake', combo:{g:'snake'}})/3600000].join()`);

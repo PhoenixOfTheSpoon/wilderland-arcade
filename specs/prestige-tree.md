@@ -278,3 +278,14 @@ Every link reuses an effect key that is already wired and read as 'max' (the str
 | root_keep8 | Heartwood | Legendary | root_keep7 | keep 60% of every Arcade Expansion level |
 | root_keep9 | Ancient Rings | Mythic | root_keep8 | keep 75% (Evergreen in the Crown keeps 100%) |
 Rarity counts stay within the plan (checked by the test); the plan total is still 1,000,000. None of these is a plain number: each makes one named rule stronger.
+
+## 30j · STAGE B, part 8: Pets and Home, the Treasure Nose chain (6 nodes, 178 built in all). File: prestige-tree-find.js. Test: dev-tests/prestige-find.js (8)
+The brief's "a pet that finds a free capsule a day". Your ACTIVE pet finds capsules once a day (local date); you get them the next time you open the Prize Counter, through the Prize Counter's own free-capsule path (the one challenge rewards use: 1 line in prizes2.js W.mount), with the usual reveal. Capsules still only roll Common to Mythic, never Cosmic or Wilderland. In admin mode the find waits and the day is not used up. Saved as P.petFind {d, n} (in PEXTRA).
+| id | name | rarity | grows from | value |
+|---|---|---|---|---|
+| pets_find1 | Treasure Nose | Common | pets_xp1 | 1 free Basic Capsule a day |
+| pets_find2 | Good Nose | Uncommon | pets_find1 | the find is a Deluxe Capsule |
+| pets_find3 | Two Finds | Uncommon | pets_find1 | 2 capsules a day |
+| pets_find4 | Truffle Hunter | Rare | pets_find2 | Mega Capsules |
+| pets_find5 | Three Finds | Rare | pets_find3 | 3 capsules a day |
+| pets_find6 | Buried Treasure | Epic | pets_find4 | Royal Capsules |

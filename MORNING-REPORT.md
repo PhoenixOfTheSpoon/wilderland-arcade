@@ -551,3 +551,9 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        Most are Legendary (6,000) and four are Mythic (30,000): these are the high ends of chains. The cheap rarities (Common 130 planned, about 12 built) still need NEW mechanics, which need your ideas or answers (175, 176, 178, 179 and the 'not built' notes in specs/prestige-tree.md).
        Not extended because the code has a hard cap: Machine Mastery level cap, Quick Hands (critters every 5 s), Full Grown pets. Want those caps raised?
        172 of 600 nodes now.
+  215. PRESTIGE TREE: TREASURE NOSE, a pet that finds free capsules (30j, built while you slept: CHANGE ANY OF THESE):
+       From your brief's 'a pet that finds a free capsule a day'. 6 nodes starting at Common (5 stars): Treasure Nose (a free Basic Capsule a day) > Good Nose (Deluxe) > Truffle Hunter (Mega) > Buried Treasure (Royal), and a fork Two Finds / Three Finds (2 or 3 a day).
+       How you get them: your ACTIVE pet finds them; they open by themselves (free, with the normal reveal) the next time you open the Prize Counter that day. Same rules as every capsule: Common to Mythic only, never Cosmic or Wilderland.
+       My call: in admin mode the find waits (admin mode stops earning) and the day is not used up, so you get it once admin mode is off. Challenge capsules DO open in admin mode today; say if pet finds should too.
+       Is a free Royal Capsule every day (Epic node, 1,000 stars) too generous? Say a cheaper top capsule if so.
+       178 of 600 nodes now.

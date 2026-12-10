@@ -880,6 +880,7 @@ W.mount = (root, api) => {
   const render = () => { if (!live) return; remember(); renderHead(); renderBody(); };
   render();
   checkCols();
+  if (window.WLTreeFind) setTimeout(() => { if (live) try { window.WLTreeFind.due(P(), id => openCap(CAPS.find(c => c.id == id) || CAPS[0], true), set, t => api.toast(t), () => !!(api.admin && api.admin())); } catch(e) {} }, 700);   // 30j: the Prestige Tree's Treasure Nose (a pet finds free capsules once a day)
   return () => { live = false; if (avOff) { try { avOff(); } catch(e){} } wrap.remove(); };
 };
 
