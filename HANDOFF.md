@@ -1871,3 +1871,8 @@ LEFT, in order:
 - cog-hollow.js: tool hooks (toolDown / toolMove / toolUp / toolDraw, barExtra), K.place / canPlace / api / tool setter; layout measures the toolbar (flexShrink 0) and starts the map under the button bar (CX.barBottom, cog-land.js). dc.html: the Cog api gets user() (one line). Chapter 8 Big Business (7 quests, 50 in all).
 - Tests: cog-stage4-sim.js (29), cog-stage4-ui.js (12 + 13 phone); all other Cog Hollow tests updated to ask the game where a tile is, all pass.
 - Next in this chat's plan: the Sugar Siege Lollipop Forest, stages 3-7 of specs/sugar-terrain.md (read the 'Sugar Siege answers (WORK-QUEUE 15)' HANDOFF entry first).
+
+31p · BUG FIX (Jonah 16:23: "why didn't my save data transfer over ... it rolled me back on everything", screenshots with Chrome's "Verify it's you" chip and a fresh Cog Hollow)
+- Most likely cause: the Firebase sign-in ran out (Google re-verification). onAuth(null) called cloudReset(), which silently loads this device's GUEST save (loadP(KEY)): older progress, no Cog Hollow, so it looked like a rollback. The account's cloud save is not touched by that.
+- Fix: dc.html signedOutCard(name): a big card "You were signed out · your progress is safe in your account · Log in again / Play as guest" whenever the sign-in drops while signed in; removed when the account signs in again. Test signed-out-card.js (3).
+- If he IS signed in and still rolled back: Settings > "go back to an earlier save" (IndexedDB, 6 copies per profile) and the admin "best copy" tools.
