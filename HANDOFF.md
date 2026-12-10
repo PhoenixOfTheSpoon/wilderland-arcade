@@ -1553,3 +1553,8 @@ LEFT, in order:
 - Test: dev-tests/beat-arrows.js (7: arrows, no D F J K, no scrolling, square, taps on all four sides). Checked on a 390px phone.
 
 - 29e (Dec 10, overnight): SUGAR SIEGE evil faces (Jonah's approved list, item 1). New sugar-faces.js (in the ADDONS list): SS.evilFace(g, x, ey, s, t, e) and SS.evilBossFace(g, x, ey, r, s2, t). drawEnemy's and drawBoss's eyes() now call them (falls back to the old eyes if the file is missing); mini-bosses get it through the eyes passed to SS.drawMini. Drawing only, no stats changed. Test: dev-tests/sugar-faces.js (6, writes sugar-faces.png).
+
+## 29f (Dec 9, Opus session): BUG, Deep Mines best 1.00e300 but the Deep Mines board showed Jonah at 100.0M (dated Nov 19)
+- Cause: grantTix's 24s early return (a payout of 1e300+ tickets goes straight up the currency ladder) returned before updating P.best and before addScore, so big-multiplier players never posted Deep Mines (or any game's) scores again once their payouts passed 1e300.
+- Fix (dc.html grantTix): that branch now raises best when the score is higher, and posts your best every time (firebase-sync postScore only writes when the board is lower, and caches per session). Admin mode still returns 0 before this, so nothing posts in admin mode: Jonah's board updates on his next cash-out OUTSIDE admin mode.
+- Test: dev-tests/mines-board-big.js (6). mines-caves 10, currency-ladder 16, smoke 41 pass.
