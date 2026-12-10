@@ -27,6 +27,13 @@ const L = require('./lib.js');
  ok('the Chalk Line draws while moving', await E('WLU._whimsy.chalk()') > 5);
  const pc = await E('WLU._whimsy.parts()'); await p.mouse.click(500, 300); ok('Confetti Clicks throws confetti', await E('WLU._whimsy.parts()') >= pc + 8);
  await p.screenshot({path:'/tmp/secret-pointer.png'});
+ // 31c bug: only the height changes (full screen): the effects canvas must follow, or effects drift off the pointer and smear
+ await p.setViewportSize({width:1366, height:600}); await W(300); await p.setViewportSize({width:1366, height:768}); await W(400);
+ let cs = await E('(()=>{ const c = document.querySelector(".wlw-cv"), d = Math.min(2, devicePixelRatio || 1); return {h:c.height, want:Math.round(innerHeight*d), css:c.getBoundingClientRect().height, ih:innerHeight}; })()');
+ ok('31c: the effects canvas matches the window after a height-only change (no offset)', cs.h == cs.want && Math.abs(cs.css - cs.ih) < 1, cs);
+ await p.mouse.move(700, 700); await W(300); await p.mouse.move(300, 200); await W(400);
+ cs = await E('(()=>{ const c = document.querySelector(".wlw-cv"), d = Math.min(2, devicePixelRatio || 1), g = c.getContext("2d"), px = (x, y) => g.getImageData(Math.round(x*d), Math.round(y*d), 1, 1).data[3]; return {at:px(300, 200), old:px(700, 700)}; })()');
+ ok('31c: the halo is on the pointer and leaves no smear where the pointer was', cs.at > 0 && cs.old == 0, cs);
  await p.screenshot({path:'/tmp/secret-powers.png'});
  await openTab(); await p.locator('.wlu-open-secret').click(); await W(500); await clean();
  await E('WLU._dbg.sel("s_tint")'); await W(200); await p.locator('.wlu-acts button', {hasText:'Dusk'}).click(); await W(1300); ok('switching to Dusk works', await E(P + '.sOn.tint == "dusk" && /240/.test(document.querySelector(".wlw-tint").style.background)'));
