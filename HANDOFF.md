@@ -1982,3 +1982,6 @@ LEFT, in order:
 - BUG (Jonah 16:04: switched to his laptop and got a different factory): 32f's cogBest kept the factory with the most `earned`, discarding the one he had been building all afternoon on the Chromebook. cogBest now: the factory saved most recently (gdata.cog.at, stamped on every Cog save; else the profile's savedAt) is active; a clearly different one (cogSame: under 60% of tiles match) is kept as gdata.cog2. window.WLCogSpare {info, swap} (dc.html openCog) and an "Other factory" top button (cog-crafts.js CX.openSpare) swap them. Nothing is deleted.
 - >>> DEVELOPED GAMES CHAT: gdata.cog2 is a second whole Cog save; gdata.cog.at is a stamp added outside cog-hollow.js. New Move piece 'funnel' "Multifunnel" (cog-belts.js): b.io = per compass side 'i' / 'o' / 'x'; ins()/outs() read it; OUT sides in turn, skipping blocked ones; Look card has a 3x3 side picker; blueprint KEEP has 'io'.
 - Tests: dev-tests/cog-32n.js (5), dev-tests/save-rank.js (11).
+
+## 2026-12-32o (builder chat)
+- >>> DEVELOPED GAMES CHAT: Jonah asked for water in every zone: NODES3 (cog-land.js) has water at (36,9),(37,9) East Ridge, (16,19),(17,19) Low Marsh, (38,18),(39,18) Far Quarry.

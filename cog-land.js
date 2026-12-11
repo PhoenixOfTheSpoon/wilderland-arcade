@@ -15,7 +15,8 @@
     {id:'marsh', n:'Low Marsh', x0:0, y0:13, w:22, h:13, price:8000, d:'A river (bridges and Water Wheels), lots of trees; copper, sand, oil and wood.'}, {id:'quarry', n:'Far Quarry', x0:22, y0:13, w:22, h:13, price:20000, d:'Sand flats and rocks; silver, oil, stone, iron, copper and coal.'}];
   const NODES3 = [[26, 3, 'iron_ore'], [27, 3, 'iron_ore'], [33, 2, 'coal'], [34, 2, 'coal'], [38, 6, 'tin_ore'], [39, 6, 'tin_ore'], [30, 10, 'silver_ore'], [41, 10, 'stone'],
     [4, 16, 'copper_ore'], [5, 16, 'copper_ore'], [14, 22, 'sand'], [15, 22, 'sand'], [9, 24, 'oil'], [18, 15, 'wood'], [19, 15, 'wood'],
-    [26, 17, 'silver_ore'], [27, 17, 'silver_ore'], [35, 21, 'oil'], [36, 21, 'oil'], [40, 15, 'stone'], [31, 24, 'iron_ore'], [24, 22, 'copper_ore'], [42, 23, 'coal']];
+    [26, 17, 'silver_ore'], [27, 17, 'silver_ore'], [35, 21, 'oil'], [36, 21, 'oil'], [40, 15, 'stone'], [31, 24, 'iron_ore'], [24, 22, 'copper_ore'], [42, 23, 'coal'],
+    [36, 9, 'water'], [37, 9, 'water'], [16, 19, 'water'], [17, 19, 'water'], [38, 18, 'water'], [39, 18, 'water']];   /* 32o (Jonah: "make at least one [water patch] in every zone"): two water spots each in East Ridge, Low Marsh and Far Quarry */
   let TER = null;
   const hash = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*982451653) | 0; h = (h ^ (h >>> 13))*1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
   const build = () => { const k = K(), W = k.GW, H = k.GH; TER = new Uint8Array(W*H); const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) TER[y*W + x] = v; };
