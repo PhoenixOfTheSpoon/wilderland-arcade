@@ -61,7 +61,20 @@
       const b = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Recipes');
       b.dataset.b = 'recipes'; b.onclick = () => { CX.openRecipes(); b.blur(); }; box.prepend(b);
       const cb = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#F4E4C1', color:'#121313', cursor:'pointer'}, 'Code');
-      cb.dataset.b = 'code'; cb.onclick = () => { CX.openCode(); cb.blur(); }; box.prepend(cb); k.layout && k.layout(); return true; } catch (e) { return true; } };
+      cb.dataset.b = 'code'; cb.onclick = () => { CX.openCode(); cb.blur(); }; box.prepend(cb);
+      const ub = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#9ad0f5', color:'#121313', cursor:'pointer'}, 'Upgrade belts');
+      ub.dataset.b = 'upbelts'; ub.onclick = () => { CX.openUpBelts(); ub.blur(); }; box.prepend(ub); k.layout && k.layout(); return true; } catch (e) { return true; } };
+  // 32i (Jonah: "add an upgrade all belts button on top"): every belt goes up one level, lowest levels first, for as long as the coins and
+  // the parts (dock store and chests) last. Same prices as upgrading them one by one.
+  CX.upAllBelts = () => { const k = K(), G = k.G, belts = Object.values(G.b).filter(b => b.t == 'belt' && CX.canUp(b)).sort((a, b) => CX.mkOf(a) - CX.mkOf(b)); let n = 0, why = '';
+    for (const b of belts) { const r = CX.upgrade(b); if (r) { why = r; if (/coins/.test(r)) break; continue; } n++; } if (n) k.save(); return {n, left:belts.length - n, why}; };
+  CX.openUpBelts = (msg) => CX.panel('Upgrade belts', 'upbelts', (c, el) => { const k = K(), G = k.G, belts = Object.values(G.b).filter(b => b.t == 'belt'), can = belts.filter(b => CX.canUp(b)); let coins = 0; const parts = {};
+    can.forEach(b => { const q = CX.cost(b); coins += q.c; for (const [i, v] of Object.entries(q.m || {})) parts[i] = (parts[i] || 0) + v; });
+    c.append(el('div', {fontSize:'13px', marginBottom:'6px'}, belts.length + ' belts. ' + (can.length ? can.length + ' can go up a level.' : 'All of them are at the top level.')));
+    if (can.length) { c.append(el('div', {fontSize:'13px', marginBottom:'8px'}, 'All of them at once costs ' + coins.toLocaleString() + ' coins and ' + Object.entries(parts).map(([i, v]) => v + ' ' + k.IT[i].n.toLowerCase()).join(', ') + ' (from your dock store and chests). If you have less, as many as you can pay for go up, slowest belts first.'));
+      const go = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', height:'34px', padding:'0 14px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Upgrade all belts one level'); go.dataset.ub = 'go';
+      go.onclick = () => { const r = CX.upAllBelts(); CX.openUpBelts(r.n ? r.n + ' belt' + (r.n > 1 ? 's' : '') + ' upgraded.' + (r.left ? ' ' + r.left + ' left: ' + r.why : '') : 'None upgraded: ' + r.why); }; c.append(go); }
+    if (msg) { const m = el('div', {font:'700 13px "Uncut Sans",system-ui,sans-serif', marginTop:'8px'}, msg); m.dataset.ub = 'msg'; c.append(m); } });
   // 32c CODES (Jonah: "a code in the top bar … 100 research points and 500,000 coins" to get back what the Dec 11 cloud bug took).
   // Codes are stored only as SHA-256 hashes; each works once per save (G.codes).
   const COG_CODES = {'cd6a0b991bc01cf297222e3e592c9f6c1426fef42ef7ccb0e7358a1f268d1aed':{rp:100, coins:500000, n:'the progress a cloud save bug took'}};

@@ -1956,3 +1956,6 @@ LEFT, in order:
 ## 2026-12-32h (builder chat) — Jonah's direct Cog Hollow asks
 - >>> DEVELOPED GAMES CHAT: (1) new tab group 'proc' "Processing" (GRPS in cog-hollow.js): furnace, blend, lathe, glass, circuit moved there. (2) Jonah: "make every machine available off the bat": NO machine has unl any more (old quest number kept as `was`); CX.locked returns '' for all. Quests themselves unchanged. (3) New building dock2 "Selling Dock" (300 coins, Move tab): accept/hand-off/draw treat it like the dock; CX.sell still reads the one Truck Dock's level. (4) BUG: filt/sort only accept from the back; fed from a side they refused everything. Now they turn to face the feeder when nothing feeds the back and they are empty (cog-belts.js CX.accept).
 - Tests: dev-tests/cog-32h.js (4). cog-stage2-sim.js / cog-stage2-ui.js lock checks rewritten for the new rules.
+
+## 2026-12-32i (builder chat)
+- >>> DEVELOPED GAMES CHAT: Jonah asked for an "Upgrade belts" top button: CX.upAllBelts / CX.openUpBelts in cog-crafts.js (uses CX.upgrade per belt, same prices). Test dev-tests/cog-upbelts.js.
