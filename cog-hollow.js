@@ -174,7 +174,7 @@ const keyd = e => { if (!ov) return; const k = e.key; if (!/^(y|Y|F8|F9)$/.test(
   if ((k == 'q' || k == 'Q' || k == 'e' || k == 'E') && TOOLS.some(x => BD[x] && BD[x].grp)) { const GL = GRPS.map(g2 => g2[0]).filter(id => id == 'make' || TOOLS.some(x => BD[x] && BD[x].grp == id && !(CX.locked && CX.locked(x)))), i = GL.indexOf(grp); grp = GL[(i + (k == 'q' || k == 'Q' ? 1 : GL.length - 1)) % GL.length]; toolBar(); return; } if ((k == 'i' || k == 'I') && CX.card) { tool = 'look'; toolBar(); return; }
   const t = TOOLS.find(x => BD[x] && BD[x].key == k.toLowerCase() && !(CX.locked && CX.locked(x))); if (t) { tool = t; grp = BD[t].grp || 'make'; toolBar(); return; } if (k == 'x' || k == 'X' || k == 'Delete') { tool = 'del'; toolBar(); return; } if (k == 'r' || k == 'R') turn(); };
 const loop = ms => { if (!ov) return; const t = ms/1000, dt = Math.min(.1, last ? t - last : 0); last = t; step(dt); msgT = Math.max(0, msgT - dt);
-  const gl = GOALS[G.goal]; if (gl && gl.done(G, {rate:rateNow()})) { G.coins += gl.pay; say('Goal done!' + (gl.pay ? ' +' + gl.pay + ' coins' : ''), 3); G.goal++; save(); } else if (!gl && CX.quest) CX.quest.tick(G, dt);
+  const gl = GOALS[G.goal]; if (gl && gl.done(G, {rate:rateNow()})) { G.coins += gl.pay; say('Goal done!' + (gl.pay ? ' +' + gl.pay + ' coins' : ''), 3); G.goal++; save(); } else if (!gl && CX.quest) CX.quest.tick(G, dt); if (CX.biz) { try { CX.biz(dt); } catch (e) {} }   /* 32d: contracts, research and achievements tick every frame, not only after the starter goals */
   saveT -= dt; if (saveT <= 0) { saveT = 5; G.rate = rateNow(); save(); } draw(); raf = requestAnimationFrame(loop); };
 // ---------- open / close ----------
 const AWAY_CAP = 2*3600, AWAY_SHARE = .5;

@@ -76,7 +76,7 @@
   let rpT = 0;
   CX.biz = dt => { const G = Gx(); snapT -= dt; if (snapT <= 0) { snapT = 10; snaps.push(snap()); while (snaps.length > 7) snaps.shift(); }
     rpT -= dt; if (rpT <= 0) { rpT = 1; if (G.rpBase == null) G.rpBase = G.earned || 0; const due = Math.floor(((G.earned || 0) - G.rpBase)/5000); if (due > 0) { G.rp = (G.rp || 0) + due; G.rpBase += due*5000; } ctTick(); achTick(); board(); } };
-  const qt0 = CX.quest && CX.quest.tick; if (CX.quest) CX.quest.tick = (G, dt) => { if (qt0) qt0(G, dt); CX.biz(dt); };
+  // 32d: CX.biz is called straight from the main loop (cog-hollow.js) every frame; it used to ride on the quest tick, which only runs after the starter goals, so a full contract could sit at 180/180 forever
   // ---------- cards ----------
   const row = (el, kids, st) => { const r = el('div', Object.assign({display:'flex', alignItems:'center', gap:'6px', padding:'5px 0', borderBottom:'1px solid #c8c0b0', flexWrap:'wrap'}, st || {})); r.append(...kids); return r; };
   const mins = ms => { const s = Math.ceil(ms/1000); return Math.floor(s/60) + ':' + String(s % 60).padStart(2, '0'); };

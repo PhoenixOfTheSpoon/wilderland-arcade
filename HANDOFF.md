@@ -1934,3 +1934,7 @@ LEFT, in order:
 - dc.html persist: failed uploads now toast a warning (and log [save-safety]); cloudLogin snapshots this device's own copy into "go back to an earlier save" whenever a different copy wins.
 - KNOWN GAP: when lifeTix is capped (1.79e308) on both copies, pickBest falls back to the newest savedAt, so an older copy played later on another device can still win. Needs a better progress measure (question in MORNING-REPORT).
 - >>> DEVELOPED GAMES CHAT: Cog Hollow now has a "Code" button (cog-crafts.js, CX.openCode, hashed COG_CODES, used codes in G.codes). Test dev-tests/cog-code.js. Compression test: node dev-tests/save-compress.mjs firebase-sync.js
+
+## 2026-12-32d (builder chat)
+- BUG (Jonah: contract at 180/180, no way to finish): CX.biz (contracts, research trickle, achievements, board) rode on CX.quest.tick, which cog-hollow.js only calls after the 8 starter GOALS. Now the main loop calls CX.biz every frame. Test dev-tests/cog-contract-goals.js.
+- >>> DEVELOPED GAMES CHAT: cog-business.js no longer wraps CX.quest.tick.

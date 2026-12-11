@@ -1,0 +1,4 @@
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}}}); const E = s => p.evaluate(s); await p.waitForTimeout(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openCog()'); await p.waitForTimeout(2500); await p.keyboard.press('?');
+ const r = await E(`(()=>{ const G = WLCogX.K.G; G.sold = G.sold || {}; WLCogX.ctRefresh && WLCogX.ctRefresh(); const C = G.ct; const o = (C.offers||[])[0]; const t = WLCogX.ctTake(o.id); const a = C.active; G.sold[a.k] = (G.sold[a.k]||0) + a.n; return {t, goal:G.goal}; })()`); await p.waitForTimeout(2500); const r2 = await E("({still:!!WLCogX.K.G.ct.active, coins:WLCogX.K.G.coins, goal:WLCogX.K.G.goal})"); console.log(JSON.stringify(r2));
+ console.log(JSON.stringify(r)); console.log(errs.filter(e=>!/Failed to load/.test(e)).slice(0,5)); await b.close(); })();
