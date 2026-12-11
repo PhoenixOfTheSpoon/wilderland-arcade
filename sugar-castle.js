@@ -19,9 +19,10 @@ C.tick = (dt, X) => { const R = X.R; if (R !== runR) { runR = R; cd = 0; } if (!
   for (let i = 0; i < c.n; i++) { const tg = list[i % list.length], sx = k.x + (i - (c.n - 1)/2)*30; X.shoot({x:sx, y:k.y - 60, tg, sp:330, dmg:c.dmg, splash:26, kind:'castle', from:'tower', life:2}); }
   try { X.tone(180, .06, 'triangle', .03); } catch (e) {} };
 // a row in the Keep panel once the Keep is level 5. ui = {row, B, fmt, sfx, save, renderUI, keepMax}
-C.row = (c, X, ui) => { const R = X.R, lv = R.keepLv | 0; if (lv < 5 || lv >= TOP) return; const nx = lv + 1, cst = COST[nx];
-  c.append(ui.row('Grow into castle level ' + nx, PERK[nx] + '. Also more Keep health and a stronger wand and troops.', [ui.B('Grow · ' + ui.fmt(cst) + ' ◉', () => { if (R.coins < cst) { ui.sfx('bad'); X.say('Not enough Chocolate Coins'); return; }
-    R.coins -= cst; const old = ui.keepMax(); R.keepLv = nx; R.keepHP += ui.keepMax() - old; ui.sfx('win'); const k = X.KEEP(); X.fxBurst(k.x, k.y - 40, 50, '#F9BF01'); X.say(nx == TOP ? 'THE GRAND CANDY CASTLE!' : 'Castle level ' + nx + '!', 2.2); ui.save(); ui.renderUI(); }, {background:R.coins >= cst ? '#e4588f' : '#c8a0b0'})])); };
+// 31y (Jonah, question 200: "paid with a NEW currency earned from a bounty list"): castle levels 6-10 cost Sugar Cubes (sugar-cake.js), not coins
+C.row = (c, X, ui) => { const R = X.R, lv = R.keepLv | 0; if (lv < 5 || lv >= TOP) return; const nx = lv + 1, cubes = !!SS.cake, cst = cubes ? SS.cake.CASTLE[nx] : COST[nx], have = cubes ? SS.cake.cubes() : R.coins;
+  c.append(ui.row('Grow into castle level ' + nx, PERK[nx] + '. Also more Keep health and a stronger wand and troops.' + (cubes ? ' Paid with Sugar Cubes (you have ' + have + ').' : ''), [ui.B('Grow · ' + (cubes ? cst + ' Sugar Cubes' : ui.fmt(cst) + ' ◉'), () => { if (have < cst) { ui.sfx('bad'); X.say(cubes ? 'Not enough Sugar Cubes: finish the bounty list (Keep panel) to earn more' : 'Not enough Chocolate Coins', 2.6); return; }
+    if (cubes) SS.cake.spend(cst); else R.coins -= cst; const old = ui.keepMax(); R.keepLv = nx; R.keepHP += ui.keepMax() - old; ui.sfx('win'); const k = X.KEEP(); X.fxBurst(k.x, k.y - 40, 50, '#F9BF01'); X.say(nx == TOP ? 'THE GRAND CANDY CASTLE!' : 'Castle level ' + nx + '!', 2.2); ui.save(); ui.renderUI(); }, {background:have >= cst ? '#e4588f' : '#c8a0b0'})])); };
 // extra castle drawing, inside drawKeep's transform (origin = the Keep's feet). th = the map theme colours
 C.draw = (g, lv, th, t, X) => { if (lv < 6) return; const {rr, circ} = X, gold = '#F9BF01', roof = lv >= 8 ? gold : th.roof;
   // two great side towers

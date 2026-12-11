@@ -6,16 +6,16 @@ const L = require('./lib.js');
  let r;
  ok('the castle file loaded', await S('return !!(C && C.row && C.tick)'));
  // a Keep at level 5 (as the admin tool does it)
- await S(`d.startLevel(1, 'normal'); const R = X.R; R.keepLv = 1; R.specs = {}; for (let l = 2; l <= 5; l++) { R.keepLv = l; R.specs[l] = 'x' + l; } R.specs = {2:'cottage', 3:'treasury', 4:'garrison', 5:'fudge'}; R.keepHP = X.keepMax(); R.coins = 200000;`);
+ await S(`d.startLevel(1, 'normal'); const R = X.R; R.keepLv = 1; R.specs = {}; for (let l = 2; l <= 5; l++) { R.keepLv = l; R.specs[l] = 'x' + l; } R.specs = {2:'cottage', 3:'treasury', 4:'garrison', 5:'fudge'}; R.keepHP = X.keepMax(); R.coins = 200000; d.SV.cubes = 100;   /* 31y: castle levels 6-10 cost Sugar Cubes */`);
  await p.keyboard.press('k'); await p.waitForTimeout(500);
  r = await p.evaluate(() => ({h:(document.querySelector('.ss-h') || {}).innerText, rows:[...document.querySelectorAll('.ss-row')].map(x => x.innerText.split('\n')[0])}));
  ok('at Keep level 5 the panel offers "Grow into castle level 6" (and shows level 5 / 10)', /5 \/ 10/.test(r.h) && r.rows.includes('Grow into castle level 6'), r);
  const grow = () => p.evaluate(() => { const row = [...document.querySelectorAll('.ss-row')].find(x => /^Grow into castle level/.test(x.innerText)); const bt = row && row.querySelector('button'); if (bt) bt.click(); return bt ? bt.innerText : null; });
- const m5 = await S('return X.keepMax()'); r = await grow(); await p.waitForTimeout(200); let st = await S('return {lv:X.R.keepLv, max:X.keepMax(), hp:X.R.keepHP, c:X.R.coins}');
- ok('growing to castle level 6 costs 6,000 and gives more Keep health (topped up)', /6,000|6000/.test(r) && st.lv == 6 && st.max > m5 && st.hp == st.max && st.c == 194000, {r, m5, st});
+ const m5 = await S('return X.keepMax()'); r = await grow(); await p.waitForTimeout(200); let st = await S('return {lv:X.R.keepLv, max:X.keepMax(), hp:X.R.keepHP, c:X.R.coins, cubes:d.SV.cubes}');
+ ok('growing to castle level 6 costs 2 Sugar Cubes (31y: not coins) and gives more Keep health (topped up)', /2 Sugar Cubes/.test(r) && st.lv == 6 && st.max > m5 && st.hp == st.max && st.c == 200000 && st.cubes == 98, {r, m5, st});
  for (let i = 0; i < 4; i++) { await grow(); await p.waitForTimeout(150); }
- r = await p.evaluate(() => ({h:(document.querySelector('.ss-h') || {}).innerText, grow:[...document.querySelectorAll('.ss-row')].some(x => /^Grow into castle/.test(x.innerText))})); st = await S('return {lv:X.R.keepLv, max:X.keepMax(), c:X.R.coins}');
- ok('it goes to level 10 (The Sugar Castle · level 10 / 10) and no further', st.lv == 10 && /Castle · level 10 \/ 10/.test(r.h) && !r.grow && st.c == 200000 - 6000 - 8500 - 12000 - 16000 - 22000, {st, r});
+ r = await p.evaluate(() => ({h:(document.querySelector('.ss-h') || {}).innerText, grow:[...document.querySelectorAll('.ss-row')].some(x => /^Grow into castle/.test(x.innerText))})); st = await S('return {lv:X.R.keepLv, max:X.keepMax(), c:X.R.coins, cubes:d.SV.cubes}');
+ ok('it goes to level 10 (The Sugar Castle · level 10 / 10) and no further (2 + 3 + 4 + 5 + 6 Sugar Cubes, no coins)', st.lv == 10 && /Castle · level 10 \/ 10/.test(r.h) && !r.grow && st.c == 200000 && st.cubes == 100 - 20, {st, r});
  ok('level 10 health is 3.25 times level 1 (the game\'s own +25% a level)', Math.abs(st.max/500 - 3.25) < .01, st.max);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  // cannons

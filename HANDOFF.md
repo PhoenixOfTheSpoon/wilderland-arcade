@@ -1910,3 +1910,9 @@ LEFT, in order:
 - sugar-maps3.js PLAN[25]: 7 groves 13 x 10, brambles, hills.
 - Test dev-tests/sugar-secret.js (16). Full sugar run: all pass except the old sugar-sneaky.js one and the flaky sugar-heroes.js Donut Lord one (Q232).
 - Next: terrain stage 7, Sugar Cubes, the bounty list and the CAKE TANK (and castle levels 6-10 paid with Sugar Cubes, Jonah's Q200 answer).
+
+31y · SUGAR SIEGE TERRAIN STAGE 7: SUGAR CUBES, THE BOUNTY LIST, THE CAKE TANK (scheduled check-in) · the whole specs/sugar-terrain.md plan is DONE
+- New sugar-cake.js (SS.cake, last in ADDONS): SV.cubes (start 3), SV.cubesT, SV.cubesAll, SV.bounty {list:[{k, n, got}], pay, n}; spend / give / merge (newer cloud wins); onKill (not Creative, not watching); the Cake Tank (R.cake, position not saved; route from field(L, false, goal) refreshed every 0.5 s; cannon shots kind 'cake' with splash + sticky, sprinkle gun; +2% keep every 5 s of a wave); Keep panel rows (cubes, bounty, BUILD THE CAKE TANK) and a Sugar Map row.
+- Hooks in sugar-siege.js: update tick, draw (after the canopy), killE (after the Mushroom revivals), Keep panel, xMerge (cubes + secFound), Sugar Map row. sugar-castle.js: levels 6-10 cost SS.cake.CASTLE cubes (2/3/4/5/6), coins untouched.
+- Tests: dev-tests/sugar-cake.js (12); sugar-castle.js updated (11). Full sugar run: all pass except the old sugar-sneaky.js one.
+- Still to do from Jonah's answers (WORK-QUEUE 15, passed on by the builder chat): Q194 more Lollipop Helper kinds and helpers coming with the extra Bouncy House keeps; Q203 Sprinkle Pop also in battle and in the arcade's music playlist.
