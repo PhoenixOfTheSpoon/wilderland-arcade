@@ -34,13 +34,18 @@
   const makers = q => { const k = K(), out = []; for (const [t, b] of Object.entries(k.BD)) (b.rec || []).forEach((r, i) => { if (r.out[q]) out.push({t, i, r}); }); return out; };
   const patchOf = q => K().NODES.some(n => n[2] == q);
   CX.makers = makers;
+  // 32g (Jonah: "WHAT AND WHERE IS A lathe"): every recipe says which tab the machine is on, or when it unlocks
+  CX.whereIs = t => { try { const k = K(), b = k.BD[t], G = k.G; if (!b) return null; const tab = {adv:'Factory', craft:'Crafts', move:'Move'}[b.grp] || 'Make', key = b.key ? ' (key ' + String(b.key).toUpperCase() + ')' : '';
+      if (b.unl != null && CX.qProg && CX.qProg(G) < b.unl) { const goalsLeft = Math.max(0, k.GOALS.length - (G.goal || 0)), done = Math.max(0, CX.qProg(G));
+        return {lock:1, txt:'The ' + b.n + ' is not unlocked yet. It arrives when you finish quest ' + b.unl + (goalsLeft ? ' (first finish the ' + goalsLeft + ' starter goal' + (goalsLeft > 1 ? 's' : '') + ' left, then the quests)' : ' (you have finished ' + done + ')') + '. It will be on the ' + tab + ' tab at the bottom.'}; }
+      return {lock:0, txt:'Find the ' + b.n + ' on the ' + tab + ' tab at the bottom' + key + '. Costs ' + b.cost + ' coins.'}; } catch (e) { return null; } };
   const rowOf = (el, r) => { const kids = []; Object.entries(r.in).forEach(([q, n], j) => { if (j) kids.push(el('span', null, '+')); kids.push(el('span', null, n + ' '), CX.icon(q, 18)); });
     kids.push(el('span', {margin:'0 4px'}, '→')); Object.entries(r.out).forEach(([q, n]) => kids.push(el('span', null, n + ' '), CX.icon(q, 18))); return EL(el, 'div', {display:'flex', alignItems:'center', gap:'3px', flexWrap:'wrap', fontSize:'12px'}, kids); };
   const chain = (el, q, depth, seen) => { const k = K(), box = el('div', {marginLeft:depth ? '14px' : '0', borderLeft:depth ? '2px solid #d8d2c0' : 'none', paddingLeft:depth ? '8px' : '0'});
     const head = EL(el, 'div', {display:'flex', alignItems:'center', gap:'6px', fontWeight:'800', fontSize:'13px', marginTop:'4px'}, [CX.icon(q, 20), el('span', null, k.IT[q] ? k.IT[q].n : q)]); box.append(head);
     if (patchOf(q)) { box.append(el('div', {fontSize:'12px'}, 'Dig it with a Gatherer on a ' + k.IT[q].n.toLowerCase() + ' patch.')); return box; }
     const M = makers(q); if (!M.length) { box.append(el('div', {fontSize:'12px'}, 'Comes in from contracts.')); return box; }
-    const m = M[0]; box.append(el('div', {fontSize:'12px'}, 'Made in the ' + k.BD[m.t].n + ':'), rowOf(el, m.r));
+    const m = M[0]; box.append(el('div', {fontSize:'12px'}, 'Made in the ' + k.BD[m.t].n + ':'), rowOf(el, m.r)); { const w = CX.whereIs(m.t); if (w) { const d = el('div', {fontSize:'12px', fontWeight:'700', color:w.lock ? '#a83a2a' : '#3a6a2a'}, w.txt); d.dataset.where = m.t; box.append(d); } }
     if (depth < 6 && !seen.has(q)) { const s2 = new Set(seen); s2.add(q); for (const p of Object.keys(m.r.in)) box.append(chain(el, p, depth + 1, s2)); } return box; };
   CX.openRecipes = (focus) => CX.panel(focus ? 'How to make it' : 'Recipe Book', 'recipes', (c, el) => { const k = K();
     if (focus) { c.append(el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', border:'2px solid #121313', borderRadius:'10px', padding:'4px 10px', background:'#fff', cursor:'pointer', marginBottom:'6px'}, '← All recipes'));

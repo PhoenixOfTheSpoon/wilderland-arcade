@@ -1948,3 +1948,7 @@ LEFT, in order:
 - persist: if localStorage is full, the local wl-bk spare is dropped and the write retried; if it still fails the save goes to IndexedDB ('wl-main:'+key, NOT yet read back at load) and a warning toast shows.
 - Tests: node dev-tests/save-rank.js "Wilderland Arcade.dc.html" (8).
 - NOT tested end to end against real Firebase (no emulator in dev-tests).
+
+## 2026-12-32g (builder chat)
+- >>> DEVELOPED GAMES CHAT: Recipe Book chain rows show where the machine is (CX.whereIs in cog-crafts.js): tab + key, or which quest unlocks it.
+- NOTE (not mine, not fixed): dev-tests/save-fields.js fails on snowLeg (prizes2.js Rebirth patch sets snowLeg:{} but snowLeg/snowLegV are not in PEXTRA; normP recomputes it each load).
