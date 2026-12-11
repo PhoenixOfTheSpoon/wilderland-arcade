@@ -1969,3 +1969,11 @@ LEFT, in order:
 ## Jonah's Cog Hollow progress record (he asked to keep this in case of another loss)
 - 2026-12-11 14:32 MT, build 32k, on the Chromebook: 851,455 coins, 5,354 a minute, Power 99 / 1034, quest 7/50 (Tilda, Tools of the Trade: Sorter), large factory over Home plus bought land. Screenshot kept by the builder chat (not in the repo).
 - If he reports losing Cog Hollow progress after this date, make him whole to at least this (a one-time code like 32c's COG_CODES).
+
+## 2026-12-32l (builder chat)
+- BUG (Jonah): the Admin shutdown let through anyone in admin mode (admin code typed, or the on-device 'wl-down-owner' pass). downPassOK now passes ONLY the signed-in owner account (ADMIN_EMAILS). Staff still bypass the Door only. Test dev-tests/down-owner-only.js.
+
+## 2026-12-32m (builder chat)
+- BUG (Jonah: "why are some games excluded"): events-admin.js all() had no cog / monty, so LOCK EVERY GAME skipped them; onBlocks only kicked players out of floor games and Sugar Siege; the shutdown screen (z-index 950) sat under the overlay games. Now: all() lists cog and monty; onBlocks and onDown close Cog Hollow, The Wilds (W.forceClose) and the Learn Arcade (WLLearn.forceClose); openLearn checks the 'monty' lock and the shutdown; shutdown screen z-index 2147483000.
+- >>> DEVELOPED GAMES / WILDS / LEARN CHATS: new W.forceClose in the-wilds.js and learn-arcade.js (they call the normal leave, which saves).
+- Tests: dev-tests/lock-every-game.js (7), dev-tests/down-owner-only.js (7).

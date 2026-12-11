@@ -139,7 +139,7 @@
     last = performance.now(); raf = requestAnimationFrame(frame);
     const go = () => { if (!root) return; LK = KEY(); load(); merge(); sel = SV.cur || 0; scr = 'title'; ready = true; };
     if (W.play && W.art && W.story && W.AREAS) go(); else loadAll(go); };
-  const leave = () => { if (!root) return; if (scr == 'play' && S) save(); mirror(true); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKD, true); window.removeEventListener('keyup', onKU, true); window.removeEventListener('resize', onRS); root.remove(); root = cv = g = null; S = null; for (const k in keys) keys[k] = false; try { window.WLMusic && window.WLMusic.mood && window.WLMusic.mood('floor'); } catch (e) {} api && api.closed && api.closed(); };
+  const leave = () => { if (!root) return; if (scr == 'play' && S) save(); mirror(true); cancelAnimationFrame(raf); window.removeEventListener('keydown', onKD, true); window.removeEventListener('keyup', onKU, true); window.removeEventListener('resize', onRS); root.remove(); root = cv = g = null; S = null; for (const k in keys) keys[k] = false; try { window.WLMusic && window.WLMusic.mood && window.WLMusic.mood('floor'); } catch (e) {} api && api.closed && api.closed(); };   W.forceClose = () => { try { if (root) leave(); } catch (e) {} };   /* 32l: an Events lock or a shutdown closes The Wilds (it saves first) */
   W.sh = {openP:p => { panel = p; sel = 0; if (p && p.k == 'map') openMap(); }, closeP, VW, VH, FONT, keys, save, say, talk, lines, maxHp, flaskMax, need, S:() => S, lowFx:() => !!(api && api.lowFx && api.lowFx()), B};
   W._dbg = () => ({merge, mirror, S, SV, SVbad, scr, panel, sel, ready, press, begin, leave, key:KEY(), play:W.play && W.play.dbg && W.play.dbg()});
 })();

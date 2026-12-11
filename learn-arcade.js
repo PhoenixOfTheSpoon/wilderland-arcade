@@ -47,6 +47,7 @@
   const loadGame = (g, cb) => { if (window[g.obj] && window.WLMontyFacts) return cb(); need1('monty-facts.js', () => need1(g.file, cb)); };
   const play = g => loadGame(g, () => { if (!root || !window[g.obj]) return; view = 'game'; body.innerHTML = ''; body.style.maxWidth = 'none'; body.style.padding = '6px';   /* 26i: a game fills the whole window */ game = window[g.obj]; game.open(body, api, () => { game = null; lobby(); }); });
   const leave = ok => { if (!root || !ok) return; if (game && game.close) { try { game.close(); } catch (e) {} } game = null; stopCal(); try { Object.keys(localStorage).forEach(k => { if (k.indexOf('wl-learn-in') == 0) localStorage.removeItem(k); }); } catch (e) {}   /* 28e: a real leave clears the mark for every profile on this device (the reload check looks at all of them) */ window.removeEventListener('keydown', onKey, true); clearInterval(lockT); root.remove(); root = body = null; api && api.closed && api.closed(); };
+  W.forceClose = () => leave(true);   /* 32l: an Events lock or a shutdown closes the Learn Arcade without the parent code */
   W.open = a => { if (root) return; api = a; pinMsg = '';
     root = document.createElement('div'); root.id = 'wl-learn'; root.style.cssText = 'position:fixed;inset:0;z-index:99000;background:#EDF5D8;overflow:auto;-webkit-overflow-scrolling:touch;font-family:' + FONT + ';color:' + INK;
     body = E('div', 'max-width:980px;margin:0 auto;padding:18px 14px 30px'); root.append(body); document.body.append(root);

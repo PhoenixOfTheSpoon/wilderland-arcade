@@ -16,7 +16,7 @@
       '.wlev input[type=checkbox]{min-height:0;width:24px;height:24px}.wlev input.m{flex:2 1 200px;min-width:140px}.wlev-sec{font-weight:800;font-size:12px;letter-spacing:.12em;margin:12px 0 6px}' +
       '.wlev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}';
     document.head.appendChild(s); };
-  const all = () => [...api.games, {id:'sugar', title:'Sugar Siege'}, {id:'wilds', title:'The Wilds'}];
+  const all = () => [...api.games, {id:'sugar', title:'Sugar Siege'}, {id:'wilds', title:'The Wilds'}, {id:'cog', title:'Cog Hollow'}, {id:'monty', title:"Monty's Mountains"}];   /* 32m: every game can be locked */
   const clock = ms => { const d = new Date(ms); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
   // "10:30" typed in a time box = the next time the clock shows 10:30 (today, or tomorrow if that has passed)
   const atTime = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(v || ''); if (!m) return 0; const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); };
@@ -51,7 +51,7 @@
         const m = el('input', {cls:'m', maxlength:'120', placeholder:'Message for this game only'}); m.value = ev.m[g.id] || ''; m.onchange = () => { const [b2, e2] = cur(); const t = m.value.trim(); if (t) e2.m[g.id] = t; else delete e2.m[g.id]; save(b2, e2); };
         box.append(el('div', {cls:'wlev-row ' + st, 'data-id':g.id}, cb, el('span', {cls:'wlev-n'}, g.title), sel, m, ev.until[g.id] ? el('span', {cls:'wlev-s'}, 'reopens ' + clock(ev.until[g.id])) : null)); }); };
     list(); };
-  const spotTab = body => { const [bl, ev] = cur(), G = all().filter(g => g.id != 'sugar' && g.id != 'wilds'), sp = ev.spot || {ids:[], title:'', until:0, badge:true}; let ids = [...sp.ids];
+  const spotTab = body => { const [bl, ev] = cur(), G = all().filter(g => !['sugar', 'wilds', 'cog', 'monty'].includes(g.id)), sp = ev.spot || {ids:[], title:'', until:0, badge:true}; let ids = [...sp.ids];
     const title = el('input', {cls:'m', id:'wlev-stitle', maxlength:'60', placeholder:'Title, e.g. Tonight: Snow Kingdom raid night'}); title.value = sp.title;
     const until = el('input', {type:'time', id:'wlev-suntil'}), badge = el('input', {type:'checkbox', id:'wlev-sbadge'}); badge.checked = sp.badge !== false; const count = el('span', {cls:'wlev-s'});
     const box = el('div'), draw = () => { count.textContent = ids.length + ' of 6 picked' + (sp.until ? ' · ends ' + clock(sp.until) : ''); box.textContent = '';

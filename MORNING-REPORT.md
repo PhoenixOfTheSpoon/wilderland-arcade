@@ -635,3 +635,6 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
 
 ## 32c questions
 1. When two copies both have maxed lifetime tickets, the newest one wins. Should the arcade compare something else first (for example Rebirths, then Prestige count, then Cog Hollow coins earned)?
+
+## 32m question
+2. Event locks still let anyone in ADMIN MODE (the admin code) play locked games. Should locks, like the shutdown now, let through only your owner account?
