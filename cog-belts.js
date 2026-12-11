@@ -34,8 +34,11 @@
   const isExit = (b, depth = 0) => { const p = behind(b); return !!p && depth < 40 && !isExit(p, depth + 1); };
   const pairOf = b => isExit(b) ? null : ahead(b);
   CX.tunnelPair = pairOf; CX.tunnelExit = isExit;
-  const ins = b => b.t == 'merge' ? [B_(b.d), L_(b.d), R_(b.d)] : b.t == 'tunnel' ? (pairOf(b) ? [B_(b.d)] : []) : [B_(b.d)];
-  const outs = b => b.t == 'tunnel' ? (isExit(b) ? [b.d] : []) : b.t == 'split' ? [L_(b.d), R_(b.d)] : b.t == 'merge' ? [b.d] : b.t == 'filt' ? [L_(b.d), b.d] : b.t == 'sort' ? [L_(b.d), b.d, R_(b.d)] : b.t == 'arm' ? [b.d] : [];
+  // 31v BUG FIX (Jonah: "splitter broken", a machine at its side): a Splitter takes things in from ANY side. From behind it splits left and right (as before);
+  // from another side it sends them out of the other sides it can (left, right, front), in turn.
+  const splitOuts = (b, f) => f == B_(b.d) || f == null || f < 0 ? [L_(b.d), R_(b.d)] : [L_(b.d), R_(b.d), b.d].filter(o => o != f);
+  const ins = b => b.t == 'split' ? [0, 1, 2, 3] : b.t == 'merge' ? [B_(b.d), L_(b.d), R_(b.d)] : b.t == 'tunnel' ? (pairOf(b) ? [B_(b.d)] : []) : [B_(b.d)];
+  const outs = b => b.t == 'tunnel' ? (isExit(b) ? [b.d] : []) : b.t == 'split' ? [L_(b.d), R_(b.d), b.d] : b.t == 'merge' ? [b.d] : b.t == 'filt' ? [L_(b.d), b.d] : b.t == 'sort' ? [L_(b.d), b.d, R_(b.d)] : b.t == 'arm' ? [b.d] : [];
   CX.isLog = n => LOG.has(n.t) || n.t == 'chest' || n.t == 'bin';
   const isMach = n => n.t == 'gath' || !!(K().BD[n.t] && K().BD[n.t].rec);
   const pick = b => b.f || (b.f = []);
@@ -51,6 +54,7 @@
     if (b.t == 'chest') { b.st = b.st || {}; const f = pick(b); if (f.length && !f.includes(k)) return false; if (Object.values(b.st).reduce((a, v) => a + v, 0) >= CHEST_()) return false; b.st[k] = (b.st[k] || 0) + 1; return true; }
     if (b.t == 'bin') { if (from && isMach(from)) return false; b.n = (b.n || 0) + 1; b.nk = b.nk || {}; b.nk[k] = (b.nk[k] || 0) + 1; return true; }
     if (!LOG.has(b.t)) return null; const f = sideOf(b, from); if (!ins(b).includes(f)) return false; b.q = b.q || [];
+    if (b.t == 'split' && f != B_(b.d)) { const bk = nb(b, B_(b.d)); if (bk && (bk.t == 'belt' ? into(bk, b) : LOG.has(bk.t) ? feeds(bk, b) : isMach(bk))) return false; }   /* 31v: side input only when nothing feeds it from behind, so splitters that already work never change */
     if (b.q.some(it => it.p < .5)) { if (b.t == 'merge') { b.w = b.w || {}; b.w[f] = now(); } return false; }
     if (b.t == 'merge') { b.w = b.w || {}; const t = now(); const main = b.pm == null ? -1 : [B_(b.d), L_(b.d), R_(b.d)][b.pm]; if (main >= 0 && f != main && b.w[main] && t - b.w[main] < .35) { b.w[f] = t; return false; }   /* 31n: priority side first; the others only when it has nothing waiting (overflow) */
       if (main < 0 && f == b.lastIn && Object.entries(b.w).some(([s, tm]) => +s != f && t - tm < .35)) { b.w[f] = t; return false; } b.lastIn = f; delete b.w[f]; b.nIn = b.nIn || {}; b.nIn[f] = (b.nIn[f] || 0) + 1; }
@@ -72,10 +76,12 @@
         if (b.t == 'tunnel' && b.tq && b.tq.length) { for (const it of b.tq) it.t -= dt; if (b.tq[0].t <= 0 && !q.some(it => it.p < .5)) { const it = b.tq.shift(); q.push({k:it.k, p:0, f:B_(b.d), o:b.d}); } }   /* an exit: things come up out of the ground */
         q.sort((a, c) => c.p - a.p); let lim = 1;
         for (let i = 0; i < q.length; i++) { const it = q[i]; it.p = Math.min(it.p + SP*dt, lim);
+          if (b.t == 'split' && it.o < 0 && it.p >= .5 && it.f != null && it.f >= 0 && it.f != B_(b.d)) { const os = splitOuts(b, it.f).filter(o => { const n = nb(b, o); return n && !feeds(n, b); }); if (os.length) { b.alt = ((b.alt | 0) + 1) % os.length; const start = b.alt; let pick2 = os[start]; for (let j = 0; j < os.length; j++) { const o = os[(start + j) % os.length]; if (free(nb(b, o), b)) { pick2 = o; break; } } it.o = pick2; } else it.o = b.d; }
           if (b.t == 'split' && it.o < 0 && it.p >= .5) { const l = L_(b.d), r = R_(b.d), pref = b.pm == 'L' ? l : b.pm == 'R' ? r : b.alt ? r : l, oth = pref == l ? r : l; it.o = b.pm || free(nb(b, pref), b) || !free(nb(b, oth), b) ? pref : oth; if (!b.pm) b.alt = it.o == l ? 1 : 0; }   /* b.pm: a priority side; the other side only gets the overflow */
           if (it.p >= 1 && i == 0 && b.t == 'tunnel' && !isExit(b)) { const pr = ahead(b); if (pr && (pr[0].tq = pr[0].tq || []).length < 6) { pr[0].tq.push({k:it.k, t:pr[1]*.15}); q.splice(i, 1); i--; b.moved = (b.moved || 0) + 1; lim = 1; continue; } lim = it.p - .5; continue; }   /* an entrance: down into the tunnel */
           if (it.p >= 1 && i == 0) { let o = it.o < 0 ? b.d : it.o, n = nb(b, o); const go = n2 => n2 && !(n2.t == 'belt' && into(n2, b)) && !(n2.t == 'arm') && k.accept(n2, it.k, b);
-            let done = go(n); if (!done && b.t == 'split' && (!b.pm || blocked(n, b))) {   /* with a priority side, overflow only when that side is really backed up */ const o2 = o == L_(b.d) ? R_(b.d) : L_(b.d); if (go(nb(b, o2))) { done = true; o = o2; } }
+            let done = go(n); if (!done && b.t == 'split' && it.f != null && it.f >= 0 && it.f != B_(b.d)) { for (const o2 of splitOuts(b, it.f)) { if (o2 == o) continue; const n2 = nb(b, o2); if (n2 && !feeds(n2, b) && go(n2)) { done = true; o = o2; break; } } }
+            else if (!done && b.t == 'split' && (!b.pm || blocked(n, b))) {   /* with a priority side, overflow only when that side is really backed up */ const o2 = o == L_(b.d) ? R_(b.d) : L_(b.d); if (go(nb(b, o2))) { done = true; o = o2; } }
             if (done) { q.splice(i, 1); i--; count(b, o); if (b.t == 'filt' && o == L_(b.d)) b.nL = (b.nL || 0) + 1; lim = 1; continue; } }
           lim = it.p - .5; } }
       else if (b.t == 'arm') { const T = ARM_T[Math.min(2, (b.mk || 1) - 1)]/(CX.rs && CX.rs('hands') ? 1.3 : 1);

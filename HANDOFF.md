@@ -1900,3 +1900,7 @@ LEFT, in order:
 - sugar-siege.js genLevel reads Creative tiles with parseInt(ch, 36) (unknown values become grass). A Creative map with grove floor is a forest map (stumps, regrowth, canopy, tree towers); the reach check opens crystal walls and chocolate rivers as before.
 - Test dev-tests/sugar-creative-ground.js (7); sugar-maps.js 24 pass.
 - Next: terrain stage 6, the secret level 23.5 "Lollipop Forest" and the "Not Sus don't press" button.
+
+31u/31v · Cog Hollow, Jonah 16:53 + 16:54 (>>> DEVELOPED GAMES CHAT, please keep):
+- "make it so I can still do stuff while I have the look tab open": cog-hollow.js down() and the tool keys, cog-land.js arrow keys and cog-blueprint.js keys no longer stop while a machine card is open (Escape still closes the card first). cog-machines.js closes a card whose machine was removed. Test cog-card-open.js.
+- "splitter broken" (a Splitter pointing down with the Assembler at its SIDE took nothing): cog-belts.js Splitter takes things in from any side; from behind it splits left/right exactly as before; from another side it sends them out of the other sides (left, right, front) in turn, skipping sides that feed into it. Side input is refused when something already feeds it from behind, so working factories do not change. outs(split) now includes the front. Test cog-split-side.js (3).

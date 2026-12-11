@@ -64,6 +64,7 @@
   // ---------- cards ----------
   let card = null, cardB = null;
   CX.cardOpen = () => !!card; CX.cardClose = () => { if (card) card.remove(); card = null; cardB = null; };
+  setInterval(() => { try { if (card && cardB && cardB.t && Gx() && !Object.values(Gx().b || {}).includes(cardB)) CX.cardClose(); } catch (e) {} }, 500);   /* 31u: a card whose machine was removed closes by itself */
   const btn = (txt, on, st) => { const b = K().el('button', Object.assign({font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 12px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer', margin:'3px 4px 3px 0'}, st || {}), txt); b.onclick = on; return b; };
   CX.btn = btn;
   CX.icon = (k, s) => { const c = document.createElement('canvas'), d = window.devicePixelRatio || 1; s = s || 26; c.width = c.height = s*d; c.style.width = c.style.height = s + 'px'; c.style.verticalAlign = 'middle'; const x = c.getContext('2d'); x.scale(d, d); const kk = K(), g0 = kk.g; kk.g = x; try { kk.item(k, s/2, s/2, s*.32); } finally { kk.g = g0; } c.dataset.icon = k; return c; };

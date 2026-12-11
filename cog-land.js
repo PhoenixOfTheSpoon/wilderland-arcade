@@ -80,7 +80,7 @@
     const end = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; if (!ptr.size) mdrag = null; };
     cv.addEventListener('pointerup', end, true); cv.addEventListener('pointercancel', end, true); cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : 1/1.12, e.clientX - r.left, e.clientY - r.top); }, {passive:false}); };
-  let keysOn = false; const onKey = e => { const k = K(); if (!k || !k.ov || (CX.cardOpen && CX.cardOpen())) return; const step = k.ts*2;
+  let keysOn = false; const onKey = e => { const k = K(); if (!k || !k.ov) return; const step = k.ts*2;   /* 31u: arrow keys pan with a card open too */
     if (e.key == 'ArrowLeft') pan(step, 0); else if (e.key == 'ArrowRight') pan(-step, 0); else if (e.key == 'ArrowUp') pan(0, step); else if (e.key == 'ArrowDown') pan(0, -step); else if (e.key == '+' || e.key == '=') zoom(1.15, k.cv.clientWidth/2, k.cv.clientHeight/2); else if (e.key == '-' || e.key == '_') zoom(1/1.15, k.cv.clientWidth/2, k.cv.clientHeight/2); else return; e.preventDefault(); };
   const op0 = CX.opened; CX.opened = () => { if (op0) op0(); const k = K(); hookCanvas(k.cv); if (!keysOn) { keysOn = true; document.addEventListener('keydown', onKey); } cam.fit = 1; k.layout();
     // the view buttons (top right, under the coins line)
