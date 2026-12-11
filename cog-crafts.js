@@ -62,6 +62,7 @@
       b.dataset.b = 'recipes'; b.onclick = () => { CX.openRecipes(); b.blur(); }; box.prepend(b);
       const cb = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#F4E4C1', color:'#121313', cursor:'pointer'}, 'Code');
       cb.dataset.b = 'code'; cb.onclick = () => { CX.openCode(); cb.blur(); }; box.prepend(cb);
+      try { const sp = window.WLCogSpare && window.WLCogSpare.info(); if (sp) { const ob = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#ff9ac8', color:'#121313', cursor:'pointer'}, 'Other factory'); ob.dataset.b = 'spare'; ob.onclick = () => { CX.openSpare(); ob.blur(); }; box.prepend(ob); } } catch (e) {}
       const ub = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#9ad0f5', color:'#121313', cursor:'pointer'}, 'Upgrade belts');
       ub.dataset.b = 'upbelts'; ub.onclick = () => { CX.openUpBelts(); ub.blur(); }; box.prepend(ub); k.layout && k.layout(); return true; } catch (e) { return true; } };
   // 32i (Jonah: "add an upgrade all belts button on top"): every belt goes up one level, lowest levels first, for as long as the coins and
@@ -75,6 +76,11 @@
       const go = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', height:'34px', padding:'0 14px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Upgrade all belts one level'); go.dataset.ub = 'go';
       go.onclick = () => { const r = CX.upAllBelts(); CX.openUpBelts(r.n ? r.n + ' belt' + (r.n > 1 ? 's' : '') + ' upgraded.' + (r.left ? ' ' + r.left + ' left: ' + r.why : '') : 'None upgraded: ' + r.why); }; c.append(go); }
     if (msg) { const m = el('div', {font:'700 13px "Uncut Sans",system-ui,sans-serif', marginTop:'8px'}, msg); m.dataset.ub = 'msg'; c.append(m); } });
+  // 32n: a different factory from another device is never thrown away: it waits here as a spare, and this swaps the two
+  CX.openSpare = () => CX.panel('Your other factory', 'spare', (c, el) => { const sp = window.WLCogSpare && window.WLCogSpare.info(); if (!sp) { c.append(el('div', null, 'There is no other factory saved.')); return; }
+    c.append(el('div', {fontSize:'13px', marginBottom:'8px'}, 'A different factory was found on another device you played on. It has ' + sp.n + ' machines and belts and ' + sp.coins.toLocaleString() + ' coins' + (sp.at ? ', last saved ' + new Date(sp.at).toLocaleString() : '') + '.'),
+      el('div', {fontSize:'13px', marginBottom:'8px'}, 'Switching keeps the factory you are in now as the other one, so you can always switch back. Nothing is deleted.'));
+    const go = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', height:'34px', padding:'0 14px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Switch to that factory'); go.dataset.spare = 'go'; go.onclick = () => window.WLCogSpare.swap(); c.append(go); });
   // 32c CODES (Jonah: "a code in the top bar … 100 research points and 500,000 coins" to get back what the Dec 11 cloud bug took).
   // Codes are stored only as SHA-256 hashes; each works once per save (G.codes).
   const COG_CODES = {'cd6a0b991bc01cf297222e3e592c9f6c1426fef42ef7ccb0e7358a1f268d1aed':{rp:100, coins:500000, n:'the progress a cloud save bug took'}};
