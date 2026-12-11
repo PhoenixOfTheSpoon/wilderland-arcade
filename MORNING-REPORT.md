@@ -632,3 +632,6 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
        - Castle levels 6-10 cost 2, 3, 4, 5 and 6 Sugar Cubes (20 for all five). The castle is rebuilt every level, so these are paid again each level: too many or too few?
        - Cubes are saved with your Sugar Siege progress and come over from another device when that save is newer.
 
+
+## 32c questions
+1. When two copies both have maxed lifetime tickets, the newest one wins. Should the arcade compare something else first (for example Rebirths, then Prestige count, then Cog Hollow coins earned)?

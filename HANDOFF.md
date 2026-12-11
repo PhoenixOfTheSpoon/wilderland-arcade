@@ -1927,3 +1927,10 @@ LEFT, in order:
 - Splitter card "Splitter version": Sides (as before) or Front and sides (b.sv = 3; cog-belts.js splitOuts). Gatherer cards get the output side buttons too (cog-machines.js gOut).
 - Boilers and Water Wheels upgrade to Mk V (cog-machines.js maxMk; cog-power.js CX.pwMk = 1 + 0.6 per Mk: a Boiler burns coal and water that much faster for that much more power, holds 6 + 4 per Mk; a Wheel gives more). Card texts.
 - cog-hollow.js: ADDONS + 'cog-crafts.js', GRPS + Crafts, tool labels without a key. Tests: new cog-crafts.js (9); cog-stage1-sim (tool list) and cog-stage2-sim (44 things, 5 kinds for buildings, clay dug, buildings are end products) updated; cog-split-side, cog-out-sides, cog-chest-upgrade pass.
+
+## 2026-12-32c (builder chat) — cloud save size bug + Cog codes
+- BUG (Jonah: reset to a 5-day-old point on a Chromebook, twice): profile uploads over the 900,000-char rules limit (or doc >1 MB with old bk/prev) were refused and the error swallowed (.catch(()=>{})), so the cloud froze at the last copy that fitted and other devices loaded it.
+- firebase-sync.js: save data/bk/prev are gzip+base64 ('Z1:' prefix, ~9x smaller) via CompressionStream; loadProfile reads both forms; first upload per visit clears old uncompressed bk/prev. No rules change needed.
+- dc.html persist: failed uploads now toast a warning (and log [save-safety]); cloudLogin snapshots this device's own copy into "go back to an earlier save" whenever a different copy wins.
+- KNOWN GAP: when lifeTix is capped (1.79e308) on both copies, pickBest falls back to the newest savedAt, so an older copy played later on another device can still win. Needs a better progress measure (question in MORNING-REPORT).
+- >>> DEVELOPED GAMES CHAT: Cog Hollow now has a "Code" button (cog-crafts.js, CX.openCode, hashed COG_CODES, used codes in G.codes). Test dev-tests/cog-code.js. Compression test: node dev-tests/save-compress.mjs firebase-sync.js

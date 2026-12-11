@@ -54,7 +54,20 @@
         b.dataset.rb = q; b.onclick = () => CX.openRecipes(q); g.append(b); }); c.append(g); } });
   const addBtn = () => { try { const k = K(), box = document.querySelector('[data-biz]'); if (!box) return false; if (box.querySelector('[data-b="recipes"]')) return true;
       const b = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Recipes');
-      b.dataset.b = 'recipes'; b.onclick = () => { CX.openRecipes(); b.blur(); }; box.prepend(b); k.layout && k.layout(); return true; } catch (e) { return true; } };
+      b.dataset.b = 'recipes'; b.onclick = () => { CX.openRecipes(); b.blur(); }; box.prepend(b);
+      const cb = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#F4E4C1', color:'#121313', cursor:'pointer'}, 'Code');
+      cb.dataset.b = 'code'; cb.onclick = () => { CX.openCode(); cb.blur(); }; box.prepend(cb); k.layout && k.layout(); return true; } catch (e) { return true; } };
+  // 32c CODES (Jonah: "a code in the top bar … 100 research points and 500,000 coins" to get back what the Dec 11 cloud bug took).
+  // Codes are stored only as SHA-256 hashes; each works once per save (G.codes).
+  const COG_CODES = {'cd6a0b991bc01cf297222e3e592c9f6c1426fef42ef7ccb0e7358a1f268d1aed':{rp:100, coins:500000, n:'the progress a cloud save bug took'}};
+  CX.openCode = () => CX.panel('Enter a code', 'code', (c, el) => { const k = K();
+    const inp = el('input', {width:'100%', boxSizing:'border-box', font:'700 14px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', border:'2px solid #121313', borderRadius:'10px', marginBottom:'8px'}); inp.placeholder = 'Type a code'; inp.dataset.code = 'in';
+    const msg = el('div', {font:'600 13px "Uncut Sans",system-ui,sans-serif', minHeight:'18px', marginTop:'6px'}, ''); msg.dataset.code = 'msg';
+    const go = async () => { try { const G = k.G, hb = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(inp.value).trim().toLowerCase())), hx = [...new Uint8Array(hb)].map(x => x.toString(16).padStart(2, '0')).join(''), R = COG_CODES[hx];
+      G.codes = G.codes || {}; if (!R) { msg.textContent = 'That code doesn’t work.'; return; } if (G.codes[hx]) { msg.textContent = 'You already used that code.'; return; }
+      G.codes[hx] = 1; G.coins = (G.coins || 0) + R.coins; G.rp = (G.rp || 0) + R.rp; k.save(); msg.textContent = '+' + R.coins.toLocaleString() + ' coins and +' + R.rp + ' research points for ' + R.n + '!'; k.say && k.say('Code used: +' + R.coins.toLocaleString() + ' coins, +' + R.rp + ' research'); } catch (e) { msg.textContent = 'Something went wrong, try again.'; } };
+    const btn = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', height:'32px', padding:'0 14px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Use code'); btn.dataset.code = 'go'; btn.onclick = go;
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key == 'Enter') go(); }; c.append(inp, btn, msg); setTimeout(() => inp.focus(), 30); });
   // the Contracts row is made after this file's hook runs, so wait for it
   const op0 = CX.opened; CX.opened = () => { if (op0) op0(); let n = 0; const tryAdd = () => { if (!addBtn() && n++ < 40) setTimeout(tryAdd, 50); }; tryAdd(); };
   // every machine card: "See recipes" for what it makes

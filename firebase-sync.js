@@ -4,6 +4,10 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { connectAuthEmulator, signInWithCredential, getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, GoogleAuthProvider, signInWithPopup, browserLocalPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { connectFirestoreEmulator, getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc, where, collection, addDoc, query, orderBy, limit, getDocs, runTransaction, serverTimestamp, increment, onSnapshot, writeBatch, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const zip = async str => { if (typeof str != 'string' || str.length < 4000 || typeof CompressionStream == 'undefined') return str; try { const buf = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); return 'Z1:' + b64(new Uint8Array(buf)); } catch (e) { return str; } };
+const unz = async str => { if (typeof str != 'string' || !str.startsWith('Z1:')) return str; const bin = atob(str.slice(3)), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
+
 const firebaseConfig = {
   apiKey: "AIzaSyCVBNMAm4oDibHmWru9LIYnnT898NXFNu0",
   authDomain: "arcade-14b1a.firebaseapp.com",
@@ -44,8 +48,18 @@ const WLCloud = {
   reset: email => sendPasswordResetEmail(auth, email),
   // SAVE SAFETY (17c): read from the SERVER (never a stale or empty local cache). It throws when the server can't be reached, and the game then uploads nothing.
   // 'prev' = the save as it was when an earlier session started (one step of history, kept only while it fits), so a bad upload can be undone by hand.
-  async loadProfile(uid) { const s = await getDocFromServer(doc(db, 'profiles', uid)); if (!s.exists()) return null; const d = s.data(); let P = null, bk = null, prev = null; try { P = JSON.parse(d.data); } catch (e) {} try { bk = d.bk ? JSON.parse(d.bk) : null; } catch (e) {} try { prev = d.prev ? JSON.parse(d.prev) : null; } catch (e) {} return { P, bk, prev, raw: typeof d.data == 'string' ? d.data : null, prevLife: Number(d.prevLife) || 0, name: d.name || '', created: d.created || '', updated: (d.updated && d.updated.toMillis) ? d.updated.toMillis() : 0 }; },
-  saveProfile(uid, P, meta, bk, prev) { if (FROZEN) return Promise.resolve(); const data = JSON.stringify(P), extra = bk && data.length + bk.length < 850000 ? { bk } : {}; if (prev && prev.raw && data.length + (extra.bk ? bk.length : 0) + prev.raw.length < 900000) { extra.prev = prev.raw; extra.prevLife = prev.life || 0; extra.prevAt = Date.now(); } return setDoc(doc(db, 'profiles', uid), { ...extra, data, name: (meta && meta.name) || '', created: (meta && meta.created) || '', updated: serverTimestamp() }, { merge: true }); },
+  async loadProfile(uid) { const s = await getDocFromServer(doc(db, 'profiles', uid)); if (!s.exists()) return null; const d = s.data(); let P = null, bk = null, prev = null; const raw = await unz(d.data), rbk = await unz(d.bk), rprev = await unz(d.prev); try { P = JSON.parse(raw); } catch (e) {} try { bk = rbk ? JSON.parse(rbk) : null; } catch (e) {} try { prev = rprev ? JSON.parse(rprev) : null; } catch (e) {} return { P, bk, prev, raw: typeof raw == 'string' && raw ? raw : null, prevLife: Number(d.prevLife) || 0, name: d.name || '', created: d.created || '', updated: (d.updated && d.updated.toMillis) ? d.updated.toMillis() : 0 }; },
+  // 32c (Jonah: "I got reset to where I was 5 days ago on the Chromebook"): a big save (Cog Hollow factories) went over the
+  // cloud's size limit, so every upload was refused without a word and other devices kept loading the last copy that fitted.
+  // Saves now go up gzip-compressed ('Z1:' + base64, ~10x smaller), old bk/prev copies that no longer fit are cleared
+  // so they can't push the document over 1 MB, and a refused upload is reported (onSaveFail) instead of ignored.
+  async saveProfile(uid, P, meta, bk, prev) { if (FROZEN) return; const data = await zip(JSON.stringify(P)), zbk = bk ? await zip(bk) : null, zprev = prev && prev.raw ? await zip(prev.raw) : null;
+    if (data.length >= 900000) { const err = new Error('save too big: ' + data.length); err.big = true; throw err; }
+    const extra = {}; if (zbk) extra.bk = data.length + zbk.length < 850000 ? zbk : '';
+    if (zprev && data.length + (extra.bk || '').length + zprev.length < 900000) { extra.prev = zprev; extra.prevLife = prev.life || 0; extra.prevAt = Date.now(); }
+    if (!this._zMig) { this._zMig = 1; if (!('bk' in extra)) extra.bk = ''; if (!('prev' in extra)) extra.prev = ''; }   /* first upload this visit: clear old uncompressed copies */
+    return setDoc(doc(db, 'profiles', uid), { ...extra, data, name: (meta && meta.name) || '', created: (meta && meta.created) || '', updated: serverTimestamp() }, { merge: true }); },
+  _zip: s => zip(s), _unz: s => unz(s),
   claimUsername(name, uid, old) { const key = name.toLowerCase();
     return runTransaction(db, async tx => { const ref = doc(db, 'usernames', key), s = await tx.get(ref);
       if (s.exists() && s.data().uid !== uid) throw Object.assign(new Error('taken'), { code: 'taken' });
