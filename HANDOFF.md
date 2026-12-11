@@ -1959,3 +1959,6 @@ LEFT, in order:
 
 ## 2026-12-32i (builder chat)
 - >>> DEVELOPED GAMES CHAT: Jonah asked for an "Upgrade belts" top button: CX.upAllBelts / CX.openUpBelts in cog-crafts.js (uses CX.upgrade per belt, same prices). Test dev-tests/cog-upbelts.js.
+
+## 2026-12-32j (builder chat)
+- >>> DEVELOPED GAMES CHAT: Jonah asked for an Endless Chest: tool 'vault' (cog-belts.js) costs 50 research points, is placed as a chest with inf:1 (no capacity limit, gold frame); removing it returns the 50 points. place() in cog-hollow.js now understands BD[t].rp / .as / .w. Test dev-tests/cog-vault.js.

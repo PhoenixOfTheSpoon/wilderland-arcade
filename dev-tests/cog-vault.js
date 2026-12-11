@@ -1,0 +1,9 @@
+// 32j: Endless Chest: 50 research points, no limit, points back when removed.
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 300) : '')); };
+ const E = s => p.evaluate(s); await p.waitForTimeout(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openCog()'); await p.waitForTimeout(2500); await p.keyboard.press('?'); await p.waitForTimeout(200);
+ let r = await E(`(()=>{ const K = WLCogX.K, G = K.G; G.rp = 49; const no = WLCog._dbg.place('vault', 9, 4, 0); G.rp = 120; const c0 = G.coins; const yes = WLCog._dbg.place('vault', 9, 4, 0); const v = G.b[K.key(9, 4)]; let took = 0; for (let i = 0; i < 1000; i++) if (WLCog._dbg.accept(v, 'iron_plate')) took++;
+   WLCog._dbg.place('chest', 9, 5, 0); const c = G.b[K.key(9, 5)]; let took2 = 0; for (let i = 0; i < 1000; i++) if (WLCog._dbg.accept(c, 'iron_plate')) took2++; const rp1 = G.rp; WLCog._dbg.remove(9, 4); return {no, yes, t:v && v.t, inf:v && v.inf, took, took2, rp1, rp2:G.rp, coinsSame:G.coins <= c0}; })()`);
+ ok('it needs 50 research points, takes them, holds 1000 things (a normal chest stops), and gives the points back when removed', r.no === false && r.yes && r.t == 'chest' && r.inf == 1 && r.took == 1000 && r.took2 < 1000 && r.rp1 == 70 && r.rp2 == 120, r);
+ await E('document.querySelector("[data-grp=move]").click()'); await p.waitForTimeout(150); r = await E('(document.querySelector("[data-tool=vault]")||{}).textContent'); ok('the Move tab shows it with its price in research points', /Endless Chest 50 research/.test(r || ''), r);
+ const e2 = errs.filter(e => !/Failed to load resource/.test(e)); ok('no page errors', e2.length == 0, e2); await b.close(); })();
