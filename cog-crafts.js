@@ -35,7 +35,7 @@
   const patchOf = q => K().NODES.some(n => n[2] == q);
   CX.makers = makers;
   // 32g (Jonah: "WHAT AND WHERE IS A lathe"): every recipe says which tab the machine is on, or when it unlocks
-  CX.whereIs = t => { try { const k = K(), b = k.BD[t], G = k.G; if (!b) return null; const tab = {adv:'Factory', craft:'Crafts', move:'Move'}[b.grp] || 'Make', key = b.key ? ' (key ' + String(b.key).toUpperCase() + ')' : '';
+  CX.whereIs = t => { try { const k = K(), b = k.BD[t], G = k.G; if (!b) return null; const tab = {proc:'Processing', adv:'Factory', craft:'Crafts', move:'Move'}[b.grp] || 'Make', key = b.key ? ' (key ' + String(b.key).toUpperCase() + ')' : '';
       if (b.unl != null && CX.qProg && CX.qProg(G) < b.unl) { const goalsLeft = Math.max(0, k.GOALS.length - (G.goal || 0)), done = Math.max(0, CX.qProg(G));
         return {lock:1, txt:'The ' + b.n + ' is not unlocked yet. It arrives when you finish quest ' + b.unl + (goalsLeft ? ' (first finish the ' + goalsLeft + ' starter goal' + (goalsLeft > 1 ? 's' : '') + ' left, then the quests)' : ' (you have finished ' + done + ')') + '. It will be on the ' + tab + ' tab at the bottom.'}; }
       return {lock:0, txt:'Find the ' + b.n + ' on the ' + tab + ' tab at the bottom' + key + '. Costs ' + b.cost + ' coins.'}; } catch (e) { return null; } };

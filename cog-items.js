@@ -18,13 +18,16 @@
   // new patches on the fixed map (old ones untouched). [x, y, item]
   const NEWNODES = [[16, 1, 'tin_ore'], [17, 1, 'tin_ore'], [19, 11, 'silver_ore'], [10, 12, 'sand'], [11, 12, 'sand'], [0, 8, 'wood'], [0, 9, 'wood'], [6, 0, 'stone'], [7, 0, 'stone'], [18, 3, 'water'], [17, 12, 'oil'], [13, 1, 'coal']];
   // unl = the quest (0-based, all chapters) that brings the machine in
+  // 32h (Jonah: "add a new tab called processing … everything that's required to make everything like glass lens circuits", answered: unlocked now):
+  // Furnace, Blender, Lathe, Glassworks and Circuit Bench live on the Processing tab and need no quest (was = the quest that used to unlock them).
+  // Then (Jonah: "make every machine available off the bat"): the Grand Assembler too. Nothing is quest-locked any more.
   const NEWBD = {
-    furnace:{n:'Furnace', cost:120, key:'f', grp:'adv', unl:10, col:'#7a3a2a', d:'Burns coal. Steel from 2 iron plates (and slag), or bricks from stone and water.', rec:[{in:{iron_plate:2, coal:1}, out:{steel:1, slag:1}, t:3}, {in:{stone:2, water:1}, out:{brick:2}, t:2.5}]},
-    blend:{n:'Blender', cost:150, key:'b', grp:'adv', unl:15, col:'#8a6a3a', d:'Bronze from copper and tin plates, or grease from oil and coal.', rec:[{in:{copper_plate:1, tin_plate:1}, out:{bronze:2}, t:2.5}, {in:{oil:2, coal:1}, out:{grease:1}, t:2}]},
-    lathe:{n:'Lathe', cost:140, key:'l', grp:'adv', unl:18, col:'#4a6a7a', d:'Bolts, springs, pipes and planks: pick one on its card.', rec:[{in:{iron_plate:1}, out:{bolt:3}, t:1.5}, {in:{steel:1}, out:{spring:2}, t:2}, {in:{bronze:2}, out:{pipe:1}, t:2.5}, {in:{wood:1}, out:{plank:2}, t:1.2}]},
-    glass:{n:'Glassworks', cost:180, key:'g', grp:'adv', unl:22, col:'#3a7a8a', d:'Glass from 2 sand and a coal; lenses from 2 glass.', rec:[{in:{sand:2, coal:1}, out:{glass:1}, t:2.5}, {in:{glass:2}, out:{lens:1}, t:3}]},
-    circuit:{n:'Circuit Bench', cost:400, key:'n', grp:'adv', unl:24, col:'#2a6a4a', d:'3 wire, a silver bar and glass make a circuit.', rec:[{in:{wire:3, silver_bar:1, glass:1}, out:{circuit:1}, t:4}]},
-    grand:{n:'Grand Assembler', cost:800, key:'k', grp:'adv', unl:26, col:'#6a4a8a', d:'The big inventions: pocket watch, music box, telescope, steam engine and the automaton.', rec:[
+    furnace:{n:'Furnace', cost:120, key:'f', grp:'proc', was:10, col:'#7a3a2a', d:'Burns coal. Steel from 2 iron plates (and slag), or bricks from stone and water.', rec:[{in:{iron_plate:2, coal:1}, out:{steel:1, slag:1}, t:3}, {in:{stone:2, water:1}, out:{brick:2}, t:2.5}]},
+    blend:{n:'Blender', cost:150, key:'b', grp:'proc', was:15, col:'#8a6a3a', d:'Bronze from copper and tin plates, or grease from oil and coal.', rec:[{in:{copper_plate:1, tin_plate:1}, out:{bronze:2}, t:2.5}, {in:{oil:2, coal:1}, out:{grease:1}, t:2}]},
+    lathe:{n:'Lathe', cost:140, key:'l', grp:'proc', was:18, col:'#4a6a7a', d:'Bolts, springs, pipes and planks: pick one on its card.', rec:[{in:{iron_plate:1}, out:{bolt:3}, t:1.5}, {in:{steel:1}, out:{spring:2}, t:2}, {in:{bronze:2}, out:{pipe:1}, t:2.5}, {in:{wood:1}, out:{plank:2}, t:1.2}]},
+    glass:{n:'Glassworks', cost:180, key:'g', grp:'proc', was:22, col:'#3a7a8a', d:'Glass from 2 sand and a coal; lenses from 2 glass.', rec:[{in:{sand:2, coal:1}, out:{glass:1}, t:2.5}, {in:{glass:2}, out:{lens:1}, t:3}]},
+    circuit:{n:'Circuit Bench', cost:400, key:'n', grp:'proc', was:24, col:'#2a6a4a', d:'3 wire, a silver bar and glass make a circuit.', rec:[{in:{wire:3, silver_bar:1, glass:1}, out:{circuit:1}, t:4}]},
+    grand:{n:'Grand Assembler', cost:800, key:'k', grp:'adv', was:26, col:'#6a4a8a', d:'The big inventions: pocket watch, music box, telescope, steam engine and the automaton.', rec:[
       {in:{clock:1, silver_bar:2, glass:1}, out:{pocket_watch:1}, t:5}, {in:{clock:1, plank:3, spring:2}, out:{music_box:1}, t:5}, {in:{lens:2, pipe:2, bolt:4}, out:{telescope:1}, t:6},
       {in:{pipe:3, steel:3, brick:4}, out:{steam_engine:1}, t:8}, {in:{steam_engine:1, circuit:2, grease:2}, out:{automaton:1}, t:12}]}};
   const SMELT_ADD = [{in:{tin_ore:1}, out:{tin_plate:1}, t:1.5}, {in:{silver_ore:1}, out:{silver_bar:1}, t:2}];

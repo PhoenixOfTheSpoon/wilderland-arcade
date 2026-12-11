@@ -53,7 +53,10 @@
   CX.accept = (b, k, from) => { if (b.t == 'arm') return false;
     if (b.t == 'chest') { b.st = b.st || {}; const f = pick(b); if (f.length && !f.includes(k)) return false; if (Object.values(b.st).reduce((a, v) => a + v, 0) >= CHEST_()) return false; b.st[k] = (b.st[k] || 0) + 1; return true; }
     if (b.t == 'bin') { if (from && isMach(from)) return false; b.n = (b.n || 0) + 1; b.nk = b.nk || {}; b.nk[k] = (b.nk[k] || 0) + 1; return true; }
-    if (!LOG.has(b.t)) return null; const f = sideOf(b, from); if (!ins(b).includes(f)) return false; b.q = b.q || [];
+    if (!LOG.has(b.t)) return null; let f = sideOf(b, from);
+    // 32h (Jonah: Sorter "not working", fed from its side): a Filter Splitter or Sorter that is fed from the wrong side, with nothing coming in at its back, turns itself to face that belt (left / straight / right are then counted from the way things travel)
+    if ((b.t == 'filt' || b.t == 'sort') && f >= 0 && f != B_(b.d) && from && (from.t == 'belt' ? into(from, b) : true)) { const bk = nb(b, B_(b.d)); if (!(bk && (bk.t == 'belt' ? into(bk, b) : LOG.has(bk.t) ? feeds(bk, b) : isMach(bk))) && !(b.q && b.q.length)) { b.d = B_(f); } }
+    if (!ins(b).includes(f)) return false; b.q = b.q || [];
     if (b.t == 'split' && f != B_(b.d)) { const bk = nb(b, B_(b.d)); if (bk && (bk.t == 'belt' ? into(bk, b) : LOG.has(bk.t) ? feeds(bk, b) : isMach(bk))) return false; }   /* 31v: side input only when nothing feeds it from behind, so splitters that already work never change */
     if (b.q.some(it => it.p < .5)) { if (b.t == 'merge') { b.w = b.w || {}; b.w[f] = now(); } return false; }
     if (b.t == 'merge') { b.w = b.w || {}; const t = now(); const main = b.pm == null ? -1 : [B_(b.d), L_(b.d), R_(b.d)][b.pm]; if (main >= 0 && f != main && b.w[main] && t - b.w[main] < .35) { b.w[f] = t; return false; }   /* 31n: priority side first; the others only when it has nothing waiting (overflow) */

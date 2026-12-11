@@ -32,10 +32,10 @@ let saved = null; const api = {cloud:{get:() => saved, set:v => { saved = JSON.p
   const val = o => Object.entries(o).reduce((a, [k, n]) => a + IT[k].v*n, 0);
   ok('every recipe is worth doing: what comes out sells for more than what goes in', recs.every(r => val(r.out) > val(r.in)), recs.filter(r => val(r.out) <= val(r.in)).map(r => r.t + ':' + Object.keys(r.out)));
   ok('old patches are all still where they were (new ones only added)', [[2, 3], [2, 4], [3, 9], [7, 11], [8, 11], [12, 1], [5, 6], [14, 11]].every(([x, y], i) => W.NODES[i][0] == x && W.NODES[i][1] == y) && new Set(W.NODES.map(n => n[0] + ',' + n[1])).size == W.NODES.length);
-  // locked until their quest
-  { const g = G(); g.goal = 3; g.q = 0; d.set({coins:1e6}); ok('before its quest the Furnace cannot be built (and says it comes with a quest)', !d.place('furnace', 10, 2, 0) && /comes with a quest/.test(X.locked('furnace')));
-    g.goal = 8; g.q = 10; ok('at chapter 2 (quest 11) the Furnace is unlocked, the Blender is not yet', !X.locked('furnace') && !!X.locked('blend') && d.place('furnace', 10, 2, 0)); delete g.b[k(10, 2)];
-    const order = ['furnace', 'blend', 'lathe', 'glass', 'circuit', 'grand'].map(t => BD[t].unl); ok('each Factory machine unlocks at the quest that introduces it (and in that order)', order.every((u, i) => !i || u > order[i - 1]) && ['furnace', 'blend', 'lathe', 'glass', 'circuit', 'grand'].every(t => new RegExp(BD[t].n.toUpperCase()).test(X.Q[BD[t].unl].t)), order); }
+  // 32h: Furnace, Blender, Lathe, Glassworks and Circuit Bench are on the Processing tab and need no quest; the Grand Assembler still does
+  { const g = G(); g.goal = 3; g.q = 0; d.set({coins:1e6}); const five = ['furnace', 'blend', 'lathe', 'glass', 'circuit'];
+    ok('the five Processing machines can be built from the start', five.every(t => BD[t].grp == 'proc' && !X.locked(t)) && d.place('furnace', 10, 2, 0)); delete g.b[k(10, 2)];
+    ok('the Grand Assembler needs no quest either', !X.locked('grand') && BD.grand.unl == null); g.goal = 8; g.q = 10; }
   // production
   const feedRun = (t, mkv, inK, secs, rc) => { clear(); d.set({coins:1e6}); const g = G(); g.goal = 8; g.q = 99; d.place(t, 10, 6, 0); const b = g.b[k(10, 6)]; b.mk = mkv; if (rc != null) b.rc = rc; const made = {}; for (let i = 0; i < secs*60; i++) { T += 1/60; for (const q of inK) while ((b.inb[q] || 0) < X.K.bufOf(b)) b.inb[q] = (b.inb[q] || 0) + 1; d.step(1/60); while (b.out.length) { const q = b.out.shift(); made[q] = (made[q] || 0) + 1; } } return made; };
   { const m = feedRun('furnace', 1, ['iron_plate', 'coal'], 30); ok('a Furnace burns coal and turns 2 iron plates into steel, with one slag each time', m.steel >= 9 && m.slag == m.steel, m); }
