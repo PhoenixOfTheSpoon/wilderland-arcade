@@ -22,7 +22,7 @@
     tunnel:{n:'Tunnel', cost:15, key:'d', grp:'move', d:'Two tunnels in a line (up to 4 tiles apart, pointing the same way) carry things underground, under belts, machines and water.'},
     chest:{n:'Storage Chest', cost:50, key:'s', grp:'move', d:'Keeps up to 200 things, or no limit with the Endless Chests research (or only the ones you pick). A Picker Arm takes them out again.'},
     bin:{n:'Bin', cost:15, key:'z', grp:'move', d:'Throws away whatever a belt or arm brings it (junk like slag). Machines never empty into it by themselves.'},
-    funnel:{n:'Multifunnel', cost:40, grp:'move', d:'Four sides, and you choose what each one does: IN, OUT or closed. Whatever comes in at any IN side goes out of the OUT sides in turn. Look at it to set the sides.'},   /* 32n (Jonah: "I need a multifunnel … change which ones are out and which ones are input (all 4 sides)") */
+    funnel:{n:'Multifunnel', cost:40, key:'m', grp:'move', d:'Four sides, and you choose what each one does: IN, OUT or closed. Whatever comes in at any IN side goes out of the OUT sides in turn. Look at it to set the sides.'},   /* 32n (Jonah: "I need a multifunnel … change which ones are out and which ones are input (all 4 sides)") */
     arm:{n:'Picker Arm', cost:30, key:'a', grp:'move', d:'Lifts things from behind it and puts them in front. Set "Only take" so it never lifts anything you do not want.'}};
   const init = () => { const k = K(); if (!k || k.BD.split) return; Object.assign(k.BD, NEW); const at = k.TOOLS.indexOf('del'); k.TOOLS.splice(at, 0, 'split', 'merge', 'filt', 'sort', 'funnel', 'arm', 'tunnel', 'chest', 'bin'); };
   const L_ = d => (d + 3) % 4, R_ = d => (d + 1) % 4, B_ = d => (d + 2) % 4;

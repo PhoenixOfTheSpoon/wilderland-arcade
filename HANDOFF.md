@@ -1985,3 +1985,6 @@ LEFT, in order:
 
 ## 2026-12-32o (builder chat)
 - >>> DEVELOPED GAMES CHAT: Jonah asked for water in every zone: NODES3 (cog-land.js) has water at (36,9),(37,9) East Ridge, (16,19),(17,19) Low Marsh, (38,18),(39,18) Far Quarry.
+
+## 2026-12-32p (builder chat)
+- >>> DEVELOPED GAMES CHAT: Multifunnel hotkey M (BD.funnel.key). Cog Hollow stops key events reaching the arcade, so M does not toggle music while the game is open (checked in dev-tests/cog-32n.js).
