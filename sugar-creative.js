@@ -10,7 +10,11 @@ const SS = window.WLSugar = window.WLSugar || {};
 const CR = SS.creative = {};
 const SLOTS = 6, SIZES = [['Small', 36, 22], ['Medium', 50, 28], ['Large', 62, 34]], MAXSP = 5;
 const G = 0, ROCK = 1, RIV = 2, BRG = 3, TREE = 4, CLIFF = 5;
-const TOOLS = [['Grass', G, '#ffe3ee'], ['Rock', ROCK, '#c8a0e0'], ['Lollipop tree', TREE, '#ff5f9e'], ['Cliff', CLIFF, '#b07a9a'], ['River', RIV, '#6b3a1f'], ['Bridge', BRG, '#c8945a'], ['Broccoli Field', 'sp', '#2f8f3f'], ['Remove field', 'unsp', '#9fc09f']];
+const TOOLS = [['Grass', G, '#ffe3ee'], ['Rock', ROCK, '#c8a0e0'], ['Lollipop tree', TREE, '#ff5f9e'], ['Cliff', CLIFF, '#b07a9a'], ['River', RIV, '#6b3a1f'], ['Bridge', BRG, '#c8945a'], ['Broccoli Field', 'sp', '#2f8f3f'], ['Remove field', 'unsp', '#9fc09f'],
+  // 31v (terrain stage 5): the new ground. Saved as one character per tile like the rest: 8, 9, then the letters a (10) to g (16); old maps are only digits, so they load unchanged.
+  ['Grove floor', 8, '#f9d3e2', 1], ['Caramel bog', 9, '#c98a44', 1], ['Frosting snow', 10, '#f6f9ff', 1], ['Gumdrop hill', 11, '#b8ec9e', 1], ['Chocolate river', 12, '#5a2e14', 1], ['Sprinkle sand', 13, '#ffe8b0', 1], ['Licorice brambles', 14, '#cfe8b6', 1], ['Candy crystal', 15, '#f1c6ef', 1], ['Lollipop stump', 16, '#e2b47a', 1]];
+const LIGHT = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) > 520; };
+const tv = ch => parseInt(ch, 36) || 0;
 let host = null, root = null, cv = null, g = null, maps = null, cur = 0, tool = 1, lvl = 1, cell = 16, down = false, msg = '';
 const key = () => 'wl-sugar-maps:' + (host && host.profKey ? host.profKey() : 'local');
 const blank = (i, w, h) => ({name:'My map ' + (i + 1), w, h, t:'0'.repeat(w*h), sp:[{x:w - 1, y:Math.floor(h/2)}], n:1});
@@ -20,7 +24,7 @@ const load = () => { let raw = null, bad = false; try { raw = localStorage.getIt
 const save = () => { if (CR._bad) return; try { localStorage.setItem(key(), JSON.stringify(maps)); } catch (e) {} };
 const M = () => maps[cur];
 const ky = m => Math.floor(m.h/2), inKeep = (m, x, y) => x <= 7 && Math.abs(y - ky(m)) <= 4;
-const setT = (m, x, y, v) => { if (x < 0 || y < 0 || x >= m.w || y >= m.h || inKeep(m, x, y)) return; const i = y*m.w + x; if (m.t[i] == v) return; m.t = m.t.slice(0, i) + v + m.t.slice(i + 1); };
+const setT = (m, x, y, v) => { if (x < 0 || y < 0 || x >= m.w || y >= m.h || inKeep(m, x, y)) return; const i = y*m.w + x, ch = (+v).toString(36); if (m.t[i] == ch) return; m.t = m.t.slice(0, i) + ch + m.t.slice(i + 1); };
 const resizeMap = (m, w, h) => { let t = ''; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) t += (x < m.w && y < m.h) ? m.t[y*m.w + x] : '0'; m.sp = m.sp.filter(s => s.x < w && s.y < h); if (!m.sp.length) m.sp = [{x:w - 1, y:Math.floor(h/2)}]; m.w = w; m.h = h; m.t = t; };
 const el = (tag, st, ...kids) => { const n = document.createElement(tag); if (st) Object.assign(n.style, st); kids.forEach(k => n.append(k)); return n; };
 const btn = (label, fn, st) => { const b = el('button', Object.assign({fontFamily:'inherit', fontWeight:'800', fontSize:'12px', border:'none', borderRadius:'999px', padding:'7px 11px', cursor:'pointer', background:'#7a2a5a', color:'#fff'}, st || {}), label); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
@@ -28,9 +32,21 @@ const paint = e => { const m = M(); if (!m) return; const r = cv.getBoundingClie
   if (T == 'sp') { if (inKeep(m, x, y) || m.sp.some(s => s.x == x && s.y == y)) return; if (m.sp.length >= MAXSP) { msg = 'A map can have ' + MAXSP + ' Broccoli Fields at most'; ui(); return; } m.sp.push({x, y}); setT(m, x, y, G); }
   else if (T == 'unsp') { if (m.sp.length <= 1) { msg = 'A map needs at least one Broccoli Field'; ui(); return; } const keep = m.sp.filter(s => Math.abs(s.x - x) > 1 || Math.abs(s.y - y) > 1); if (keep.length && keep.length < m.sp.length) m.sp = keep; }
   else { if (m.sp.some(s => s.x == x && s.y == y)) return; setT(m, x, y, T); } draw(); };
+// small marks so the new kinds read at a glance in the editor (the game paints them fully)
+const newMark = (v, x, y) => { const cx = (x + .5)*cell, cy = (y + .5)*cell, s = cell;
+  if (v == 9) { g.fillStyle = 'rgba(120,60,20,.4)'; g.beginPath(); g.ellipse(cx, cy, s*.3, s*.18, 0, 0, 6.2832); g.fill(); }
+  else if (v == 10) { g.fillStyle = '#ffffff'; g.fillRect(cx - s*.25, cy - s*.05, s*.5, s*.1); g.fillRect(cx - s*.05, cy - s*.25, s*.1, s*.5); }
+  else if (v == 11) { g.fillStyle = '#88cc72'; g.beginPath(); g.arc(cx, cy + s*.15, s*.32, Math.PI, 0); g.fill(); }
+  else if (v == 12) { g.strokeStyle = 'rgba(200,140,90,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x*s + s*.2, cy); g.quadraticCurveTo(cx, cy - s*.2, x*s + s*.8, cy); g.stroke(); }
+  else if (v == 13) { for (let k = 0; k < 3; k++) { g.fillStyle = ['#ff5f9e', '#7ad8ff', '#9fe07a'][k]; g.fillRect(x*s + s*(.2 + k*.25), y*s + s*(.3 + (k % 2)*.3), s*.15, s*.08); } }
+  else if (v == 14) { g.strokeStyle = '#1e1418'; g.lineWidth = Math.max(1, s*.1); g.beginPath(); g.moveTo(x*s + s*.2, y*s + s*.7); g.quadraticCurveTo(cx, y*s + s*.1, x*s + s*.8, y*s + s*.6); g.stroke(); }
+  else if (v == 15) { g.fillStyle = '#ff8ad8'; g.beginPath(); g.moveTo(cx - s*.2, y*s + s*.85); g.lineTo(cx - s*.2, y*s + s*.3); g.lineTo(cx, y*s + s*.12); g.lineTo(cx + s*.2, y*s + s*.3); g.lineTo(cx + s*.2, y*s + s*.85); g.fill(); }
+  else if (v == 16) { g.fillStyle = '#c28a52'; g.beginPath(); g.ellipse(cx, cy + s*.1, s*.28, s*.18, 0, 0, 6.2832); g.fill(); }
+  else if (v == 8) { g.fillStyle = '#ffffff'; g.fillRect(cx - s*.15, cy - s*.05, s*.3, s*.1); } };
 const draw = () => { const m = M(); if (!m || !cv) return; const aw = Math.max(200, window.innerWidth - 24), ah = Math.max(160, window.innerHeight - 230); cell = Math.max(6, Math.floor(Math.min(aw/m.w, ah/m.h))); cv.width = m.w*cell; cv.height = m.h*cell; cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px';
   const col = {0:'#ffe3ee', 1:'#c8a0e0', 2:'#6b3a1f', 3:'#c8945a', 4:'#ff5f9e', 5:'#b07a9a'};
-  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const v = +m.t[y*m.w + x]; g.fillStyle = v == G ? ((x + y) % 2 ? '#ffe3ee' : '#ffdbe9') : (v == TREE ? '#ffe3ee' : col[v]); g.fillRect(x*cell, y*cell, cell, cell);
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const v = tv(m.t[y*m.w + x]); g.fillStyle = v == G ? ((x + y) % 2 ? '#ffe3ee' : '#ffdbe9') : (v == TREE ? '#ffe3ee' : col[v] || (TOOLS.find(t => t[1] === v) || [0, 0, '#ffe3ee'])[2]); g.fillRect(x*cell, y*cell, cell, cell);
+    if (v >= 8) newMark(v, x, y);
     if (v == TREE) { g.fillStyle = '#ff5f9e'; g.beginPath(); g.arc((x + .5)*cell, (y + .45)*cell, cell*.36, 0, 6.2832); g.fill(); g.fillStyle = '#fff'; g.fillRect((x + .44)*cell, (y + .7)*cell, cell*.12, cell*.3); }
     if (v == BRG) { g.strokeStyle = '#8a5a2a'; g.lineWidth = 1; g.strokeRect(x*cell + 1, y*cell + 2, cell - 2, cell - 4); }
     if (v == ROCK) { g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x*cell + cell*.2, y*cell + cell*.2, cell*.3, cell*.25); } }
@@ -44,7 +60,9 @@ const ui = () => { if (!root) return; root.innerHTML = ''; const m = M(), maxL =
   if (CR._bad) root.append(el('div', {padding:'0 10px', fontSize:'12px', fontWeight:'800', color:'#ffe066'}, 'Your saved maps could not be read just now, so changes here are not saved. Close Creative mode and open it again.'));
   if (!m) { root.append(el('div', {padding:'30px 12px', fontWeight:'800', fontSize:'15px'}, 'Pick a map slot above to start a new map.')); return; }
   const bar = el('div', {display:'flex', gap:'5px', flexWrap:'wrap', alignItems:'center', padding:'0 10px 6px'}); root.append(bar);
-  TOOLS.forEach((t, i) => bar.append(btn(t[0], () => { tool = i; msg = ''; ui(); }, {background:t[2], color:i == 0 || i == 5 || i == 7 ? '#3a1030' : '#fff', boxShadow:i == tool ? '0 0 0 3px #ffe066' : 'none'})));
+  TOOLS.forEach((t, i) => { if (t[3]) return; bar.append(btn(t[0], () => { tool = i; msg = ''; ui(); }, {background:t[2], color:i == 0 || i == 5 || i == 7 ? '#3a1030' : '#fff', boxShadow:i == tool ? '0 0 0 3px #ffe066' : 'none'})); });
+  const barN = el('div', {display:'flex', gap:'5px', flexWrap:'wrap', alignItems:'center', padding:'0 10px 6px', fontSize:'12px', fontWeight:'800'}); root.append(barN); barN.append('New ground:');   /* 31v */
+  TOOLS.forEach((t, i) => { if (!t[3]) return; const b = btn(t[0], () => { tool = i; msg = SS.terr ? SS.terr.tip(t[1]) : ''; ui(); }, {background:t[2], color:LIGHT(t[2]) ? '#3a1030' : '#fff', boxShadow:i == tool ? '0 0 0 3px #ffe066' : 'none'}); b.title = SS.terr ? SS.terr.tip(t[1]) : t[0]; b.dataset.brush = t[1]; barN.append(b); });
   const bar2 = el('div', {display:'flex', gap:'5px', flexWrap:'wrap', alignItems:'center', padding:'0 10px 6px', fontSize:'12px', fontWeight:'800'}); root.append(bar2);
   bar2.append('Size:'); SIZES.forEach(([nm, w, h]) => bar2.append(btn(nm + ' ' + w + '×' + h, () => { resizeMap(m, w, h); save(); ui(); }, {background:m.w == w && m.h == h ? '#e4588f' : '#7a2a5a'})));
   bar2.append(el('span', {marginLeft:'8px'}, 'Enemies from level:'), btn('−', () => { lvl = Math.max(1, lvl - 1); m.n = lvl; save(); ui(); }), el('span', {minWidth:'150px', textAlign:'center'}, lvl + (host.levelName ? ' · ' + host.levelName(lvl) : '')), btn('+', () => { lvl = Math.min(maxL, lvl + 1); m.n = lvl; save(); ui(); }));

@@ -1894,3 +1894,9 @@ LEFT, in order:
 - sugar-siege.js: genLevel paints when gv >= 3 (after MAPS.build, before clearKeep); L.gv = 3; newRun uses genLevel(n, 3) and R.gv = 3 (saved runs keep their R.gv); on layout 3 spot candidates may stand on buildable new ground.
 - Tests: dev-tests/sugar-maps3.js (14); sugar-maps.js (new runs are layout 3), sugar-terrain.js (float), sugar-forest.js (level 1 for the no-grove case) updated. All 41 sugar-*.js pass except the old sugar-sneaky.js one; sugar-heroes.js Donut Lord failed once in the full run and passed alone (timing).
 - Next: terrain stage 5, Creative brushes for the new ground (old Creative maps load unchanged).
+
+31v · SUGAR SIEGE TERRAIN STAGE 5: CREATIVE BRUSHES (scheduled check-in)
+- sugar-creative.js: nine brushes in a "New ground" row (data-brush, tooltips from SS.terr.tip); tiles are still one character each, written in base 36 (8, 9, a = 10 ... g = 16), so old maps (digits 0-7) are untouched; the editor draws small marks for the new kinds.
+- sugar-siege.js genLevel reads Creative tiles with parseInt(ch, 36) (unknown values become grass). A Creative map with grove floor is a forest map (stumps, regrowth, canopy, tree towers); the reach check opens crystal walls and chocolate rivers as before.
+- Test dev-tests/sugar-creative-ground.js (7); sugar-maps.js 24 pass.
+- Next: terrain stage 6, the secret level 23.5 "Lollipop Forest" and the "Not Sus don't press" button.
