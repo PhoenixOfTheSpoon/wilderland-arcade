@@ -1962,3 +1962,6 @@ LEFT, in order:
 
 ## 2026-12-32j (builder chat)
 - >>> DEVELOPED GAMES CHAT: Jonah asked for an Endless Chest: tool 'vault' (cog-belts.js) costs 50 research points, is placed as a chest with inf:1 (no capacity limit, gold frame); removing it returns the 50 points. place() in cog-hollow.js now understands BD[t].rp / .as / .w. Test dev-tests/cog-vault.js.
+
+## 2026-12-32k (builder chat)
+- >>> DEVELOPED GAMES CHAT: Jonah changed his mind on 32j: the 'vault' tool is gone; RES has 'endless' (50 rp, no prerequisite) and every chest ignores its limit once researched. Chests already built with inf:1 keep working and still refund 50 rp when removed. Test dev-tests/cog-vault.js rewritten.

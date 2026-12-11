@@ -26,7 +26,8 @@
     {id:'bargain', n:'Sharp Bargains', d:'Everything sells for 5% more.', rp:8, need:['blue']},
     {id:'office', n:'Contract Office', d:'Contract rewards +50%.', rp:10, need:['bargain']},
     {id:'hyper', n:'Hyper Belts', d:'Express Belts can become Hyper Belts (3x).', rp:12, need:['hands', 'longtun']},
-    {id:'master', n:'Master Craft', d:'Machines can go to Mk VI.', rp:16, need:['turbine', 'bots']}];
+    {id:'master', n:'Master Craft', d:'Machines can go to Mk VI.', rp:16, need:['turbine', 'bots']},
+    {id:'endless', n:'Endless Chests', d:'Every Storage Chest holds as much as you like: no limit, for all chests, forever.', rp:50, need:[]}];   /* 32k (Jonah: "make all chests endless in the research tab as an upgrade", 50 research points) */
   CX.RES = RES;
   CX.rs = id => { const G = Gx(); return !!(G && G.rsd && G.rsd.includes(id)); };
   CX.research = id => { const G = Gx(), r = RES.find(q => q.id == id); if (!r) return 'No such research'; G.rsd = G.rsd || []; if (G.rsd.includes(id)) return 'Already done'; if (!r.need.every(CX.rs)) return 'Research ' + r.need.map(q => RES.find(z => z.id == q).n).join(' and ') + ' first';
