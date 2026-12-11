@@ -78,5 +78,7 @@
     g.strokeStyle = 'rgba(60,20,40,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.restore();
     for (let k = 0; k < 3 + (b.br == 1 ? 2 : 0); k++) { const a = k*2.1 + t*.4; g.save(); g.translate(Math.cos(a)*13, -10 + Math.sin(a)*4); g.rotate(a); g.fillStyle = ['#7ad8ff', '#ffe066', '#9fe07a', '#c08aff', '#ff9a3c'][k]; g.fillRect(-5, -3, 10, 6); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(-5, -3, 3, 6); g.restore(); }
     return true; };
+  // 31w: the secret level 23.5 (n = 25) ends with the Swiss Chard Champion again, a little tougher, deep in the forest
+  if (SS.MINI && SS.MINI[23] && !SS.MINI_SECRET) SS.MINI_SECRET = Object.assign({}, SS.MINI[23], {hp:Math.round((SS.MINI[23].hp || 4200)*1.15)});   /* kept out of SS.MINI (the 16 level mini-bosses) */
   if (SS._addon) SS._addon('forest');
 })();

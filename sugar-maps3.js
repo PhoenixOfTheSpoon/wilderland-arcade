@@ -15,7 +15,7 @@
     9:[[BOG, 7, 2], [BRAM, 3, 1]], 10:[[SNOW, 6, 2], [BOG, 2, 1]], 11:[['forest', 3, 9, 6], [BRAM, 2, 1]], 12:[[CRYS, 5, 1], [BRAM, 3, 1]],
     13:[[SNOW, 6, 2], [HILL, 5, 1]], 14:[[SAND, 6, 1], [HILL, 4, 1]], 15:[['forest', 2, 9, 7], [BOG, 3, 1]], 16:[[BOG, 5, 1], [CRYS, 5, 1]],
     17:[[CRYS, 9, 1], [SAND, 2, 1]], 18:[['forest', 2, 8, 6], [SAND, 3, 1]], 19:[['stream', 2], [HILL, 5, 1]], 20:[[SNOW, 7, 2], [HILL, 4, 1], [CRYS, 3, 1]],
-    21:[[BRAM, 6, 1], [CRYS, 4, 1]], 22:[[HILL, 4, 1], [SAND, 3, 1], [BOG, 3, 1]], 23:[['forest', 4, 10, 8], [HILL, 2, 1]], 24:[[HILL, 3, 1], [BOG, 2, 1], [SNOW, 2, 1], [SAND, 2, 1], [CRYS, 2, 1]]};
+    21:[[BRAM, 6, 1], [CRYS, 4, 1]], 22:[[HILL, 4, 1], [SAND, 3, 1], [BOG, 3, 1]], 23:[['forest', 4, 10, 8], [HILL, 2, 1]], 25:[['forest', 7, 13, 10], [BRAM, 3, 1], [HILL, 3, 1]], 24:[[HILL, 3, 1], [BOG, 2, 1], [SNOW, 2, 1], [SAND, 2, 1], [CRYS, 2, 1]]};
   const rng = seed => { let s = (seed % 2147483646) + 1; return () => (s = (s*16807) % 2147483647)/2147483647; };
   M3.PLAN = PLAN;
   M3.paint = (n, ctx, out) => { const {set, at, W, H, KX, KY} = ctx, R = rng(n*31337 + 7), plan = PLAN[n]; if (!plan) return;
