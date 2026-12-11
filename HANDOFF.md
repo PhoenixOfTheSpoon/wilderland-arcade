@@ -1965,3 +1965,7 @@ LEFT, in order:
 
 ## 2026-12-32k (builder chat)
 - >>> DEVELOPED GAMES CHAT: Jonah changed his mind on 32j: the 'vault' tool is gone; RES has 'endless' (50 rp, no prerequisite) and every chest ignores its limit once researched. Chests already built with inf:1 keep working and still refund 50 rp when removed. Test dev-tests/cog-vault.js rewritten.
+
+## Jonah's Cog Hollow progress record (he asked to keep this in case of another loss)
+- 2026-12-11 14:32 MT, build 32k, on the Chromebook: 851,455 coins, 5,354 a minute, Power 99 / 1034, quest 7/50 (Tilda, Tools of the Trade: Sorter), large factory over Home plus bought land. Screenshot kept by the builder chat (not in the repo).
+- If he reports losing Cog Hollow progress after this date, make him whole to at least this (a one-time code like 32c's COG_CODES).
