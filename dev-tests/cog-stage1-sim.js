@@ -17,7 +17,7 @@ let saved = null; const api = {cloud:{get:() => saved, set:v => { saved = JSON.p
   const W = win.WLCog, X = win.WLCogX; W.open(api); await new Promise(r => setTimeout(r, 30));
   const d = W._dbg, G = () => d.G(), k = d.key, run = (s, h = 1/60) => { for (let i = 0; i < s/h; i++) { T += h; d.step(h); } };
   const clear = () => { const dk = Object.values(G().b).find(b => b.t == 'dock'); G().b = {[k(dk.x, dk.y)]:dk}; };
-  ok('the add-ons load: Move tools added after the old tools, cards, quests', W.BD.split && X.card && X.quest && X.K.TOOLS.join() == 'belt,gath,smelt,press,wire,asm,furnace,blend,lathe,glass,circuit,grand,boiler,wheel,split,merge,filt,sort,arm,tunnel,chest,bin,del', X.K.TOOLS.join());
+  ok('the add-ons load: Move tools added after the old tools, cards, quests', W.BD.split && X.card && X.quest && X.K.TOOLS.join() == 'belt,gath,smelt,press,wire,asm,furnace,blend,lathe,glass,circuit,grand,boiler,wheel,split,merge,filt,sort,arm,tunnel,chest,bin,potter,kiln,sawmill,cutter,yard,del'   /* 32b: + the Crafts machines (cog-crafts.js) */, X.K.TOOLS.join());
   // ---------- old saves ----------
   { const old = {v:1, made:{gear:3}, coins:77, b:{[k(20, 6)]:{t:'dock', x:20, y:6, d:2}, [k(2, 4)]:{t:'gath', x:2, y:4, d:0}, [k(3, 4)]:{t:'belt', x:3, y:4, d:0, items:[{k:'iron_ore', p:.3}]}}, goal:8, sold:{}, soldAll:5, t:Date.now(), rate:0};
     W.close(); saved = old; W.open(api); await new Promise(r => setTimeout(r, 10)); const g = G();

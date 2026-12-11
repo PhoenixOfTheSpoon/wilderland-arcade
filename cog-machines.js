@@ -12,7 +12,7 @@
   const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
   const isM = b => b.t == 'gath' || !!(CX.K && CX.K.BD[b.t] && CX.K.BD[b.t].rec);   /* 31m: every machine with recipes (the Factory machines too) */
   const RS = id => !!(CX.rs && CX.rs(id));   /* 31o: research (cog-business.js) */
-  const maxMk = b => b.t == 'belt' ? (RS('hyper') ? 4 : 3) : b.t == 'arm' ? 3 : (isM(b) || b.t == 'dock') ? (RS('master') && b.t != 'dock' ? 6 : 5) : 1;
+  const maxMk = b => b.t == 'belt' ? (RS('hyper') ? 4 : 3) : b.t == 'arm' ? 3 : (isM(b) || b.t == 'dock') ? (RS('master') && b.t != 'dock' ? 6 : 5) : (b.t == 'boiler' || b.t == 'wheel') ? 5 : 1;   /* 32b: Boilers and Water Wheels go to Mk V */
   const mk = b => b.mk || 1;
   const BELT_N = ['Belt', 'Fast Belt', 'Express Belt', 'Hyper Belt'], BELT_X = [1, 1.5, 2.2, 3];
   // the cost of going from level m to m+1
@@ -73,9 +73,11 @@
   const nowTxt = b => { const k = K(); if (b.t == 'belt') return 'Carries things at ' + BELT_X[mk(b) - 1] + 'x belt speed.';
     if (b.t == 'dock') return 'Sells everything that reaches it' + (mk(b) > 1 ? ' for ' + Math.round((CX.sell('gear') - 1)*100) + '% more' : '') + '. Things you ask it to keep go into its store for upgrades.';
     if (b.t == 'gath') return 'Digs ' + CX.dig(b) + ' ore every ' + (k.GATH_T/CX.spd(b)).toFixed(1) + ' s.';
+    if (b.t == 'boiler') { const f = CX.pwMk ? CX.pwMk(b) : 1; return 'Gives ' + Math.round(30*f) + ' power while it burns: 1 coal and 1 water every ' + (5/f).toFixed(1) + ' s. Holds ' + (6 + 4*(mk(b) - 1)) + ' of each.'; }
+    if (b.t == 'wheel') return 'Goes on water: ' + Math.round(10*(CX.pwMk ? CX.pwMk(b) : 1)) + ' power, always.';
     if (isM(b)) return k.BD[b.t].d + ' Works ' + (+CX.spd(b).toFixed(2)) + 'x as fast, holds ' + k.bufOf(b) + ' of each.' + Object.entries(PERK[b.t] || {}).filter(([l]) => mk(b) >= +l).map(([, p]) => ' ' + p + '.').join('');
     return k.BD[b.t] ? k.BD[b.t].d : ''; };
-  const nextTxt = b => { const m = mk(b) + 1; if (b.t == 'belt') return BELT_N[m - 1] + ': ' + BELT_X[m - 1] + 'x belt speed.'; if (b.t == 'arm') return 'Mk ' + ROMAN[m] + ': swings faster.';
+  const nextTxt = b => { const m = mk(b) + 1; if (b.t == 'belt') return BELT_N[m - 1] + ': ' + BELT_X[m - 1] + 'x belt speed.'; if (b.t == 'arm') return 'Mk ' + ROMAN[m] + ': swings faster.'; if (b.t == 'boiler') return 'Mk ' + ROMAN[m] + ': ' + Math.round(30*(1 + .6*(m - 1))) + ' power, burns coal and water ' + (1 + .6*(m - 1)).toFixed(1) + 'x as fast.'; if (b.t == 'wheel') return 'Mk ' + ROMAN[m] + ': ' + Math.round(10*(1 + .6*(m - 1))) + ' power.';
     if (b.t == 'dock') return 'Mk ' + ROMAN[m] + ': sells for ' + Math.round(6*(m - 1)) + '% more' + (PERK.dock[m] ? '. ' + PERK.dock[m] : '') + '.';
     return 'Mk ' + ROMAN[m] + ': ' + (+(1 + .35*(m - 1)).toFixed(2)) + 'x as fast, holds ' + (K().BUF + 2*(m - 1)) + (PERK[b.t] && PERK[b.t][m] ? '. NEW: ' + PERK[b.t][m] : '') + '.'; };
   CX.card = b => { CX.cardClose(); const k = K(), G = Gx(), el = k.el; cardB = b;
@@ -93,7 +95,8 @@
       else sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Top level reached.'));
       card.append(sec); }
     // which side each product comes out (machines)
-    if (k.BD[b.t] && k.BD[b.t].rec) { const outs = [...new Set(k.BD[b.t].rec.flatMap(r => Object.keys(r.out)))], sec = el('div', {borderTop:'2px solid #121313', marginTop:'8px', paddingTop:'8px'}); sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Which side it comes out (tap one or more; Any takes turns)'));
+    const gOut = b.t == 'gath' && k.nodeAt ? k.nodeAt(b.x, b.y) : null;   /* 32b (Jonah: "I can't select where gatherers output their materials"): Gatherers get the side buttons too */
+    if ((k.BD[b.t] && k.BD[b.t].rec) || gOut) { const outs = gOut ? [gOut] : [...new Set(k.BD[b.t].rec.flatMap(r => Object.keys(r.out)))], sec = el('div', {borderTop:'2px solid #121313', marginTop:'8px', paddingTop:'8px'}); sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Which side it comes out (tap one or more; Any takes turns)'));
       const AR = ['→', '↓', '←', '↑'];
       for (const o of outs) { const row = el('div', {display:'flex', alignItems:'center', gap:'2px', flexWrap:'wrap'}); row.append(CX.icon(o), el('span', {margin:'0 6px', minWidth:'78px'}, k.IT[o].n)); const v0 = b.os && b.os[o], cur = v0 == null ? [] : Array.isArray(v0) ? v0 : [v0];   /* 31x: pick one side or several (tap again to take one off); Any = every side, in turn */
         [-1, 0, 1, 2, 3].forEach(d => { const on = d < 0 ? !cur.length : cur.includes(d); const sb = btn(d < 0 ? 'Any' : AR[d], () => { b.os = b.os || {}; if (d < 0) delete b.os[o]; else { const L2 = cur.includes(d) ? cur.filter(x => x != d) : [...cur, d].sort(); if (L2.length && L2.length < 4) { b.os[o] = L2; b.osAt = b.made || 0; } else delete b.os[o]; } k.save(); CX.card(b); }, {background:on ? '#121313' : '#fff', color:on ? '#fff' : '#121313', padding:'5px 9px'}); sb.dataset.os = o + ':' + d; row.append(sb); }); sec.append(row); }

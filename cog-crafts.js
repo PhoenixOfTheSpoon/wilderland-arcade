@@ -1,0 +1,95 @@
+// Wilderland Arcade · COG HOLLOW crafts (cog-crafts.js, build 32b, Jonah Dec 10: "more constructs for other materials and make it clear how to make
+// stuff like vases or clay or bricks or houses", "make it so you can see recipes", "go").
+//   Raw: CLAY, from new clay patches (dig with a Gatherer).
+//   Machines (the new "Crafts" tools): Potter's Wheel (H), Kiln, Sawmill, Stonecutter, Builder's Yard.
+//   Things: pot, vase, tile, beam, stone block; the big builds Cottage, Well, House and Clock Tower (worth a lot at the dock).
+//   The RECIPE BOOK (the "Recipes" button, top right): every thing, what makes it and from what; tap one to see the whole chain back to the patches.
+//   Splitter versions: on a Splitter's card, "Sides" (left and right of its arrow, as before) or "Front and sides" (three ways).
+// Nothing old changes: new patches only add places to dig; old machines keep their recipes.
+(function () {
+  'use strict';
+  const CX = window.WLCogX = window.WLCogX || {}, TAU = Math.PI*2, K = () => CX.K;
+  const IT2 = {
+    clay:{n:'Clay', v:1, c:'#b0704a'}, pot:{n:'Pot', v:8, c:'#c0784a'}, vase:{n:'Vase', v:22, c:'#5a8ac8'}, tile:{n:'Roof Tile', v:2, c:'#b84a3a'},
+    beam:{n:'Beam', v:6, c:'#9a6a3a'}, stone_block:{n:'Stone Block', v:4, c:'#a8a098'},
+    cottage:{n:'Cottage', v:120, c:'#e8c88a'}, well:{n:'Well', v:110, c:'#8a929e'}, house:{n:'House', v:320, c:'#d8a46a'}, clock_tower:{n:'Clock Tower', v:650, c:'#c8b088'}};
+  // clay patches on the home land (old patches untouched; something already built there keeps working)
+  const NODES2 = [[1, 11, 'clay'], [2, 11, 'clay'], [3, 12, 'clay']];
+  const BD2 = {
+    potter:{n:"Potter's Wheel", cost:160, key:'h', grp:'craft', col:'#a8603a', d:'Shapes clay: 2 clay make a pot; 3 clay and a water make a vase.', rec:[{in:{clay:2}, out:{pot:1}, t:2}, {in:{clay:3, water:1}, out:{vase:1}, t:3}]},
+    kiln:{n:'Kiln', cost:140, grp:'craft', col:'#8a3a2a', d:'Bakes clay with a coal: 3 bricks, or 4 roof tiles.', rec:[{in:{clay:2, coal:1}, out:{brick:3}, t:2.5}, {in:{clay:2, coal:1}, out:{tile:4}, t:2.5}]},
+    sawmill:{n:'Sawmill', cost:120, grp:'craft', col:'#7a5a32', d:'Cuts wood: 1 wood makes 3 planks, or 2 wood make a beam.', rec:[{in:{wood:1}, out:{plank:3}, t:1.5}, {in:{wood:2}, out:{beam:1}, t:2}]},
+    cutter:{n:'Stonecutter', cost:120, grp:'craft', col:'#6a6a72', d:'Cuts 2 stone into a stone block.', rec:[{in:{stone:2}, out:{stone_block:1}, t:2}]},
+    yard:{n:"Builder's Yard", cost:600, grp:'craft', col:'#c89a4a', d:'Builds whole buildings: Cottage, Well, House, Clock Tower. Pick one on its card, or it builds whatever it has everything for.', rec:[
+      {in:{plank:6, brick:6, glass:1}, out:{cottage:1}, t:8}, {in:{stone_block:6, pot:2, bolt:4}, out:{well:1}, t:6},
+      {in:{brick:12, beam:4, tile:8, glass:2, vase:1}, out:{house:1}, t:12}, {in:{stone_block:12, brick:10, clock:2, glass:2}, out:{clock_tower:1}, t:16}]}};
+  let done = false;
+  const init = () => { const k = K(); if (!k || done || !k.BD || !k.IT) return; done = true;
+    Object.assign(k.IT, IT2); for (const n of NODES2) if (!k.NODES.some(o => o[0] == n[0] && o[1] == n[1])) k.NODES.push(n);
+    Object.assign(k.BD, BD2); const at = k.TOOLS.indexOf('del'); k.TOOLS.splice(at < 0 ? k.TOOLS.length : at, 0, ...Object.keys(BD2).filter(t => !k.TOOLS.includes(t))); };
+  CX.BD2 = BD2; CX.IT2 = IT2;
+
+  // ---------- the Recipe Book ----------
+  const EL = (el, tag, st, kids) => { const d = el(tag, st); if (Array.isArray(kids)) d.append(...kids); else if (kids != null) d.textContent = kids; return d; };   // k.el takes text only
+  const makers = q => { const k = K(), out = []; for (const [t, b] of Object.entries(k.BD)) (b.rec || []).forEach((r, i) => { if (r.out[q]) out.push({t, i, r}); }); return out; };
+  const patchOf = q => K().NODES.some(n => n[2] == q);
+  CX.makers = makers;
+  const rowOf = (el, r) => { const kids = []; Object.entries(r.in).forEach(([q, n], j) => { if (j) kids.push(el('span', null, '+')); kids.push(el('span', null, n + ' '), CX.icon(q, 18)); });
+    kids.push(el('span', {margin:'0 4px'}, '→')); Object.entries(r.out).forEach(([q, n]) => kids.push(el('span', null, n + ' '), CX.icon(q, 18))); return EL(el, 'div', {display:'flex', alignItems:'center', gap:'3px', flexWrap:'wrap', fontSize:'12px'}, kids); };
+  const chain = (el, q, depth, seen) => { const k = K(), box = el('div', {marginLeft:depth ? '14px' : '0', borderLeft:depth ? '2px solid #d8d2c0' : 'none', paddingLeft:depth ? '8px' : '0'});
+    const head = EL(el, 'div', {display:'flex', alignItems:'center', gap:'6px', fontWeight:'800', fontSize:'13px', marginTop:'4px'}, [CX.icon(q, 20), el('span', null, k.IT[q] ? k.IT[q].n : q)]); box.append(head);
+    if (patchOf(q)) { box.append(el('div', {fontSize:'12px'}, 'Dig it with a Gatherer on a ' + k.IT[q].n.toLowerCase() + ' patch.')); return box; }
+    const M = makers(q); if (!M.length) { box.append(el('div', {fontSize:'12px'}, 'Comes in from contracts.')); return box; }
+    const m = M[0]; box.append(el('div', {fontSize:'12px'}, 'Made in the ' + k.BD[m.t].n + ':'), rowOf(el, m.r));
+    if (depth < 6 && !seen.has(q)) { const s2 = new Set(seen); s2.add(q); for (const p of Object.keys(m.r.in)) box.append(chain(el, p, depth + 1, s2)); } return box; };
+  CX.openRecipes = (focus) => CX.panel(focus ? 'How to make it' : 'Recipe Book', 'recipes', (c, el) => { const k = K();
+    if (focus) { c.append(el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', border:'2px solid #121313', borderRadius:'10px', padding:'4px 10px', background:'#fff', cursor:'pointer', marginBottom:'6px'}, '← All recipes'));
+      c.lastChild.onclick = () => CX.openRecipes(); c.lastChild.dataset.rb = 'back'; c.append(chain(el, focus, 0, new Set()));
+      const M = makers(focus); if (M.length > 1) { c.append(el('div', {fontWeight:'800', fontSize:'13px', marginTop:'8px'}, 'Other ways to make it')); M.slice(1).forEach(m => c.append(el('div', {fontSize:'12px'}, 'In the ' + k.BD[m.t].n + ':'), rowOf(el, m.r))); }
+      return; }
+    c.append(el('div', {fontSize:'13px', marginBottom:'6px'}, 'Tap a thing to see how to make it, all the way back to the patches you dig.'));
+    const groups = [['Dig it (patches)', q => patchOf(q)], ['Make it', q => !patchOf(q) && makers(q).length && k.IT[q].v < 100], ['Big builds and inventions', q => !patchOf(q) && makers(q).length && k.IT[q].v >= 100]];
+    for (const [title, f] of groups) { c.append(el('div', {fontWeight:'800', fontSize:'14px', marginTop:'8px'}, title)); const g = el('div', {display:'flex', flexWrap:'wrap', gap:'4px'});
+      Object.keys(k.IT).filter(f).sort((a, b) => k.IT[a].v - k.IT[b].v).forEach(q => { const b = EL(el, 'button', {display:'flex', alignItems:'center', gap:'4px', border:'2px solid #121313', borderRadius:'10px', padding:'3px 8px', background:'#fff', cursor:'pointer', font:'700 12px "Uncut Sans",system-ui,sans-serif'}, [CX.icon(q, 18), el('span', null, k.IT[q].n)]);
+        b.dataset.rb = q; b.onclick = () => CX.openRecipes(q); g.append(b); }); c.append(g); } });
+  const addBtn = () => { try { const k = K(), box = document.querySelector('[data-biz]'); if (!box) return false; if (box.querySelector('[data-b="recipes"]')) return true;
+      const b = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Recipes');
+      b.dataset.b = 'recipes'; b.onclick = () => { CX.openRecipes(); b.blur(); }; box.prepend(b); k.layout && k.layout(); return true; } catch (e) { return true; } };
+  // the Contracts row is made after this file's hook runs, so wait for it
+  const op0 = CX.opened; CX.opened = () => { if (op0) op0(); let n = 0; const tryAdd = () => { if (!addBtn() && n++ < 40) setTimeout(tryAdd, 50); }; tryAdd(); };
+  // every machine card: "See recipes" for what it makes
+  const more0 = CX.cardMore; CX.cardMore = (b, card) => { if (more0) more0(b, card); const k = K(); if (!k || !b) return;
+    if (b.t == 'split') { const sec = k.el('div', {borderTop:'2px solid #121313', marginTop:'8px', paddingTop:'8px'}); sec.append(k.el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Splitter version'));
+      [[2, 'Sides (left and right of the arrow)'], [3, 'Front and sides (three ways)']].forEach(([v, t]) => { const on = (b.sv || 2) == v, bt = k.el('button', {display:'block', width:'100%', textAlign:'left', border:'2px solid #121313', background:on ? '#D5F367' : '#fff', borderRadius:'10px', padding:'5px 9px', margin:'3px 0', cursor:'pointer', font:'700 13px "Uncut Sans",system-ui,sans-serif'}, t);
+        bt.dataset.sv = v; bt.onclick = () => { if (v == 2) delete b.sv; else b.sv = v; k.save(); CX.card(b); }; sec.append(bt); }); card.append(sec); return; }
+    const R = k.BD[b.t] && k.BD[b.t].rec; if (!R) return; const outs = [...new Set(R.flatMap(r => Object.keys(r.out)))];
+    const sec = k.el('div', {borderTop:'2px solid #121313', marginTop:'8px', paddingTop:'8px', display:'flex', gap:'4px', flexWrap:'wrap', alignItems:'center'}); sec.append(k.el('span', {font:'800 13px "Uncut Sans",system-ui,sans-serif'}, 'How to make:'));
+    outs.forEach(q => { const bt = EL(k.el, 'button', {display:'flex', alignItems:'center', gap:'3px', border:'2px solid #121313', borderRadius:'10px', padding:'2px 7px', background:'#fff', cursor:'pointer', font:'700 12px "Uncut Sans",system-ui,sans-serif'}, [CX.icon(q, 16), k.el('span', null, k.IT[q] ? k.IT[q].n : q)]); bt.dataset.rbm = q; bt.onclick = () => CX.openRecipes(q); sec.append(bt); });
+    card.append(sec); };
+
+  // ---------- art ----------
+  const art0 = CX.itemArt; CX.itemArt = (q, x, y, s, c) => { const kk = K(), g = kk.g, line = w => { g.strokeStyle = '#121313'; g.lineWidth = w || Math.max(1, s*.16); g.lineJoin = 'round'; };
+    const poly = pts => { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(x + a*s, y + b*s) : g.moveTo(x + a*s, y + b*s)); g.closePath(); };
+    switch (q) {
+      case 'clay': g.fillStyle = c; g.beginPath(); g.ellipse(x, y + s*.1, s, s*.65, 0, 0, TAU); g.fill(); line(); g.stroke(); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + s*.2, y + s*.3, s*.6, s*.25, 0, 0, TAU); g.fill(); return true;
+      case 'pot': poly([[-.7, -.5], [.7, -.5], [.55, .7], [-.55, .7]]); g.fillStyle = c; g.fill(); line(); g.stroke(); g.fillStyle = '#121313'; g.fillRect(x - s*.75, y - s*.62, s*1.5, s*.2); return true;
+      case 'vase': g.fillStyle = c; g.beginPath(); g.moveTo(x - s*.25, y - s*.9); g.lineTo(x + s*.25, y - s*.9); g.quadraticCurveTo(x + s*.2, y - s*.4, x + s*.65, y + s*.1); g.quadraticCurveTo(x + s*.6, y + s*.85, x, y + s*.85); g.quadraticCurveTo(x - s*.6, y + s*.85, x - s*.65, y + s*.1); g.quadraticCurveTo(x - s*.2, y - s*.4, x - s*.25, y - s*.9); g.closePath(); g.fill(); line(); g.stroke();
+        g.strokeStyle = '#F9BF01'; g.lineWidth = Math.max(1, s*.14); g.beginPath(); g.moveTo(x - s*.55, y + s*.2); g.lineTo(x + s*.55, y + s*.2); g.stroke(); return true;
+      case 'tile': poly([[-.9, -.2], [.9, -.2], [.9, .4], [-.9, .4]]); g.fillStyle = c; g.fill(); line(); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.3)'; g.beginPath(); for (const a of [-.3, .3]) { g.moveTo(x + a*s, y - s*.2); g.lineTo(x + a*s, y + s*.4); } g.stroke(); return true;
+      case 'beam': poly([[-1, -.25], [1, -.25], [1, .25], [-1, .25]]); g.fillStyle = c; g.fill(); line(); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(x - s*.8, y); g.lineTo(x + s*.8, y); g.stroke(); return true;
+      case 'stone_block': poly([[-.8, -.6], [.8, -.6], [.8, .6], [-.8, .6]]); g.fillStyle = c; g.fill(); line(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x - s*.6, y - s*.45, s*.5, s*.2); return true;
+      case 'cottage': case 'house': case 'well': case 'clock_tower': {
+        if (q == 'well') { g.fillStyle = '#a8a098'; poly([[-.8, 0], [.8, 0], [.8, .8], [-.8, .8]]); g.fill(); line(); g.stroke(); g.fillStyle = '#7a3a2a'; poly([[-.95, -.3], [0, -.95], [.95, -.3]]); g.fill(); g.stroke(); g.strokeStyle = '#121313'; g.beginPath(); g.moveTo(x - s*.7, y - s*.3); g.lineTo(x - s*.7, y); g.moveTo(x + s*.7, y - s*.3); g.lineTo(x + s*.7, y); g.stroke(); return true; }
+        if (q == 'clock_tower') { g.fillStyle = c; poly([[-.45, -.6], [.45, -.6], [.45, .9], [-.45, .9]]); g.fill(); line(); g.stroke(); g.fillStyle = '#7a3a2a'; poly([[-.55, -.6], [0, -1.1], [.55, -.6]]); g.fill(); g.stroke(); g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(x, y - s*.25, s*.25, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x, y - s*.25); g.lineTo(x, y - s*.4); g.moveTo(x, y - s*.25); g.lineTo(x + s*.12, y - s*.25); g.stroke(); return true; }
+        const big = q == 'house'; g.fillStyle = c; poly([[-.85, -.15], [.85, -.15], [.85, .85], [-.85, .85]]); g.fill(); line(); g.stroke(); g.fillStyle = big ? '#b84a3a' : '#8a5a32'; poly([[-1, -.1], [0, big ? -1 : -.8], [1, -.1]]); g.fill(); g.stroke();
+        g.fillStyle = '#5a3a22'; g.fillRect(x - s*.15, y + s*.35, s*.3, s*.5); g.fillStyle = '#bfe6f2'; g.fillRect(x + s*.35, y + s*.15, s*.3, s*.25); if (big) g.fillRect(x - s*.65, y + s*.15, s*.3, s*.25); return true; } }
+    return art0 ? art0(q, x, y, s, c) : false; };
+  const mach0 = CX.machArt; CX.machArt = (b, cx, cy, busy, t) => { const kk = K(), g = kk.g, ts = kk.ts;
+    if (b.t == 'potter') { kk.circ(cx, cy + ts*.06, ts*.2, '#6a4a2a'); g.fillStyle = '#b0704a'; g.beginPath(); g.ellipse(cx, cy - ts*.02, ts*.12 + (busy ? Math.sin(t*8)*ts*.02 : 0), ts*.14, 0, 0, TAU); g.fill(); g.strokeStyle = '#121313'; g.lineWidth = 2; g.stroke(); return true; }
+    if (b.t == 'kiln') { g.fillStyle = '#5a2a1a'; g.beginPath(); g.arc(cx, cy + ts*.12, ts*.24, Math.PI, 0); g.fill(); g.fillStyle = busy ? '#ff9a3c' : '#2a1a14'; g.beginPath(); g.arc(cx, cy + ts*.12, ts*.1, Math.PI, 0); g.fill(); return true; }
+    if (b.t == 'sawmill') { kk.gearShape(cx, cy, ts*.16, '#c8ccd4', busy ? t*10 : 0); g.fillStyle = '#8a5a32'; g.fillRect(cx - ts*.28, cy + ts*.12, ts*.56, ts*.1); return true; }
+    if (b.t == 'cutter') { g.fillStyle = '#a8a098'; g.fillRect(cx - ts*.2, cy - ts*.05, ts*.4, ts*.25); g.strokeStyle = '#121313'; g.lineWidth = 2; g.strokeRect(cx - ts*.2, cy - ts*.05, ts*.4, ts*.25); g.fillStyle = '#d8dce8'; g.fillRect(cx - ts*.03, cy - ts*.28 + (busy ? Math.abs(Math.sin(t*6))*ts*.1 : 0), ts*.06, ts*.2); return true; }
+    if (b.t == 'yard') { g.fillStyle = '#e8c88a'; g.fillRect(cx - ts*.22, cy - ts*.02, ts*.44, ts*.24); g.fillStyle = '#b84a3a'; g.beginPath(); g.moveTo(cx - ts*.27, cy); g.lineTo(cx, cy - ts*.24); g.lineTo(cx + ts*.27, cy); g.closePath(); g.fill(); if (busy) { g.fillStyle = '#F9BF01'; g.fillRect(cx + ts*.1, cy - ts*.3 + Math.sin(t*5)*ts*.03, ts*.05, ts*.14); } return true; }
+    return mach0 ? mach0(b, cx, cy, busy, t) : false; };
+  init(); const ld = CX.loaded; CX.loaded = G => { init(); if (ld) ld(G); };
+})();

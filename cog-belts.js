@@ -36,7 +36,7 @@
   CX.tunnelPair = pairOf; CX.tunnelExit = isExit;
   // 31v BUG FIX (Jonah: "splitter broken", a machine at its side): a Splitter takes things in from ANY side. From behind it splits left and right (as before);
   // from another side it sends them out of the other sides it can (left, right, front), in turn.
-  const splitOuts = (b, f) => f == B_(b.d) || f == null || f < 0 ? [L_(b.d), R_(b.d)] : [L_(b.d), R_(b.d), b.d].filter(o => o != f);
+  const splitOuts = (b, f) => (f == B_(b.d) || f == null || f < 0) ? (b.sv == 3 ? [L_(b.d), R_(b.d), b.d] : [L_(b.d), R_(b.d)]) : [L_(b.d), R_(b.d), b.d].filter(o => o != f);   /* 32b: b.sv == 3 = "Front and sides" (cog-crafts.js card) */
   const ins = b => b.t == 'split' ? [0, 1, 2, 3] : b.t == 'merge' ? [B_(b.d), L_(b.d), R_(b.d)] : b.t == 'tunnel' ? (pairOf(b) ? [B_(b.d)] : []) : [B_(b.d)];
   const outs = b => b.t == 'tunnel' ? (isExit(b) ? [b.d] : []) : b.t == 'split' ? [L_(b.d), R_(b.d), b.d] : b.t == 'merge' ? [b.d] : b.t == 'filt' ? [L_(b.d), b.d] : b.t == 'sort' ? [L_(b.d), b.d, R_(b.d)] : b.t == 'arm' ? [b.d] : [];
   CX.isLog = n => LOG.has(n.t) || n.t == 'chest' || n.t == 'bin';
@@ -76,11 +76,11 @@
         if (b.t == 'tunnel' && b.tq && b.tq.length) { for (const it of b.tq) it.t -= dt; if (b.tq[0].t <= 0 && !q.some(it => it.p < .5)) { const it = b.tq.shift(); q.push({k:it.k, p:0, f:B_(b.d), o:b.d}); } }   /* an exit: things come up out of the ground */
         q.sort((a, c) => c.p - a.p); let lim = 1;
         for (let i = 0; i < q.length; i++) { const it = q[i]; it.p = Math.min(it.p + SP*dt, lim);
-          if (b.t == 'split' && it.o < 0 && it.p >= .5 && it.f != null && it.f >= 0 && it.f != B_(b.d)) { const os = splitOuts(b, it.f).filter(o => { const n = nb(b, o); return n && !feeds(n, b); }); if (os.length) { b.alt = ((b.alt | 0) + 1) % os.length; const start = b.alt; let pick2 = os[start]; for (let j = 0; j < os.length; j++) { const o = os[(start + j) % os.length]; if (free(nb(b, o), b)) { pick2 = o; break; } } it.o = pick2; } else it.o = b.d; }
+          if (b.t == 'split' && it.o < 0 && it.p >= .5 && ((it.f != null && it.f >= 0 && it.f != B_(b.d)) || b.sv == 3)) { const os = splitOuts(b, it.f).filter(o => { const n = nb(b, o); return n && !feeds(n, b); }); if (os.length) { b.alt = ((b.alt | 0) + 1) % os.length; const start = b.alt; let pick2 = os[start]; for (let j = 0; j < os.length; j++) { const o = os[(start + j) % os.length]; if (free(nb(b, o), b)) { pick2 = o; break; } } it.o = pick2; } else it.o = b.d; }
           if (b.t == 'split' && it.o < 0 && it.p >= .5) { const l = L_(b.d), r = R_(b.d), pref = b.pm == 'L' ? l : b.pm == 'R' ? r : b.alt ? r : l, oth = pref == l ? r : l; it.o = b.pm || free(nb(b, pref), b) || !free(nb(b, oth), b) ? pref : oth; if (!b.pm) b.alt = it.o == l ? 1 : 0; }   /* b.pm: a priority side; the other side only gets the overflow */
           if (it.p >= 1 && i == 0 && b.t == 'tunnel' && !isExit(b)) { const pr = ahead(b); if (pr && (pr[0].tq = pr[0].tq || []).length < 6) { pr[0].tq.push({k:it.k, t:pr[1]*.15}); q.splice(i, 1); i--; b.moved = (b.moved || 0) + 1; lim = 1; continue; } lim = it.p - .5; continue; }   /* an entrance: down into the tunnel */
           if (it.p >= 1 && i == 0) { let o = it.o < 0 ? b.d : it.o, n = nb(b, o); const go = n2 => n2 && !(n2.t == 'belt' && into(n2, b)) && !(n2.t == 'arm') && k.accept(n2, it.k, b);
-            let done = go(n); if (!done && b.t == 'split' && it.f != null && it.f >= 0 && it.f != B_(b.d)) { for (const o2 of splitOuts(b, it.f)) { if (o2 == o) continue; const n2 = nb(b, o2); if (n2 && !feeds(n2, b) && go(n2)) { done = true; o = o2; break; } } }
+            let done = go(n); if (!done && b.t == 'split' && ((it.f != null && it.f >= 0 && it.f != B_(b.d)) || b.sv == 3)) { for (const o2 of splitOuts(b, it.f)) { if (o2 == o) continue; const n2 = nb(b, o2); if (n2 && !feeds(n2, b) && go(n2)) { done = true; o = o2; break; } } }
             else if (!done && b.t == 'split' && (!b.pm || blocked(n, b))) {   /* with a priority side, overflow only when that side is really backed up */ const o2 = o == L_(b.d) ? R_(b.d) : L_(b.d); if (go(nb(b, o2))) { done = true; o = o2; } }
             if (done) { q.splice(i, 1); i--; count(b, o); if (b.t == 'filt' && o == L_(b.d)) b.nL = (b.nL || 0) + 1; lim = 1; continue; } }
           lim = it.p - .5; } }

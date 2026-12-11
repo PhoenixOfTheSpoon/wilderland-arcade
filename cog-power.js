@@ -13,6 +13,7 @@
   const PW = {gath:1, smelt:3, press:3, wire:2, asm:4, furnace:6, blend:4, lathe:4, glass:5, circuit:6, grand:10}, BASE_MIN = 60, BOIL = 30, WHEEL = 10, BURN_T = 5, WEAR_T = 45*60;
   let done = false; const init = () => { const k = K(); if (!k || done) return; done = true; Object.assign(k.BD, NEW); const at = k.TOOLS.indexOf('split'); k.TOOLS.splice(at < 0 ? k.TOOLS.indexOf('del') : at, 0, 'boiler', 'wheel'); };
   const isM = b => b.t == 'gath' || !!(K().BD[b.t] && K().BD[b.t].rec);
+  CX.pwMk = b => 1 + .6*((b.mk || 1) - 1);   /* 32b: Boiler / Water Wheel upgrades */
   const use = b => (PW[b.t] || 3)*(1 + .2*((b.mk || 1) - 1));
   const working = b => b.t == 'gath' ? !!K().nodeAt(b.x, b.y) && b.out.length < 2 + (CX.buf ? CX.buf(b) : 0) : b.cur != null;
   CX.PW = PW;
@@ -20,15 +21,16 @@
   // ---------- each step, before the machines ----------
   CX.pre = (dt, list) => { const G = K().G; let s = G.pwBase || BASE_MIN, d = 0;
     for (const b of list) {
-      if (b.t == 'boiler') { b.inb = b.inb || {}; if (!(b.fuel > 0) && (b.inb.coal || 0) >= 1 && (b.inb.water || 0) >= 1) { b.inb.coal--; b.inb.water--; b.fuel = BURN_T; } if (b.fuel > 0) { b.fuel -= dt; s += BOIL*(CX.rs && CX.rs('turbine') ? 1.5 : 1); b.on = 1; } else b.on = 0; }
-      else if (b.t == 'wheel') { if (CX.ground && CX.ground(b.x, b.y) == CX.G_.WATER) s += WHEEL; }
+      // 32b (Jonah: "make it so I can upgrade water wheels and boilers cause I have so much water and coal"): each Mk adds 60%: a Boiler burns its coal and water that much faster for that much more power; a Wheel just gives more.
+      if (b.t == 'boiler') { const f = CX.pwMk(b); b.inb = b.inb || {}; if (!(b.fuel > 0) && (b.inb.coal || 0) >= 1 && (b.inb.water || 0) >= 1) { b.inb.coal--; b.inb.water--; b.fuel = BURN_T/f; } if (b.fuel > 0) { b.fuel -= dt; s += BOIL*f*(CX.rs && CX.rs('turbine') ? 1.5 : 1); b.on = 1; } else b.on = 0; }
+      else if (b.t == 'wheel') { if (CX.ground && CX.ground(b.x, b.y) == CX.G_.WATER) s += WHEEL*CX.pwMk(b); }
       else if (isM(b) && working(b)) { d += use(b); b.wr = (b.wr || 0) + dt/WEAR_T; if (b.wr >= 1 && !b.wornSaid) { b.wornSaid = 1; K().say('A ' + K().BD[b.t].n + ' is worn: tap it to fix it', 3); } }
       if ((b.wr || 0) >= 1 && CX.rs && CX.rs('bots')) { b.botT = (b.botT || 0) + dt; if (b.botT >= 20) { b.wr = 0; b.botT = 0; b.wornSaid = 0; G.botFix = (G.botFix || 0) + 1; } }   /* research Repair Bots: a worn machine fixes itself after 20 s (busy or not) */
       if (b.t == 'belt') b.stk = b.items.length && b.items.reduce((m, it) => Math.max(m, it.p), 0) >= 1 ? (b.stk || 0) + dt : 0; }
     G.pw = {s, d, f:d <= s ? 1 : Math.max(.25, s/d)}; };
   const sp0 = CX.spd; CX.spd = b => (sp0 ? sp0(b) : 1)*(isM(b) ? ((K().G.pw && K().G.pw.f) || 1)*((b.wr || 0) >= 1 ? .75 : 1) : 1);
   // the Boiler takes coal and water (from belts, arms, Move tiles; and from machines next to it)
-  const ac0 = CX.accept; CX.accept = (b, k, from) => { if (b.t == 'boiler') { if (k != 'coal' && k != 'water') return false; b.inb = b.inb || {}; if ((b.inb[k] || 0) >= 6) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; } if (b.t == 'wheel') return false; return ac0 ? ac0(b, k, from) : null; };
+  const ac0 = CX.accept; CX.accept = (b, k, from) => { if (b.t == 'boiler') { if (k != 'coal' && k != 'water') return false; b.inb = b.inb || {}; if ((b.inb[k] || 0) >= 6 + 4*((b.mk || 1) - 1)) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; } if (b.t == 'wheel') return false; return ac0 ? ac0(b, k, from) : null; };
   const il0 = CX.isLog; CX.isLog = n => n.t == 'boiler' || (il0 ? il0(n) : false);
   // tap a worn machine: fixed
   CX.tapB = b => { if (!((b.wr || 0) >= 1)) return false; b.wr = 0; b.wornSaid = 0; const G = K().G; G.fixed = (G.fixed || 0) + 1; K().say('Fixed! The ' + K().BD[b.t].n + ' runs at full speed again', 2); K().save(); return true; };
