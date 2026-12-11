@@ -1941,3 +1941,10 @@ LEFT, in order:
 
 ## 2026-12-32e (builder chat)
 - >>> DEVELOPED GAMES CHAT: Jonah asked for more water on Home: water nodes added at (19,3) and (0,6) in cog-crafts.js NODES2.
+
+## 2026-12-32f (builder chat) — save ranking
+- pickBest ranks copies by progOf = [pick, rebirths, lifeTix, total played], then savedAt (was lifeTix then savedAt, which tied at the number cap). New DEF field pick:0, set to Date.now() by loadData (restore / import) so a chosen save outranks others.
+- persist 'behind' guard uses the same ranking (this._cloudTop). cloudLogin: cogBest keeps the gdata.cog with the highest earned among non-wiped copies.
+- persist: if localStorage is full, the local wl-bk spare is dropped and the write retried; if it still fails the save goes to IndexedDB ('wl-main:'+key, NOT yet read back at load) and a warning toast shows.
+- Tests: node dev-tests/save-rank.js "Wilderland Arcade.dc.html" (8).
+- NOT tested end to end against real Firebase (no emulator in dev-tests).
