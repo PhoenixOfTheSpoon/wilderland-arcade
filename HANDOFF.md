@@ -1919,3 +1919,4 @@ LEFT, in order:
 
 31x · Cog Hollow output sides (Jonah 18:08: "only coming out one side not the other and it's set to any; make it so you can select multiple directions"). >>> DEVELOPED GAMES CHAT, please keep:
 - cog-hollow.js pushOut: round robin (b.rr = the side after the last one used), so "Any" takes turns between every side that can take the product (it always tried b.d first). b.os[item] may now be an ARRAY of sides (osOf() also reads old single numbers). cog-machines.js card: tap one or more arrows (tap again to take one off), Any clears. Test cog-out-sides.js (4); cog-stage1-sim/ui pass.
+- 31y: cog-hollow.js toolBar(): picking a different tool (not Look) closes an open Look card (Jonah 18:11). Tapping another machine with Look already swaps the card. cog-card-open.js updated.
