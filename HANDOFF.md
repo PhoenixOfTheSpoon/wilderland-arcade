@@ -1988,3 +1988,6 @@ LEFT, in order:
 
 ## 2026-12-32p (builder chat)
 - >>> DEVELOPED GAMES CHAT: Multifunnel hotkey M (BD.funnel.key). Cog Hollow stops key events reaching the arcade, so M does not toggle music while the game is open (checked in dev-tests/cog-32n.js).
+
+## 2026-12-32q (builder chat)
+- >>> DEVELOPED GAMES CHAT: research 'super' Super Assemblers (100 rp, no prerequisite): CX.spd x3 for every BD entry with rec (not gath). Test dev-tests/cog-super.js.

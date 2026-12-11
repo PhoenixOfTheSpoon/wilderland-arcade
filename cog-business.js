@@ -27,12 +27,14 @@
     {id:'office', n:'Contract Office', d:'Contract rewards +50%.', rp:10, need:['bargain']},
     {id:'hyper', n:'Hyper Belts', d:'Express Belts can become Hyper Belts (3x).', rp:12, need:['hands', 'longtun']},
     {id:'master', n:'Master Craft', d:'Machines can go to Mk VI.', rp:16, need:['turbine', 'bots']},
-    {id:'endless', n:'Endless Chests', d:'Every Storage Chest holds as much as you like: no limit, for all chests, forever.', rp:50, need:[]}];   /* 32k (Jonah: "make all chests endless in the research tab as an upgrade", 50 research points) */
+    {id:'endless', n:'Endless Chests', d:'Every Storage Chest holds as much as you like: no limit, for all chests, forever.', rp:50, need:[]},
+    {id:'super', n:'Super Assemblers', d:'Every machine that makes something (Smelters, Gear Presses, Wire Mills, Assemblers, Processing and Crafts machines) works 3x as fast. Gatherers and power are not changed.', rp:100, need:[]}];   /* 32q (Jonah: "super assemblers research … 3x faster", answered: every machine, 100 research points) */   /* 32k (Jonah: "make all chests endless in the research tab as an upgrade", 50 research points) */
   CX.RES = RES;
   CX.rs = id => { const G = Gx(); return !!(G && G.rsd && G.rsd.includes(id)); };
   CX.research = id => { const G = Gx(), r = RES.find(q => q.id == id); if (!r) return 'No such research'; G.rsd = G.rsd || []; if (G.rsd.includes(id)) return 'Already done'; if (!r.need.every(CX.rs)) return 'Research ' + r.need.map(q => RES.find(z => z.id == q).n).join(' and ') + ' first';
     if ((G.rp || 0) < r.rp) return 'Needs ' + r.rp + ' research points'; G.rp -= r.rp; G.rsd.push(id); K().save(); if (K().toolBar) K().toolBar(); return ''; };
   const sp0 = CX.spd; CX.spd = b => (sp0 ? sp0(b) : 1)*(b.t == 'gath' && CX.rs('deep') ? 1.2 : 1);
+  const sp1 = CX.spd; CX.spd = b => (sp1 ? sp1(b) : 1)*(CX.rs('super') && b.t != 'gath' && K().BD[b.t] && K().BD[b.t].rec ? 3 : 1);   /* 32q: Super Assemblers */
   const se0 = CX.sell; CX.sell = k => (se0 ? se0(k) : 1)*(CX.rs('bargain') ? 1.05 : 1);
   // ---------- stats: a snapshot every 10 s, rates over the last minute ----------
   let snaps = [], snapT = 0;
