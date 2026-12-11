@@ -1938,3 +1938,6 @@ LEFT, in order:
 ## 2026-12-32d (builder chat)
 - BUG (Jonah: contract at 180/180, no way to finish): CX.biz (contracts, research trickle, achievements, board) rode on CX.quest.tick, which cog-hollow.js only calls after the 8 starter GOALS. Now the main loop calls CX.biz every frame. Test dev-tests/cog-contract-goals.js.
 - >>> DEVELOPED GAMES CHAT: cog-business.js no longer wraps CX.quest.tick.
+
+## 2026-12-32e (builder chat)
+- >>> DEVELOPED GAMES CHAT: Jonah asked for more water on Home: water nodes added at (19,3) and (0,6) in cog-crafts.js NODES2.

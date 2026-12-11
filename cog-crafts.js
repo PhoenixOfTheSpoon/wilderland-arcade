@@ -14,7 +14,7 @@
     beam:{n:'Beam', v:6, c:'#9a6a3a'}, stone_block:{n:'Stone Block', v:4, c:'#a8a098'},
     cottage:{n:'Cottage', v:120, c:'#e8c88a'}, well:{n:'Well', v:110, c:'#8a929e'}, house:{n:'House', v:320, c:'#d8a46a'}, clock_tower:{n:'Clock Tower', v:650, c:'#c8b088'}};
   // clay patches on the home land (old patches untouched; something already built there keeps working)
-  const NODES2 = [[1, 11, 'clay'], [2, 11, 'clay'], [3, 12, 'clay']];
+  const NODES2 = [[1, 11, 'clay'], [2, 11, 'clay'], [3, 12, 'clay'], [19, 3, 'water'], [0, 6, 'water']];   /* 32e (Jonah: "only one water source on the entire map"): two more water spots on Home */
   const BD2 = {
     potter:{n:"Potter's Wheel", cost:160, key:'h', grp:'craft', col:'#a8603a', d:'Shapes clay: 2 clay make a pot; 3 clay and a water make a vase.', rec:[{in:{clay:2}, out:{pot:1}, t:2}, {in:{clay:3, water:1}, out:{vase:1}, t:3}]},
     kiln:{n:'Kiln', cost:140, grp:'craft', col:'#8a3a2a', d:'Bakes clay with a coal: 3 bricks, or 4 roof tiles.', rec:[{in:{clay:2, coal:1}, out:{brick:3}, t:2.5}, {in:{clay:2, coal:1}, out:{tile:4}, t:2.5}]},
