@@ -60,10 +60,13 @@ const accept = (b, k, fromB) => { if (!b) return false; if (CX.accept) { const x
 const now = () => performance.now()/1000;
 // a building hands its output to a neighbour: a belt that does not point back into it, or the dock
 // 31h: each kind of thing waiting tries in turn (one stuck kind no longer holds up the rest), and a machine can send a product out of one chosen side only (b.os, set on its card)
-const pushOut = b => { if (!b.out.length) return; const tried = new Set(); for (let j = 0; j < b.out.length; j++) { const k = b.out[j]; if (tried.has(k)) continue; tried.add(k); const only = b.os && b.os[k] != null ? b.os[k] : -1;
-  for (let i = 0; i < 4; i++) { const d = (b.d + i) % 4; if (only >= 0 && d != only) continue; const [dx, dy] = DIRS[d], n = G.b[key(b.x + dx, b.y + dy)]; if (!n) continue;
+// 31x (Jonah: "it's only coming out one side not the other and it's set to any; make it so you can select multiple directions"): a machine takes turns
+// between every side that can take the product (it used to try the same side first every time), and b.os[item] may be a LIST of sides (old saves: one number).
+const osOf = (b, k) => { const v = b.os && b.os[k]; return v == null ? null : Array.isArray(v) ? (v.length ? v : null) : [v]; };
+const pushOut = b => { if (!b.out.length) return; const tried = new Set(); for (let j = 0; j < b.out.length; j++) { const k = b.out[j]; if (tried.has(k)) continue; tried.add(k); const only = osOf(b, k), r0 = (b.rr == null ? b.d : b.rr) | 0;
+  for (let i = 0; i < 4; i++) { const d = (r0 + i) % 4; if (only && !only.includes(d)) continue; const [dx, dy] = DIRS[d], n = G.b[key(b.x + dx, b.y + dy)]; if (!n) continue;
     if (n.t == 'belt') { const [ex, ey] = DIRS[n.d]; if (n.x + ex == b.x && n.y + ey == b.y) continue; } else if (n.t != 'dock' && !(CX.isLog && CX.isLog(n))) continue;
-    if (accept(n, k, b)) { b.out.splice(j, 1); return; } } } };
+    if (accept(n, k, b)) { b.out.splice(j, 1); b.rr = (d + 1) % 4; return; } } } };
 const step = dt => { const list = Object.values(G.b); if (CX.pre) CX.pre(dt, list);   /* 31n: power and wear (cog-power.js) */
   for (const b of list) { if (b.t == 'gath') { const k = nodeAt(b.x, b.y); if (k && b.out.length < 2 + (CX.buf ? CX.buf(b) : 0)) { b.p += dt*(CX.spd ? CX.spd(b) : 1); if (b.p >= GATH_T) { b.p = 0; const n = CX.dig ? CX.dig(b) : 1; for (let i = 0; i < n; i++) b.out.push(k); } } pushOut(b); }
     else if (BD[b.t].rec) { const R = BD[b.t].rec; if (b.cur == null) { const r = R.findIndex((r, i) => (b.rc == null || b.rc == i) && Object.entries(r.in).every(([k, n]) => (b.inb[k] || 0) >= n));   /* 31m: b.rc = the recipe picked on the card (none = any) */ if (r >= 0 && b.out.length < bufOf(b)) { b.cur = r; b.x2 = CX.two && CX.two(b) && Object.entries(R[r].in).every(([k, n]) => (b.inb[k] || 0) >= 2*n) ? 2 : 1; Object.entries(R[r].in).forEach(([k, n]) => b.inb[k] -= n*b.x2); b.p = 0; } }   /* x2: two at once (Smelter Mk IV) */

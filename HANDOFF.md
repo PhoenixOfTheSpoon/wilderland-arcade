@@ -1916,3 +1916,6 @@ LEFT, in order:
 - Hooks in sugar-siege.js: update tick, draw (after the canopy), killE (after the Mushroom revivals), Keep panel, xMerge (cubes + secFound), Sugar Map row. sugar-castle.js: levels 6-10 cost SS.cake.CASTLE cubes (2/3/4/5/6), coins untouched.
 - Tests: dev-tests/sugar-cake.js (12); sugar-castle.js updated (11). Full sugar run: all pass except the old sugar-sneaky.js one.
 - Still to do from Jonah's answers (WORK-QUEUE 15, passed on by the builder chat): Q194 more Lollipop Helper kinds and helpers coming with the extra Bouncy House keeps; Q203 Sprinkle Pop also in battle and in the arcade's music playlist.
+
+31x · Cog Hollow output sides (Jonah 18:08: "only coming out one side not the other and it's set to any; make it so you can select multiple directions"). >>> DEVELOPED GAMES CHAT, please keep:
+- cog-hollow.js pushOut: round robin (b.rr = the side after the last one used), so "Any" takes turns between every side that can take the product (it always tried b.d first). b.os[item] may now be an ARRAY of sides (osOf() also reads old single numbers). cog-machines.js card: tap one or more arrows (tap again to take one off), Any clears. Test cog-out-sides.js (4); cog-stage1-sim/ui pass.

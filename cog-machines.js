@@ -93,10 +93,10 @@
       else sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Top level reached.'));
       card.append(sec); }
     // which side each product comes out (machines)
-    if (k.BD[b.t] && k.BD[b.t].rec) { const outs = [...new Set(k.BD[b.t].rec.flatMap(r => Object.keys(r.out)))], sec = el('div', {borderTop:'2px solid #121313', marginTop:'8px', paddingTop:'8px'}); sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Which side it comes out'));
+    if (k.BD[b.t] && k.BD[b.t].rec) { const outs = [...new Set(k.BD[b.t].rec.flatMap(r => Object.keys(r.out)))], sec = el('div', {borderTop:'2px solid #121313', marginTop:'8px', paddingTop:'8px'}); sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Which side it comes out (tap one or more; Any takes turns)'));
       const AR = ['→', '↓', '←', '↑'];
-      for (const o of outs) { const row = el('div', {display:'flex', alignItems:'center', gap:'2px', flexWrap:'wrap'}); row.append(CX.icon(o), el('span', {margin:'0 6px', minWidth:'78px'}, k.IT[o].n)); const cur = b.os && b.os[o] != null ? b.os[o] : -1;
-        [-1, 0, 1, 2, 3].forEach(d => { const sb = btn(d < 0 ? 'Any' : AR[d], () => { b.os = b.os || {}; if (d < 0) delete b.os[o]; else { b.os[o] = d; b.osAt = b.made || 0; } k.save(); CX.card(b); }, {background:cur == d ? '#121313' : '#fff', color:cur == d ? '#fff' : '#121313', padding:'5px 9px'}); sb.dataset.os = o + ':' + d; row.append(sb); }); sec.append(row); }
+      for (const o of outs) { const row = el('div', {display:'flex', alignItems:'center', gap:'2px', flexWrap:'wrap'}); row.append(CX.icon(o), el('span', {margin:'0 6px', minWidth:'78px'}, k.IT[o].n)); const v0 = b.os && b.os[o], cur = v0 == null ? [] : Array.isArray(v0) ? v0 : [v0];   /* 31x: pick one side or several (tap again to take one off); Any = every side, in turn */
+        [-1, 0, 1, 2, 3].forEach(d => { const on = d < 0 ? !cur.length : cur.includes(d); const sb = btn(d < 0 ? 'Any' : AR[d], () => { b.os = b.os || {}; if (d < 0) delete b.os[o]; else { const L2 = cur.includes(d) ? cur.filter(x => x != d) : [...cur, d].sort(); if (L2.length && L2.length < 4) { b.os[o] = L2; b.osAt = b.made || 0; } else delete b.os[o]; } k.save(); CX.card(b); }, {background:on ? '#121313' : '#fff', color:on ? '#fff' : '#121313', padding:'5px 9px'}); sb.dataset.os = o + ':' + d; row.append(sb); }); sec.append(row); }
       card.append(sec); }
     // the dock's store
     if (b.t == 'dock') { const sec = el('div', {borderTop:'2px solid #121313', marginTop:'8px', paddingTop:'8px'}); sec.append(el('div', {font:'800 14px "Uncut Sans",system-ui,sans-serif'}, 'Store (kept for upgrades)'));
