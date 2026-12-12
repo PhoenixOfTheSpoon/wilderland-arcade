@@ -1994,3 +1994,6 @@ LEFT, in order:
 
 ## 2026-12-32r (builder chat)
 - >>> DEVELOPED GAMES CHAT: buyable deposits (cog-crafts.js DEP prices, CX.openDeps panel, tool 'dep' whose BD.node(x, y) adds [x, y, kind] to G.dep). Bought patches sit in K.NODES with a 4th field 'dep' and are re-synced from G.dep on every load (CX.depSync), so switching factories swaps them too. place() in cog-hollow.js calls BD[t].node instead of making a building; K.pickTool(t) added. Test dev-tests/cog-deposits.js (6).
+
+## 2026-12-32s (builder chat)
+- >>> DEVELOPED GAMES CHAT: "Upgrade machines" top button (cog-crafts.js CX.openUpMach / CX.upAllMach): every non-belt thing CX.canUp lifts one level, lowest first. Test dev-tests/cog-upmach.js.

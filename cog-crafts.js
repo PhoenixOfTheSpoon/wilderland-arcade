@@ -64,12 +64,25 @@
       cb.dataset.b = 'code'; cb.onclick = () => { CX.openCode(); cb.blur(); }; box.prepend(cb);
       try { const sp = window.WLCogSpare && window.WLCogSpare.info(); if (sp) { const ob = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#ff9ac8', color:'#121313', cursor:'pointer'}, 'Other factory'); ob.dataset.b = 'spare'; ob.onclick = () => { CX.openSpare(); ob.blur(); }; box.prepend(ob); } } catch (e) {}
       const db = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#c8a2e8', color:'#121313', cursor:'pointer'}, 'Deposits'); db.dataset.b = 'deps'; db.onclick = () => { CX.openDeps(); db.blur(); }; box.prepend(db);
+      const mb = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#9ad0f5', color:'#121313', cursor:'pointer'}, 'Upgrade machines'); mb.dataset.b = 'upmach'; mb.onclick = () => { CX.openUpMach(); mb.blur(); }; box.prepend(mb);
       const ub = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#9ad0f5', color:'#121313', cursor:'pointer'}, 'Upgrade belts');
       ub.dataset.b = 'upbelts'; ub.onclick = () => { CX.openUpBelts(); ub.blur(); }; box.prepend(ub); k.layout && k.layout(); return true; } catch (e) { return true; } };
   // 32i (Jonah: "add an upgrade all belts button on top"): every belt goes up one level, lowest levels first, for as long as the coins and
   // the parts (dock store and chests) last. Same prices as upgrading them one by one.
   CX.upAllBelts = () => { const k = K(), G = k.G, belts = Object.values(G.b).filter(b => b.t == 'belt' && CX.canUp(b)).sort((a, b) => CX.mkOf(a) - CX.mkOf(b)); let n = 0, why = '';
     for (const b of belts) { const r = CX.upgrade(b); if (r) { why = r; if (/coins/.test(r)) break; continue; } n++; } if (n) k.save(); return {n, left:belts.length - n, why}; };
+  // 32s (Jonah: "add an upgrade every machine button"): the same as Upgrade belts, for everything else that has levels (machines, Gatherers, power, the dock…)
+  const upAll = filt => { const k = K(), G = k.G, list = Object.values(G.b).filter(b => filt(b) && CX.canUp(b)).sort((a, b) => CX.mkOf(a) - CX.mkOf(b)); let n = 0, why = '';
+    for (const b of list) { const r = CX.upgrade(b); if (r) { why = r; if (/coins/.test(r)) break; continue; } n++; } if (n) k.save(); return {n, left:list.length - n, why}; };
+  const notBelt = b => b.t != 'belt';
+  CX.upAllMach = () => upAll(notBelt);
+  CX.openUpMach = (msg) => CX.panel('Upgrade machines', 'upmach', (c, el) => { const k = K(), G = k.G, all = Object.values(G.b).filter(b => notBelt(b) && CX.canUp(b)); let coins = 0; const parts = {};
+    all.forEach(b => { const q = CX.cost(b); coins += q.c; for (const [i, v] of Object.entries(q.m || {})) parts[i] = (parts[i] || 0) + v; });
+    c.append(el('div', {fontSize:'13px', marginBottom:'6px'}, all.length ? all.length + ' machines can go up a level.' : 'Every machine is at the top level (or has no levels).'));
+    if (all.length) { c.append(el('div', {fontSize:'13px', marginBottom:'8px'}, 'All of them at once costs ' + coins.toLocaleString() + ' coins' + (Object.keys(parts).length ? ' and ' + Object.entries(parts).map(([i, v]) => v + ' ' + k.IT[i].n.toLowerCase()).join(', ') + ' (from your dock store and chests)' : '') + '. If you have less, as many as you can pay for go up, lowest levels first. Belts are not included: use Upgrade belts.'));
+      const go = el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', height:'34px', padding:'0 14px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Upgrade every machine one level'); go.dataset.um = 'go';
+      go.onclick = () => { const r = CX.upAllMach(); CX.openUpMach(r.n ? r.n + ' machine' + (r.n > 1 ? 's' : '') + ' upgraded.' + (r.left ? ' ' + r.left + ' left: ' + r.why : '') : 'None upgraded: ' + r.why); }; c.append(go); }
+    if (msg) { const m = el('div', {font:'700 13px "Uncut Sans",system-ui,sans-serif', marginTop:'8px'}, msg); m.dataset.um = 'msg'; c.append(m); } });
   CX.openUpBelts = (msg) => CX.panel('Upgrade belts', 'upbelts', (c, el) => { const k = K(), G = k.G, belts = Object.values(G.b).filter(b => b.t == 'belt'), can = belts.filter(b => CX.canUp(b)); let coins = 0; const parts = {};
     can.forEach(b => { const q = CX.cost(b); coins += q.c; for (const [i, v] of Object.entries(q.m || {})) parts[i] = (parts[i] || 0) + v; });
     c.append(el('div', {fontSize:'13px', marginBottom:'6px'}, belts.length + ' belts. ' + (can.length ? can.length + ' can go up a level.' : 'All of them are at the top level.')));

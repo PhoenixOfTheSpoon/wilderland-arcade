@@ -1,0 +1,11 @@
+// 32s: "Upgrade machines" button: every machine one level, lowest first, as far as coins last.
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 320) : '')); };
+ const E = s => p.evaluate(s); await p.waitForTimeout(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openCog()'); await p.waitForTimeout(2500); await p.keyboard.press('?'); await p.waitForTimeout(200);
+ ok('an Upgrade machines button at the top', await E('!!document.querySelector("[data-b=upmach]")'));
+ let r = await E(`(()=>{ const K = WLCogX.K, G = K.G; const keep = Object.values(G.b).filter(b => b.t == 'dock'); G.b = {}; keep.forEach(b => G.b[K.key(b.x, b.y)] = b); G.coins = 1e7; G.store = {}; for (let i = 0; i < 4; i++) WLCog._dbg.place('smelt', 3 + i*2, 6, 0); WLCog._dbg.place('belt', 3, 8, 0); G.b[K.key(3, 6)].mk = 3; G.store = {iron_plate:9999, gear:9999, wire:9999, steel:9999, circuit:9999, copper_plate:9999}; G.coins = 1e9; return Object.values(G.b).filter(b => b.t == 'smelt').map(b => b.mk || 1).join(''); })()`);
+ await E('document.querySelector("[data-b=upmach]").click()'); await p.waitForTimeout(200); await E('document.querySelector("[data-um=go]").click()'); await p.waitForTimeout(300);
+ const r2 = await E(`(()=>{ const G = WLCogX.K.G; return {sm:Object.values(G.b).filter(b => b.t == 'smelt').map(b => b.mk || 1).join(''), belt:(Object.values(G.b).find(b => b.t == 'belt') || {}).mk || 1, msg:(document.querySelector('[data-um=msg]') || {}).textContent}; })()`);
+ ok('every machine goes up one level, belts are left alone', r.length >= 3 && r[0] == '3' && r2.sm == [...r].map(d => +d + 1).join('') && r2.belt == 1 && /machines? upgraded/.test(r2.msg || ''), {r, r2});
+ const r3 = await E(`(()=>{ const G = WLCogX.K.G; G.coins = 0; const r = WLCogX.upAllMach(); return r; })()`); ok('with no coins nothing changes and it says why', r3.n == 0 && /coins/.test(r3.why), r3);
+ const e2 = errs.filter(e => !/Failed to load resource/.test(e)); ok('no page errors', e2.length == 0, e2); await b.close(); })();
