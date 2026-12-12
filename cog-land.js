@@ -40,7 +40,7 @@
     if (v == ROCK) return 'Rock: dig it away with Remove (25 coins)'; if (v == TREE) return 'A tree: chop it with Remove (you get wood)';
     if (v == WATER) return t == 'belt' || t == 'wheel' ? '' : 'Only belts (little bridges) and Water Wheels go on water';
     if (t == 'wheel') return 'A Water Wheel has to go on water'; return ''; };
-  CX.costAt = (t, x, y) => t == 'belt' && CX.ground(x, y) == WATER ? 5 : K().BD[t].cost;
+  CX.costAt = (t, x, y) => t == 'belt' && CX.ground(x, y) == WATER ? 5 : t == 'dep' && CX.depCost ? CX.depCost() : K().BD[t].cost;
   const bs0 = CX.beltSp; CX.beltSp = b => (bs0 ? bs0(b) : 1)*(CX.ground(b.x, b.y) == HILL ? .7 : 1);
   const sp0 = CX.spd; CX.spd = b => (sp0 ? sp0(b) : 1)*(CX.ground(b.x, b.y) == SAND && b.t != 'belt' ? .9 : 1);
   CX.digLand = (x, y) => { const k = K(), G = k.G; if (!CX.ownsAt(x, y)) return; const v = CX.ground(x, y); if (v != ROCK && v != TREE) return; if (v == ROCK && G.coins < 25) { k.say('Digging a rock costs 25 coins'); return; }
