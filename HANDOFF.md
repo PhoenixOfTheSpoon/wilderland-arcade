@@ -1997,3 +1997,6 @@ LEFT, in order:
 
 ## 2026-12-32s (builder chat)
 - >>> DEVELOPED GAMES CHAT: "Upgrade machines" top button (cog-crafts.js CX.openUpMach / CX.upAllMach): every non-belt thing CX.canUp lifts one level, lowest first. Test dev-tests/cog-upmach.js.
+
+## 2026-12-32t (builder chat)
+- >>> DEVELOPED GAMES CHAT: new add-on cog-skins.js (last in ADDONS): 12 skins (CX.SKINS) bought with coins; G.sk = {own, def}; piece b.sk ('base' or an id); CX.skinOf(b). Wraps CX.drawB for tunnels, chests and docks; belts through CX.beltLook (cog-belts.js belt drawer reads bed / arrow colour / glow / deco from it). Look-card section via CX.cardMore. Top buttons Skins and Worth (CX.openWorth: every item by sell value, highest first). Blueprint KEEP has 'sk'. Test dev-tests/cog-skins.js (8).

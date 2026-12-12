@@ -179,7 +179,7 @@ const loop = ms => { if (!ov) return; const t = ms/1000, dt = Math.min(.1, last 
   saveT -= dt; if (saveT <= 0) { saveT = 5; G.rate = rateNow(); save(); } draw(); raf = requestAnimationFrame(loop); };
 // ---------- open / close ----------
 const AWAY_CAP = 2*3600, AWAY_SHARE = .5;
-const ADDONS = ['cog-machines.js', 'cog-belts.js', 'cog-items.js', 'cog-crafts.js', 'cog-power.js', 'cog-land.js', 'cog-quests.js', 'cog-business.js', 'cog-blueprint.js']; let addP = null;   /* 31h: Stage 1 add-ons, loaded once before the first open */
+const ADDONS = ['cog-machines.js', 'cog-belts.js', 'cog-items.js', 'cog-crafts.js', 'cog-power.js', 'cog-land.js', 'cog-quests.js', 'cog-business.js', 'cog-blueprint.js', 'cog-skins.js']; let addP = null;   /* 31h: Stage 1 add-ons, loaded once before the first open */
 const loadAddons = () => addP || (addP = Promise.all(ADDONS.map(f => new Promise(res => { const e = document.createElement('script'); e.async = false; e.src = f + '?v=' + (window.WL_BUILD || '');   /* async false: they run in this order (later files wrap earlier hooks) */ e.onload = e.onerror = () => res(); document.head.append(e); }))));
 const open = a => { if (addP !== true) { if (!addP) loadAddons().then(() => { addP = true; open(a); }); return; } api = a; if (ov) return; load(); if (CX.loaded) CX.loaded(G); G.plays = (G.plays || 0) + 1; earnLog = [];
   ov = el('div', {position:'fixed', inset:'0', zIndex:'99960', background:'#1e1b22', display:'flex', flexDirection:'column'}); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Cog Hollow');

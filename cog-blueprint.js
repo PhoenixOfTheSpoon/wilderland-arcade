@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const CX = window.WLCogX = window.WLCogX || {}, K = () => CX.K, Gx = () => CX.K.G;
-  const KEEP = ['f', 's', 'rc', 'os', 'pm', 'io'];
+  const KEEP = ['f', 's', 'rc', 'os', 'pm', 'io', 'sk'];
   let sel = null;
   const locked = () => !(CX.rs && CX.rs('blue'));
   CX.bpCopy = (x0, y0, x1, y1) => { const k = K(), G = Gx(), ax = Math.min(x0, x1), ay = Math.min(y0, y1), bx = Math.max(x0, x1), by = Math.max(y0, y1), cells = [];

@@ -105,17 +105,18 @@
   CX.turnOf = turnOf;
   const tile = (x, y, ts, g, k) => { g.fillStyle = '#4a4650'; k.rr(x + 2, y + 2, ts - 4, ts - 4, 6); g.fill(); g.strokeStyle = '#121313'; g.lineWidth = 2; g.stroke(); };
   CX.drawB = (b, x, y, t) => { const k = K(), g = k.g, ts = k.ts, cx = x + ts/2, cy = y + ts/2, D = k.DIRS;
-    if (b.t == 'belt') { const s = turnOf(b), m = Math.min(2, (b.mk || 1) - 1), off = ((t*k.BELT_SP*(CX.beltSp ? CX.beltSp(b) : 1)) % (1/3));
-      g.strokeStyle = BELT_COL[m]; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
-      if (s < 0) { g.fillStyle = '#4a4650'; k.rr(x + 2, y + 2, ts - 4, ts - 4, 5); g.fill(); g.save(); g.translate(cx, cy); g.rotate(b.d*Math.PI/2);
+    if (b.t == 'belt') { const s = turnOf(b), m = Math.min(2, (b.mk || 1) - 1), off = ((t*k.BELT_SP*(CX.beltSp ? CX.beltSp(b) : 1)) % (1/3)), LK = (CX.beltLook && CX.beltLook(b)) || {};   /* 32t: skins (cog-skins.js) change the bed and arrow colours */
+      const BED = LK.bed || '#4a4650', CHV = LK.chev || BELT_COL[m]; if (LK.glow) { g.shadowColor = LK.glow; g.shadowBlur = 8; }
+      g.strokeStyle = CHV; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
+      if (s < 0) { g.fillStyle = BED; k.rr(x + 2, y + 2, ts - 4, ts - 4, 5); g.fill(); g.save(); g.translate(cx, cy); g.rotate(b.d*Math.PI/2); if (LK.deco) LK.deco(g, ts);
         for (let j = -1; j < 3; j++) { const ax = -ts/2 + (j/3 + off)*ts; if (ax < -ts/2 + 4 || ax > ts/2 - 4) continue; g.beginPath(); g.moveTo(ax - 4, -6); g.lineTo(ax + 2, 0); g.lineTo(ax - 4, 6); g.stroke(); } g.restore(); }
       else { const ccx = cx + (D[s][0] + D[b.d][0])*ts/2, ccy = cy + (D[s][1] + D[b.d][1])*ts/2, a0 = Math.atan2(cy + D[s][1]*ts/2 - ccy, cx + D[s][0]*ts/2 - ccx), a1 = Math.atan2(cy + D[b.d][1]*ts/2 - ccy, cx + D[b.d][0]*ts/2 - ccx);
         let da = a1 - a0; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
-        g.save(); g.beginPath(); g.rect(x, y, ts, ts); g.clip(); g.strokeStyle = '#4a4650'; g.lineWidth = ts - 4; g.lineCap = 'butt'; g.beginPath(); g.arc(ccx, ccy, ts/2, a0, a0 + da, da < 0); g.stroke();
-        g.strokeStyle = BELT_COL[m]; g.lineWidth = 2; g.lineCap = 'round';
+        g.save(); g.beginPath(); g.rect(x, y, ts, ts); g.clip(); g.strokeStyle = BED; g.lineWidth = ts - 4; g.lineCap = 'butt'; g.beginPath(); g.arc(ccx, ccy, ts/2, a0, a0 + da, da < 0); g.stroke();
+        g.strokeStyle = CHV; g.lineWidth = 2; g.lineCap = 'round';
         for (let j = 0; j < 3; j++) { const u = j/3 + off; if (u < .08 || u > .92) continue; const a = a0 + da*u, px = ccx + Math.cos(a)*ts/2, py = ccy + Math.sin(a)*ts/2, dir = a + Math.sign(da)*Math.PI/2; g.save(); g.translate(px, py); g.rotate(dir); g.beginPath(); g.moveTo(-4, -6); g.lineTo(2, 0); g.lineTo(-4, 6); g.stroke(); g.restore(); }
         g.restore(); }
-      return true; }
+      g.shadowBlur = 0; return true; }
     if (b.t == 'funnel') { tile(x, y, ts, g, k); const m = io(b); circ2(g, cx, cy, ts*.15, '#2a2630', '#C9A24A'); g.lineCap = 'round'; g.lineJoin = 'round';
       for (let sd = 0; sd < 4; sd++) { if (m[sd] == 'x') continue; const out = m[sd] == 'o'; g.save(); g.translate(cx, cy); g.rotate(sd*Math.PI/2); g.strokeStyle = out ? '#F2A23A' : '#7FD6A8'; g.lineWidth = Math.max(2, ts*.08); g.beginPath(); g.moveTo(ts*.17, 0); g.lineTo(ts*.4, 0); g.stroke();
         g.fillStyle = out ? '#F2A23A' : '#7FD6A8'; g.beginPath(); if (out) { g.moveTo(ts*.45, 0); g.lineTo(ts*.31, -ts*.1); g.lineTo(ts*.31, ts*.1); } else { g.moveTo(ts*.2, 0); g.lineTo(ts*.34, -ts*.1); g.lineTo(ts*.34, ts*.1); } g.closePath(); g.fill(); g.strokeStyle = '#121313'; g.lineWidth = 1; g.stroke(); g.restore(); }
