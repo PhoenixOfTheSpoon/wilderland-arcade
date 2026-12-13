@@ -2011,3 +2011,10 @@ LEFT, in order:
 - Test: dev-tests/hockey-own-half.js (5; fails 3 on the old code).
 - NOTE: /home/claude/pre.js from the old chat's workspace no longer exists; the browser tests run without it (`node -r ./dev-tests/disk-serve.js dev-tests/X.js`).
 - NEXT (Jonah's "go" 12:53): Cog Hollow levels "The Deep Hollows", plan in this chat, spec to come at specs/cog-levels.md. >>> DEVELOPED GAMES CHAT: Jonah gave this brief to the builder chat; new files cog-levels.js + cog-lv-*.js, a few hook lines in cog-hollow.js and cog-land.js.
+
+## 2026-12-33c (builder chat)
+- BUG (Jonah 13:01: "my snowball showdown progress got reset, I finished act 9 in the Unmapped and then suddenly I'm on act 7"): same cause as 33a. pickBest replaces the WHOLE save with the copy that has the most Rebirths (a device left open with Auto Rebirth), and the Snow Kingdom (gdata.snowball.sb, PERM in games-more3.js, world = sb.ow) went back with it. Most likely trigger: the 33a auto-update reload at about 12:36 ran cloudLogin.
+- keepMerge (dc.html) now also keeps the Kingdom that is furthest along among P and every candidate: sbCmp ranks by sb.ow.kxp (Kingdom experience, only goes up), then sbKeys (number of keys in the save: flags only pile up). sameKeep and keepSync know about it (toast "YOUR SNOW KINGDOM PROGRESS WAS BROUGHT BACK FROM YOUR OTHER SAVES"). keepSync(first) reads this device's snapshots, so an act-9 Kingdom in "go back to an earlier save" comes back by itself.
+- NOT covered: the other gdata games (The Wilds, Sugar Siege, ...) can roll back the same way; each needs its own "only goes up" measure. Cog Hollow has cogBest.
+- Tests: dev-tests/keep-snow.js (4), keep-merge.js, save-rank.js (16). NOT tested with two real devices on live Firebase.
+- NOTE: GitHub Pages was slow on Dec 13 (33b pushed 12:55 was still not live at 13:15; the CDN ignores ?query cache-busters, max-age 600).
