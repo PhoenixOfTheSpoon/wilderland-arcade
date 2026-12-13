@@ -167,9 +167,14 @@ A.register('airhockey', { mount(host, api){
       puck.vx *= Math.pow(.6, dt); puck.vy *= Math.pow(.6, dt);
       // never let the puck sit still in a corner or against an end wall
       const nearX = puck.x < puck.r + 40 || puck.x > w - puck.r - 40, nearY = puck.y < puck.r + 40 || puck.y > h - puck.r - 40, slow = Math.hypot(puck.vx, puck.vy) < 60;
-      if (serveT <= 0 && (nearY || pinT > .25) && slow) stuckT += dt; else stuckT = 0;
-      if (serveT <= 0 && Math.hypot(puck.vx, puck.vy) < 25) idleT += dt; else idleT = 0;
-      if (stuckT > (nearX ? .8 : 1.2) || pinT > .6 || idleT > 3) { idleT = 0; const dx2 = w/2 - puck.x, dy2 = h/2 - puck.y, d2 = Math.hypot(dx2, dy2) || 1; puck.vx = dx2/d2*260; puck.vy = dy2/d2*260; stuckT = 0; pinT = 0; }
+      // 33b (Jonah: "the puck moved on its own ... bounced off my puck into the goal", 3 times): a puck resting in YOUR half is yours to hit, so it is never
+      // nudged (the nudge aims at the middle of the table: with your mallet in between, it bounced off the mallet into your own goal). Only the CPU's half nudges.
+      const myHalf = puck.y > h/2;
+      if (serveT <= 0 && !myHalf && (nearY || pinT > .25) && slow) stuckT += dt; else stuckT = 0;
+      if (serveT <= 0 && !myHalf && Math.hypot(puck.vx, puck.vy) < 25) idleT += dt; else idleT = 0;
+      if (stuckT > (nearX ? .8 : 1.2) || pinT > .6 || idleT > 3) { idleT = 0; const dx2 = w/2 - puck.x, dy2 = h/2 - puck.y, d2 = Math.hypot(dx2, dy2) || 1;
+        if (myHalf) { puck.vx = (dx2 < 0 ? -1 : 1)*260; puck.vy = 0; }   /* squeezed against a wall on your side: it slides along the wall, never toward your goal */
+        else { puck.vx = dx2/d2*260; puck.vy = dy2/d2*260; } stuckT = 0; pinT = 0; }
       if (pinT > 0) pinT = Math.max(0, pinT - dt*.5);
       if (puck.y < -puck.r) goal(true); else if (puck.y > h + puck.r) goal(false); }
     g.fillStyle = '#e8f4ff'; g.fillRect(0,0,w,h); g.strokeStyle = '#ff6a6a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, h/2); g.lineTo(w, h/2); g.stroke(); g.beginPath(); g.arc(w/2, h/2, 50, 0, TAU); g.stroke();
