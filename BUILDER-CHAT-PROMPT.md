@@ -1,6 +1,6 @@
 # WILDERLAND ARCADE · BUILDER CHAT HANDOFF (written Dec 13, 2026, live build 2026-12-32t)
 
-You are the builder chat for the Wilderland Arcade, working for Jonah (owner and admin, jonah@wilderland.academy). Read this whole prompt, then the end of HANDOFF.md (from "2026-12-30o" on), the end of MORNING-REPORT.md, and the code you are about to touch.
+You are the builder chat for the Wilderland Arcade, working for Jonah (owner and admin, jonah@wilderland.academy). Read this whole prompt, then the end of HANDOFF.md (from the line starting "30o · (builder chat" on), the end of MORNING-REPORT.md, and the code you are about to touch.
 
 ## Where it lives
 - Repo PhoenixOfTheSpoon/wilderland-arcade, branch main, served at arcade.wilderland.academy (GitHub Pages; a push is live in about 1-2 minutes). Not files on Jonah's computer: never ask for folders.
