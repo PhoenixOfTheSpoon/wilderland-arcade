@@ -2000,3 +2000,8 @@ LEFT, in order:
 
 ## 2026-12-32t (builder chat)
 - >>> DEVELOPED GAMES CHAT: new add-on cog-skins.js (last in ADDONS): 12 skins (CX.SKINS) bought with coins; G.sk = {own, def}; piece b.sk ('base' or an id); CX.skinOf(b). Wraps CX.drawB for tunnels, chests and docks; belts through CX.beltLook (cog-belts.js belt drawer reads bed / arrow colour / glow / deco from it). Look-card section via CX.cardMore. Top buttons Skins and Worth (CX.openWorth: every item by sell value, highest first). Blueprint KEEP has 'sk'. Test dev-tests/cog-skins.js (8).
+
+## 2026-12-33a (builder chat) — tree lost between devices
+- BUG (Jonah Dec 13: "my progress keeps resetting", Prestige Tree nodes gone): since 32f copies were ranked by Rebirths; a device left open with Auto Rebirth out-rebirths the device where he buys tree nodes, wins every load, and the buying device is "behind" so it never uploads. Winner-takes-all lost the purchases.
+- Fix: keepMerge (dc.html, next to cogBest): ptree = union of every valid copy (diaSpent += WLTree.cost of each added node); rebirths, lifeTix, diaBonus = max; ach = union. Used in cloudLogin, then keepSync(uid, true) merges this device's IndexedDB snapshots, then every 2 min (tab visible, no game open) reads the cloud copy and merges (so the open device picks up nodes bought elsewhere and the buying device stops being behind).
+- Tests: dev-tests/save-rank.js (16), dev-tests/keep-merge.js (2). NOT tested with two real devices on live Firebase. Costs one profile read per signed-in player per 2 minutes.
