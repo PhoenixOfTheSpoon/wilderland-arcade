@@ -45,7 +45,7 @@
   CX.pack = G => { try { const lv = G.lv; if (!lv || !lv.maps) return G; const here = stash(G); here.rate = liveRate(); here.mr = here.rate;
       if (lv.cur == 'home' || !lv.maps.home) return Object.assign({}, G, {rate:here.rate});
       const out = Object.assign({}, G), maps = Object.assign({}, lv.maps); const home = maps.home; delete maps.home; maps[lv.cur] = here; take(out, home); out.lv = Object.assign({}, lv, {maps}); return out; } catch (e) { return G; } };
-  const unpack = G => { const lv = lvOf(G); G.lv = {cur:lv.cur, open:Object.assign({}, lv.open), maps:Object.assign({}, lv.maps)}; const L = G.lv;
+  const unpack = G => { const lv = lvOf(G); G.lv = Object.assign({}, lv, {open:Object.assign({}, lv.open), maps:Object.assign({}, lv.maps)});   /* every other field of lv (quests, projects) is kept as it is */ const L = G.lv;
     if (L.cur != 'home' && L.maps[L.cur]) { const home = stash(G); home.mr = Number(home.rate) || 0; const m = L.maps[L.cur]; delete L.maps[L.cur]; L.maps.home = home; take(G, m); prevMr = Number(m.mr) || 0; } else { L.cur = 'home'; prevMr = Number(G.rate) || 0; } };
   // ---------- the world of a level: patches, plots, ground ----------
   const world = id => { const k = K(), N = k.NODES, L = LV[id]; N.length = 0; (id == 'home' ? HOME_NODES : L.nodes).forEach(n => N.push(n.slice()));

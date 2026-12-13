@@ -73,7 +73,7 @@
   const achTick = () => { const G = Gx(); G.ach = G.ach || {}; for (const [id, n, , ok] of ACH) if (!G.ach[id] && ok(G)) { G.ach[id] = Date.now(); K().say('Achievement: ' + n, 4); } };
   // ---------- the leaderboard: best coins a minute ----------
   let postT = 0;
-  const board = () => { const G = Gx(), r = Math.floor(K().rateNow()*60); if (r > (G.bestRate || 0)) G.bestRate = r; if (K().now() < postT) return; postT = K().now() + 30;
+  const board = () => { const G = Gx(), r = Math.floor((K().rateNow() + (CX.lv ? CX.lv.parkedRate() : 0))*60);   /* 33g: the Board counts every level added together (Jonah's pick) */ if (r > (G.bestRate || 0)) G.bestRate = r; if (K().now() < postT) return; postT = K().now() + 30;
     try { const C = window.WLCloud, api = K().api, u = api && api.user && api.user(); if (C && C.postScore && u && (G.bestRate || 0) > (G.posted || 0)) { const s = G.bestRate; C.postScore('cog', {u, s}, 5e6).then(() => { G.posted = s; }).catch(() => {}); } } catch (e) {} };
   // ---------- each frame (from the quest tick, which runs every frame) ----------
   let rpT = 0;
