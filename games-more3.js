@@ -323,7 +323,7 @@ A.register('pipes', { mount(host, api){
     // some straight pipes become valves (start closed sometimes)
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const Ti = T[y][x]; if (Ti.k == 'pipe' && (Ti.m == 5 || Ti.m == 10) && lv >= 3 && R() < .12) { Ti.k = 'valve'; Ti.open = R() < .5; } }
     // remember the solution, then scramble rotations
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const Ti = T[y][x]; Ti.sol = Ti.m; if (Ti.k != 'src' && Ti.k != 'bridge' && Ti.m != 15) { const k = Math.floor(R()*4); for (let q = 0; q < k; q++) Ti.m = rot(Ti.m); } }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const Ti = T[y][x]; Ti.sol = Ti.m; if (Ti.k != 'src' && Ti.k != 'bridge' && Ti.k != 'valve' && Ti.m != 15) {   /* 33d: a valve cannot be turned (a tap opens or closes it), so it is never scrambled */ const k = Math.floor(R()*4); for (let q = 0; q < k; q++) Ti.m = rot(Ti.m); } }
     moves = 0; events = 0; runT = 0; release = null; compute(); };
   // ---------- water flow (used for the live preview and for the release) ----------
   const blocked = Ti => Ti.beaver || Ti.rock || (Ti.k == 'valve' && !Ti.open);
@@ -351,7 +351,7 @@ A.register('pipes', { mount(host, api){
     if (Ti.beaver) { Ti.beaver = false; A.sfx('blip'); }
     else if (Ti.rock) { Ti.rock--; A.tone(120,.06,'square',.05); }
     else if (Ti.dirty && !Ti.filter) { Ti.filter = true; A.sfx('coin'); }
-    else if (Ti.k == 'valve') { Ti.open = !Ti.open; A.tone(500,.05,'square',.04); }
+    else if (Ti.k == 'valve') { Ti.open = !Ti.open; A.tone(500,.05,'square',.04); say(Ti.open ? 'Valve OPEN: water goes through.' : 'Valve CLOSED: water stops here.'); }
     else if (Ti.frozen) { A.sfx('bad'); say('That pipe is frozen for '+Ti.frozen+' more move'+(Ti.frozen > 1 ? 's' : '')+'.'); return; }
     else if (Ti.k == 'src' || Ti.k == 'bridge' || Ti.m == 15) { A.sfx('bad'); return; }
     else { Ti.m = rot(Ti.m); A.tone(380 + flow.wet.size*12, .04, 'triangle', .04); }
@@ -393,7 +393,10 @@ A.register('pipes', { mount(host, api){
         if (Ti.k == 'bridge') { seg(10, isW && wv.ax & 2 ? '#3ac8ff' : '#c8b078', s*.26); g.fillStyle = '#6b4a2b'; g.fillRect(mx - s*.22, Y, s*.44, s); seg(5, isW && wv.ax & 1 ? '#3ac8ff' : '#e0c890', s*.26); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2; g.strokeRect(mx - s*.2, Y + 2, s*.4, s - 4); }
         else if (Ti.k != 'src') seg(Ti.m, pipeCol, s*.26);
         if (pre && Ti.k != 'src') { g.strokeStyle = wv.clean ? 'rgba(58,200,255,.75)' : 'rgba(160,170,60,.8)'; g.lineWidth = s*.08; g.setLineDash([s*.1, s*.08]); g.beginPath(); (Ti.k == 'bridge' ? [ (wv.ax & 1 ? 5 : 0) | (wv.ax & 2 ? 10 : 0) ] : [Ti.m]).forEach(m2 => bits(m2).forEach(b => { const [, dx, dy] = DIRS.find(d => d[0] == b); g.moveTo(mx, my); g.lineTo(mx + dx*s/2, my + dy*s/2); })); g.stroke(); g.setLineDash([]); }
-        if (Ti.k == 'valve') { g.fillStyle = Ti.open ? '#00B451' : '#FF4539'; g.beginPath(); g.arc(mx, my, s*.16, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); const vert = Ti.m == 5; if (Ti.open == vert) { g.moveTo(mx - s*.12, my); g.lineTo(mx + s*.12, my); } else { g.moveTo(mx, my - s*.12); g.lineTo(mx, my + s*.12); } g.stroke(); }
+        if (Ti.k == 'valve') { const vert = Ti.m == 5, along = Ti.open == vert;   /* 33d (Jonah: "there is no clear idea to valves"): OPEN = green wheel, handle in line with the pipe; CLOSED = red wheel, a bar across the pipe */
+          if (!Ti.open) { g.strokeStyle = '#121313'; g.lineWidth = s*.2; g.lineCap = 'round'; g.beginPath(); if (vert) { g.moveTo(mx - s*.3, my); g.lineTo(mx + s*.3, my); } else { g.moveTo(mx, my - s*.3); g.lineTo(mx, my + s*.3); } g.stroke(); g.strokeStyle = '#FF4539'; g.lineWidth = s*.11; g.stroke(); }
+          g.fillStyle = Ti.open ? '#00B451' : '#FF4539'; g.strokeStyle = '#121313'; g.lineWidth = 3; g.beginPath(); g.arc(mx, my, s*.2, 0, TAU); g.fill(); g.stroke();
+          g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); if (along) { g.moveTo(mx, my - s*.12); g.lineTo(mx, my + s*.12); } else { g.moveTo(mx - s*.12, my); g.lineTo(mx + s*.12, my); } g.stroke(); g.lineCap = 'butt'; }
         if (Ti.k == 'src') { seg(Ti.m, '#3ac8ff', s*.26); g.fillStyle = '#3ac8ff'; g.beginPath(); g.arc(mx, my, s*.3, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = Math.floor(s*.34)+'px '+A.font; g.textAlign = 'center'; A.FT(g, '💧', mx, my + s*.12); }
         if (Ti.k == 'pond') { const ok = (flow.goals.find(g2 => g2.x == x && g2.y == y) || {}).ok && (!release || isW); g.fillStyle = ok ? '#3ac8ff' : '#5a7a8a'; g.beginPath(); g.ellipse(mx, my, s*.32, s*.22, 0, 0, TAU); g.fill(); if (ok) { g.font = Math.floor(s*.3)+'px '+A.font; g.textAlign = 'center'; A.FT(g, '🐸', mx, my + s*.1); } }
         if (Ti.k == 'tree') { const ok = (flow.goals.find(g2 => g2.x == x && g2.y == y) || {}).ok && (!release || isW); g.fillStyle = ok ? '#00B451' : '#b8a060'; g.beginPath(); g.moveTo(mx, my - s*.36); g.lineTo(mx + s*.26, my + s*.12); g.lineTo(mx - s*.26, my + s*.12); g.fill(); if (ok) { g.fillStyle = '#ff8fd0'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(mx + Math.cos(k*1.6 + t)*s*.14, my - s*.08 + Math.sin(k*1.6)*s*.1, s*.04, 0, TAU); g.fill(); } } g.fillStyle = '#6b4a2b'; g.fillRect(mx - s*.04, my + s*.1, s*.08, s*.12); }
@@ -413,7 +416,7 @@ A.register('pipes', { mount(host, api){
     if (st == 'over') A.overlayText(g, w, h, 'THE STREAM IS STUCK', A.fmt(score||0)+' points · level '+level+' · tap to try again'); });
   // ---- save & resume ----
   api.snap && api.snap(() => st == 'play' && T ? {v:2, level, score, hearts, moves, events, N, T, srcs, speed, runT} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 2) { try { ({level, score, hearts, moves, events, N, T, srcs, speed, runT} = R0); compute(); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] pipes resume failed', e); } } }
+  { const R0 = api.resume; if (R0 && R0.v == 2) { try { ({level, score, hearts, moves, events, N, T, srcs, speed, runT} = R0); for (const row of T) for (const Ti of row) if (Ti.k == 'valve' && Ti.sol != null) Ti.m = Ti.sol;   /* 33d: a saved level with a valve facing the wrong way is put right */ compute(); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] pipes resume failed', e); } } }
   A._dbg = A._dbg || {}; A._dbg.pipes = () => ({T, N, level, flow, st, make, compute, solve: () => { for (const row of T) for (const Ti of row) { Ti.m = Ti.sol; Ti.beaver = false; Ti.rock = 0; Ti.frozen = 0; if (Ti.k == 'valve') Ti.open = true; if (Ti.dirty) Ti.filter = true; } return compute(); }, release: doRelease});
   return () => { offK(); offL(); };
 }});

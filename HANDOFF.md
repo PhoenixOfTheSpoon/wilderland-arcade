@@ -2018,3 +2018,8 @@ LEFT, in order:
 - NOT covered: the other gdata games (The Wilds, Sugar Siege, ...) can roll back the same way; each needs its own "only goes up" measure. Cog Hollow has cogBest.
 - Tests: dev-tests/keep-snow.js (4), keep-merge.js, save-rank.js (16). NOT tested with two real devices on live Firebase.
 - NOTE: GitHub Pages was slow on Dec 13 (33b pushed 12:55 was still not live at 13:15; the CDN ignores ?query cache-busters, max-age 600).
+
+## 2026-12-33d (builder chat)
+- BUG (Jonah 13:07: "there is no clear idea to valves in stream fixer, it's impossible"): games-more3.js Stream Fixer scrambled the direction of valves like any pipe, but a tap on a valve only opens / closes it, so a valve turned the wrong way could never be put right. 23 of levels 1-60 could not be finished (3, 6, 7, 10, 13 ...). Valves are no longer scrambled; a saved level puts its valves right on resume.
+- Clearer valve art: OPEN = green wheel, handle in line with the pipe; CLOSED = red wheel plus a red bar across the pipe. A tap says "Valve OPEN / CLOSED". TIPS text in the dc.html updated (the old "⭕" emoji removed from that line).
+- Test: dev-tests/pipes-valves.js (4; the old code fails 2). The new valve picture was not looked at in a screenshot.
