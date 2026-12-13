@@ -2030,3 +2030,8 @@ LEFT, in order:
 - Parked levels earn mr coins a second (CX.biz wrap) while the game is open, half for at most 2 hours while closed (in CX.loaded). Home's quest line only ticks at Home. CX.cardOpen / cardClose also cover the map, so Escape closes it.
 - NOT built yet (stage 2): the cold rule and Heater, cobalt, level quests, the project, freight, Board over all levels. In a level the goal line still shows Home's quest.
 - Tests: dev-tests/cog-levels.js (15), cog-levels-size.js (2); cog-hollow, cog-32n, cog-deposits, cog-skins, cog-contract-goals, cog-upmach, save-compress, save-rank pass. cog-stage1-sim / cog-stage2-sim (5+ minutes each) NOT run. Not tested on a real phone or Chromebook, or with two devices on live Firebase.
+
+## 2026-12-33f (builder chat)
+- BUG (Jonah 13:21, screenshot of the Kingdom HUD "Hold back the Blank (unmapped regions)": "the dumpling part didn't show up"): snow-unmapped.js hud() ignored aft() (what the ending offers after every act is done: the Act X teaser, the quiet visits, old friends), while goal() and the journal used it. New hudAft(): shows aft().goal(), cut to its last sentence when over 60 characters. snow-actx-teaser.js: the first two goal texts reworded so their last sentence stands alone ("Talk to Quilla at Camp Cocoa", "Find 3 clues in the Silent Tundra (n/3)").
+- >>> SNOW KINGDOM CHATS: please keep hudAft.
+- NOT tested with a save that has finished the Finale (only: both files parse, the Kingdom opens without page errors in dev-tests/keep-snow.js). If the teaser itself does not start for Jonah (Quilla at Camp Cocoa), check W.um.fin.s >= 8 and W.um.ax on his save.

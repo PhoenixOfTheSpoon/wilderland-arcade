@@ -33,7 +33,7 @@ const ringAt = (q, tx, ty) => Math.max(Math.abs(tx - q.tx), Math.abs(ty - q.ty))
 const erased = (tx, ty) => { if (!on()) return false; const s = S().s; if (s != 3 && s != 4) return false; for (const i of ISL) if (ringAt(posts()[i], tx, ty)) return true; return false; };
 const front = () => R ? Math.max(0, (R.t - HEAD)*SPEED) : 0;
 const set = n => { S().s = n; X.C.save(); X.C.say('Act X: ' + goal(), 3.6); };
-const goal = () => ['Guild Master Quilla has found something wrong with the new maps. Talk to her at Camp Cocoa', 'Something has been at the edges of the Silent Tundra. Find 3 clues (' + Object.keys(S().c).length + '/3)', 'Royal Guard Mau Mau wants a closer look at those crumbs', 'Follow the trail down the old tundra road', 'RUN: the road is being bitten away behind you', 'Look up at the cliff', ''][S().s] || '';
+const goal = () => ['Guild Master Quilla has found something wrong with the new maps. Talk to Quilla at Camp Cocoa', 'Something has been at the edges of the map. Find 3 clues in the Silent Tundra (' + Object.keys(S().c).length + '/3)', 'Royal Guard Mau Mau wants a closer look at those crumbs', 'Follow the trail down the old tundra road', 'RUN: the road is being bitten away behind you', 'Look up at the cliff', ''][S().s] || '';
 const sting = () => { if (!A.tone) return; [[0, 98], [.22, 98], [.44, 131], [.8, 92], [1.02, 92], [1.24, 123], [1.7, 65]].forEach(([d, f], i) => setTimeout(() => { try { A.tone(f, i == 6 ? .5 : .14, 'square', .06); } catch (e) {} }, d*1000)); };   /* the chomp rhythm: two bites and a gulp */
 const lick = () => { try { if (A.DL && A.DL.sound) A.DL.sound('std', {vol:.8}); } catch (e) {} };
 const s0 = () => X.scene([
