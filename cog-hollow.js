@@ -48,7 +48,7 @@ const fresh = () => ({v:1, gw:GW, made:{}, coins:60, b:{[key(DOCK[0], DOCK[1])]:
 const load = () => { let s = null; try { s = api.cloud && api.cloud.get(); } catch (e) {} G = s && s.v == 1 && s.b ? Object.assign(fresh(), s) : fresh(); const gw0 = s && s.v == 1 && s.b ? (s.gw || 22) : GW;
   if (gw0 != GW) { G.b = Object.fromEntries(Object.values(G.b).map(b => [key(b.x, b.y), b])); G.gw = GW; }   /* 31n: the map grew to 44 x 26: buildings keep their x and y, only the lookup key changes */
   Object.values(G.b).forEach(b => { b.items = b.items || []; b.inb = b.inb || {}; b.out = b.out || []; b.p = b.p || 0; }); if (!G.b[key(DOCK[0], DOCK[1])]) G.b[key(DOCK[0], DOCK[1])] = {t:'dock', x:DOCK[0], y:DOCK[1], d:2, items:[], inb:{}, out:[], p:0}; };
-const save = () => { try { G.t = Date.now(); api.cloud && api.cloud.set(G); } catch (e) {} };
+const save = () => { try { G.t = Date.now(); api.cloud && api.cloud.set(CX.pack ? CX.pack(G) : G); } catch (e) {} };   /* 33e: levels (cog-levels.js): the saved copy always has the Home map on top */
 const say = (m, t) => { msg = m; msgT = t || 2.5; };
 // ---------- the simulation ----------
 const BELT_SP = 1.6, GATH_T = 2, BUF = 6;
@@ -179,7 +179,7 @@ const loop = ms => { if (!ov) return; const t = ms/1000, dt = Math.min(.1, last 
   saveT -= dt; if (saveT <= 0) { saveT = 5; G.rate = rateNow(); save(); } draw(); raf = requestAnimationFrame(loop); };
 // ---------- open / close ----------
 const AWAY_CAP = 2*3600, AWAY_SHARE = .5;
-const ADDONS = ['cog-machines.js', 'cog-belts.js', 'cog-items.js', 'cog-crafts.js', 'cog-power.js', 'cog-land.js', 'cog-quests.js', 'cog-business.js', 'cog-blueprint.js', 'cog-skins.js']; let addP = null;   /* 31h: Stage 1 add-ons, loaded once before the first open */
+const ADDONS = ['cog-machines.js', 'cog-belts.js', 'cog-items.js', 'cog-crafts.js', 'cog-power.js', 'cog-land.js', 'cog-quests.js', 'cog-business.js', 'cog-blueprint.js', 'cog-skins.js', 'cog-levels.js']; let addP = null;   /* 31h: Stage 1 add-ons, loaded once before the first open */
 const loadAddons = () => addP || (addP = Promise.all(ADDONS.map(f => new Promise(res => { const e = document.createElement('script'); e.async = false; e.src = f + '?v=' + (window.WL_BUILD || '');   /* async false: they run in this order (later files wrap earlier hooks) */ e.onload = e.onerror = () => res(); document.head.append(e); }))));
 const open = a => { if (addP !== true) { if (!addP) loadAddons().then(() => { addP = true; open(a); }); return; } api = a; if (ov) return; load(); if (CX.loaded) CX.loaded(G); G.plays = (G.plays || 0) + 1; earnLog = [];
   ov = el('div', {position:'fixed', inset:'0', zIndex:'99960', background:'#1e1b22', display:'flex', flexDirection:'column'}); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Cog Hollow');
@@ -191,6 +191,6 @@ const open = a => { if (addP !== true) { if (!addP) loadAddons().then(() => { ad
   if (pay > 0) { G.coins += pay; say('While you were away: +' + pay.toLocaleString('en-US') + ' coins (' + Math.round(secs/60) + ' min, at most 2 hours)', 5); } G.lastAway = {secs, pay};
   if (G.plays <= 3) showHelp(true); last = 0; raf = requestAnimationFrame(loop); save(); };
 const close = () => { if (!ov) return; G.rate = rateNow(); save(); cancelAnimationFrame(raf); document.removeEventListener('keydown', keyd); window.removeEventListener('resize', layout); ov.remove(); ov = null; helpEl = null; help = false; try { api && api.closed && api.closed(); } catch (e) {} };
-CX.K = {DOCK, NODES, GOALS, HOME_W, HOME_H, layout:() => layout(), pickTool:t => { tool = t; grp = BD[t].grp || 'make'; toolBar(); }, get cv() { return cv; }, cancelDrag:() => { drag = null; }, get G() { return G; }, get g() { return g; }, set g(v) { g = v; }, get ts() { return ts; }, get ox() { return ox; }, get oy() { return oy; }, get ov() { return ov; }, get tool() { return tool; }, set tool(v) { tool = v; }, get api() { return api; }, canPlace:(t, x, y) => canPlace(t, x, y), place:(t, x, y, d) => place(t, x, y, d), get rot() { return rot; }, IT, BD, TOOLS, DIRS, GW, GH, BELT_SP, BUF, GATH_T, key, accept, nodeAt, say, save, now, rr, circ, gearShape, item, el, rateNow, toolBar:() => toolBar(), bufOf};
+CX.K = {DOCK, NODES, GOALS, HOME_W, HOME_H, layout:() => layout(), pickTool:t => { tool = t; grp = BD[t].grp || 'make'; toolBar(); }, get cv() { return cv; }, cancelDrag:() => { drag = null; }, clearEarn:() => { earnLog = []; }, get G() { return G; }, get g() { return g; }, set g(v) { g = v; }, get ts() { return ts; }, get ox() { return ox; }, get oy() { return oy; }, get ov() { return ov; }, get tool() { return tool; }, set tool(v) { tool = v; }, get api() { return api; }, canPlace:(t, x, y) => canPlace(t, x, y), place:(t, x, y, d) => place(t, x, y, d), get rot() { return rot; }, IT, BD, TOOLS, DIRS, GW, GH, BELT_SP, BUF, GATH_T, key, accept, nodeAt, say, save, now, rr, circ, gearShape, item, el, rateNow, toolBar:() => toolBar(), bufOf};
 window.WLCog = {open, close, BD, IT, GOALS, NODES, DOCK, _dbg:{G:() => G, beltPos, step, place, remove, rate:rateNow, set:o => Object.assign(G, o), tool:t => { tool = t; }, accept, key}};
 })();

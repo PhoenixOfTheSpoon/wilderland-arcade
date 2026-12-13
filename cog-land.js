@@ -20,6 +20,7 @@
   let TER = null;
   const hash = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*982451653) | 0; h = (h ^ (h >>> 13))*1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
   const build = () => { const k = K(), W = k.GW, H = k.GH; TER = new Uint8Array(W*H); const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) TER[y*W + x] = v; };
+    if (CX.lvTer && CX.lvTer(set, hash, W, H)) return;   /* 33e: another level's ground (cog-levels.js) */
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (x < 22 && y < 13) continue; const r = hash(x, y, 7), r2 = hash(x, y, 31);
       if (y < 13) { set(x, y, r < .16 ? ROCK : r2 < .18 ? HILL : PLAIN); }                               // East Ridge
       else if (x < 22) { set(x, y, r < .2 ? TREE : PLAIN); }                                                 // Low Marsh
@@ -29,6 +30,7 @@
     for (const [x, y] of NODES3) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (TER[(y + dy)*W + x + dx] != WATER || (!dx && !dy)) set(x + dx, y + dy, PLAIN);   // patches stay clear
     for (let x = 22; x < 26; x++) for (let y = 4; y <= 8; y++) set(x, y, PLAIN); for (let y = 13; y < 17; y++) for (let x = 15; x < 22; x++) set(x, y, PLAIN);   // a clear way in from home
   };
+  CX.terBuild = build;
   const owned = G => G.plots || ['home'];
   const plotAt = (x, y) => PLOTS.find(p => x >= p.x0 && y >= p.y0 && x < p.x0 + p.w && y < p.y0 + p.h);
   CX.plotAt = plotAt; CX.PLOTS = PLOTS;
