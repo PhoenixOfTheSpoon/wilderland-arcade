@@ -2041,3 +2041,10 @@ LEFT, in order:
 - cog-business.js board(): the rate posted to the 'cog' board is this level + every parked level (CX.lv.parkedRate()).
 - BUG caught before release: cog-levels.js unpack() rebuilt G.lv with only cur / open / maps, so any other field (quest index) was lost on reload. It now keeps every field.
 - Tests: dev-tests/cog-coldiron.js (7), cog-levels.js (15), cog-hollow, cog-skins. Long sims NOT run. Balance (Heater range 4, 20 s a coal, prices, quest pay) is a first guess: Jonah may change any number.
+
+## 2026-12-33h (builder chat) — Jonah Dec 14 09:38 + his answers to four questions
+- >>> DEVELOPED GAMES CHAT: three Cog Hollow changes at Jonah's request.
+- COLD RESEARCH (cog-lv-coldiron.js pushes onto CX.RES; his picks 20 / 40 / 80 points, 2x, "Heaters not needed any more"): cold1 Wool Lagging (cold machines 0.75x), cold2 Frostproof Bearings (1x), cold3 Coldforged Engines (every machine in Coldiron Pass 2x, Heater or not; stacks with Super Assemblers). The snowflake only shows while cold machines are below 1x.
+- QUEST HELP (new add-on cog-quest-help.js; Jonah on Tilda's Tools of the Trade: stuck on one, boring, pays too little, confusing, "no diagram of a faint outline where you can place stuff"): a "Quest help" button first in CX.btnBar (Home only, after the 8 goals) > CX.openQuest(): the quest, how-to steps and a drawn diagram for the 10 chapter-1 quests (HELP), "Outline on my land" (a faint outline on a free 3 x 3 spot of owned land, CX.over2; none if the land is full), "Skip this quest (no pay)". CX.qPay(q): chapter 1 pay x10, and every quest pays at least 3 minutes of income; cog-quests.js line / tick use it.
+- DEPOSITS (Jonah: "add a way to remove ore that you've placed"): the Deposits panel lists bought deposits with Remove (CX.depList / CX.depRemove in cog-quest-help.js, CX.DEP exposed by cog-crafts.js): full price back, blocked while a building stands on it.
+- Tests: dev-tests/cog-33h.js (9), cog-coldiron.js, cog-levels.js, cog-hollow.js, cog-deposits.js. Long sims NOT run. Chapters 2-8 have no how-to steps or diagrams yet (the card shows the quest, pay and Skip).

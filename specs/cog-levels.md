@@ -31,6 +31,7 @@ Hazards only slow or pause things, never destroy, and never happen while the pla
 ## Stages
 1. DONE (33e): Levels button, Hollow Map, unlock, travel, save design, background earning, Coldiron Pass as bare land.
 2a. DONE (33g, cog-lv-coldiron.js): the cold (machines more than 4 tiles from a burning Heater at half speed; Heater 150 coins, holds 12 coal, burns 1 every 20 s), cobalt ore (v 3) > cobalt plate (v 10, Smelter) > blue steel (v 45, Furnace: cobalt plate + steel + coal), six quests from Hesper Kettlewick (500 / 1,000 / 2,500 / 5,000 / 10,000 / 20,000 coins; G.lv.q.cold), Board = all levels.
+2a+ DONE (33h): cold research (Jonah's picks): cold1 Wool Lagging 20 rp (cold machines 0.75x), cold2 Frostproof Bearings 40 rp (1x, Heaters not needed), cold3 Coldforged Engines 80 rp (EVERY machine in Coldiron Pass 2x, Heater or not).
 2b. NEXT: the Great Hearth project (Project Site fed by belt, stages, end animation, belts 10% faster everywhere).
 2c. Freight (Depot / Yard, 30 s, 60 a minute, upgradable).
 3. The Sunken Works. 4. The Ember Vents. 5. Cloudshelf Mesa. 6. The Clockwork Heart and its endless tiers.

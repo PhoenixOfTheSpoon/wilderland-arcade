@@ -71,8 +71,9 @@
     {c:8, w:'M', t:'Finish one of today\'s big DAILY orders.', pay:1500, done:G => (G.ct && G.ct.dailyN || 0) >= 1},
     {c:8, w:'M', t:'Finish 10 contracts (a LAND GRANT shows up on the board after 10).', pay:3000, done:G => (G.ct && G.ct.done || 0) >= 10},
     {c:8, w:'P', t:'The best factory in the hollow: 10,000 coins a minute. Check the BOARD to see how you rank.', pay:20000, done:(G, r) => r*60 >= 10000}];
+  const pay = q => { try { return CX.qPay ? CX.qPay(q) : q.pay; } catch (e) { return q.pay; } };   /* 33h: cog-quest-help.js, at least 3 minutes of income */
   CX.Q = Q; CX.Q1 = Q.filter(q => q.c == 1);
   CX.quest = {
-    line:G => { const i = G.q || 0, q = Q[i]; return q ? WHO[q.w] + ' · ' + CH[q.c].toUpperCase() + ' · ' + (i + 1) + '/' + Q.length + ': ' + q.t + '  (+' + q.pay + ')' : 'Every quest done! Keep taking contracts, finish your research, and climb the board.'; },
-    tick:(G, dt) => { const i = G.q || 0, q = Q[i]; if (!q) return; if (q.done(G, K().rateNow())) { G.coins += q.pay; G.q = i + 1; const nx = Q[i + 1]; K().say(nx && nx.c != q.c ? 'Chapter ' + q.c + ' done! +' + q.pay + ' coins' : 'Quest done! +' + q.pay + ' coins', 3); K().save(); if (K().toolBar) K().toolBar(); } }};
+    line:G => { const i = G.q || 0, q = Q[i]; return q ? WHO[q.w] + ' · ' + CH[q.c].toUpperCase() + ' · ' + (i + 1) + '/' + Q.length + ': ' + q.t + '  (+' + pay(q).toLocaleString('en-US') + ')' : 'Every quest done! Keep taking contracts, finish your research, and climb the board.'; },
+    tick:(G, dt) => { const i = G.q || 0, q = Q[i]; if (!q) return; if (q.done(G, K().rateNow())) { const py = pay(q); G.coins += py; G.q = i + 1; const nx = Q[i + 1]; K().say((nx && nx.c != q.c ? 'Chapter ' + q.c + ' done! +' : 'Quest done! +') + py.toLocaleString('en-US') + ' coins', 3); K().save(); if (K().toolBar) K().toolBar(); } }};
 })();

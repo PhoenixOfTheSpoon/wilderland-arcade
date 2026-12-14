@@ -100,15 +100,15 @@
   const DEP = [['water', 50000], ['sand', 50000], ['stone', 60000], ['wood', 60000], ['clay', 75000], ['coal', 100000], ['iron_ore', 125000], ['copper_ore', 125000], ['tin_ore', 175000], ['silver_ore', 250000], ['oil', 250000]];
   CX.DEP = DEP; let depK = 'iron_ore'; CX.depCost = () => (DEP.find(d => d[0] == depK) || [0, 0])[1];
   const depSync = () => { const k = K(), N = k.NODES; for (let i = N.length - 1; i >= 0; i--) if (N[i][3] == 'dep') N.splice(i, 1); (k.G.dep || []).forEach(([x, y, q]) => { if (!N.some(n => n[0] == x && n[1] == y)) N.push([x, y, q, 'dep']); }); };
-  CX.depSync = depSync;
+  CX.depSync = depSync; CX.DEP = DEP;
   const ld32r = CX.loaded; CX.loaded = G => { if (ld32r) ld32r(G); try { depSync(); } catch (e) {} };
   const initDep = () => { const k = K(); if (!k || k.BD.dep) return !!(k && k.BD.dep); k.BD.dep = {n:'Deposit', cost:0, grp:'move', d:'A bought ore deposit: pick which one in the Deposits panel at the top.', node:(x, y) => { const G = K().G; G.dep = G.dep || []; G.dep.push([x, y, depK]); depSync(); K().say(K().IT[depK].n + ' deposit placed', 2); K().save(); }}; return true; };
   if (!initDep()) { const iv = setInterval(() => { if (initDep()) clearInterval(iv); }, 60); }
   CX.openDeps = () => CX.panel('Buy a deposit', 'deps', (c, el) => { const k = K(), G = k.G;
-    c.append(el('div', {fontSize:'13px', marginBottom:'8px'}, 'Pick a deposit, then tap an empty tile on your land to place it. A Gatherer on it digs forever. Deposits stay where you put them for good. You have ' + Math.floor(G.coins).toLocaleString() + ' coins.'));
+    c.append(el('div', {fontSize:'13px', marginBottom:'8px'}, 'Pick a deposit, then tap an empty tile on your land to place it. A Gatherer on it digs forever. You can remove one again from the list below and get its coins back. You have ' + Math.floor(G.coins).toLocaleString() + ' coins.'));
     const wrap = el('div', {display:'flex', flexWrap:'wrap', gap:'6px'}); DEP.forEach(([q, cost]) => { const can = G.coins >= cost, bt = el('button', {display:'flex', alignItems:'center', gap:'6px', font:'700 13px "Uncut Sans",system-ui,sans-serif', padding:'6px 10px', borderRadius:'10px', border:'2px solid ' + (can ? '#121313' : '#b8b0a0'), background:can ? '#fff' : '#eee', color:can ? '#121313' : '#888', cursor:'pointer'});
       bt.append(CX.icon(q, 24), el('span', null, k.IT[q].n + ' · ' + cost.toLocaleString())); bt.dataset.dep = q; bt.onclick = () => { if (!can) { k.say('Not enough coins (' + cost.toLocaleString() + ' needed)'); return; } depK = q; k.BD.dep.n = k.IT[q].n + ' deposit'; CX.cardClose && CX.cardClose(); if (CX.panelClose) CX.panelClose(); k.pickTool('dep'); k.say('Tap an empty tile on your land to place the ' + k.IT[q].n.toLowerCase() + ' deposit', 3); }; wrap.append(bt); });
-    c.append(wrap); const n = (G.dep || []).length; if (n) c.append(el('div', {fontSize:'13px', marginTop:'8px'}, 'Deposits you have bought: ' + n + '.')); });
+    c.append(wrap); const n = (G.dep || []).length; if (CX.depList) CX.depList(c, el); else if (n) c.append(el('div', {fontSize:'13px', marginTop:'8px'}, 'Deposits you have bought: ' + n + '.')); });
   // 32c CODES (Jonah: "a code in the top bar … 100 research points and 500,000 coins" to get back what the Dec 11 cloud bug took).
   // Codes are stored only as SHA-256 hashes; each works once per save (G.codes).
   const COG_CODES = {'cd6a0b991bc01cf297222e3e592c9f6c1426fef42ef7ccb0e7358a1f268d1aed':{rp:100, coins:500000, n:'the progress a cloud save bug took'}};
