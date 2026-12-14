@@ -2066,3 +2066,8 @@ LEFT, in order:
 - STILL TO DO from his list: FREIGHT (Depot / Yard between levels), and how-to steps + pictures for quests 11-50 (cog-quest-help.js HELP has only 0-9).
 - The top button row now has 16 buttons and wraps to a second row at 1300 px wide.
 - Tests: dev-tests/cog-project.js (8), cog-research2.js, cog-levels.js, cog-hollow.js. Long sims NOT run.
+
+## 2026-12-33l (builder chat) — FREIGHT
+- >>> DEVELOPED GAMES CHAT: new add-on cog-freight.js (last in ADDONS). BD.depot (Move tab, 500 coins, no key): CX.accept wrap takes any item when the level has a destination and the rate allows (60 a minute for the level, a bucket of 10). Things land in the destination level's dock store 30 s later (G.lv.fr = [{to, k, n, at}], grouped in 5-second lots; CX.biz wrap delivers; freight for a level never visited waits). Destination: G.lv.fto[level], default Home (from Home: the first open level); picked on the Hollow Map through the new CX.lvInfo hook in cog-levels.js paint().
+- Not built: a Yard that puts freight back on belts (it lands in the dock store, which projects, upgrades and Home supply use), capacity upgrades, Depots running in levels you are not in.
+- Tests: dev-tests/cog-freight.js (8), cog-levels.js, cog-project.js.
