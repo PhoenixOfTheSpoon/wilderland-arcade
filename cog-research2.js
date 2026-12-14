@@ -37,7 +37,7 @@
   const rl = id => { const G = Gx(); return (G && G.rl && G.rl[id]) | 0; };
   const costOf = (r, lv) => Math.round(r.base*Math.pow(1.25, lv));   // lv = the level you have now
   CX.REP = REP; CX.rl = rl; CX.rpPer = () => 2000/(1 + .05*rl('rp2'));
-  CX.research2 = id => { const G = Gx(), r = REP.find(q => q.id == id); if (!r) return 'No such research'; G.rl = G.rl || {}; const lv = G.rl[id] | 0; if (lv >= r.cap) return 'Already at the top level'; const c = costOf(r, lv); if ((G.rp || 0) < c) return 'Needs ' + c + ' research points'; G.rp -= c; G.rl[id] = lv + 1; K().save(); return ''; };
+  CX.research2 = id => { const G = Gx(), r = REP.find(q => q.id == id); if (!r) return 'No such research'; G.rl = G.rl || {}; const lv = G.rl[id] | 0; if (lv >= r.cap) return 'Already at the top level'; const c = costOf(r, lv); if ((G.rp || 0) < c) return 'Needs ' + c + ' research points'; G.rp -= c; G.rl[id] = lv + 1; K().save(); if (id == 'cost2' && K().toolBar) K().toolBar(); return ''; };
   // ---------- effects ----------
   const b0 = CX.beltSp; CX.beltSp = b => (b0 ? b0(b) : 1)*(1 + .05*rl('belt2'));
   const TY = {smelt:'smelt2', press:'press2', wire:'press2', asm:'asm2', grand:'asm2'};

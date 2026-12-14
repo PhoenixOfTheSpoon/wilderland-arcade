@@ -50,7 +50,7 @@
     ['Make Coldiron Pass earn 1,000 coins a minute.', () => K().rateNow()*60 >= 1000, 10000],
     ['Sell 100 blue steel at the dock.', G => (G.sold.blue_steel || 0) >= 100, 20000]];
   const qi = G => { const lv = G.lv; lv.q = lv.q || {}; return lv.q.cold | 0; };
-  const ln0 = CX.quest && CX.quest.line; if (CX.quest) CX.quest.line = G => { if (!cold() || !G.lv) return ln0 ? ln0(G) : ''; const i = qi(G); return i < Q.length ? 'HESPER KETTLEWICK ' + (i + 1) + ' of ' + Q.length + ': ' + Q[i][0] + '  (+' + fmt(Q[i][2]) + ')' : 'Coldiron Pass: every quest done. The Great Hearth, its big project, is coming next.'; };
+  const ln0 = CX.quest && CX.quest.line; if (CX.quest) CX.quest.line = G => { if (!cold() || !G.lv) return ln0 ? ln0(G) : ''; const i = qi(G); return i < Q.length ? 'HESPER KETTLEWICK ' + (i + 1) + ' of ' + Q.length + ': ' + Q[i][0] + '  (+' + fmt(Q[i][2]) + ')' : 'Coldiron Pass: every quest done. Now build the Great Hearth: tap Project at the top.'; };
   const bz = CX.biz; CX.biz = dt => { if (bz) bz(dt); const k = K(), G = k.G; if (!G || !G.lv || !cold()) return; const i = qi(G); if (i < Q.length && Q[i][1](G)) { G.coins += Q[i][2]; G.lv.q.cold = i + 1; k.say('Hesper Kettlewick: well done! +' + fmt(Q[i][2]) + ' coins', 3.5); k.save(); } };
   CX.cold = {Q, R:R0, BURN:BURN0, isCold, state:() => ({lit, warmN, q:K().G && K().G.lv ? qi(K().G) : 0})};
 })();

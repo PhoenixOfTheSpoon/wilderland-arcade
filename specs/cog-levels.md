@@ -32,7 +32,8 @@ Hazards only slow or pause things, never destroy, and never happen while the pla
 1. DONE (33e): Levels button, Hollow Map, unlock, travel, save design, background earning, Coldiron Pass as bare land.
 2a. DONE (33g, cog-lv-coldiron.js): the cold (machines more than 4 tiles from a burning Heater at half speed; Heater 150 coins, holds 12 coal, burns 1 every 20 s), cobalt ore (v 3) > cobalt plate (v 10, Smelter) > blue steel (v 45, Furnace: cobalt plate + steel + coal), six quests from Hesper Kettlewick (500 / 1,000 / 2,500 / 5,000 / 10,000 / 20,000 coins; G.lv.q.cold), Board = all levels.
 2a+ DONE (33h): cold research (Jonah's picks): cold1 Wool Lagging 20 rp (cold machines 0.75x), cold2 Frostproof Bearings 40 rp (1x, Heaters not needed), cold3 Coldforged Engines 80 rp (EVERY machine in Coldiron Pass 2x, Heater or not).
-2b. NEXT: the Great Hearth project (Project Site fed by belt, stages, end animation, belts 10% faster everywhere).
+2b. DONE (33k, cog-project.js): the Great Hearth. Four stages delivered from the level's DOCK STORE (not a belt-fed site: belts to the dock with "Make the dock save these", Home supply, and later freight all feed it): Foundations 150 brick + 300 iron plate; Firebox 200 steel + 150 cobalt plate; Chimney 120 blue steel + 200 gear; Lighting 300 blue steel + 100 clock. Finish: scene, 50 research points, belts 10% faster everywhere (G.lv.done.cold). Opening The Sunken Works on finishing comes with that level.
+2a++ DONE (33i / 33j): Home supply (G.lv.link, G.lv.hsr) and the repeatable research (cog-research2.js).
 2c. Freight (Depot / Yard, 30 s, 60 a minute, upgradable).
 3. The Sunken Works. 4. The Ember Vents. 5. Cloudshelf Mesa. 6. The Clockwork Heart and its endless tiers.
 

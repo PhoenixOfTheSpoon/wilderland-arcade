@@ -2059,3 +2059,10 @@ LEFT, in order:
 - ONE-TIME REFUND (G.rp2k, amount in G.rpBack): G.rpBase x (1/2,000 - 1/5,000) points.
 - Known: the Contracts panel still shows a contract's pay and points without the new research bonuses (the pay-out has them). The tool bar still shows a machine's listed price.
 - Tests: dev-tests/cog-research2.js (10), cog-link.js, cog-33h.js, cog-coldiron.js, cog-levels.js, cog-hollow.js. Long sims NOT run.
+
+## 2026-12-33k (builder chat) — THE GREAT HEARTH + two display gaps (Jonah Dec 14 12:01 "add", answered: Great Hearth, freight, the two gaps, quest steps for chapters 2-8)
+- >>> DEVELOPED GAMES CHAT: new add-on cog-project.js (last in ADDONS). PROJ.cold = the Great Hearth, 4 stages; G.lv.pj[level] = {st, got}, G.lv.done[level]. A "Project n/4" button (first in CX.btnBar, only in a level with a project) > CX.openProject(): "Deliver what the dock store has" (takes only what the stage still needs from G.store) and "Make the dock save these" (raises G.keep). Finish: build scene (data-pj-scene), +50 research points, CX.beltSp x1.1 in every level.
+- Gaps from 33j closed: the Contracts panel shows pay and points with the research bonuses; the tool bar shows a machine's price after Bulk Orders (CX.costAt(k, -1, -1)).
+- STILL TO DO from his list: FREIGHT (Depot / Yard between levels), and how-to steps + pictures for quests 11-50 (cog-quest-help.js HELP has only 0-9).
+- The top button row now has 16 buttons and wraps to a second row at 1300 px wide.
+- Tests: dev-tests/cog-project.js (8), cog-research2.js, cog-levels.js, cog-hollow.js. Long sims NOT run.
