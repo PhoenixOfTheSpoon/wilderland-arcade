@@ -2071,3 +2071,7 @@ LEFT, in order:
 - >>> DEVELOPED GAMES CHAT: new add-on cog-freight.js (last in ADDONS). BD.depot (Move tab, 500 coins, no key): CX.accept wrap takes any item when the level has a destination and the rate allows (60 a minute for the level, a bucket of 10). Things land in the destination level's dock store 30 s later (G.lv.fr = [{to, k, n, at}], grouped in 5-second lots; CX.biz wrap delivers; freight for a level never visited waits). Destination: G.lv.fto[level], default Home (from Home: the first open level); picked on the Hollow Map through the new CX.lvInfo hook in cog-levels.js paint().
 - Not built: a Yard that puts freight back on belts (it lands in the dock store, which projects, upgrades and Home supply use), capacity upgrades, Depots running in levels you are not in.
 - Tests: dev-tests/cog-freight.js (8), cog-levels.js, cog-project.js.
+
+## 2026-12-33m (builder chat) — TELEPORT PAD (Jonah Dec 14 14:29: "truck depots are way too slow make it instant ... insta gobble and transport materials and name it Teleport Pad")
+- >>> DEVELOPED GAMES CHAT: cog-freight.js: BD.depot is now named "Teleport Pad" (same type id 'depot', so placed ones carry over). No 30 s delay and no 60-a-minute limit: CX.accept puts the thing straight into the destination level's dock store. Only a level never visited (no dock store yet) still queues in G.lv.fr, delivered on arrival.
+- Test: dev-tests/cog-freight.js (8).
