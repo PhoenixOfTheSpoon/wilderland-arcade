@@ -13,7 +13,7 @@
   'use strict';
   const CX = window.WLCogX = window.WLCogX || {}, TAU = Math.PI*2, K = () => CX.K;
   const PM = ['b', 'plots', 'dug', 'dugN', 'dep', 'store', 'keep', 'pw', 'pwBase', 'rate'];
-  const UNLOCK = 250000;
+  const UNLOCK0 = 250000, RL = id => (CX.rl ? CX.rl(id) : 0) || 0;   /* research (cog-research2.js) */
   // t = terrain(x, y, r, r2) for the three plots that are for sale and the first plot (G_ values: 0 plain 1 rock 2 tree 3 water 4 hill 5 sand)
   const LV = {
     home:{n:'Home', col:'#c9a45a', say:'Where it all started. Your first factory.'},
@@ -30,7 +30,7 @@
     mesa:{n:'Cloudshelf Mesa', col:'#c8b98a', say:'Two heights, and wind that never stops.', soon:1},
     heart:{n:'The Clockwork Heart', col:'#d9a441', say:'The middle of the Hollow. It needs something from everywhere.', soon:1}};
   const ORDER = ['home', 'cold', 'sunk', 'ember', 'mesa', 'heart'], PREV = {sunk:'cold', ember:'sunk', mesa:'ember', heart:'mesa'};
-  const fmt = n => Math.floor(n).toLocaleString('en-US');
+  const fmt = n => Math.floor(n).toLocaleString('en-US'), unlockCost = () => Math.round(UNLOCK0*(1 - .05*RL('gate2')));
   let HOME_NODES = null, HOME_PLOTS = null, cameAt = 0, prevMr = 0, mapEl = null, sel = null, awayLv = 0;
   const lvOf = G => { G.lv = G.lv && typeof G.lv == 'object' ? G.lv : {}; G.lv.cur = LV[G.lv.cur] ? G.lv.cur : 'home'; G.lv.maps = G.lv.maps || {}; G.lv.open = G.lv.open || {}; return G.lv; };
   const cur = () => { const k = K(); return k && k.G && k.G.lv && LV[k.G.lv.cur] ? k.G.lv.cur : 'home'; };
@@ -49,7 +49,7 @@
     if (L.cur != 'home' && L.maps[L.cur]) { const home = stash(G); home.mr = Number(home.rate) || 0; const m = L.maps[L.cur]; delete L.maps[L.cur]; L.maps.home = home; take(G, m); prevMr = Number(m.mr) || 0; } else { L.cur = 'home'; prevMr = Number(G.rate) || 0; } };
   // ---------- the world of a level: patches, plots, ground ----------
   const world = id => { const k = K(), N = k.NODES, L = LV[id]; N.length = 0; (id == 'home' ? HOME_NODES : L.nodes).forEach(n => N.push(n.slice()));
-    CX.PLOTS.forEach((p, i) => { const h = HOME_PLOTS[i]; if (id == 'home' || !L.plots) { p.n = h.n; p.price = h.price; p.d = h.d; } else { p.n = L.plots[i][0]; p.price = L.plots[i][1]; p.d = L.plots[i][2]; } });
+    CX.PLOTS.forEach((p, i) => { const h = HOME_PLOTS[i]; if (id == 'home' || !L.plots) { p.n = h.n; p.price = h.price; p.d = h.d; } else { p.n = L.plots[i][0]; p.price = Math.round(L.plots[i][1]*(1 - .05*RL('land2'))); p.d = L.plots[i][2]; } });
     if (CX.terBuild) CX.terBuild(); try { if (CX.depSync) CX.depSync(); } catch (e) {} };
   CX.lvTer = (set, hash, W, H) => { const id = cur(), L = LV[id]; if (id == 'home' || !L || !L.ter) return false; const k = K();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) set(x, y, L.ter(x, y, hash(x, y, 7 + id.length*13), hash(x, y, 31 + id.length*7)));
@@ -59,8 +59,8 @@
   const isOpen = (G, id) => id == 'home' || !!(G.lv.open && G.lv.open[id]);
   const homePlots = G => (cur() == 'home' ? G.plots : (G.lv.maps.home || {}).plots) || ['home'];
   const unlockWhy = (G, id) => { const L = LV[id]; if (!L || id == 'home') return ''; if (L.soon) return 'Opens in a later update, once ' + LV[PREV[id]].n + '’s big project is finished.';
-    if (homePlots(G).length < 4) return 'Buy all four plots at Home first.'; if (G.coins < UNLOCK) return 'Costs ' + fmt(UNLOCK) + ' coins (you have ' + fmt(G.coins) + ').'; return ''; };
-  const unlock = id => { const k = K(), G = k.G; lvOf(G); if (isOpen(G, id)) return ''; const why = unlockWhy(G, id); if (why) return why; G.coins -= UNLOCK; G.lv.open[id] = 1; k.save(); return ''; };
+    if (homePlots(G).length < 4) return 'Buy all four plots at Home first.'; if (G.coins < unlockCost()) return 'Costs ' + fmt(unlockCost()) + ' coins (you have ' + fmt(G.coins) + ').'; return ''; };
+  const unlock = id => { const k = K(), G = k.G; lvOf(G); if (isOpen(G, id)) return ''; const why = unlockWhy(G, id); if (why) return why; G.coins -= unlockCost(); G.lv.open[id] = 1; k.save(); return ''; };
   const travel = id => { const k = K(), G = k.G, lv = lvOf(G); if (!LV[id] || !isOpen(G, id)) return false; if (id == lv.cur) return true;
     if (CX.cardClose) CX.cardClose(); k.cancelDrag(); if (lv.cur == 'home') measure(G); const here = stash(G); here.rate = liveRate(); here.mr = here.rate; lv.maps[lv.cur] = slim(here);
     const m = lv.maps[id] || freshMap(); delete lv.maps[id]; take(G, m); prevMr = Number(m.mr) || 0; lv.cur = id; cameAt = k.now(); world(id); k.clearEarn(); arrSnap = id == 'home' ? snap(G) : null;
@@ -72,19 +72,20 @@
   let arrSnap = null; const acc = {}, LINK_CAP = 500;
   const snap = G => { const o = {}; for (const k in (G.sold || {})) o[k] = G.sold[k] || 0; for (const k in (G.store || {})) o[k] = (o[k] || 0) + (G.store[k] || 0); return o; };
   const measure = G => { const secs = K().now() - cameAt; if (!arrSnap || secs < 60) return; const now = snap(G), o = {}; for (const k in now) { const d = (now[k] - (arrSnap[k] || 0))/secs; if (d > .001) o[k] = r3(d); } G.lv.hsr = o; };
+  const linkCap = () => LINK_CAP + 100*RL('linkcap');
   const linkMax = () => 3 + (CX.rl ? (CX.rl('link') || 0) : 0);
   const linkOf = G => { const lv = G.lv; lv.link = lv.link || {}; return lv.link[lv.cur] = lv.link[lv.cur] || []; };
   const homeStore = G => (G.lv.maps.home && (G.lv.maps.home.store = G.lv.maps.home.store || {})) || {};
   const linkSet = (k, on) => { const G = K().G; if (cur() == 'home' || !K().IT[k]) return 'Pick these inside a level'; const L = linkOf(G), i = L.indexOf(k); if (on) { if (i >= 0) return ''; if (L.length >= linkMax()) return 'All ' + linkMax() + ' places are used. Take one off first.'; L.push(k); } else if (i >= 0) L.splice(i, 1); K().save(); return ''; };
   const linkTick = (G, dt) => { if (G.lv.cur == 'home' || !G.lv.maps.home) return; const L = (G.lv.link || {})[G.lv.cur]; if (!L || !L.length) return; const hs = homeStore(G), sr = G.lv.hsr || {}; G.store = G.store || {};
-    for (const k of L) { if ((hs[k] || 0) > 0) { G.store[k] = (G.store[k] || 0) + hs[k]; hs[k] = 0; } const r = sr[k] || 0; if (r > 0 && (G.store[k] || 0) < LINK_CAP) { acc[k] = (acc[k] || 0) + r*dt; if (acc[k] >= 1) { const n = Math.floor(acc[k]); acc[k] -= n; G.store[k] = Math.min(LINK_CAP, (G.store[k] || 0) + n); } } } };
+    for (const k of L) { if ((hs[k] || 0) > 0) { G.store[k] = (G.store[k] || 0) + hs[k]; hs[k] = 0; } const r = sr[k] || 0; if (r > 0 && (G.store[k] || 0) < linkCap()) { acc[k] = (acc[k] || 0) + r*dt; if (acc[k] >= 1) { const n = Math.floor(acc[k]); acc[k] -= n; G.store[k] = Math.min(linkCap(), (G.store[k] || 0) + n); } } } };
   const parked = G => Object.entries((G.lv && G.lv.maps) || {}).filter(([id]) => LV[id]);
-  const parkedRate = G => parked(G).reduce((a, [, m]) => a + (Number(m.mr) || 0), 0);
+  const parkedRate = G => parked(G).reduce((a, [, m]) => a + (Number(m.mr) || 0), 0)*(1 + .05*RL('park2'));
   // ---------- hooks ----------
   const ld = CX.loaded; CX.loaded = G => { const k = K(); if (HOME_NODES) { k.NODES.length = 0; HOME_NODES.forEach(n => k.NODES.push(n.slice())); } if (ld) ld(G);
     if (!HOME_NODES) { HOME_NODES = k.NODES.filter(n => n[3] != 'dep').map(n => n.slice()); HOME_PLOTS = CX.PLOTS.map(p => ({n:p.n, price:p.price, d:p.d})); }
     const t0 = Number(G.t) || Date.now(); unpack(G); cameAt = k.now(); world(G.lv.cur); arrSnap = G.lv.cur == 'home' ? snap(G) : null;
-    const secs = Math.min(2*3600, Math.max(0, (Date.now() - t0)/1000)); awayLv = Math.floor(parkedRate(G)*secs*.5); if (awayLv > 0) { G.coins += awayLv; G.earned = (G.earned || 0) + awayLv; const n = awayLv; setTimeout(() => { try { if (K().ov) K().say('Your other levels earned +' + fmt(n) + ' coins while you were away', 5); } catch (e) {} }, 5600); } };
+    const secs = Math.min(CX.awayCap ? CX.awayCap() : 2*3600, Math.max(0, (Date.now() - t0)/1000)); awayLv = Math.floor(parkedRate(G)*secs*(CX.awayShare ? CX.awayShare() : .5)); if (awayLv > 0) { G.coins += awayLv; G.earned = (G.earned || 0) + awayLv; const n = awayLv; setTimeout(() => { try { if (K().ov) K().say('Your other levels earned +' + fmt(n) + ' coins while you were away', 5); } catch (e) {} }, 5600); } };
   const bz = CX.biz; CX.biz = dt => { if (bz) bz(dt); const G = K().G; if (!G || !G.lv) return; const r = parkedRate(G); if (r > 0) { const v = r*dt; G.coins += v; G.earned = (G.earned || 0) + v; } try { linkTick(G, dt); } catch (e) {} };
   if (CX.quest && CX.quest.tick) { const qt = CX.quest.tick; CX.quest.tick = (G, dt) => { if (cur() == 'home') return qt(G, dt); }; }   // Home's quests only move at Home (each level gets its own quest line)
   const co = CX.cardOpen, cc = CX.cardClose; CX.cardOpen = () => !!mapEl || !!(co && co()); CX.cardClose = () => { if (mapEl) { closeMap(); return; } if (cc) cc(); };
@@ -120,10 +121,10 @@
     const paint = () => { drawMap(cv); info.innerHTML = ''; const id = sel, L = LV[id], open = isOpen(G, id), here = id == cur(), m = G.lv.maps[id];
       info.append(el('div', {font:'900 17px "Uncut Sans",system-ui,sans-serif'}, L.n)); info.append(el('div', {margin:'3px 0'}, L.say)); if (L.rule && open) info.append(el('div', {margin:'3px 0', color:'#5a4a2a'}, L.rule));
       const st = el('div', {margin:'6px 0', font:'800 14px "Uncut Sans",system-ui,sans-serif'}); st.dataset.lvState = id;
-      if (here) st.textContent = 'You are here. Making ' + fmt(liveRate()*60) + ' coins a minute.'; else if (open) st.textContent = m ? 'Running at ' + fmt((Number(m.mr) || 0)*60) + ' coins a minute while you are away from it.' : 'Open. Nothing built here yet.'; else st.textContent = L.soon ? 'Locked. ' + unlockWhy(G, id) : 'Locked. To open it: own all four plots at Home and pay ' + fmt(UNLOCK) + ' coins.'; info.append(st);
+      if (here) st.textContent = 'You are here. Making ' + fmt(liveRate()*60) + ' coins a minute.'; else if (open) st.textContent = m ? 'Running at ' + fmt((Number(m.mr) || 0)*60) + ' coins a minute while you are away from it.' : 'Open. Nothing built here yet.'; else st.textContent = L.soon ? 'Locked. ' + unlockWhy(G, id) : 'Locked. To open it: own all four plots at Home and pay ' + fmt(unlockCost()) + ' coins.'; info.append(st);
       const mk = (txt, bg, fn, tag) => { const b = el('button', {font:'900 15px "Uncut Sans",system-ui,sans-serif', padding:'10px 18px', borderRadius:'999px', border:'2px solid #121313', background:bg, color:bg == '#00B451' ? '#fff' : '#121313', cursor:'pointer', marginRight:'8px'}, txt); b.dataset[tag] = id; b.onclick = fn; info.append(b); };
       if (open && !here) mk('Travel to ' + L.n, '#00B451', () => { closeMap(); travel(id); }, 'lvGo');
-      if (!open && !L.soon) { const why = unlockWhy(G, id); mk('Open ' + L.n + ' · ' + fmt(UNLOCK) + ' coins', why ? '#cfc8b4' : '#F9BF01', () => { const w2 = unlock(id); if (w2) { st.textContent = w2; return; } paint(); k.say(L.n + ' is open!', 3); }, 'lvOpen'); if (why) info.append(el('div', {marginTop:'6px', color:'#8a2a1a', font:'700 13px "Uncut Sans",system-ui,sans-serif'}, why)); }
+      if (!open && !L.soon) { const why = unlockWhy(G, id); mk('Open ' + L.n + ' · ' + fmt(unlockCost()) + ' coins', why ? '#cfc8b4' : '#F9BF01', () => { const w2 = unlock(id); if (w2) { st.textContent = w2; return; } paint(); k.say(L.n + ' is open!', 3); }, 'lvOpen'); if (why) info.append(el('div', {marginTop:'6px', color:'#8a2a1a', font:'700 13px "Uncut Sans",system-ui,sans-serif'}, why)); }
       if (here && id != 'home') { const L = linkOf(G), hs = homeStore(G), sr = G.lv.hsr || {}, box = el('div', {marginTop:'10px', padding:'8px 10px', borderRadius:'12px', border:'2px solid #121313', background:'#fff'}); box.dataset.lvLink = '1';
         box.append(el('div', {font:'900 14px "Uncut Sans",system-ui,sans-serif'}, 'Home supply (' + L.length + ' of ' + linkMax() + ')')); box.append(el('div', {fontSize:'12px', color:'#5a4a2a', margin:'2px 0 6px'}, 'Pick up to ' + linkMax() + ' kinds of thing. What Home’s dock store holds of them comes to this level’s dock store, and more keeps arriving.'));
         const chip = (k, on) => { const b = el('button', {display:'inline-flex', alignItems:'center', gap:'5px', font:'700 12px "Uncut Sans",system-ui,sans-serif', padding:'5px 9px', margin:'0 6px 6px 0', borderRadius:'10px', border:'2px solid #121313', background:on ? '#D5F367' : '#EDE9D8', color:'#121313', cursor:'pointer'}); if (CX.icon) b.append(CX.icon(k, 18));
@@ -133,5 +134,5 @@
       if (id == cur() && parked(G).length) info.append(el('div', {marginTop:'8px', color:'#5a4a2a'}, 'Your other levels together: ' + fmt(parkedRate(G)*60) + ' coins a minute' + (awayLv > 0 ? ' (+' + fmt(awayLv) + ' while you were away).' : '.'))); };
     cv.onclick = e => { const r = cv.getBoundingClientRect(), s = r.width/MW, px = (e.clientX - r.left)/s, py = (e.clientY - r.top)/s; let best = null, bd = 46; ORDER.forEach(id => { const d = Math.hypot(px - POS[id][0], py - POS[id][1] - 8); if (d < bd) { bd = d; best = id; } }); if (best) { sel = best; paint(); } };
     card.append(head, cv, info); mapEl.append(card); mapEl.addEventListener('pointerdown', e => { if (e.target == mapEl) closeMap(); }); k.ov.append(mapEl); paint(); };
-  CX.lv = {LV, ORDER, PM, UNLOCK, linkMax, linkSet, LINK_CAP, _came:v => { cameAt = v; }, cur, travel, unlock, unlockWhy:id => unlockWhy(K().G, id), isOpen:id => isOpen(K().G, id), openMap, closeMap, parkedRate:() => parkedRate(K().G), pick:id => { sel = id; if (mapEl) openMap(); }, _rate:v => { prevMr = v; cameAt = K().now(); }, POS, MW, MH};
+  CX.lv = {LV, ORDER, PM, get UNLOCK() { return unlockCost(); }, linkMax, linkSet, LINK_CAP, _came:v => { cameAt = v; }, cur, travel, unlock, unlockWhy:id => unlockWhy(K().G, id), isOpen:id => isOpen(K().G, id), openMap, closeMap, parkedRate:() => parkedRate(K().G), pick:id => { sel = id; if (mapEl) openMap(); }, _rate:v => { prevMr = v; cameAt = K().now(); }, POS, MW, MH};
 })();

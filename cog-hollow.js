@@ -179,7 +179,7 @@ const loop = ms => { if (!ov) return; const t = ms/1000, dt = Math.min(.1, last 
   saveT -= dt; if (saveT <= 0) { saveT = 5; G.rate = rateNow(); save(); } draw(); raf = requestAnimationFrame(loop); };
 // ---------- open / close ----------
 const AWAY_CAP = 2*3600, AWAY_SHARE = .5;
-const ADDONS = ['cog-machines.js', 'cog-belts.js', 'cog-items.js', 'cog-crafts.js', 'cog-power.js', 'cog-land.js', 'cog-quests.js', 'cog-business.js', 'cog-blueprint.js', 'cog-skins.js', 'cog-levels.js', 'cog-lv-coldiron.js', 'cog-quest-help.js']; let addP = null;   /* 31h: Stage 1 add-ons, loaded once before the first open */
+const ADDONS = ['cog-machines.js', 'cog-belts.js', 'cog-items.js', 'cog-crafts.js', 'cog-power.js', 'cog-land.js', 'cog-quests.js', 'cog-business.js', 'cog-blueprint.js', 'cog-skins.js', 'cog-levels.js', 'cog-lv-coldiron.js', 'cog-quest-help.js', 'cog-research2.js']; let addP = null;   /* 31h: Stage 1 add-ons, loaded once before the first open */
 const loadAddons = () => addP || (addP = Promise.all(ADDONS.map(f => new Promise(res => { const e = document.createElement('script'); e.async = false; e.src = f + '?v=' + (window.WL_BUILD || '');   /* async false: they run in this order (later files wrap earlier hooks) */ e.onload = e.onerror = () => res(); document.head.append(e); }))));
 const open = a => { if (addP !== true) { if (!addP) loadAddons().then(() => { addP = true; open(a); }); return; } api = a; if (ov) return; load(); if (CX.loaded) CX.loaded(G); G.plays = (G.plays || 0) + 1; earnLog = [];
   ov = el('div', {position:'fixed', inset:'0', zIndex:'99960', background:'#1e1b22', display:'flex', flexDirection:'column'}); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Cog Hollow');
@@ -187,7 +187,7 @@ const open = a => { if (addP !== true) { if (!addP) loadAddons().then(() => { ad
   ov.append(cv, bar); document.body.append(ov); layout(); toolBar(); if (CX.opened) CX.opened();
   cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointerleave', () => { hover = null; }); window.addEventListener('resize', layout); document.addEventListener('keydown', keyd);
   // while you were away
-  const away = Math.max(0, (Date.now() - (G.t || Date.now()))/1000), secs = Math.min(AWAY_CAP, away), pay = Math.floor((G.rate || 0)*secs*AWAY_SHARE);
+  const away = Math.max(0, (Date.now() - (G.t || Date.now()))/1000), secs = Math.min(CX.awayCap ? CX.awayCap() : AWAY_CAP, away), pay = Math.floor((G.rate || 0)*secs*(CX.awayShare ? CX.awayShare() : AWAY_SHARE));   /* 33j: research can raise both */
   if (pay > 0) { G.coins += pay; say('While you were away: +' + pay.toLocaleString('en-US') + ' coins (' + Math.round(secs/60) + ' min, at most 2 hours)', 5); } G.lastAway = {secs, pay};
   if (G.plays <= 3) showHelp(true); last = 0; raf = requestAnimationFrame(loop); save(); };
 const close = () => { if (!ov) return; G.rate = rateNow(); save(); cancelAnimationFrame(raf); document.removeEventListener('keydown', keyd); window.removeEventListener('resize', layout); ov.remove(); ov = null; helpEl = null; help = false; try { api && api.closed && api.closed(); } catch (e) {} };

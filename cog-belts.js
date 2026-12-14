@@ -94,7 +94,7 @@
             else if (!done && b.t == 'split' && (!b.pm || blocked(n, b))) {   /* with a priority side, overflow only when that side is really backed up */ const o2 = o == L_(b.d) ? R_(b.d) : L_(b.d); if (go(nb(b, o2))) { done = true; o = o2; } }
             if (done) { q.splice(i, 1); i--; count(b, o); if (b.t == 'filt' && o == L_(b.d)) b.nL = (b.nL || 0) + 1; lim = 1; continue; } }
           lim = it.p - .5; } }
-      else if (b.t == 'arm') { const T = ARM_T[Math.min(2, (b.mk || 1) - 1)]/(CX.rs && CX.rs('hands') ? 1.3 : 1);
+      else if (b.t == 'arm') { const T = ARM_T[Math.min(2, (b.mk || 1) - 1)]/(CX.rs && CX.rs('hands') ? 1.3 : 1)/(CX.armMul ? CX.armMul() : 1);
         if (!b.h) { if (b.p < .5) b.p = Math.min(.5, b.p + dt/T); else { const got = lift(nb(b, B_(b.d)), pick(b)); if (got) { b.h = got; } } }
         else { if (b.p < 1) b.p = Math.min(1, b.p + dt/T); else { const n = nb(b, b.d); if (n && n.t != 'arm' && !(n.t == 'belt' && into(n, b)) && k.accept(n, b.h, b)) { b.moved = (b.moved || 0) + 1; if (pick(b).length) b.movedF = (b.movedF || 0) + 1; b.h = null; b.p = 0; } } } } } };
   // ---------- drawing ----------

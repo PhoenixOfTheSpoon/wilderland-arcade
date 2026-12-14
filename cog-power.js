@@ -19,12 +19,12 @@
   CX.PW = PW;
   CX.fullUse = G => Object.values(G.b).filter(isM).reduce((a, b) => a + use(b), 0);
   // ---------- each step, before the machines ----------
-  CX.pre = (dt, list) => { const G = K().G; let s = G.pwBase || BASE_MIN, d = 0;
+  CX.pre = (dt, list) => { const G = K().G; let s = (G.pwBase || BASE_MIN) + (CX.pwAdd ? CX.pwAdd() : 0), d = 0;
     for (const b of list) {
       // 32b (Jonah: "make it so I can upgrade water wheels and boilers cause I have so much water and coal"): each Mk adds 60%: a Boiler burns its coal and water that much faster for that much more power; a Wheel just gives more.
       if (b.t == 'boiler') { const f = CX.pwMk(b); b.inb = b.inb || {}; if (!(b.fuel > 0) && (b.inb.coal || 0) >= 1 && (b.inb.water || 0) >= 1) { b.inb.coal--; b.inb.water--; b.fuel = BURN_T/f; } if (b.fuel > 0) { b.fuel -= dt; s += BOIL*f*(CX.rs && CX.rs('turbine') ? 1.5 : 1); b.on = 1; } else b.on = 0; }
       else if (b.t == 'wheel') { if (CX.ground && CX.ground(b.x, b.y) == CX.G_.WATER) s += WHEEL*CX.pwMk(b); }
-      else if (isM(b) && working(b)) { d += use(b); b.wr = (b.wr || 0) + dt/WEAR_T; if (b.wr >= 1 && !b.wornSaid) { b.wornSaid = 1; K().say('A ' + K().BD[b.t].n + ' is worn: tap it to fix it', 3); } }
+      else if (isM(b) && working(b)) { d += use(b); b.wr = (b.wr || 0) + dt/WEAR_T/(CX.wearMul ? CX.wearMul() : 1); if (b.wr >= 1 && !b.wornSaid) { b.wornSaid = 1; K().say('A ' + K().BD[b.t].n + ' is worn: tap it to fix it', 3); } }
       if ((b.wr || 0) >= 1 && CX.rs && CX.rs('bots')) { b.botT = (b.botT || 0) + dt; if (b.botT >= 20) { b.wr = 0; b.botT = 0; b.wornSaid = 0; G.botFix = (G.botFix || 0) + 1; } }   /* research Repair Bots: a worn machine fixes itself after 20 s (busy or not) */
       if (b.t == 'belt') b.stk = b.items.length && b.items.reduce((m, it) => Math.max(m, it.p), 0) >= 1 ? (b.stk || 0) + dt : 0; }
     G.pw = {s, d, f:d <= s ? 1 : Math.max(.25, s/d)}; };

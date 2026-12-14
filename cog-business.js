@@ -57,7 +57,7 @@
   CX.ctDrop = () => { const C = Gx().ct; if (C) C.active = null; };
   CX.ctProgress = () => { const G = Gx(), a = G.ct && G.ct.active; if (!a) return null; return {got:Math.min(a.n, (G.sold[a.k] || 0) - a.base), n:a.n, left:Math.max(0, a.until - Date.now())}; };
   const ctTick = () => { const G = Gx(), C = G.ct; if (!C || !C.active) return; const a = C.active, p = CX.ctProgress();
-    if (p.got >= a.n) { const mul = CX.rs('office') ? 1.5 : 1, pay = Math.round(a.pay*mul); G.coins += pay; G.rp = (G.rp || 0) + a.rp; C.done = (C.done || 0) + 1; if (a.kind == 'daily') { C.dDone = (C.dDone || []).concat(a.id); C.dailyN = (C.dailyN || 0) + 1; }
+    if (p.got >= a.n) { const mul = (CX.rs('office') ? 1.5 : 1)*(CX.ctMul ? CX.ctMul() : 1), pay = Math.round(a.pay*mul); G.coins += pay; G.rp = (G.rp || 0) + Math.round(a.rp*(CX.ctRp ? CX.ctRp() : 1)); C.done = (C.done || 0) + 1; if (a.kind == 'daily') { C.dDone = (C.dDone || []).concat(a.id); C.dailyN = (C.dailyN || 0) + 1; }
       if (a.kind == 'grant' && a.plot) { G.plots = (G.plots || ['home']).concat(a.plot); C.grants = (C.grants || 0) + 1; C.grant = null; if (CX.cam) CX.cam.fit = 1; K().layout(); }
       C.active = null; K().say('Contract done! +' + fmtN(pay) + ' coins, +' + a.rp + ' research' + (a.kind == 'grant' ? ' and new land' : ''), 4); K().save(); refresh(); return; }
     if (p.left <= 0) { C.active = null; K().say('The contract ran out of time (nothing lost): pick another on the board', 3); refresh(); } };
@@ -78,7 +78,7 @@
   // ---------- each frame (from the quest tick, which runs every frame) ----------
   let rpT = 0;
   CX.biz = dt => { const G = Gx(); snapT -= dt; if (snapT <= 0) { snapT = 10; snaps.push(snap()); while (snaps.length > 7) snaps.shift(); }
-    rpT -= dt; if (rpT <= 0) { rpT = 1; if (G.rpBase == null) G.rpBase = G.earned || 0; const due = Math.floor(((G.earned || 0) - G.rpBase)/5000); if (due > 0) { G.rp = (G.rp || 0) + due; G.rpBase += due*5000; } ctTick(); achTick(); board(); } };
+    rpT -= dt; if (rpT <= 0) { rpT = 1; if (G.rpBase == null) G.rpBase = G.earned || 0; const per = CX.rpPer ? CX.rpPer() : 5000, due = Math.floor(((G.earned || 0) - G.rpBase)/per); if (due > 0) { G.rp = (G.rp || 0) + due; G.rpBase += due*per; }   /* 33j: 1 point per 2,000 coins (cog-research2.js) */ ctTick(); achTick(); board(); } };
   // 32d: CX.biz is called straight from the main loop (cog-hollow.js) every frame; it used to ride on the quest tick, which only runs after the starter goals, so a full contract could sit at 180/180 forever
   // ---------- cards ----------
   const row = (el, kids, st) => { const r = el('div', Object.assign({display:'flex', alignItems:'center', gap:'6px', padding:'5px 0', borderBottom:'1px solid #c8c0b0', flexWrap:'wrap'}, st || {})); r.append(...kids); return r; };
