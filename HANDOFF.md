@@ -2351,3 +2351,8 @@ LEFT, in order:
 - BUG fixed while building: removing a physics body inside a collide event crashed cannon-es; dogs are now taken out after the step.
 - Tests: dev-tests/lizard.js (13) on software WebGL; cog-hollow.js re-run. NOT tested: low-detail mode, the shutdown screen, real devices. Next: stage 2 (materials, weak points, world 1 with stars).
 - Cog roadmap: added stage X1 (an "Explain" card for every item), from Jonah's 13:50 message, for the hourly builder.
+
+## 2026-12-34o (builder chat) — TAILSPIN BATTERY, STAGE 2 + arrow keys move the view (Jonah Dec 15 13:57 "continue", 13:58 "make it so I can change the viewpoint of the cannon with arrow keys ASAP")
+- lizard.js: MAT (glass / ice / wood / stone / metal with hp), pieces break on a hard enough knock (collide > t.broke > shatter() after the step, every body woken), weak pieces (30% hp, red tie + cracks), ice has its own low-friction contact material, ten levels built with tbl() / dogOn() / dogAt(), a Levels card (data-lz=levels, data-lz-level), Escape leaves that card before closing the game.
+- KEYS: arrows = camera (left / right orbit, up / down height); A / D = turn the cannon, W / S = power; Space, Q, E, Z, X as before.
+- Tests: dev-tests/lizard2.js (8), lizard.js (13). Not tested: low-detail mode, real devices, frame rate. Next: stage 3, the lizard kinds.
