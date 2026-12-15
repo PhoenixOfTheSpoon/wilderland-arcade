@@ -37,11 +37,24 @@ DOM hooks for tests: data-cu-rate, data-cu-place, data-cu-meas, data-box-stop, d
 - **Escape** inside opens that card (after it has closed any open card or tool); it never closes the game from inside. The Close button still closes the game.
 - **Saving**: being inside is NEVER saved. While inside, CX.pack writes the real level (Home on top as always, the level's rate held at what it was when you went in), and a design only changes on "Keep the changes". Closing the game or reloading while inside drops the changes not yet brought back and costs nothing. No new save fields.
 - The size of the design is worked out again on Back (the box around everything built), with the ground and patches under it.
-- Not yet (A4): boxes inside boxes from the inside, the price of OUTER designs' boxes when an inner design changes, the full Part A test list.
+- Boxes inside boxes from the inside came with A4 (below).
 
 ### API (window.WLCogX.sub)
 inside(), id(), enter(box) (returns '' or the reason), leave(keepChanges) (returns '' or the reason), askLeave(), quote() ({same} or {diff, n, pay, short, big, p0, p1}), separate(box), boxesOf(id, b). Hook in cog-custom.js: CX.custUsed(id, cnt).
 DOM hooks for tests: data-box-edit, data-box-sep (on the box's card), data-sub=path, data-sub=back, data-card=subleave, data-sub-keep, data-sub-drop.
+
+## Stage A4 · DONE in build 2026-12-33r: boxes inside boxes
+- **3 deep at most** (Jonah's pick). A box in a level is 1 deep; a box of a design that has boxes in it is 2; and so on. `CX.box.depth(designId)` counts.
+  - Saving a design that would be 4 deep is refused (Copy all / Save to Custom: `CX.custOk` in cog-box.js, asked by cog-custom.js add()).
+  - Inside a box you can place a Factory Box from the Custom tab (free, like everything inside) when it stays within 3 deep and is not the design you are inside, nor a design that has it inside ("A design cannot go inside itself").
+  - Inside, Look at a box and Edit goes one deeper. The path grows ("Home > Custom 4 > Custom 3 > Custom 1") and Back goes up ONE step ("Back to Custom 3"). At the third step the card says "This is as deep as boxes go."
+  - "Keep the changes" settles the price for every box the change reaches in your levels: boxes of the design itself, and boxes of every design that has it inside (their price is worked out again, their `spent` updated). The design is measured again first, then the designs that have it inside, shallowest first. It is refused if it would make any design more than 3 deep.
+  - While you are two or three deep, the saved copy is still the real level (the bottom of the stack), and closing the game drops every step not yet kept.
+- **Copy and Paste carry boxes** (brief, point 7): a Copy remembers each box's design (`cu`); Paste builds it at the design's full price after the ordinary parts, with the same output sides; it is skipped without the coins, where its design is gone, or where it would be too deep. `CX.bpCost` counts boxes. Outside these two paths a box has no price (`CX.costAt('box')` is Infinity), so nothing else can build one.
+- **A box keeps less** (save size): no leftovers for each kind of thing (33p / 33q kept `acc` and `fr`; they are dropped when a box next works). `p` is the box's working time in seconds (wraps at 6,000); what has come out by time T is floor(rate x T / 60) for each kind, and the same for what goes in, 2 seconds at a time. The jam note (`why`) is not saved (a hidden property).
+- **Save size** (dev-tests/cog-custom-size.js, 10 checks): measured rates on all 24 designs add about 12,000 characters. A box costs about 50 characters more than the machine it stands in for. This factory alone with a box on one tile in ten of six full maps: 462,536. Both factories, all worst cases and about 550 boxes: 892,464 of 900,000. With about 1,370 boxes on top of every other worst case at once it would be 926,904: OVER. See MORNING-REPORT question 7.
+- Tests: dev-tests/cog-nest.js (browser, 12 checks: a box feeding a box, a design with boxes, two deep with path and Back, never inside itself, the price through the outer design, 3 deep and the refusal at 4, copy and paste of a box, a box into a Teleport Pad and the dock store, Upgrade machines / belts, Worth, Stats, a parked level, reload).
+- The Part A list of the brief, where each point is tested: Copy all, saving / renaming / deleting (cog-custom.js) · placing and removing, output against the original, input-limited, save + reload, Home on top (cog-box.js) · Edit > change > Back > re-measure (cog-subfactory.js) · nesting, a box in a level and in the background, blueprints, Teleport Pads, projects' dock store, Upgrade machines / belts, Worth, Stats (cog-nest.js) · save size (cog-custom-size.js). NOT tested: skins on a box, "Other factory" with boxes (it swaps whole saves; boxes and designs travel inside the save).
 
 ## Save design
 - `G.cust = {id:{n, w, h, c, ground, nodes, all, from, at}}` and `G.custN` (a counter; ids `c1`, `c2`, ... and default names never repeat). Shared by all levels, so NOT in CX.lv.PM; CX.pack carries it beside Home. Nothing is added to a save until the first design is saved.
@@ -52,14 +65,14 @@ DOM hooks for tests: data-box-edit, data-box-sep (on the box's card), data-sub=p
 - Why packed: 12 full designs of a factory built in lines take about 3,200 characters of the cloud save; as a list of objects the same took about 47,500. Worst case (random): 98,000.
 - `G.bp` (the last Copy) gains `x0`, `y0`, `lv` and its cells gain `mk` / `sv`. Paste ignores them: stamped machines still start at Mk I.
 - If `G.cust` cannot be read (not an object), the list shows nothing and the value is left alone; on the next save of a design it is moved to `G.custBad`, never thrown away.
-- A placed Factory Box is `{t:'box', cu:<design id>, spent, os?, acc, fu, fr}` (33p). `CX.cust.used(id)` counts those in this level, the parked levels and inside other designs. A design keeps `cu` for boxes in it (KEEPC).
+- A placed Factory Box is `{t:'box', cu:<design id>, spent, os?, fu}` plus the usual p / inb / out (33r; 33p and 33q also kept acc / fr). `CX.cust.used(id)` counts those in this level, the parked levels and inside other designs. A design keeps `cu` for boxes in it (KEEPC).
 
 ## API (window.WLCogX.cust)
 MAX, NAME_MAX, RAW_MAX, list(), cells(id), enc(cells, w), dec(design), raw(), copyAll(), fromCopy(), rename(id, name), del(id) (returns '' or the reason), used(id), draw(canvas, design, maxW, maxH), partsCost(design), open(editId). Also CX.openCustom(editId).
 DOM hooks for tests: data-custom (the pill), data-copy-all, data-save-custom, data-card=custom, data-cu-all, data-cu-bp, data-cu-row, data-cu-pic, data-cu-n, data-cu-name (the name box), data-cu-ok, data-cu-ren, data-cu-del, data-cu-count.
 
 ## Still to build
-- A4: boxes inside boxes (3 deep) from the inside, and the full Part A test list.
+- Part A is built. Open: a box Mk of its own (the brief's "Mk" on the card), skins for the box, a draft of unsaved changes inside a box.
 - The Custom pill opens a panel; when designs can be placed it may become a real tool group.
 
 ## Tests

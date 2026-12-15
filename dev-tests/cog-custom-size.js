@@ -30,3 +30,17 @@ ok('the worst the game accepts (full maps of random machines with every setting)
 ok('six full levels plus those designs pack under 450,000 (half the limit)', with12 < 450000, with12);
 ok('six full levels, those designs and a six-level "Other factory" pack under 800,000 (room for the rest of the profile)', two < 800000, two);
 ok('the same with a full set of worst-case designs inside the "Other factory" too still packs under 900,000 (the hard limit)', both < 900000, both);
+// 33r: Factory Boxes and measured rates on top of all that. Every design carries a measured rate (30 kinds out, 8 in, a jam note), and in every one of the
+// twelve maps boxes stand where machines stood (first about 550 in all, then one tile in ten: about 1,350), each with 6 kinds waiting to go in, 4 sides picked and a full
+// buffer (a box keeps no leftovers for each kind: cog-box.js works them out from its working time). No limit a level is Jonah's pick, so this is a generous case, not a hard ceiling.
+{ const r2=v=>Math.round(v*100)/100, r5=v=>Math.round(v*1e5)/1e5; const rate=()=>{const o={},i={};for(let n=0;n<30;n++)o[pick(items)+(n>20?'_x'+n:'')]=r2(R()*900);for(let n=0;n<8;n++)i[pick(items)]=r2(R()*400);return {o,i,pw:r2(R()*800),j:3,jw:'Grand Assembler waiting for circuit board and steam engine',u:1,at:1797300000000};};
+  const box=(x,y)=>{const inb={},os={};for(let n=0;n<6;n++)inb[pick(items)]=Math.floor(R()*40);for(let n=0;n<4;n++)os[pick(items)]=[Math.floor(R()*4)];
+    return {t:'box',x,y,d:Math.floor(R()*4),items:[],inb,out:Array.from({length:6},()=>pick(items)),p:r5(R()*6000),cu:'c'+(1+Math.floor(R()*12)),spent:Math.floor(R()*5e6),os,fu:Math.round(R()*2e4)/1e4,rr:Math.floor(R()*4),sk:'base'};};
+  const boxify=(m,share)=>{let n=0;for(const k in m.b){if(m.b[k].t!='box'&&R()<share){const b=m.b[k];m.b[k]=box(b.x,b.y);n++;}}return n;}; const all=share=>{let nb=0;for(const g of [G,g2]){nb+=boxify(g,share);for(const id in g.lv.maps)nb+=boxify(g.lv.maps[id],share);}return nb;};
+  for(const g of [G,g2])for(const id in g.cust)g.cust[id].rate=rate(); const rates=z({cog:G,cog2:g2});
+  let nb=all(.04); const some=z({cog:G,cog2:g2}), nSome=nb; nb+=all(.065); const many=z({cog:G,cog2:g2}), one=z({cog:G});
+  console.log('measured rates on all 24 designs:', rates, '(was', both + ') ·', nSome, 'Factory Boxes over the twelve maps:', some, '·', nb, 'boxes:', many);
+  ok('measured rates on every design add under 15,000 characters', rates - both < 15000, rates - both);
+  ok('this factory alone (six full maps, 12 worst-case designs, a box on one tile in ten) packs under 500,000', one < 500000, one);
+  ok('both factories with everything and about 550 Factory Boxes still pack under 900,000 (the hard limit)', some < 900000, some + ' with ' + nSome + ' boxes');
+  console.log((many < 900000 ? 'INFO ' : 'OVER  ') + 'the same with ' + nb + ' boxes (one tile in ten of twelve FULL maps of random machines, on top of 24 full random designs): ' + many + ' of 900,000. A box costs about ' + Math.round((many - rates)/nb) + ' characters more than the machine it stands in for. See MORNING-REPORT question 7.'); }

@@ -38,6 +38,7 @@
   const under = (ax, ay, w, h) => { const k = K(); let ground = '', plain = true; if (CX.ground) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = CX.ground(ax + x, ay + y) | 0; if (v) plain = false; ground += v; }
     const nodes = k.NODES.filter(n => n[0] >= ax && n[1] >= ay && n[0] < ax + w && n[1] < ay + h).map(n => [n[0] - ax, n[1] - ay, n[2]]); return {ground:plain ? '' : ground, nodes}; };
   const add = d => { const k = K(), G = k.G; if (list().length >= MAX) return {why:'You have ' + MAX + ' designs, the most for now. Delete one in the Custom tab first.'};
+    if (CX.custOk) { const why = CX.custOk(d); if (why) return {why}; }   /* 33r: boxes inside boxes go 3 deep at most (cog-box.js) */
     d.c = enc(d.cells, d.w); delete d.cells; if (raw() + rawOf(d) > RAW_MAX) return {why:'Your designs together would be too big to save safely. Delete one in the Custom tab first.'};
     if (!all(G)) { if (G.cust != null) G.custBad = G.cust;   /* something unreadable is put aside, never thrown away */ G.cust = {}; } G.custN = (G.custN | 0) + 1; let id = 'c' + G.custN; while (G.cust[id]) { G.custN++; id = 'c' + G.custN; }
     d.n = 'Custom ' + G.custN; d.from = lvId(); d.at = Date.now(); G.cust[id] = d; k.save(); return {id}; };

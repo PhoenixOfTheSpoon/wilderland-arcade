@@ -8,7 +8,7 @@
 // THE BOX: {t:'box', cu:<design id>, spent} is ONE square. It hands out the design's measured outputs onto belts (sides like any machine: b.os), takes
 //   the measured inputs from belts, and draws the measured power from the level it stands in. It is never simulated inside.
 //   Price: everything inside (list prices, the coins of every Mk upgrade, the deposit price of every patch a Gatherer works, boxes inside). Half back on Remove.
-// Saved: only added fields. On a design: rate. On a box: cu, spent, and its small state acc / fu / fr (plus the usual inb / out).
+// Saved: only added fields. On a design: rate. On a box: cu, spent, fu (and the usual p / inb / out; p is its working time).
 (function () {
   'use strict';
   const CX = window.WLCogX = window.WLCogX || {}, K = () => CX.K, k0 = K(), CU = CX.cust, TAU = Math.PI*2; if (!k0 || !CU || !window.WLCog) return;
@@ -75,15 +75,19 @@
           if (nb.t == 'belt') { const [ex, ey] = k.DIRS[nb.d]; if (nb.x + ex == b.x && nb.y + ey == b.y) continue; } else if (nb.t != 'dock' && nb.t != 'dock2' && nb.t != 'boxio' && !(CX.isLog && CX.isLog(nb))) continue;
           if (k.accept(nb, q, b)) { b.out.splice(j, 1); b.rr = (dd + 1) % 4; sent = true; break; } } }
       if (!sent) break; } };
-  const stall = (b, why) => { b.why = why; b.whyT = K().now(); ON.set(b, 0); };
+  // 33r: a box keeps almost nothing: `p` is its working time in seconds (it wraps every 100 minutes), and what has come out or gone in by time T is worked
+  // out from the rate, floor(rate x T / 60), so no leftovers are stored for each kind of thing. The jam note is not saved with the game at all.
+  const P = 6000, cnt = (r, T) => Math.floor(r*T/60 + 1e-9), hid = (b, f, v) => Object.defineProperty(b, f, {value:v, writable:true, configurable:true, enumerable:false});
+  const stall = (b, why) => { hid(b, 'why', why); hid(b, 'whyT', K().now()); ON.set(b, 0); };
   const work = (b, dt) => { const k = K(), G = k.G, r = rateOf(b.cu); b.out = b.out || []; b.inb = b.inb || {};
     if (!r) { stall(b, des(b.cu) ? 'Factory Box: still measuring its design' : 'Factory Box: its design is missing'); return; }
     if (b.out.length >= CAPO) { push(b); if (b.out.length >= CAPO) { stall(b, 'Factory Box full: nothing takes its ' + nm(b.out[0])); return; } }
     const ins = Object.keys(r.i || {}).filter(q => r.i[q] > 0);
-    if (ins.length && !(b.fu > 0)) { b.fr = b.fr || {}; const need = {}; let miss = null; for (const q of ins) { const a = r.i[q]/60*CH + (b.fr[q] || 0), n = Math.floor(a + 1e-9); need[q] = [n, a - n]; if ((b.inb[q] || 0) < n) miss = miss || q; }
-      if (miss) { push(b); stall(b, 'Factory Box waiting for ' + nm(miss)); return; } for (const q of ins) { b.inb[q] = (b.inb[q] || 0) - need[q][0]; b.fr[q] = r2(need[q][1]); } b.fu = CH; }
-    const f = (G.pw && G.pw.f) || 1, w = ins.length ? Math.min(dt*f, b.fu) : dt*f; if (ins.length) b.fu = Math.round((b.fu - w)*1e4)/1e4; b.acc = b.acc || {};
-    for (const q in r.o) { let a = (b.acc[q] || 0) + r.o[q]/60*w; while (a >= 1) { a -= 1; b.out.push(q); } b.acc[q] = Math.round(a*1e5)/1e5; } push(b); ON.set(b, 1); if (b.why) { delete b.why; delete b.whyT; } };
+    if (b.acc) delete b.acc; if (b.fr) delete b.fr;   /* leftovers the first two builds (33p, 33q) kept for each kind */
+    if (ins.length && !(b.fu > 0)) { const T = b.p || 0, need = {}; let miss = null; for (const q of ins) { need[q] = cnt(r.i[q], T + CH) - cnt(r.i[q], T); if ((b.inb[q] || 0) < need[q]) miss = miss || q; }
+      if (miss) { push(b); stall(b, 'Factory Box waiting for ' + nm(miss)); return; } for (const q of ins) b.inb[q] = (b.inb[q] || 0) - need[q]; b.fu = CH; }
+    const f = (G.pw && G.pw.f) || 1, w = ins.length ? Math.min(dt*f, b.fu) : dt*f; if (ins.length) b.fu = Math.round((b.fu - w)*1e4)/1e4; const T0 = b.p || 0, T1 = T0 + w;
+    for (const q in r.o) { let n = cnt(r.o[q], T1) - cnt(r.o[q], T0); while (n-- > 0) b.out.push(q); } b.p = Math.round((T1 >= P ? T1 - P : T1)*1e5)/1e5; push(b); ON.set(b, 1); if (b.why != null) { delete b.why; delete b.whyT; } };
   const take = (b, q) => { const r = rateOf(b.cu); if (!r || !r.i || !(r.i[q] > 0)) return false; b.inb = b.inb || {}; if ((b.inb[q] || 0) >= Math.max(4, Math.ceil(r.i[q]/60*CH*3))) return false; b.inb[q] = (b.inb[q] || 0) + 1; return true; };
   const ac0 = CX.accept; CX.accept = (b, q, from) => {
     if (live && (b.t == 'dock' || b.t == 'dock2' || b.t == 'boxio' || b.t == 'depot')) { if (live.t >= WARM) live.out[q] = (live.out[q] || 0) + 1; return true; }   /* inside a measuring run nothing is sold or sent: it is counted */
@@ -92,17 +96,26 @@
   const pre0 = CX.pre; CX.pre = (dt, list) => { if (pre0) pre0(dt, list); const G = K().G, pw = G.pw; if (!pw) return; let add = 0; for (const b of list) if (b.t == 'box' && ON.get(b)) { const r = rateOf(b.cu); if (r) add += r.pw || 0; }
     if (add > 0) { const d = pw.d + add; G.pw = {s:pw.s, d, f:d <= pw.s ? 1 : Math.max(.25, pw.s/d)}; } };
   // ---------- placing ----------
-  let placing = null;
+  let placing = null, ctx = null;   // ctx = the design a box is being built from right now: only then does a box have a price
   const stop = () => { const k = K(); placing = null; if (k.tool == 'box') { k.tool = 'belt'; k.toolBar(); } };
-  const startPlace = id => { const k = K(), d = des(id); if (!d) return 'That design is gone'; if (CX.sub && CX.sub.inside()) return 'Not inside a Factory Box yet: boxes inside boxes come in a later update'; if (depth(id) > DEPTH) return 'Boxes inside boxes go ' + DEPTH + ' deep at most';
+  const startPlace = id => { const k = K(), d = des(id); if (!d) return 'That design is gone'; if (CX.sub && CX.sub.inside()) { const why = CX.sub.canPlace(id); if (why) return why; }   /* 33r: a box inside a box, 3 deep at most, never inside itself */ if (depth(id) > DEPTH) return 'Boxes inside boxes go ' + DEPTH + ' deep at most';
     if (!rateOf(id)) { measure(id); return 'Still measuring "' + d.n + '". Try again in a moment.'; } placing = id; if (CX.cardClose) CX.cardClose(); k.tool = 'box'; k.toolBar();
     k.say('Tap where the Factory Box goes (' + fmt(price(id)) + ' coins each). "Stop placing" when you are done.', 4); return ''; };
-  const placeAt = (x, y) => { const k = K(), G = k.G, d = placing && des(placing); if (!d) { stop(); return false; } const p = price(placing); if (!k.place('box', x, y, k.rot)) return false;
+  const placeAt = (x, y) => { const k = K(), G = k.G, d = placing && des(placing); if (!d) { stop(); return false; } const p = price(placing); let done = false; ctx = placing; try { done = k.place('box', x, y, k.rot); } finally { ctx = null; } if (!done) return false;
     const b = G.b[k.key(x, y)]; b.cu = placing; b.spent = p; k.save(); k.say('Factory Box "' + d.n + '" placed (-' + fmt(p) + ' coins). Put belts next to it.', 3); return true; };
-  const ca0 = CX.costAt; CX.costAt = (t, x, y) => t == 'box' ? (K().tool == 'box' && placing && des(placing) ? price(placing) : Infinity) : ca0 ? ca0(t, x, y) : K().BD[t].cost;
+  const ca0 = CX.costAt; CX.costAt = (t, x, y) => t == 'box' ? (ctx && des(ctx) ? price(ctx) : Infinity) : ca0 ? ca0(t, x, y) : K().BD[t].cost;
   const td0 = CX.toolDown; CX.toolDown = (tool, c, e) => { if (tool != 'box') return td0 ? td0(tool, c, e) : false; placeAt(c[0], c[1]); return true; };
-  // a Copy leaves Factory Boxes out for now (pasting them comes with a later stage), so a box can never be stamped without its price
-  const bc0 = CX.bpCopy; if (bc0) CX.bpCopy = (x0, y0, x1, y1) => { const n = bc0(x0, y0, x1, y1); try { const bp = K().G.bp; if (bp && Array.isArray(bp.cells) && bp.cells.some(c => c.t == 'box')) { bp.cells = bp.cells.filter(c => c.t != 'box'); return bp.cells.length; } } catch (e) {} return n; };
+  // 33r: a box can be copied and pasted. A Copy remembers each box's design; Paste builds it at the design's full price (it is skipped without the coins,
+  // when its design is gone, or where it would be too deep), after the ordinary parts.
+  const bc0 = CX.bpCopy; if (bc0) CX.bpCopy = (x0, y0, x1, y1) => { const n = bc0(x0, y0, x1, y1); try { const k = K(), G = k.G, bp = G.bp, ax = Math.min(x0, x1), ay = Math.min(y0, y1); if (bp && Array.isArray(bp.cells)) for (const c of bp.cells) if (c.t == 'box') { const b = G.b[k.key(ax + c.dx, ay + c.dy)]; if (b && b.cu) c.cu = b.cu; } } catch (e) {} return n; };
+  const canStand = id => !des(id) ? 'gone' : CX.sub && CX.sub.inside() ? CX.sub.canPlace(id) : depth(id) > DEPTH ? 'deep' : '';
+  const bco0 = CX.bpCost; if (bco0) CX.bpCost = () => { const bp = K().G.bp; let v = bco0(); try { for (const c of (bp && bp.cells) || []) if (c.t == 'box' && c.cu) v += price(c.cu); } catch (e) {} return v; };
+  const bs0 = CX.bpStamp; if (bs0) CX.bpStamp = (x0, y0) => { const k = K(), G = k.G, bp = G.bp; if (!bp || !Array.isArray(bp.cells) || !bp.cells.some(c => c.t == 'box')) return bs0(x0, y0);
+    const all = bp.cells, mine = all.filter(c => c.t == 'box'); let r; try { bp.cells = all.filter(c => c.t != 'box'); r = bs0(x0, y0); } finally { bp.cells = all; } let made = 0, skip = 0;
+    for (const c of mine) { const x = x0 + c.dx, y = y0 + c.dy; if (!c.cu || canStand(c.cu) || G.b[k.key(x, y)] || k.canPlace('box', x, y)) { skip++; continue; } const p = price(c.cu); let cost = p; ctx = c.cu; try { cost = CX.costAt('box', x, y); if (G.coins < cost || !k.place('box', x, y, c.d)) { skip++; continue; } } finally { ctx = null; }
+      const b = G.b[k.key(x, y)]; b.cu = c.cu; b.spent = p; if (c.os != null) b.os = JSON.parse(JSON.stringify(c.os)); made++; }
+    if (made) { if (!r.made) G.bpStamps = (G.bpStamps || 0) + 1; k.save(); } return {made:r.made + made, skip:r.skip + skip}; };
+  CX.custOk = d => { let m = 0; for (const c of d.cells || []) if (c && c.t == 'box' && c.cu) m = Math.max(m, depth(c.cu)); return 1 + m > DEPTH ? 'Boxes inside boxes go ' + DEPTH + ' deep at most, and this would be ' + (1 + m) + ' deep.' : ''; };
   const be0 = CX.barExtra; CX.barExtra = (bar, tool) => { if (be0) be0(bar, tool); if (tool != 'box') { placing = null; return; } const k = K(), d = des(placing);
     const b = k.el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'2px solid #D5F367', background:'#3a4a2a', color:'#fff', cursor:'pointer'}, 'Stop placing' + (d ? ' "' + d.n + '"' : '')); b.dataset.boxStop = '1'; b.title = 'Leave the Factory Box tool'; b.onclick = () => stop(); bar.append(b); };
   const kd = e => { const k = K(); if (!k || !k.ov || e.key != 'Escape' || k.tool != 'box') return; stop(); e.stopImmediatePropagation(); e.preventDefault(); };   /* Escape leaves the tool before it closes the game */
@@ -151,5 +164,5 @@
       for (const o of Object.keys(r.o)) { if (!k.IT[o]) continue; const row = el('div', {display:'flex', alignItems:'center', gap:'2px', flexWrap:'wrap'}); row.append(CX.icon(o), el('span', {margin:'0 6px', minWidth:'78px'}, k.IT[o].n)); const v0 = b.os && b.os[o], cur = v0 == null ? [] : Array.isArray(v0) ? v0 : [v0];
         [-1, 0, 1, 2, 3].forEach(dd => { const on = dd < 0 ? !cur.length : cur.includes(dd), sb = CX.btn(dd < 0 ? 'Any' : AR[dd], () => { b.os = b.os || {}; if (dd < 0) delete b.os[o]; else { const L2 = cur.includes(dd) ? cur.filter(x => x != dd) : [...cur, dd].sort(); if (L2.length && L2.length < 4) b.os[o] = L2; else delete b.os[o]; } k.save(); CX.card(b); }, {background:on ? INK : '#fff', color:on ? '#fff' : INK, padding:'5px 9px'}); sb.dataset.os = o + ':' + dd; row.append(sb); }); sec.append(row); } }
     sec.append(el('div', {fontSize:'12px', color:'#5a4a2a', marginTop:'6px'}, 'Paid ' + fmt(b.spent || 0) + ' coins. Remove gives ' + fmt(Math.floor((b.spent || 0)/2)) + ' back.')); card.append(sec); };
-  CX.box = {WARM, SPAN, DEPTH, price, depth, measure, measureNow, progress, rateOf, worth, tier, startPlace, placeAt, stop, picture, _sandbox:id => sandbox(id), get placing() { return placing; }, _busy:() => !!live};
+  CX.box = {WARM, SPAN, DEPTH, price, depth, inner, measure, measureNow, progress, rateOf, worth, tier, startPlace, placeAt, stop, picture, _sandbox:id => sandbox(id), get placing() { return placing; }, _busy:() => !!live};
 })();
