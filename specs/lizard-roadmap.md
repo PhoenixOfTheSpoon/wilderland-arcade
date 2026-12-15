@@ -12,6 +12,17 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - "Cannon power is sad": raised to 8 + 13 x power in 34v; check it feels strong.
 - Controls he asked for: arrow keys move the camera; the cannon itself slides left / right (A / D, Move buttons); the barrel tilts with power.
 - Nothing may float: anything that loses its support falls (34p).
+- ONE-SHOT AND THREE STARS (Jonah, Dec 15 16:11: "make sure every single level it is possible to get a one shot but its incredibly hard and make sure
+  every level you can get 3 stars in some way"). This OVERRIDES the older line in L6 that said no level should be winnable with one lizard. For EVERY
+  level, boss levels included as far as the boss rules allow:
+  (a) a ONE-SHOT WIN must exist: one lizard from the level's own bag, fired once, sends every dog home. It must be INCREDIBLY HARD: only a narrow
+      window of cannon position, turn, power (and tap moment) does it. Aim for a window that a search finds in well under 2% of tries; an ordinary
+      first shot must NOT do it. If a level has no one-shot, change the level (a weak point, a barrel, a domino line of pieces) until one exists.
+  (b) THREE STARS must be reachable with the level's bag by a player who does NOT find the one-shot: check the star rule (lizards left over) against
+      the bag size and fix the bag or the level where three stars cannot be had.
+  Prove both with the search in dev-tests (lizard-win.js or a new lizard-oneshot.js): for each level record in specs/lizard-game.md one winning
+  one-shot (cannon position, turn, power, kind, tap time), how many tries in how many found it, and a three-star line. Keep these as a test so a
+  later level change cannot quietly break them. Tell Jonah which levels had to be changed.
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 L6. (The next build label after 35a is 35b.) Balance pass (use dev-tests/lizard-win.js, a greedy win search; CHECK FIRST: boom() and the gravity and magnet forces pass a WORLD position as the
