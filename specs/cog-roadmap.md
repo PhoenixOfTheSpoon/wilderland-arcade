@@ -5,7 +5,6 @@ push it, confirm it is live, mark it DONE here (with the build number), and writ
 
 LOCK: before starting, add a line `IN PROGRESS: <stage> since <UTC time>` right under this paragraph and push it (docs-only commit). If such a line already
 exists and is less than 100 minutes old, another run is working: stop without changing anything. Remove the line when the stage is pushed.
-IN PROGRESS: 0. Ignonite since 2026-12-15 01:28 UTC
 
 ## Jonah's decisions (do not ask again)
 - Factory Box price: the full cost of everything inside; half back on Remove; no limit per level.
@@ -41,4 +40,4 @@ F1. The story arc (a piece with each level's project). F2. Cog Prestige ("Rebuil
 Also open, lower priority: how-to steps and pictures for quests 11-50 (cog-quest-help.js HELP has 0-9); a Yard that puts teleported things back on belts.
 
 ## Done
-(nothing yet)
+- 0. Ignonite: build 2026-12-33n (cog-ignonite.js, spec specs/cog-ignonite.md, test dev-tests/cog-ignonite.js). The machine prices, seconds, power and the worth of ore / dust / ingot / filament are a first guess.

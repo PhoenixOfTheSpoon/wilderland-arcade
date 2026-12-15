@@ -32,7 +32,7 @@
   // ---------- the Recipe Book ----------
   const EL = (el, tag, st, kids) => { const d = el(tag, st); if (Array.isArray(kids)) d.append(...kids); else if (kids != null) d.textContent = kids; return d; };   // k.el takes text only
   const makers = q => { const k = K(), out = []; for (const [t, b] of Object.entries(k.BD)) (b.rec || []).forEach((r, i) => { if (r.out[q]) out.push({t, i, r}); }); return out; };
-  const patchOf = q => K().NODES.some(n => n[2] == q);
+  const patchOf = q => K().NODES.some(n => n[2] == q) || !!(CX.rawNote && CX.rawNote[q]);   /* 33n: CX.rawNote[kind] = a raw thing with no patch of its own (Ignonite: a bought deposit only) */
   CX.makers = makers;
   // 32g (Jonah: "WHAT AND WHERE IS A lathe"): every recipe says which tab the machine is on, or when it unlocks
   CX.whereIs = t => { try { const k = K(), b = k.BD[t], G = k.G; if (!b) return null; const tab = {proc:'Processing', adv:'Factory', craft:'Crafts', move:'Move'}[b.grp] || 'Make', key = b.key ? ' (key ' + String(b.key).toUpperCase() + ')' : '';
@@ -43,7 +43,7 @@
     kids.push(el('span', {margin:'0 4px'}, '→')); Object.entries(r.out).forEach(([q, n]) => kids.push(el('span', null, n + ' '), CX.icon(q, 18))); return EL(el, 'div', {display:'flex', alignItems:'center', gap:'3px', flexWrap:'wrap', fontSize:'12px'}, kids); };
   const chain = (el, q, depth, seen) => { const k = K(), box = el('div', {marginLeft:depth ? '14px' : '0', borderLeft:depth ? '2px solid #d8d2c0' : 'none', paddingLeft:depth ? '8px' : '0'});
     const head = EL(el, 'div', {display:'flex', alignItems:'center', gap:'6px', fontWeight:'800', fontSize:'13px', marginTop:'4px'}, [CX.icon(q, 20), el('span', null, k.IT[q] ? k.IT[q].n : q)]); box.append(head);
-    if (patchOf(q)) { box.append(el('div', {fontSize:'12px'}, 'Dig it with a Gatherer on a ' + k.IT[q].n.toLowerCase() + ' patch.')); return box; }
+    if (patchOf(q)) { box.append(el('div', {fontSize:'12px'}, (CX.rawNote && CX.rawNote[q]) || 'Dig it with a Gatherer on a ' + k.IT[q].n.toLowerCase() + ' patch.')); return box; }
     const M = makers(q); if (!M.length) { box.append(el('div', {fontSize:'12px'}, 'Comes in from contracts.')); return box; }
     const m = M[0]; box.append(el('div', {fontSize:'12px'}, 'Made in the ' + k.BD[m.t].n + ':'), rowOf(el, m.r)); { const w = CX.whereIs(m.t); if (w) { const d = el('div', {fontSize:'12px', fontWeight:'700', color:w.lock ? '#a83a2a' : '#3a6a2a'}, w.txt); d.dataset.where = m.t; box.append(d); } }
     if (depth < 6 && !seen.has(q)) { const s2 = new Set(seen); s2.add(q); for (const p of Object.keys(m.r.in)) box.append(chain(el, p, depth + 1, s2)); } return box; };

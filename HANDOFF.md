@@ -2080,3 +2080,12 @@ LEFT, in order:
 - Jonah's brief of Dec 14 (Factory in a Box "Custom" tab, tidy tools, the spec's four levels, eight new worlds, new goal types, Cog Prestige, story) is saved at specs/cog-brief-dec14.md. He said "go" to the builder chat's picks and added Ignonite. Everything decided, and the queue of stages, is in specs/cog-roadmap.md.
 - He asked for scheduled prompts to keep working: an hourly scheduled task ("Cog Hollow builder") runs ONE roadmap stage per run in a fresh session. >>> DEVELOPED GAMES CHAT and other chats: if you see `IN PROGRESS` in specs/cog-roadmap.md, a run is working in the Cog Hollow files.
 - No code changed in this entry; the live build is still 33m.
+
+## 2026-12-33n (scheduled builder run, Dec 15 01:27 UTC) — IGNONITE (roadmap stage 0; Jonah Dec 14 15:18)
+- >>> DEVELOPED GAMES CHAT: new add-on cog-ignonite.js (last in ADDONS). Items ignonite_ore / _dust / _ingot / _filament / _core (core v 20,000); machines ign_crush / ign_cruc / ign_draw / ign_core (Factory tab, no keys, ordinary `rec`); CX.PW entries 8 / 20 / 8 / 30; CX.DEP gets ['ignonite_ore', 2500000] (removable through the 33h list). Spec: specs/cog-ignonite.md.
+- Hooks: CX.accept wrap (an Ignonite machine refuses every thing that is not its recipe input, and holds two rounds of each input), CX.itemArt and CX.machArt wraps. cog-crafts.js: two lines, patchOf and the chain text read the new CX.rawNote[kind] (a raw thing with no patch: "Only from an Ignonite deposit ..."). No new save fields; old saves load unchanged.
+- FIRST GUESS numbers (only the 2,500,000 deposit, the four machines and the 20,000 core are Jonah's): machine prices 5,000 / 20,000 / 15,000 / 100,000; seconds 3 / 12 / 4 / 30; power; ore 40, dust 100, ingot 400, filament 250.
+- Tests: dev-tests/cog-ignonite.js (14, new), cog-deposits.js (12 deposits now), cog-levels.js, cog-hollow.js, cog-research2.js, cog-project.js, cog-freight.js, cog-coldiron.js, cog-33h.js, cog-skins.js, cog-crafts.js, cog-levels-size.js all pass. Screenshots of the five item pictures and the machines on the map were looked at.
+- NOT tested: cog-stage1-sim / cog-stage2-sim (skipped, 5+ minutes each); a real phone or Chromebook (only a 390-wide touch browser); Ignonite in a level other than Home; the machines at Mk II and up; how the numbers feel in a long game.
+- NOTICED, not changed: the core accept() caps a machine at 6 of one input at Mk I, and the Builder's Yard House needs 12 brick and 8 tile (Clock Tower 12 stone block, 10 brick). Not checked whether something else lets those through; worth a test.
+
