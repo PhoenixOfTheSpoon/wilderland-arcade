@@ -102,3 +102,9 @@ dev-tests/cog-pipes.js (browser, 25 checks: the tools and prices, water through 
 
 ## Still to build
 Part B is done. Next in the queue: Part C (specs/cog-levels.md), starting with The Sunken Works.
+
+## The Freight Yard (DONE, 34j, cog-fyard.js). PRICE AND LIMIT ARE A FIRST GUESS (MORNING-REPORT question 25).
+- **Freight Yard** (Move tab, 300 coins, type `fyard`): takes the kinds picked on its card (up to 6, in turn) out of THIS level's dock store and hands them to a belt that leads away from it, or to a Storage Chest, Network Chest, Move piece, Boiler or dock next to it, taking turns between its sides. It takes only what the store holds above what the dock keeps (`G.keep`). Nothing can be put into it.
+- Why: a Teleport Pad and Home supply deliver into the dock store, which only projects and upgrades could use.
+- Save: only fields on the building (`f`, `ni`, `rr`, `out`, `gave`). API: window.WLCogX.fyard = {T ('fyard'), MAXPICK, picks(b), spare(kind), picture(size)}. DOM: data-fy-card, data-fy-picks, data-fy-pick (= kind), data-fy-keep. Test: dev-tests/cog-fyard.js.
+
