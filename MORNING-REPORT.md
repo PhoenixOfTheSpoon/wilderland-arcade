@@ -638,3 +638,7 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
 
 ## 32m question
 2. Event locks still let anyone in ADMIN MODE (the admin code) play locked games. Should locks, like the shutdown now, let through only your owner account?
+
+## 33o question (Cog Hollow, the Custom tab)
+3. "Copy all" and "Save to Custom" need the Blueprint Table research, the same as Copy and Paste (the Custom tab itself always shows). Is that right, or should saving designs work without any research? Also: the cap is your 12 designs, and I added a second limit of 500,000 characters of designs in all so the cloud save can never pass its size limit; 12 completely full maps fit under it. Say if you want either number changed.
+

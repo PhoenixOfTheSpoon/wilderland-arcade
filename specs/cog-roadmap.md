@@ -6,7 +6,6 @@ push it, confirm it is live, mark it DONE here (with the build number), and writ
 
 LOCK: before starting, add a line `IN PROGRESS: <stage> since <UTC time>` right under this paragraph and push it (docs-only commit). If such a line already
 exists and is less than 100 minutes old, another run is working: stop without changing anything. Remove the line when the stage is pushed.
-IN PROGRESS: A1. Copy all + Save to Custom + the Custom tab since 2026-12-15 02:27 UTC
 
 ## Jonah's decisions (do not ask again)
 - Factory Box price: the full cost of everything inside; half back on Remove; no limit per level.
@@ -30,7 +29,7 @@ IN PROGRESS: A1. Copy all + Save to Custom + the Custom tab since 2026-12-15 02:
 
 ## Queue
 0. Ignonite (new file cog-ignonite.js).
-A1. "Copy all" + "Save to Custom" + the Custom tab (list with a drawn picture, name, rename, delete; G.cust = {id:{n, w, h, cells, ground, nodes, rate}}). New file cog-custom.js. Write specs/cog-custom.md.
+A1. "Copy all" + "Save to Custom" + the Custom tab (list with a drawn picture, name, rename, delete; G.cust = {id:{n, w, h, cells, ground, nodes, rate}}). New file cog-custom.js. Write specs/cog-custom.md. DONE, see below: the buildings are stored PACKED in `c`, not as `cells`; read them with CX.cust.cells(id).
 A2. Measuring a design (run it alone in the background, about 10 simulated minutes, a slice a frame: what reached its dock a minute, what came in from outside, power, jams) and placing a FACTORY BOX (1 x 1, type 'box', stores only its design id, Mk and a small buffer; produces at the measured rate, limited by inputs and power; output sides like 31x). Drawn crate-like factory with a chimney and a turning gear.
 A3. The box's Look card (outputs, inputs, power, Mk, jam note), EDIT into the subfactory (swap maps the way cog-levels.js travel does; "Home > Custom 1" path and a Back button; CX.pack must still put HOME on top), re-measure on Back. New file cog-subfactory.js.
 A4. Boxes inside boxes, up to 3 deep. Then the full Part A test list from the brief, and the save-size test.
@@ -43,3 +42,4 @@ Also open, lower priority: how-to steps and pictures for quests 11-50 (cog-quest
 
 ## Done
 - 0. Ignonite: build 2026-12-33n (cog-ignonite.js, spec specs/cog-ignonite.md, test dev-tests/cog-ignonite.js). The machine prices, seconds, power and the worth of ore / dust / ingot / filament are a first guess.
+- A1. Copy all + Save to Custom + the Custom tab: build 2026-12-33o (cog-custom.js, spec specs/cog-custom.md, tests dev-tests/cog-custom.js and cog-custom-size.js). For A2: a design is G.cust[id] = {n, w, h, c, ground, nodes, all, from, at}; `c` is a packed string, so use CX.cust.cells(id) / CX.cust.enc(cells, w); a placed box should be {t:'box', cu:id} (CX.cust.used counts those; Delete is refused while any stand). The size test with 12 full designs plus all levels is done and passes (worst case 848,036 of 900,000 with a full "Other factory" that has 12 full designs of its own). Copy all needs the Blueprint Table research (builder's call: MORNING-REPORT question 3). The Custom pill opens a panel, not yet a tool group.
