@@ -2334,3 +2334,7 @@ LEFT, in order:
 ## 2026-12-34k (builder chat) — REBUILD THE HOLLOW ONLY RESETS HOME (Jonah Dec 15 13:09: "make rebuild the factory only touch and work for the home factory", "except for brass gears those apply everywhere")
 - >>> DEVELOPED GAMES CHAT / scheduled builder: cog-prestige.js rebuild() no longer empties G.lv.maps, G.lv.link or all of G.ar. It resets Home's PM fields, G.ar.home, G.lv.hsr and the coins (the coin reset is his Dec 14 pick and is unchanged). The confirm card's two lists and the "Are you sure?" text say so. Brass Gears still speed up every level. Undo is unchanged.
 - Test: dev-tests/cog-prestige.js updated (Coldiron Pass keeps its map through a rebuild). cog-levels.js re-run.
+
+## 2026-12-34l (builder chat) — MORE / LESS (Jonah Dec 15 13:15: "all the tabs in the cog hollow is confusing, show only essential tabs unless you click the more, and show less by clicking less")
+- >>> DEVELOPED GAMES CHAT / scheduled builder: new add-on cog-more.js (last in ADDONS). The top row (CX.btnBar, 30 buttons) shows only the essential ones until More is pressed: Levels, Research, Contracts, Recipes, Quest help, Project, Tide, Vents, + - Fit, Jams. Every other button gets `data-xtra` and is hidden by a style rule while the bar has class `cog-less`. A MutationObserver marks buttons added later, so a NEW button from any add-on lands under More by itself; to make one essential, add its data-b to KEEP_B in cog-more.js. Saved: G.barMore (1 = show all).
+- Test: dev-tests/cog-more.js (7). Not tested on a real phone.
