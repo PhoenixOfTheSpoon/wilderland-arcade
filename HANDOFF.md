@@ -2391,3 +2391,14 @@ LEFT, in order:
 ## 2026-12-34v (builder chat) — TAILSPIN BATTERY: two more worlds, bags, new parts and dogs, simpler screen, balance (Jonah Dec 15 14:35 + 14:39)
 - See the 34v line in specs/lizard-game.md for everything that changed in lizard.js. New: specs/lizard-roadmap.md, the queue for an hourly scheduled "Lizard game builder" (it shares the lock line in specs/cog-roadmap.md with the Cog Hollow builder, so only one builds at a time).
 - Tests: lizard.js (13), lizard2.js (9, all 30 levels stand untouched for 8 s), lizard3.js (14). NOT tested: whether every level can be WON with its bag (queued as L6), real devices, low-detail mode.
+
+
+## 2026-12-34w (scheduled lizard builder run, Dec 15 21:57 UTC) — TAILSPIN BATTERY: L1, more materials and houses, world 4 The Old Farm
+- All in lizard.js (no other game file touched). New materials in MAT: straw, brick, rubber, weight. New builders: room, roof, bridge, hang, dogIn. New: rope(), cutRope(), runRopes() (called first in runFx), drawRopes() (called in step), swatch() (the picture on a part's card). Ten new levels, ids 4-1 to 4-10 (LEVELS index 30 to 39); WORLDS has a fourth name. Every number is in the L1 line of specs/lizard-game.md.
+- What players get: world 4 after 3-10. Straw breaks at almost any knock; brick only at a hard direct hit; rubber bounces lizards back and never breaks; a heavy ball hangs on a rope under a beam: a lizard through the rope, or breaking the beam, drops it on what is below. A card explains each of the four the first time a level has it.
+- SAVE: one added field, gdata.liz.seenM (which part cards were shown). Nothing removed; old saves load.
+- A level piece may now have a 9th value: -1 means "I hang on a rope from the piece before me". The standing test reads things in the order pieces then dogs; ropes are not things.
+- Tests run: dev-tests/lizard.js (13), lizard2.js (9; all 40 levels stand untouched for 8 s), lizard3.js (14), lizard4.js (11, new: the cards and sv.seenM, the three strengths, the bounce, the weight hanging still, a lizard cutting the rope and the weight sending the dog below home, nothing floating when the beam breaks or the posts go, a weight through a glass and a straw roof, the ten levels' limits, the Levels card, Escape). All on software WebGL. Screenshots looked at: 4-10 and the card for the new parts.
+- dev-tests/lizard-win.js is a new TOOL (not pass / fail): a greedy search that found a winning set of shots for each of the ten new levels with its own bag. 4-4 and 4-7 were changed after it cleared them with one lizard.
+- NOT tested: low-detail mode; a real phone or Chromebook; touch on the new levels; how hard world 4 feels to a person (the search often won at low power, so it may be easy: L6 is the balance pass). The older parts (glass, ice, barrels, pads, seesaws) still have no card.
+

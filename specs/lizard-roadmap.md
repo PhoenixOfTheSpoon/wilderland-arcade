@@ -14,9 +14,9 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - Nothing may float: anything that loses its support falls (34p).
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
-L1. More materials and houses: at least 3 new materials (for example straw: very weak and light; brick: strong, medium weight; rubber: bouncy) and
-    new house shapes (roofs, towers with rooms, bridges, a hanging weight on a drawn rope). Use them in 10 new levels (world 4).
 L2. Swinging weights and other moving parts (drawn rope, never a floating ball), in 5 or more levels.
+    Notes from L1 (34w): the rope and the hanging weight exist (rope(), runRopes(), hang() in lizard.js); a weight has damping .35 so it comes to rest.
+    check() waits for every piece to be still before it calls a level lost, so a part that swings for ever must be left out of that `moving` test.
 L3. The 2D upgrade SIDEBARS (stage 4 of the brief): cannon power, aim guide length, reload, bigger bags, three levels for each lizard kind; prices
     50 to 5,000 coins; saved in gdata.liz.up; admin controls (skip level, give coins, unlock all) only inside this game.
 L4. A boss dog at the end of each world, under Jonah's boss rules in the brief.
@@ -27,3 +27,4 @@ L6. Balance pass: play every level in the test harness with its bag; no level sh
 
 ## Done
 - Stages 1-3 and the Dec 15 tidy-up: builds 34n to 34v (see specs/lizard-game.md).
+- L1. More materials and houses: build 34w. Straw, brick, rubber; rooms, roofs, bridges, a hanging weight on a rope; world 4 The Old Farm (4-1 to 4-10).
