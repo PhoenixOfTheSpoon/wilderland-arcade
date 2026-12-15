@@ -26,5 +26,25 @@ DOM hooks for tests: data-areas, data-area-list (tool bar); data-card=areas, dat
 ### Tests
 dev-tests/cog-areas.js (browser, 33 checks: the button and the tool, a real drag, the name box and keys, names, Escape order, the tint on the floor by pixel, a tap on an area, colours, hide / show, delete, the cap, the edge of the map, a list for each level and Home on top, zoomed out, reload, inside a Factory Box, an unreadable G.ar, a finger drag on a 390-wide touch screen) and one check in dev-tests/cog-custom-size.js.
 
+## Stage B2 · DONE in build 2026-12-33t (cog-overview.js): overview mode
+- **The Overview button** (top bar, after Jams; no key): dims the map and draws one rounded square on every machine, coloured by the view picked on a strip above the tool bar: **Money**, **Jams** or **Power**. The strip has a key to the colours, one line of words that sums the view up, and "Close overview". The button reads "Overview: on" while it is on. It opens in the view used last (Money the first time).
+- **Money** (coins a minute): a machine shows what it makes is worth at list price (things finished x their value); a Gatherer what it digs; a Factory Box what its design was measured to put out; a dock (ringed) the coins it really took in. Dull to bright is little to most, compared with the best machine on the map (docks against the best dock); a dark hollow square makes nothing. Belts and Move pieces are not coloured.
+- **Jams**: red = stuck (exactly the game's jam finder, CX.jams, belts' heads too), green = working, grey = waiting. The line counts them and repeats the "not enough power" note.
+- **Power**: a machine shows what it uses while it works (Mk counts; a Factory Box its measured power), dull to bright; hollow = not working now; teal = a Boiler or Water Wheel, with what it gives now. The line gives the power meter's "using N of M" and the biggest user.
+- With tiles 30 pixels or bigger each square has its number on it; smaller, colour only.
+- **Measured, not simulated**: every 2 seconds the game notes how many things each machine has finished (`b.made`, which it keeps anyway) and how many coins each dock took in; a rate is the change since a note 30 to 60 seconds old (just placed: since it was first seen; "..." for the first 4 seconds). A machine that pauses between two things still counts as working for 3 seconds, so squares do not blink. The picture is worked out again twice a second while the overview is on.
+- A dock's coins: a sale is recognised by the game's own count of things sold going up by one for that dock, and valued as the game values it (list price x the sell bonuses). Things a dock keeps for its store, and anything a dock swallows inside a Factory Box or a measuring run, count as nothing.
+- The map keeps working while the overview is on (build, Look, Remove, travel). Escape closes an open card first, then the overview, and never closes the game from it. Inside a Factory Box the button stays and shows the inside; Escape there closes the overview before the "go back" card.
+- **Nothing is saved**: no new field. After a reload the overview is off and the measuring starts again.
+- Known limits: a machine with more than one recipe and none picked is valued by the recipe it used last; list price leaves out the dock's sell bonuses for machines (docks include them); it shows the level you are in only.
+
+### API (window.WLCogX.overview)
+show(view), hide(), mode (null / 'money' / 'jams' / 'power'), data ({tiles:[{x, y, c, txt, hollow, ring}], legend, line, mode}), money(b) (coins a minute; null = still measuring; undefined = not a money maker), power(b) ({use} / {give} / null).
+Hooks (all wraps; the file is last in ADDONS): CX.accept (passes everything through; notes dock sales), CX.biz (notes and repaints), CX.over2 (the picture), CX.opened (the button; Escape on window in the capture phase). cog-power.js gained one line: CX.pwUse(b), CX.pwC = {BOIL, WHEEL}.
+DOM hooks for tests: data-v=overview (the button), data-ov-strip, data-ov-view=money|jams|power, data-ov-close, data-ov-legend, data-ov-line.
+
+### Tests
+dev-tests/cog-overview.js (browser, 30 checks: the button and strip, measured money against the real counts, a dock's coins against the game's own, zero for idle and full machines, the pixels on the map, the jam view against the jam finder, the power view, a Boiler, taps and Escape order, kept things at a dock, a Factory Box and its inside, another level, reload, a 390-wide touch screen).
+
 ## Still to build
-B2 overview mode (money, jams, power heat map) · B3 storage network (Network Chest + Network Port) · B4 pipes for water and oil.
+B3 storage network (Network Chest + Network Port) · B4 pipes for water and oil.

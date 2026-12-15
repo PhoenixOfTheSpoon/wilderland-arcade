@@ -651,3 +651,6 @@ Emoji I saw in Rebirth Road (left alone): the reward icons (title, song, skin, t
 ## 33s question (Cog Hollow, areas)
 8. AREAS (33s). You gave no numbers, so these are mine: at most 12 areas in a level, names up to 20 letters, eight colours, and the names switch to "big, in the middle" when tiles are smaller than 30 pixels (the whole map on a laptop). An area cannot be moved or resized yet (delete it and drag again), and a saved design or Factory Box does not carry areas. Change any of these? (More areas cost save space: about 39 characters each in the worst case, and question 7 is still open.)
 
+## 33t question (Cog Hollow, overview mode)
+9. OVERVIEW (33t). You asked for "a heat map of money made, jams and power use". My reading, change any: MONEY colours each machine by what it makes is worth in coins a minute at list price, and each dock by the coins it really took in (so a machine deep in a chain shows the worth of its own product, not its share of the final sale). Only machines, docks and Factory Boxes get a square; belts stay dim. It is three separate views (Money / Jams / Power), not one mixed map. Would you rather have money as "each machine's share of what was finally sold", or the floor itself coloured by area (it could add up each of your named areas)?
+

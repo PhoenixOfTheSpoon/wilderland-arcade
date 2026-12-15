@@ -1,0 +1,79 @@
+// 33t: Overview mode, stage B2 (cog-overview.js): the Overview button, the strip with Money / Jams / Power, measured money (machines, a dock's real coins),
+// the jam view against the jam finder, the power view against the power meter, nothing saved, the map still works, Escape order, inside a Factory Box,
+// another level, reload, a 390-wide touch screen.
+const L = require('./lib.js'); const SHOT = process.env.SHOT_DIR || '/home/claude/scratch';
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 520) : '')); };
+ const E = s => p.evaluate(s); const W = ms => p.waitForTimeout(ms); await W(3000); for (let i = 0; i < 4; i++) { await p.keyboard.press('Escape'); await W(120); } await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openCog()'); await W(2500); await p.keyboard.press('?'); await W(200);
+ // a small factory: iron ore > Smelter > the dock; a Gear Press nothing feeds (waiting); a Gatherer with no belt (it fills up: stuck)
+ let r = await E(`(()=>{ const K = WLCogX.K, G = K.G, D = WLCog._dbg; G.coins = 1e6; G.goal = 99; D.place('gath', 5, 6, 0); for (let x = 6; x <= 8; x++) D.place('belt', x, 6, 0); D.place('smelt', 9, 6, 0); for (let x = 10; x <= 19; x++) D.place('belt', x, 6, 0);
+   D.place('press', 10, 10, 0); D.place('gath', 2, 4, 2); window.__keys = Object.keys(G).sort().join(); window.__sold0 = G.soldAll || 0; window.__earn0 = G.earned; window.__t0 = performance.now();
+   return {btn:!!document.querySelector('[data-v=overview]'), strip:!!document.querySelector('[data-ov-strip]'), mode:WLCogX.overview.mode, t:(document.querySelector('[data-v=overview]') || {}).textContent}; })()`);
+ ok('the Overview button is in the top bar; the overview is off', r.btn && !r.strip && r.mode == null && r.t == 'Overview', r);
+ const pxAt = async (x, y, fx, fy) => E(`(()=>{ const K = WLCogX.K, d = window.devicePixelRatio || 1, q = K.g.getImageData(Math.round((K.ox + (${x} + ${fx == null ? .5 : fx})*K.ts)*d), Math.round((K.oy + (${y} + ${fy == null ? .5 : fy})*K.ts)*d), 1, 1).data; return [q[0], q[1], q[2]]; })()`);
+ const lum = c => c[0] + c[1] + c[2]; const floor0 = await pxAt(15, 9);
+ await W(24000);   /* let it run: the ore needs about 10 s to reach the dock */
+ await E(`window.__keys = Object.keys(WLCogX.K.G).sort().join()`); await p.click('[data-v=overview]'); await W(700);
+ r = await E(`(()=>{ const X = WLCogX, O = X.overview, K = X.K, G = K.G, D = O.data, at = (x, y) => D.tiles.find(q => q.x == x && q.y == y); const secs = (performance.now() - window.__t0)/1000;
+   return {mode:O.mode, strip:!!document.querySelector('[data-ov-strip]'), views:[...document.querySelectorAll('[data-ov-view]')].map(e => e.dataset.ovView + (e.getAttribute('aria-pressed') == 'true' ? '*' : '')).join(), close:!!document.querySelector('[data-ov-close]'), t:document.querySelector('[data-v=overview]').textContent, line:document.querySelector('[data-ov-line]').textContent,
+     smelt:O.money(G.b[K.key(9, 6)]), gath:O.money(G.b[K.key(5, 6)]), full:O.money(G.b[K.key(2, 4)]), press:O.money(G.b[K.key(10, 10)]), dock:O.money(G.b[K.key(K.DOCK[0], K.DOCK[1])]), belt:O.money(G.b[K.key(7, 6)]), real:(G.earned - window.__earn0)/secs*60, made:(G.b[K.key(9, 6)].made || 0)*4/secs*60,
+     tiles:D.tiles.length, tSm:at(9, 6), tDock:at(K.DOCK[0], K.DOCK[1]), tPress:at(10, 10), tBelt:at(7, 6), keys:Object.keys(G).sort().join() == window.__keys}; })()`);
+ ok('a tap on Overview turns it on in the Money view: a strip with Money / Jams / Power and Close, and the button reads "Overview: on"', r.mode == 'money' && r.strip && r.views == 'money*,jams,power' && r.close && r.t == 'Overview: on', r);
+ ok('MONEY is measured: the Smelter shows about what it really made (plates x 4 coins) and the working Gatherer 30 a minute', r.smelt > 60 && r.smelt < 180 && Math.abs(r.smelt - r.made) < Math.max(25, r.made*.3) && r.gath == 30, {smelt:r.smelt, made:r.made, gath:r.gath});
+ ok('the dock shows the coins it really took in (against the game\'s own count of coins earned)', r.dock > 10 && Math.abs(r.dock - r.real) < Math.max(12, r.real*.25), {dock:r.dock, real:r.real});
+ ok('a Gatherer that is full and a Gear Press nothing feeds show 0; a belt is not a money maker', r.full === 0 && r.press === 0 && r.belt === undefined && r.tPress && r.tPress.hollow && !r.tBelt, {full:r.full, press:r.press, tPress:r.tPress});
+ ok('the map has one square for each machine and dock (2 Gatherers, Smelter, Press, dock), the dock ringed, with the numbers on them', r.tiles == 5 && r.tDock.ring && !r.tSm.ring && /^\d/.test(r.tSm.txt) && !r.tSm.hollow, {n:r.tiles, sm:r.tSm, dock:r.tDock});
+ ok('the line under the buttons says what the view means and names the brightest machine', /MONEY, in coins a minute/.test(r.line) && /Brightest machine: Smelter/.test(r.line), r.line);
+ ok('turning the overview on adds no field to the save', r.keys, r.keys);
+ const dim = await pxAt(15, 9), sm = await pxAt(9, 6, .5, .15), pr = await pxAt(10, 10, .5, .5); ok('the map is dimmed, the Smelter is a bright square and the idle Press a dark hollow one', lum(dim) < lum(floor0)*.6 && lum(sm) > 300 && lum(pr) < 120, {floor0, dim, sm, pr});
+ await p.screenshot({path:SHOT + '/overview-money.png'});
+ // JAMS
+ await p.click('[data-ov-view=jams]'); await W(300);
+ r = await E(`(()=>{ const X = WLCogX, O = X.overview, K = X.K, D = O.data, at = (x, y) => D.tiles.find(q => q.x == x && q.y == y), J = X.jams().filter(j => j.x >= 0); return {mode:O.mode, line:document.querySelector('[data-ov-line]').textContent, full:at(2, 4).c, sm:at(9, 6).c, press:at(10, 10).c, gath:at(5, 6).c, red:D.tiles.filter(q => q.c == at(2, 4).c).length, jams:J.length, jamHere:J.some(j => j.x == 2 && j.y == 4), pressed:document.querySelector('[data-ov-view=jams]').getAttribute('aria-pressed')}; })()`);
+ ok('JAMS: the full Gatherer is the stuck colour, exactly as many squares are stuck as the jam finder lists, the Smelter and the fed Gatherer are working, the Press is waiting', r.mode == 'jams' && r.pressed == 'true' && r.jamHere && r.red == r.jams && r.full != r.sm && r.sm == r.gath && r.press != r.sm && r.press != r.full, r);
+ ok('the line counts them', new RegExp('JAMS: ' + r.jams + ' stuck, 2 working, 1 waiting').test(r.line), r.line);
+ await p.screenshot({path:SHOT + '/overview-jams.png'});
+ // POWER
+ await p.click('[data-ov-view=power]'); await W(300);
+ r = await E(`(()=>{ const X = WLCogX, O = X.overview, K = X.K, G = K.G, D = O.data, at = (x, y) => D.tiles.find(q => q.x == x && q.y == y); G.b[K.key(9, 6)].mk = 3; const use3 = O.power(G.b[K.key(9, 6)]).use; G.b[K.key(9, 6)].mk = 1; const sum = D.tiles.filter(q => !q.hollow).reduce((a, q) => a + Number(q.txt), 0);
+   return {mode:O.mode, line:document.querySelector('[data-ov-line]').textContent, sm:at(9, 6), press:at(10, 10), full:at(2, 4), dock:at(K.DOCK[0], K.DOCK[1]), use3, sum, d:G.pw.d, s:G.pw.s}; })()`);
+ ok('POWER: each machine shows what it uses (Smelter 3, Gear Press 3, more at a higher Mk), machines not working are hollow, a dock uses none', r.mode == 'power' && r.sm.txt == '3' && r.press.txt == '3' && r.press.hollow && r.full.hollow && !r.sm.hollow && !r.dock && Math.abs(r.use3 - 4.2) < .001, r);
+ ok('the line gives the power meter\'s numbers', new RegExp('POWER: using \\d+ of ' + Math.round(r.s) + '\\.').test(r.line) && /Biggest user: (Smelter|Gear Press), 3/.test(r.line), r.line);
+ r = await E(`(()=>{ const X = WLCogX, K = X.K, G = K.G, D = WLCog._dbg; D.place('boiler', 14, 10, 0); const bo = G.b[K.key(14, 10)]; bo.inb = {coal:3, water:3}; return !!bo; })()`); await W(900);
+ r = await E(`(()=>{ const X = WLCogX, O = X.overview, K = X.K, D = O.data, at = (x, y) => D.tiles.find(q => q.x == x && q.y == y); return {bo:at(14, 10), sm:at(9, 6)}; })()`);
+ ok('a burning Boiler is shown as a maker, in its own colour, with what it gives (30)', r.bo && r.bo.txt == '30' && !r.bo.hollow && r.bo.c != r.sm.c, r);
+ await p.screenshot({path:SHOT + '/overview-power.png'});
+ // the map still works with the overview on; Escape order
+ r = await E(`(()=>{ const X = WLCogX, K = X.K, G = K.G, D = WLCog._dbg; const n0 = Object.keys(G.b).length; K.tool = 'look'; K.toolBar(); return n0; })()`);
+ { const q = await E(`(()=>{ const K = WLCogX.K, r = K.cv.getBoundingClientRect(); return [r.left + K.ox + 9.5*K.ts, r.top + K.oy + 6.5*K.ts]; })()`); await p.mouse.click(q[0], q[1]); await W(250); }
+ r = await E(`({card:!!document.querySelector('[data-card]'), mode:WLCogX.overview.mode})`); ok('with the overview on, a tap on a machine still opens its card', r.card && r.mode == 'power', r);
+ await p.keyboard.press('Escape'); await W(150); r = await E(`({card:!!document.querySelector('[data-card]'), mode:WLCogX.overview.mode, game:!!WLCogX.K.ov})`); ok('Escape closes the card first; the overview stays', !r.card && r.mode == 'power' && r.game, r);
+ await p.keyboard.press('Escape'); await W(150); r = await E(`({mode:WLCogX.overview.mode, strip:!!document.querySelector('[data-ov-strip]'), game:!!WLCogX.K.ov, t:document.querySelector('[data-v=overview]').textContent})`); ok('the next Escape closes the overview, not the game', r.mode == null && !r.strip && r.game && r.t == 'Overview', r);
+ await W(200); const undim = await pxAt(15, 9); ok('the map is back to normal', undim.join() == floor0.join(), undim);
+ await p.click('[data-v=overview]'); await W(300); r = await E(`WLCogX.overview.mode`); ok('opening it again remembers the last view (Power)', r == 'power', r);
+ await p.click('[data-ov-close]'); await W(150); r = await E(`({mode:WLCogX.overview.mode, strip:!!document.querySelector('[data-ov-strip]')})`); ok('"Close overview" closes it', r.mode == null && !r.strip, r);
+ // a dock that keeps things for its store takes in no coins for them
+ r = await E(`(()=>{ const X = WLCogX, K = X.K, G = K.G, O = X.overview, dock = G.b[K.key(K.DOCK[0], K.DOCK[1])]; O._settle(); const before = O.money(dock); G.keep = {iron_plate:1e6}; const c0 = G.coins; for (let i = 0; i < 50; i++) K.accept(dock, 'iron_plate', null); O._settle(); const kept = G.coins - c0, mid = O.money(dock); G.keep = {}; for (let i = 0; i < 50; i++) K.accept(dock, 'iron_plate', null); O._settle(); return {before, kept, mid, after:O.money(dock), paid:G.coins - c0}; })()`);
+ ok('50 plates the dock keeps add nothing to its money; 50 it sells add what was paid', r.kept == 0 && r.mid <= r.before + .01 && r.after > r.mid && r.paid >= 200, r);
+ // inside a Factory Box the overview works on the inside; a Factory Box outside shows its design's worth and power
+ r = await E(`(()=>{ const X = WLCogX, K = X.K, G = K.G; G.rsd = (G.rsd || []).concat('blue'); const id = X.cust.copyAll().id; X.box.measureNow(id); const why = X.box.startPlace(id); X.toolDown('box', [12, 10]); X.box.stop(); const bx = G.b[K.key(12, 10)]; X.overview.show('money'); const m = X.overview.money(bx), worth = X.box.worth(X.box.rateOf(id)), pw = X.overview.power(bx), rp = X.box.rateOf(id).pw; X.overview.hide(); const w2 = X.sub.enter(bx); return {why, w2, m, worth, pw, rp, inside:X.sub.inside()}; })()`); await W(500);
+ ok('a Factory Box shows the worth a minute its design was measured at, and the power it draws', r.m == r.worth && r.worth > 0 && r.pw && r.pw.use == r.rp, r);
+ r = Object.assign(r, await E(`(()=>{ const btn = document.querySelector('[data-v=overview]'); const vis = !!btn && btn.style.display != 'none'; btn.click(); const O = WLCogX.overview; return {vis, mode:O.mode, tiles:O.data.tiles.length, P:Object.keys(WLCogX.pack(WLCogX.K.G)).sort().join() == Object.keys(WLCogX.K.G).sort().join()}; })()`));
+ ok('inside a Factory Box the Overview button is still there and shows the inside', r.inside && r.vis && r.mode == 'money' && r.tiles >= 4, r);
+ await p.keyboard.press('Escape'); await W(200); r = await E(`({mode:WLCogX.overview.mode, inside:WLCogX.sub.inside(), leave:!!document.querySelector('[data-card=subleave]'), game:!!WLCogX.K.ov})`); ok('inside a box, Escape closes the overview first (you stay inside, no card)', r.mode == null && r.inside && !r.leave && r.game, r);
+ await E(`WLCogX.sub.leave(false)`); await W(200);
+ // another level, and reload
+ r = await E(`(()=>{ const X = WLCogX, K = X.K, G = K.G; G.plots = ['home', 'east', 'marsh', 'quarry']; G.lv.open.cold = 1; X.overview.show('jams'); const home = X.overview.data.tiles.length; X.lv.travel('cold'); return home; })()`); await W(800);
+ r = {home:r, ...(await E(`(()=>{ const X = WLCogX, O = X.overview; const cold = O.data.tiles.length, mode = O.mode; X.lv.travel('home'); return {cold, mode}; })()`))}; await W(800); r.back = await E(`WLCogX.overview.data.tiles.length`);
+ ok('the overview follows you to another level (an empty one shows nothing) and back', r.home >= 5 && r.cold == 0 && r.mode == 'jams' && r.back == r.home, r);
+ await E('WLCogX.K.save(); WLCog.close()'); await W(300); await E(app + '.openCog()'); await W(1500);
+ r = await E(`(()=>{ const X = WLCogX, G = X.K.G; return {mode:X.overview.mode, strip:!!document.querySelector('[data-ov-strip]'), btn:document.querySelectorAll('[data-v=overview]').length, t:document.querySelector('[data-v=overview]').textContent, keys:Object.keys(G).filter(k => /^ov/i.test(k)).join(), b:Object.keys(G.b).length}; })()`);
+ ok('after closing and opening the game the overview is off, there is one button, and nothing of it is in the save', r.mode == null && !r.strip && r.btn == 1 && r.t == 'Overview' && r.keys == '' && r.b >= 18, r);
+ await b.close();
+ // a phone
+ { const {b, p, errs:e3, app} = await L.start({ctx:{viewport:{width:390, height:780}, hasTouch:true, isMobile:true, deviceScaleFactor:2}}); const E = s => p.evaluate(s), W = ms => p.waitForTimeout(ms); await W(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openCog()'); await W(2500);
+   await E(`(()=>{ const K = WLCogX.K, G = K.G, D = WLCog._dbg; document.querySelector('[data-ok]') && document.querySelector('[data-ok]').click(); G.coins = 1e6; G.goal = 99; D.place('gath', 2, 3, 0); for (let x = 3; x <= 5; x++) D.place('belt', x, 3, 0); D.place('smelt', 6, 3, 0); for (let x = 7; x <= 9; x++) D.place('belt', x, 3, 0); K.toolBar(); })()`); await W(6000);
+   await p.tap('[data-v=overview]'); await W(600); let r = await E(`(()=>{ const s = document.querySelector('[data-ov-strip]').getBoundingClientRect(), bar = document.querySelector('[data-tool=belt]').getBoundingClientRect(), bt = document.querySelector('[data-v=overview]').getBoundingClientRect(), vs = [...document.querySelectorAll('[data-ov-view],[data-ov-close]')].map(e => e.getBoundingClientRect()); return {mode:WLCogX.overview.mode, l:s.left, rgt:s.right, bottom:s.bottom, barTop:bar.top, h:s.height, btIn:bt.left >= 0 && bt.right <= 390, big:vs.every(q => q.height >= 30 && q.left >= 0 && q.right <= 390), n:vs.length}; })()`);
+   ok('on a 390-wide touch screen: a tap turns the overview on, the strip fits the width, sits above the tool bar and its four buttons are big enough to tap', r.mode == 'money' && r.l >= 0 && r.rgt <= 390 && r.bottom <= r.barTop && r.btIn && r.big && r.n == 4, r); await p.screenshot({path:SHOT + '/overview-phone.png'});
+   await p.tap('[data-ov-view=jams]'); await W(300); await p.tap('[data-ov-close]'); await W(200); r = await E(`({mode:WLCogX.overview.mode, strip:!!document.querySelector('[data-ov-strip]')})`); ok('taps switch the view and close it', r.mode == null && !r.strip, r);
+   const e4 = e3.filter(e => !/Failed to load resource/.test(e)); ok('no page errors on the phone', e4.length == 0, e4); await b.close(); }
+ const e2 = errs.filter(e => !/Failed to load resource/.test(e)); ok('no page errors', e2.length == 0, e2); })();

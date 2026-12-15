@@ -16,7 +16,7 @@
   CX.pwMk = b => 1 + .6*((b.mk || 1) - 1);   /* 32b: Boiler / Water Wheel upgrades */
   const use = b => (PW[b.t] || 3)*(1 + .2*((b.mk || 1) - 1));
   const working = b => b.t == 'gath' ? !!K().nodeAt(b.x, b.y) && b.out.length < 2 + (CX.buf ? CX.buf(b) : 0) : b.cur != null;
-  CX.PW = PW;
+  CX.PW = PW; CX.pwUse = use; CX.pwC = {BOIL, WHEEL};   /* 33t: the overview (cog-overview.js) shows what each machine uses */
   CX.fullUse = G => Object.values(G.b).filter(isM).reduce((a, b) => a + use(b), 0);
   // ---------- each step, before the machines ----------
   CX.pre = (dt, list) => { const G = K().G; let s = (G.pwBase || BASE_MIN) + (CX.pwAdd ? CX.pwAdd() : 0), d = 0;
