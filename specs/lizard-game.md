@@ -1,0 +1,44 @@
+# The lizard cannon game (working name: TAILSPIN BATTERY)
+
+Jonah's brief of Dec 15, 2026 is in specs/lizard-brief-dec15.md (read it first: its RULES section always applies). He said "go" to the builder chat's
+plan on Dec 15 13:35 without choosing a name: "Tailspin Battery" is used until he picks (the other two offered: "Lizard Lob", "The Basking Barrage").
+NOTHING IS BUILT YET. Game id / save key: `liz` (this.P.gdata.liz). Files: lizard.js (core), lizard-levels.js, lizard-lizards.js, vendor/.
+
+## Decisions (his "go" accepted these)
+- Libraries, COPIES IN THE REPO under vendor/ with their licence files, loaded only when the game opens: three.js (MIT) and cannon-es (MIT).
+  (Rapier was turned down: a 1.5 MB+ WebAssembly file some school filters block.) Get them with npm, record the exact sizes here.
+- Performance: at most 60 physics pieces a level (40 in low-detail mode, which follows the arcade's lowFx / LOWFX); pieces sleep when still; boxes,
+  cylinders and balls only; target 30 frames a second on a school Chromebook; low-detail = no shadows, lower pixel ratio. No WebGL: a clear message
+  card with a Close button, never a crash.
+- Controls: drag back from the cannon to aim and set power, release to fire; tap / click in mid-air for the lizard's power; two-finger drag or
+  right-drag orbits, pinch or wheel zooms; the camera follows the shot and replays big collapses. Keys: arrows aim, Space fires and triggers the
+  power, 1-9 pick a lizard, Q / E orbit, Z / X zoom, Escape leaves a panel before the game. Retry is a BUTTON (R is arcade-wide). CHECK EVERY KEY
+  HANDLER before using a key (arcade-wide: Y, M, R, U, P, T, ?, Escape, F8, F9).
+- Lizards (12): Normal, Split, Explode, Huge, Small, Chain Reaction, Gravity Swap, Bounce (his) + Sticky, Drill, Freeze, Magnet (ours). Each an
+  original character with a name and a deadpan personality. NOT Dumpling or any Wilderland gecko.
+- Materials: glass (shatters, light), ice (brittle, slippery, medium), wood (medium, light), stone (strong, heavy), metal (very strong, very heavy).
+  Weak points are DRAWN: cracked joints, thin props, rope ties; they break at a fraction of the normal force.
+- Dogs (original, named; no dog is Loki): knocked out by a direct hit, a falling piece or a long fall; they go dizzy, poof into a cloud or trot home.
+  No gore. One BOSS dog at the end of each world throws tennis balls at the cannon, under Jonah's boss rules (telegraphs of 0.6 s or more, safe gaps,
+  2 s breathers, a projectile cap, every phase different with its own stagger method, a variety bonus, no hit over 40% of max hearts).
+- First version: 3 worlds x 10 levels, 3 stars a level (dogs out, lizards left, damage). World 1 unlocks Normal, Split, Explode, Small; world 2
+  Huge, Bounce, Sticky, Drill; world 3 Chain Reaction, Gravity Swap, Freeze, Magnet.
+- Upgrades in 2D SIDEBARS over the 3D view: cannon power, aim guide, reload, lizard slots, three levels for each lizard kind; 50 to 5,000 coins.
+- Rewards: the game's OWN coins, no arcade tickets. Leaderboard by total stars: check firestore.rules at stage 4; if it needs a change, do NOT
+  publish: put the WHOLE file in specs/ and write a numbered question in MORNING-REPORT.md.
+- Save: gdata.liz = {v, coins, stars:{level:n}, up:{...}, unlocked, settings}; only ever ADD fields. Admin controls (skip level, give coins, unlock
+  all) show only inside this game.
+- It must not look like Angry Birds: a cannon, our own lizards and dogs, our own look. Original music; never "Hex Pup Hustle".
+
+## Stages (each playable, tested, pushed and live-checked with its own build number)
+1. The 3D scene, cannon, aiming, the Normal lizard, one structure with physics, one dog, win / lose, save. Opening like openCog (event lock, kickUntil,
+   downPassOK, full screen, its own cloud save); events-admin.js all() must list the game; onBlocks / onDown close it; the shutdown screen covers it.
+2. Materials and weak points, more structures, the first world of levels with stars.
+3. The lizard kinds.
+4. The 2D upgrade sidebars and the cabinet in the Developed Games row (ZONES / XTRA cards, a 96 x 64 drawn cabinet scene).
+5. More worlds, bosses, polish, music, replays.
+Tests (dev-tests/, lib.js): open and close, a shot that knocks a dog out, each lizard's power, save + reload, the event lock and shutdown closing it,
+low-detail mode, touch aiming. The test Chrome may have no GPU: make it run on software WebGL and say if a test had to be skipped.
+
+## Done
+(nothing yet)
