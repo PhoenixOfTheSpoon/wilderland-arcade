@@ -46,5 +46,28 @@ DOM hooks for tests: data-v=overview (the button), data-ov-strip, data-ov-view=m
 ### Tests
 dev-tests/cog-overview.js (browser, 30 checks: the button and strip, measured money against the real counts, a dock's coins against the game's own, zero for idle and full machines, the pixels on the map, the jam view against the jam finder, the power view, a Boiler, taps and Escape order, kept things at a dock, a Factory Box and its inside, another level, reload, a 390-wide touch screen).
 
+## Stage B3 · DONE in build 2026-12-33u (cog-network.js): the storage network
+Jonah's pick: a Network Chest and a Network Port (not drones), unlocked by research.
+- **Research "Storage Network"**: 30 research points, no other research needed first (first guess). Until then the two pieces are not in the Move tab.
+- **Network Chest** (Move tab, 400 coins, first guess): takes anything a belt brings it, and machines next to it put their products straight in (like a Storage Chest). Room: the same as a Storage Chest: 200, 400 with Bigger Chests, no limit with Endless Chests. No filter, no "sell everything".
+- **Network Port** (Move tab, 250 coins, first guess): Look at it and tap what it should give out (up to 6 kinds; the buttons list what the network holds, with how many). It takes those from ANY Network Chest of the level and hands them to its neighbours the way a machine does: belts that lead away from it, Storage Chests, Move pieces, Boilers and docks; never into a Network Chest. With several kinds it takes turns between them, and it takes turns between its sides. It gives out as fast as its neighbours take (a belt takes about 3 a second at Mk I). It takes nothing in.
+- One network a level: every Network Chest of the level is one store. The chest's card shows what this chest holds and what the whole network holds.
+- **Remove**: half the price back like any building. What is inside a Network Chest moves to another Network Chest of the level (ignoring its room); from the LAST Network Chest it is lost, as with a Storage Chest. A thing waiting in a removed Port goes back to a chest.
+- Copy / Paste and Custom designs carry a Port's picks (they are kept in `f`); pasted and designed chests start empty. A design measured for a Factory Box, and the inside of a box, run their own network: everything is kept inside the map's buildings, nothing outside.
+- Levels you are not in are not simulated, so their networks wait as they are. Network pieces have no Mk and use no power.
+- Art: a banded wooden chest and a round stone hatch, each with the same teal lamp on a short mast; the Port shows the thing it will give next; the chest a small teal bar for how full it is. Drawn once for each size, then reused.
+
+### Save design
+- Only added fields, and only on the two new kinds of building: `{t:'nchest', st:{kind:n}}` and `{t:'nport', f:[kinds], ni, gave, rr}`. Research id `net` in G.rsd. Nothing at the top of the save and nothing per level, so travel, CX.pack and old builds are not touched. An older build that meets these buildings does not know their type (the build number forces the new files, so this should not happen in play).
+- Save size: a Network Chest costs what a Storage Chest with the same contents costs; no new worst case was added to dev-tests/cog-custom-size.js.
+
+### API (window.WLCogX.net)
+RP, MAXPICK, cap(), total() ({kind:n} for this level), chests(), picks(b), inside(b), picture(type, size).
+Hooks (all wraps; the file is last in ADDONS): CX.locked, CX.accept, CX.isLog, CX.step, CX.refund, CX.drawB, CX.cardMore; CX.RES gains `net`; BD gains nchest and nport; TOOLS gains both before Remove.
+DOM hooks for tests: data-tool=nchest, data-tool=nport, data-net-card=nchest|nport, data-net-in, data-net-pick=<kind>.
+
+### Tests
+dev-tests/cog-network.js (browser, 20 checks: the research, prices, in at a chest and out at a Port far away, nothing lost or made, a Port takes nothing in, room, two kinds in turn from two chests, both cards, Remove, Copy / Paste and designs, a Factory Box measuring run, a network for each level and Home on top, reload, a 390-wide touch screen).
+
 ## Still to build
-B3 storage network (Network Chest + Network Port) · B4 pipes for water and oil.
+B4 pipes for water and oil.
