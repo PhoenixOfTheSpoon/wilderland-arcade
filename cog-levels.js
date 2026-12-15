@@ -58,7 +58,7 @@
   // ---------- travel ----------
   const isOpen = (G, id) => id == 'home' || !!(G.lv.open && G.lv.open[id]);
   const homePlots = G => (cur() == 'home' ? G.plots : (G.lv.maps.home || {}).plots) || ['home'];
-  const unlockWhy = (G, id) => { const L = LV[id]; if (!L || id == 'home') return ''; if (L.soon) return 'Opens in a later update, once ' + LV[PREV[id]].n + '’s big project is finished.';
+  const unlockWhy = (G, id) => { const L = LV[id]; if (!L || id == 'home') return ''; if (L.soon) return (L.soon == 2 ? 'Opens by itself, free, when ' : 'Opens in a later update, once ') + LV[PREV[id]].n + '’s big project is finished.';   /* 33w: soon 2 = built, waiting for the project before it (cog-lv-sunken.js) */
     if (homePlots(G).length < 4) return 'Buy all four plots at Home first.'; if (G.coins < unlockCost()) return 'Costs ' + fmt(unlockCost()) + ' coins (you have ' + fmt(G.coins) + ').'; return ''; };
   const unlock = id => { const k = K(), G = k.G; lvOf(G); if (isOpen(G, id)) return ''; const why = unlockWhy(G, id); if (why) return why; G.coins -= unlockCost(); G.lv.open[id] = 1; k.save(); return ''; };
   const travel = id => { const k = K(), G = k.G, lv = lvOf(G); if (!LV[id] || !isOpen(G, id)) return false; if (id == lv.cur) return true;
