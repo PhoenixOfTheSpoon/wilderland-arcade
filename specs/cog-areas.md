@@ -69,5 +69,36 @@ DOM hooks for tests: data-tool=nchest, data-tool=nport, data-net-card=nchest|npo
 ### Tests
 dev-tests/cog-network.js (browser, 20 checks: the research, prices, in at a chest and out at a Port far away, nothing lost or made, a Port takes nothing in, room, two kinds in turn from two chests, both cards, Remove, Copy / Paste and designs, a Factory Box measuring run, a network for each level and Home on top, reload, a 390-wide touch screen).
 
+## Stage B4 · DONE in build 2026-12-33v (cog-pipes.js): pipes for water and oil
+The brief: "liquids flow through pipes instead of taking belt space (pumps, junctions, a pipe tunnel). Existing water and oil belts keep working."
+Four Move pieces, in the tab from the start (no research, no keys). ALL FOUR PRICES, THE PUMP'S ROOM AND THE TUNNEL'S REACH ARE A FIRST GUESS.
+- **Pump** (60 coins): takes Water and Oil, and nothing else, from a Gatherer next to it (a Gatherer on a water or oil patch hands straight in) or from a belt that points into it. Holds 8. It is the way INTO the pipes; it does not stand on the patch itself (builder's call: the game only lets a Gatherer stand on a patch, and this way every Gatherer upgrade, Mk and research still counts and no new production number was needed).
+- **Pipe** (2 coins): drag to draw (the only tool besides Belt that draws by dragging). A pipe joins to every pipe piece next to it, on all four sides, so there is NO separate Junction piece: wherever pipes meet is a junction. Two lines that must not mix need a gap of one tile, or a Pipe Tunnel to cross.
+- **Pipe Tunnel** (30 coins): joins to the first Pipe Tunnel within 6 tiles the way it points, under whatever is between. Only one of the two has to point at the other. It also joins to pipes beside it like a pipe.
+- **Pipe Tap** (40 coins): puts the liquid back on belts that lead away from it, and into docks, Storage Chests, Network Chests, Boilers and Move pieces next to it. Its card: Any (water and oil in turn), Water only, Oil only.
+- **Feeding machines**: a Pump, a Pipe or a Pipe Tunnel NEXT TO a building that uses water or oil feeds it with no Tap: any machine with a recipe that needs it (today the Furnace for bricks, the Blender for oil, the Potter for vases; a picked recipe is respected), a Boiler (water), and a Factory Box whose design needs it. The machine's own room decides how much it takes.
+- **How it flows**: all pieces that touch (or are joined by a tunnel) are one network. Nothing is kept in the pipes. Each step, liquid goes straight from the network's Pumps to whatever has room, one unit at a time, in turn between the machines, in turn between the Taps, and machines and Taps take turns at being first. So there is no limit a minute other than what the Gatherers bring, like the Teleport Pad and the Storage Network. A network with no Pump carries nothing; a full Pump makes its Gatherer wait (nothing is lost).
+- Water and oil that ride on belts are not touched: pipes only ever take liquid from a Pump.
+- **Remove**: half back (Pipe 1, Pump 30, Tunnel 15, Tap 20). The one unit a Tap may hold goes back to a Pump of its network; what a Pump holds (at most 8) is lost with it, like a Gatherer's.
+- Pipe pieces have no Mk and use no power. Levels you are not in are not simulated. A design measured for a Factory Box, and the inside of a box, run their own pipes.
+- Art: steel tubes with brass collars that join toward every neighbour they connect to (and toward a machine they feed), a little glass in each joint that shows blue for water or ochre for oil while it flows; the Pump is a green tank with a brass hand wheel and a gauge that fills; the Tunnel a stone ring round a dark shaft with a brass arrow the way it runs; the Tap a brass valve wheel, a spout and one drop. Each shape is drawn once for a size and reused.
+
+### Save design
+- Nothing new: the four are ordinary buildings (`t` = pump, pipe, ptun, ptap). A Pump keeps what it holds in `out` (like a Gatherer), a Tap its pick in `f` (the field Copy / Paste and designs keep) and its turns in `ni` and `rr`. No top-level field, no per-level field, nothing in PM. A pipe costs the save what a belt with nothing on it costs, so dev-tests/cog-custom-size.js needed no new worst case (a full map of random buildings is already the worst).
+- What a pipe "carried a moment ago" (the glass) is kept in memory only.
+
+### API (window.WLCogX.pipes)
+LIQ (['water', 'oil']), PBUF (8), TUN (6), PT (the four types), uses(building, liquid), net(piece) ({pieces, pumps, taps, feeds, cons, has}), ahead(tunnel), mask(piece), picture(type, mask, dir, size).
+A later level that adds a machine or a liquid: wrap `CX.pipeUses(building, liquid)` (return true / false, or null for "not mine"); a new liquid also has to be added to LIQ.
+Hooks (all wraps; the file is last in ADDONS): CX.accept (only a Pump takes, only liquids), CX.isLog (a Gatherer hands into a Pump), CX.step (the flow, from the step's own list), CX.refund, CX.toolDown / toolMove / toolUp (dragging with the Pipe tool), CX.drawB, CX.cardMore. BD gains the four; TOOLS gains them before Remove.
+DOM hooks for tests: data-tool=pump|pipe|ptun|ptap, data-pipe-card=<type>, data-pipe-holds, data-pipe-net (pieces,pumps,taps,feeds), data-pipe-pick=any|water|oil.
+
+### Tests
+dev-tests/cog-pipes.js (browser, 25 checks: the tools and prices, water through a Pump and pipes into a Furnace and through a Tap to a dock, what pipes refuse, nothing lost or made, the network count and the art's joins, the Tap's card and Oil only, a tunnel under belts into a Boiler, pipes with no Pump, water on belts as before, the cards, a real mouse drag, Remove and a cut line, Copy / Paste and designs, a Factory Box measuring run, a level of its own and Home on top, no new save fields, reload, and on a 390-wide touch screen the tools, a finger drag and the Tap's card).
+
+### Known limits
+- The Jam finder does not list a full Pump (its card says so). Overview mode gives pipe pieces no square.
+- A network that carries both water and oil shares its Pumps' room: if nothing takes the oil, the Pumps fill with oil and the water stops. Keep the two in separate networks, or drain one with a Tap.
+
 ## Still to build
-B4 pipes for water and oil.
+Part B is done. Next in the queue: Part C (specs/cog-levels.md), starting with The Sunken Works.
