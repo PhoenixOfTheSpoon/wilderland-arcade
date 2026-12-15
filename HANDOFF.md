@@ -2402,3 +2402,14 @@ LEFT, in order:
 - dev-tests/lizard-win.js is a new TOOL (not pass / fail): a greedy search that found a winning set of shots for each of the ten new levels with its own bag. 4-4 and 4-7 were changed after it cleared them with one lizard.
 - NOT tested: low-detail mode; a real phone or Chromebook; touch on the new levels; how hard world 4 feels to a person (the search often won at low power, so it may be easy: L6 is the balance pass). The older parts (glass, ice, barrels, pads, seesaws) still have no card.
 
+
+## 2026-12-34x (scheduled lizard builder run, Dec 15, second stage) — TAILSPIN BATTERY: L2, swinging weights, world 5 The Fairground (five levels)
+- All in lizard.js. New: MAT.frame (fixed), swing() and pin() builders, a 10th value on a level piece (amp, the starting angle of a swinging weight), the energy nudge in runRopes(), t.swing / t.mover on a swinging weight, LEVELS index 40 to 44 (ids 5-1 to 5-5), a fifth name in WORLDS. Numbers: the L2 line in specs/lizard-game.md.
+- What players get: world 5 after 4-10. A weight swings back and forth by itself along the line of fire. A lizard through the rope frees it: cut as it swings forward and it rolls on into the dogs; cut as it swings back and it rolls toward the cannon. A card explains it the first time.
+- check() and the 34p "wake everything" rule now skip a weight that is still swinging on its rope (t.swing), or no level with one could ever end and no piece could sleep. The standing test (lizard2.js) skips pieces marked t.mover.
+- SAVE: no new field (sv.seenM.frame is a key inside the field added in 34w).
+- Tests run: lizard.js (13), lizard2.js (9; all 45 levels), lizard3.js (14), lizard4.js (11), lizard5.js (8, new: the card, 30 s of steady swinging with the frame and dogs untouched, a forward cut that sends the first dog home, a backward cut that does not, a level ending "Out of lizards" while the weight still swings, the five levels' limits, the Levels card). Software WebGL. Screenshot looked at: 5-5.
+- dev-tests/lizard-win.js (the search tool) now also tries waiting before a shot on swinging levels. It found a win for all five with their bags: 5-1 in 2 shots, 5-2 in 3, 5-3 in 2, 5-4 in 3, 5-5 in 4. 5-1 got a third dog off to the side after the search cleared it with one lizard.
+- NOT built: any other moving part (spinner, cart). NOT tested: low-detail mode; real devices; touch on the new levels; how the timing feels to a person.
+- A THING TO CHECK IN L6 (not changed here): boom(), Gravity Swap and Magnet pass a world position as the second value of applyImpulse / applyForce. If cannon-es 0.20 reads that as a point relative to the piece, every blast adds a big spin, which may be part of why Explode felt overpowered.
+
