@@ -1,0 +1,32 @@
+// 33o: save size with Custom designs (cog-custom.js). Worst case on top of dev-tests/cog-levels-size.js: six full 44 x 26 maps, PLUS 12 designs that are each a
+// full 44 x 26 copy with random contents and settings (random compresses far worse than a real factory), and the same again in the "Other factory" (gdata.cog2).
+// The cloud save must stay under 900,000 characters after gzip + base64 (firebase-sync.js). Run: node dev-tests/cog-custom-size.js
+const zlib = require('zlib');
+global.window = {WLCogX:{K:{}}}; require('../cog-custom.js'); const CU = window.WLCogX.cust;   // the game's own packer (enc) and its limits (MAX, RAW_MAX)
+const items=['iron_ore','copper_ore','coal','iron_plate','copper_plate','gear','wire','clock','tin_ore','silver_ore','sand','wood','stone','clay','cobalt_ore','salt','kelp','rope','sulfur','obsidian','glass','circuit','brick','plank'];
+const mach=['gath','smelt','press','wire','asm','furnace','blend','lathe','glass','circuit','grand','kiln','saw','filt','sort','split','funnel','chest','tunnel','boiler'];
+let s=12345;const R=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};const pick=a=>a[Math.floor(R()*a.length)];
+function map(){const b={};for(let y=0;y<26;y++)for(let x=0;x<44;x++){const k=y*44+x;if(R()<.7){const n=1+Math.floor(R()*2);b[k]={t:'belt',x,y,d:Math.floor(R()*4),items:Array.from({length:n},()=>({k:pick(items),p:R(),e:[1,0],f:Math.floor(R()*4)})),inb:{},out:[],p:0,mk:1+Math.floor(R()*3),sk:'base'};}
+ else{const inb={};for(let i=0;i<3;i++)inb[pick(items)]=Math.floor(R()*8);b[k]={t:pick(mach),x,y,d:Math.floor(R()*4),items:[],inb,out:Array.from({length:Math.floor(R()*8)},()=>pick(items)),p:R()*3,mk:1+Math.floor(R()*5),rc:Math.floor(R()*3),wear:R()*2700,io:{n:'i',e:'o',s:'x',w:'o'},sk:'base'};}}
+ const dug={};for(let i=0;i<200;i++)dug[Math.floor(R()*1144)]=1;return {b,plots:['a','b','c','d'],dug,dugN:200,dep:Array.from({length:20},()=>[Math.floor(R()*44),Math.floor(R()*26),pick(items)]),rate:55.68,store:Object.fromEntries(items.map(i=>[i,Math.floor(R()*500)]))};}
+// a design the way cog-custom.js stores one (enc): every tile built on, random machines with every setting, random ground, 40 patches
+function design(i){const cells=[];for(let y=0;y<26;y++)for(let x=0;x<44;x++){if(R()<.7){const c={dx:x,dy:y,t:'belt',d:Math.floor(R()*4),sk:'base'};const mk=1+Math.floor(R()*3);if(mk>1)c.mk=mk;cells.push(c);}
+ else{const c={dx:x,dy:y,t:pick(mach),d:Math.floor(R()*4),rc:Math.floor(R()*3),os:{[pick(items)]:[Math.floor(R()*4)]},io:{n:pick(['i','o','x']),e:pick(['i','o','x']),s:pick(['i','o','x']),w:pick(['i','o','x'])},f:[pick(items),pick(items)],sk:'base'};const mk=1+Math.floor(R()*5);if(mk>1)c.mk=mk;cells.push(c);}}
+ let ground='';for(let k=0;k<1144;k++)ground+=Math.floor(R()*6);const d={n:'Custom design number '+i,w:44,h:26,c:CU.enc(cells,44),ground,nodes:Array.from({length:40},()=>[Math.floor(R()*44),Math.floor(R()*26),pick(items)]),all:1,from:'home',at:1797300000000+i};d._cells=cells;return d;}
+// a factory as people build them: long lines of belt with the same machine every few tiles
+function real(i){const cells=[];for(let y=0;y<26;y++){const m=pick(mach),dir=y%2?0:2;for(let x=0;x<44;x++)cells.push(x%6==3?{dx:x,dy:y,t:m,d:dir,rc:1,sk:'base',mk:3}:{dx:x,dy:y,t:'belt',d:dir,sk:'base',mk:2});}return {n:'Line '+i,w:44,h:26,c:CU.enc(cells,44),ground:'',nodes:[],all:1,from:'home',at:1797300000000+i};}
+const rawOf=d=>d.c.length+d.ground.length+JSON.stringify(d.nodes).length;
+// the game refuses a design once there are MAX of them or RAW_MAX characters in all: fill up to exactly that
+const designs=mk=>{const o={};let raw=0,n=0;for(let i=1;i<=CU.MAX;i++){const d=mk(i);const cells=d._cells;delete d._cells;if(raw+rawOf(d)>CU.RAW_MAX)break;raw+=rawOf(d);o['c'+i]=d;n++;if(i==1&&cells){const back=CU.dec(d);ok('a full random design unpacks to exactly what was packed ('+cells.length+' buildings)',JSON.stringify(back.map(c=>[c.dx,c.dy,c.t,c.d,c.mk||1,c.rc,c.os,c.io,c.f,c.sk]))==JSON.stringify(cells.map(c=>[c.dx,c.dy,c.t,c.d,c.mk||1,c.rc,c.os,c.io,c.f,c.sk])),d.c.length+' characters');}}return {o,raw,n};};
+const z=o=>zlib.gzipSync(JSON.stringify(o)).toString('base64').length;
+const ok=(n,c,v)=>{console.log((c?'PASS ':'FAIL ')+n+' → '+v); if(!c) process.exitCode=1;};
+const G={v:1,gw:44,...map(),coins:1.58e6,made:{},sold:{},lv:{cur:'home',maps:{}}};['cold','sunk','ember','mesa','heart'].forEach(id=>G.lv.maps[id]=map());
+function G2(){s=999;const g={v:1,...map(),lv:{maps:{}}};['a','b','c','d','e'].forEach(id=>g.lv.maps[id]=map());return g;}
+const g2=G2(); const base1=z(G), base2=z({cog:G,cog2:g2});
+const D=designs(design), RL=designs(real); G.cust=D.o; G.custN=12; const with12=z(G), two=z({cog:G,cog2:g2}); g2.cust=designs(design).o; g2.custN=12; const both=z({cog:G,cog2:g2});
+console.log('six maps', base1, '· six maps + Other factory', base2, '· worst-case designs the game accepts:', D.n, 'of', CU.MAX, '(' + D.raw + ' of ' + CU.RAW_MAX + ' characters)');
+ok('12 full designs of a factory built in lines pack to under 10,000 characters in all', RL.n == 12 && z(RL.o) < 10000, z(RL.o));
+ok('the worst the game accepts (full maps of random machines with every setting) adds under 110,000 characters', with12 - base1 < 110000, with12 - base1);
+ok('six full levels plus those designs pack under 450,000 (half the limit)', with12 < 450000, with12);
+ok('six full levels, those designs and a six-level "Other factory" pack under 800,000 (room for the rest of the profile)', two < 800000, two);
+ok('the same with a full set of worst-case designs inside the "Other factory" too still packs under 900,000 (the hard limit)', both < 900000, both);
