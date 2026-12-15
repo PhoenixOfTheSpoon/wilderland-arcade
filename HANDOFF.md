@@ -2413,3 +2413,13 @@ LEFT, in order:
 - NOT built: any other moving part (spinner, cart). NOT tested: low-detail mode; real devices; touch on the new levels; how the timing feels to a person.
 - A THING TO CHECK IN L6 (not changed here): boom(), Gravity Swap and Magnet pass a world position as the second value of applyImpulse / applyForce. If cannon-es 0.20 reads that as a point relative to the piece, every blast adds a big spin, which may be part of why Explode felt overpowered.
 
+
+## 2026-12-34y (scheduled lizard builder run, Dec 15, third stage) — TAILSPIN BATTERY: L3, the upgrade sidebars, coins for every win, admin controls
+- All in lizard.js. New: UPS, KPRICE, RELOAD, up(), upK(), canFire(), buy(), upRow(), upCard(); an Upgrades button (data-lz="upgrades") between Levels and Retry; rows are buttons with data-lz-up (pow, guide, reload, bag, k-<kind>), data-lv, data-price, data-can; the admin block is data-lz-admin with buttons adm-skip, adm-coins, adm-all. Numbers and prices: the L3 line in specs/lizard-game.md.
+- What players get: Upgrades opens Lizard upgrades (left) and Cannon upgrades (right) over the game; on a phone one panel with both. Three levels of each; a row shows three pips, what it does and the price; a greyed button means not enough coins. Every win pays coins now.
+- CHANGED BEHAVIOUR: speedOf() and the lizard's weight read the save; fire() uses canFire() (Reload lets you fire while a lizard is still flying, and Space fires then too); 26 aim dots exist and the first 14 to 26 show; the win card's "+N coins" includes the new pay; Escape leaves the new-lizard card before closing the game (dev-tests/lizard4.js and lizard.js were updated for these two).
+- SAVE: added fields gdata.liz.up and gdata.liz.all (admin "Unlock all levels"). Nothing removed; an old save plays exactly as before (tested).
+- Admin controls call api.admin(), which openLiz() already passed; no arcade file was touched for them, and they exist only inside the game's own overlay.
+- Tests run: lizard.js (13), lizard2.js (9), lizard3.js (14), lizard4.js (11), lizard5.js (8), lizard6.js (12, new: the two sidebars and prices, nothing buyable at 0 coins, Escape, buying and each upgrade's real effect, Reload timing, Max, clamped odd values, an old save, the win pay, only met kinds listed, admin controls for an admin and none for a player, a 390-wide phone with real taps, close and reopen). Software WebGL. Screenshots looked at: the sidebars on a desktop and on a phone.
+- NOT tested: low-detail mode; a real phone or Chromebook; whether the prices feel right (a first 3-star win on 1-1 pays 50); Sticky, Drill, Chain, Bounce, Split and Small get only the extra weight from their levels.
+

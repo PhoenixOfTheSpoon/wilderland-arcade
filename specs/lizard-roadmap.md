@@ -14,8 +14,6 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - Nothing may float: anything that loses its support falls (34p).
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
-L3. The 2D upgrade SIDEBARS (stage 4 of the brief): cannon power, aim guide length, reload, bigger bags, three levels for each lizard kind; prices
-    50 to 5,000 coins; saved in gdata.liz.up; admin controls (skip level, give coins, unlock all) only inside this game.
 L4. A boss dog at the end of each world, under Jonah's boss rules in the brief.
 L5. Original music and sounds (never "Hex Pup Hustle"), a replay of big collapses, low-detail mode checked, a total-stars leaderboard
     (Firestore rules: do NOT publish; put the whole file in specs/ and ask in MORNING-REPORT.md).
@@ -27,3 +25,4 @@ L6. Balance pass (use dev-tests/lizard-win.js, a greedy win search; CHECK FIRST:
 - Stages 1-3 and the Dec 15 tidy-up: builds 34n to 34v (see specs/lizard-game.md).
 - L1. More materials and houses: build 34w. Straw, brick, rubber; rooms, roofs, bridges, a hanging weight on a rope; world 4 The Old Farm (4-1 to 4-10).
 - L2. Swinging weights: build 34x. swing() on a fixed iron frame, world 5 The Fairground with five levels (5-1 to 5-5). Only swinging weights were built: no spinner or cart. World 5 has room for five more levels.
+- L3. The upgrade sidebars: build 34y. Cannon power, aim guide, reload, bigger bag, three levels for each lizard kind, saved in gdata.liz.up; every win pays coins; admin controls in the sidebar.
