@@ -2387,3 +2387,7 @@ LEFT, in order:
 - Tests run: dev-tests/cog-explain.js (13, new), cog-levels.js (15), cog-hollow.js (19), cog-research2.js (10), cog-project.js (8), cog-freight.js (8), cog-more.js (7), `node dev-tests/cog-levels-size.js` (325,200 and 650,380: unchanged). One screenshot of the card looked at on a desktop and on a 390-wide phone.
 - NOT tested: cog-stage1-sim / cog-stage2-sim (skipped, 5+ minutes each); a real phone or Chromebook; a screen reader. The wording of the four lines is the builder's (plain item names without plurals, for example "2 Iron Plate make 1 Gear").
 
+
+## 2026-12-34v (builder chat) — TAILSPIN BATTERY: two more worlds, bags, new parts and dogs, simpler screen, balance (Jonah Dec 15 14:35 + 14:39)
+- See the 34v line in specs/lizard-game.md for everything that changed in lizard.js. New: specs/lizard-roadmap.md, the queue for an hourly scheduled "Lizard game builder" (it shares the lock line in specs/cog-roadmap.md with the Cog Hollow builder, so only one builds at a time).
+- Tests: lizard.js (13), lizard2.js (9, all 30 levels stand untouched for 8 s), lizard3.js (14). NOT tested: whether every level can be WON with its bag (queued as L6), real devices, low-detail mode.
