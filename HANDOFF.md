@@ -2075,3 +2075,8 @@ LEFT, in order:
 ## 2026-12-33m (builder chat) — TELEPORT PAD (Jonah Dec 14 14:29: "truck depots are way too slow make it instant ... insta gobble and transport materials and name it Teleport Pad")
 - >>> DEVELOPED GAMES CHAT: cog-freight.js: BD.depot is now named "Teleport Pad" (same type id 'depot', so placed ones carry over). No 30 s delay and no 60-a-minute limit: CX.accept puts the thing straight into the destination level's dock store. Only a level never visited (no dock store yet) still queues in G.lv.fr, delivered on arrival.
 - Test: dev-tests/cog-freight.js (8).
+
+## Dec 14 17:30 (builder chat) — THE NEXT BIG ROUND: roadmap + hourly scheduled runs
+- Jonah's brief of Dec 14 (Factory in a Box "Custom" tab, tidy tools, the spec's four levels, eight new worlds, new goal types, Cog Prestige, story) is saved at specs/cog-brief-dec14.md. He said "go" to the builder chat's picks and added Ignonite. Everything decided, and the queue of stages, is in specs/cog-roadmap.md.
+- He asked for scheduled prompts to keep working: an hourly scheduled task ("Cog Hollow builder") runs ONE roadmap stage per run in a fresh session. >>> DEVELOPED GAMES CHAT and other chats: if you see `IN PROGRESS` in specs/cog-roadmap.md, a run is working in the Cog Hollow files.
+- No code changed in this entry; the live build is still 33m.

@@ -1,0 +1,43 @@
+# Cog Hollow roadmap (Jonah's brief of Dec 14, 2026; his "go" with the builder chat's picks, Dec 14 17:30)
+
+This file is the queue for the hourly scheduled builder runs. ONE stage per run. Each run: take the first stage below that is not DONE, build it, test it,
+push it, confirm it is live, mark it DONE here (with the build number), and write the HANDOFF.md entry. The full brief is in specs/cog-brief-dec14.md.
+
+LOCK: before starting, add a line `IN PROGRESS: <stage> since <UTC time>` right under this paragraph and push it (docs-only commit). If such a line already
+exists and is less than 100 minutes old, another run is working: stop without changing anything. Remove the line when the stage is pushed.
+
+## Jonah's decisions (do not ask again)
+- Factory Box price: the full cost of everything inside; half back on Remove; no limit per level.
+- Edit changes EVERY box of that design, plus a "Make this one separate" button. Boxes keep Mk levels. Boxes inside boxes: up to 3 deep.
+- Power: a box draws its inside's measured power from the level it stands in.
+- Only things that come OUT of a box and are sold at a real dock count for contracts, quests and the Board.
+- Custom designs: a cap of 12 to start. Save size is the real limit (900,000 characters after gzip + base64; see dev-tests/cog-levels-size.js): add a
+  size test with 12 full designs plus all levels BEFORE building further, and write a numbered question in MORNING-REPORT.md if it does not fit.
+- Storage Network = Network Chest + Network Port (not drones). The Long Line and The Tiny Workshop keep the 44 x 26 grid and are shaped with ground
+  that cannot be built on (a 44 x 6 strip; a 10 x 8 yard). The eight Part D worlds use smaller maps (about half the grid buildable).
+- Cog Prestige keeps research, Custom designs, skins, codes, achievements, finished projects' bonuses and Brass Gears; it resets maps and coins. +2% speed
+  a Brass Gear. Never automatic; a confirm screen that lists exactly what is kept.
+- IGNONITE (Jonah Dec 14 15:18): a super expensive deposit, 2,500,000 coins. Four Ignonite-ONLY machines (Crusher, Crucible, Drawing Mill, Core Forge)
+  in a complicated chain that ends in an IGNONITE CORE worth 20,000 coins. Suggested chain (numbers are a first guess, say so to Jonah):
+  ignonite ore (only from the bought deposit) > Ignonite Crusher: 2 ore = 1 dust > Ignonite Crucible: 3 dust = 1 ingot (slow, power hungry) >
+  Ignonite Drawing Mill: 1 ingot = 2 filament > Ignonite Core Forge: 4 ingots + 8 filament = 1 core. The machines accept nothing but Ignonite things.
+  Custom drawn item art, Recipe Book and Worth entries, a deposit entry in cog-crafts.js DEP (and it must be removable like the others, 33h).
+- Only the Weekly Map needs a Firestore rules change: when you reach it, do NOT publish rules; put the WHOLE firestore.rules file in the repo at
+  specs/firestore-rules-for-weekly-map.txt and write a numbered question for Jonah in MORNING-REPORT.md, then skip to the next stage.
+- No new keys anywhere: buttons only. Escape leaves a subfactory or tool before it closes the game.
+
+## Queue
+0. Ignonite (new file cog-ignonite.js).
+A1. "Copy all" + "Save to Custom" + the Custom tab (list with a drawn picture, name, rename, delete; G.cust = {id:{n, w, h, cells, ground, nodes, rate}}). New file cog-custom.js. Write specs/cog-custom.md.
+A2. Measuring a design (run it alone in the background, about 10 simulated minutes, a slice a frame: what reached its dock a minute, what came in from outside, power, jams) and placing a FACTORY BOX (1 x 1, type 'box', stores only its design id, Mk and a small buffer; produces at the measured rate, limited by inputs and power; output sides like 31x). Drawn crate-like factory with a chimney and a turning gear.
+A3. The box's Look card (outputs, inputs, power, Mk, jam note), EDIT into the subfactory (swap maps the way cog-levels.js travel does; "Home > Custom 1" path and a Back button; CX.pack must still put HOME on top), re-measure on Back. New file cog-subfactory.js.
+A4. Boxes inside boxes, up to 3 deep. Then the full Part A test list from the brief, and the save-size test.
+B1. Area labels and colours. B2. Overview mode (money, jams, power heat map). B3. Storage Network. B4. Pipes for water and oil.
+C1. The Sunken Works. C2. The Ember Vents. C3. Cloudshelf Mesa. C4. The Clockwork Heart (all as specs/cog-levels.md says; finishing a project opens the next level).
+D1. Scrapheap Hollow. D2. Gloomcap Caverns. D3. Magnet Moor. D4. The Long Line. D5. Island Chain. D6. The Tiny Workshop. D7. Beehive Meadow. D8. The Rootworks.
+E1. Puzzle Benches. E2. Rush Levels. E3. Restoration Level. E4. Hollow Town. E5. Rival Factory. E6. Weekly Map (rules: see above).
+F1. The story arc (a piece with each level's project). F2. Cog Prestige ("Rebuild the Hollow").
+Also open, lower priority: how-to steps and pictures for quests 11-50 (cog-quest-help.js HELP has 0-9); a Yard that puts teleported things back on belts.
+
+## Done
+(nothing yet)
