@@ -44,3 +44,8 @@ ok('the same with a full set of worst-case designs inside the "Other factory" to
   ok('this factory alone (six full maps, 12 worst-case designs, a box on one tile in ten) packs under 500,000', one < 500000, one);
   ok('both factories with everything and about 550 Factory Boxes still pack under 900,000 (the hard limit)', some < 900000, some + ' with ' + nSome + ' boxes');
   console.log((many < 900000 ? 'INFO ' : 'OVER  ') + 'the same with ' + nb + ' boxes (one tile in ten of twelve FULL maps of random machines, on top of 24 full random designs): ' + many + ' of 900,000. A box costs about ' + Math.round((many - rates)/nb) + ' characters more than the machine it stands in for. See MORNING-REPORT question 7.'); }
+
+// 33s: Areas (cog-areas.js): G.ar = {level:[[x, y, w, h, colour, name]]}. The most the game allows: 12 areas in each of the six levels of both factories, every name 20 random letters.
+{ const before=z({cog:G,cog2:g2}), nm=()=>Array.from({length:20},()=>String.fromCharCode(97+Math.floor(R()*26))).join(''), ar=()=>Array.from({length:12},()=>[Math.floor(R()*30),Math.floor(R()*18),2+Math.floor(R()*12),2+Math.floor(R()*8),Math.floor(R()*8),nm()]);
+  for(const g of [G,g2]){g.ar={};for(const id of ['home','cold','sunk','ember','mesa','heart'])g.ar[id]=ar();} const after=z({cog:G,cog2:g2});
+  ok('the most areas the game allows (12 in each of 6 levels, in both factories, 20-letter random names) add under 6,000 characters to the cloud save', after - before < 6000, (after - before) + ' (' + Math.round((after - before)/144) + ' an area)'); }
