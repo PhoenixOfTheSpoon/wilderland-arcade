@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const CX = window.WLCogX = window.WLCogX || {}, K = () => CX.K, TAU = Math.PI*2; if (!CX.K) return;
-  const MAX = 12, NAME_MAX = 24, RAW_MAX = 500000, KEEPC = ['f', 's', 'rc', 'os', 'pm', 'io', 'sk', 'sv'];
+  const MAX = 12, NAME_MAX = 24, RAW_MAX = 500000, KEEPC = ['f', 's', 'rc', 'os', 'pm', 'io', 'sk', 'sv', 'cu'];
   const fmt = n => Math.floor(n).toLocaleString('en-US');
   const locked = () => !(CX.rs && CX.rs('blue'));
   const lvId = () => (CX.lv && CX.lv.cur ? CX.lv.cur() : 'home'), lvName = id => (CX.lv && CX.lv.LV && CX.lv.LV[id] ? CX.lv.LV[id].n : 'Home');
@@ -87,8 +87,9 @@
       const parts = d.cells.length, cost = partsCost(d); col.append(el('div', {fontSize:'12px', color:'#5a4a2a', margin:'2px 0 4px'}, d.w + ' x ' + d.h + ' tiles · ' + fmt(parts) + ' part' + (parts == 1 ? '' : 's') + ' · parts cost ' + fmt(cost) + ' coins' + (d.all ? ' · all of ' + lvName(d.from) : '')));
       if (editing != d.id) { const rb = CX.btn('Rename', () => open(d.id), {background:'#fff', padding:'5px 10px'}); rb.dataset.cuRen = d.id; const sure = asking == d.id;
         const db = CX.btn(sure ? 'Really delete?' : 'Delete', () => { if (asking != d.id) { asking = d.id; editing = null; paint(); return; } const why = del(d.id); asking = null; if (why) k.say(why, 3.5); else k.say('Design deleted', 2); paint(); }, {background:sure ? '#a83a3a' : '#fff', color:sure ? '#fff' : '#121313', padding:'5px 10px'}); db.dataset.cuDel = d.id; col.append(rb, el('span', null, ' '), db); }
+      if (CX.custRow && editing != d.id) CX.custRow(d, col, el);   /* 33p: what it makes, its price, Place (cog-box.js) */
       row.append(pic, col); c.append(row); }
-    c.append(el('div', {fontSize:'12px', color:'#5a4a2a', marginTop:'10px', borderTop:'2px solid #121313', paddingTop:'8px'}, 'Coming in a later update: placing a design as a Factory Box, one square that does the work of the whole design.')); });
+    if (CX.custFoot) CX.custFoot(c, el); else c.append(el('div', {fontSize:'12px', color:'#5a4a2a', marginTop:'10px', borderTop:'2px solid #121313', paddingTop:'8px'}, 'Coming in a later update: placing a design as a Factory Box, one square that does the work of the whole design.')); });
   const saveNew = r => { const k = K(); if (r.why) { k.say(r.why, 3.5); return; } const d = all(k.G)[r.id]; k.say('Saved as "' + d.n + '" (' + fmt(cells(r.id).length) + ' parts). Type a name for it.', 3.5); open(r.id); };
   // ---------- the tool bar: the Custom tab next to the tool groups; Copy all (and Save to Custom after a Copy) next to Copy / Paste ----------
   const be = CX.barExtra; CX.barExtra = (bar, tool) => { if (be) be(bar, tool); const k = K(), G = k.G, el = k.el;
