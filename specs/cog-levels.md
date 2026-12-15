@@ -145,3 +145,7 @@ dev-tests/cog-levels.js (browser), dev-tests/cog-levels-size.js (node). The Sunk
 - API: window.WLCogX.prestige = {PER (.02), STEP (1e6), gears(G), since(G), gain(G), toNext(G), mult(), whyNot(G), open(step), rebuild() (returns '' or why not), undo(), canUndo(), gearEl(size), _paint(), _undoAge(ms) (tests)}. DOM: data-b=prestige, data-card=prestige (data-pg-step 0|1|2), data-pg-have, data-pg-gain, data-pg-start, data-pg-reset, data-pg-kept, data-pg-no (1|2), data-pg-yes (1|2), data-pg-sure, data-pg-undo, data-pg-undo-box, data-pg-why, data-pg-gear. Test: dev-tests/cog-prestige.js.
 ### Parts E and F are built. Not built yet: Part D (waiting for Jonah, question 16).
 - Quest help (34i, cog-quest-help2.js): all 50 Home quests have steps in the Quest help card; see HANDOFF 34i. API: window.WLCogX.qHelp (the table, index = quest index) and WLCogX.qHelp2 = {added, E}.
+
+
+## Cog Prestige change, build 34k (Jonah, Dec 15)
+"Rebuild the Hollow" resets ONLY the Home map (and the coins, as he picked on Dec 14). Every other level keeps its map, land, deposits, dock store, area labels and Home supply picks. Brass Gears still apply in every level.
