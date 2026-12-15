@@ -23,11 +23,25 @@ Jonah's brief of Dec 14, 2026 (specs/cog-brief-dec14.md, Part A); his picks are 
 - **Art**: a small crate-like factory with a brick chimney and a turning brass gear (stops when the box is stopped), drawn once per size and look and reused. Three looks by what the design is worth a minute: under 1,000 coins; 1,000+ (second chimney, lit window); 10,000+ (brass corner posts).
 - **Boxes inside designs**: a design keeps the `cu` of boxes in it (Copy all of a level that has boxes), its price includes them, and it is measured with them working. Placing is refused past 3 deep. (The full nesting tests are stage A4.)
 - **Copy / Paste** leaves boxes out for now (a pasted box would have no design and no price). Outside the Factory Box tool `CX.costAt('box')` is Infinity, so nothing can stamp one.
-- Not yet: Edit / subfactory (A3), pasting boxes, a box Mk of its own, boxes working in a level that is measured again while you are away (parked levels earn at their last measured coins a second, which includes their boxes).
+- Not yet: pasting boxes, a box Mk of its own, boxes working in a level that is measured again while you are away (parked levels earn at their last measured coins a second, which includes their boxes).
 
 ### API (window.WLCogX.box)
 price(id), depth(id), measure(id) (queue), measureNow(id) (blocking, for tests), progress(id), rateOf(id), worth(rate), tier(id), startPlace(id) (returns '' or the reason), placeAt(x, y), stop(), picture(size, id), placing. Hooks in cog-custom.js: CX.custRow(d, col, el), CX.custFoot(c, el).
 DOM hooks for tests: data-cu-rate, data-cu-place, data-cu-meas, data-box-stop, data-box-card (in the Look card, with data-os side buttons).
+
+## Stage A3 · DONE in build 2026-12-33q (cog-subfactory.js): Edit, inside a box
+- **Look card of a box**: "Edit: go inside", and (when there are two or more boxes of the design) "Make this one separate", which gives that box its own copy of the design (named "<name> 2"; counts toward the 12).
+- **Inside**: the design laid out on its own map (44 x 26, the design near the top left, the view fitted to it; zoom out and pan for more room), RUNNING. The top bar shows the path ("Home > Custom 1") and a green "Back to <level>" button. For a PART, each belt that leaves the design ends in a drawn OUT square and each belt that comes in has an IN arrow and is fed, exactly as when it is measured.
+- **Rules inside**: building, pasting and upgrading cost no coins and Remove pays nothing back (upgrades still take their materials from the level's dock store); docks and Teleport Pads swallow things without paying, counting or sending; nothing made inside counts for quests, contracts or achievements; the level you came from keeps earning at its measured rate. Levels, Deposits, Contracts, Research, Stats, Board, Skins, Worth, Code, Quest help, Project and Other factory are hidden (Upgrade belts / machines, Recipes, the view buttons and Jams stay). No new patches can be added inside. Placing a Factory Box inside, and going inside a box that is inside, are refused until A4.
+- **Back**: if nothing changed you are simply back. Otherwise a card asks: "Keep the changes" or "Go back without the changes" (closing the card stays inside). Keeping writes the map into the design, so EVERY box of that design changes (Jonah's pick); the price is settled for every box of it standing in any level: if what is inside now costs more, you pay the difference for each box; if less, you get half the difference back for each box. Without the coins it is refused and you stay inside. Each box's `spent` becomes the new price, and the design is measured again (its `rate` is deleted and it goes to the front of the queue).
+- **Escape** inside opens that card (after it has closed any open card or tool); it never closes the game from inside. The Close button still closes the game.
+- **Saving**: being inside is NEVER saved. While inside, CX.pack writes the real level (Home on top as always, the level's rate held at what it was when you went in), and a design only changes on "Keep the changes". Closing the game or reloading while inside drops the changes not yet brought back and costs nothing. No new save fields.
+- The size of the design is worked out again on Back (the box around everything built), with the ground and patches under it.
+- Not yet (A4): boxes inside boxes from the inside, the price of OUTER designs' boxes when an inner design changes, the full Part A test list.
+
+### API (window.WLCogX.sub)
+inside(), id(), enter(box) (returns '' or the reason), leave(keepChanges) (returns '' or the reason), askLeave(), quote() ({same} or {diff, n, pay, short, big, p0, p1}), separate(box), boxesOf(id, b). Hook in cog-custom.js: CX.custUsed(id, cnt).
+DOM hooks for tests: data-box-edit, data-box-sep (on the box's card), data-sub=path, data-sub=back, data-card=subleave, data-sub-keep, data-sub-drop.
 
 ## Save design
 - `G.cust = {id:{n, w, h, c, ground, nodes, all, from, at}}` and `G.custN` (a counter; ids `c1`, `c2`, ... and default names never repeat). Shared by all levels, so NOT in CX.lv.PM; CX.pack carries it beside Home. Nothing is added to a save until the first design is saved.
@@ -45,8 +59,8 @@ MAX, NAME_MAX, RAW_MAX, list(), cells(id), enc(cells, w), dec(design), raw(), co
 DOM hooks for tests: data-custom (the pill), data-copy-all, data-save-custom, data-card=custom, data-cu-all, data-cu-bp, data-cu-row, data-cu-pic, data-cu-n, data-cu-name (the name box), data-cu-ok, data-cu-ren, data-cu-del, data-cu-count.
 
 ## Still to build
-- A3: the box's Look card and Edit into the subfactory. A4: boxes inside boxes (3 deep) and the full Part A test list.
+- A4: boxes inside boxes (3 deep) from the inside, and the full Part A test list.
 - The Custom pill opens a panel; when designs can be placed it may become a real tool group.
 
 ## Tests
-dev-tests/cog-box.js (browser, 22 checks: background measuring that leaves the level alone, measured rate against the real factory, price, placing, Escape and Stop placing, a box selling through a dock, power, sides and the jam finder, the Look card, a part with an input, an input-limited box, Remove, Copy leaving boxes out, a box inside a design, travel and Home on top, reload, a 390-wide touch screen), dev-tests/cog-custom.js (browser, 25 checks: Copy all, Save to Custom, names, delete, the two limits, travel and Home on top, reload, an unreadable G.cust, a 390-wide touch screen) and dev-tests/cog-custom-size.js (node, 6 checks with the game's own packer).
+dev-tests/cog-subfactory.js (browser, 20 checks: Edit and the path, what is hidden, the saved copy while inside, no achievements, free building, Escape, Keep the changes for two boxes, not enough coins, back without the changes, Make this one separate, a part's ways in and out, closing the game while inside, Coldiron Pass, a 390-wide touch screen), dev-tests/cog-box.js (browser, 22 checks: background measuring that leaves the level alone, measured rate against the real factory, price, placing, Escape and Stop placing, a box selling through a dock, power, sides and the jam finder, the Look card, a part with an input, an input-limited box, Remove, Copy leaving boxes out, a box inside a design, travel and Home on top, reload, a 390-wide touch screen), dev-tests/cog-custom.js (browser, 25 checks: Copy all, Save to Custom, names, delete, the two limits, travel and Home on top, reload, an unreadable G.cust, a 390-wide touch screen) and dev-tests/cog-custom-size.js (node, 6 checks with the game's own packer).

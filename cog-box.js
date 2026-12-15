@@ -94,7 +94,7 @@
   // ---------- placing ----------
   let placing = null;
   const stop = () => { const k = K(); placing = null; if (k.tool == 'box') { k.tool = 'belt'; k.toolBar(); } };
-  const startPlace = id => { const k = K(), d = des(id); if (!d) return 'That design is gone'; if (depth(id) > DEPTH) return 'Boxes inside boxes go ' + DEPTH + ' deep at most';
+  const startPlace = id => { const k = K(), d = des(id); if (!d) return 'That design is gone'; if (CX.sub && CX.sub.inside()) return 'Not inside a Factory Box yet: boxes inside boxes come in a later update'; if (depth(id) > DEPTH) return 'Boxes inside boxes go ' + DEPTH + ' deep at most';
     if (!rateOf(id)) { measure(id); return 'Still measuring "' + d.n + '". Try again in a moment.'; } placing = id; if (CX.cardClose) CX.cardClose(); k.tool = 'box'; k.toolBar();
     k.say('Tap where the Factory Box goes (' + fmt(price(id)) + ' coins each). "Stop placing" when you are done.', 4); return ''; };
   const placeAt = (x, y) => { const k = K(), G = k.G, d = placing && des(placing); if (!d) { stop(); return false; } const p = price(placing); if (!k.place('box', x, y, k.rot)) return false;
@@ -142,7 +142,7 @@
   CX.custRow = (d, col, el) => { const k = K(), box = el('div', {margin:'2px 0 4px'}); box.dataset.cuRate = d.id; lines(d.id, el, box); col.append(box); const p = price(d.id);
     const pb = CX.btn('Place as a Factory Box (' + fmt(p) + ' coins)', () => { const why = startPlace(d.id); if (why) { k.say(why, 3.5); } }, {background:'#D5F367', padding:'5px 10px'}); pb.dataset.cuPlace = d.id; col.append(pb);
     const mb = CX.btn('Measure again', () => { delete des(d.id).rate; measure(d.id); CU.open(); }, {background:'#fff', padding:'5px 10px'}); mb.dataset.cuMeas = d.id; col.append(mb, el('div', {height:'2px'})); };
-  CX.custFoot = (c, el) => c.append(el('div', {fontSize:'12px', color:'#5a4a2a', marginTop:'10px', borderTop:'2px solid #121313', paddingTop:'8px'}, 'A Factory Box is one square that does the work of the whole design. It costs what everything inside cost (machines, upgrades and the patches its Gatherers work); Remove gives half back. Going inside a box to change it comes in a later update.'));
+  CX.custFoot = (c, el) => c.append(el('div', {fontSize:'12px', color:'#5a4a2a', marginTop:'10px', borderTop:'2px solid #121313', paddingTop:'8px'}, 'A Factory Box is one square that does the work of the whole design. It costs what everything inside cost (machines, upgrades and the patches its Gatherers work); Remove gives half back. To change what is inside, Look at a box and tap Edit.'));
   // the Look card of a box: its design, what comes out and goes in, power, and which side each thing comes out
   const cm0 = CX.cardMore; CX.cardMore = (b, card) => { if (cm0) cm0(b, card); if (b.t != 'box') return; const k = K(), el = k.el, d = des(b.cu), r = rateOf(b.cu), sec = el('div', {borderTop:'2px solid #121313', marginTop:'8px', paddingTop:'8px'}); sec.dataset.boxCard = b.cu || '';
     const head = el('div', {display:'flex', gap:'8px', alignItems:'center'}); head.append(picture(44, b.cu), el('div', {font:'800 15px "Uncut Sans",system-ui,sans-serif', overflowWrap:'anywhere'}, d ? d.n : 'Its design is missing')); sec.append(head);
@@ -151,5 +151,5 @@
       for (const o of Object.keys(r.o)) { if (!k.IT[o]) continue; const row = el('div', {display:'flex', alignItems:'center', gap:'2px', flexWrap:'wrap'}); row.append(CX.icon(o), el('span', {margin:'0 6px', minWidth:'78px'}, k.IT[o].n)); const v0 = b.os && b.os[o], cur = v0 == null ? [] : Array.isArray(v0) ? v0 : [v0];
         [-1, 0, 1, 2, 3].forEach(dd => { const on = dd < 0 ? !cur.length : cur.includes(dd), sb = CX.btn(dd < 0 ? 'Any' : AR[dd], () => { b.os = b.os || {}; if (dd < 0) delete b.os[o]; else { const L2 = cur.includes(dd) ? cur.filter(x => x != dd) : [...cur, dd].sort(); if (L2.length && L2.length < 4) b.os[o] = L2; else delete b.os[o]; } k.save(); CX.card(b); }, {background:on ? INK : '#fff', color:on ? '#fff' : INK, padding:'5px 9px'}); sb.dataset.os = o + ':' + dd; row.append(sb); }); sec.append(row); } }
     sec.append(el('div', {fontSize:'12px', color:'#5a4a2a', marginTop:'6px'}, 'Paid ' + fmt(b.spent || 0) + ' coins. Remove gives ' + fmt(Math.floor((b.spent || 0)/2)) + ' back.')); card.append(sec); };
-  CX.box = {WARM, SPAN, DEPTH, price, depth, measure, measureNow, progress, rateOf, worth, tier, startPlace, placeAt, stop, picture, get placing() { return placing; }, _busy:() => !!live};
+  CX.box = {WARM, SPAN, DEPTH, price, depth, measure, measureNow, progress, rateOf, worth, tier, startPlace, placeAt, stop, picture, _sandbox:id => sandbox(id), get placing() { return placing; }, _busy:() => !!live};
 })();

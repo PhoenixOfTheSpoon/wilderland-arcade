@@ -54,7 +54,7 @@
   const rename = (id, name) => { const k = K(), C = all(k.G); if (!C || !C[id]) return false; const n = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); if (!n) return false; C[id].n = n; k.save(); return true; };
   // how many Factory Boxes of this design stand somewhere (this level, the other levels, inside other designs). A design in use cannot be deleted.
   const used = id => { const G = K().G, cnt = bs => Object.values(bs || {}).filter(b => b && b.t == 'box' && b.cu == id).length; let n = cnt(G.b);
-    for (const m of Object.values((G.lv && G.lv.maps) || {})) n += cnt(m && m.b); for (const d of list()) if (d.id != id && d.c.includes('box.')) n += d.cells.filter(c => c.t == 'box' && c.cu == id).length; return n; };
+    for (const m of Object.values((G.lv && G.lv.maps) || {})) n += cnt(m && m.b); for (const d of list()) if (d.id != id && d.c.includes('box.')) n += d.cells.filter(c => c.t == 'box' && c.cu == id).length; if (CX.custUsed) n += CX.custUsed(id, cnt) | 0;   /* 33q: the level you left to go inside a box (cog-subfactory.js) */ return n; };
   const del = id => { const k = K(), C = all(k.G); if (!C || !C[id]) return 'That design is gone already'; const n = used(id); if (n) return 'Still placed ' + n + ' time' + (n == 1 ? '' : 's') + '. Remove those Factory Boxes first.'; delete C[id]; k.save(); return ''; };
   const partsCost = d => d.cells.reduce((a, c) => a + ((K().BD[c.t] || {}).cost || 0), 0);
   // ---------- the drawn picture of a design: its ground, patches, belts and machines seen from above ----------
@@ -99,5 +99,5 @@
     mk('Copy all', 'copyAll', 'Save the whole factory of this level as a design in the Custom tab', () => saveNew(copyAll()));
     if (tool == 'paste' && G.bp && G.bp.cells && G.bp.cells.length) mk('Save to Custom', 'saveCustom', 'Save your copy as a design in the Custom tab', () => saveNew(fromCopy())); };
   CX.openCustom = open;
-  CX.cust = {MAX, NAME_MAX, RAW_MAX, list, cells, enc, dec, raw, copyAll, fromCopy, rename, del, used, draw, partsCost, open};
+  CX.cust = {MAX, NAME_MAX, RAW_MAX, list, cells, enc, dec, raw, rawOf, cellOf, under, copyAll, fromCopy, rename, del, used, draw, partsCost, open};
 })();
