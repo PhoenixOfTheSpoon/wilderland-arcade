@@ -2375,3 +2375,7 @@ LEFT, in order:
 - Cost: packing about 5 million characters takes roughly 0.1 to 0.3 s on each save for such a player only.
 - Tests: dev-tests/save-zs.js (6, with a REAL page reload), save-full-device.js, save-safety, save-race, keep-merge, keep-snow, save-rank, save-compress. NOT tested on a real device with a really full store, or with two devices.
 - WARNING for other chats: anything that reads a PROFILE key straight from localStorage must use lsRead / getJSON, never localStorage.getItem + JSON.parse.
+
+## 2026-12-34t (builder chat) — TAILSPIN BATTERY, STAGE 3: THE LIZARD KINDS (Jonah Dec 15 14:19 "now forward the new types of lizards")
+- lizard.js: KINDS (12), launch(), power() (tap / click / Space in mid-air for split, explode, gravity, magnet), impact() (explode, gravity, chain, sticky, drill, freeze act on the first hit), runFx() (timed pops, the upward pull, the magnet pull), boom(), a picker bar (bottom left). Glue constraints and effects are cleared when a level starts and when a glued piece breaks. Unlock by total stars (2 a kind). _dbg.pick(kind) opens every kind for tests.
+- Tests: dev-tests/lizard3.js (13), lizard.js (13), lizard2.js (9), all on software WebGL. NOT tested: real devices, frame rate with many effects, low-detail mode. Next: stage 4 (upgrade sidebars, cabinet polish), stage 5 (more worlds, bosses, music, replays).
