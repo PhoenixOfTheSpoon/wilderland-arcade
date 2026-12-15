@@ -14,8 +14,7 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - Nothing may float: anything that loses its support falls (34p).
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
-L4. A boss dog at the end of each world, under Jonah's boss rules in the brief.
-L5. Original music and sounds (never "Hex Pup Hustle"), a replay of big collapses, low-detail mode checked, a total-stars leaderboard
+L5. (The next build label after 34z is 35a.) Original music and sounds (never "Hex Pup Hustle"), a replay of big collapses, low-detail mode checked, a total-stars leaderboard
     (Firestore rules: do NOT publish; put the whole file in specs/ and ask in MORNING-REPORT.md).
 L6. Balance pass (use dev-tests/lizard-win.js, a greedy win search; CHECK FIRST: boom() and the gravity and magnet forces pass a WORLD position as the
     second value of applyImpulse / applyForce, where cannon-es 0.20 may expect a point relative to the piece: if so, blasts add a large spin): play every level in the test harness with its bag; no level should be winnable with one lizard unless it is a teaching level,
@@ -26,3 +25,4 @@ L6. Balance pass (use dev-tests/lizard-win.js, a greedy win search; CHECK FIRST:
 - L1. More materials and houses: build 34w. Straw, brick, rubber; rooms, roofs, bridges, a hanging weight on a rope; world 4 The Old Farm (4-1 to 4-10).
 - L2. Swinging weights: build 34x. swing() on a fixed iron frame, world 5 The Fairground with five levels (5-1 to 5-5). Only swinging weights were built: no spinner or cart. World 5 has room for five more levels.
 - L3. The upgrade sidebars: build 34y. Cannon power, aim guide, reload, bigger bag, three levels for each lizard kind, saved in gdata.liz.up; every win pays coins; admin controls in the sidebar.
+- L4. Boss dogs: build 34z. A boss in 1-10, 2-10, 3-10 and 4-10 under Jonah's boss rules (hearts, telegraph rings, three phases). World 5 has five levels and no boss yet: when it gets five more, give 5-10 a boss (add a name to BOSS).
