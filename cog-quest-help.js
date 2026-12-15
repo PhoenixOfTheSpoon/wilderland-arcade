@@ -20,7 +20,7 @@
     7:{how:['Tap any belt with LOOK.', 'Tap "Upgrade the line": every belt joined to it becomes a Fast Belt (it costs coins).', 'You need 15 Fast Belts in all. The "Upgrade belts" button at the top does every belt at once.']},
     8:{how:['Tap a machine that is already Mk II with LOOK and upgrade it again.', 'Mk III needs gears: make sure some reach the dock, and tap "Keep what it needs at the dock".']},
     9:{how:['Add more Gatherers, Smelters and machines, or upgrade the ones you have.', 'Things that are worth more earn more: the Worth button at the top lists every price.']}};
-  let showMap = true, spot = null, spotAt = -9;
+  let showMap = true, spot = null, spotAt = -9; CX.qHelp = HELP;   /* 34i: cog-quest-help2.js adds the help for quests 11 to 50 */
   const qNow = () => { const k = K(), G = k && k.G; if (!G || !CX.Q || (CX.lv && CX.lv.cur() != 'home') || (G.goal || 0) < 8) return null; const i = G.q || 0; return CX.Q[i] ? {i, q:CX.Q[i], h:HELP[i]} : null; };
   const draw = (g, ox, oy, ts, cells, a) => { g.save(); g.globalAlpha = a; g.lineJoin = 'round'; g.lineCap = 'round'; g.textAlign = 'center';
     cells.forEach(([x, y, lab, ar]) => { const px = ox + x*ts, py = oy + y*ts, mach = lab == lab.toUpperCase() || lab == 'Machine'; g.fillStyle = mach ? '#F9BF01' : '#EDE9D8'; g.strokeStyle = '#121313'; g.lineWidth = Math.max(2, ts*.06); g.setLineDash(mach ? [] : [ts*.14, ts*.1]); g.beginPath(); g.rect(px + ts*.08, py + ts*.08, ts*.84, ts*.84); g.fill(); g.stroke(); g.setLineDash([]);

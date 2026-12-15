@@ -107,7 +107,7 @@
   // ---------- the button, and a word when a new piece turns up while you play ----------
   let btn = null, known = -1, acc = 0;
   const paint = () => { if (!btn || btn.dataset.pzHid) return; const G = K().G, show = !!G && ready(G) && !away(), d = show ? '' : 'none', n = show ? fresh(G) : 0, s = n ? 'Story (' + n + ' new)' : 'Story'; let ch = btn.style.display != d; btn.style.display = d; if (btn.textContent != s) { btn.textContent = s; ch = true; } btn.style.background = n ? '#F9BF01' : '#d8cdb4'; btn.dataset.storyFresh = n; if (ch) try { K().layout(); } catch (e) {} };
-  const tick = () => { const k = K(), G = k.G; if (!G || away()) return; const n = count(mask(G)); if (known >= 0 && n > known) { k.say('The digging found something. A new piece of the story is waiting: press Story.', 6); paint(); } known = n; };
+  const tick = () => { const k = K(), G = k.G; if (!G || away()) return; const n = count(mask(G)); if (known >= 0 && n > known) { k.say(known == 0 ? 'There is a story about the Hollow. Its first piece is waiting: press Story.' : 'The digging found something. A new piece of the story is waiting: press Story.', 6);   /* 34i: the first piece comes with the starter goals, not from digging */ paint(); } known = n; };
   const ld0 = CX.loaded; CX.loaded = G => { if (ld0) ld0(G); known = -1; };
   const bz0 = CX.biz; CX.biz = dt => { if (bz0) bz0(dt); acc += dt; if (acc < 1) return; acc = 0; try { tick(); } catch (e) {} };
   const op0 = CX.opened; CX.opened = () => { if (op0) op0(); const k = K(), box = CX.btnBar; if (!box) return;

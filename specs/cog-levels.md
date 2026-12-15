@@ -144,3 +144,4 @@ dev-tests/cog-levels.js (browser), dev-tests/cog-levels-size.js (node). The Sunk
 - Save: `G.pg = {n, c, e}`.
 - API: window.WLCogX.prestige = {PER (.02), STEP (1e6), gears(G), since(G), gain(G), toNext(G), mult(), whyNot(G), open(step), rebuild() (returns '' or why not), undo(), canUndo(), gearEl(size), _paint(), _undoAge(ms) (tests)}. DOM: data-b=prestige, data-card=prestige (data-pg-step 0|1|2), data-pg-have, data-pg-gain, data-pg-start, data-pg-reset, data-pg-kept, data-pg-no (1|2), data-pg-yes (1|2), data-pg-sure, data-pg-undo, data-pg-undo-box, data-pg-why, data-pg-gear. Test: dev-tests/cog-prestige.js.
 ### Parts E and F are built. Not built yet: Part D (waiting for Jonah, question 16).
+- Quest help (34i, cog-quest-help2.js): all 50 Home quests have steps in the Quest help card; see HANDOFF 34i. API: window.WLCogX.qHelp (the table, index = quest index) and WLCogX.qHelp2 = {added, E}.
