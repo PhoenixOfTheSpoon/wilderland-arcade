@@ -1,6 +1,7 @@
 # Cog Hollow roadmap (Jonah's brief of Dec 14, 2026; his "go" with the builder chat's picks, Dec 14 17:30)
 
-This file is the queue for the hourly scheduled builder runs. ONE stage per run. Each run: take the first stage below that is not DONE, build it, test it,
+This file is the queue for the hourly scheduled builder runs. Since Dec 14 19:45 (Jonah's choice) a run builds SEVERAL stages one after another for about
+45 minutes, each with its own build number, and starts no new stage after that. For each stage: take the first stage below that is not DONE, build it, test it,
 push it, confirm it is live, mark it DONE here (with the build number), and write the HANDOFF.md entry. The full brief is in specs/cog-brief-dec14.md.
 
 LOCK: before starting, add a line `IN PROGRESS: <stage> since <UTC time>` right under this paragraph and push it (docs-only commit). If such a line already
