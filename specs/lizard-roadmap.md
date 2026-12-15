@@ -12,6 +12,7 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - "Cannon power is sad": raised to 8 + 13 x power in 34v; check it feels strong.
 - Controls he asked for: arrow keys move the camera; the cannon itself slides left / right (A / D, Move buttons); the barrel tilts with power.
 - Nothing may float: anything that loses its support falls (34p).
+- The aim dots must match the real flight (Jonah, Dec 15 16:15: "cannon dots are inaccurate"; fixed by the builder chat in lizard.js aimCannon without a build label, to stay out of the scheduled run's way: the dots now use the next lizard's own speed and take the physics' own 1/60 s steps with its drag). Keep them matching whenever speed, drag, gravity or the launch point changes. Check: dev-tests/lizard-dots.js.
 - ONE-SHOT AND THREE STARS (Jonah, Dec 15 16:11: "make sure every single level it is possible to get a one shot but its incredibly hard and make sure
   every level you can get 3 stars in some way"). This OVERRIDES the older line in L6 that said no level should be winnable with one lizard. For EVERY
   level, boss levels included as far as the boss rules allow:
