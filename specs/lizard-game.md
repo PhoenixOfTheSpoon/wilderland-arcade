@@ -2,7 +2,7 @@
 
 Jonah's brief of Dec 15, 2026 is in specs/lizard-brief-dec15.md (read it first: its RULES section always applies). He said "go" to the builder chat's
 plan on Dec 15 13:35 without choosing a name: "Tailspin Battery" is used until he picks (the other two offered: "Lizard Lob", "The Basking Barrage").
-NOTHING IS BUILT YET. Game id / save key: `liz` (this.P.gdata.liz). Files: lizard.js (core), lizard-levels.js, lizard-lizards.js, vendor/.
+STAGE 1 IS BUILT (34n). Game id / save key: `liz` (this.P.gdata.liz). Files: lizard.js (core), lizard-levels.js, lizard-lizards.js, vendor/.
 
 ## Decisions (his "go" accepted these)
 - Libraries, COPIES IN THE REPO under vendor/ with their licence files, loaded only when the game opens: three.js (MIT) and cannon-es (MIT).
@@ -41,4 +41,4 @@ Tests (dev-tests/, lib.js): open and close, a shot that knocks a dog out, each l
 low-detail mode, touch aiming. The test Chrome may have no GPU: make it run on software WebGL and say if a test had to be skipped.
 
 ## Done
-(nothing yet)
+- Stage 1: build 2026-12-34n (lizard.js; vendor/three.module.min.js 670,681 bytes, vendor/cannon-es.min.js 125,069 bytes, licences beside them; test dev-tests/lizard.js, 13 checks, ran on software WebGL). openLiz() in the dc.html (modelled on openCog), a card in the XTRA row, events-admin.js all(), onBlocks and onDown close it. Three levels (1-1 to 1-3), the Normal lizard (Pim), wood and stone, dogs knocked out by a hard hit or a fall of more than 1.1, stars (3 if 60% of the lizards are left, 2 if any, else 1), 10 coins a new star. Cannon speed 8 + 9 x power, angle 0.25 + 0.55 x power radians (first guess). NOT in stage 1: mid-air powers, weak points, sidebars, music, replays, bosses, admin controls, a leaderboard. Not tested: low-detail mode, the shutdown screen closing it, a real phone or Chromebook.

@@ -2342,3 +2342,12 @@ LEFT, in order:
 ## 2026-12-34m (builder chat)
 - BUG (Jonah Dec 15 13:35, screenshot "Brick: 0 of 150 · dock store has 42", "conflicting evidence"): cog-project.js only moved parts when "Deliver what the dock store has" was pressed. New auto() in the 1.5 s paint interval and at the top of CX.openProject: whatever the stage still needs goes from the level's dock store to the project by itself; an open card refreshes. The button now reads "Deliver now". Applies to every level's project. Test: dev-tests/cog-project-auto.js (5), cog-project.js.
 - NEW GAME, NOT STARTED: Jonah said "go" to the plan for the 3D lizard cannon game. His brief is specs/lizard-brief-dec15.md; every decision and the five stages are in specs/lizard-game.md (working name Tailspin Battery; he has not picked the name). No code exists yet.
+
+## 2026-12-34n (builder chat) — NEW GAME: TAILSPIN BATTERY, STAGE 1 (Jonah Dec 15 13:35 "go", 13:46 "just build the lizard game yourself now")
+- The 3D lizard cannon game (working name; he has not picked from Tailspin Battery / Lizard Lob / The Basking Barrage). Brief specs/lizard-brief-dec15.md, decisions + stages specs/lizard-game.md.
+- New: lizard.js (window.WLLiz = {open(api), close(), isOpen(), _dbg}), vendor/ (three.js r160 and cannon-es 0.20, MIT, licence files, README; imported with import() only when the game opens). Save: gdata.liz = {v, coins, stars, plays, lv, at}.
+- Hooks in "Wilderland Arcade.dc.html": openLiz() (before COG-OPEN, same lock / kick / shutdown checks as openCog), an XTRA card {id:'liz'} with a drawn 96 x 64 scene, liz in the card launcher map, in onDown (xClose('WLLiz','close')), in the onBlocks list and in modApi gameList. events-admin.js: liz in all() and in the spotlight exclusion list.
+- Keys inside the game: arrows, Space, Q, E, Z, X, Escape; every key event is stopped from reaching the arcade while it is open (capture listener on window).
+- BUG fixed while building: removing a physics body inside a collide event crashed cannon-es; dogs are now taken out after the step.
+- Tests: dev-tests/lizard.js (13) on software WebGL; cog-hollow.js re-run. NOT tested: low-detail mode, the shutdown screen, real devices. Next: stage 2 (materials, weak points, world 1 with stars).
+- Cog roadmap: added stage X1 (an "Explain" card for every item), from Jonah's 13:50 message, for the hourly builder.
