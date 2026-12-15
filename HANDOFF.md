@@ -2359,3 +2359,6 @@ LEFT, in order:
 
 ## 2026-12-34p (builder chat)
 - BUG (Jonah Dec 15 14:01, screenshot of a dog and a plank in mid-air: "I'm still defying gravity! Fix this"): lizard.js: cannon-es bodies that had fallen asleep were not woken when their support was pushed away, so they hung in the air. step() now wakes every sleeping body while anything is moving (after the first shot). Test added to dev-tests/lizard2.js (9).
+
+## 2026-12-34q (builder chat) — Jonah Dec 15 14:07: "make it so you adjust your cannon side to side no other direction"
+- lizard.js: the barrel's tilt is fixed (PITCH = 0.55 rad); it used to rise with power (0.25 + 0.55 x power). Aiming only turns it (yaw); power (8 + 9 x power speed) alone sets the distance: about 6 to 26 units, the towers stand at 12 to 20. specs/lizard-game.md's formula line is out of date on this point. Tests: lizard.js, lizard2.js.
