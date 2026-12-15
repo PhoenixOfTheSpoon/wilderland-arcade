@@ -2356,3 +2356,6 @@ LEFT, in order:
 - lizard.js: MAT (glass / ice / wood / stone / metal with hp), pieces break on a hard enough knock (collide > t.broke > shatter() after the step, every body woken), weak pieces (30% hp, red tie + cracks), ice has its own low-friction contact material, ten levels built with tbl() / dogOn() / dogAt(), a Levels card (data-lz=levels, data-lz-level), Escape leaves that card before closing the game.
 - KEYS: arrows = camera (left / right orbit, up / down height); A / D = turn the cannon, W / S = power; Space, Q, E, Z, X as before.
 - Tests: dev-tests/lizard2.js (8), lizard.js (13). Not tested: low-detail mode, real devices, frame rate. Next: stage 3, the lizard kinds.
+
+## 2026-12-34p (builder chat)
+- BUG (Jonah Dec 15 14:01, screenshot of a dog and a plank in mid-air: "I'm still defying gravity! Fix this"): lizard.js: cannon-es bodies that had fallen asleep were not woken when their support was pushed away, so they hung in the air. step() now wakes every sleeping body while anything is moving (after the first shot). Test added to dev-tests/lizard2.js (9).
