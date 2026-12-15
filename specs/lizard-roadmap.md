@@ -29,6 +29,32 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 L6. (The next build label after 35a is 35b.) Balance pass (use dev-tests/lizard-win.js, a greedy win search; CHECK FIRST: boom() and the gravity and magnet forces pass a WORLD position as the
     second value of applyImpulse / applyForce, where cannon-es 0.20 may expect a point relative to the piece: if so, blasts add a large spin): play every level in the test harness with its bag; no level should be winnable with one lizard unless it is a teaching level,
     and every level must be winnable. Report the numbers.
+    NOTES FROM THE RUN OF DEC 15 22:57 UTC (L6 was started and NOT finished; no game code was changed for it; nothing below is shipped):
+    1. THE SPIN BUG IS REAL. cannon-es 0.20: applyImpulse(impulse, point) and applyForce(force, point) take a point RELATIVE to the piece's middle
+       (the twist is point x impulse). boom(), the Gravity Swap pull and the Magnet pull pass the piece's WORLD position (x about 12 to 20), so every
+       blast adds a very large spin. THE FIX is three places in lizard.js: drop the second value (or pass a zero point) in boom()'s applyImpulse and
+       in the two applyForce calls in runFx().
+    2. BUT THE FIX MAKES BLASTS WEAKER, so it was NOT shipped: with it, dev-tests/lizard3.js fails its "a barrel bursts and takes pieces with it"
+       check (the barrel breaks, the dog beside it stays). The spin was doing part of the work. So ship the fix TOGETHER with a retune: raise the push
+       in boom() (barrel 6, Explode 6, chain pop 5 are today's numbers; try about 9 to 10 first), then run every test and the search again.
+    3. THE SEARCH (dev-tests/lizard-win.js) WITH THE FIX AND TODAY'S NUMBERS won 40 of the 41 levels that have no boss; 5-5 did not finish. Shots it
+       needed (a star marks a win with the FIRST lizard of the bag alone): 1-1 1*, 1-2 1*, 1-3 2, 1-4 1*, 1-5 1*, 1-6 1*, 1-7 1*, 1-8 2, 1-9 1*,
+       2-1 1*, 2-2 1*, 2-3 1*, 2-4 1*, 2-5 2, 2-6 3, 2-7 2, 2-8 3, 2-9 1*, 3-1 1*, 3-2 1*, 3-3 1*, 3-4 2, 3-5 1*, 3-6 1*, 3-7 1*, 3-8 1*, 3-9 1*,
+       4-1 1*, 4-2 2, 4-3 2, 4-4 2, 4-5 2, 4-6 3, 4-7 3, 4-8 2, 4-9 3, 5-1 2, 5-2 3, 5-3 2, 5-4 3. So 22 levels already HAVE a one-shot, and the
+       search found it among roughly 100 to 150 plain tries (the cannon lined up with a dog or a piece, ten powers), which is far from "incredibly
+       hard": those levels need their one-shot made NARROWER, not added. How rare each is was not measured.
+    4. THE SEARCH IS TOO SLOW FOR BOSS LEVELS: 1-10, 2-10, 3-10 and 4-10 did not finish in 15 minutes (2 processors, bags of 8 to 10, every try plays
+       the whole fight again). Give the tool a boss mode first: S.god = 1, time each shot for the boss's open moment, far fewer tries a shot.
+    5. A RECORDED WIN DOES NOT ALWAYS REPLAY. Firing the search's own shots again in a fresh page won 39 of 40; 4-8 (two hanging weights) ended with
+       one dog left. The physics depends a little on what was played before. So the kept test must not replay one exact line: let it search a small
+       window round the recorded shot (a few powers and positions) and pass if any wins.
+    6. THREE STARS, THE ARITHMETIC. Today 3 stars need lizards left over >= 60% of the level's bag, rounded up (the Bigger bag upgrade adds lizards
+       but not to that count). So a bag of 2 can NEVER give 3 stars without that upgrade, not even with a one-shot (1 left, 2 needed): 2-1, 2-7, 3-1,
+       3-3, 3-6, 3-8, 4-1, 4-5. Bags of 3 and 4 give 3 stars only for a one-shot. A bag of 5 or 6 allows 2 shots, 8 or 9 allows 3, 10 allows 4 (a boss
+       alone needs 3 knocks). By the search's shot counts, 3 stars WITHOUT a one-shot is out of reach today in: all eight bag-of-2 levels, 2-5, 2-6,
+       2-8, 3-4, 4-2, 4-3, 4-4, 4-6, 4-7, 4-8, 4-9, 5-1, 5-2, 5-3, 5-4, and very likely the four boss levels. Jonah's rule says fix the bag or the
+       level; the smallest fix that keeps bags small would be a new star rule (for example 3 stars for winning within a "par" number of shots set
+       for each level from the search, 2 stars for par + 1): that is a rule change, so ask him in MORNING-REPORT.md or do it as a first guess and say so.
 
 ## Done
 - Stages 1-3 and the Dec 15 tidy-up: builds 34n to 34v (see specs/lizard-game.md).
