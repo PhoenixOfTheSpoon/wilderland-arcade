@@ -6,6 +6,7 @@ push it, confirm it is live, mark it DONE here (with the build number), and writ
 
 LOCK: before starting, add a line `IN PROGRESS: <stage> since <UTC time>` right under this paragraph and push it (docs-only commit). If such a line already
 exists and is less than 100 minutes old, another run is working: stop without changing anything. Remove the line when the stage is pushed.
+IN PROGRESS: A2. Measuring a design + placing a Factory Box since 2026-12-15 03:31 UTC (scheduled builder run)
 
 ## Jonah's decisions (do not ask again)
 - Factory Box price: the full cost of everything inside; half back on Remove; no limit per level.
