@@ -6,6 +6,7 @@ push it, confirm it is live, mark it DONE here (with the build number), and writ
 
 LOCK: before starting, add a line `IN PROGRESS: <stage> since <UTC time>` right under this paragraph and push it (docs-only commit). If such a line already
 exists and is less than 100 minutes old, another run is working: stop without changing anything. Remove the line when the stage is pushed.
+IN PROGRESS: E1. Puzzle Benches since 2026-12-15 06:42 UTC
 
 ## Jonah's decisions (do not ask again)
 - Factory Box price: the full cost of everything inside; half back on Remove; no limit per level.
@@ -39,6 +40,9 @@ D1. Scrapheap Hollow. D2. Gloomcap Caverns. D3. Magnet Moor. D4. The Long Line. 
 E1. Puzzle Benches. E2. Rush Levels. E3. Restoration Level. E4. Hollow Town. E5. Rival Factory. E6. Weekly Map (rules: see above).
 F1. The story arc (a piece with each level's project). F2. Cog Prestige ("Rebuild the Hollow").
 Also open, lower priority: how-to steps and pictures for quests 11-50 (cog-quest-help.js HELP has 0-9); a Yard that puts teleported things back on belts.
+
+## Waiting for Jonah (do NOT build these until he answers; take the next stage after them)
+- D1 to D8 (the eight new worlds): SAVE SIZE, MORNING-REPORT question 16 (Dec 15 06:40 run). Measured with `node dev-tests/cog-worlds-size.js`: a completely full half-size world costs about 27,600 characters of the cloud save in each factory. In the worst case the size tests use (both factories full, 12 full designs each) ONE new world still fits (890,540 of 900,000, with no Factory Boxes), two do not (947,452), and all eight do not fit even with no designs at all (1,081,632). Question 7 (boxes) is still open too. When he answers, build D1 first: LV / ORDER / PREV / POS in cog-levels.js hold six levels, the Hollow Map is 600 x 270, and how a Part D world opens is not decided (the builder's suggestion in question 16: free, when the Heart is built).
 
 ## Done
 - 0. Ignonite: build 2026-12-33n (cog-ignonite.js, spec specs/cog-ignonite.md, test dev-tests/cog-ignonite.js). The machine prices, seconds, power and the worth of ore / dust / ingot / filament are a first guess.
