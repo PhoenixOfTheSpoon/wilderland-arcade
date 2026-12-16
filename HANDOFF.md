@@ -2477,3 +2477,6 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard.js (13), lizard2.js (9; all 45 levels stand untouched for 8 s), lizard3.js (14), lizard4.js (11), lizard5.js (8), lizard6.js (12), lizard7.js (9), lizard8.js (26), lizard-dots.js (4), lizard9.js (8), lizard10.js (5; all 18 levels of worlds 1 and 2). Screenshot looked at: 2-8 with its barrel between the walls.
 - NOT tested / NOT done: nothing was played by a person; real devices; 2-3 and 2-6 were measured with one choosing seed only (plus the kept test); worlds 3 to 5; bosses (MORNING-REPORT question 28 still stands). The physics still differs a little from run to run (see 35c).
 - NEXT BUILD LABEL: after 35d comes 35e. Next stage: L6b again (world 3 next).
+
+## 2026-12-35e (builder chat) — Jonah Dec 15 19:40: "add hotkeys to the lizards 123456789"
+- lizard.js onKey: keys 1-9 pick the lizard kind at that place in the bag row (if any are left and no card is open); each bag button shows its number (data-key). No arcade key is involved: every key is stopped inside the game. Checked by hand-run script (pick by 3, 2, an out-of-range 9, an empty slot, 1) and dev-tests/lizard.js; no new dev-test file.
