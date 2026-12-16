@@ -28,7 +28,7 @@
 //   low-detail mode, which follows the arcade's lowFx). No WebGL: a message card with a Close button, no crash.
 (function () {
   'use strict';
-  const INK = '#121313', FONT = '"Uncut Sans",system-ui,sans-serif', NAME = 'Tailspin Battery';
+  const INK = '#121313', FONT = '"Uncut Sans",system-ui,sans-serif', NAME = 'Dogmageddon';
   let T = null, C = null, api = null, ov = null, S = null, raf = 0, loading = null;
   // levels: pieces [x, y, z, w, h, d, material], dogs [x, y, z]; the cannon sits at the origin and fires toward +x
   // STAGE 2 (34o): five materials, each with its own weight and strength (hp: how hard a knock breaks it; a knock = speed x the square root of the
@@ -75,33 +75,33 @@
     {id:'1-7', n:'Iron Hat', lz:'nnenn', pcs:[...tbl(17, 0, 0, 'wood', 'wood', 2), ...tbl(17, 0, 1, 'wood', 'metal')], dogs:[dogAt(17, 0), dogOn(17, 0, 1), dogAt(19, 1.6)]},
     {id:'1-8', n:'Three in a Row', lz:'nsennn', pcs:[...tbl(12, 0, 0, 'glass'), ...tbl(15, 0, 0, 'wood', 'wood', 3), ...tbl(18, 0, 0, 'stone', 'stone', 1)], dogs:[dogOn(12, 0, 0), dogOn(15, 0, 0), dogOn(18, 0, 0)]},
     {id:'1-9', n:'The Lookout', lz:'nnsenn', pcs:[...tbl(18, 0, 0, 'stone'), ...tbl(18, 0, 1, 'wood', 'wood', 1), ...tbl(18, 0, 2, 'glass', 'wood')], dogs:[dogOn(18, 0, 1), dogOn(18, 0, 2), dogAt(18, 0), dogAt(18, 2.6)]},
-    {id:'1-10', n:'Kennel Castle', lz:'nsenmhnnnn', pcs:[...tbl(15, -2.6, 0, 'stone', 'stone', 2), ...tbl(15, 2.6, 0, 'stone', 'stone', 1), ...tbl(15, -2.6, 1, 'wood', 'ice'), ...tbl(15, 2.6, 1, 'wood', 'ice'), ...tbl(19, 0, 0, 'metal', 'wood'), ...tbl(19, 0, 1, 'glass')], dogs:[dogOn(15, -2.6, 1), dogOn(15, 2.6, 1), dogAt(19, 0), dogOn(19, 0, 1), dogAt(15, -2.6), [22, .64, 5.2, 'B']]},
+    {id:'1-10', n:'Kennel Castle', lz:'nsenmhn', pcs:[...tbl(15, -2.6, 0, 'stone', 'stone', 2), ...tbl(15, 2.6, 0, 'stone', 'stone', 1), ...tbl(15, -2.6, 1, 'wood', 'ice'), ...tbl(15, 2.6, 1, 'wood', 'ice'), ...tbl(19, 0, 0, 'metal', 'wood'), ...tbl(19, 0, 1, 'glass')], dogs:[dogOn(15, -2.6, 1), dogOn(15, 2.6, 1), dogAt(19, 0), dogOn(19, 0, 1), dogAt(15, -2.6)]},
     // L6b part 2 (35d) THE ONE-SHOTS, WORLD 2: one more plain dog on the ground to the side in 2-1 (16, 2.6), 2-2 (18.5, -2.8), 2-3 (18, -2.4), 2-4 (18, 3.6),
     // 2-5 (20.5, -1.6) and 2-9 (16.2, 2.4); 2-6's pocket pane is stone (was glass); 2-7's ground dog stands at z 2 (was 2.6); 2-8 has a barrel between its dogs.
     // 34u WORLD 2, THE JUNKYARD: barrels, bouncy pads, seesaws, hard-hat dogs, tiny dogs. Each level hands you a FIXED line-up of lizards (lz).
     {id:'2-1', n:'Barrel Trouble', lz:'nnn', pcs:[...tbl(14, 0, 0, 'wood'), tnt(14, 0)], dogs:[dogOn(14, 0, 0), dogAt(16, 2.6)]},
     {id:'2-2', n:'Hard Hat', lz:'nnn', pcs:tbl(15, 0, 0, 'wood'), dogs:[[...dogOn(15, 0, 0), 'h'], dogAt(18.5, -2.8)]},
-    {id:'2-3', n:'Boing', lz:'bbn', pcs:[pad(11, 0), ...tbl(16, 0, 0, 'stone'), ...tbl(16, 0, 1, 'wood')], dogs:[dogOn(16, 0, 1), dogAt(18, -2.4)]},
+    {id:'2-3', n:'Boing', lz:'nnn', pcs:[pad(11, 0), ...tbl(16, 0, 0, 'stone'), ...tbl(16, 0, 1, 'wood')], dogs:[dogOn(16, 0, 1), dogAt(18, -2.4)]},
     {id:'2-4', n:'The Wall', lz:'nsn', pcs:wall(15, -2.4, 5, 'wood'), dogs:[[15, 2.2, -2], [15, 2.2, 0], [15, 2.2, 2], dogAt(18, 3.6)]},
     {id:'2-5', n:'Seesaw', lz:'nhn', pcs:[...saw(13, 0), ...tbl(18, 0, 0, 'glass')], dogs:[[13, 1.1, 0], dogOn(18, 0, 0), dogAt(20.5, -1.6)]},
     {id:'2-6', n:'The Pocket', lz:'mmnn', pcs:[...tbl(15, 0, 0, 'stone'), [14.4, .75, 0, .1, 1.5, 1, 'stone', false]], dogs:[[15, .3, 0, 't']]},
     {id:'2-7', n:'Powder Keg', lz:'nen', pcs:[...pyr(16, 0, 'wood'), tnt(16, -2.4)], dogs:[[16, 3.4, 0], dogAt(16, 2)]},
-    {id:'2-8', n:'Twin Walls', lz:'nsde', pcs:[...wall(13, -1.8, 4, 'glass'), ...wall(17, -1.8, 4, 'stone'), tnt(15, 0)], dogs:[dogAt(15, -1), [...dogAt(15, 1), 'h']]},
-    {id:'2-9', n:'Drill Bit', lz:'ddn', pcs:[...tbl(15, 0, 0, 'stone'), ...tbl(15, 0, 1, 'stone'), ...tbl(15, 0, 2, 'wood')], dogs:[dogAt(15, 0), dogOn(15, 0, 1), dogOn(15, 0, 2), dogAt(16.2, 2.4)]},
-    {id:'2-10', n:'Junk King', lz:'nsebhnnn', pcs:[...wall(14, -3, 6, 'wood'), ...tbl(18, 0, 0, 'metal', 'wood'), ...tbl(18, 0, 1, 'wood'), tnt(18, 0), pad(10, 2)], dogs:[[14, 2.2, -2], [14, 2.2, 2, 'h'], dogOn(18, 0, 1), [...dogOn(18, 0, 0), 't'], [21.5, .64, 5.4, 'B']]},
+    {id:'2-8', n:'Twin Walls', lz:'nsne', pcs:[...wall(13, -1.8, 4, 'glass'), ...wall(17, -1.8, 4, 'stone'), tnt(15, 0)], dogs:[dogAt(15, -1), [...dogAt(15, 1), 'h']]},
+    {id:'2-9', n:'Drill Bit', lz:'nnn', pcs:[...tbl(15, 0, 0, 'stone'), ...tbl(15, 0, 1, 'stone'), ...tbl(15, 0, 2, 'wood')], dogs:[dogAt(15, 0), dogOn(15, 0, 1), dogOn(15, 0, 2), dogAt(16.2, 2.4)]},
+    {id:'2-10', n:'Junk King', lz:'nsenhn', pcs:[...wall(14, -3, 6, 'wood'), ...tbl(18, 0, 0, 'metal', 'wood'), ...tbl(18, 0, 1, 'wood'), tnt(18, 0), pad(10, 2)], dogs:[[14, 2.2, -2], [14, 2.2, 2, 'h'], dogOn(18, 0, 1), [...dogOn(18, 0, 0), 't']]},
     // L6b part 3 (35f) THE ONE-SHOTS, WORLD 3: one more plain dog on the ground in 3-1 (16, -2.6), 3-2 (17, 1.8), 3-3 (19, 2.2), 3-5 (16.6, -3.6), 3-6 (19, -4),
     // 3-7 (16.5, 3.6), 3-8 (17.5, 1.6) and 3-9 (15, 0: between the front tables and the tower); 3-4's table top is stone (was ice).
     // WORLD 3, THE FROZEN POND: ice, pyramids, heavy dogs, and the stranger lizards.
     {id:'3-1', n:'Thin Ice', lz:'nnn', pcs:[...tbl(14, 0, 0, 'ice'), ...tbl(14, 0, 1, 'ice')], dogs:[dogOn(14, 0, 0), dogOn(14, 0, 1), dogAt(16, -2.6)]},
-    {id:'3-2', n:'Snow Heap', lz:'nkn', pcs:pyr(15, 0, 'ice'), dogs:[[15, 3.4, 0, 'w'], dogAt(17, 1.8)]},
-    {id:'3-3', n:'Cold Snap', lz:'fnn', pcs:[...tbl(16, 0, 0, 'stone'), ...tbl(16, 0, 1, 'stone')], dogs:[dogOn(16, 0, 0), dogOn(16, 0, 1), dogAt(19, 2.2)]},
-    {id:'3-4', n:'Slide', lz:'bnn', pcs:[pad(10, 0), ...saw(13, 0), ...tbl(17, 0, 0, 'ice', 'stone')], dogs:[[13, 1.1, 0], dogOn(17, 0, 0)]},
+    {id:'3-2', n:'Snow Heap', lz:'nnn', pcs:pyr(15, 0, 'ice'), dogs:[[15, 3.4, 0, 'w'], dogAt(17, 1.8)]},
+    {id:'3-3', n:'Cold Snap', lz:'nnn', pcs:[...tbl(16, 0, 0, 'stone'), ...tbl(16, 0, 1, 'stone')], dogs:[dogOn(16, 0, 0), dogOn(16, 0, 1), dogAt(19, 2.2)]},
+    {id:'3-4', n:'Slide', lz:'nnn', pcs:[pad(10, 0), ...saw(13, 0), ...tbl(17, 0, 0, 'ice', 'stone')], dogs:[[13, 1.1, 0], dogOn(17, 0, 0)]},
     {id:'3-5', n:'Big Fellows', lz:'hhn', pcs:wall(15, -1.8, 4, 'stone'), dogs:[[15, 2.2, -1, 'w'], [15, 2.2, 1, 'w'], dogAt(16.6, -3.6)]},
-    {id:'3-6', n:'Chain Gang', lz:'cnn', pcs:[...wall(14, -2.4, 5, 'wood'), ...wall(16.2, -2.4, 5, 'wood')], dogs:[[14, 2.2, -1.5], [14, 2.2, 1.5], [16.2, 2.2, 0], dogAt(19, -4)]},
-    {id:'3-7', n:'Magnet Mine', lz:'ann', pcs:[...tbl(15, 0, 0, 'metal', 'stone'), ...tbl(15, 0, 1, 'stone')], dogs:[[...dogOn(15, 0, 0), 't'], dogOn(15, 0, 1), dogAt(16.5, 3.6)]},
-    {id:'3-8', n:'Upside Down', lz:'gnn', pcs:tbl(16, 0, 0, 'stone', 'metal'), dogs:[[...dogAt(16, 0), 'h'], dogOn(16, 0, 0), dogAt(17.5, 1.6)]},
+    {id:'3-6', n:'Chain Gang', lz:'nnn', pcs:[...wall(14, -2.4, 5, 'wood'), ...wall(16.2, -2.4, 5, 'wood')], dogs:[[14, 2.2, -1.5], [14, 2.2, 1.5], [16.2, 2.2, 0], dogAt(19, -4)]},
+    {id:'3-7', n:'Magnet Mine', lz:'nnn', pcs:[...tbl(15, 0, 0, 'metal', 'stone'), ...tbl(15, 0, 1, 'stone')], dogs:[[...dogOn(15, 0, 0), 't'], dogOn(15, 0, 1), dogAt(16.5, 3.6)]},
+    {id:'3-8', n:'Upside Down', lz:'nnn', pcs:tbl(16, 0, 0, 'stone', 'metal'), dogs:[[...dogAt(16, 0), 'h'], dogOn(16, 0, 0), dogAt(17.5, 1.6)]},
     {id:'3-9', n:'Glass Palace', lz:'sen', pcs:[...tbl(13, -2, 0, 'glass'), ...tbl(13, 2, 0, 'glass'), ...tbl(17, 0, 0, 'glass'), ...tbl(17, 0, 1, 'glass')], dogs:[dogOn(13, -2, 0), dogOn(13, 2, 0), dogOn(17, 0, 0), dogOn(17, 0, 1), dogAt(15, 0)]},
-    {id:'3-10', n:'The Pond', lz:'nsefghnnn', pcs:[...pyr(13, -3.2, 'ice'), ...wall(17, -1.2, 3, 'stone'), ...tbl(20, 0, 0, 'wood', 'ice'), tnt(17, 2.6), pad(10, 2)], dogs:[[13, 3.4, -3.2, 'w'], [17, 2.2, -1], [17, 2.2, 1, 'h'], dogOn(20, 0, 0), [21.5, .64, 5.4, 'B']]},
+    {id:'3-10', n:'The Pond', lz:'nsennh', pcs:[...pyr(13, -3.2, 'ice'), ...wall(17, -1.2, 3, 'stone'), ...tbl(20, 0, 0, 'wood', 'ice'), tnt(17, 2.6), pad(10, 2)], dogs:[[13, 3.4, -3.2, 'w'], [17, 2.2, -1], [17, 2.2, 1, 'h'], dogOn(20, 0, 0)]},
     // L6b part 4 (35h): 4-3, 4-6 and 4-7 each have a very hard one-shot (4-3 a dog moved, 4-6 the hard hat dog stands by the door, 4-7 weak table legs and the tyre dog stands behind the table). The other six of world 4 are not done.
     // L1 (34w) WORLD 4, THE OLD FARM: straw, brick, rubber, rooms with roofs, bridges, and weights hanging on ropes.
     {id:'4-1', n:'Straw House', lz:'nnn', pcs:[...tbl(14, 0, 0, 'straw'), ...tbl(14, 0, 1, 'straw')], dogs:[dogOn(14, 0, 0), dogOn(14, 0, 1)]},
@@ -110,17 +110,17 @@
     {id:'4-4', n:'The Bridge', lz:'nsnn', pcs:[...bridge(15, 0, 'stone', 'wood', 1), [19, .5, -3.4, 1, 1, 1, 'brick', false]], dogs:[[15, 2.72, -1.3], [15, 2.72, 1.3], [19, 1.42, -3.4, 'h']]},
     {id:'4-5', n:'The Weight', lz:'mnn', pcs:hang(15, 0, 4.4, 1.2, 'stone'), dogs:[dogAt(15, 0), [15, 5.12, 1]]},
     {id:'4-6', n:'Hay Loft', lz:'nen', pcs:[...room(16, 0, 0, 'brick', 'wood'), ...room(16, 0, 1, 'straw'), ...roof(16, 0, 1, 'straw', 2.6, 2.6)], dogs:[dogIn(16, 0, 0), dogIn(16, 0, 1), [...dogAt(14.2, -.8), 'h']]},
-    {id:'4-7', n:'Tyre Yard', lz:'bnn', pcs:[[13, .5, -2, 1, 1, 1, 'rubber', false], [13, .5, -.9, 1, 1, 1, 'rubber', false], [13, 1.5, -1.45, 1, 1, 1, 'rubber', false], ...tbl(17, 1.5, 0, 'stone', 'wood', 3), [19.4, 1.4, 1.5, .6, 2.8, 4, 'rubber', false]], dogs:[dogAt(18.4, 0), [...dogAt(17, 1.5), 'w'], [...dogOn(17, 1.5, 0), 'h']]},
+    {id:'4-7', n:'Tyre Yard', lz:'nnn', pcs:[[13, .5, -2, 1, 1, 1, 'rubber', false], [13, .5, -.9, 1, 1, 1, 'rubber', false], [13, 1.5, -1.45, 1, 1, 1, 'rubber', false], ...tbl(17, 1.5, 0, 'stone', 'wood', 3), [19.4, 1.4, 1.5, .6, 2.8, 4, 'rubber', false]], dogs:[dogAt(18.4, 0), [...dogAt(17, 1.5), 'w'], [...dogOn(17, 1.5, 0), 'h']]},
     {id:'4-8', n:'Drop Zone', lz:'mns', pcs:[...hang(14, -2.6, 4.8, 1.1, 'stone'), ...tbl(14, -2.6, 0, 'wood', 'glass'), ...hang(18, 2.6, 4.8, 1.1, 'stone'), ...tbl(18, 2.6, 0, 'wood', 'straw')], dogs:[dogAt(14, -2.6), dogAt(18, 2.6), [18, 5.36, 3.6, 't']]},
     {id:'4-9', n:'Straw, Wood, Brick', lz:'nnseh', pcs:[...room(12, -3.6, 0, 'straw'), ...roof(12, -3.6, 0, 'straw', 2.6, 2.6), ...room(16, 0, 0, 'wood', 'wood', 1), ...roof(16, 0, 0, 'wood', 2.6, 2.6), ...room(20, 3.6, 0, 'brick'), ...roof(20, 3.6, 0, 'brick', 2.6, 2.6)], dogs:[dogIn(12, -3.6, 0), dogIn(16, 0, 0), [...dogIn(20, 3.6, 0), 'h']]},
-    {id:'4-10', n:'The Big Barn', lz:'nnsedhnnn', pcs:[...room(18, 0, 0, 'brick'), ...room(18, 0, 1, 'wood', 'wood', 2), ...roof(18, 0, 1, 'straw', 2.6, 2.6), ...hang(13, -3.4, 4.8, 1.1, 'stone'), tnt(13, -3.4), ...tbl(15.2, -3.4, 0, 'straw'), ...bridge(14, 3.6, 'brick', 'wood', 1), [21, 1.4, 0, .6, 2.8, 4, 'rubber', false]], dogs:[dogIn(18, 0, 0), dogIn(18, 0, 1), dogOn(15.2, -3.4, 0), [14, 2.72, 2.4], [14, 2.72, 4.8, 'h'], [22.5, .64, -5.8, 'B']]},
+    {id:'4-10', n:'The Big Barn', lz:'nnsenh', pcs:[...room(18, 0, 0, 'brick'), ...room(18, 0, 1, 'wood', 'wood', 2), ...roof(18, 0, 1, 'straw', 2.6, 2.6), ...hang(13, -3.4, 4.8, 1.1, 'stone'), tnt(13, -3.4), ...tbl(15.2, -3.4, 0, 'straw'), ...bridge(14, 3.6, 'brick', 'wood', 1), [21, 1.4, 0, .6, 2.8, 4, 'rubber', false]], dogs:[dogIn(18, 0, 0), dogIn(18, 0, 1), dogOn(15.2, -3.4, 0), [14, 2.72, 2.4], [14, 2.72, 4.8, 'h']]},
     // L2 (34x) WORLD 5, THE FAIRGROUND (five levels so far): swinging weights. Dogs stand just out of the swing's reach (2.4 each way).
     {id:'5-1', n:'Wrecking Ball', lz:'nnn', pcs:[...swing(13, 0, 4.2, 3.15, .8), ...tbl(19.4, 0, 0, 'glass'), [17, .5, 3.4, 1, 1, 1, 'brick', false]], dogs:[dogAt(16.7, 0), [...dogOn(19.4, 0, 0), 'h'], [17, 1.42, 3.4]]},
     {id:'5-2', n:'Two Swings', lz:'nnnn', pcs:[...swing(13, -3, 4.2, 3.15, .8), ...swing(13, 3, 4.2, 3.15, -.8), ...room(18.4, -3, 0, 'straw'), ...roof(18.4, -3, 0, 'straw', 2.6, 2.6)], dogs:[dogIn(18.4, -3, 0), [...dogAt(17, 3), 'h']]},
     {id:'5-3', n:'Skittles', lz:'nsn', pcs:[...swing(12.5, 0, 4.2, 3.15, .8), pin(16.6, 0), pin(17.8, -.7), pin(17.8, .7), pin(19, -1.4), pin(19, 0), pin(19, 1.4)], dogs:[[16.6, 1.94, 0], [17.8, 1.94, -.7], [19, 1.94, 1.4], [19, 1.94, -1.4, 't']]},
     {id:'5-4', n:'Short Fuse', lz:'mnnn', pcs:[...swing(13, 0, 4.2, 3.15, .8), tnt(16.7, 0), ...room(19.6, 0, 0, 'straw', 'wood'), [16.7, .5, 2.6, 1, 1, 1, 'brick', false]], dogs:[dogAt(16.7, 1), dogIn(19.6, 0, 0), dogOn(19.6, 0, 0), [16.7, 1.42, 2.6, 'h']]},
     {id:'5-5', n:'The Big Swing', lz:'nnseh', pcs:[...swing(12, -3.2, 4.2, 3.15, .8), ...swing(15, 3.2, 4.2, 3.15, -.8), ...tbl(16, -3.2, 0, 'glass', 'wood'), ...tbl(16, -3.2, 1, 'glass'), ...bridge(19.6, 3.2, 'brick', 'wood', 1), tnt(18.4, 0)], dogs:[dogAt(16, -3.2), dogOn(16, -3.2, 1), [19.6, 2.72, 2], [19.6, 2.72, 4.4, 'h'], [...dogAt(19.4, -.4), 'w']]}];
-  const WORLDS = ['The Backyard', 'The Junkyard', 'The Frozen Pond', 'The Old Farm', 'The Fairground'], CODE = {n:'normal', s:'split', e:'explode', m:'small', h:'huge', b:'bounce', k:'sticky', d:'drill', c:'chain', g:'gravity', f:'freeze', a:'magnet'};
+  const WORLDS = ['The Backyard', 'The Junkyard', 'The Frozen Pond', 'The Old Farm', 'The Fairground'], CODE = {n:'normal', s:'split', e:'explode', m:'small', h:'huge'};   // 35k (Jonah Dec 16): only these five lizards; the others and the boss dogs are gone (their code is still here, unused)
   // L6 (35b) THREE STARS (Jonah, Dec 15: "make sure every level you can get 3 stars in some way"). The old rule (60% of the bag left over) could not
   // be met in 23 levels: a bag of 2 needed 2 left over. Now each level has a PAR: the shots the win search (dev-tests/lizard-win.js) needs, never
   // under 2. Three stars = win with no more shots than par (or than 40% of the bag, the old rule, if that is more). Told to the player as
@@ -134,15 +134,8 @@
     normal:{n:'Pim', t:'Normal', d:'A plain, calm lizard.', r:.34, m:5, sp:1, need:0, col:0x8fae7a},
     split:{n:'The Triplets', t:'Split', d:'Tap in mid-air: one becomes three.', r:.3, m:4, sp:1, need:2, col:0x7fb0a8, tap:1},
     explode:{n:'Fizz', t:'Explode', d:'Tap, or wait for the hit: a big bang.', r:.34, m:5, sp:1, need:4, col:0xc9694a, tap:1},
-    small:{n:'Dot', t:'Small', d:'Tiny and fast. Gets through gaps.', r:.18, m:2, sp:1.3, need:6, col:0xd9c05a},
-    huge:{n:'Boulder', t:'Huge', d:'Very big and very heavy.', r:.62, m:26, sp:.92, need:8, col:0x6f8a5a},
-    bounce:{n:'Boing', t:'Bounce', d:'Bounces off everything, for a long time.', r:.32, m:4, sp:1, need:10, col:0xc98fb0},
-    sticky:{n:'Gum', t:'Sticky', d:'Glues the pieces it hits to each other.', r:.34, m:5, sp:1, need:12, col:0xb0d06a},
-    drill:{n:'Auger', t:'Drill', d:'Bores straight through the first piece it meets (not metal).', r:.3, m:6, sp:1.1, need:14, col:0x9a9aa8},
-    chain:{n:'Domino', t:'Chain Reaction', d:'What it touches pops, and sets off what is next to it.', r:.34, m:5, sp:1, need:16, col:0xd98a3a},
-    gravity:{n:'Upsy', t:'Gravity Swap', d:'Tap, or wait for the hit: nearby pieces drift UP for a moment.', r:.34, m:5, sp:1, need:18, col:0x8a7ac0, tap:1},
-    freeze:{n:'Brr', t:'Freeze', d:'Turns the pieces near its hit to brittle, slippery ice.', r:.34, m:5, sp:1, need:20, col:0xbfe0f0},
-    magnet:{n:'Clink', t:'Magnet', d:'Tap in mid-air: pulls stone and metal toward it.', r:.34, m:5, sp:1, need:22, col:0xc24a3a, tap:1}};
+    small:{n:'Dot', t:'Fast', d:'Light and very fast.', r:.34, m:3, sp:1.3, need:6, col:0xd9c05a},
+    huge:{n:'Boulder', t:'Huge', d:'Very big and very heavy.', r:.62, m:26, sp:.92, need:8, col:0x6f8a5a}};
   const KORDER = Object.keys(KINDS);
   const DOGS = ['Biscuit', 'Colonel Wags', 'Mop', 'Dunkin', 'Sir Barksalot'];
   const el = (tag, css, txt) => { const e = document.createElement(tag); if (css) Object.assign(e.style, css); if (txt != null) e.textContent = txt; return e; };
@@ -373,6 +366,8 @@
   const resize = () => { if (!ov || !S.ren) return; const w = S.cv.clientWidth || innerWidth, h = S.cv.clientHeight || innerHeight; S.ren.setSize(w, h, false); S.cam.aspect = w/Math.max(1, h); S.cam.updateProjectionMatrix(); };
   // ---------- open / close ----------
   const build = () => { const low = !!(api.lowFx && api.lowFx()); S = {low, sv:save0() || fresh(), things:[], puffs:[], dots:[], time:0, yaw:0, pitch:PITCH, power:.45, camA:.55, camH:.42, camD:17, look:8, kind:'normal', fx:[], cons:[], ropes:[], balls:[], left:0, shots:0, calm:0, rec:[], big:0, over:'', kick:0};
+    // 35k (Jonah Dec 16): seven lizards were taken out of the game. Coins spent on their upgrades come back ONCE (sv.refK); sv.up.k keeps its old values (nothing is deleted).
+    { const sv = S.sv, K0 = (sv.up && sv.up.k) || {}; if (!sv.refK) { let back = 0; ['bounce', 'sticky', 'drill', 'chain', 'gravity', 'freeze', 'magnet'].forEach(k => { for (let i = 0; i < Math.min(3, K0[k] | 0); i++) back += KPRICE[i]; }); sv.refK = 1; if (back > 0) { sv.coins = (sv.coins | 0) + back; S.refBack = back; } save(); } }
     S.sv.stars = S.sv.stars || {}; S.sv.coins = Number(S.sv.coins) || 0; S.cv = el('canvas', {display:'block', width:'100%', height:'100%', touchAction:'none'}); ov.append(S.cv);
     try { S.ren = new T.WebGLRenderer({canvas:S.cv, antialias:!low, powerPreference:'low-power'}); } catch (e) { S.ren = null; } if (!S.ren) return false;
     S.ren.setPixelRatio(Math.min(low ? 1 : 1.5, window.devicePixelRatio || 1)); S.scene = new T.Scene(); S.scene.background = new T.Color(0xd9d2b8); S.cam = new T.PerspectiveCamera(50, 1, .1, 200);
@@ -394,7 +389,7 @@
     open:a => { if (ov) return; api = a; ov = el('div', {position:'fixed', inset:'0', zIndex:'99960', background:'#d9d2b8', overflow:'hidden', userSelect:'none', WebkitUserSelect:'none'}); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', NAME); document.body.append(ov);
       const wait = el('div', {position:'absolute', inset:'0', display:'flex', alignItems:'center', justifyContent:'center', font:'900 20px ' + FONT, color:INK}, 'Loading the cannon...'); ov.append(wait); window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', resize);
       if (!window.WLLizSnd && !document.querySelector('script[data-lz-snd]')) { const sc = document.createElement('script'); sc.src = new URL('lizard-sound.js?v=' + (window.WL_BUILD || ''), document.baseURI).href; sc.dataset.lzSnd = '1'; sc.onload = () => tune(); document.head.appendChild(sc); }   /* 35a: sound is its own small file; the game runs without it */
-      load().then(() => { if (!ov) return; wait.remove(); let ok = false; try { ok = build(); } catch (e) { console.error('[lizard]', e); ok = false; } if (!ok) { noGL('This device or browser could not start 3D graphics (WebGL). Try another browser, or turn on hardware acceleration.'); return; } raf = requestAnimationFrame(frame); }).catch(() => { if (ov) { wait.remove(); noGL('The game files could not be loaded. Check your connection and try again.'); } }); },
+      load().then(() => { if (!ov) return; wait.remove(); let ok = false; try { ok = build(); } catch (e) { console.error('[lizard]', e); ok = false; } if (!ok) { noGL('This device or browser could not start 3D graphics (WebGL). Try another browser, or turn on hardware acceleration.'); return; } if (S.refBack) setTimeout(() => { toast('Seven lizards have left the game. The ' + S.refBack + ' coins you spent on their upgrades are back.'); toastT = 7; }, 1500); raf = requestAnimationFrame(frame); }).catch(() => { if (ov) { wait.remove(); noGL('The game files could not be loaded. Check your connection and try again.'); } }); },
     close:() => { if (!ov) return; cancelAnimationFrame(raf); untune(); rpEl = null; window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKey, true); window.removeEventListener('resize', resize); try { if (S && S.sv && S.world) save(); } catch (e) {} try { if (S && S.ren) { S.ren.dispose(); S.ren.forceContextLoss && S.ren.forceContextLoss(); } } catch (e) {} ov.remove(); ov = null; hudEl = cardEl = toastEl = pickEl = bossEl = null; ptrs.clear(); aim = orb = null; const a = api; S = null; try { a && a.closed && a.closed(); } catch (e) {} },
     _dbg:{ S:() => S, replay:() => replay(), endReplay:() => endReplay(), runReplay:dt => runReplay(dt), BIG, post:() => post(), LEVELS, KINDS, BOSS, bossOpen:() => !!(S.bossT && bossOpen(S.bossT)), UPS, KPRICE, speedOf:pw => speedOf(pw), power:() => power(S.flying), pick:k => { S.force = k; }, runFx, fire:(yaw, power) => { S.yaw = yaw; S.power = power; S.pitch = .25 + S.power*.55; return fire(); }, run:secs => { for (let i = 0; i < secs*60; i++) step(1/60); }, start:i => startLevel(i), dogsLeft:() => dogsLeft(), knockAll:() => { S.shots = S.shots || 1; S.things.filter(t => t.kind == 'dog').forEach(knock); } }
   };

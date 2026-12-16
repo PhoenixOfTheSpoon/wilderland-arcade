@@ -1,4 +1,6 @@
 // 34z: Tailspin Battery L4: the boss dog at the end of worlds 1 to 4, checked against Jonah's boss rules: it waits for the first shot; telegraphs of
+// RETIRED in 35k: Jonah took the boss dogs out of the game (Dec 16). Kept for the code that is still in lizard.js, but it no longer runs.
+if (!process.env.LIZ_BOSS) { console.log('SKIPPED: boss dogs were removed in 35k'); process.exit(0); }
 // .6 s or more; safe gaps; breathers of 2 s; never more than 3 balls; no hit over 40% of the hearts; each phase staggered its own way; a variety bonus.
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 460) : '')); };

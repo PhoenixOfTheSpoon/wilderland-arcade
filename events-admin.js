@@ -16,7 +16,7 @@
       '.wlev input[type=checkbox]{min-height:0;width:24px;height:24px}.wlev input.m{flex:2 1 200px;min-width:140px}.wlev-sec{font-weight:800;font-size:12px;letter-spacing:.12em;margin:12px 0 6px}' +
       '.wlev-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}';
     document.head.appendChild(s); };
-  const all = () => [...api.games, {id:'sugar', title:'Sugar Siege'}, {id:'wilds', title:'The Wilds'}, {id:'cog', title:'Cog Hollow'}, {id:'liz', title:'Tailspin Battery'}, {id:'monty', title:"Monty's Mountains"}];   /* 32m: every game can be locked */
+  const all = () => [...api.games, {id:'sugar', title:'Sugar Siege'}, {id:'wilds', title:'The Wilds'}, {id:'cog', title:'Cog Hollow'}, {id:'liz', title:'Dogmageddon'}, {id:'monty', title:"Monty's Mountains"}];   /* 32m: every game can be locked */
   const clock = ms => { const d = new Date(ms); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
   // "10:30" typed in a time box = the next time the clock shows 10:30 (today, or tomorrow if that has passed)
   const atTime = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(v || ''); if (!m) return 0; const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); };

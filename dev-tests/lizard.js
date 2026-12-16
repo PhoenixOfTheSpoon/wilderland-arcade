@@ -3,9 +3,9 @@
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}, hasTouch:true}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 360) : '')); };
  const E = s => p.evaluate(s); const W = ms => p.waitForTimeout(ms); await W(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
- let r = await E(`({card:/TAILSPIN BATTERY/.test(document.body.innerText)})`); ok('a Tailspin Battery card is on the arcade floor', r.card, r);
+ let r = await E(`({card:/DOGMAGEDDON/.test(document.body.innerText)})`); ok('a Dogmageddon card is on the arcade floor', r.card, r);
  await E(app + '.openLiz()'); await W(4000);
- r = await E(`({open:!!window.WLLiz && WLLiz.isOpen(), nogl:!!document.querySelector('[data-lz-nogl]'), dlg:!!document.querySelector('div[aria-label="Tailspin Battery"]'), S:!!(window.WLLiz && WLLiz._dbg.S() && WLLiz._dbg.S().world)})`);
+ r = await E(`({open:!!window.WLLiz && WLLiz.isOpen(), nogl:!!document.querySelector('[data-lz-nogl]'), dlg:!!document.querySelector('div[aria-label="Dogmageddon"]'), S:!!(window.WLLiz && WLLiz._dbg.S() && WLLiz._dbg.S().world)})`);
  ok('the game opens over the arcade', r.open && r.dlg, r);
  if (r.nogl || !r.S) { console.log('SKIPPED the play tests: this test browser could not start WebGL; the game showed its "cannot start here" card instead'); ok('without WebGL a clear card with a Close button shows, no crash', r.nogl && !!(await E(`!!document.querySelector('[data-lz=close]')`)), r); await E(`document.querySelector('[data-lz=close]').click()`); await W(200); ok('Close leaves the game', !(await E('WLLiz.isOpen()'))); await b.close(); return; }
  await p.screenshot({path:'/home/claude/scratch/liz1.png'});
@@ -22,7 +22,7 @@ const L = require('./lib.js');
  r = await E(`(()=>{ const D = WLLiz._dbg, S = D.S(); for (let i = 0; i < 5; i++) { D.fire(-.9, .2); D.run(6.5); } D.run(4); return {over:S.over, left:S.left, card:(document.querySelector('[data-lz-card]') || {dataset:{}}).dataset.lzCard, dogs:D.dogsLeft()}; })()`); ok('five wild misses: out of lizards, the level is lost, dogs still up', r.over == 'lost' && r.left == 0 && r.card == 'lost' && r.dogs == 3, r);
  // keys stay inside the game; Escape closes it; reopen keeps the save
  const fs0 = await E(`!!${app}.state.music`); await p.keyboard.press('m'); await p.keyboard.press('t'); await W(150); r = await E(`({music:!!${app}.state.music == ${fs0}, chat:!document.querySelector('[data-chat-open]'), open:WLLiz.isOpen()})`); ok('M and T do not reach the arcade while the game is open', r.music && r.open, r);
- await p.keyboard.press('Escape'); await W(300); r = await E(`({open:WLLiz.isOpen(), dlg:!!document.querySelector('div[aria-label="Tailspin Battery"]')})`); ok('Escape closes the game', !r.open && !r.dlg, r);
+ await p.keyboard.press('Escape'); await W(300); r = await E(`({open:WLLiz.isOpen(), dlg:!!document.querySelector('div[aria-label="Dogmageddon"]')})`); ok('Escape closes the game', !r.open && !r.dlg, r);
  await E(app + '.openLiz()'); await W(2500); r = await E(`(()=>{ const S = WLLiz._dbg.S(); return {li:S.li, coins:S.sv.coins, stars:S.sv.stars['1-1']}; })()`); ok('opening again: the stars and coins are still there, and you are on the level you reached', r.li == 1 && r.coins >= 10 && r.stars >= 1, r);
  // touch aiming: a drag down and to the side changes yaw and power, letting go fires
  await E('WLLiz._dbg.start(0)'); const cdp = await p.context().newCDPSession(p); const tp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints:type == 'touchEnd' ? [] : [{x, y}]});
