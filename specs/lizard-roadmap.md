@@ -44,6 +44,23 @@ L6b. (The next build label after 35d is 35e.) THE ONE-SHOTS. WORLDS 1 AND 2 ARE 
     4. Put it in lizard.js, then `dev-tests/lizard10.js write <indexes>` (records a one-shot each), `dev-tests/lizard9.js <indexes> write` (new 3-star
        lines), add the ids to the "covers" check in lizard10.js, and run every lizard test: older tests that open a changed level and count its
        dogs need their numbers changed (35c had to touch lizard.js, lizard2.js, lizard6.js, lizard8.js in dev-tests).
+    WORLD 3, FIRST NUMBERS (measured Dec 16 02:26 to 02:34 UTC after 35d shipped; NOTHING below is built; level indexes 20 to 28).
+    TODAY (aimed, 200 tries; "plain" = the lined-up search wins with its first shot): 3-1 10% plain, 3-2 11% plain, 3-3 9.5% plain, 3-4 3% and
+    2 shots, 3-5 20.5% plain, 3-6 15.5% plain, 3-7 25.5% plain, 3-8 1% plain, 3-9 1% plain.
+    WITH ONE MORE PLAIN GROUND DOG at the place given (wins of 250 aimed tries, ONE seed; every one not named needed 2 search shots, not plain):
+    3-1 Thin Ice: (16, -2.6) 1 win: CANDIDATE. (16, 2.6), (17, -3), (15, 3): 0.
+    3-2 Snow Heap: (17, 2.6), (17, -2.8), (18, 2.4), (16.5, 3): all 0. Try nearer the heap (z 1.8 to 2.2) or a second small pile.
+    3-3 Cold Snap: (19, 2.2) 1 win: CANDIDATE. (18, 2.6), (18, -2.6), (17.5, 3): 0.
+    3-4 Slide: (19.5, 2), (19.5, -1.8), (20.5, -1.4): 0; (20, 2.4): 0 and 3 search shots (too many). It is 3% and not plain with no extra dog: try a
+        tougher table (wood for ice) instead of a dog, as the stone pane did for 2-6.
+    3-5 Big Fellows: (17.5, -3.8) 1 win: CANDIDATE. (18, 3.6), (17, 4), (18, -3.4): 0.
+    3-6 Chain Gang: (19, 4) 1 win, 2 shots: CANDIDATE. (19, 3.6) and (18.5, -3.8): 1 win each but PLAIN. (19, -3.4): 0.
+    3-7 Magnet Mine: (17, 2.6) 3 wins, (16.5, 3) 3 wins: usable but near the limit (the kept test allows 5 of 300); (17, -2.6) 6 and (18, 2.4) 5: too easy.
+        Try further out: (17, 3.2), (16.5, 3.6).
+    3-8 Upside Down: (18, 2.6), (18, -2.4), (17.5, 2.2), (18.5, -2): all 0, 2 shots. Try nearer (z 1.6 to 2) or a dog behind at x 18, z 1.
+    3-9 Glass Palace: (19, 2.6), (19, -2.4), (19.5, 2): 0 and STILL plain (the search's first shot wins); (20, -2): 0, 2 shots. Not solved: the extra
+        dog is hit by the plain shot's debris or missed by everything. Try a dog on the ground between the front tables at (13, 0), or a hard hat on one dog.
+    Each candidate still needs step 3 (500 tries with another seed, search run twice) before it goes into lizard.js.
     The old text of this stage follows; (a)'s world-1 levels and (b)'s aimed mode are done.
     THE ONE-SHOTS, the half of L6 that is NOT built. Part 1 of L6 shipped as 35b (see Done): the spin fix, the
     retune, the three-star rule and its proof. STILL TO DO, from Jonah's ONE-SHOT rule above:
