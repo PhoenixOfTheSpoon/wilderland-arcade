@@ -2466,3 +2466,14 @@ LEFT, in order:
 - NOT tested / NOT done: nothing was played by a person, so whether the one-shots feel findable at all is unknown (they are about 1 try in 100 to 500 for a random aimed shot); real devices; worlds 2 to 5; bosses (a boss needs 3 knocks, so a one-shot cannot exist there under the boss rules: MORNING-REPORT question 28).
 - KNOWN WEAK SPOT: the physics differs a little from run to run. In one run the lined-up search cleared 1-4 with its FIRST shot (normal, cannon 0.5, power 0.28); the same shot did not win again in three later runs, where the search needed two (the kept line for 1-4 is that 2-shot one). So lizard10.js check 3 could fail for 1-4 now and then: if it does, move 1-4's third dog (15, 3) a little further out and measure again.
 - NEXT BUILD LABEL: after 35c comes 35d. Next stage: L6b again (world 2 next).
+
+
+## 2026-12-35d (scheduled lizard builder run, Dec 16 01:57 UTC) — TAILSPIN BATTERY: L6b part 2, a very hard one-shot in every level of world 2
+- One world again: WORLD 2 (2-1 to 2-9). Worlds 3 to 5 and the four boss levels are NOT done; L6b stays first in specs/lizard-roadmap.md with the method and what world 2 added to it.
+- lizard.js: only the LEVELS lines of 2-1 to 2-9 and one comment. One more plain dog on the ground to the side in 2-1, 2-2, 2-3, 2-4, 2-5, 2-9; 2-6's front pane is stone (was glass); 2-7's ground dog stands at z 2 (was 2.6); 2-8 has a barrel between its dogs. Positions, the rates before and after and one winning one-shot for each: the L6b part 2 line in specs/lizard-game.md. Bags, pars and the star rule are unchanged. No other game file touched; the arcade changes are the build label and What's New only.
+- What players get: an ordinary first shot no longer clears 2-1, 2-2, 2-3, 2-4 or 2-9 (it did before); the search still wins every level with 3 stars (2 shots, 3 in 2-6); each level hides one rare one-lizard win.
+- SAVE: nothing added or removed. Stars already earned stay. A win pays 5 coins more in the six levels with one more dog.
+- dev-tests: lizard-oneshots.json and lizard-lines.json have new lines for 2-1 to 2-9; lizard10.js covers worlds 1 and 2; lizard3.js and lizard9.js changed only where they counted dogs in 2-1 and 2-2.
+- Tests run, all on software WebGL, all passing: lizard.js (13), lizard2.js (9; all 45 levels stand untouched for 8 s), lizard3.js (14), lizard4.js (11), lizard5.js (8), lizard6.js (12), lizard7.js (9), lizard8.js (26), lizard-dots.js (4), lizard9.js (8), lizard10.js (5; all 18 levels of worlds 1 and 2). Screenshot looked at: 2-8 with its barrel between the walls.
+- NOT tested / NOT done: nothing was played by a person; real devices; 2-3 and 2-6 were measured with one choosing seed only (plus the kept test); worlds 3 to 5; bosses (MORNING-REPORT question 28 still stands). The physics still differs a little from run to run (see 35c).
+- NEXT BUILD LABEL: after 35d comes 35e. Next stage: L6b again (world 3 next).
