@@ -26,7 +26,25 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
   later level change cannot quietly break them. Tell Jonah which levels had to be changed.
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
-L6. (The next build label after 35a is 35b.) Balance pass (use dev-tests/lizard-win.js, a greedy win search; CHECK FIRST: boom() and the gravity and magnet forces pass a WORLD position as the
+L6b. (The next build label after 35b is 35c.) THE ONE-SHOTS, the half of L6 that is NOT built. Part 1 of L6 shipped as 35b (see Done): the spin fix, the
+    retune, the three-star rule and its proof. STILL TO DO, from Jonah's ONE-SHOT rule above:
+    (a) 21 levels are won by an ORDINARY first shot (the greedy search's first lizard, cannon lined up, turn 0): 1-1, 1-2, 1-4, 1-5, 1-6, 1-7, 1-9,
+        2-1, 2-2, 2-3, 2-4, 2-9, 3-1, 3-2, 3-3, 3-5, 3-6, 3-7, 3-8, 3-9, 4-1. Each needs its one-shot made NARROW (a second dog out of the plain
+        line of fire, a sturdier first floor, a dog behind cover) without losing it. The other 20 levels without a boss have NO one-shot found yet
+        and need one ADDED (a weak point, a barrel, a domino line). After changing a level set its PAR again (lizard.js PAR; the search's shot
+        count, never under 2), rewrite its line (`dev-tests/lizard9.js <index> write`) and run lizard2.js.
+    (b) MEASURE with dev-tests/lizard-oneshot.js (new in 35b; about 25 s for 200 tries a level on its own, do not run it beside other tests). Its
+        tries are spread over the WHOLE aim range (cannon -6 to 6, turn -0.45 to 0.45, power 0.15 to 1), so even the easiest level scores low:
+        1-1 10 of 200 (5%), 1-2 5 (2.5%), 1-3 0, 1-4 3 (1.5%), 1-5 3, 1-6 4 (2%), 1-7 3. Only these seven were measured. For Jonah's "well under 2%"
+        the tries should be AIMED ones (the cannon within 1 of a dog or piece, turn within 0.1): add that mode first, or the rule is met on paper only.
+    (c) BOSS LEVELS (1-10, 2-10, 3-10, 4-10): the search now has a boss mode (cannon safe, waits of 0, 1.2, 2.4, 3.6 s) but is still too slow: two
+        levels did not finish in 8 minutes. Their pars (6, 5, 5, 6) are GUESSES and 3 stars there is NOT proven. Cut the tries (fewer cannon places)
+        or search one dog at a time. A boss needs 3 knocks, so a one-shot is impossible there under the boss rules: say so to Jonah.
+    (d) KNOWN ODDITY: the same shots do not always give the same result when other levels were played first in the same page (2-2 and 4-4 needed a
+        fresh search inside the full test run; alone they replay). Not traced. Hard-hat dogs are in both.
+    (e) Keep a one-shot line per level in dev-tests (like lizard-lines.json) and test it with a small window round it.
+    THE OLD L6 TEXT AND NOTES, kept for reference:
+    Balance pass (use dev-tests/lizard-win.js, a greedy win search; CHECK FIRST: boom() and the gravity and magnet forces pass a WORLD position as the
     second value of applyImpulse / applyForce, where cannon-es 0.20 may expect a point relative to the piece: if so, blasts add a large spin): play every level in the test harness with its bag; no level should be winnable with one lizard unless it is a teaching level,
     and every level must be winnable. Report the numbers.
     NOTES FROM THE RUN OF DEC 15 22:57 UTC (L6 was started and NOT finished; no game code was changed for it; nothing below is shipped):
@@ -57,6 +75,7 @@ L6. (The next build label after 35a is 35b.) Balance pass (use dev-tests/lizard-
        for each level from the search, 2 stars for par + 1): that is a rule change, so ask him in MORNING-REPORT.md or do it as a first guess and say so.
 
 ## Done
+- L6 part 1. Spin fix, retune, three stars in every level: build 35b. PUSH 1.6 on every blast; PAR and need3; twelve bags got one more Normal; dev-tests/lizard9.js proves 3 stars for the 41 levels without a boss. The one-shot half is L6b in the Queue.
 - Stages 1-3 and the Dec 15 tidy-up: builds 34n to 34v (see specs/lizard-game.md).
 - L1. More materials and houses: build 34w. Straw, brick, rubber; rooms, roofs, bridges, a hanging weight on a rope; world 4 The Old Farm (4-1 to 4-10).
 - L2. Swinging weights: build 34x. swing() on a fixed iron frame, world 5 The Fairground with five levels (5-1 to 5-5). Only swinging weights were built: no spinner or cart. World 5 has room for five more levels.
