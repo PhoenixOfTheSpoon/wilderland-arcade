@@ -1,4 +1,5 @@
 // Wilderland Arcade · TAILSPIN BATTERY (working name), a Developed Game: a cannon fires lizards at structures; dogs hide on them. Stage 1 (34n).
+// L6b part 1 (35c): a very hard ONE-SHOT win in each of 1-1 to 1-9 (levels changed: see above LEVELS). Proof: dev-tests/lizard10.js.
 // L6 part 1 (35b): the SPIN BUG fixed (blasts, Gravity Swap and Magnet push through the middle of a piece; PUSH retunes the shove), and a new THREE-STAR
 //   rule with a par for each level (L.par, L.need3). Proof that every level without a boss can be 3-starred: dev-tests/lizard9.js.
 // Jonah's brief: specs/lizard-brief-dec15.md. Decisions and stages: specs/lizard-game.md. Its own world: no Wilderland characters.
@@ -60,16 +61,20 @@
   const pin = (x, z) => [x, .8, z, .5, 1.6, .5, 'wood', false];
   const dogIn = (x, z, f) => [x, 1.8*f + .45, z];
   const dogOn = (x, z, f) => [x, 1.8*f + 2.2, z], dogAt = (x, z) => [x, .4, z];
+  // L6b part 1 (35c) THE ONE-SHOTS, WORLD 1 (Jonah, Dec 15: every level must have a one-shot win and it must be incredibly hard). 1-1, 1-2, 1-4, 1-5, 1-6,
+  // 1-7 and 1-9 were won by a plain first shot: each got one more dog on the ground OFF the line of fire, so a plain shot leaves it and only a rare
+  // shot sends debris onto it. 1-3 and 1-8 had no one-shot at all: the two houses of 1-3 stand closer (z -1.2 and 1.2, were -2.2 and 2.2) and the
+  // three tables of 1-8 stand in one line (x 12, 15, 18 at z 0; were on a slant). Measured with dev-tests/lizard-oneshot.js aimed; kept by lizard10.js.
   const LEVELS = [
-    {id:'1-1', n:'First Shot', lz:'nnnnn', pcs:tbl(14, 0, 0, 'wood'), dogs:[dogOn(14, 0, 0)]},
-    {id:'1-2', n:'The Tall One', lz:'nnnnn', pcs:[...tbl(16, 0, 0, 'wood'), ...tbl(16, 0, 1, 'wood', 'stone')], dogs:[dogOn(16, 0, 0), dogOn(16, 0, 1)]},
-    {id:'1-3', n:'Two Houses', lz:'nnsnnn', pcs:[...tbl(13, -2.2, 0, 'wood'), ...tbl(18, 2.2, 0, 'stone', 'wood')], dogs:[dogOn(13, -2.2, 0), dogAt(18, 2.2), dogOn(18, 2.2, 0)]},
-    {id:'1-4', n:'Glass House', lz:'nsnnn', pcs:[...tbl(15, 0, 0, 'glass', 'wood'), ...tbl(15, 0, 1, 'glass')], dogs:[dogAt(15, 0), dogOn(15, 0, 1)]},
-    {id:'1-5', n:'The Rope Tie', lz:'nnnn', pcs:[...tbl(16, 0, 0, 'stone', 'stone', 1), ...tbl(16, 0, 1, 'stone')], dogs:[dogOn(16, 0, 0), dogOn(16, 0, 1)]},
-    {id:'1-6', n:'Ice Shelf', lz:'nnsnn', pcs:[...tbl(14, -1.5, 0, 'ice'), ...tbl(14, 1.5, 0, 'ice'), [14, 3.75, 0, .8, .3, 5.6, 'ice', false]].map((q, i) => i == 6 ? [14, 1.95, 0, .8, .3, 5.6, 'ice', false] : q), dogs:[[14, 2.5, -1.5], [14, 2.5, 1.5]]},
-    {id:'1-7', n:'Iron Hat', lz:'nnenn', pcs:[...tbl(17, 0, 0, 'wood', 'wood', 2), ...tbl(17, 0, 1, 'wood', 'metal')], dogs:[dogAt(17, 0), dogOn(17, 0, 1)]},
-    {id:'1-8', n:'Three in a Row', lz:'nsennn', pcs:[...tbl(12, -3, 0, 'glass'), ...tbl(16, 0, 0, 'wood', 'wood', 3), ...tbl(20, 3, 0, 'stone', 'stone', 1)], dogs:[dogOn(12, -3, 0), dogOn(16, 0, 0), dogOn(20, 3, 0)]},
-    {id:'1-9', n:'The Lookout', lz:'nnsenn', pcs:[...tbl(18, 0, 0, 'stone'), ...tbl(18, 0, 1, 'wood', 'wood', 1), ...tbl(18, 0, 2, 'glass', 'wood')], dogs:[dogOn(18, 0, 1), dogOn(18, 0, 2), dogAt(18, 0)]},
+    {id:'1-1', n:'First Shot', lz:'nnnnn', pcs:tbl(14, 0, 0, 'wood'), dogs:[dogOn(14, 0, 0), dogAt(16, 2.6)]},
+    {id:'1-2', n:'The Tall One', lz:'nnnnn', pcs:[...tbl(16, 0, 0, 'wood'), ...tbl(16, 0, 1, 'wood', 'stone')], dogs:[dogOn(16, 0, 0), dogOn(16, 0, 1), dogAt(16, -2.6)]},
+    {id:'1-3', n:'Two Houses', lz:'nnsnnn', pcs:[...tbl(13, -1.2, 0, 'wood'), ...tbl(18, 1.2, 0, 'stone', 'wood')], dogs:[dogOn(13, -1.2, 0), dogAt(18, 1.2), dogOn(18, 1.2, 0)]},
+    {id:'1-4', n:'Glass House', lz:'nsnnn', pcs:[...tbl(15, 0, 0, 'glass', 'wood'), ...tbl(15, 0, 1, 'glass')], dogs:[dogAt(15, 0), dogOn(15, 0, 1), dogAt(15, 3)]},
+    {id:'1-5', n:'The Rope Tie', lz:'nnnn', pcs:[...tbl(16, 0, 0, 'stone', 'stone', 1), ...tbl(16, 0, 1, 'stone')], dogs:[dogOn(16, 0, 0), dogOn(16, 0, 1), dogAt(19, 2)]},
+    {id:'1-6', n:'Ice Shelf', lz:'nnsnn', pcs:[...tbl(14, -1.5, 0, 'ice'), ...tbl(14, 1.5, 0, 'ice'), [14, 3.75, 0, .8, .3, 5.6, 'ice', false]].map((q, i) => i == 6 ? [14, 1.95, 0, .8, .3, 5.6, 'ice', false] : q), dogs:[[14, 2.5, -1.5], [14, 2.5, 1.5], dogAt(17, 2)]},
+    {id:'1-7', n:'Iron Hat', lz:'nnenn', pcs:[...tbl(17, 0, 0, 'wood', 'wood', 2), ...tbl(17, 0, 1, 'wood', 'metal')], dogs:[dogAt(17, 0), dogOn(17, 0, 1), dogAt(19, 1.6)]},
+    {id:'1-8', n:'Three in a Row', lz:'nsennn', pcs:[...tbl(12, 0, 0, 'glass'), ...tbl(15, 0, 0, 'wood', 'wood', 3), ...tbl(18, 0, 0, 'stone', 'stone', 1)], dogs:[dogOn(12, 0, 0), dogOn(15, 0, 0), dogOn(18, 0, 0)]},
+    {id:'1-9', n:'The Lookout', lz:'nnsenn', pcs:[...tbl(18, 0, 0, 'stone'), ...tbl(18, 0, 1, 'wood', 'wood', 1), ...tbl(18, 0, 2, 'glass', 'wood')], dogs:[dogOn(18, 0, 1), dogOn(18, 0, 2), dogAt(18, 0), dogAt(18, 2.6)]},
     {id:'1-10', n:'Kennel Castle', lz:'nsenmhnnnn', pcs:[...tbl(15, -2.6, 0, 'stone', 'stone', 2), ...tbl(15, 2.6, 0, 'stone', 'stone', 1), ...tbl(15, -2.6, 1, 'wood', 'ice'), ...tbl(15, 2.6, 1, 'wood', 'ice'), ...tbl(19, 0, 0, 'metal', 'wood'), ...tbl(19, 0, 1, 'glass')], dogs:[dogOn(15, -2.6, 1), dogOn(15, 2.6, 1), dogAt(19, 0), dogOn(19, 0, 1), dogAt(15, -2.6), [22, .64, 5.2, 'B']]},
     // 34u WORLD 2, THE JUNKYARD: barrels, bouncy pads, seesaws, hard-hat dogs, tiny dogs. Each level hands you a FIXED line-up of lizards (lz).
     {id:'2-1', n:'Barrel Trouble', lz:'nnn', pcs:[...tbl(14, 0, 0, 'wood'), tnt(14, 0)], dogs:[dogOn(14, 0, 0)]},
