@@ -2515,3 +2515,8 @@ LEFT, in order:
 - HARDENING for reading (1) of 35g (a throw before `W.down[B.k] = 1`): snow-world.js bossDown wraps AR.bossDrop() and the Threat 13+ gear drop in try/catch (a throw there used to leave boss = null with nothing marked, so the boss would wake on the next frame); snow-saga-story.js bossDown for 'sg_' bosses sets W.down FIRST, then rewards and the message in try/catch, then advance(). Same order of messages as before.
 - If Jonah reports it again: ask for the boss name on the bar and whether he had just been knocked out; check the cloud merge (keep-snow) as the next suspect.
 - Tests: saga-tide.js (2, new), saga1.js, saga3.js. NOT tested: a real save of Jonah's; a throwing reward (not simulated).
+
+## 2026-12-35j (builder chat) — Jonah Dec 16 14:08: "during reply ropes don't load"
+- CAUSE: replay() hid every rope mesh on purpose (a rope cut during the shot is already removed from S.ropes and the scene), and rec() never recorded ropes. FIX in lizard.js: rec() stores the ropes alive in each frame as pairs of end meshes (frame.ro); runReplay() draws them from a replay-only pool of meshes (S.rp.rm), so a rope cut mid-shot shows until the moment it was cut; endReplay() removes and disposes the pool.
+- Tests: dev-tests/lizard-rp-rope.js (2, new: 4-5 with a rope cut mid-shot), lizard8.js (26). NOT tested: a real device.
+- Same message from Jonah also asks: remove bosses, keep only Normal, Huge, Explode and Small (Small as big as Normal, still very fast), rename to Dogmageddon, better levels, better graphics. NOT built yet: asked him first.
