@@ -186,7 +186,7 @@ SAGA.storyInit = (S, SG) => {
     if (B.fight && B.fight < 6 && Math.random() < .08) say2(B, DQ.hit[Math.floor(Math.random()*DQ.hit.length)], 1.8); return false; };
   // ---------- when a boss's bar runs out ----------
   const bossDown = B => { if (PST(B.k)) { SAGA.post.down(B); return; } const s2 = stepNow(); S.splat(B.x, B.y, 30, '#ffe9a0');
-    if (B.k.slice(0, 3) == 'sg_') { A2.sfx('win'); S.cheerT = 2.5; S.shakeV = 8; const it = S.give({frost:40 + 6*SG.RIDX[BOSS[B.k].region], flakes:2500, xp:250, score:6000, gear:4}); W.down[B.k] = 1; S.say('🏆 ' + BOSS[B.k].n.toLowerCase().replace(/\b\w/g, m => m.toUpperCase()) + ' defeated! +' + (40 + 6*SG.RIDX[BOSS[B.k].region]) + ' Frost' + (it ? ' · ' + it.name : ''), 4.5); if (s2 && s2.k == 'boss' && s2.boss == B.k) advance(); return; }
+    if (B.k.slice(0, 3) == 'sg_') { W.down[B.k] = 1; const adv = s2 && s2.k == 'boss' && s2.boss == B.k;   /* 35i: marked beaten FIRST, so nothing below can make it wake again */ let it = null; try { A2.sfx('win'); S.cheerT = 2.5; S.shakeV = 8; it = S.give({frost:40 + 6*(SG.RIDX[BOSS[B.k].region] | 0), flakes:2500, xp:250, score:6000, gear:4}); } catch (e) { console.warn('[saga boss reward]', e); } try { S.say('🏆 ' + BOSS[B.k].n.toLowerCase().replace(/\b\w/g, m => m.toUpperCase()) + ' defeated! +' + (40 + 6*(SG.RIDX[BOSS[B.k].region] | 0)) + ' Frost' + (it ? ' · ' + it.name : ''), 4.5); } catch (e) {} if (adv && stepNow() === s2) advance(); return; }
     if (B.k == 'dump6') { finale(B); return; }
     // a FAKE fight: the bar was a lie. He just leaves.
     const n = B.fight || BOSS[B.k].fight; SV.fights[n] = 1; crack = 4.5; leaving = {x:B.x, y:B.y, t:3.2, n}; S.foes = S.foes.filter(f => !S.FOE[f.k].clone && !S.FOE[f.k].gecko); hz = []; prints = [];

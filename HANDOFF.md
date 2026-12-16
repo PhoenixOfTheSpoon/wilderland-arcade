@@ -2509,3 +2509,9 @@ LEFT, in order:
 - NOT tested / NOT done: the full lizard9.js and lizard10.js were NOT run again in one piece on the final files (only the levels named above); nothing was played by a person; real devices; 4-3 and 4-7 were measured with one choosing seed only (plus the kept test); six levels of world 4, world 5 and the bosses (MORNING-REPORT question 28 still stands).
 - NEXT BUILD LABEL: read origin's label first (another chat took 35g during this run). Next stage: L6b again (4-1, 4-2, 4-4, 4-5 first).
 
+
+## 2026-12-35i (builder chat) — Tidewarden "insta respawns after dying" (Jonah Dec 15; Dec 16: what comes back is the Tidewarden itself, not sure whether "defeated +Frost" showed)
+- STILL NOT REPRODUCED. New dev-tests/saga-tide.js puts the saga at Ch 3 "Defeat the Tidewarden", wakes sg_tide at its lair, beats it through all four phases with real hits, and checks it stays down: it does (W.down.sg_tide set, step 3 -> 4, the next thing at the lair is dump2). Also checked: no waystone is within the 430 wake radius of any saga lair (closest 855), so a knocked-out player never wakes next to a boss.
+- HARDENING for reading (1) of 35g (a throw before `W.down[B.k] = 1`): snow-world.js bossDown wraps AR.bossDrop() and the Threat 13+ gear drop in try/catch (a throw there used to leave boss = null with nothing marked, so the boss would wake on the next frame); snow-saga-story.js bossDown for 'sg_' bosses sets W.down FIRST, then rewards and the message in try/catch, then advance(). Same order of messages as before.
+- If Jonah reports it again: ask for the boss name on the bar and whether he had just been knocked out; check the cloud merge (keep-snow) as the next suspect.
+- Tests: saga-tide.js (2, new), saga1.js, saga3.js. NOT tested: a real save of Jonah's; a throwing reward (not simulated).
