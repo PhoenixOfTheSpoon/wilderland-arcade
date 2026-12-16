@@ -40,6 +40,15 @@ L6b. (The next build label after 35c is 35d.) THE ONE-SHOTS. WORLD 1 IS DONE (35
     4. Put it in lizard.js, then `dev-tests/lizard10.js write <indexes>` (records a one-shot each), `dev-tests/lizard9.js <indexes> write` (new 3-star
        lines), add the ids to the "covers" check in lizard10.js, and run every lizard test: older tests that open a changed level and count its
        dogs need their numbers changed (35c had to touch lizard.js, lizard2.js, lizard6.js, lizard8.js in dev-tests).
+    WORLD 2, FIRST NUMBERS (measured Dec 16 01:36 UTC after 35c shipped; NOTHING below is built). One more plain ground dog at the place given;
+    wins of 300 aimed tries, then of 500 with another seed; "plain" = the lined-up search won with its first shot:
+    2-4 The Wall, dog at (15, -4.2): 1 of 300, 0 of 500, search 2 shots, not plain: usable but very rare; (18, 2.2 + 1.4) gave 3 of 300, not plain.
+    2-9 Drill Bit, dog at (16.2, 2.4): 2 of 300, 4 of 500, search 2 shots, not plain: GOOD. Dog at (18, 2.2): 1 of 300, 0 of 500, not plain.
+    2-3 Boing, dog at (17.2, 2.4): 2 of 300 and not plain in one run, 4 of 500 and PLAIN in the next: the search's verdict changes from run to run
+        (the physics oddity (d)); try (16, -2.8) (0 of 300, not plain) or further out. Run the search twice before trusting "not plain".
+    2-2 Hard Hat: none of six places worked: (17, 1.8), (18, 2.2), (17.5, -2) were plain; (15, 2.8), (15, -2.8), (16.2, 2.4) had no one-shot in 300.
+        Try a place between them, or a second table.
+    2-1 is used by older tests (dev-tests/lizard3.js and lizard9.js start level index 10 and expect no dog left after the barrel): change them with it.
     The old text of this stage follows; (a)'s world-1 levels and (b)'s aimed mode are done.
     THE ONE-SHOTS, the half of L6 that is NOT built. Part 1 of L6 shipped as 35b (see Done): the spin fix, the
     retune, the three-star rule and its proof. STILL TO DO, from Jonah's ONE-SHOT rule above:
