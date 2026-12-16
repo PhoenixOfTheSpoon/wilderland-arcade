@@ -2480,3 +2480,14 @@ LEFT, in order:
 
 ## 2026-12-35e (builder chat) — Jonah Dec 15 19:40: "add hotkeys to the lizards 123456789"
 - lizard.js onKey: keys 1-9 pick the lizard kind at that place in the bag row (if any are left and no card is open); each bag button shows its number (data-key). No arcade key is involved: every key is stopped inside the game. Checked by hand-run script (pick by 3, 2, an out-of-range 9, an empty slot, 1) and dev-tests/lizard.js; no new dev-test file.
+
+
+## 2026-12-35f (scheduled lizard builder run, Dec 16 02:57 UTC) — TAILSPIN BATTERY: L6b part 3, a very hard one-shot in every level of world 3
+- One world again: WORLD 3 (3-1 to 3-9). Worlds 4 and 5 and the four boss levels are NOT done; L6b stays first in specs/lizard-roadmap.md with what world 3 added to the method.
+- lizard.js: only the LEVELS lines of 3-1 to 3-9 and one comment. One more plain dog on the ground in 3-1, 3-2, 3-3, 3-5, 3-6, 3-7, 3-8 (off to the side) and 3-9 (at (15, 0), between the front tables and the tower); 3-4's table top is stone (was ice). Positions, the rates before and after and one winning one-shot for each: the L6b part 3 line in specs/lizard-game.md. Bags, pars and the star rule are unchanged. No other game file touched; the arcade changes are the build label and What's New only.
+- What players get: an ordinary first shot no longer clears a world-3 level (it cleared eight of the nine before); the search still wins every level with 3 stars in 2 shots; each level hides one rare one-lizard win.
+- SAVE: nothing added or removed. Stars already earned stay. A win pays 5 coins more in the eight levels with one more dog.
+- dev-tests: lizard-oneshots.json and lizard-lines.json have new lines for 3-1 to 3-9; lizard10.js covers worlds 1 to 3 (27 levels). No older test needed its numbers changed.
+- Tests run, all on software WebGL, all passing: lizard.js (13), lizard2.js (9; all 45 levels stand untouched for 8 s), lizard3.js (14), lizard4.js (11), lizard5.js (8), lizard6.js (12), lizard7.js (9), lizard8.js (26), lizard-dots.js (4), lizard9.js (8; 41 levels, five were searched again: 2-9, 3-3, 4-4, 4-5, 5-5), lizard10.js (5; all 27 levels; 3-3's recorded one-shot did not replay and the test found another, which is what it is built to do). Screenshot looked at: 3-9 with its fifth dog.
+- NOT tested / NOT done: nothing was played by a person; real devices; 3-5's final dog place was measured with one choosing seed only (plus the kept test); the one-shots of 3-1, 3-6, 3-8 and 3-9 are very rare (0 of 300 in the kept test), so they exist but may never be found by a player; worlds 4 and 5; bosses (MORNING-REPORT question 28 still stands). The physics still differs a little from run to run (see 35c).
+- NEXT BUILD LABEL: after 35f comes 35g. Next stage: L6b again (world 4 next).

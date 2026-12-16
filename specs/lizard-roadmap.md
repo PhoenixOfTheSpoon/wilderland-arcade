@@ -26,8 +26,15 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
   later level change cannot quietly break them. Tell Jonah which levels had to be changed.
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
-L6b. (The next build label after 35d is 35e.) THE ONE-SHOTS. WORLDS 1 AND 2 ARE DONE (35c, 35d, see Done). STILL TO DO: worlds 3, 4 and 5 (level
-    indexes 20 to 28, 30 to 38, 40 to 44), one world a build (world 2 took 25 minutes from lock to tests passing), then the boss levels (c).
+L6b. (The next build label after 35f is 35g.) THE ONE-SHOTS. WORLDS 1, 2 AND 3 ARE DONE (35c, 35d, 35f, see Done). STILL TO DO: worlds 4 and 5 (level
+    indexes 30 to 38, 40 to 44), one world a build (world 3 took 40 minutes from lock to tests passing), then the boss levels (c).
+    WHAT WORLD 3 ADDED TO THE METHOD (35f): the notes' candidates were right for 7 of 9 levels, so measure once with seed 0, write the candidates down, and
+    confirm with `500 aimed search seed=2`. A place with 1 win in 250 and 0 in the next 500 can be TOO rare: `lizard10.js write` records a shot, then the
+    kept test cannot replay it or find another in 1,500 tries (3-5 at (17.5, -3.8)); pick places with 2 to 4 wins in 500. A level of several glass houses
+    (3-9) is cleared by the plain Split shot whatever dog is added beside or behind it; a dog on the ground IN FRONT of the back tower, between the front
+    houses (15, 0), stopped that and left a one-shot of about 1 in 700. The search's `plainOneShot` verdict flips between runs for dogs near a tower: trust
+    a place only when two runs agree. Five-dog levels measure slowly (700 tries: 2.5 minutes with three processes running). The full lizard10.js takes about
+    9 minutes for 27 levels and lizard9.js about 8 when run side by side: start them by minute 28.
     WHAT WORLD 2 ADDED TO THE METHOD (35d): run three tool processes side by side, it still takes about 15 s per 250 tries; `only:1` in a variant
     replaces the level's dogs; a level with a one-shot of 3% and no plain win (2-5, 2-6) is narrowed by a side dog FAR out (2-5: x 20.5) or by a
     tougher cover piece (2-6: stone pane), a side dog near it made the search need too many shots; a level with none (2-7, 2-8) got one by moving a
@@ -44,23 +51,6 @@ L6b. (The next build label after 35d is 35e.) THE ONE-SHOTS. WORLDS 1 AND 2 ARE 
     4. Put it in lizard.js, then `dev-tests/lizard10.js write <indexes>` (records a one-shot each), `dev-tests/lizard9.js <indexes> write` (new 3-star
        lines), add the ids to the "covers" check in lizard10.js, and run every lizard test: older tests that open a changed level and count its
        dogs need their numbers changed (35c had to touch lizard.js, lizard2.js, lizard6.js, lizard8.js in dev-tests).
-    WORLD 3, FIRST NUMBERS (measured Dec 16 02:26 to 02:34 UTC after 35d shipped; NOTHING below is built; level indexes 20 to 28).
-    TODAY (aimed, 200 tries; "plain" = the lined-up search wins with its first shot): 3-1 10% plain, 3-2 11% plain, 3-3 9.5% plain, 3-4 3% and
-    2 shots, 3-5 20.5% plain, 3-6 15.5% plain, 3-7 25.5% plain, 3-8 1% plain, 3-9 1% plain.
-    WITH ONE MORE PLAIN GROUND DOG at the place given (wins of 250 aimed tries, ONE seed; every one not named needed 2 search shots, not plain):
-    3-1 Thin Ice: (16, -2.6) 1 win: CANDIDATE. (16, 2.6), (17, -3), (15, 3): 0.
-    3-2 Snow Heap: (17, 2.6), (17, -2.8), (18, 2.4), (16.5, 3): all 0. Try nearer the heap (z 1.8 to 2.2) or a second small pile.
-    3-3 Cold Snap: (19, 2.2) 1 win: CANDIDATE. (18, 2.6), (18, -2.6), (17.5, 3): 0.
-    3-4 Slide: (19.5, 2), (19.5, -1.8), (20.5, -1.4): 0; (20, 2.4): 0 and 3 search shots (too many). It is 3% and not plain with no extra dog: try a
-        tougher table (wood for ice) instead of a dog, as the stone pane did for 2-6.
-    3-5 Big Fellows: (17.5, -3.8) 1 win: CANDIDATE. (18, 3.6), (17, 4), (18, -3.4): 0.
-    3-6 Chain Gang: (19, 4) 1 win, 2 shots: CANDIDATE. (19, 3.6) and (18.5, -3.8): 1 win each but PLAIN. (19, -3.4): 0.
-    3-7 Magnet Mine: (17, 2.6) 3 wins, (16.5, 3) 3 wins: usable but near the limit (the kept test allows 5 of 300); (17, -2.6) 6 and (18, 2.4) 5: too easy.
-        Try further out: (17, 3.2), (16.5, 3.6).
-    3-8 Upside Down: (18, 2.6), (18, -2.4), (17.5, 2.2), (18.5, -2): all 0, 2 shots. Try nearer (z 1.6 to 2) or a dog behind at x 18, z 1.
-    3-9 Glass Palace: (19, 2.6), (19, -2.4), (19.5, 2): 0 and STILL plain (the search's first shot wins); (20, -2): 0, 2 shots. Not solved: the extra
-        dog is hit by the plain shot's debris or missed by everything. Try a dog on the ground between the front tables at (13, 0), or a hard hat on one dog.
-    Each candidate still needs step 3 (500 tries with another seed, search run twice) before it goes into lizard.js.
     The old text of this stage follows; (a)'s world-1 levels and (b)'s aimed mode are done.
     THE ONE-SHOTS, the half of L6 that is NOT built. Part 1 of L6 shipped as 35b (see Done): the spin fix, the
     retune, the three-star rule and its proof. STILL TO DO, from Jonah's ONE-SHOT rule above:
@@ -111,6 +101,7 @@ L6b. (The next build label after 35d is 35e.) THE ONE-SHOTS. WORLDS 1 AND 2 ARE 
        for each level from the search, 2 stars for par + 1): that is a rule change, so ask him in MORNING-REPORT.md or do it as a first guess and say so.
 
 ## Done
+- L6b part 3. A very hard one-shot in each of 3-1 to 3-9: build 35f. Eight levels got one more dog on the ground (3-9's stands between the front tables and the tower), 3-4's table top is stone; dev-tests/lizard10.js covers 27 levels. Worlds 4 and 5 and the bosses are still L6b in the Queue.
 - L6b part 2. A very hard one-shot in each of 2-1 to 2-9: build 35d. Six levels got a dog off to the side, 2-6's pane is stone, 2-7's ground dog moved closer, 2-8 got a barrel; dev-tests/lizard10.js covers 18 levels. Worlds 3 to 5 and the bosses are still L6b in the Queue.
 - L6b part 1. A very hard one-shot in each of 1-1 to 1-9: build 35c. Seven levels got a dog off to the side, 1-3 and 1-8 were rearranged; aimed mode and variants in dev-tests/lizard-oneshot.js; kept test dev-tests/lizard10.js with dev-tests/lizard-oneshots.json. Worlds 2 to 5 and the bosses are still L6b in the Queue.
 - L6 part 1. Spin fix, retune, three stars in every level: build 35b. PUSH 1.6 on every blast; PAR and need3; twelve bags got one more Normal; dev-tests/lizard9.js proves 3 stars for the 41 levels without a boss. The one-shot half is L6b in the Queue.
