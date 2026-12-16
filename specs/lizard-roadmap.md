@@ -26,8 +26,43 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
   later level change cannot quietly break them. Tell Jonah which levels had to be changed.
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
-L6b. (The next build label after 35f is 35g.) THE ONE-SHOTS. WORLDS 1, 2 AND 3 ARE DONE (35c, 35d, 35f, see Done). STILL TO DO: worlds 4 and 5 (level
-    indexes 30 to 38, 40 to 44), one world a build (world 3 took 40 minutes from lock to tests passing), then the boss levels (c).
+L6b. (Read origin's build label first: other chats push too.) THE ONE-SHOTS. WORLDS 1, 2 AND 3 AND 4-3, 4-6, 4-7 ARE DONE (35c, 35d, 35f, 35h, see Done).
+    STILL TO DO, in this order: 4-1, 4-2, 4-4, 4-5 (indexes 30, 31, 33, 34: each has a measured start below), 4-8, 4-9 (37, 38: nothing found yet),
+    then world 5 (40 to 44), then the boss levels (c). Three or four levels a run is realistic for these.
+    WHAT WORLD 4 ADDED TO THE METHOD (35h), READ THIS FIRST:
+    - World 4 mostly had NO one-shot at all. Finding one for six levels took 25 minutes; then three of the six failed the kept test and were
+      taken out again, because of the next point.
+    - THE SEARCH VERDICTS DEPEND ON WHAT THE PAGE PLAYED BEFORE. `lizard-oneshot.js ... search` runs the search AFTER 500 tries; the kept test
+      runs it after 300 others; a fresh page can differ. A place is good only if the search gives "2 shots, 3 stars, not plain" on a FRESH page
+      three times AND after the aimed tries. A 25-line script does that in about a minute a place: open the game, set Lv.dogs / Lv.pcs, call
+      search(i) three times, then aimed(i, 300, 2), then search(i) again (dev-tests/lizard-search.js has both).
+    - 4-1 Straw House (16.5% today, a plain shot wins). Third dog on the ground at: (16.5, 2.6) 0 of 250; (16, -2.8) 0; (17.5, 2) 2 of 250 and
+      4 of 500 but plain; (17, -2.2) 1 of 250, 2 of 500, plain on a fresh page 3 times of 3; (17.5, -2.7) 0 of 300 with the search at 2, 2, 2.
+      NOT tried: (18, -2.3), (17.2, -2.6), (18, -2.8), wooden legs under the straw.
+    - 4-2 Brick House (no one-shot today). Tiny dog at (17, 0.5): 2 of 250, 4 of 500, search 3 shots; (17.1, 0.5): 3 of 500, search 2 shots
+      twice and 3 shots (1 star) in the kept test; (17.2, 0.4): 5 of 500, search 2 shots (not run again); (16.8, 0): 4 of 250; (17, -0.5):
+      2 of 500, search 3; (16.9, 0.7), (17, 0.9), (17.4, 1.2): 0. The bag is nnh with par 2: a fourth lizard (nnnh, par 3) would end the
+      3-star trouble, since every place needs 2 or 3 shots.
+    - 4-4 The Bridge (no one-shot today, and the search did not always win it with 4 lizards). The block with a dog WITHOUT a hard hat at
+      (18, -0.4): 3 of 400, 3 of 300, 1 of 300, search 2 shots in 5 runs and a plain win (normal, cannon 0, power 0.44) in 2; at (18, 0),
+      (18, 0.3), (18.3, 0.5), (18.5, 0.3): about 1% but plain; at (18, -0.7): 0 of 500. With the hard hat kept, block at (17, 1.2): 1 of 250,
+      0 of 500; at (18, 0), (17.5, 0), (18, -1), (17, 0.8): 0. NOT tried: (18.2, -0.6), (18, -0.55).
+    - 4-5 The Weight, unchanged: 3 of 250, 4 of 500, then 6 of 300 in the kept test (limit 5), search 2 shots, never plain. It only needs to be
+      a little rarer: try the dog on the beam 0.2 further along, or a taller frame.
+    - 4-8 Drop Zone (bag mns), tried: as built 0 of 200; both frames closer (z -1.5 / 1.5 and -0.8 / 0.8) 0; both in ONE line at z 0 with the
+      tiny dog on the second beam: 2 of 250 (split, tapped at 0.67 and 0.9 s), then 0 of 500, and 0 of 400 with the second frame at x 17.4; in
+      one line with the tiny dog on the ground at (16, 0): 1 of 400 but the search needs 3 shots (no 3 stars with a bag of 3). IDEAS not tried:
+      a fourth lizard in the bag with the ground dog; the tiny dog UNDER the second weight; a barrel by the tiny dog's post.
+    - 4-9 Straw, Wood, Brick (bag nnseh), 0 wins of 250 in every one of 18 variants: houses at z -1.2 / 0 / 1.2, at -2 / 0 / 2, all at z 0,
+      all at z 0 and 2.8 apart (x 13, 15.8, 18.6), each with and without the hard hat; barrels between the houses; a barrel behind; the third
+      dog on the brick roof; the second and third on roofs; the third on the ground between the houses. With fewer dogs (houses in a line
+      2.8 apart): straw + wood dogs only 1%, wood + brick 0.5%, the brick-house dog alone 3%. A blast sends a dog home only within 40% of its
+      radius (about 1 from a barrel), so barrels between houses 4 apart do nothing to the dogs. IDEAS not tried: a barrel INSIDE two of the
+      houses beside the dog; a hanging weight over the brick house; two houses and the third dog on the ground.
+    - WHAT WORKED: a dog moved 0.5 to 1.5 so that one bounce or one roll reaches it (4-3: off the rubber board; 4-6: the hard-hat dog beside
+      the house, where the falling loft gives the second knock); weak legs under a stone table plus a ground dog behind it (4-7).
+    - This machine has 2 processors. Five tools at once made the long tests take 21 minutes instead of 9. Stop every tool before starting
+      lizard9.js and lizard10.js, start them by minute 22, and run nothing beside them but the short tests.
     WHAT WORLD 3 ADDED TO THE METHOD (35f): the notes' candidates were right for 7 of 9 levels, so measure once with seed 0, write the candidates down, and
     confirm with `500 aimed search seed=2`. A place with 1 win in 250 and 0 in the next 500 can be TOO rare: `lizard10.js write` records a shot, then the
     kept test cannot replay it or find another in 1,500 tries (3-5 at (17.5, -3.8)); pick places with 2 to 4 wins in 500. A level of several glass houses
@@ -101,6 +136,7 @@ L6b. (The next build label after 35f is 35g.) THE ONE-SHOTS. WORLDS 1, 2 AND 3 A
        for each level from the search, 2 stars for par + 1): that is a rule change, so ask him in MORNING-REPORT.md or do it as a first guess and say so.
 
 ## Done
+- L6b part 4. A very hard one-shot in 4-3, 4-6 and 4-7: build 35h. 4-3 a dog moved, 4-6 the hard-hat dog by the house, 4-7 weak table legs and the tyre dog on the ground behind the table; dev-tests/lizard10.js covers 30 levels. 4-1, 4-2, 4-4, 4-5, 4-8, 4-9, world 5 and the bosses are still L6b in the Queue.
 - L6b part 3. A very hard one-shot in each of 3-1 to 3-9: build 35f. Eight levels got one more dog on the ground (3-9's stands between the front tables and the tower), 3-4's table top is stone; dev-tests/lizard10.js covers 27 levels. Worlds 4 and 5 and the bosses are still L6b in the Queue.
 - L6b part 2. A very hard one-shot in each of 2-1 to 2-9: build 35d. Six levels got a dog off to the side, 2-6's pane is stone, 2-7's ground dog moved closer, 2-8 got a barrel; dev-tests/lizard10.js covers 18 levels. Worlds 3 to 5 and the bosses are still L6b in the Queue.
 - L6b part 1. A very hard one-shot in each of 1-1 to 1-9: build 35c. Seven levels got a dog off to the side, 1-3 and 1-8 were rearranged; aimed mode and variants in dev-tests/lizard-oneshot.js; kept test dev-tests/lizard10.js with dev-tests/lizard-oneshots.json. Worlds 2 to 5 and the bosses are still L6b in the Queue.

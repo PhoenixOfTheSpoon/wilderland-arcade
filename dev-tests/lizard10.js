@@ -1,5 +1,5 @@
 // L6b part 1 (35c): Tailspin Battery, THE ONE-SHOTS (Jonah, Dec 15: "make sure every single level it is possible to get a one shot but its incredibly
-// hard"). For every level that has a line in dev-tests/lizard-oneshots.json (world 1 since 35c, world 2 since 35d, world 3 since 35f, so far):
+// hard"). For every level that has a line in dev-tests/lizard-oneshots.json (world 1 since 35c, world 2 since 35d, world 3 since 35f, 4-3, 4-6 and 4-7 since 35h, so far):
 // (1) a ONE-SHOT WIN EXISTS: the recorded shot [kind, cannon z, turn, power, tap time or -1], or one a hair away from it (the physics varies a little
 //     from run to run: cannon z +-0.05, power +-0.01), sends every dog home with one lizard and gives 3 stars; if none does, 1,500 fresh aimed tries look again;
 // (2) it is RARE: of 300 AIMED random single shots (see dev-tests/lizard-search.js aimed()) fewer than 2% win (5 or fewer);
@@ -24,6 +24,6 @@ const L = require('./lib.js'), {SRC} = require('./lizard-search.js'), fs = requi
  ok('a one-shot win exists in each of the ' + idx.length + ' levels (one lizard from the level\'s own bag, every dog home, 3 stars): ' + sum.join('; ') + ' (looked again: ' + (again.join(' ') || 'none') + ')', idx.length > 0 && !noShot.length, noShot);
  ok('it is rare: 5 or fewer of 300 aimed random shots win each level (level:wins ' + rate.join(' ') + ')', !notRare.length, notRare);
  ok('an ordinary first shot does not win: the lined-up search needs 2 shots or more in each, and still wins with three stars', !plain.length, plain);
- if (!only.length) ok('the file covers worlds 1, 2 and 3 (1-1 to 1-9, 2-1 to 2-9, 3-1 to 3-9)', ['3-1', '3-2', '3-3', '3-4', '3-5', '3-6', '3-7', '3-8', '3-9', '1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '2-1', '2-2', '2-3', '2-4', '2-5', '2-6', '2-7', '2-8', '2-9'].every(id => lines[id]), Object.keys(lines));
+ if (!only.length) ok('the file covers worlds 1, 2 and 3 and 4-3, 4-6, 4-7 (1-1 to 1-9, 2-1 to 2-9, 3-1 to 3-9; the rest of world 4 is not done yet)', ['4-3', '4-6', '4-7', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6', '3-7', '3-8', '3-9', '1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '2-1', '2-2', '2-3', '2-4', '2-5', '2-6', '2-7', '2-8', '2-9'].every(id => lines[id]), Object.keys(lines));
  ok('no page errors', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 3));
  await b.close(); })();
