@@ -88,7 +88,13 @@ const remove = (x, y) => { const b = G.b[key(x, y)]; if (!b) { if (CX.digLand) C
 const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const circ = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 const gearShape = (x, y, r, c, rotA) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 16; i++) { const a = rotA + i*TAU/16, rr2 = i % 2 ? r : r*1.28; g.lineTo(x + Math.cos(a)*rr2, y + Math.sin(a)*rr2); } g.closePath(); g.fill(); circ(x, y, r*.38, '#2a2630'); };
-const item = (k, x, y, s) => { const c = IT[k].c; s = s || ts*.2; if (CX.itemArt && CX.itemArt(k, x, y, s, c)) return;   /* 31m: the new materials' icons (cog-items.js) */
+// 35l (Jonah: "Lagmageddon" in a big factory): every item on every belt was drawn from its full art each frame (thousands of paths). Now each
+// item is drawn ONCE per size into a small picture (ISP) and stamped with drawImage. Sizes are rounded to half a pixel; the cache is cleared past 800.
+const ISP = new Map(); let ispOff = false;
+const item = (k, x, y, s) => { s = s || ts*.2; if (!IT[k]) return; if (ispOff || s > 60) { itemRaw(k, x, y, s); return; } const d = window.devicePixelRatio || 1, sr = Math.max(.5, Math.round(s*2)/2), key = k + '|' + sr + '|' + d; let c = ISP.get(key);
+  if (!c) { if (ISP.size > 800) ISP.clear(); const R = Math.ceil(sr*2.2 + 3); c = document.createElement('canvas'); c.width = c.height = Math.ceil(2*R*d); c.R = R; const x2 = c.getContext('2d'); x2.scale(d, d); const g0 = g; g = x2; try { itemRaw(k, R, R, sr); } catch (e) {} finally { g = g0; } ISP.set(key, c); }
+  g.drawImage(c, x - c.R, y - c.R, 2*c.R, 2*c.R); };
+const itemRaw = (k, x, y, s) => { const c = IT[k].c; if (CX.itemArt && CX.itemArt(k, x, y, s, c)) return;   /* 31m: the new materials' icons (cog-items.js) */
   if (k == 'gear') gearShape(x, y, s*.8, c, 0); else if (k == 'clock') { circ(x, y, s, c); circ(x, y, s*.72, '#fff6dc'); g.strokeStyle = '#3a2a10'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - s*.55); g.moveTo(x, y); g.lineTo(x + s*.4, y); g.stroke(); }
   else if (k == 'wire') { g.strokeStyle = c; g.lineWidth = s*.4; g.beginPath(); g.arc(x, y, s*.6, 0, TAU*.85); g.stroke(); }
   else if (k.endsWith('plate')) { g.fillStyle = c; rr(x - s, y - s*.6, s*2, s*1.2, 2); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x - s*.8, y - s*.45, s*1.6, s*.25); }
@@ -117,12 +123,20 @@ const drawB = b => { const x = ox + b.x*ts, y = oy + b.y*ts, cx = x + ts/2, cy =
   const [dx, dy] = DIRS[b.d]; g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(cx + dx*ts*.36, cy + dy*ts*.36, ts*.06, 0, TAU); g.fill();
   if (CX.deco) CX.deco(b, x, y, t);   /* Mk II to Mk V show on the machine */
   if (b.cur != null) { const R = BD[b.t].rec[b.cur]; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 6, y + ts - 9, ts - 12, 4); g.fillStyle = '#D5F367'; g.fillRect(x + 6, y + ts - 9, (ts - 12)*Math.min(1, b.p/R.t), 4); } };
-const draw = () => { const W = cv.width, H = cv.height; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1e1b22'; g.fillRect(0, 0, W, H); const dpr = window.devicePixelRatio || 1; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // the hollow floor
+// 35l: ZOOMED OUT (ts < FAR_TS), the floor, patches and buildings are drawn into one picture (LAY) and stamped each frame; it is redrawn when the view
+// or the number of buildings changes, and otherwise 3 times a second (machines' small motions and progress bars). Items on belts, hover and HUD stay live.
+const FAR_TS = 30; let LAY = null, layKey = '', layT = 0;
+const drawBase = (W, H, dpr) => {
   { const x0 = Math.max(0, Math.floor(-ox/ts)), y0 = Math.max(0, Math.floor(-oy/ts)), x1 = Math.min(GW - 1, Math.ceil((W/dpr - ox)/ts)), y1 = Math.min(GH - 1, Math.ceil((H/dpr - oy)/ts));   /* only what is on screen */
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (CX.floor && CX.floor(x, y, ox + x*ts, oy + y*ts)) continue; g.fillStyle = (x + y) % 2 ? '#3a3540' : '#36313c'; g.fillRect(ox + x*ts, oy + y*ts, ts, ts); } }
   NODES.forEach(([x, y, k]) => { const px = ox + x*ts, py = oy + y*ts; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(px + ts/2, py + ts*.62, ts*.42, ts*.24, 0, 0, TAU); g.fill(); for (const [a, b2, s] of [[.3, .45, .2], [.62, .4, .17], [.48, .62, .22]]) item(k, px + ts*a, py + ts*b2, ts*s); });
-  Object.values(G.b).forEach(drawB); if (CX.over) CX.over(); if (CX.over2) CX.over2();   /* over2: land for sale, worn machines, jams */
+  { const xa = -ox/ts - 4, ya = -oy/ts - 4, xb = (W/dpr - ox)/ts + 1, yb = (H/dpr - oy)/ts + 1; for (const b of Object.values(G.b)) if (b.x >= xa && b.x <= xb && b.y >= ya && b.y <= yb) drawB(b); }   /* 35l: only what is on screen (big things are anchored top-left, so 4 tiles of margin) */ };
+const draw = () => { const W = cv.width, H = cv.height; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1e1b22'; g.fillRect(0, 0, W, H); const dpr = window.devicePixelRatio || 1; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (ts >= FAR_TS || CX.noLayer) { LAY = null; drawBase(W, H, dpr); } else { const k2 = [W, H, dpr, ox, oy, ts, Object.keys(G.b).length, G.lv || ''].join(','), t2 = performance.now();
+    if (!LAY || LAY.width != W || LAY.height != H) { LAY = document.createElement('canvas'); LAY.width = W; LAY.height = H; layKey = ''; }
+    if (k2 != layKey || t2 - layT > 330) { layKey = k2; layT = t2; const lg = LAY.getContext('2d'), g0 = g; lg.setTransform(1, 0, 0, 1, 0, 0); lg.fillStyle = '#1e1b22'; lg.fillRect(0, 0, W, H); lg.setTransform(dpr, 0, 0, dpr, 0, 0); g = lg; try { drawBase(W, H, dpr); } finally { g = g0; } }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(LAY, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  if (CX.over) CX.over(); if (CX.over2) CX.over2();   /* over2: land for sale, worn machines, jams */
   // where the next thing would go
   if (CX.toolDraw && CX.toolDraw(tool, hover)) {} else
   if (hover && tool != 'del' && !drag) { const why = canPlace(tool, hover[0], hover[1]); g.strokeStyle = why ? 'rgba(255,69,57,.8)' : 'rgba(213,243,103,.9)'; g.lineWidth = 2; rr(ox + hover[0]*ts + 2, oy + hover[1]*ts + 2, ts - 4, ts - 4, 6); g.stroke();
@@ -192,5 +206,5 @@ const open = a => { if (addP !== true) { if (!addP) loadAddons().then(() => { ad
   if (G.plays <= 3) showHelp(true); last = 0; raf = requestAnimationFrame(loop); save(); };
 const close = () => { if (!ov) return; G.rate = rateNow(); save(); cancelAnimationFrame(raf); document.removeEventListener('keydown', keyd); window.removeEventListener('resize', layout); ov.remove(); ov = null; helpEl = null; help = false; try { api && api.closed && api.closed(); } catch (e) {} };
 CX.K = {DOCK, NODES, GOALS, HOME_W, HOME_H, layout:() => layout(), pickTool:t => { tool = t; grp = BD[t].grp || 'make'; toolBar(); }, get cv() { return cv; }, cancelDrag:() => { drag = null; }, clearEarn:() => { earnLog = []; }, get G() { return G; }, get g() { return g; }, set g(v) { g = v; }, get ts() { return ts; }, get ox() { return ox; }, get oy() { return oy; }, get ov() { return ov; }, get tool() { return tool; }, set tool(v) { tool = v; }, get api() { return api; }, canPlace:(t, x, y) => canPlace(t, x, y), place:(t, x, y, d) => place(t, x, y, d), get rot() { return rot; }, IT, BD, TOOLS, DIRS, GW, GH, BELT_SP, BUF, GATH_T, key, accept, nodeAt, say, save, now, rr, circ, gearShape, item, el, rateNow, toolBar:() => toolBar(), bufOf};
-window.WLCog = {open, close, BD, IT, GOALS, NODES, DOCK, _dbg:{G:() => G, beltPos, step, place, remove, rate:rateNow, set:o => Object.assign(G, o), tool:t => { tool = t; }, accept, key}};
+window.WLCog = {open, close, BD, IT, GOALS, NODES, DOCK, _dbg:{G:() => G, lay:() => !!LAY, isp:() => ISP.size, beltPos, step, place, remove, rate:rateNow, set:o => Object.assign(G, o), tool:t => { tool = t; }, accept, key}};
 })();

@@ -148,7 +148,8 @@
   const posOn = (b, f, o, p, ts, cx, cy) => { const D = K().DIRS, X = D[o]; if (f < 0 || f == B_(o)) return [cx + X[0]*(p - .5)*ts, cy + X[1]*(p - .5)*ts]; const E = D[f], a = (1 - p)*(1 - p), c = p*p; return [cx + (a*E[0] + c*X[0])*ts/2, cy + (a*E[1] + c*X[1])*ts/2]; };
   CX.posOn = posOn;
   CX.over = () => { const k = K(), G = Gx(), g = k.g, ts = k.ts, D = k.DIRS;
-    for (const b of Object.values(G.b)) { const cx = k.ox + b.x*ts + ts/2, cy = k.oy + b.y*ts + ts/2;
+    const cw = k.cv ? k.cv.clientWidth : 1e5, ch = k.cv ? k.cv.clientHeight : 1e5;
+    for (const b of Object.values(G.b)) { const cx = k.ox + b.x*ts + ts/2, cy = k.oy + b.y*ts + ts/2; if (cx < -ts*2 || cy < -ts*2 || cx > cw + ts*2 || cy > ch + ts*2) continue;   /* 35l: skip what is off screen */
       if (b.t == 'belt') for (const it of b.items) { const f = it.f != null ? it.f : it.e ? D.findIndex(([dx, dy]) => dx == it.e[0] && dy == it.e[1]) : -1, [px, py] = posOn(b, f, b.d, it.p, ts, cx, cy);   /* it.e: items saved by the other chat's 31h build */ k.item(it.k, px, py); }
       else if (LOG.has(b.t) && b.q) for (const it of b.q) { const o = it.o < 0 ? (b.t == 'split' || b.t == 'funnel' ? null : b.d) : it.o; let px, py;
         if (it.p < .5 || o == null) { const E = D[it.f], u = Math.min(1, it.p*2); px = cx + E[0]*(1 - u)*ts/2; py = cy + E[1]*(1 - u)*ts/2; } else { const u = (it.p - .5)*2; px = cx + D[o][0]*u*ts/2; py = cy + D[o][1]*u*ts/2; }
