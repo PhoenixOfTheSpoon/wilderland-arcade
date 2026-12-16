@@ -51,7 +51,7 @@ D3. NEW WORLD 3 (5 levels) replaces old world 3: ice and glass, big fragile pala
 D4. NEW WORLD 4 (5 levels) replaces old world 4: the farm; ropes, hanging weights, bridges, straw and brick.
 D5. NEW WORLD 5 (5 levels) replaces old world 5: the fairground; swinging weights and things that topple each other (domino lines, seesaws).
 G1. GROUND AND SKY: a sky gradient and a far background (hills, trees or a skyline) drawn for each world, textured ground (grass, gravel, snow,
-    dirt, boards), soft shadows under pieces. Measure frames a second before and after on software WebGL and keep low-detail mode cheap.
+    dirt, boards), flat dark shadow discs under pieces and dogs (no real shadow maps: the run rules forbid shadows for speed). Measure frames a second before and after on software WebGL and keep low-detail mode cheap.
 G2. MATERIALS: canvas-drawn textures for wood (grain, plank ends), stone (blocks), glass (tint, shine), ice, metal (rivets), straw, brick, rubber;
     cracks drawn on damaged pieces.
 G3. DOGS AND LIZARDS: rebuild both from several shapes: dogs with a head, snout, ears, eyes, collar, tail and a sleepy face when sent home;
