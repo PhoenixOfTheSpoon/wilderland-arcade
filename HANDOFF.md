@@ -2648,3 +2648,11 @@ LEFT, in order:
 - NOT tested / NOT done: lizard14.js for 1.1 and 1.2 was not rerun (those levels did not change); lizard8.js (low-detail) not rerun (1.3 has fewer pieces than before); nothing played by a person; real devices. 1.4 to 5.5 one-shots still in the Queue.
 - NEXT BUILD LABEL: read origin's label first. Next stage: the one-shots, from 1.4.
 
+
+## 2026-12-35y (scheduled lizard builder run, Dec 17 10:57 UTC) — DOGMAGEDDON one-shots part 3: 1.4 Stone Keep
+- lizard.js: 1.4 Stone Keep's two side tables (stone floor + wooden floor, a dog on top) moved to x 14.5, z -1.8 / +1.8 (were 13.5, -2.8 / +2.8), just in front of the keep's corners; their dogs move with them. Keep, roof, hard-hat dog (19.2, 1.6), bag nnhnn, par 4 unchanged. Every number: the "One-shots part 3" line in specs/lizard-game.md.
+- One-shot recorded in dev-tests/lizard-oneshots2.json: huge, cannon -0.4, turn 0.02, power 0.43, no tap. Rare: 0 of 200 and 0 of 300 aimed; plain grid 0 of 418 in the kept test (1 of 418 in another run: huge, cannon -0.5, power 0.44, turn 0; it varies like 1.1). The lined-up search needs 2+ shots and wins with 3 stars. dev-tests/lizard14.js COVER now 1.1 to 1.4.
+- What players get: Stone Keep's side tables stand closer to the keep, and the level hides one very rare perfect Huge shot. Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js 3 (1.4: replays the recorded line exactly, 0 of 300 aimed, not plain), lizard2.js (9; all 25 levels stand 8 s, the new 1.4 included), lizard.js (13), lizard3.js (7), lizard12.js (10), lizard-vtry.js 3. Screenshot of the new 1.4 looked at (stands, both table dogs on top).
+- NOT tested / NOT done: lizard14.js for 1.1 to 1.3 not rerun (unchanged levels); lizard8.js (low-detail) not rerun (1.4 has the same 24 pieces); nothing played by a person; real devices. 1.5 to 5.5 one-shots still in the Queue.
+- NEXT BUILD LABEL: read origin's label first. Next stage: the one-shots, from 1.5.

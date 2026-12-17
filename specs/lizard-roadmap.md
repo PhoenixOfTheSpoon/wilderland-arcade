@@ -40,7 +40,11 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
-    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3 (see Done). STILL TO DO NOW: 1.4, 1.5, then worlds 2 to 5.
+    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4 (see Done). STILL TO DO NOW: 1.5, then worlds 2 to 5.
+    Run 10:57 lesson (1.4): the scratch 'dogs left' tool (count and name the dogs left after each aimed shot; then a fine grid of 315 shots,
+    cannon +-0.2 by .05, turn +-0.04 by .02, power +-0.03 by .01, round a 1-left shot) found it in two rounds: the holdouts were the side-table dogs,
+    so the tables were brought in front of the keep's corners (x 14.5, z +-1.8). Writing the fine grid's winner straight into lizard-oneshots2.json
+    and running `lizard14.js <index>` replayed it at once (no 3,000-try `write` needed). About 25 minutes for one level, tests included.
     Run 09:57 lesson (1.3): a scratch tool that counts DOGS LEFT after each aimed shot and names the dog(s) left in 1-left / 2-left shots
     shows which dog holds out (1.3: always the pyramid dogs); then a fine grid round a 1-left shot (cannon +-0.1, turn +-0.02, power +-0.02)
     found the win once the holdout was made easier (pyramid top block removed, dog one row lower). A line found in a variant page may not
@@ -94,6 +98,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 3, build 35y (scheduled builder, Dec 17 10:57 UTC): a very hard one-shot in 1.4 Stone Keep (its two side tables moved to x 14.5, z +-1.8, just in front of the keep). dev-tests/lizard14.js covers 1.1 to 1.4. 1.5 onward still in the Queue.
 - One-shots part 2, build 35x (scheduled builder, Dec 17 09:57 UTC): a very hard one-shot in 1.3 Glass Garden (front tables z +-1, middle table all glass, pyramids at x 19 z +-1.65 without their top block, their dogs one row lower). dev-tests/lizard14.js covers 1.1 to 1.3. 1.4 onward still in the Queue.
 - One-shots part 1, build 35w (scheduled builder, Dec 17 08:57 UTC): a very hard one-shot in 1.1 (its fifth dog moved behind the tables, to (19.7, 0)) and 1.2 (unchanged, already had one). New kept test dev-tests/lizard14.js with dev-tests/lizard-oneshots2.json. MORNING-REPORT question on 1.2's plain Split. 1.3 onward still in the Queue.
 - D0b part 2, build 35v (scheduled builder, Dec 17 06:57 UTC): three stars proven in 5.5 The Grand Finale (par 6, keep 4 of 10). Its two ground-floor room dogs now stand on the roofs of the upper rooms. Line in dev-tests/lizard-dlines.json, replayed by lizard13.js. Stage D0b is done.
