@@ -2639,3 +2639,12 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard14.js (1.1 and 1.2), lizard2.js (9; all 25 levels stand 8 s), lizard12.js (10), lizard.js (13; 1.1 still won in 2 shots, 3 stars within par 4), lizard3.js (7), lizard8.js, lizard11.js.
 - NOT tested / NOT done: 1.3 to 5.5 one-shots (still the first Queue stage); nothing played by a person; real devices. A recorded one-shot can need the "looked again" fallback on another run (the physics varies a little).
 - NEXT BUILD LABEL: read origin's label first. Next stage: the one-shots, from 1.3.
+
+## 2026-12-35x (scheduled lizard builder run, Dec 17 09:57 UTC) — DOGMAGEDDON one-shots part 2: 1.3 Glass Garden
+- lizard.js: 1.3 Glass Garden pulled together: front glass tables at z -1 / +1 (were -2.2 / +2.2), the lower middle table all glass (legs were stone), the two glass pyramids at x 19, z -1.65 / +1.65 (were 20.5, -3 / +3) without their top block, their dogs on the second row (height 2.42). Bag, par, dog count unchanged. Every number: the "One-shots part 2" line in specs/lizard-game.md.
+- One-shot recorded in dev-tests/lizard-oneshots2.json: split, cannon 0.4, turn -0.1, power 0.39, tapped 0.633 s. Rare: 0 of 250 and 0 of 300 aimed; 0 of 627 plain grid shots; the lined-up search needs 2+ shots and still gets 3 stars. dev-tests/lizard14.js COVER now 1.1, 1.2, 1.3.
+- What players get: Glass Garden looks a little different (a tighter garden, lower pyramids) and hides one very rare perfect Split shot. Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js 2 (1.3: replays the recorded line exactly, rare, not plain), lizard2.js (9; all 25 levels stand 8 s, new 1.3 included), lizard12.js (10), lizard.js (13), lizard3.js (7), lizard-vtry.js (plain grid 0 of 627). Screenshot of the new 1.3 looked at (the two front planks touch and lean a little at the start; it stands).
+- NOT tested / NOT done: lizard14.js for 1.1 and 1.2 was not rerun (those levels did not change); lizard8.js (low-detail) not rerun (1.3 has fewer pieces than before); nothing played by a person; real devices. 1.4 to 5.5 one-shots still in the Queue.
+- NEXT BUILD LABEL: read origin's label first. Next stage: the one-shots, from 1.4.
+
