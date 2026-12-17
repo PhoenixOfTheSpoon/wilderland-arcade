@@ -47,7 +47,7 @@
     const M = makers(q); if (!M.length) { box.append(el('div', {fontSize:'12px'}, 'Comes in from contracts.')); return box; }
     const m = M[0]; box.append(el('div', {fontSize:'12px'}, 'Made in the ' + k.BD[m.t].n + ':'), rowOf(el, m.r)); { const w = CX.whereIs(m.t); if (w) { const d = el('div', {fontSize:'12px', fontWeight:'700', color:w.lock ? '#a83a2a' : '#3a6a2a'}, w.txt); d.dataset.where = m.t; box.append(d); } }
     if (depth < 6 && !seen.has(q)) { const s2 = new Set(seen); s2.add(q); for (const p of Object.keys(m.r.in)) box.append(chain(el, p, depth + 1, s2)); } return box; };
-  CX.openRecipes = (focus) => CX.panel(focus ? 'How to make it' : 'Recipe Book', 'recipes', (c, el) => { const k = K();
+  CX.openRecipes = (focus) => { CX.panel(focus ? 'How to make it' : 'Recipe Book', 'recipes', (c, el) => { const k = K();
     if (focus) { c.append(el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', border:'2px solid #121313', borderRadius:'10px', padding:'4px 10px', background:'#fff', cursor:'pointer', marginBottom:'6px'}, '← All recipes'));
       c.lastChild.onclick = () => CX.openRecipes(); c.lastChild.dataset.rb = 'back'; c.append(chain(el, focus, 0, new Set()));
       const M = makers(focus); if (M.length > 1) { c.append(el('div', {fontWeight:'800', fontSize:'13px', marginTop:'8px'}, 'Other ways to make it')); M.slice(1).forEach(m => c.append(el('div', {fontSize:'12px'}, 'In the ' + k.BD[m.t].n + ':'), rowOf(el, m.r))); }
@@ -56,7 +56,7 @@
     const groups = [['Dig it (patches)', q => patchOf(q)], ['Make it', q => !patchOf(q) && makers(q).length && k.IT[q].v < 100], ['Big builds and inventions', q => !patchOf(q) && makers(q).length && k.IT[q].v >= 100]];
     for (const [title, f] of groups) { c.append(el('div', {fontWeight:'800', fontSize:'14px', marginTop:'8px'}, title)); const g = el('div', {display:'flex', flexWrap:'wrap', gap:'4px'});
       Object.keys(k.IT).filter(f).sort((a, b) => k.IT[a].v - k.IT[b].v).forEach(q => { const b = EL(el, 'button', {display:'flex', alignItems:'center', gap:'4px', border:'2px solid #121313', borderRadius:'10px', padding:'3px 8px', background:'#fff', cursor:'pointer', font:'700 12px "Uncut Sans",system-ui,sans-serif'}, [CX.icon(q, 18), el('span', null, k.IT[q].n)]);
-        b.dataset.rb = q; b.onclick = () => CX.openRecipes(q); g.append(b); }); c.append(g); } });
+        b.dataset.rb = q; b.onclick = () => CX.openRecipes(q); g.append(b); }); c.append(g); } }); CX.keepCard && CX.keepCard(); };
   const addBtn = () => { try { const k = K(), box = document.querySelector('[data-biz]'); if (!box) return false; if (box.querySelector('[data-b="recipes"]')) return true;
       const b = k.el('button', {font:'800 12px "Uncut Sans",system-ui,sans-serif', height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid #121313', background:'#D5F367', color:'#121313', cursor:'pointer'}, 'Recipes');
       b.dataset.b = 'recipes'; b.onclick = () => { CX.openRecipes(); b.blur(); }; box.prepend(b);

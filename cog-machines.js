@@ -117,5 +117,13 @@
   CX.panel = (title, tag, fill) => { CX.cardClose(); const k = K(), el = k.el; card = el('div', {position:'absolute', right:'12px', top:((CX.barBottom && CX.barBottom()) || 56) + 8 + 'px', width:'min(380px, calc(100% - 24px))', maxHeight:'calc(100% - ' + (((CX.barBottom && CX.barBottom()) || 56) + 84) + 'px)', overflowY:'auto', background:'#EDE9D8', color:'#121313', borderRadius:'16px', border:'3px solid #121313', padding:'14px 16px', font:'500 14px "Uncut Sans",system-ui,sans-serif', lineHeight:'1.4', zIndex:'4', boxShadow:'0 6px 0 rgba(0,0,0,.35)', boxSizing:'border-box'}); card.dataset.card = tag;
     const head = el('div', {display:'flex', alignItems:'center', gap:'8px'}); head.append(el('div', {font:'900 19px "Uncut Sans",system-ui,sans-serif', flex:'1'}, title)); const x = btn('Close', CX.cardClose, {background:'#121313', color:'#fff', margin:'0'}); x.dataset.cardClose = '1'; head.append(x); card.append(head); fill(card, el); k.ov.append(card); };
   CX.cardB = () => cardB;
+  // 36l (Jonah Dec 17: "make it so the recipes tab doesn't go away unless you close it"): CX.keepCard() takes the panel just opened OUT of the one-card
+  // slot, so picking a tool, tapping a machine or opening another card no longer removes it. It moves to the left side; only its own Close (or
+  // Escape, when no other card is open) removes it. Opening it again replaces it.
+  let keepEl = null;
+  CX.keepCard = () => { if (!card) return; const kept = card; card = null; cardB = null; if (keepEl && keepEl !== kept) keepEl.remove(); keepEl = kept; kept.dataset.kept = '1'; kept.style.right = 'auto'; kept.style.left = '12px';
+    const x = kept.querySelector('[data-card-close]'); if (x) { const x2 = x.cloneNode(true); x2.removeAttribute('data-card-close'); x2.dataset.keptClose = '1'; x2.onclick = e => { e.stopPropagation(); kept.remove(); if (keepEl === kept) keepEl = null; }; x.replaceWith(x2); } };
+  CX.keptOpen = () => !!(keepEl && keepEl.isConnected);
+  CX.keptClose = () => { if (!CX.keptOpen()) return false; keepEl.remove(); keepEl = null; return true; };
   CX.loaded = G => { G.store = G.store || {}; G.keep = G.keep || {}; };
 })();

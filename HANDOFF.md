@@ -2761,3 +2761,8 @@ LEFT, in order:
 ## 2026-12-36k (builder chat) — Cog Hollow: Tideforged Engines research (Jonah Dec 17 13:42: "in cog hollow add a research task that makes you work faster in sunken hollow"; answers: machines faster, belts faster, less slowing from the tide, "tideforged engines", "20 levels 20% each")
 - cog-research2.js REP: {id:'tide2', tab:'Levels', n:'Tideforged Engines', cap:20, base:6} (cost round(6 x 1.25^(L-1)) like the others: FIRST GUESS). cog-lv-sunken.js: in the Sunken Works (here()) CX.spd x (1 + .2 L) for every non-belt machine, CX.beltSp x (1 + .2 L), and a flooded belt x .05 L (was x 0). Nothing outside the level.
 - Tests: dev-tests/cog-tide2.js (5, new), cog-research2 (10; counts updated to 25 entries / 178 levels), cog-sunken (21), cog-hollow (19). NOT tested: a real device.
+
+## (builder chat, Dec 17) — Cog Hollow: the Recipe Book stays open (Jonah: "make it so the recipes tab doesn't go away unless you close it")
+- CAUSE: Cog Hollow keeps ONE card at a time (cog-machines.js `card`): picking a tool (cog-hollow.js, 31y) or opening any card or panel removed it.
+- FIX: CX.keepCard() moves the panel just opened out of that slot (to the left, data-kept); CX.openRecipes calls it. Its Close button (data-kept-close) removes it; Escape closes other cards first, then it (CX.keptClose). CX.keptOpen().
+- Tests: dev-tests/cog-keep-recipes.js (9, new), cog-coldiron, cog-crafts, cog-deep1 to 4, cog-explain, cog-ignonite, cog-hollow: all pass.
