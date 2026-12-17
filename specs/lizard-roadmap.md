@@ -39,7 +39,14 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). Next D0b, then the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
-D0b. FIRST NOW (left by the 35p run). PROVE THREE STARS IN 1.5, 2.5, 4.5, 5.1 AND 5.5. Their pars are placeholders today (par = bag - 1, so 3 stars =
+D0b. FIRST NOW. 1.5, 2.5, 4.5 AND 5.1 ARE DONE (35u, see Done). STILL TO DO: 5.5 THE GRAND FINALE. What 35u learned: the greedy search
+    (dev-tests/lizard-fsearch2.js 24, 457 to 622 s) uses all 10 lizards and leaves the dog in the GROUND-FLOOR brick room (19.4, 1.5), sometimes
+    also the big dog under the stone table (22.8, 0). 63 ninth shots at that room (normal, cannon 1 / 1.5 / 2, power .3 to .7) never reached it.
+    Making that room wood posts + straw slab just left the dog in the other ground-floor room (19.4, -1.5). Ideas not tried: put the two
+    ground-floor room dogs ON the rooms' first floor or roof (as 5.1 did), or swap the big 'w' dog for a plain one; then search again, set PAR,
+    add the line to dev-tests/lizard-dlines.json (dev-tests/lizard13.js replays it). The search's state after the same 8 shots differed between
+    two runs (one or two dogs left), so check a line with lizard13.js on a fresh page before trusting it.
+    THE OLD TEXT: PROVE THREE STARS IN 1.5, 2.5, 4.5, 5.1 AND 5.5. Their pars are placeholders today (par = bag - 1, so 3 stars =
     any win with a lizard left) and NO search has won them yet, so a world's last level is not proven winnable: that matters, because the next world
     opens only after a win in it (or old stars there). What 35p learned (specs/dogmageddon-search-dec17.txt):
     - The quick search (dev-tests/lizard-fsearch.js) is GREEDY and its power grid was too coarse for dogs far back: x 23 to 24 sits between powers
@@ -76,6 +83,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- D0b part 1, build 35u (scheduled builder, Dec 17 05:57 UTC): three stars proven in 1.5 (par 7), 2.5 (par 5; its dog behind the stone wall is a plain dog now, was big), 4.5 (par 8) and 5.1 (par 2); new tools dev-tests/lizard-fsearch2.js and dev-tests/lizard13.js with dev-tests/lizard-dlines.json. 5.5 NOT done (stays first in the Queue). Low-detail cap: it counts building pieces only (36 at most), dogs not counted; left as is.
 - D0, build 35p (scheduled builder, Dec 17 02:57 UTC): branch dogma-wip shipped to main (D1 to D5: 25 levels 1.1 to 5.5; G1 to G4: world skies, ground, scenery, material textures, new dogs and lizards, shadow discs, chunks, flash, shake; old stars carried as sv.oldStars / sv.oldW). Pars from the search for 20 levels, bags +1 or +2 Normals in 12, 1.1 got a fifth dog (a plain shot cleared it), 5.1's room dogs on the roofs, the Star board cap 210. 1.5, 2.5, 4.5, 5.1, 5.5 NOT proven: D0b. Old tests updated; lizard4, 5, 9, 10 retired; lizard12.js new. The branch dogma-wip was not deleted.
 - 35k (builder chat). Renamed to Dogmageddon; five lizards; no boss dogs; Dot as big as Normal; one-time refund (sv.refK). See HANDOFF 35k.
 - OLD QUEUE TEXT (L6b, dropped), kept for its numbers:

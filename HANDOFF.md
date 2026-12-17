@@ -2605,3 +2605,12 @@ LEFT, in order:
 - NOT tested: real devices; balance over a real game; a whole orrery line end to end (each step was run on its own); the Deep tab's tool bar on a phone now holds 8 machines (it scrolls/wraps like the others; the two newest were tapped in the test).
 - >>> DEVELOPED GAMES CHAT: Cog Hollow only (new cog-deep4.js, ADDONS, What's New, build label).
 - NEXT BUILD LABEL: read origin's label first. The Cog queue is empty except Part D (question 16).
+
+## 2026-12-35u (scheduled lizard builder run, Dec 17 05:57 UTC) — DOGMAGEDDON D0b part 1: three stars proven in 1.5, 2.5, 4.5, 5.1 (5.5 NOT yet)
+- lizard.js: PAR 1.5 7 (was 8), 2.5 5 (was 9), 4.5 8 (same), 5.1 2 (was 5); 5.5 stays 9 (not proven). 2.5 Junk King's Yard: the dog at (23, 0) behind the stone wall is a plain dog (was big 'w'): as a big dog only 1 of 90 finishing lobs sent it home, as a plain dog 4 of 30. Every number is in specs/lizard-game.md (D0b part 1 line).
+- NEW TOOLS: dev-tests/lizard-fsearch2.js (a quicker greedy search: aims at the dogs still left, fine lob powers, takes a 2-dog shot at once; 'full' mode) and dev-tests/lizard13.js (kept test, 4 checks: replays the lines in dev-tests/lizard-dlines.json and wants a 3-star win within par).
+- What players get: three stars in The Big Fort, Junk King's Yard, Farmyard Fortress and Wrecking Ball now ask for a number of shots a search actually managed (before: any win with one lizard left, never shown to be possible). Stars already earned never go down. 5.1's par is now strict (2 of a bag of 6, keep 4).
+- SAVE: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard13.js (4, every line replayed exactly), lizard2.js (9; all 25 levels stand 8 s), lizard12.js (10; no level cleared by one plain shot), lizard.js (13), lizard3.js (7), lizard-dots.js (4). lizard2.js ran with the final 2.5; lizard12, lizard, lizard3 and dots ran while a 5.5 trial (wood ground room) was in the file, which was then put back exactly as before (those tests do not depend on it). No screenshot: nothing new was drawn.
+- NOT tested / NOT done: 5.5 (see the D0b text in specs/lizard-roadmap.md for what was tried); nothing played by a person; real devices; 5.1's 2-shot line was found once by lizard-fsearch.js and replays, but par 2 may feel strict to players; the one-shots for the new levels (after D0b).
+- NEXT BUILD LABEL: read origin's label first. Next stage: D0b (5.5).
