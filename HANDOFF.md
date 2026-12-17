@@ -2772,3 +2772,8 @@ LEFT, in order:
 - FIX: cog-machines.js CX.bulkUp(on): no save per upgrade and the chest list made once while on. cog-crafts.js: upAll (and CX.upAllBelts, now the same function) wraps its loop in bulkUp and saves once; the two buttons use CX.upSweep(filter, onStep): reading order (y, then x), 40 a frame, a lime flash on each upgraded tile (CX.over2), "Upgrading i of N..." on the button, one save at the end. The old order (cheapest first) is kept only by the sync CX.upAllMach / CX.upAllBelts.
 - MEASURED: 876 machines upgraded in about 0.5 s of batches, saves 1 (plus the autosave), no long task seen (headless).
 - Tests: dev-tests/cog-upsweep.js (5, new), cog-chest-upgrade (3), cog-nest (12), cog-upbelts (4), cog-upmach (4). NOT tested: a real Chromebook.
+
+## 2026-12-36n (builder chat) — Dogmageddon economy (Jonah Dec 17 13:22: "upgrades are boring and getting coins are slow"; 14:16 "continue")
+- Before: a win paid 10 a new star + 5 a dog + 3 a lizard left (about 40 to 75), against about 25,000 coins of upgrades. Now: 40 a new star + 100 on a level's first win + 20 a dog + 10 a lizard left + 1 a broken piece (up to 30), times Lucky Dogs. A first 3-star win of 1.1 = 370 coins.
+- New UPS: luck 'Lucky Dogs' (+25% win coins a level; 200 / 800 / 3,000), blast 'Bigger Blasts' (Explode lizards' and barrels' blast radius +15% a level; 150 / 600 / 2,400). All FIRST GUESSES (lizard-game.md not yet updated: builder please add).
+- Tests: dev-tests/lizard-econ36n.js (5, new), lizard6 (12; updated for the two new rows and the new pay), lizard (13), lizard11 (8), lizard12 (10), lizard8 (26).
