@@ -37,6 +37,17 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
   House style for anything drawn: bold even dark outlines where it fits, flat muted warm colours. No copied art, nothing that looks like Angry Birds.
 - The one-shot rule (Dec 15) still stands but comes AFTER the new levels exist: do not spend a run on one-shots until stage D5 is done.
 
+## Jonah, Dec 17 13:15-13:28 (OVERRIDES older lines)
+- NO LONE DOGS: "get rid of stupid random dogs standing off to the side". Never add a dog on open ground away from the fort to stop a one-shot; put
+  it IN, ON or UNDER a piece of the fort (or behind a wall that is part of it). 36j removed ten such dogs (1.1 moved under a back table; 1.4, 2.2,
+  2.5, 3.1, 3.2, 3.4, 4.1-old, 4.2, 5.3 removed).
+- NO OVERLAPS: a piece or dog must never start inside another (dev-tests/lizard-fix36i.js checks every level). 36j moved 1.3 front tables to z +-1.25,
+  3.1 second pyramid to z 3.4, 4.2 weights to 4.6 high, 5.5 dominoes to z -3.1.
+- STRAIGHT FIRE (36j): sv.flat, the Arc / Straight button; pitchOf(). Same power as arc (Jonah).
+- Barrels: any barrel in a blast goes off 0.15 s later (q.fuse), so lines chain.
+- Jonah also said "upgrades are boring and getting coins are slow": NOT built, the builder chat asks him first.
+- RE-CHECK THE ONE-SHOTS (lizard14.js) of 1.1, 1.3, 1.4, 2.2, 2.5, 3.1, 3.2, 3.4, 4.2, 5.3, 5.5: 36j changed them; lizard14.js was NOT re-run to the end.
+
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
