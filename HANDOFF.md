@@ -2805,3 +2805,9 @@ LEFT, in order:
 - Tests run on software WebGL, passing: lizard14.js 17 (line replays, 1 of 300 aimed, search needs 2+ shots with 3 stars, plain grid 0 of 836).
 - NOT tested: lizard2.js / lizard.js / lizard3.js not rerun (no game code changed); nothing played by a person; real devices. 1.5, 2.5, 4.4, 4.5 and world 5 one-shots still in the Queue.
 - NEXT BUILD LABEL: read origin's label first (after 36r comes 36s).
+## 2026-12-36s (scheduled lizard builder run, Dec 17 22:15 UTC, second stage) — DOGMAGEDDON one-shots part 16: 4.4 Rope Bridge (no level change)
+- 4.4 Rope Bridge ALREADY has a very hard one-shot: 200 aimed (seed 1) best 1 dog left (the tiny dog under the bridge); a 315 fine grid round normal 1.7 / -0.04 / 0.43 found 4 wins. No game code changed.
+- dev-tests/lizard-oneshots2.json: 4.4 = normal, cannon 1.75, turn -0.08, power 0.42. dev-tests/lizard14.js COVER adds 4.4.
+- Tests run on software WebGL, passing: lizard14.js 18 (line replays, 0 of 300 aimed, search 2+ shots with 3 stars, plain grid 0 of 855).
+- NOT tested: lizard2.js / lizard.js / lizard3.js not rerun (no game code changed); real devices. 1.5, 2.5, 4.5 and world 5 still in the Queue.
+- NEXT BUILD LABEL: read origin's label first (after 36s comes 36t).
