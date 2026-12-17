@@ -2614,3 +2614,12 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard13.js (4, every line replayed exactly), lizard2.js (9; all 25 levels stand 8 s), lizard12.js (10; no level cleared by one plain shot), lizard.js (13), lizard3.js (7), lizard-dots.js (4). lizard2.js ran with the final 2.5; lizard12, lizard, lizard3 and dots ran while a 5.5 trial (wood ground room) was in the file, which was then put back exactly as before (those tests do not depend on it). No screenshot: nothing new was drawn.
 - NOT tested / NOT done: 5.5 (see the D0b text in specs/lizard-roadmap.md for what was tried); nothing played by a person; real devices; 5.1's 2-shot line was found once by lizard-fsearch.js and replays, but par 2 may feel strict to players; the one-shots for the new levels (after D0b).
 - NEXT BUILD LABEL: read origin's label first. Next stage: D0b (5.5).
+
+## 2026-12-35v (scheduled lizard builder run, Dec 17 06:57 UTC) — DOGMAGEDDON D0b part 2: three stars proven in 5.5 The Grand Finale (D0b done)
+- lizard.js: 5.5 The Grand Finale: the two dogs that sat inside the ground-floor rooms (19.4, -1.5 / 1.5) now stand on the roofs of the upper rooms (dogOn(..., 1)); PAR 5.5 = 6 (was 9, a placeholder), so 3 stars = keep 4 of 10. Nothing else changed. Every number: the D0b part 2 line in specs/lizard-game.md.
+- How it was found: dev-tests/lizard-fsearch2.js with the level's dogs replaced in the page (no file edit) won in 6 shots, 4 left (252 s). The line is in dev-tests/lizard-dlines.json; dev-tests/lizard13.js replays all five finales.
+- What players get: The Grand Finale is shown to be winnable, and its three stars ask for a number of shots a search managed (before: any win with one lizard left, never shown possible). Stars already earned never go down.
+- SAVE: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard13.js (5, every line replayed exactly on a fresh page), lizard2.js (9; all 25 levels stand 8 s), lizard12.js (10; no level cleared by one plain shot), lizard11.js (8), lizard8.js (26; low-detail, 5.5 stands), lizard.js (13), lizard3.js (7), lizard-dots.js (4). Screenshot of 5.5 looked at (dogs on the roofs).
+- NOT tested / NOT done: nothing played by a person; real devices; the one-shots for the new levels (next in the queue).
+- NEXT BUILD LABEL: read origin's label first. Next stage: the one-shots for the new levels.
