@@ -46,6 +46,12 @@ NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see abo
     the back table, then grid round the old winner (3 of 175). Check stars with lizard14.js: the search needed 3 shots, so par went 2 -> 3. In a var= run, do NOT edit
     lizard.js while the tool is opening the page (it loads lizard.js from disk: the var dog was then added twice). 3.1 Ice Steps baseline (200 aimed, seed 1): best
     leaves 2 dogs (8 of 200), nearly always dogs 0 and 1, the side-pyramid tops at z -+2.2 (IDEA: side pyramids nearer, z -+1.6, like 1.3).
+    3.4 ICICLE HALL, measured in the run of Dec 17 17:41 (NOT finished, no game code changed). It is the QUICK KIND: it already has a one-shot that
+    is nearly plain: a 315 grid round huge 0.2 / -0.01 / 0.51 gave 5 wins, all huge, cannon 0 to 0.15, turn -+0.01, power 0.48 (39 more leave 1 dog,
+    dog 0). Baseline 200 aimed (seed 1): best leaves 1 (huge -0.5 / -0.04 / 0.22 leaves dog 2). A sixth plain dog on the ground at (18.2, 2.6),
+    (21.4, 1.8), (16.8, -2.6) or (21, -2.4) gave 0 of 300 aimed each (vtry). NEXT: a fine grid round huge 0.1 / 0 / 0.48 for (21.4, 1.8) and
+    (18.2, 2.6) with the DEFAULT r (315 shots; r=.3,.05,.08,.02 made 819 shots and ran past 8 minutes, stopped), then the plain checks
+    (vtry and lizard12.js) and lizard14.js 13.
     Run 17:29 lesson (3.3, DONE in 36f): 'pull the two sides together' worked first try (tables z -+2.6 -> -+1.3, pyramid 21.8 -> 20.6): 200 aimed
     best 1 left, then a 315 grid round a 1-left shot found 1 win. Variants made with "pset" / "set" (pieces and dogs replaced IN PLACE, same order as
     the real level) replayed in the real level at once. About 10 minutes.
