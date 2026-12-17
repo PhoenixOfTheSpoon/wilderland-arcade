@@ -37,6 +37,9 @@ try { const c = await Promise.race([ctrlGet(), new Promise((_, no) => setTimeout
 const board = game => collection(db, 'boards', game + '@' + SEASON, 'scores');
 
 const PL = {rows:null, at:0};   // shared cache for the player boards
+const PART_MAX = 800000;   // 35o: one piece of a split save (the rules allow < 900,000 per document)
+const joinParts = async (uid, str) => { if (typeof str != 'string' || !str.startsWith('ZP:')) return str; const m = /^ZP:(\d+):([a-z0-9]+):/.exec(str); if (!m) throw new Error('split save: bad header'); const n = +m[1], stamp = m[2]; let out = str.slice(m[0].length);
+  for (let i = 1; i < n; i++) { const p = await getDocFromServer(doc(db, 'profiles', uid, 'parts', String(i))); if (!p.exists() || p.data().stamp !== stamp) throw new Error('split save: piece ' + i + ' missing or from another save'); out += p.data().data; } return out; };
 const POSTED = {}, TIXAT = {};   // best score already on the board this session, per game
 const WLCloud = {
   ready: true,
@@ -48,13 +51,20 @@ const WLCloud = {
   reset: email => sendPasswordResetEmail(auth, email),
   // SAVE SAFETY (17c): read from the SERVER (never a stale or empty local cache). It throws when the server can't be reached, and the game then uploads nothing.
   // 'prev' = the save as it was when an earlier session started (one step of history, kept only while it fits), so a bad upload can be undone by hand.
-  async loadProfile(uid) { const s = await getDocFromServer(doc(db, 'profiles', uid)); if (!s.exists()) return null; const d = s.data(); let P = null, bk = null, prev = null; const raw = await unz(d.data), rbk = await unz(d.bk), rprev = await unz(d.prev); try { P = JSON.parse(raw); } catch (e) {} try { bk = rbk ? JSON.parse(rbk) : null; } catch (e) {} try { prev = rprev ? JSON.parse(rprev) : null; } catch (e) {} return { P, bk, prev, raw: typeof raw == 'string' && raw ? raw : null, prevLife: Number(d.prevLife) || 0, name: d.name || '', created: d.created || '', updated: (d.updated && d.updated.toMillis) ? d.updated.toMillis() : 0 }; },
+  async loadProfile(uid) { const s = await getDocFromServer(doc(db, 'profiles', uid)); if (!s.exists()) return null; const d = s.data(); let P = null, bk = null, prev = null; const raw = await unz(await joinParts(uid, d.data)), rbk = await unz(d.bk), rprev = await unz(d.prev); try { P = JSON.parse(raw); } catch (e) {} try { bk = rbk ? JSON.parse(rbk) : null; } catch (e) {} try { prev = rprev ? JSON.parse(rprev) : null; } catch (e) {} return { P, bk, prev, raw: typeof raw == 'string' && raw ? raw : null, prevLife: Number(d.prevLife) || 0, name: d.name || '', created: d.created || '', updated: (d.updated && d.updated.toMillis) ? d.updated.toMillis() : 0 }; },
   // 32c (Jonah: "I got reset to where I was 5 days ago on the Chromebook"): a big save (Cog Hollow factories) went over the
   // cloud's size limit, so every upload was refused without a word and other devices kept loading the last copy that fitted.
   // Saves now go up gzip-compressed ('Z1:' + base64, ~10x smaller), old bk/prev copies that no longer fit are cleared
   // so they can't push the document over 1 MB, and a refused upload is reported (onSaveFail) instead of ignored.
   async saveProfile(uid, P, meta, bk, prev) { if (FROZEN) return; const data = await zip(JSON.stringify(P)), zbk = bk ? await zip(bk) : null, zprev = prev && prev.raw ? await zip(prev.raw) : null;
-    if (data.length >= 900000) { const err = new Error('save too big: ' + data.length); err.big = true; throw err; }
+    // 35o (Jonah Dec 16: "my save file says its too large and it won't save progress"): a packed save over PART_MAX is SPLIT. The main document holds
+    // 'ZP:<n>:<stamp>:' + the first piece, and profiles/{uid}/parts/1 .. n-1 hold the rest, all written in ONE batch (all or nothing). Loading joins the
+    // pieces and refuses (throws, never "empty") if any piece is missing or from another save (stamp). Needs the parts rule in firestore.rules.
+    if (data.length >= PART_MAX) { const n = Math.ceil(data.length/PART_MAX); if (n > 9) { const err = new Error('save too big: ' + data.length); err.big = true; throw err; }
+      const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), b = writeBatch(db);
+      for (let i = 1; i < n; i++) b.set(doc(db, 'profiles', uid, 'parts', String(i)), { data: data.slice(i*PART_MAX, (i + 1)*PART_MAX), stamp, updated: serverTimestamp() });
+      b.set(doc(db, 'profiles', uid), { data: 'ZP:' + n + ':' + stamp + ':' + data.slice(0, PART_MAX), bk: '', prev: '', name: (meta && meta.name) || '', created: (meta && meta.created) || '', updated: serverTimestamp() }, { merge: true });
+      return b.commit(); }
     const extra = {}; if (zbk) extra.bk = data.length + zbk.length < 850000 ? zbk : '';
     if (zprev && data.length + (extra.bk || '').length + zprev.length < 900000) { extra.prev = zprev; extra.prevLife = prev.life || 0; extra.prevAt = Date.now(); }
     if (!this._zMig) { this._zMig = 1; if (!('bk' in extra)) extra.bk = ''; if (!('prev' in extra)) extra.prev = ''; }   /* first upload this visit: clear old uncompressed copies */
