@@ -38,7 +38,19 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - The one-shot rule (Dec 15) still stands but comes AFTER the new levels exist: do not spend a run on one-shots until stage D5 is done.
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
-Order: D1, G1, D2, G2, D3, G3, D4, G4, D5, then the one-shots for the new levels. Read origin's build label first: other chats push too.
+Order: D0 (ships D1 to D5 and G1 to G4 together), then the one-shots for the new levels. Read origin's build label first: other chats push too.
+D0. FIRST (Dec 16, builder chat): FINISH AND SHIP THE BRANCH `dogma-wip`. It holds ALL of D1 to D5 (25 new levels, ids '1.1' to '5.5') and G1 to G4
+    (world skies, textured ground, scenery, drawn material textures, new dogs and lizards, ground shadow discs, chunks, blast flash, camera
+    shake) in lizard.js, plus the old-star carry-over (sv.oldStars, sv.oldW). All 25 levels stand untouched for 8 s; screenshots looked right.
+    TO DO, in this order, on top of origin/main (merge or cherry-pick the branch commit; never force-push):
+    (1) Balance from specs/dogmageddon-search-dec16.txt (dev-tests/lizard-fsearch.js, the quicker search): set PAR[id] = the shots the search needed
+        so 3 stars is always reachable; where the search did NOT win (1.5, 2.2, 5.5 and any level it did not reach), add 1 to 2 Normals to the bag and
+        search again. Make sure no level is cleared by one ordinary shot (1.1 was once: put one more dog off the line of fire).
+    (2) Update the old tests that name removed levels: lizard.js, lizard2.js (25 levels), lizard3.js, lizard6.js, lizard8.js, lizard11.js,
+        lizard-dots.js, lizard-rp-rope.js (use 4.2, it has ropes). RETIRE lizard4.js, lizard5.js, lizard9.js, lizard10.js like lizard7.js (exit early
+        with a SKIPPED line). Write lizard12.js for the new levels and graphics (25 stand, <= 40 pieces, world headers, old stars carried once,
+        setLook per world, textures on pieces, shadows follow dogs, chunks on a break, a flash on a blast).
+    (3) Push to main with its own build label and What's New ("Dogmageddon: 25 new levels and new graphics"), live-check, delete nothing of the branch.
 D1. NEW WORLD 1 (5 levels) REPLACES old 1-1 to 1-10. Five hand-made levels, each with ONE clear trick of its own, taller forts (2 to 4 storeys,
     20 to 50 pieces), 4 to 8 dogs, bags of 4 to 7 from the five kinds. Level 1 teaches the cannon, the last is the biggest fort of the world.
     STARS AND SAVES: level ids change, so before removing old levels add a field sv.oldStars = the sum of stars on level ids that no longer exist

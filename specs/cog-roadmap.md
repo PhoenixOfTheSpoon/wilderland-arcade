@@ -6,7 +6,6 @@ push it, confirm it is live, mark it DONE here (with the build number), and writ
 
 LOCK: before starting, add a line `IN PROGRESS: <stage> since <UTC time>` right under this paragraph and push it (docs-only commit). If such a line already
 exists and is less than 100 minutes old, another run is working: stop without changing anything. Remove the line when the stage is pushed.
-IN PROGRESS: builder chat, Cog deposits + Dogmageddon levels/graphics (stay out of cog files and lizard.js) since 2026-12-17 01:52 UTC
 
 ## Jonah's decisions (do not ask again)
 - Factory Box price: the full cost of everything inside; half back on Remove; no limit per level.
@@ -29,6 +28,20 @@ IN PROGRESS: builder chat, Cog deposits + Dogmageddon levels/graphics (stay out 
 - No new keys anywhere: buttons only. Escape leaves a subfactory or tool before it closes the game.
 
 ## Queue
+D0. (Jonah Dec 16, said GO; FIRST, before anything else.) 20 NEW DEPOSITS IN FOUR TIERS + ABOUT 8 NEW MACHINES. Build ONE TIER PER STAGE (D0a, D0b,
+    D0c, D0d). Deposits are bought in the Deposits panel (cog-crafts.js DEP: [kind, price] or [kind, price, levelId]); new raw kinds go in K.IT with
+    a drawn icon (CX.itemArt chain, see cog-ignonite.js), patches are bought deposits only (CX.rawNote like Ignonite). Recipes and machines like
+    cog-ignonite.js (Crusher, Crucible ...): a new file per tier (cog-deep1.js ... cog-deep4.js), last in ADDONS, own tab "Deep" for the machines.
+    Tier 1 (D0a): 5 raws, 300,000 to 600,000 coins (e.g. quartz, graphite, marble, cotton, bauxite), chains of 2 to 3 steps on EXISTING machines plus
+      2 new machines; products sell 300 to 2,000.
+    Tier 2 (D0b): 5 raws, 700,000 to 1,200,000 (e.g. gold ore, titanium ore, lithium, rubber latex, gemstone), 3 steps, 2 new machines; sell 2,000 to 8,000.
+    Tier 3 (D0c): 5 raws, 1,300,000 to 2,000,000, 3 to 4 steps, 2 new machines; sell 8,000 to 18,000 (below the Ignonite Core's 20,000).
+    Tier 4 (D0d): 5 raws, 3,000,000 to 10,000,000 (MORE than Ignonite, 2,500,000). Jonah: "if they cost more than ignonite they have to sell for more
+      than ignonite and be part of processes that make it worth SO MUCH and complicated stuff": chains of 4 to 6 steps across several machines and
+      tiers (inputs from tiers 1 to 3 and Ignonite parts), 2 new machines; end products sell 40,000 to 250,000.
+    All prices first guesses; record every number in specs/cog-deep.md. The Recipe Book, Explain (cog-explain.js) and Worth list must show them.
+    Save: only ADD fields; run node dev-tests/cog-levels-size.js and stop with a MORNING-REPORT question if the cloud-save size test would break.
+    Done before this queue (35m): every patch kind is buyable once its level is open; Storage Chests count as the dock store (CX.haveAll / takeAll).
 0. Ignonite (new file cog-ignonite.js).
 A1. "Copy all" + "Save to Custom" + the Custom tab (list with a drawn picture, name, rename, delete; G.cust = {id:{n, w, h, cells, ground, nodes, rate}}). New file cog-custom.js. Write specs/cog-custom.md. DONE, see below: the buildings are stored PACKED in `c`, not as `cells`; read them with CX.cust.cells(id).
 A2. Measuring a design (run it alone in the background, about 10 simulated minutes, a slice a frame: what reached its dock a minute, what came in from outside, power, jams) and placing a FACTORY BOX (1 x 1, type 'box', stores only its design id, Mk and a small buffer; produces at the measured rate, limited by inputs and power; output sides like 31x). Drawn crate-like factory with a chimney and a turning gear.
