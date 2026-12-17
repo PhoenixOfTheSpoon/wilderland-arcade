@@ -38,19 +38,22 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - The one-shot rule (Dec 15) still stands but comes AFTER the new levels exist: do not spend a run on one-shots until stage D5 is done.
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
-Order: D0 (ships D1 to D5 and G1 to G4 together), then the one-shots for the new levels. Read origin's build label first: other chats push too.
-D0. FIRST (Dec 16, builder chat): FINISH AND SHIP THE BRANCH `dogma-wip`. It holds ALL of D1 to D5 (25 new levels, ids '1.1' to '5.5') and G1 to G4
-    (world skies, textured ground, scenery, drawn material textures, new dogs and lizards, ground shadow discs, chunks, blast flash, camera
-    shake) in lizard.js, plus the old-star carry-over (sv.oldStars, sv.oldW). All 25 levels stand untouched for 8 s; screenshots looked right.
-    TO DO, in this order, on top of origin/main (merge or cherry-pick the branch commit; never force-push):
-    (1) Balance from specs/dogmageddon-search-dec16.txt (dev-tests/lizard-fsearch.js, the quicker search): set PAR[id] = the shots the search needed
-        so 3 stars is always reachable; where the search did NOT win (1.5, 2.2, 5.5 and any level it did not reach), add 1 to 2 Normals to the bag and
-        search again. Make sure no level is cleared by one ordinary shot (1.1 was once: put one more dog off the line of fire).
-    (2) Update the old tests that name removed levels: lizard.js, lizard2.js (25 levels), lizard3.js, lizard6.js, lizard8.js, lizard11.js,
-        lizard-dots.js, lizard-rp-rope.js (use 4.2, it has ropes). RETIRE lizard4.js, lizard5.js, lizard9.js, lizard10.js like lizard7.js (exit early
-        with a SKIPPED line). Write lizard12.js for the new levels and graphics (25 stand, <= 40 pieces, world headers, old stars carried once,
-        setLook per world, textures on pieces, shadows follow dogs, chunks on a break, a flash on a blast).
-    (3) Push to main with its own build label and What's New ("Dogmageddon: 25 new levels and new graphics"), live-check, delete nothing of the branch.
+Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). Next D0b, then the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
+D0b. FIRST NOW (left by the 35p run). PROVE THREE STARS IN 1.5, 2.5, 4.5, 5.1 AND 5.5. Their pars are placeholders today (par = bag - 1, so 3 stars =
+    any win with a lizard left) and NO search has won them yet, so a world's last level is not proven winnable: that matters, because the next world
+    opens only after a win in it (or old stars there). What 35p learned (specs/dogmageddon-search-dec17.txt):
+    - The quick search (dev-tests/lizard-fsearch.js) is GREEDY and its power grid was too coarse for dogs far back: x 23 to 24 sits between powers
+      .56 (lands about 21.5) and .7 (about 28). .62 was added (5.3 then won in 5). 2.5 still failed: its big dog at (23, 0) behind the stone wall needs
+      about .59. Try a finer grid ONLY for lobs (.58, .6, .62, .64, .66) or a "finisher": replay the greedy line and sweep the last shot finely.
+    - 5.1's two dogs sat INSIDE straw rooms where nothing reached them; 35p put them ON the roofs (dogOn). Not searched again.
+    - The searches are SLOW for bags of 9 or 10: 1.5, 4.5 and 5.5 ran 35 minutes beside one other search and did not finish. Run ONE level a process,
+      nothing else beside it, and start them first thing. Set PAR = the shots the search needed; bag = shots + 1 or more.
+    - Barrels are weak in the new levels: a burst gives the pieces round it about 1.5 a second (2.1 Powder Room), and a barrel breaks another only
+      within 1.3, so 2.3 Chain Blast's barrels (2 apart) do NOT chain. Moving them to 1.2 apart or a stronger barrel push would make the trick work
+      (needs a new search for world 2 after).
+    - Low-detail cap: the five biggest levels have 41 to 44 bodies with the dogs (36 building pieces at most); the rule says 40 in low-detail mode.
+      Decide whether dogs count, or trim 1 to 4 pieces from 1.5, 2.5, 3.5, 4.5, 5.5.
+    Then: the one-shots for the new levels (Jonah's Dec 15 rule; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
 D1. NEW WORLD 1 (5 levels) REPLACES old 1-1 to 1-10. Five hand-made levels, each with ONE clear trick of its own, taller forts (2 to 4 storeys,
     20 to 50 pieces), 4 to 8 dogs, bags of 4 to 7 from the five kinds. Level 1 teaches the cannon, the last is the biggest fort of the world.
     STARS AND SAVES: level ids change, so before removing old levels add a field sv.oldStars = the sum of stars on level ids that no longer exist
@@ -73,6 +76,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- D0, build 35p (scheduled builder, Dec 17 02:57 UTC): branch dogma-wip shipped to main (D1 to D5: 25 levels 1.1 to 5.5; G1 to G4: world skies, ground, scenery, material textures, new dogs and lizards, shadow discs, chunks, flash, shake; old stars carried as sv.oldStars / sv.oldW). Pars from the search for 20 levels, bags +1 or +2 Normals in 12, 1.1 got a fifth dog (a plain shot cleared it), 5.1's room dogs on the roofs, the Star board cap 210. 1.5, 2.5, 4.5, 5.1, 5.5 NOT proven: D0b. Old tests updated; lizard4, 5, 9, 10 retired; lizard12.js new. The branch dogma-wip was not deleted.
 - 35k (builder chat). Renamed to Dogmageddon; five lizards; no boss dogs; Dot as big as Normal; one-time refund (sv.refK). See HANDOFF 35k.
 - OLD QUEUE TEXT (L6b, dropped), kept for its numbers:
     L6b. (Read origin's build label first: other chats push too.) THE ONE-SHOTS. WORLDS 1, 2 AND 3 AND 4-3, 4-6, 4-7 ARE DONE (35c, 35d, 35f, 35h, see Done).

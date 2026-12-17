@@ -16,6 +16,6 @@ const L = require('./lib.js');
  // second open: no second refund
  await E('WLLiz.close()'); await W(600); await E(app + '.openLiz()'); await W(3500);
  r = await E('WLLiz._dbg.S().sv.coins'); ok('opening again gives nothing more', r == 740, r);
- r = await E(`(()=>{ const D = WLLiz._dbg; D.start(9); D.run(1); return {dogs:D.S().things.filter(t => t.kind == 'dog').length, q:D.LEVELS[9].lz}; })()`);
- ok('1-10 starts without a boss and with its smaller bag', r.q == 'nsenmhn' && r.dogs == 5, r);
+ r = await E(`(()=>{ const D = WLLiz._dbg; D.start(24); D.run(1); return {dogs:D.S().things.filter(t => t.kind == 'dog').length, q:D.LEVELS[24].lz, id:D.LEVELS[24].id}; })()`);
+ ok('35p: the last level (5.5) starts without a boss, with its eight dogs and a bag of the five kinds only', r.id == '5.5' && r.dogs == 8 && /^[nsemh]+$/.test(r.q) && !r.q.includes('B'), r);
  console.log('errors', JSON.stringify(errs.filter(e => !/Failed to load/.test(e)).slice(0, 5))); await b.close(); })();

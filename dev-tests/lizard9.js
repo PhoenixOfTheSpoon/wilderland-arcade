@@ -1,4 +1,6 @@
 // L6 (35b): Tailspin Battery balance, part 1. (1) Blasts, Gravity Swap and Magnet push through the middle of a piece: no spin from the push itself (the
+// RETIRED in 35p: the 45 old levels it opens were replaced by the 25 Dogmageddon levels (Dec 16). Kept for reference; it no longer runs.
+if (!process.env.LIZ_OLD) { console.log('SKIPPED: the old levels were replaced in 35p'); process.exit(0); }
 // spin bug). (2) The three-star rule: each level has a par, "3 stars: win with N or more left over" (L.need3), told on the Levels card and the end
 // card; stars never go down. (3) EVERY level can be won with three stars with its own bag: the recorded winning line in dev-tests/lizard-lines.json
 // is played; the physics varies a little from run to run, so if the line does not win 3 stars the greedy search (dev-tests/lizard-search.js) looks again.

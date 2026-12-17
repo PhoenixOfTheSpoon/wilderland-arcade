@@ -1,4 +1,6 @@
 // 34x: Tailspin Battery L2: swinging weights on a fixed iron frame. The weight keeps swinging by itself; a lizard through the rope sends it off the way
+// RETIRED in 35p: the 45 old levels it opens were replaced by the 25 Dogmageddon levels (Dec 16). Kept for reference; it no longer runs.
+if (!process.env.LIZ_OLD) { console.log('SKIPPED: the old levels were replaced in 35p'); process.exit(0); }
 // it was moving; a level still ends while a weight swings; world 5, The Fairground (five levels).
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 380) : '')); };

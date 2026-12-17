@@ -1,4 +1,6 @@
 // L6b part 1 (35c): Tailspin Battery, THE ONE-SHOTS (Jonah, Dec 15: "make sure every single level it is possible to get a one shot but its incredibly
+// RETIRED in 35p: the 45 old levels it opens were replaced by the 25 Dogmageddon levels (Dec 16). Kept for reference; it no longer runs.
+if (!process.env.LIZ_OLD) { console.log('SKIPPED: the old levels were replaced in 35p'); process.exit(0); }
 // hard"). For every level that has a line in dev-tests/lizard-oneshots.json (world 1 since 35c, world 2 since 35d, world 3 since 35f, 4-3, 4-6 and 4-7 since 35h, so far):
 // (1) a ONE-SHOT WIN EXISTS: the recorded shot [kind, cannon z, turn, power, tap time or -1], or one a hair away from it (the physics varies a little
 //     from run to run: cannon z +-0.05, power +-0.01), sends every dog home with one lizard and gives 3 stars; if none does, 1,500 fresh aimed tries look again;

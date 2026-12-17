@@ -1,4 +1,6 @@
 // 34w: Tailspin Battery L1: straw, brick and rubber; rooms, roofs, bridges; a weight hanging on a drawn rope (cut by a lizard, dropped when its beam
+// RETIRED in 35p: the 45 old levels it opens were replaced by the 25 Dogmageddon levels (Dec 16). Kept for reference; it no longer runs.
+if (!process.env.LIZ_OLD) { console.log('SKIPPED: the old levels were replaced in 35p'); process.exit(0); }
 // breaks, never left floating); world 4, The Old Farm; a card for each new part, shown once and saved in sv.seenM (an added field).
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 380) : '')); };

@@ -1,0 +1,34 @@
+// 35p: Dogmageddon D0, the 25 new levels (5 worlds of 5) and the new graphics. Every level stands, has at most 40 building pieces and 4 to 8 dogs;
+// the Levels card has a header for each world; the stars on the 45 old levels are carried over ONCE (sv.oldStars, sv.oldW) and count in every total;
+// each world has its own look (sky, ground); pieces wear drawn textures; ground shadows follow the dogs; a break throws chunks; a blast flashes.
+const L = require('./lib.js');
+(async()=>{ const save = {econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, gdata:{liz:{v:1, coins:40, stars:{'1-1':3, '2-4':2, '3-1':0}, plays:3, lv:7, seen:{normal:1}}}};
+ const {b,p,errs,app} = await L.start({save, ctx:{viewport:{width:1300,height:850}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 420) : '')); };
+ const E = s => p.evaluate(s); const W = ms => p.waitForTimeout(ms); await W(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
+ await E(app + '.openLiz()'); await W(4000);
+ if (!(await E('!!(WLLiz._dbg.S() && WLLiz._dbg.S().world)'))) { console.log('SKIPPED: this test browser could not start WebGL'); await b.close(); return; }
+ let r = await E(`(()=>{ const D = WLLiz._dbg, S = D.S(); return {ids:D.LEVELS.map(L => L.id).join(), names:new Set(D.LEVELS.map(L => L.n)).size, bad:D.LEVELS.filter(L => L.pcs.length > 40 || L.dogs.length < 4 || L.dogs.length > 8 || L.liz < 4 || L.liz > 10 || !/^[nsemh]+$/.test(L.lz) || L.dogs.some(d => d[3] == 'B')).map(L => L.id), most:Math.max(...D.LEVELS.map(L => L.pcs.length)), need:D.LEVELS.map(L => L.id + ':' + L.need3 + '/' + L.liz).join(' ')}; })()`);
+ ok('25 levels 1.1 to 5.5, each with its own name, at most 40 building pieces, 4 to 8 dogs (no boss), a bag of 4 to 10 of the five kinds', r.ids == '1.1,1.2,1.3,1.4,1.5,2.1,2.2,2.3,2.4,2.5,3.1,3.2,3.3,3.4,3.5,4.1,4.2,4.3,4.4,4.5,5.1,5.2,5.3,5.4,5.5' && r.names == 25 && r.bad.length == 0 && r.most <= 40, r);
+ r = await E(`(()=>{ const S = WLLiz._dbg.S(); return {old:S.sv.oldStars, w:JSON.stringify(S.sv.oldW), kept:S.sv.stars['1-1'], li:S.li, coins:S.sv.coins}; })()`);
+ ok('an old save: the 5 stars won on old levels become sv.oldStars once, the worlds with stars are remembered (1 and 2), the old entries stay, play starts at 1.1', r.old == 5 && r.w == '{"0":1,"1":1}' && r.kept == 3 && r.li == 0 && r.coins >= 40, r);
+ await E(`document.querySelector('[data-lz=levels]').click()`); await W(250);
+ r = await E(`(()=>{ const c = document.querySelector('[data-lz-card]'), t = c.textContent, open = [...document.querySelectorAll('[data-lz-level]')].map(e => e.dataset.open).join(''); return {heads:['The Backyard', 'The Junkyard', 'The Frozen Pond', 'The Old Farm', 'The Fairground'].map((n, i) => t.includes('World ' + (i + 1) + ': ' + n)), open, stars:(t.match(/\\d+ stars?/) || [''])[0], n:document.querySelectorAll('[data-lz-level]').length}; })()`);
+ ok('the Levels card has a header for each of the five worlds; 1.1 and (old stars in world 2) 2.1 are open, world 3 is not', r.heads.every(Boolean) && r.n == 25 && r.open == '1000010000000000000000000', r);
+ await p.keyboard.press('Escape'); await W(150);
+ r = await E(`(()=>{ const D = WLLiz._dbg, S = D.S(); S.sv.stars['1.1'] = 2; D.start(0); D.knockAll(); D.run(.3); return {tot:D.LEVELS.reduce((a, L) => a + (S.sv.stars[L.id] | 0), 0) + (S.sv.oldStars | 0)}; })()`);
+ await E('WLLiz.close()'); await W(500); await E(app + '.openLiz()'); await W(3000);
+ r = await E(`(()=>{ const S = WLLiz._dbg.S(); return {old:S.sv.oldStars, s11:S.sv.stars['1.1'], saved:(${app}.P.gdata.liz || {}).oldStars}; })()`);
+ ok('opening again does not count the old stars a second time, and they are in the saved game', r.old == 5 && r.s11 >= 2 && r.saved == 5, r);
+ r = await E(`(()=>{ const D = WLLiz._dbg, S = D.S(), out = []; for (let w = 0; w < 5; w++) { D.start(w*5); const bg = S.scene.background, gm = S.ground.material.map; out.push({w:S.lookW, bg:!!(bg && bg.isTexture), g:gm ? gm.uuid : null}); } return out; })()`);
+ ok('each world has its own look: a drawn sky and its own ground texture', r.every((q, i) => q.w == i && q.bg && q.g) && new Set(r.map(q => q.g)).size == 5, r);
+ r = await E(`(()=>{ const D = WLLiz._dbg, S = D.S(); D.start(14); const ps = S.things.filter(t => t.kind == 'piece'); const tex = ps.filter(t => t.mesh.material && t.mesh.material.map).length; return {n:ps.length, tex}; })()`);
+ ok('the pieces wear drawn material textures', r.n > 0 && r.tex == r.n, r);
+ r = await E(`(()=>{ const D = WLLiz._dbg, S = D.S(); D.start(0); const dog = S.things.find(t => t.kind == 'dog' && t.body.position.y < 1); D.run(.2); WLLiz._dbg.art && 0; const disc = (S.discs || []).find(d => d.t == dog); if (!disc) return {disc:false, n:(S.discs || []).length}; dog.body.position.x += 2; dog.mesh.position.x += 2; return new Promise(res => setTimeout(() => res({disc:true, dx:Math.abs(disc.m.position.x - dog.mesh.position.x), n:S.discs.length}), 400)); })()`);
+ ok('every dog has a flat ground shadow that follows it', r.disc && r.dx < .3 && r.n >= 4, r);
+ r = await E(`(()=>{ const D = WLLiz._dbg, S = D.S(); D.start(2); D.run(.5); S.shots = 1; const c0 = (S.chunks || []).length; const g = S.things.find(t => t.mat == 'glass'); g.broke = true; D.run(.1); const chunks = (S.chunks || []).length - c0; D.start(5); D.run(.5); S.shots = 1; const f0 = (S.flashes || []).length; S.things.find(t => t.mat == 'tnt').broke = true; D.run(.1); return {chunks, flash:(S.flashes || []).length - f0, shake:S.shake > 0}; })()`);
+ ok('a broken piece throws chunks; a bursting barrel makes a flash and shakes the camera', r.chunks >= 3 && r.flash >= 1 && r.shake, r);
+ r = await E(`(()=>{ const D = WLLiz._dbg, S = D.S(), won = []; S.god = 1; D.LEVELS.forEach((L, i) => { for (const pw of [.3, .35, .4, .46, .56, .7]) { D.start(i); D.run(.5); S.kind = L.q[0]; D.fire(0, pw); D.run(6); if (S.over == 'won' || !D.dogsLeft()) won.push(L.id + '@' + pw); } }); S.god = 0; return {won}; })()`);
+ ok('no level is cleared by one plain shot (the first lizard of the bag, cannon in the middle, six powers)', r.won.length == 0, r);
+ await E(`(()=>{ WLLiz._dbg.start(20); })()`); await W(700); await p.screenshot({path:'/home/claude/scratch/liz12-fair.png'});
+ await E(`(()=>{ WLLiz._dbg.start(10); })()`); await W(700); await p.screenshot({path:'/home/claude/scratch/liz12-snow.png'});
+ const e2 = errs.filter(e => !/Failed to load resource/.test(e)); ok('no page errors', e2.length == 0, e2.slice(0, 3)); await b.close(); })();
