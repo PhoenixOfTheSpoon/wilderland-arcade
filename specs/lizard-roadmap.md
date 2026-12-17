@@ -46,6 +46,14 @@ NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see abo
     the back table, then grid round the old winner (3 of 175). Check stars with lizard14.js: the search needed 3 shots, so par went 2 -> 3. In a var= run, do NOT edit
     lizard.js while the tool is opening the page (it loads lizard.js from disk: the var dog was then added twice). 3.1 Ice Steps baseline (200 aimed, seed 1): best
     leaves 2 dogs (8 of 200), nearly always dogs 0 and 1, the side-pyramid tops at z -+2.2 (IDEA: side pyramids nearer, z -+1.6, like 1.3).
+    3.1 measured further in the run of Dec 17 16:14 (NOT finished, no game code changed for it). Dogs by index: 0 / 1 side-pyramid tops (13, -+2.2), 2 middle
+    pyramid top (16.6, 0), 3 on the two-storey ice table (19.8, 0), 4 under it. Pieces: 0-5 pyramid z -2.2, 6-11 pyramid z +2.2, 12-17 middle pyramid, 18-23 table.
+    200 aimed each (seed 1, lizard-left.js), best result always 2 dogs left: side pyramids at z -+1.7 (6 to 7 shots leave 2); same at x 14; z -+1.7 without the
+    top block, dogs one row lower (2.42); z -+2.2 the same way; dogs 0 / 1 moved to the ground at (17.8, -+1.3) or (18.6, -+2.2). The SAME shots (normal 0.8 /
+    -0.02 / 0.47, -1.25 / 0.1 / 0.4, 0.9 / -0.06 / 0.48, -0.6 / 0.07 / 0.49) leave dogs 0 and 1 in every variant, wherever they stand: those shots clear the
+    middle line (2, 3, 4) and nothing beside it. A Normal-only bag (nnnnn) has no wide hit. IDEAS not tried: one side pyramid moved INTO the middle line (in
+    front of the middle one, z 0, x 13) with the other dog on the table's lower floor; a Split or Explode in the bag (nnnsn) so a wide shot exists; dogs 0 / 1
+    on the table's lower floor ends (19.8, 2.25, -+0.8).
     2.5 JUNK KING'S YARD, measured in the run of Dec 17 14:01 (NOT finished, no game code changed for it). Dogs by index: 0 / 1 ground-floor rooms
     (15, -+2.2), 2 / 3 upper rooms, 4 on the pyramid top (19.4, 0), 5 behind the stone wall (23, 0), 6 the tiny dog at (17.4, 2.6). Baseline 200 aimed
     (seed 1, lizard-left.js): best leaves 5 dogs. VARIANT V9 (in a var= page) WON: rooms at x 16, z -+1.35 (room dogs with them), dog 1 on the roof of
