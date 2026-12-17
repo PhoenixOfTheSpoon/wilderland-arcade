@@ -2596,3 +2596,12 @@ LEFT, in order:
 - NOT tested: real devices; balance; a whole weather station line end to end (each step was run on its own).
 - >>> DEVELOPED GAMES CHAT: Cog Hollow only (new cog-deep3.js, ADDONS, What's New, build label).
 - NEXT BUILD LABEL: read origin's label first. Next stage: D0d.
+
+## 2026-12-35t (scheduled Cog builder run, Dec 17 04:27 UTC, fourth stage) — COG HOLLOW D0d: deep deposits, tier 4 (stage D0 finished)
+- NEW FILE cog-deep4.js (after cog-deep3.js in ADDONS): aurorite 3,000,000, sunstone 4,000,000, stormquartz 5,500,000, frostcore 7,500,000, celestium 10,000,000 (bought deposits only, all dearer than Ignonite), 21 more made things, Aether Crucible and Master Assembler on the Deep tab, 14 recipes added at the END of Gem Cutter, Wire Mill, Fine Bench (3), Glassworks, Circuit Bench, Induction Forge (2), Lathe, Arc Furnace, Assembler, Gear Press and Grand Assembler. Chains of 4 to 5 steps needing tier 1 to 3 parts and Ignonite parts (core, ingot, filament); end products 75,000 to 250,000. Drawn art for all 26 items and both machines.
+- Hooks: ADDONS only. Saves: NOTHING NEW; cog-levels-size.js passes.
+- ALL NUMBERS ARE A FIRST GUESS: specs/cog-deep.md, MORNING-REPORT question 32.
+- Tests run: dev-tests/cog-deep4.js (15 pass: prices above Ignonite, eight Deep machines, Recipe Book for the orrery back to the celestium, Ignonite and meteorite deposits, Worth, Explain, all 23 new recipes run, an aurorite deposit bought + a real line sells aurora wire, close/open, removal refunds 3,000,000, phone tap), cog-deep1.js, cog-deep2.js, cog-deep3.js, cog-levels.js, cog-hollow.js, cog-research2.js, cog-project.js, cog-freight.js, cog-explain.js, cog-deposits.js (count now 32), cog-levels-size.js. dev-tests/cog-explain.js: one check changed (the Ignonite Core is no longer "Nothing else needs it": the tier 4 recipes use it, so the card now names the Aurora Lighthouse). SKIPPED: cog-stage1-sim / cog-stage2-sim.
+- NOT tested: real devices; balance over a real game; a whole orrery line end to end (each step was run on its own); the Deep tab's tool bar on a phone now holds 8 machines (it scrolls/wraps like the others; the two newest were tapped in the test).
+- >>> DEVELOPED GAMES CHAT: Cog Hollow only (new cog-deep4.js, ADDONS, What's New, build label).
+- NEXT BUILD LABEL: read origin's label first. The Cog queue is empty except Part D (question 16).

@@ -109,6 +109,41 @@ Loom 3 pearl strands + 1 tapestry = 1 pearl gown (12 s); Arc Furnace 2 meteorite
 | pearl | polished pearl 550 > pearl strand 2,600 (+ gold wire) > **pearl gown 10,000** (+ tapestry) | Loom | 24 pearls |
 | meteorite | star iron 900 > star steel 3,600 (+ tungsten ingot) > **great telescope 16,000** (+ laser + telescope) | Fine Bench | 8 meteorite |
 
+## Tier 4 (D0d, build 2026-12-35t, cog-deep4.js, test dev-tests/cog-deep4.js)
+
+Jonah: "if they cost more than ignonite they have to sell for more than ignonite and be part of processes that make it worth SO MUCH and complicated stuff".
+
+| Raw | Deposit price | Sells for |
+|---|---|---|
+| Aurorite `aurorite` | 3,000,000 | 80 |
+| Sunstone `sunstone` | 4,000,000 | 100 |
+| Stormquartz `stormquartz` | 5,500,000 | 130 |
+| Frostcore `frostcore` | 7,500,000 | 170 |
+| Celestium `celestium` | 10,000,000 | 220 |
+
+| Machine (Deep tab) | Price | Power | Recipes |
+|---|---|---|---|
+| Aether Crucible `aethc` | 400,000 | 40 | 3 aurorite = 1 aurora ingot (8 s); 2 cut sunstone + 1 Ignonite ingot = 1 sun crystal (10 s); 4 stormquartz = 1 charged quartz (8 s); 3 celestium + 1 Ignonite filament = 1 celestial ingot (10 s) |
+| Master Assembler `master` | 750,000 | 50 | 2 light cores + 1 Ignonite Core + 1 weather station = Aurora Lighthouse (20 s); 3 solar panels + 2 battery packs + 1 aluminium frame = Sun Glider (24 s); 2 storm brains + 1 automaton + 2 battery packs = Clockwork Guardian (20 s); 3 cryo engines + 1 Ignonite Core + 2 processors = Ice Breaker (28 s); 2 star engines + 1 great telescope + 1 weather station = Celestial Orrery (30 s) |
+
+Recipes added at the end of other machines: Gem Cutter 2 sunstone = 1 cut sunstone (6 s); Wire Mill 1 aurora ingot = 2 aurora wire (3 s); Fine Bench 4 aurora wire +
+1 sensor = 1 light core (12 s), 4 solar lenses + 1 processor = 1 solar panel (14 s), 2 storm chips + 1 processor = 1 storm brain (12 s); Glassworks 1 sun crystal +
+2 lenses = 1 solar lens (6 s); Circuit Bench 1 charged quartz + 1 microchip + 2 platinum wire = 1 storm chip (8 s); Induction Forge 3 frostcore + 1 water = 1 frost
+crystal (8 s), 2 celestial ingots + 1 star steel = 1 celestial alloy (14 s); Lathe 1 frost crystal = 2 frost rods (4 s); Arc Furnace 2 frost rods + 1 star steel =
+1 cryo coil (10 s); Assembler 2 cryo coils + 1 turbine + 1 sensor = 1 cryo engine (14 s); Gear Press 1 celestial alloy = 4 celestial gears (6 s); Grand Assembler
+6 celestial gears + 1 Ignonite Core = 1 star engine (16 s).
+
+| Chain | Steps | End product (Master Assembler) | Raws in one |
+|---|---|---|---|
+| aurorite | aurora ingot 4,000 > aurora wire 2,200 > light core 16,000 | **Aurora Lighthouse 80,000** (+ Ignonite Core + weather station) | 12 aurorite |
+| sunstone | cut sunstone 2,500 > sun crystal 7,500 (+ Ignonite ingot) > solar lens 9,000 > solar panel 42,000 | **Sun Glider 150,000** (+ 2 battery packs + aluminium frame) | 48 sunstone |
+| stormquartz | charged quartz 6,000 > storm chip 9,500 > storm brain 24,000 | **Clockwork Guardian 75,000** (+ automaton + 2 battery packs) | 16 stormquartz |
+| frostcore | frost crystal 7,000 > frost rod 4,000 > cryo coil 13,000 > cryo engine 40,000 | **Ice Breaker 180,000** (+ Ignonite Core + 2 processors) | 18 frostcore |
+| celestium | celestial ingot 12,000 (+ Ignonite filament) > celestial alloy 30,000 > celestial gear 8,500 > star engine 80,000 (+ Ignonite Core) | **Celestial Orrery 250,000** (+ great telescope + weather station) | 18 celestium |
+
+Every tier 4 chain needs at least one tier 3 part and either an Ignonite part or tier 2 parts, so a player needs most of the earlier deposits first.
+Roughly 2,000 to 3,000 coins of value added per raw dug (Ignonite: about 417 per ore).
+
 ## How it is built (for D0b to D0d)
 - Items in K.IT, machines in K.BD with `grp:'deep'` (the Deep tab: one entry in GRPS in cog-hollow.js and one word in CX.whereIs in cog-crafts.js).
 - Extra recipes: `CX.deep1.ADD` pushes onto `K.BD[machine].rec` (never insert: b.rc is a recipe's index). Avoid a new recipe whose inputs are a subset of an
