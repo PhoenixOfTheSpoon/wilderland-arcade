@@ -2798,3 +2798,10 @@ LEFT, in order:
 - New add-on cog-factorium.js (last in ADDONS): BD.factorium (Deep tab, 1 tile, 5,000,000, power 25, anyRaw:1). Its rec is BUILT from every other machine's recipes (rebuilt when the recipe count changes): each item 1 to 4 steps from raw (raw = no recipe makes it), inputs = the raw totals of the fewest-steps chain, t = the chain's slowest step with one machine a step (times the batch); fractions give a whole batch (up to 12). 95 items today. CX.buf gives room for two batches. The card picker (cog-items.js) gets a search box; the output-side rows show only the picked item (cog-machines.js).
 - anyRaw machines are left out of the "made in / used in" lists (cog-crafts.js makers, cog-explain.js makers/users) so they keep showing the real chain.
 - Tests: dev-tests/cog-factorium.js (8, new), cog-explain (13; skips anyRaw), cog-deep1 to 4 (15 each), cog-quest-help2 (7), cog-hollow (19), cog-crafts (9), cog-levels (15), cog-keep-recipes (9), cog-upsweep (5), cog-overview (1), cog-levels-size. Power 25 and the art are first guesses. NOT tested: a real device.
+## 2026-12-36r (scheduled lizard builder run, Dec 17 21:58 UTC) — DOGMAGEDDON one-shots part 15: 4.3 The Barn (no level change)
+- 4.3 The Barn ALREADY has a very hard one-shot: 200 aimed (seed 1, lizard-left.js) best 1 dog left; a 315 fine grid round huge 1.9 / -0.05 / 0.46 found 3 wins (all turn -0.09). No game code changed.
+- dev-tests/lizard-oneshots2.json: 4.3 = huge, cannon 1.9, turn -0.09, power 0.46. dev-tests/lizard14.js COVER adds 4.3.
+- What players get: nothing new in the level; a What's New line says it was checked. Save: nothing added or removed.
+- Tests run on software WebGL, passing: lizard14.js 17 (line replays, 1 of 300 aimed, search needs 2+ shots with 3 stars, plain grid 0 of 836).
+- NOT tested: lizard2.js / lizard.js / lizard3.js not rerun (no game code changed); nothing played by a person; real devices. 1.5, 2.5, 4.4, 4.5 and world 5 one-shots still in the Queue.
+- NEXT BUILD LABEL: read origin's label first (after 36r comes 36s).
