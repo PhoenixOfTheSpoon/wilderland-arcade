@@ -40,6 +40,11 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
+    PART 1 DONE (35w): 1.1 and 1.2 (see Done). KEPT TEST: dev-tests/lizard14.js with dev-tests/lizard-oneshots2.json (add a level: put it in lizard.js,
+    `lizard14.js write <index>`, add its id to COVER in lizard14.js, run `lizard14.js <index>`). STILL TO DO, in this order: 1.3, 1.4, 1.5, then worlds 2 to 5.
+    Run 08:57 lesson: check every candidate with `lizard-vtry.js aim=300` (aimed + plain grid in one go); at most TWO tool processes at once (four made
+    each take 10+ minutes). A dog straight BEHIND the back tables (1.1: x 19.7, same z as the gap) gave a one-shot with no plain win; 0.3 nearer (19.4)
+    a plain shot won, 0.1 further (19.8) nothing. Try "a dog just behind the back of the fort, on the line between two towers" first on each level.
     NOTES FROM THE RUN OF DEC 17 07:57 UTC (NOT finished, NO game code changed, nothing shipped to players; only these notes and a dev tool):
     - dev-tests/lizard-oneshot.js already works with the new levels by INDEX (0 = 1.1 ... 24 = 5.5). About 45 s for 150 aimed tries a level.
     - NEW DEV TOOL dev-tests/lizard-vtry.js: aim=N aimed tries (seed 1) and then a PLAIN first-shot check (every kind of the bag, cannon at every
@@ -84,6 +89,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 1, build 35w (scheduled builder, Dec 17 08:57 UTC): a very hard one-shot in 1.1 (its fifth dog moved behind the tables, to (19.7, 0)) and 1.2 (unchanged, already had one). New kept test dev-tests/lizard14.js with dev-tests/lizard-oneshots2.json. MORNING-REPORT question on 1.2's plain Split. 1.3 onward still in the Queue.
 - D0b part 2, build 35v (scheduled builder, Dec 17 06:57 UTC): three stars proven in 5.5 The Grand Finale (par 6, keep 4 of 10). Its two ground-floor room dogs now stand on the roofs of the upper rooms. Line in dev-tests/lizard-dlines.json, replayed by lizard13.js. Stage D0b is done.
 - D0b part 1, build 35u (scheduled builder, Dec 17 05:57 UTC): three stars proven in 1.5 (par 7), 2.5 (par 5; its dog behind the stone wall is a plain dog now, was big), 4.5 (par 8) and 5.1 (par 2); new tools dev-tests/lizard-fsearch2.js and dev-tests/lizard13.js with dev-tests/lizard-dlines.json. 5.5 NOT done (stays first in the Queue). Low-detail cap: it counts building pieces only (36 at most), dogs not counted; left as is.
 - D0, build 35p (scheduled builder, Dec 17 02:57 UTC): branch dogma-wip shipped to main (D1 to D5: 25 levels 1.1 to 5.5; G1 to G4: world skies, ground, scenery, material textures, new dogs and lizards, shadow discs, chunks, flash, shake; old stars carried as sv.oldStars / sv.oldW). Pars from the search for 20 levels, bags +1 or +2 Normals in 12, 1.1 got a fifth dog (a plain shot cleared it), 5.1's room dogs on the roofs, the Star board cap 210. 1.5, 2.5, 4.5, 5.1, 5.5 NOT proven: D0b. Old tests updated; lizard4, 5, 9, 10 retired; lizard12.js new. The branch dogma-wip was not deleted.

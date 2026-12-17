@@ -2630,3 +2630,12 @@ LEFT, in order:
 - Tests run: the dev tools only (lizard-oneshot.js, lizard-vtry.js), on software WebGL. Nothing else needed: no game file changed.
 - NOT done: any level's one-shot; a kept test for the new ids.
 - NEXT BUILD LABEL: read origin's label first. Next stage: still the one-shots for the new levels.
+
+## 2026-12-35w (scheduled lizard builder run, Dec 17 08:57 UTC) — DOGMAGEDDON one-shots part 1: 1.1 and 1.2
+- lizard.js: 1.1 Knock Knock: the fifth dog stands at (19.7, 0) behind the tables (was (16, 3.2), where no one-shot existed). Nothing else changed (bag, par 4, pieces). 1.2 unchanged.
+- One-shots recorded in NEW dev-tests/lizard-oneshots2.json: 1.1 normal, cannon -0.55, turn 0.08, power 0.33; 1.2 split, cannon 0.65, turn 0, power 0.39, tapped 0.35 s. Rare: 1.1 1 of 300 aimed, 1.2 4 of 500; the lined-up search needs 2+ shots in both, with 3 stars.
+- NEW kept test dev-tests/lizard14.js (lizard10.js's checks for the new ids + the plain grid count as information). 1.2's plain grid finds 8-9 of 741 wins, all a Split near the middle tapped at 0.6 s: MORNING-REPORT question 33.
+- What players get: a hidden perfect shot in 1.1; the fifth dog is in a new place. Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js (1.1 and 1.2), lizard2.js (9; all 25 levels stand 8 s), lizard12.js (10), lizard.js (13; 1.1 still won in 2 shots, 3 stars within par 4), lizard3.js (7), lizard8.js, lizard11.js.
+- NOT tested / NOT done: 1.3 to 5.5 one-shots (still the first Queue stage); nothing played by a person; real devices. A recorded one-shot can need the "looked again" fallback on another run (the physics varies a little).
+- NEXT BUILD LABEL: read origin's label first. Next stage: the one-shots, from 1.3.
