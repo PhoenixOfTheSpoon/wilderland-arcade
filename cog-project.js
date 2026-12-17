@@ -14,7 +14,7 @@
   const here = () => { const id = CX.lv.cur(); return PROJ[id] ? id : null; };
   const left = id => { const P = PROJ[id], S = st(id), need = (P.stages[S.st] || [0, {}])[1], o = {}; for (const k in need) { const n = need[k] - (S.got[k] || 0); if (n > 0) o[k] = n; } return o; };
   const deliver = () => { const id = here(); if (!id || done(id)) return 0; const k = K(), G = k.G, S = st(id), L = left(id); let moved = 0; G.store = G.store || {};
-    for (const q in L) { const n = Math.min(L[q], G.store[q] || 0); if (n > 0) { G.store[q] -= n; S.got[q] = (S.got[q] || 0) + n; moved += n; } }
+    for (const q in L) { const n = CX.takeAll ? CX.takeAll(G, q, Math.min(L[q], CX.haveAll(G, q))) : Math.min(L[q], G.store[q] || 0); if (n > 0) { if (!CX.takeAll) G.store[q] -= n; S.got[q] = (S.got[q] || 0) + n; moved += n; } }
     if (!Object.keys(left(id)).length) { S.st++; S.got = {}; if (S.st >= PROJ[id].stages.length) { G.lv.done[id] = 1; G.rp = (G.rp || 0) + 50; scene(id); } else k.say(PROJ[id].n + ': stage ' + S.st + ' of ' + PROJ[id].stages.length + ' is built!', 4); }
     if (moved) k.save(); return moved; };
   const keepAll = () => { const id = here(); if (!id) return; const G = K().G, L = left(id); G.keep = G.keep || {}; for (const q in L) G.keep[q] = Math.max(G.keep[q] || 0, (G.store[q] || 0) + L[q]); K().save(); };

@@ -35,7 +35,7 @@
   const need = () => { const m = tiers(), o = {}; for (const q in TIER) o[q] = TIER[q]*Math.max(1, m); return o; };   // the tier being built is number tiers() + 1
   const left = () => { const G = K().G, got = (G.lv.heart && G.lv.heart.got) || {}, N = need(), o = {}; for (const q in N) { const n = N[q] - (got[q] || 0); if (n > 0) o[q] = n; } return o; };
   const deliver = () => { if (!here() || !pjDone('heart')) return 0; const k = K(), G = k.G, Lf = left(); let moved = 0; G.store = G.store || {};
-    for (const q in Lf) { const n = Math.min(Lf[q], Math.floor(G.store[q] || 0)); if (n > 0) { const H = ht(G); G.store[q] -= n; H.got[q] = (H.got[q] || 0) + n; moved += n; } }
+    for (const q in Lf) { const n = CX.takeAll ? CX.takeAll(G, q, Math.min(Lf[q], CX.haveAll(G, q))) : Math.min(Lf[q], Math.floor(G.store[q] || 0)); if (n > 0) { const H = ht(G); if (!CX.takeAll) G.store[q] -= n; H.got[q] = (H.got[q] || 0) + n; moved += n; } }
     if (moved && !Object.keys(left()).length) { const H = ht(G); H.t = extra(G) + 1; H.got = {}; k.say('The Heart is wound to tier ' + fmt(tiers()) + '! Everything now sells for ' + fmt(tiers()*PCT) + '% more, in every level.', 5); if (window.Arcade && window.Arcade.sfx) try { window.Arcade.sfx('win'); } catch (e) {} }
     if (moved) k.save(); return moved; };
   const keepAll = () => { const G = K().G, Lf = left(); G.keep = G.keep || {}; G.store = G.store || {}; for (const q in Lf) G.keep[q] = Math.max(G.keep[q] || 0, (G.store[q] || 0) + Lf[q]); K().save(); };

@@ -13,7 +13,7 @@
   k0.BD[T] = {n:'Freight Yard', cost:300, grp:'move', col:PURPLE, d:'Takes things out of this level’s dock store (where Teleport Pads and Home supply deliver) and puts them on the belts next to it. Pick what on its card.'};
   if (!k0.TOOLS.includes(T)) { const at = k0.TOOLS.indexOf('del'); k0.TOOLS.splice(at < 0 ? k0.TOOLS.length : at, 0, T); }
   const picks = b => (Array.isArray(b.f) ? b.f : []).filter(q => K().IT[q]);
-  const spare = (G, q) => Math.max(0, Math.floor((Number(G.store && G.store[q]) || 0) - Math.max(0, Number(G.keep && G.keep[q]) || 0)));   /* what the store holds above what the dock keeps */
+  const spare = (G, q) => Math.max(0, Math.floor((CX.haveAll ? CX.haveAll(G, q) : (Number(G.store && G.store[q]) || 0)) - Math.max(0, Number(G.keep && G.keep[q]) || 0)));   /* what the store holds above what the dock keeps */
   const ac0 = CX.accept; CX.accept = (b, k, from) => (b.t == T ? false : ac0 ? ac0(b, k, from) : null);   /* nothing goes INTO a yard */
   const push = b => { const k = K(), G = k.G, q = b.out[0], r0 = (b.rr == null ? b.d : b.rr) | 0;
     for (let i = 0; i < 4; i++) { const d = (r0 + i) % 4, [dx, dy] = k.DIRS[d], x = b.x + dx, y = b.y + dy; if (x < 0 || y < 0 || x >= k.GW || y >= k.GH) continue; const n = G.b[k.key(x, y)]; if (!n || n === b || n.t == T) continue;
@@ -21,7 +21,7 @@
       if (k.accept(n, q, b)) { b.out.shift(); b.rr = (d + 1) % 4; b.gave = (b.gave || 0) + 1; return true; } } return false; };
   const st0 = CX.step; CX.step = (dt, list) => { if (st0) st0(dt, list); const G = K().G; for (const b of list) { if (b.t != T) continue; b.out = b.out || []; const f = picks(b);
       for (let n = 0; n < 4; n++) { if (!b.out.length) { if (!f.length || !G.store) break; let got = null; const i0 = (b.ni | 0) % f.length;
-          for (let i = 0; i < f.length; i++) { const q = f[(i0 + i) % f.length]; if (spare(G, q) >= 1) { G.store[q] -= 1; got = q; b.ni = (i0 + i + 1) % f.length; break; } } if (!got) break; b.out.push(got); }
+          for (let i = 0; i < f.length; i++) { const q = f[(i0 + i) % f.length]; if (spare(G, q) >= 1) { if (CX.takeAll) CX.takeAll(G, q, 1); else G.store[q] -= 1; got = q; b.ni = (i0 + i + 1) % f.length; break; } } if (!got) break; b.out.push(got); }
         if (!push(b)) break; } } };
   // Remove: the one thing it may be holding goes back into the dock store
   const rf0 = CX.refund; CX.refund = b => { try { if (b && b.t == T && b.out && b.out.length) { const G = K().G; G.store = G.store || {}; for (const q of b.out) G.store[q] = (G.store[q] || 0) + 1; b.out = []; } } catch (e) {} return rf0 ? rf0(b) : 0; };
@@ -44,7 +44,7 @@
     SPR.set(key, c); return c; };
   const dr0 = CX.drawB; CX.drawB = (b, x, y, t) => { if (b.t != T) return dr0 ? dr0(b, x, y, t) : false; const k = K(), s = Math.round(k.ts); k.g.drawImage(sprite(s), x, y, s, s); const f = picks(b); if (f.length && s >= 14) k.item(f[(b.ni | 0) % f.length] || f[0], x + s*.6, y + s*.4, s*.12); return true; };
   // ---------- the card ----------
-  const cm0 = CX.cardMore; CX.cardMore = (b, card) => { if (cm0) cm0(b, card); if (b.t != T) return; const k = K(), el = k.el, G = k.G, S = G.store || {}, kinds = Object.keys(S).filter(q => k.IT[q] && S[q] > 0).sort((a, c) => S[c] - S[a]), f = picks(b), list = [...new Set([...f, ...kinds])];
+  const cm0 = CX.cardMore; CX.cardMore = (b, card) => { if (cm0) cm0(b, card); if (b.t != T) return; const k = K(), el = k.el, G = k.G, S = (() => { const o = Object.assign({}, G.store || {}); Object.values(G.b || {}).forEach(c => { if (c.t == 'chest' && c.st) for (const q in c.st) o[q] = (o[q] || 0) + c.st[q]; }); return o; })()   /* 35m: chests count as the dock store */, kinds = Object.keys(S).filter(q => k.IT[q] && S[q] > 0).sort((a, c) => S[c] - S[a]), f = picks(b), list = [...new Set([...f, ...kinds])];
     const sec = el('div', {borderTop:'2px solid ' + INK, marginTop:'8px', paddingTop:'8px'}); sec.dataset.fyCard = '1'; const H = txt => el('div', {font:'800 14px ' + FONT, marginTop:'4px'}, txt), again = () => { k.save(); CX.card(b); };
     const h = H('Unloads: ' + (f.length ? f.map(q => k.IT[q].n).join(', ') : 'nothing yet')); h.dataset.fyPicks = f.join(); sec.append(h);
     if (!list.length) sec.append(el('div', {fontSize:'13px'}, 'This level’s dock store is empty. Things arrive in it from a Teleport Pad in another level, from Home supply, or when the dock is told to keep them.'));

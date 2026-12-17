@@ -46,6 +46,10 @@
   // ---------- the store at the dock ----------
   // 31s BUG FIX (Jonah: "it always says store 0 and I have 120" in a Storage Chest): upgrades count and use what is in your Storage Chests too (the dock store first, then chests).
   const chests = () => Object.values(Gx().b || {}).filter(b => b.t == 'chest' && b.st);
+  // 35m (Jonah Dec 16: "anything in the chests is in the dock store too"): what a level holds of q = its dock store + its Storage Chests; taking uses the
+  // dock store first, then the chests. Used by projects, the Clockwork Heart and Freight Yards (upgrades already counted chests).
+  CX.haveAll = (G, q) => Math.floor(((G.store && G.store[q]) || 0) + Object.values(G.b || {}).reduce((a, b) => a + (b.t == 'chest' && b.st ? b.st[q] || 0 : 0), 0));
+  CX.takeAll = (G, q, n) => { let left = n; G.store = G.store || {}; const s0 = Math.min(left, Math.floor(G.store[q] || 0)); if (s0 > 0) { G.store[q] -= s0; left -= s0; } for (const b of Object.values(G.b || {})) { if (left <= 0) break; if (b.t != 'chest' || !b.st || !(b.st[q] > 0)) continue; const t = Math.min(left, b.st[q]); b.st[q] -= t; if (!b.st[q]) delete b.st[q]; left -= t; } return n - left; };
   const avail = k => { const G = Gx(); return (G.store && G.store[k] || 0) + chests().reduce((a, b) => a + (b.st[k] || 0), 0); };
   CX.avail = avail;
   const have = m => Object.entries(m || {}).every(([k, n]) => avail(k) >= n);
