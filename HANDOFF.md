@@ -2766,3 +2766,9 @@ LEFT, in order:
 - CAUSE: Cog Hollow keeps ONE card at a time (cog-machines.js `card`): picking a tool (cog-hollow.js, 31y) or opening any card or panel removed it.
 - FIX: CX.keepCard() moves the panel just opened out of that slot (to the left, data-kept); CX.openRecipes calls it. Its Close button (data-kept-close) removes it; Escape closes other cards first, then it (CX.keptClose). CX.keptOpen().
 - Tests: dev-tests/cog-keep-recipes.js (9, new), cog-coldiron, cog-crafts, cog-deep1 to 4, cog-explain, cog-ignonite, cog-hollow: all pass.
+
+## (builder chat, Dec 17 13:57) — FIX: Cog Hollow freezes on Upgrade machines (Jonah: "when I click upgrade machines and I have a lot of them the page lags or becomes unresponsive ... upgrade them in batches ... like a slide starting top going to the right then down")
+- CAUSE: CX.upgrade() saved the whole factory (K().save()) after EVERY machine, and avail()/have() listed every Storage Chest each time, so Upgrade all did hundreds of full saves in one click.
+- FIX: cog-machines.js CX.bulkUp(on): no save per upgrade and the chest list made once while on. cog-crafts.js: upAll (and CX.upAllBelts, now the same function) wraps its loop in bulkUp and saves once; the two buttons use CX.upSweep(filter, onStep): reading order (y, then x), 40 a frame, a lime flash on each upgraded tile (CX.over2), "Upgrading i of N..." on the button, one save at the end. The old order (cheapest first) is kept only by the sync CX.upAllMach / CX.upAllBelts.
+- MEASURED: 876 machines upgraded in about 0.5 s of batches, saves 1 (plus the autosave), no long task seen (headless).
+- Tests: dev-tests/cog-upsweep.js (5, new), cog-chest-upgrade (3), cog-nest (12), cog-upbelts (4), cog-upmach (4). NOT tested: a real Chromebook.

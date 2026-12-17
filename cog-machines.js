@@ -45,7 +45,10 @@
   CX.low = () => false;
   // ---------- the store at the dock ----------
   // 31s BUG FIX (Jonah: "it always says store 0 and I have 120" in a Storage Chest): upgrades count and use what is in your Storage Chests too (the dock store first, then chests).
-  const chests = () => Object.values(Gx().b || {}).filter(b => b.t == 'chest' && b.st);
+  // 36m (Jonah Dec 17: "when I click upgrade machines and I have a lot of them the page lags or becomes unresponsive"): EVERY upgrade saved the whole
+  // factory and rescanned every chest. CX.bulkUp(true) turns both off for a batch (chests listed once); the caller saves once at the end.
+  let bulk = false, chestC = null; CX.bulkUp = on => { bulk = !!on; chestC = null; };
+  const chests = () => bulk ? (chestC || (chestC = Object.values(Gx().b || {}).filter(b => b.t == 'chest' && b.st))) : Object.values(Gx().b || {}).filter(b => b.t == 'chest' && b.st);
   // 35m (Jonah Dec 16: "anything in the chests is in the dock store too"): what a level holds of q = its dock store + its Storage Chests; taking uses the
   // dock store first, then the chests. Used by projects, the Clockwork Heart and Freight Yards (upgrades already counted chests).
   CX.haveAll = (G, q) => Math.floor(((G.store && G.store[q]) || 0) + Object.values(G.b || {}).reduce((a, b) => a + (b.t == 'chest' && b.st ? b.st[q] || 0 : 0), 0));
@@ -63,7 +66,7 @@
   CX.canUp = b => mk(b) < maxMk(b);
   CX.upgrade = (b, all) => { if (!CX.canUp(b)) return 'Already at the top level'; const list = all && b.t == 'belt' ? line(b) : [b], one = cost(b), n = list.length, c = one.c*n, m = {}; for (const [k, v] of Object.entries(one.m || {})) m[k] = v*n;
     const G = Gx(); if (G.coins < c) return 'Not enough coins (' + c + ' needed)'; if (!have(m)) return 'Your dock store and chests: it needs ' + Object.entries(m).map(([k, v]) => v + ' ' + K().IT[k].n.toLowerCase()).join(' and ');
-    spend(c, m); for (const x of list) { x.mk = mk(x) + 1; x.spent = (x.spent || 0) + one.c; } G.ups = (G.ups || 0) + n; K().save(); return ''; };
+    spend(c, m); for (const x of list) { x.mk = mk(x) + 1; x.spent = (x.spent || 0) + one.c; } G.ups = (G.ups || 0) + n; if (!bulk) K().save(); return ''; };
   CX.mkOf = mk; CX.cost = cost; CX.line = line; CX.maxMk = maxMk;
   // ---------- cards ----------
   let card = null, cardB = null;
