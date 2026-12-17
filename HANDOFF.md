@@ -2811,3 +2811,5 @@ LEFT, in order:
 - Tests run on software WebGL, passing: lizard14.js 18 (line replays, 0 of 300 aimed, search 2+ shots with 3 stars, plain grid 0 of 855).
 - NOT tested: lizard2.js / lizard.js / lizard3.js not rerun (no game code changed); real devices. 1.5, 2.5, 4.5 and world 5 still in the Queue.
 - NEXT BUILD LABEL: read origin's label first (after 36s comes 36t).
+## (scheduled lizard builder run, Dec 17 22:17 UTC, third stage, NOT finished) — DOGMAGEDDON 4.5 Farmyard Fortress one-shot measured
+- No game code changed, nothing shipped. The 'w' dog between the wall and the rooms holds out in every near-win; moved onto the brick wall's top a grid found 1 win, but in the real level lizard14.js 19 could not replay it (FAIL), so it was taken out. Numbers and next step under the Queue in specs/lizard-roadmap.md. Lock removed.

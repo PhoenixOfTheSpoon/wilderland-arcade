@@ -53,6 +53,15 @@ Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1. PART 14 DONE (36p): 4.2. PART 15 DONE (36r): 4.3 (no change needed). PART 16 DONE (36s): 4.4 (no change needed).
     STILL TO DO NOW: 1.5, 2.5, 4.5, then world 5 (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
+    4.5 FARMYARD FORTRESS, measured in the run of Dec 17 22:17 (NOT finished, no game code shipped). Dogs by index: 0 / 1 ground-floor rooms (16.6, -+1.5),
+    2 / 3 upper rooms (3 hard hat), 4 on the straw table (20.8, 0), 5 under it (hanging weight above), 6 the 'w' dog on the ground at (14.4, 0) between the
+    brick wall (x 13) and the rooms. Baseline 200 aimed (seed 1): best leaves 2 (huge 0 / -0.03 / 0.44 leaves 5, 6). Grids of 315 round huge 0 / -0.03 / 0.44 and
+    0.05 / 0.01 / 0.47: best 1 left, ALWAYS dog 6. Variants (200 aimed, 'set' in place): dog 6 at (15, 0.4, 0) best 3 left; dog 6 ON THE WALL TOP (13, 2.2, 0):
+    best 3 aimed, but a 315 grid round huge 0.05 / 0.01 / 0.47 found 1 WIN (huge 0.2 / 0.05 / 0.44) and 10 leave 1 (dogs 0, 1 or 5). With that in lizard.js:
+    lizard2.js PASS (stands 8 s), lizard-fix36i.js PASS (no overlap), lizard3.js PASS, screenshot fine; lizard14.js 19 (about 25 minutes!): the line did NOT replay
+    and the 1,500-try fallback found none (FAIL), 0 of 300 aimed, search 2+ shots with 3 stars PASS, plain 0 of 1,729. Taken out again (the run passed 45 minutes).
+    NEXT: keep dog 6 on the wall top, grid round huge 0.2 / 0.05 / 0.44 in the REAL level (r=.2,.05,.04,.02,.03,.01) to find a less knife-edge win, check it on a
+    fresh page, then lizard14.js 19 ALONE early in the run (it is slow: bag 9, 7 dogs).
     Run 21:58 lesson (4.3, DONE in 36r): check first whether the level ALREADY has a one-shot: 200 aimed gave best 1 left, a 315 grid round it 3 wins, then the line went straight into lizard-oneshots2.json and lizard14.js 17 passed (6 minutes). No level change.
     Run 21:30 lesson (4.2, DONE in 36p): measured fresh after 36j (best 2 left: hat dog under the brick table + room dog); the room against the table (x 20.75) with its dog on the roof plate and the hat taken off gave best 1 left, then two 315 grids found 6 and 16 wins. About 10 minutes.
     (OLD) 4.2 HANGING WEIGHTS, measured in the run of Dec 17 20:36 (NOT finished, no game code changed; MEASURED BEFORE 36j, which removed the tiny dog 5 and raised
