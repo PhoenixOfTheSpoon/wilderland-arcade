@@ -51,9 +51,10 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
-    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1.
-    STILL TO DO NOW: 1.5, 2.5, 4.2 to 4.5, then world 5 (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
-    4.2 HANGING WEIGHTS, measured in the run of Dec 17 20:36 (NOT finished, no game code changed; MEASURED BEFORE 36j, which removed the tiny dog 5 and raised
+    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1. PART 14 DONE (36p): 4.2.
+    STILL TO DO NOW: 1.5, 2.5, 4.3 to 4.5, then world 5 (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
+    Run 21:30 lesson (4.2, DONE in 36p): measured fresh after 36j (best 2 left: hat dog under the brick table + room dog); the room against the table (x 20.75) with its dog on the roof plate and the hat taken off gave best 1 left, then two 315 grids found 6 and 16 wins. About 10 minutes.
+    (OLD) 4.2 HANGING WEIGHTS, measured in the run of Dec 17 20:36 (NOT finished, no game code changed; MEASURED BEFORE 36j, which removed the tiny dog 5 and raised
     the weights to 4.6, and Jonah's Dec 17 'no lone dogs' rule now forbids a ground dog off to the side: measure again first). Dogs by index: 0 on the straw table (15, 0), 1 under it,
     2 on the brick table (19, 0), 3 under it (hard hat), 4 in the brick room (22.2, 0; brick posts, wood plate), 5 the tiny dog at (17, 2.6). Pieces: 0-3 hang(15),
     4-6 tbl(15), 7-10 hang(19), 11-13 tbl(19), 14-18 the room. Baseline 200 aimed (seed 1): best leaves 2 (4 of 200), always dogs 4 and 5. Variants (200 aimed
@@ -211,6 +212,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 14, build 36p (scheduled builder, Dec 17 21:30 UTC): a very hard one-shot in 4.2 Hanging Weights (the brick room against the brick table at x 20.75, its dog on the roof plate, the dog under the brick table without its hard hat). dev-tests/lizard14.js covers 4.2 too. 1.5, 2.5, 4.3 onward still in the Queue.
 - One-shots re-check, build 36o (scheduled builder, Dec 17 20:58 UTC): lizard14.js re-run on 1.1, 1.3, 1.4, 2.2, 3.1, 3.2, 3.4 after 36j. Only 3.1 failed (a plain Normal won it); fixed with a sixth dog on an ice block against the back of the ice table. 1.5, 2.5, 4.2 onward still in the Queue.
 - One-shots part 13, build 36i (scheduled builder, Dec 17 19:57 UTC): a very hard one-shot in 4.1 Straw Village (side houses at x 14.8, z -+1.4; dog 0 on the -z roof; the tiny dog behind the middle house at (19.8, 0)). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4, 3.1 to 3.5 and 4.1. 1.5, 2.5, 4.2 onward still in the Queue.
 - One-shots part 12, build 36h (scheduled builder, Dec 17 18:57 UTC): a very hard one-shot in 3.5 The Snow Castle (its two glass rooms moved behind the tall table, side by side at x 19.8, z -+1.4). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4 and 3.1 to 3.5. 1.5, 2.5 and worlds 4 and 5 still in the Queue.
