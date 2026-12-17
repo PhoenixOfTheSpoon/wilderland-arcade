@@ -41,11 +41,20 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4.
-    STILL TO DO NOW: 1.5, 2.5, 3.5, then worlds 4 and 5 (1.5 and 2.5 each took a whole run without finishing, see below; doing world 3 first is fine).
+    STILL TO DO NOW: 3.5 (measured, see below), 1.5, 2.5, then worlds 4 and 5 (1.5 and 2.5 each took a whole run without finishing, see below; doing world 3 first is fine).
     Run 15:46 lesson (3.2): a level that ALREADY wins too easily (3.2: 16 of 175 grid, plain Split) is the quick kind: one plain dog on the ground 2.6 to the side of
     the back table, then grid round the old winner (3 of 175). Check stars with lizard14.js: the search needed 3 shots, so par went 2 -> 3. In a var= run, do NOT edit
     lizard.js while the tool is opening the page (it loads lizard.js from disk: the var dog was then added twice). 3.1 Ice Steps baseline (200 aimed, seed 1): best
     leaves 2 dogs (8 of 200), nearly always dogs 0 and 1, the side-pyramid tops at z -+2.2 (IDEA: side pyramids nearer, z -+1.6, like 1.3).
+    3.5 THE SNOW CASTLE, measured in the run of Dec 17 18:24 (NOT finished, no game code changed). Dogs by index: 0 on the 3-storey middle table's top,
+    1 on its lower floor, 2 under it, 3 / 4 the z -3.2 rooms (ground, upper), 5 / 6 the z +3.2 rooms (5 has the hard hat), 7 the tiny dog at (14, 0) behind
+    the ice wall. Baseline 200 aimed (seed 1): best leaves 4 dogs (3 of 200; the far rooms nearly always hold out). PLAIN GRID as it is: NOT measured (the tool's page closed
+    mid-run). VARIANT rooms at z -+2 (were -+3.2; edited in lizard.js on disk only while the tool opened the page, then put back):
+    best 3 left (4 of 200), holdouts the rooms and dog 7. Same with dog 7 moved to (15.6, 0): best 2 left (huge 0.55 / -0.06 / 0.44 leaves 5, 6);
+    to (19.6, 0) behind the table: best 2 left (2 of 200: huge 0.35 / -0.01 / 0.49 leaves 3, 5; split 1.6 / -0.04 / 0.43 tapped 0.5 leaves 5, 6).
+    So it is the SLOW kind: the two rooms still split the good shots. IDEAS not tried: rooms at z -+1.6 (just clear of the table's legs) with dog 7 at
+    (19.6, 0); the hard hat off dog 5; a fine grid round huge 0.35 / -0.01 / 0.49 in the (19.6, 0) variant. Then lizard14.js (and check search(i) and
+    search(i, true) for 3 stars, par 6, bag nsenhmn).
     Run 17:57 lesson (3.4, DONE in 36g): the notes' next step worked (grid of 315 round the old near-plain winner with a sixth side dog: (18.2, 2.6) 3 wins,
     (21.4, 1.8) 1 win; both 0 of 300 aimed and 0 of 304 plain). But lizard14.js's coarse search (powers by .08) LOST with (18.2, 2.6); the search with powers by
     .04 won in 3 (3 stars), so lizard14.js now falls back to the finer search. Check the search (search(i) and search(i, true)) on a candidate BEFORE the kept test.
