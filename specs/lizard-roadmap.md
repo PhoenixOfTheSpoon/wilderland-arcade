@@ -40,8 +40,12 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
-    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1 (see Done).
-    STILL TO DO NOW: 1.5, 2.5, then worlds 3 to 5 (1.5 may take a whole run, see below; doing world 2 first is fine).
+    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done).
+    STILL TO DO NOW: 1.5, 2.5, 3.1, 3.3, 3.4, 3.5, then worlds 4 and 5 (1.5 and 2.5 each took a whole run without finishing, see below; doing world 3 first is fine).
+    Run 15:46 lesson (3.2): a level that ALREADY wins too easily (3.2: 16 of 175 grid, plain Split) is the quick kind: one plain dog on the ground 2.6 to the side of
+    the back table, then grid round the old winner (3 of 175). Check stars with lizard14.js: the search needed 3 shots, so par went 2 -> 3. In a var= run, do NOT edit
+    lizard.js while the tool is opening the page (it loads lizard.js from disk: the var dog was then added twice). 3.1 Ice Steps baseline (200 aimed, seed 1): best
+    leaves 2 dogs (8 of 200), nearly always dogs 0 and 1, the side-pyramid tops at z -+2.2 (IDEA: side pyramids nearer, z -+1.6, like 1.3).
     2.5 JUNK KING'S YARD, measured in the run of Dec 17 14:01 (NOT finished, no game code changed for it). Dogs by index: 0 / 1 ground-floor rooms
     (15, -+2.2), 2 / 3 upper rooms, 4 on the pyramid top (19.4, 0), 5 behind the stone wall (23, 0), 6 the tiny dog at (17.4, 2.6). Baseline 200 aimed
     (seed 1, lizard-left.js): best leaves 5 dogs. VARIANT V9 (in a var= page) WON: rooms at x 16, z -+1.35 (room dogs with them), dog 1 on the roof of
@@ -146,6 +150,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 8, build 36d (scheduled builder, Dec 17 15:46 UTC): a very hard one-shot in 3.2 Glass Palace (a seventh dog on the ground at (20.5, 2.6); par 3, was 2). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4 and 3.2. 1.5, 2.5, 3.1, 3.3 onward still in the Queue.
 - One-shots part 7, build 36c (scheduled builder, Dec 17 14:01 UTC): a very hard one-shot in 2.1 Powder Room (outside barrel moved to (18.1, 0) in front of the metal table; the upper-room dog at z -1.5 now stands on the roof of the upper room at z +1.5). dev-tests/lizard14.js covers 1.1 to 1.4 and 2.1 to 2.4. 1.5, 2.5 onward still in the Queue.
     Run 14:01 lesson (2.1): the notes' 'move the holdout dog to the side the good shots already clear' idea worked first try (1 of 200 aimed, 5 of 175 grid, plain 0 of 570). About 10 minutes.
 - One-shots part 6, build 36b (scheduled builder, Dec 17 13:35 UTC): a very hard one-shot in 2.3 Chain Blast (its six tables at z -+1 beside the barrel line, the dog under the back table no longer wears a hard hat). dev-tests/lizard14.js covers 1.1 to 1.4 and 2.2 to 2.4. 1.5, 2.1, 2.5 onward still in the Queue.
