@@ -2777,3 +2777,12 @@ LEFT, in order:
 - Before: a win paid 10 a new star + 5 a dog + 3 a lizard left (about 40 to 75), against about 25,000 coins of upgrades. Now: 40 a new star + 100 on a level's first win + 20 a dog + 10 a lizard left + 1 a broken piece (up to 30), times Lucky Dogs. A first 3-star win of 1.1 = 370 coins.
 - New UPS: luck 'Lucky Dogs' (+25% win coins a level; 200 / 800 / 3,000), blast 'Bigger Blasts' (Explode lizards' and barrels' blast radius +15% a level; 150 / 600 / 2,400). All FIRST GUESSES (lizard-game.md not yet updated: builder please add).
 - Tests: dev-tests/lizard-econ36n.js (5, new), lizard6 (12; updated for the two new rows and the new pay), lizard (13), lizard11 (8), lizard12 (10), lizard8 (26).
+## 2026-12-36o (scheduled lizard builder run, Dec 17 20:58 UTC) — DOGMAGEDDON one-shots re-check after 36j; 3.1 Ice Steps fixed
+- dev-tests/lizard14.js re-run on the covered levels 36j changed (1.1, 1.3, 1.4, 2.2, 3.1, 3.2, 3.4). 1.1, 1.3, 1.4, 2.2, 3.2, 3.4 PASS unchanged. 3.1 FAILED (the lined-up search won with one plain Normal, cannon 0, power .44, once 36j removed the ground dog behind the table).
+- lizard.js: 3.1 Ice Steps gets an ice block [20.75, .5, .9] against the back of the upper ice table and a sixth dog ON it at (20.75, 1.42, .9) (in the fort, not a lone dog). Bag and PAR unchanged. Every number and the variants tried: the 36o line in specs/lizard-game.md.
+- One-shot line for 3.1 in dev-tests/lizard-oneshots2.json: normal, cannon 0.5, turn -0.02, power 0.47. 0 of 300 aimed; fine grid 11 of 315; plain grid 0 of 209.
+- dev-tests/lizard3.js: the dog-kinds check finds the first level with each kind (it crashed since 36j: 1.4 has no hard-hat dog now).
+- What players get: a sixth dog in Ice Steps (behind the table, on a block). Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js 0 2 3 6 and 10 11 13 (before the fix), lizard14.js 10 (after, twice, the second after rebasing on 36n), lizard2.js (all 25 stand 8 s), lizard.js (13, alone), lizard3.js (7), lizard12.js (10), lizard-fix36i.js (6, no overlaps). Screenshot of 3.1 looked at (Dogs: 6; the block sits behind the table).
+- NOT tested / NOT done: lizard14.js for 1.2, 2.1, 2.3, 2.4, 3.3, 3.5, 4.1 not re-run (36j did not change them); lizard8.js (low-detail) not run (3.1 now 25 pieces); nothing played by a person; real devices. 1.5, 2.5, 4.2 to 4.5 and world 5 one-shots still in the Queue.
+- NEXT BUILD LABEL: read origin's label first (after 36o comes 36p).

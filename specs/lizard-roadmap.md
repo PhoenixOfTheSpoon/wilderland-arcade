@@ -46,7 +46,7 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - STRAIGHT FIRE (36j): sv.flat, the Arc / Straight button; pitchOf(). Same power as arc (Jonah).
 - Barrels: any barrel in a blast goes off 0.15 s later (q.fuse), so lines chain.
 - Jonah also said "upgrades are boring and getting coins are slow": NOT built, the builder chat asks him first.
-- RE-CHECK THE ONE-SHOTS (lizard14.js) of 1.1, 1.3, 1.4, 2.2, 2.5, 3.1, 3.2, 3.4, 4.2, 5.3, 5.5: 36j changed them; lizard14.js was NOT re-run to the end.
+- RE-CHECK THE ONE-SHOTS after 36j: DONE in 36o for the covered levels (1.1, 1.3, 1.4, 2.2, 3.2, 3.4 pass unchanged; 3.1 got a dog on an ice block behind its table). 2.5, 4.2, 5.3, 5.5 are not covered yet: measure them fresh when their turn comes.
 
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
@@ -211,6 +211,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots re-check, build 36o (scheduled builder, Dec 17 20:58 UTC): lizard14.js re-run on 1.1, 1.3, 1.4, 2.2, 3.1, 3.2, 3.4 after 36j. Only 3.1 failed (a plain Normal won it); fixed with a sixth dog on an ice block against the back of the ice table. 1.5, 2.5, 4.2 onward still in the Queue.
 - One-shots part 13, build 36i (scheduled builder, Dec 17 19:57 UTC): a very hard one-shot in 4.1 Straw Village (side houses at x 14.8, z -+1.4; dog 0 on the -z roof; the tiny dog behind the middle house at (19.8, 0)). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4, 3.1 to 3.5 and 4.1. 1.5, 2.5, 4.2 onward still in the Queue.
 - One-shots part 12, build 36h (scheduled builder, Dec 17 18:57 UTC): a very hard one-shot in 3.5 The Snow Castle (its two glass rooms moved behind the tall table, side by side at x 19.8, z -+1.4). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4 and 3.1 to 3.5. 1.5, 2.5 and worlds 4 and 5 still in the Queue.
 - One-shots part 11, build 36g (scheduled builder, Dec 17 17:57 UTC): a very hard one-shot in 3.4 Icicle Hall (a seventh dog on the ground at (18.2, 2.6); a near-plain Huge cleared it before). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4 and 3.1 to 3.4, and falls back to the finer search for the 3-star check. 1.5, 2.5, 3.5 onward still in the Queue.
