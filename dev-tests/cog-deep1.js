@@ -4,11 +4,11 @@ const L = require('./lib.js');
  const E = s => p.evaluate(s); const W = ms => p.waitForTimeout(ms); await W(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openCog()'); await W(2500); await E(`[...document.querySelectorAll('button')].filter(b => /Let.s build/.test(b.textContent)).forEach(b => b.click())`);
  let r = await E(`(()=>{ const K = WLCogX.K, X = WLCogX, D = X.deep1; return {n:Object.keys(D.IT).every(q => K.IT[q] && K.IT[q].v > 0), raws:D.RAW.map(([q, p]) => { const d = X.DEP.find(e => e[0] == q); return q + ':' + (d && d[1]) + ':' + !K.NODES.some(n => n[2] == q) + ':' + !!X.rawNote[q]; }),
    tools:Object.keys(D.BD).every(t => K.TOOLS.includes(t) && K.BD[t].grp == 'deep' && !K.BD[t].key), pw:[X.PW.loom, X.PW.refinery], ends:D.CHAINS.map(c => K.IT[c[3]].v),
-   firsts:['wire', 'cutter', 'glass', 'lathe', 'furnace', 'press', 'circuit', 'grand', 'yard', 'smelt'].map(t => t + ':' + Object.keys(K.BD[t].rec[0].out)[0] + ':' + K.BD[t].rec.length),
+   firsts:['wire', 'cutter', 'glass', 'lathe', 'furnace', 'press', 'circuit', 'grand', 'yard', 'smelt'].map(t => t + ':' + Object.keys(K.BD[t].rec[0].out)[0]),
    chain:D.CHAINS.map(c => c.slice(1).map(q => X.makers(q).map(m => m.t).join('/')).join('>')), where:X.whereIs('refinery').txt}; })()`);
  ok('20 new things, five raws for sale at 300,000 to 600,000 with no patch on a fresh map, two machines on the Deep tab, end products 650 to 1,500',
    r.n && r.raws.join() == 'cotton:300000:true:true,marble:350000:true:true,quartz:400000:true:true,graphite:500000:true:true,bauxite:600000:true:true' && r.tools && r.pw.join() == '5,10' && r.ends.every(v => v >= 300 && v <= 2000) && /Deep tab/.test(r.where), r);
- ok('new recipes are ADDED after the old ones (the first recipe of every machine is unchanged)', r.firsts.join() == 'wire:wire:4,cutter:stone_block:2,glass:glass:4,lathe:bolt:6,furnace:steel:4,press:gear:2,circuit:circuit:2,grand:pocket_watch:6,yard:cottage:5,smelt:iron_plate:5', r.firsts);
+ ok('new recipes are ADDED after the old ones (the first recipe of every machine is unchanged)', r.firsts.join() == 'wire:wire,cutter:stone_block,glass:glass,lathe:bolt,furnace:steel,press:gear,circuit:circuit,grand:pocket_watch,yard:cottage,smelt:iron_plate', r.firsts);
  ok('every chain has three steps, each made by the machine the spec names', r.chain.join('|') == 'wire>loom>loom|cutter>lathe>yard|glass>refinery>circuit|refinery>lathe>grand|refinery>furnace>press', r.chain);
  // the Deep tab is hidden on a young factory and shows after 250,000 coins earned
  r = await E(`(()=>{ const K = WLCogX.K, G = K.G; G.goal = 99; const e0 = G.earned; G.earned = 1000; G.dep = (G.dep || []).filter(d => !WLCogX.deep1.RAW.some(q => q[0] == d[2])); K.toolBar(); const a = !!document.querySelector('[data-grp=deep]'), why = WLCogX.locked('loom');
@@ -24,7 +24,7 @@ const L = require('./lib.js');
  // every new recipe really runs
  r = await E(`(()=>{ const K = WLCogX.K, G = K.G, D = WLCogX.deep1; G.coins = 1e8; const free = (x, y) => !G.b[K.key(x, y)] && !K.nodeAt(x, y) && K.canPlace('belt', x, y) == ''; let X = -1, Y = -1;
    for (let y = 2; y < K.HOME_H - 2 && X < 0; y++) for (let x = 2; x < K.HOME_W - 2; x++) { let all = true; for (let a = -1; a <= 1 && all; a++) for (let c = -1; c <= 1; c++) if (!free(x + a, y + c)) { all = false; break; } if (all) { X = x; Y = y; break; } }
-   const out = []; const jobs = []; for (const t of ['loom', 'refinery']) K.BD[t].rec.forEach((q, i) => jobs.push([t, i])); for (const [t, rs] of Object.entries(D.ADD)) [].concat(rs).forEach(x => jobs.push([t, K.BD[t].rec.indexOf(x)]));
+   const out = []; const jobs = []; for (const t of ['loom', 'refinery']) K.BD[t].rec.forEach((q, i) => { if (D.IT[Object.keys(q.out)[0]]) jobs.push([t, i]); }); for (const [t, rs] of Object.entries(D.ADD)) [].concat(rs).forEach(x => jobs.push([t, K.BD[t].rec.indexOf(x)]));
    for (const [t, i] of jobs) { WLCog._dbg.place(t, X, Y, 0); const m = G.b[K.key(X, Y)]; if (!m) { out.push(t + ':noplace'); continue; } m.rc = i; const R = K.BD[t].rec[i]; m.inb = m.inb || {}; for (const [k, n] of Object.entries(R.in)) m.inb[k] = n; const pq = Object.keys(R.out)[0], m0 = G.made[pq] || 0;
      for (let s = 0; s < 30*(R.t + 4); s++) WLCog._dbg.step(1/30); out.push(t + ':' + pq + ':' + ((G.made[pq] || 0) - m0)); WLCog._dbg.remove(X, Y); } return {X, Y, out}; })()`);
  ok('all 15 new recipes make their product (loom, refinery and the 9 old machines)', r.X >= 0 && r.out.length == 15 && r.out.every(s => /:[1-9][0-9]*$/.test(s)), r);

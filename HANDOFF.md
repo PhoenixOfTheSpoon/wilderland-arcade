@@ -2577,3 +2577,13 @@ LEFT, in order:
 - NOT tested: real devices; balance over hours of play; a long line of all five chains at once; boxes measuring a Deep design (should work: ordinary machines).
 - >>> DEVELOPED GAMES CHAT: Cog Hollow only (new cog-deep1.js, one line each in cog-hollow.js and cog-crafts.js, What's New, build label). No other game touched.
 - NEXT BUILD LABEL: read origin's label first. Next stage: D0b.
+
+## 2026-12-35r (scheduled Cog builder run, Dec 17 04:27 UTC, second stage) — COG HOLLOW D0b: deep deposits, tier 2
+- NEW FILE cog-deep2.js (after cog-deep1.js in ADDONS): rubber latex 700,000, gold ore 800,000, lithium 900,000, titanium ore 1,000,000, gemstone 1,200,000 (bought deposits only), 15 more made things, Arc Furnace and Gem Cutter on the Deep tab, 12 recipes added at the END of Furnace, Gear Press, Smelter, Wire Mill, Refinery, Blender, Lathe, Circuit Bench, Grand Assembler (2) and Assembler (2). End products 2,400 to 5,200, each needing a tier 1 part. Drawn art for all 20 items and both machines.
+- Hooks: ADDONS only. cog-deep1.js now asks CX.deep1.open() in its lock (so cog-deep2.js can wrap it to count tier 2 deposits). dev-tests/cog-deep1.js checks only its own recipes and first recipes now (so new tiers do not break it).
+- Saves: NOTHING NEW. cog-levels-size.js passes.
+- ALL NUMBERS ARE A FIRST GUESS: specs/cog-deep.md, MORNING-REPORT question 30.
+- Tests run: dev-tests/cog-deep2.js (15 pass: prices, Deep tab with four machines, Recipe Book back to two deposits, Worth, Explain, all 15 new recipes run, a gold ore deposit bought + a real line sells gold wire, close/open, removal refunds 800,000, phone tap), cog-deep1.js (15), cog-levels.js, cog-hollow.js, cog-research2.js, cog-project.js, cog-freight.js, cog-explain.js, cog-deposits.js (count now 22), cog-levels-size.js: all pass. SKIPPED: cog-stage1-sim / cog-stage2-sim.
+- NOT tested: real devices; balance; a full laser line end to end (each step was run on its own).
+- >>> DEVELOPED GAMES CHAT: Cog Hollow only (new cog-deep2.js, ADDONS, What's New, build label).
+- NEXT BUILD LABEL: read origin's label first. Next stage: D0c.

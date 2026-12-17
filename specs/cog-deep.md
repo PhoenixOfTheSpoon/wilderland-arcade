@@ -50,6 +50,38 @@ The five chains (3 steps each) and what things sell for:
 How the numbers were picked: a deposit is one patch, one Gatherer (30 a minute at Mk I). The end product is worth about 60 (cotton) to 125 (bauxite)
 coins per raw dug, so a Mk I line pays a deposit back in roughly 2 to 3 hours (Ignonite: about 417 per ore at 2,500,000).
 
+## Tier 2 (D0b, build 2026-12-35r, cog-deep2.js, test dev-tests/cog-deep2.js)
+
+| Raw | Deposit price | Sells for |
+|---|---|---|
+| Rubber Latex `rubber_latex` | 700,000 | 16 |
+| Gold Ore `gold_ore` | 800,000 | 20 |
+| Lithium `lithium` | 900,000 | 22 |
+| Titanium Ore `titanium_ore` | 1,000,000 | 25 |
+| Gemstone `gemstone` | 1,200,000 | 30 |
+
+| Machine (Deep tab) | Price | Power | Recipes |
+|---|---|---|---|
+| Arc Furnace `arcf` | 60,000 | 25 | 4 titanium ore + 1 coal = 1 titanium ingot (8 s) |
+| Gem Cutter `gemcut` | 40,000 | 8 | 3 gemstones = 1 cut gem (6 s); 4 cut gems = 1 laser crystal (10 s) |
+
+Recipes added at the end of other machines: Furnace 2 latex + 1 coal = 1 rubber (4 s); Gear Press 2 rubber = 1 tyre (3 s); Smelter 2 gold ore = 1 gold bar (3 s);
+Wire Mill 1 gold bar = 2 gold wire (2 s); Refinery 2 lithium + 1 water = 1 lithium salt (4 s); Blender 1 lithium salt + 1 carbon brush = 1 battery cell (3 s);
+Lathe 1 titanium ingot = 2 titanium rods (3 s); Circuit Bench 1 microchip + 4 gold wire = 1 processor (8 s); Grand Assembler 2 tyres + 1 aluminium frame = 1 bicycle (8 s)
+and 6 battery cells + 1 microchip = 1 battery pack (10 s); Assembler 6 titanium rods + 1 electric motor = 1 turbine (10 s) and 1 laser crystal + 1 battery cell +
+2 titanium rods = 1 laser (10 s).
+
+| Chain | Steps | End product | Raws in one |
+|---|---|---|---|
+| latex | rubber 300 > tyre 650 > **bicycle 3,000** (+ an aluminium frame) | Grand Assembler | 8 latex |
+| gold | gold bar 400 > gold wire 230 > **processor 2,400** (+ a microchip) | Circuit Bench | 8 gold ore |
+| lithium | lithium salt 420 > battery cell 600 (+ a carbon brush) > **battery pack 4,400** (+ a microchip) | Grand Assembler | 12 lithium |
+| titanium | titanium ingot 900 > titanium rod 480 > **turbine 4,000** (+ an electric motor) | Assembler | 12 titanium ore |
+| gemstone | cut gem 800 > laser crystal 3,000 > **laser 5,200** (+ a battery cell and 2 titanium rods) | Assembler | 12 gemstones |
+
+About 190 (latex) to 300 (gemstone) coins per raw dug once the tier 1 parts are paid for. The tier 2 chains need tier 1 parts (aluminium frame, microchip,
+carbon brush, electric motor), so a player buys tier 1 first.
+
 ## How it is built (for D0b to D0d)
 - Items in K.IT, machines in K.BD with `grp:'deep'` (the Deep tab: one entry in GRPS in cog-hollow.js and one word in CX.whereIs in cog-crafts.js).
 - Extra recipes: `CX.deep1.ADD` pushes onto `K.BD[machine].rec` (never insert: b.rc is a recipe's index). Avoid a new recipe whose inputs are a subset of an

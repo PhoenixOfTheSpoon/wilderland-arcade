@@ -43,7 +43,7 @@
   for (const [q, p] of RAW) CX.rawNote[q] = 'Only from a ' + IT1[q].n.toLowerCase() + ' deposit: buy one in Deposits at the top (' + p.toLocaleString('en-US') + ' coins), place it on your land and put a Gatherer on it.';
   // the Deep tab: hidden until it can matter (lots of coins earned, or a Deep deposit placed)
   const isRaw = q => RAW.some(r => r[0] == q), open = () => { const G = K().G; return !!G && ((G.earned || 0) >= SHOW || (G.dep || []).some(d => isRaw(d[2]))); };
-  const lk0 = CX.locked; CX.locked = t => { const w = lk0 ? lk0(t) : ''; if (w || !BD1[t]) return w; return open() ? '' : 'The Deep machines come once you have earned 250,000 coins or placed a Deep deposit'; };
+  const lk0 = CX.locked; CX.locked = t => { const w = lk0 ? lk0(t) : ''; if (w || !BD1[t]) return w; return CX.deep1.open() ? '' : 'The Deep machines come once you have earned 250,000 coins or placed a Deep deposit'; };
   // ---------- drawn art: bold even black outline with round ends, flat warm colours, light from the top left ----------
   const art0 = CX.itemArt; CX.itemArt = (q, x, y, s, c) => { if (!IT1[q]) return art0 ? art0(q, x, y, s, c) : false; const g = K().g, lw = Math.max(1, s*.17);
     const ink = (w) => { g.strokeStyle = INK; g.lineWidth = w || lw; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); };
