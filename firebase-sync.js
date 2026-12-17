@@ -258,7 +258,10 @@ const appCol = k => k == 'staff' ? 'staffApps' : 'applications';
 WLCloud.door = {
   gate: () => C.gate || {},
   known: () => CTRL_AT > 0,   // the live control record has arrived
-  setGate: g => ctrlSet({ gate: { on: !!(g && g.on), all: !!(g && g.all), until: Math.max(0, +(g && g.until) || 0) } }),
+  setGate: g => ctrlSet({ gate: { on: !!(g && g.on), all: !!(g && g.all), until: Math.max(0, +(g && g.until) || 0) } }),   // merge: gate.sch is kept
+  // 35p (Jonah Dec 16): the door's SCHEDULE, gate.sch = {tz, a, b (minutes after local midnight: closed from a until b; b < a wraps past midnight),
+  // days (1 = Monday ... 7 = Sunday), o1, cut, o2 (the time zone's offset from UTC in minutes now, the moment it next changes, and after)}. null = no schedule.
+  setSched: s => ctrlSet({ gate: { sch: s || null } }),
   me: () => (ME && ME.uid) || '',
   member: (uid, cb) => onSnapshot(doc(db, 'members', uid), s => cb(s.exists() ? s.data() : null), () => cb(undefined)),
   myApp: (kind, uid, cb) => onSnapshot(doc(db, appCol(kind), uid), s => cb(s.exists() ? { ...s.data(), at: msOf(s.data().at) } : null), () => cb(undefined)),

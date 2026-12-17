@@ -59,7 +59,14 @@ service cloud.firestore {
     // players (members/{uid}) may save progress, post scores or chat. It ships OFF: then doorOK() is true for everyone, exactly as before.
     function gate() { return hasControl() ? control().get('gate', {}) : {}; }
     function openAll() { return gate().get('all', false) == true && (gate().get('until', 0) == 0 || request.time.toMillis() < gate().get('until', 0)); }
-    function gateShut() { return gate().get('on', false) == true && !openAll(); }
+    // 35p THE DOOR'S SCHEDULE: gate.sch = {tz, a, b, days, o1, cut, o2} (see firebase-sync.js setSched). Local time = now + the zone's offset
+    // (o1 before cut, o2 after). On a ticked day (1 = Monday) between a and b minutes (b < a wraps past midnight) the door is ON by itself.
+    function sch() { return gate().get('sch', null); }
+    function schLocal() { return request.time + duration.value(request.time.toMillis() < sch().cut ? sch().o1 : sch().o2, 'm'); }
+    function schMin() { return schLocal().hours()*60 + schLocal().minutes(); }
+    function schOn() { return sch() != null && schLocal().dayOfWeek() in sch().days
+                         && (sch().a <= sch().b ? (schMin() >= sch().a && schMin() < sch().b) : (schMin() >= sch().a || schMin() < sch().b)); }
+    function gateShut() { return (gate().get('on', false) == true || schOn()) && !openAll(); }
     function isMember(uid) { return exists(/databases/$(database)/documents/members/$(uid)); }
     function doorOK() { return !gateShut() || isAdmin() || anyStaff() || (signedIn() && isMember(me())); }
     function chatOff() { return (hasControl() && control().get('chatOff', false) == true) || (hasChatCtl() && chatCtl().get('off', false) == true); }
