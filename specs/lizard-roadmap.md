@@ -52,8 +52,12 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1. PART 14 DONE (36p): 4.2. PART 15 DONE (36r): 4.3 (no change needed). PART 16 DONE (36s): 4.4 (no change needed).
-    STILL TO DO NOW: 1.5, 2.5, 4.5, then world 5 (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
-    4.5 FARMYARD FORTRESS, measured in the run of Dec 17 22:17 (NOT finished, no game code shipped). Dogs by index: 0 / 1 ground-floor rooms (16.6, -+1.5),
+    STILL TO DO NOW: 1.5, 2.5, then world 5 (4.5 DONE in 36t) (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
+    Run 22:57 lesson (4.5, DONE in 36t): two holdouts (the -z ground-room dog 0 and the dog under the straw table, 5) split the near-wins; a weak
+    front-inner post in the -z ground room (more 1-left shots, no win) and dog 0 moved ON TOP of the hanging weight's frame beam (20.8, 5.75, 0) gave 2 wins in
+    a 315 grid round huge 0.05 / 0.05 / 0.45; both replayed at once on a FRESH page in the real level (scratch replay = lizard14.js step 1). Variants made
+    with set / pset in place replay; check a candidate on a fresh page before the slow lizard14.js.
+    (OLD) 4.5 FARMYARD FORTRESS, measured in the run of Dec 17 22:17 (NOT finished, no game code shipped). Dogs by index: 0 / 1 ground-floor rooms (16.6, -+1.5),
     2 / 3 upper rooms (3 hard hat), 4 on the straw table (20.8, 0), 5 under it (hanging weight above), 6 the 'w' dog on the ground at (14.4, 0) between the
     brick wall (x 13) and the rooms. Baseline 200 aimed (seed 1): best leaves 2 (huge 0 / -0.03 / 0.44 leaves 5, 6). Grids of 315 round huge 0 / -0.03 / 0.44 and
     0.05 / 0.01 / 0.47: best 1 left, ALWAYS dog 6. Variants (200 aimed, 'set' in place): dog 6 at (15, 0.4, 0) best 3 left; dog 6 ON THE WALL TOP (13, 2.2, 0):
@@ -222,6 +226,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 17, build 36t (scheduled builder, Dec 17 22:57 UTC): a very hard one-shot in 4.5 Farmyard Fortress (big dog on the brick wall top, dog 0 on top of the hanging weight's frame beam, a weak front post in the -z ground room). dev-tests/lizard14.js covers 4.5. 1.5, 2.5 and world 5 still in the Queue.
 - One-shots part 16, build 36s (scheduled builder, Dec 17 22:15 UTC): 4.4 Rope Bridge already had a very hard one-shot (normal 1.75 / -0.08 / 0.42); no level change. dev-tests/lizard14.js covers 4.4. 1.5, 2.5, 4.5 onward still in the Queue.
 - One-shots part 15, build 36r (scheduled builder, Dec 17 21:58 UTC): 4.3 The Barn already had a very hard one-shot (huge 1.9 / -0.09 / 0.46); no level change. dev-tests/lizard14.js covers 4.3. 1.5, 2.5, 4.4 onward still in the Queue.
 - One-shots part 14, build 36p (scheduled builder, Dec 17 21:30 UTC): a very hard one-shot in 4.2 Hanging Weights (the brick room against the brick table at x 20.75, its dog on the roof plate, the dog under the brick table without its hard hat). dev-tests/lizard14.js covers 4.2 too. 1.5, 2.5, 4.3 onward still in the Queue.

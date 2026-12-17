@@ -2813,3 +2813,10 @@ LEFT, in order:
 - NEXT BUILD LABEL: read origin's label first (after 36s comes 36t).
 ## (scheduled lizard builder run, Dec 17 22:17 UTC, third stage, NOT finished) — DOGMAGEDDON 4.5 Farmyard Fortress one-shot measured
 - No game code changed, nothing shipped. The 'w' dog between the wall and the rooms holds out in every near-win; moved onto the brick wall's top a grid found 1 win, but in the real level lizard14.js 19 could not replay it (FAIL), so it was taken out. Numbers and next step under the Queue in specs/lizard-roadmap.md. Lock removed.
+## 2026-12-36t (scheduled lizard builder run, Dec 17 22:57 UTC) — DOGMAGEDDON one-shots part 17: 4.5 Farmyard Fortress
+- lizard.js: 4.5 Farmyard Fortress: the big 'w' dog on the brick wall's top (13, 2.2, 0) (was on the ground between the wall and the rooms, a near-lone dog); dog 0 on top of the hanging weight's frame beam (20.8, 5.75, 0) (was in the -z ground-floor room); that room's front inner post is weak (rope tie). Bag, PAR 8, piece count unchanged. Every number and the variants tried: the "One-shots part 17" line in specs/lizard-game.md.
+- One-shot recorded in dev-tests/lizard-oneshots2.json: huge, cannon -0.1, turn 0.03, power 0.44 (2 wins in a 315 fine grid; 0 of 300 aimed; plain grid 0 of 1,729). dev-tests/lizard14.js COVER adds 4.5.
+- What players get: a changed Farmyard Fortress with one very rare perfect Huge shot. Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js 19 (4.5; about 18 minutes), lizard2.js (all 25 stand 8 s), lizard-fix36i.js (6: no overlaps), lizard3.js (7), lizard.js (13). Screenshot of 4.5 looked at (Dogs: 7, dog on the frame beam, big dog on the wall).
+- NOT tested / NOT done: lizard14.js for the other covered levels not rerun (unchanged); lizard12.js and lizard8.js not run; the 3-star line in dev-tests/lizard-dlines.json for 4.5 (lizard13.js) NOT re-proven (lizard14.js's own search did win with 3 stars); nothing played by a person; real devices. 1.5, 2.5 and world 5 one-shots still in the Queue.
+- NEXT BUILD LABEL: read origin's label first (after 36t comes 36u).

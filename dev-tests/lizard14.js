@@ -12,7 +12,7 @@
 //     more, and still wins with three stars.
 // `node -r ./dev-tests/disk-serve.js dev-tests/lizard10.js` runs them all (about 4 minutes); add level indexes to run only those; `write` looks for a
 // one-shot for each index given (up to 3,000 aimed tries) and writes the file.
-const COVER = ['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '3.4', '3.5', '4.1', '4.2', '4.3', '4.4'];
+const COVER = ['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '3.4', '3.5', '4.1', '4.2', '4.3', '4.4', '4.5'];
 const L = require('./lib.js'), {SRC} = require('./lizard-search.js'), fs = require('fs'), FILE = __dirname + '/lizard-oneshots2.json';
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1100,height:760}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 520) : '')); };
  const E = s => p.evaluate(s); const W = ms => p.waitForTimeout(ms); await W(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openLiz()'); await W(4000);
