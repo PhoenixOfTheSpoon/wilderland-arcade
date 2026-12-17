@@ -2567,3 +2567,13 @@ LEFT, in order:
 - NOT tested: real devices; how the new levels feel to a person; low-detail frame rate; the five unproven levels above; the one-shots for the new levels (Jonah's Dec 15 rule, after D0b).
 - FOUND, NOT CHANGED: barrels are weak in the new levels (about 1.5 a second to the pieces round them) and 2.3 Chain Blast's barrels do not chain (2 apart; a burst breaks another only within 1.3). The five biggest levels have 41 to 44 bodies with their dogs, over 40 in low-detail mode if dogs count.
 - NEXT BUILD LABEL: read origin's label first. Next stage: D0b.
+
+## 2026-12-35q (scheduled Cog builder run, Dec 17 04:27 UTC) — COG HOLLOW D0a: deep deposits, tier 1
+- NEW FILE cog-deep1.js (last in ADDONS): five raws only from bought deposits (cotton 300,000, marble 350,000, quartz 400,000, graphite 500,000, bauxite 600,000; CX.DEP + CX.rawNote), 15 new items in all, two new machines on a new Deep tab: Loom (thread > cloth > tapestry) and Refinery (fused quartz > silicon, graphite + water > pure graphite, bauxite + water > alumina). Ten recipes ADDED at the end of existing machines (Wire Mill, Stonecutter, Glassworks, Lathe x2, Furnace, Gear Press, Circuit Bench, Grand Assembler, Builder's Yard); old recipes and their indexes are untouched. Every chain has 3 steps; end products 650 to 1,500. Drawn art for all 20 items and both machines.
+- Hooks outside the new file: cog-hollow.js GRPS gets ['deep', 'Deep'] and ADDONS gets cog-deep1.js; cog-crafts.js CX.whereIs knows the word "Deep". The Deep tab is a CX.locked wrap: shown once G.earned >= 250,000 or a Deep deposit is in G.dep (builder's call).
+- Saves: NOTHING NEW (deposits are [x, y, kind] in G.dep as before). cog-levels-size.js still passes.
+- ALL NUMBERS ARE A FIRST GUESS: specs/cog-deep.md lists every one; MORNING-REPORT question 29.
+- Tests run: dev-tests/cog-deep1.js (15 pass: items, prices, Deep tab lock, Recipe Book / Worth / Explain, all 15 new recipes really run, a cotton deposit bought + placed + a real line sells cloth, survives close/open, removal refunds 300,000, phone tap on the Deep tab), cog-levels.js, cog-hollow.js, cog-research2.js, cog-project.js, cog-freight.js, cog-explain.js, cog-deposits.js (count updated 12 -> 17), cog-levels-size.js: all pass. SKIPPED: cog-stage1-sim / cog-stage2-sim (5+ minutes each).
+- NOT tested: real devices; balance over hours of play; a long line of all five chains at once; boxes measuring a Deep design (should work: ordinary machines).
+- >>> DEVELOPED GAMES CHAT: Cog Hollow only (new cog-deep1.js, one line each in cog-hollow.js and cog-crafts.js, What's New, build label). No other game touched.
+- NEXT BUILD LABEL: read origin's label first. Next stage: D0b.
