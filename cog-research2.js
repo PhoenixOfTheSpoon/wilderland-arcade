@@ -30,6 +30,7 @@
     {id:'gate2', tab:'Levels', n:'Trail Maps', cap:5, base:5, d:l => 'Opening a new level costs ' + 5*l + '% less.'},
     {id:'park2', tab:'Levels', n:'Good Foremen', cap:5, base:8, d:l => 'Levels you are not in earn ' + pc(5, l) + ' more.'},
     {id:'link', tab:'Levels', n:'Supply Wagons', cap:5, base:10, d:l => 'Home supply has ' + (3 + l) + ' places (it starts with 3).'},
+    {id:'tide2', tab:'Levels', n:'Tideforged Engines', cap:20, base:6, d:l => 'In The Sunken Works: machines and belts run ' + pc(20, l) + ' faster, and belts on flooded sand keep ' + 5*l + '% of their speed at high tide (they start stopped).'},   // 36k (Jonah Dec 17): first-guess cost
     {id:'linkcap', tab:'Levels', n:'Bigger Yard', cap:5, base:5, d:l => 'Home supply lets ' + (500 + 100*l) + ' of each kind wait in a level (it starts at 500).'},
     {id:'pw2', tab:'Power', n:'Bigger Flywheel', cap:10, base:4, d:l => '+' + 10*l + ' free power in every level.'},
     {id:'wear2', tab:'Power', n:'Hard-wearing Parts', cap:5, base:5, d:l => 'Machines take ' + pc(10, l) + ' longer to wear out.'},

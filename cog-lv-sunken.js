@@ -49,7 +49,11 @@
     if (pumps && G.pw) { const d = G.pw.d + pumps*PUMP_PW; G.pw = {s:G.pw.s, d, f:d <= G.pw.s ? 1 : Math.max(.25, G.pw.s/d)}; }
     cnt -= dt; if (cnt <= 0) { cnt = 1; dryN = 0; lowN = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (low(x, y)) { lowN++; if (dry[y*W + x]) dryN++; } }
     T += dt; if (T >= OUT + IN) T -= OUT + IN; const p = phase(); if (p != was) { if (was) k.say(p == 'warn' ? 'The tide is coming in: 30 seconds. Belts on wet sand will stop.' : p == 'in' ? 'High tide. Belts on flooded sand wait for 45 seconds.' : 'The tide is out. Everything runs again.', 4); was = p; } };
-  const bs0 = CX.beltSp; CX.beltSp = b => (bs0 ? bs0(b) : 1)*(flooded(b.x, b.y) ? 0 : 1);
+  // 36k TIDEFORGED ENGINES (research 'tide2', 20 levels; Jonah Dec 17: "a research task that makes you work faster in sunken hollow": machines, belts,
+  // less slowing from the tide): in this level every level of it adds 20% to machine and belt speed, and a flooded belt keeps 5% of its speed per level.
+  const tl = () => Math.max(0, Math.min(20, (CX.rl ? CX.rl('tide2') : 0) | 0));
+  const bs0 = CX.beltSp; CX.beltSp = b => (bs0 ? bs0(b) : 1)*(flooded(b.x, b.y) ? .05*tl() : 1)*(here() ? 1 + .2*tl() : 1);
+  const sp0 = CX.spd; CX.spd = b => (sp0 ? sp0(b) : 1)*(here() && b && b.t != 'belt' ? 1 + .2*tl() : 1);
   const ld0 = CX.loaded; CX.loaded = G => { if (ld0) ld0(G); T = 0; was = ''; lastLv = ''; try { openUp(G); } catch (e) {} };
   // the Lighthouse's bonus: docks pay 5% more in every level
   const se0 = CX.sell; CX.sell = k => (se0 ? se0(k) : 1)*(pjDone('sunk') ? 1.05 : 1);

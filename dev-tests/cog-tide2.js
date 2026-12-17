@@ -1,0 +1,16 @@
+// 36k (Jonah Dec 17): Tideforged Engines, a 20-level research (Levels tab): in The Sunken Works each level adds 20% to machine and belt speed, and a
+// belt on flooded sand keeps 5% of its speed per level (it stopped before). Nothing changes outside the Sunken Works.
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 400) : '')); };
+ const E = s => p.evaluate(s); const W = ms => p.waitForTimeout(ms); await W(3000); for (let i = 0; i < 4; i++) { await p.keyboard.press('Escape'); await W(120); } await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())'); await E(app + '.openCog()'); await W(2500); await p.keyboard.press('?'); await W(200);
+ let r = await E(`(()=>{ const X = WLCogX, e = X.REP.find(q => q.id == 'tide2'); return e ? {n:e.n, cap:e.cap, tab:e.tab, d:e.d(3)} : null; })()`);
+ ok('Tideforged Engines is a 20-level research in the Levels tab', r && r.cap == 20 && r.tab == 'Levels' && r.n == 'Tideforged Engines' && /60%/.test(r.d) && /15%/.test(r.d), r);
+ const sp = `(()=>{ const X = WLCogX, K = X.K; return {m:X.spd({t:'smelt', x:5, y:5}), bl:X.beltSp({t:'belt', x:5, y:5})}; })()`;
+ const home0 = await E(sp); await E(`WLCogX.K.G.rl = Object.assign(WLCogX.K.G.rl || {}, {tide2:5})`); const home5 = await E(sp);
+ ok('outside the Sunken Works it changes nothing', Math.abs(home0.m - home5.m) < 1e-9 && Math.abs(home0.bl - home5.bl) < 1e-9, {home0, home5});
+ // into the Sunken Works (opened by hand for the test)
+ r = await E(`(()=>{ const X = WLCogX, K = X.K, G = K.G; G.coins = 5e7; G.lv = G.lv || {}; G.lv.open = Object.assign(G.lv.open || {}, {cold:1, sunk:1}); G.hearthDone = 1; if (G.proj) G.proj.done = 1; const tr = X.lv.travel('sunk'); return {tr, cur:X.lv.cur ? X.lv.cur() : '?'}; })()`); await W(600);
+ r = await E(`(()=>{ const X = WLCogX, K = X.K, G = K.G; G.rl = Object.assign(G.rl || {}, {tide2:0}); const S = X.sunk; let low = null; for (let y = 0; y < 26 && !low; y++) for (let x = 0; x < 44 && !low; x++) if (S.low(x, y) && !S.isDry(x, y)) low = [x, y]; const a = {m:X.spd({t:'smelt', x:5, y:5}), bl:X.beltSp({t:'belt', x:low[0], y:low[1]})}; S._set(S.OUT + 1); const fl0 = X.beltSp({t:'belt', x:low[0], y:low[1]}); G.rl.tide2 = 5; const fl5 = X.beltSp({t:'belt', x:low[0], y:low[1]}); S._set(0); const b = {m:X.spd({t:'smelt', x:5, y:5}), bl:X.beltSp({t:'belt', x:low[0], y:low[1]})}; G.rl.tide2 = 20; const fl20 = (S._set(S.OUT + 1), X.beltSp({t:'belt', x:low[0], y:low[1]})); S._set(0); return {cur:X.lv.cur(), a, b, fl0, fl5, fl20, phase:S.state().phase}; })()`);
+ ok('in the Sunken Works at level 5: machines and belts 2x as fast (+100%)', r.cur == 'sunk' && Math.abs(r.b.m/r.a.m - 2) < 1e-6 && Math.abs(r.b.bl/r.a.bl - 2) < 1e-6, r);
+ ok('flooded belts: stopped at level 0, 5% a level after (level 5: 25% of normal, times the +100%)', r.fl0 == 0 && Math.abs(r.fl5/r.a.bl - .25*2) < 1e-6 && Math.abs(r.fl20/r.a.bl - 1*5) < 1e-6, r);
+ const e2 = errs.filter(e => !/Failed to load/.test(e)); ok('no page errors', !e2.length, e2.slice(0, 4)); await b.close(); })();

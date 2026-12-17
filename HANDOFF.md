@@ -2757,3 +2757,7 @@ LEFT, in order:
 - Tests: dev-tests/lizard-fix36i.js (6, new), lizard12 (10), lizard2 (9). NOT finished: lizard14.js (one-shots) after these level changes: the builder must re-check them. NOT tested: a real device.
 - Jonah also: "upgrades are boring and getting coins are slow" (not built; ask first).
 - Same run, after 36i: 4.2 Hanging Weights measured, NOT finished (notes only, no game code changed): the brick room's dog and the tiny dog hold out in every shot; the room moved to x 21.2 got the best to 1 dog left. Numbers and next steps in specs/lizard-roadmap.md. These numbers are from BEFORE 36j (which removed 4.2's tiny dog and raised its weights): measure 4.2 again first. Lock removed.
+
+## 2026-12-36k (builder chat) — Cog Hollow: Tideforged Engines research (Jonah Dec 17 13:42: "in cog hollow add a research task that makes you work faster in sunken hollow"; answers: machines faster, belts faster, less slowing from the tide, "tideforged engines", "20 levels 20% each")
+- cog-research2.js REP: {id:'tide2', tab:'Levels', n:'Tideforged Engines', cap:20, base:6} (cost round(6 x 1.25^(L-1)) like the others: FIRST GUESS). cog-lv-sunken.js: in the Sunken Works (here()) CX.spd x (1 + .2 L) for every non-belt machine, CX.beltSp x (1 + .2 L), and a flooded belt x .05 L (was x 0). Nothing outside the level.
+- Tests: dev-tests/cog-tide2.js (5, new), cog-research2 (10; counts updated to 25 entries / 178 levels), cog-sunken (21), cog-hollow (19). NOT tested: a real device.
