@@ -53,6 +53,14 @@ Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1.
     STILL TO DO NOW: 1.5, 2.5, 4.2 to 4.5, then world 5 (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
+    4.2 HANGING WEIGHTS, measured in the run of Dec 17 20:36 (NOT finished, no game code changed; MEASURED BEFORE 36j, which removed the tiny dog 5 and raised
+    the weights to 4.6, and Jonah's Dec 17 'no lone dogs' rule now forbids a ground dog off to the side: measure again first). Dogs by index: 0 on the straw table (15, 0), 1 under it,
+    2 on the brick table (19, 0), 3 under it (hard hat), 4 in the brick room (22.2, 0; brick posts, wood plate), 5 the tiny dog at (17, 2.6). Pieces: 0-3 hang(15),
+    4-6 tbl(15), 7-10 hang(19), 11-13 tbl(19), 14-18 the room. Baseline 200 aimed (seed 1): best leaves 2 (4 of 200), always dogs 4 and 5. Variants (200 aimed
+    each): tiny dog on the room's plate (22.2, 2.2): best 2 (4 + 5, or 3 + 4, or 1 + 3); tiny dog at (17, 1.2): best 2 (4 + 5); room posts wood + dog 3 without
+    the hat + tiny on the room: best 2 (26 of 200; 4 + 5 nearly always); room at x 21.2 (brick) + tiny on it: best 1 left (normal 0.55 / -0.1 / 0.47 leaves dog 4).
+    The back room is the holdout: no shot reaches dog 4. NEXT: from the x 21.2 variant, a 315 grid round normal 0.55 / -0.1 / 0.47; or the room at x 20.6 against
+    the brick table; or dog 4 moved onto the room's plate too (both room dogs on top, like 4.1's roof dog).
     Run 19:57 lesson (4.1, DONE in 36i): side houses pulled in (x 14.8, z -+1.4) still left one side dog every time; putting ONE holdout dog on its house's ROOF gave
     best 1 left, then a 315 grid found wins (both side dogs on roofs: 11 of 315, too easy). A dog placed on a roof() top must start at y 2.85 (top of the
     lower roof tier): 3.25 sinks 0.41 and fails lizard2.js, and the move changed the physics enough that the first recorded line stopped winning: re-grid the

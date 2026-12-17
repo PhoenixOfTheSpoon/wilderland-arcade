@@ -2756,3 +2756,4 @@ LEFT, in order:
 - STRAIGHT FIRE: an Arc / Straight button beside Move (sv.flat, saved). pitchOf(pw): arc .25 + .55pw as before, straight .035 + .07pw (about 2 to 6 degrees); same speed. The aim dots follow it (they already simulate the real launch).
 - Tests: dev-tests/lizard-fix36i.js (6, new), lizard12 (10), lizard2 (9). NOT finished: lizard14.js (one-shots) after these level changes: the builder must re-check them. NOT tested: a real device.
 - Jonah also: "upgrades are boring and getting coins are slow" (not built; ask first).
+- Same run, after 36i: 4.2 Hanging Weights measured, NOT finished (notes only, no game code changed): the brick room's dog and the tiny dog hold out in every shot; the room moved to x 21.2 got the best to 1 dog left. Numbers and next steps in specs/lizard-roadmap.md. These numbers are from BEFORE 36j (which removed 4.2's tiny dog and raised its weights): measure 4.2 again first. Lock removed.
