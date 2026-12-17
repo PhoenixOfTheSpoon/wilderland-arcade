@@ -42,6 +42,24 @@ Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1 (see Done).
     STILL TO DO NOW: 1.5, 2.5, then worlds 3 to 5 (1.5 may take a whole run, see below; doing world 2 first is fine).
+    2.5 JUNK KING'S YARD, measured in the run of Dec 17 14:01 (NOT finished, no game code changed for it). Dogs by index: 0 / 1 ground-floor rooms
+    (15, -+2.2), 2 / 3 upper rooms, 4 on the pyramid top (19.4, 0), 5 behind the stone wall (23, 0), 6 the tiny dog at (17.4, 2.6). Baseline 200 aimed
+    (seed 1, lizard-left.js): best leaves 5 dogs. VARIANT V9 (in a var= page) WON: rooms at x 16, z -+1.35 (room dogs with them), dog 1 on the roof of
+    the +z upper room (16, 4.0, 1.35), dog 5 on the stone wall's top (21.8, 2.2, 0.6), tiny dog at (17.4, -0.95): 1 of 200 aimed (huge -0.05 / -0.05 /
+    0.44), 1 of 175 grid, PLAIN GRID 0 of 1,368 (vtry). Steps on the way (each 200 aimed): rooms z -+1.35 alone best 3 left; + dog 5 on the wall top
+    (z 0) best 2; wall dog at z 0.6 best 1 (dog 1); a weak leg in the +z ground room changed nothing; dog 1 on the +z upper roof best 1 (tiny dog);
+    tiny dog to z -0.95 won. Its stands-8-s test (lizard2.js) PASSED with it in lizard.js.
+    BUT IN THE REAL LEVEL (written into lizard.js; the var= page appends the rooms at the END of the piece list, the real level has them first, and
+    piece order changes the physics) the V9 shot did not replay: 300 aimed best 3 left; a fine grid of 325 round huge -0.05 / -0.05 / 0.44 (cannon
+    +-0.3 by .05) found 2 wins (huge -0.35 / 0.03 / 0.48 and 0.15 / -0.05 / 0.44), but neither replayed in lizard14.js on a fresh page (twice; nor did
+    its 1,500-try fallback). So the change was taken out again. NEXT: put V9 into lizard.js FIRST and search the real level (aimed + grid, then check
+    the winner on a fresh page with `lizard14.js 9` before trusting it); look for a less knife-edge win (a barrel beside the tiny dog or the wall dog).
+    WITH V9, three stars were still there: lizard-fsearch2.js 9 full won in 4 shots, 3 stars (normal -1.5 .46, normal 1.5 .38, split 0 .3, explode
+    -1.5 .3; lizard13.js replayed it with the last power +.02). The plain fsearch2 (not full) needed 6 shots (2 stars).
+    THE KEPT TEST IS TOO SLOW FOR 2.5: lizard14.js's greedy search() ran 15+ minutes on it (bag of 10, 7 dogs) and was stopped. A tried fix (not kept,
+    as the stage did not ship): a BIG list in lizard14.js (['2.5']) that skips search() and fails instead when any shot of the plain grid wins (2.5:
+    0 of 1,254), with three stars proven by lizard13.js / lizard-dlines.json (whose 2.5 line must be rewritten when 2.5 changes). With it lizard14.js 9
+    took about 7 minutes. Run lizard.js ALONE: it failed twice on 1.1 (untouched) while a long tool ran beside it.
     Run 12:57 lesson (2.4): it HAD a one-shot already (fine grid round the aimed run's best 1-left shots) plus a PLAIN low Explode win (cannon 0,
     power .28); a dog BEHIND the wall at (21.8, 0) killed the plain win and kept the Huge one-shot. Side dogs 3 away were never reached at all.
     2.3 Chain Blast baseline (200 aimed, seed 1): best leaves 3 dogs (2 of 200: normal 2.75 / 0.01 / 0.39 leaves dogs 0, 2, 5); a 315-shot grid
