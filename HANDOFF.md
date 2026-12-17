@@ -2656,3 +2656,12 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard14.js 3 (1.4: replays the recorded line exactly, 0 of 300 aimed, not plain), lizard2.js (9; all 25 levels stand 8 s, the new 1.4 included), lizard.js (13), lizard3.js (7), lizard12.js (10), lizard-vtry.js 3. Screenshot of the new 1.4 looked at (stands, both table dogs on top).
 - NOT tested / NOT done: lizard14.js for 1.1 to 1.3 not rerun (unchanged levels); lizard8.js (low-detail) not rerun (1.4 has the same 24 pieces); nothing played by a person; real devices. 1.5 to 5.5 one-shots still in the Queue.
 - NEXT BUILD LABEL: read origin's label first. Next stage: the one-shots, from 1.5.
+
+## 2026-12-35z (scheduled lizard builder run, Dec 17 11:57 UTC) — DOGMAGEDDON one-shots part 4: 2.2 Rolling Thunder
+- lizard.js: 2.2 Rolling Thunder gets a seventh dog, a plain dog on the ground at (18.5, 3.2), off to the right side. Pieces, bag nnnnhnnn and par 7 unchanged. Why: a PLAIN Huge shot (turn 0, power 0.48, cannon 0) cleared the level before. Every number: the "One-shots part 4" line in specs/lizard-game.md.
+- One-shot recorded in dev-tests/lizard-oneshots2.json: huge, cannon 1.45, turn -0.12, power 0.50, no tap. Rare: 2 of 175 in a fine grid, 1 of 300 aimed; plain grid 0 of 532; the lined-up search needs 2+ shots and wins with 3 stars. dev-tests/lizard14.js COVER now 1.1 to 1.4 and 2.2.
+- NEW DEV TOOL dev-tests/lizard-left.js (counts and names the dogs left after aimed shots or a fine grid; level variants without editing lizard.js).
+- What players get: a seventh dog in Rolling Thunder and one very rare perfect Huge shot. Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js 6 (2.2: replays the recorded line exactly, 1 of 300 aimed, not plain, 0 of 532 plain grid), lizard2.js (9; all 25 levels stand 8 s), lizard.js (13), lizard3.js (7), lizard12.js (10), lizard8.js (low-detail). Screenshot of the new 2.2 looked at (7 dogs, the new one on the right).
+- NOT tested / NOT done: lizard14.js for 1.1 to 1.4 not rerun (unchanged levels); nothing played by a person; real devices. 1.5, 2.1, 2.3 to 5.5 one-shots still in the Queue; 2.1 baseline notes in the roadmap.
+- NEXT BUILD LABEL: read origin's label first (after 35z comes 36a). Next stage: the one-shots, 2.1 or 1.5.

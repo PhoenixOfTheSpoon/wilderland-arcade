@@ -40,7 +40,15 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
-    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4 (see Done). STILL TO DO NOW: 1.5, then worlds 2 to 5.
+    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2 (see Done). STILL TO DO NOW: 1.5, 2.1,
+    2.3, 2.4, 2.5, then worlds 3 to 5 (1.5 may take a whole run, see below; doing world 2 first is fine).
+    Run 11:57 lesson (2.2): NEW DEV TOOL dev-tests/lizard-left.js (the 'dogs left' tool, kept now: aimed shots or a fine grid, names the dogs left,
+    takes level variants with var='{...}'). 2.2 as it was HAD a one-shot (14 of 315 in a fine grid round huge 1.35 / -0.04 / 0.48) but a PLAIN
+    Huge won it (cannon 0, -0.5 or 1, turn 0, power .48 / .52: 3 of 494 plain shots). An extra side dog fixed that: (18.5, 3.2), (21, 2) and
+    (20.8, 0) all gave 0 plain wins and 1 to 2 one-shots in a 175-shot grid (cannon +-0.3 by .1, turn +-0.08 by .04, power +-0.04 by .02); (18, -3)
+    gave none. A hard hat on a top dog or the hat dog at 19.9 kept the one-shot too (5 to 6 of 175) but was not plain-checked. About 25 minutes.
+    2.1 Powder Room baseline (200 aimed, seed 1): best shot leaves 3 dogs (9 of 200), always dog 4 (the ground dog at (19, 0) under the metal
+    table) plus two others (room dogs or the metal-table top dog). IDEAS: the metal table and its dogs nearer the rooms (x 17.5), or the barrel at (19, 2.3) beside dog 4.
     Run 10:57 lesson (1.4): the scratch 'dogs left' tool (count and name the dogs left after each aimed shot; then a fine grid of 315 shots,
     cannon +-0.2 by .05, turn +-0.04 by .02, power +-0.03 by .01, round a 1-left shot) found it in two rounds: the holdouts were the side-table dogs,
     so the tables were brought in front of the keep's corners (x 14.5, z +-1.8). Writing the fine grid's winner straight into lizard-oneshots2.json
@@ -106,6 +114,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 4, build 35z (scheduled builder, Dec 17 11:57 UTC): a very hard one-shot in 2.2 Rolling Thunder (a seventh dog on the ground at (18.5, 3.2); before, a plain Huge shot cleared it). dev-tests/lizard14.js covers 1.1 to 1.4 and 2.2. New dev tool dev-tests/lizard-left.js. 1.5, 2.1, 2.3 onward still in the Queue.
 - One-shots part 3, build 35y (scheduled builder, Dec 17 10:57 UTC): a very hard one-shot in 1.4 Stone Keep (its two side tables moved to x 14.5, z +-1.8, just in front of the keep). dev-tests/lizard14.js covers 1.1 to 1.4. 1.5 onward still in the Queue.
 - One-shots part 2, build 35x (scheduled builder, Dec 17 09:57 UTC): a very hard one-shot in 1.3 Glass Garden (front tables z +-1, middle table all glass, pyramids at x 19 z +-1.65 without their top block, their dogs one row lower). dev-tests/lizard14.js covers 1.1 to 1.3. 1.4 onward still in the Queue.
 - One-shots part 1, build 35w (scheduled builder, Dec 17 08:57 UTC): a very hard one-shot in 1.1 (its fifth dog moved behind the tables, to (19.7, 0)) and 1.2 (unchanged, already had one). New kept test dev-tests/lizard14.js with dev-tests/lizard-oneshots2.json. MORNING-REPORT question on 1.2's plain Split. 1.3 onward still in the Queue.
