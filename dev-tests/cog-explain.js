@@ -18,7 +18,7 @@ const L = require('./lib.js'); const SHOT = process.env.SHOT_DIR || '/home/claud
    const fmt = v => v >= 100 ? Math.round(v).toLocaleString('en-US') : String(+v.toFixed(2));
    for (const f of F) { const q = f.q, it = K.IT[q], t = T(q);
      if (!t.sell.includes('Sells for: ' + fmt(it.v) + (it.v == 1 ? ' coin ' : ' coins '))) wrong.push(q + ' price');
-     for (const [bt, bd] of Object.entries(K.BD)) for (const rc of (bd.rec || [])) {
+     for (const [bt, bd] of Object.entries(K.BD)) if (!bd.anyRaw) for (const rc of (bd.rec || [])) {
        if (rc.out[q]) { if (!t.from.includes('the ' + bd.n + ' (')) wrong.push(q + ' maker ' + bt); for (const [i, n] of Object.entries(rc.in)) if (!t.from.includes(n + ' ' + K.IT[i].n)) wrong.push(q + ' input ' + i); if (!t.from.includes(rc.out[q] + ' ' + it.n)) wrong.push(q + ' out count'); if (!t.from.includes('in ' + (+rc.t.toFixed(1)) + ' second')) wrong.push(q + ' seconds ' + bt); }
        if (rc.in[q]) for (const o of Object.keys(rc.out)) if (o != q && !t.use.includes(K.IT[o].n)) wrong.push(q + ' used for ' + o); }
      for (const [id, Lv] of Object.entries(X.lv.LV)) if (id != 'home') { const has = (Lv.nodes || []).some(n => n[2] == q); if (has != (t.from.includes(Lv.n))) wrong.push(q + ' level ' + id); }

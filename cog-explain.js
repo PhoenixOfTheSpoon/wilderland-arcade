@@ -22,8 +22,8 @@
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   const side = o => list(Object.entries(o).map(([q, n]) => n + ' ' + nm(q)));
   const secs = t => (+t.toFixed(1)) + (t == 1 ? ' second' : ' seconds');
-  const makers = q => { const out = []; for (const [t, b] of Object.entries(K().BD)) (b.rec || []).forEach(r => { if (r.out[q]) out.push({t, r}); }); return out; };
-  const users = q => { const out = []; for (const [t, b] of Object.entries(K().BD)) (b.rec || []).forEach(r => { if (r.in[q]) out.push({t, r}); }); return out; };
+  const makers = q => { const out = []; for (const [t, b] of Object.entries(K().BD)) if (!b.anyRaw) (b.rec || []).forEach(r => { if (r.out[q]) out.push({t, r}); }); return out; };
+  const users = q => { const out = []; for (const [t, b] of Object.entries(K().BD)) if (!b.anyRaw) (b.rec || []).forEach(r => { if (r.in[q]) out.push({t, r}); }); return out; };
   const levels = q => { const out = []; if (HOME_KINDS.has(q)) out.push('Home'); const LV = (CX.lv && CX.lv.LV) || {}; for (const [id, L] of Object.entries(LV)) if (id != 'home' && (L.nodes || []).some(n => n[2] == q)) out.push(L.n); return out; };
   const depOf = q => (CX.DEP || []).find(d => d[0] == q) || null;
   const isRaw = q => levels(q).length > 0 || !!(CX.rawNote && CX.rawNote[q]) || (!makers(q).length && !!depOf(q));

@@ -31,7 +31,7 @@
 
   // ---------- the Recipe Book ----------
   const EL = (el, tag, st, kids) => { const d = el(tag, st); if (Array.isArray(kids)) d.append(...kids); else if (kids != null) d.textContent = kids; return d; };   // k.el takes text only
-  const makers = q => { const k = K(), out = []; for (const [t, b] of Object.entries(k.BD)) (b.rec || []).forEach((r, i) => { if (r.out[q]) out.push({t, i, r}); }); return out; };
+  const makers = q => { const k = K(), out = []; for (const [t, b] of Object.entries(k.BD)) if (!b.anyRaw) (b.rec || []).forEach((r, i) => { if (r.out[q]) out.push({t, i, r}); }); return out; };
   const patchOf = q => K().NODES.some(n => n[2] == q) || !!(CX.rawNote && CX.rawNote[q]);   /* 33n: CX.rawNote[kind] = a raw thing with no patch of its own (Ignonite: a bought deposit only) */
   CX.makers = makers;
   // 32g (Jonah: "WHAT AND WHERE IS A lathe"): every recipe says which tab the machine is on, or when it unlocks
