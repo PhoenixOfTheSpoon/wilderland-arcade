@@ -2721,3 +2721,12 @@ LEFT, in order:
 - NOT tested / NOT done: lizard14.js for the other covered levels not rerun (unchanged); nothing played by a person; real devices. 1.5, 2.5, 3.4, 3.5 and worlds 4 and 5 one-shots still in the Queue. Lock removed.
 - NEXT BUILD LABEL: read origin's label first (after 36f comes 36g). Next stage: the one-shots, 3.4 onward; 1.5 and 2.5 need a whole run each.
 - Same run, after 36f: 3.4 Icicle Hall measured, NOT finished (notes only, no game code changed): it already has a near-plain Huge one-shot (cannon 0 to 0.15, power 0.48); four places for a sixth side dog gave 0 of 300 aimed; the grid round the old winner was stopped at the 45-minute mark. Numbers and next step in specs/lizard-roadmap.md. Lock removed.
+
+## 2026-12-36g (scheduled lizard builder run, Dec 17 17:57 UTC) — DOGMAGEDDON one-shots part 11: 3.4 Icicle Hall
+- lizard.js: 3.4 Icicle Hall gets a seventh dog, a plain dog on the ground at (18.2, 2.6) beside the hall. Pieces, bag nnhnn and PAR 3 unchanged. Why: a near-plain Huge (cannon 0 to 0.15, turn about 0, power 0.48) cleared the level before. Every number: the "One-shots part 11" line in specs/lizard-game.md.
+- One-shot recorded in dev-tests/lizard-oneshots2.json: huge, cannon 0.1, turn -0.02, power 0.47, no tap. Rare: 3 of 315 in a fine grid, 0 of 300 aimed; plain grid 0 of 304. dev-tests/lizard14.js COVER now 1.1 to 1.4, 2.1 to 2.4, 3.1 to 3.4.
+- dev-tests/lizard14.js: when the lined-up search with ten powers does not win with 3 stars, it runs it again with powers by .04 and prints that as INFO (3.4 needs it: coarse lost with 5 shots; fine wins in 3, 3 stars: normal 1 / 0.4, normal 0 / 0.48, huge -1 / 0.4).
+- What players get: a seventh dog in Icicle Hall and one very rare perfect Huge shot. Save: nothing added or removed; earned stars are kept. What's New line added.
+- Tests run, all on software WebGL, all passing: lizard14.js 13 (3.4), lizard12.js (10), lizard2.js (9; all 25 levels stand 8 s), lizard.js (13, alone), lizard3.js (7), lizard8.js. Screenshot of 3.4 looked at (7 dogs, the new one on the ground right of the hall).
+- NOT tested / NOT done: lizard14.js for the other covered levels not rerun (unchanged levels; the fine-search fallback only runs when the coarse search fails, which it did not for them before); nothing played by a person; real devices. 1.5, 2.5, 3.5 and worlds 4 and 5 one-shots still in the Queue.
+- NEXT BUILD LABEL: read origin's label first (after 36g comes 36h). Next stage: the one-shots, 3.5 (1.5 and 2.5 need a whole run each).
