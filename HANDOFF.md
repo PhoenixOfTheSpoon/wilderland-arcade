@@ -2587,3 +2587,12 @@ LEFT, in order:
 - NOT tested: real devices; balance; a full laser line end to end (each step was run on its own).
 - >>> DEVELOPED GAMES CHAT: Cog Hollow only (new cog-deep2.js, ADDONS, What's New, build label).
 - NEXT BUILD LABEL: read origin's label first. Next stage: D0c.
+
+## 2026-12-35s (scheduled Cog builder run, Dec 17 04:27 UTC, third stage) — COG HOLLOW D0c: deep deposits, tier 3
+- NEW FILE cog-deep3.js (after cog-deep2.js in ADDONS): platinum ore 1,300,000, tungsten ore 1,450,000, amber 1,600,000, pearl 1,800,000, meteorite 2,000,000 (bought deposits only), 16 more made things, Induction Forge and Fine Bench on the Deep tab, 7 recipes added at the END of Wire Mill, Lathe, Grand Assembler, Gem Cutter (2), Loom and Arc Furnace. Chains of 3 to 4 steps; end products 9,500 to 16,000, below the Ignonite Core. Drawn art for all 21 items and both machines.
+- Hooks: ADDONS only. Saves: NOTHING NEW; cog-levels-size.js passes.
+- ALL NUMBERS ARE A FIRST GUESS: specs/cog-deep.md, MORNING-REPORT question 31.
+- Tests run: dev-tests/cog-deep3.js (15 pass: prices, six Deep machines, Recipe Book back to two deposits, Worth, Explain, all 16 new recipes run, a platinum deposit bought + a real line sells platinum wire, close/open, removal refunds 1,300,000, phone tap), cog-deep1.js, cog-deep2.js, cog-levels.js, cog-hollow.js, cog-research2.js, cog-project.js, cog-freight.js, cog-explain.js, cog-deposits.js (count now 27), cog-levels-size.js. SKIPPED: cog-stage1-sim / cog-stage2-sim.
+- NOT tested: real devices; balance; a whole weather station line end to end (each step was run on its own).
+- >>> DEVELOPED GAMES CHAT: Cog Hollow only (new cog-deep3.js, ADDONS, What's New, build label).
+- NEXT BUILD LABEL: read origin's label first. Next stage: D0d.

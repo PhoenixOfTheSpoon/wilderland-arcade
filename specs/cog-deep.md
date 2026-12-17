@@ -82,6 +82,33 @@ and 6 battery cells + 1 microchip = 1 battery pack (10 s); Assembler 6 titanium 
 About 190 (latex) to 300 (gemstone) coins per raw dug once the tier 1 parts are paid for. The tier 2 chains need tier 1 parts (aluminium frame, microchip,
 carbon brush, electric motor), so a player buys tier 1 first.
 
+## Tier 3 (D0c, build 2026-12-35s, cog-deep3.js, test dev-tests/cog-deep3.js)
+
+| Raw | Deposit price | Sells for |
+|---|---|---|
+| Platinum Ore `platinum_ore` | 1,300,000 | 35 |
+| Tungsten Ore `tungsten_ore` | 1,450,000 | 40 |
+| Amber `amber` | 1,600,000 | 45 |
+| Pearl `pearl` | 1,800,000 | 50 |
+| Meteorite `meteorite` | 2,000,000 | 60 |
+
+| Machine (Deep tab) | Price | Power | Recipes |
+|---|---|---|---|
+| Induction Forge `indf` | 150,000 | 30 | 3 platinum ore = 1 platinum ingot (6 s); 3 tungsten ore + 1 coal = 1 tungsten ingot (8 s); 2 star iron + 1 tungsten ingot = 1 star steel (10 s) |
+| Fine Bench `fineb` | 100,000 | 12 | 3 platinum wire + 1 processor = 1 sensor (8 s); 2 sensors + 1 turbine = 1 weather station (15 s); 2 polished amber + 2 gold wire = 1 amber pendant (6 s); 4 polished pearls + 1 gold wire = 1 pearl strand (6 s); 3 amber pendants + 2 cut gems = 1 royal necklace (12 s); 2 star steel + 1 laser + 1 telescope = 1 great telescope (16 s) |
+
+Recipes added at the end of other machines: Wire Mill 1 platinum ingot = 2 platinum wire (2 s); Lathe 1 tungsten ingot = 1 drill bit (4 s); Grand Assembler
+4 drill bits + 1 electric motor + 1 battery pack = 1 mining drill (14 s); Gem Cutter 2 amber = 1 polished amber (4 s) and 2 pearls = 1 polished pearl (4 s);
+Loom 3 pearl strands + 1 tapestry = 1 pearl gown (12 s); Arc Furnace 2 meteorite = 1 star iron (6 s).
+
+| Chain | Steps | End product (all below the Ignonite Core's 20,000) | Raws in one |
+|---|---|---|---|
+| platinum | ingot 1,000 > platinum wire 550 > sensor 5,000 (+ processor) > **weather station 15,000** (+ turbine) | Fine Bench | 9 platinum ore |
+| tungsten | ingot 1,200 > drill bit 1,500 > **mining drill 13,000** (+ electric motor + battery pack) | Grand Assembler | 12 tungsten ore |
+| amber | polished amber 700 > amber pendant 2,400 (+ gold wire) > **royal necklace 9,500** (+ 2 cut gems) | Fine Bench | 12 amber |
+| pearl | polished pearl 550 > pearl strand 2,600 (+ gold wire) > **pearl gown 10,000** (+ tapestry) | Loom | 24 pearls |
+| meteorite | star iron 900 > star steel 3,600 (+ tungsten ingot) > **great telescope 16,000** (+ laser + telescope) | Fine Bench | 8 meteorite |
+
 ## How it is built (for D0b to D0d)
 - Items in K.IT, machines in K.BD with `grp:'deep'` (the Deep tab: one entry in GRPS in cog-hollow.js and one word in CX.whereIs in cog-crafts.js).
 - Extra recipes: `CX.deep1.ADD` pushes onto `K.BD[machine].rec` (never insert: b.rc is a recipe's index). Avoid a new recipe whose inputs are a subset of an
