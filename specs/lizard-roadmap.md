@@ -40,13 +40,16 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
-    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4.
-    STILL TO DO NOW: 3.5 (measured, see below), 1.5, 2.5, then worlds 4 and 5 (1.5 and 2.5 each took a whole run without finishing, see below; doing world 3 first is fine).
+    PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5.
+    STILL TO DO NOW: 1.5, 2.5, then worlds 4 and 5 (1.5 and 2.5 each took a whole run without finishing, see below; doing world 3 first is fine).
     Run 15:46 lesson (3.2): a level that ALREADY wins too easily (3.2: 16 of 175 grid, plain Split) is the quick kind: one plain dog on the ground 2.6 to the side of
     the back table, then grid round the old winner (3 of 175). Check stars with lizard14.js: the search needed 3 shots, so par went 2 -> 3. In a var= run, do NOT edit
     lizard.js while the tool is opening the page (it loads lizard.js from disk: the var dog was then added twice). 3.1 Ice Steps baseline (200 aimed, seed 1): best
     leaves 2 dogs (8 of 200), nearly always dogs 0 and 1, the side-pyramid tops at z -+2.2 (IDEA: side pyramids nearer, z -+1.6, like 1.3).
-    3.5 THE SNOW CASTLE, measured in the run of Dec 17 18:24 (NOT finished, no game code changed). Dogs by index: 0 on the 3-storey middle table's top,
+    Run 18:57 lesson (3.5, DONE in 36h): when two side rooms cannot come closer (their plates would overlap the middle table), move them BEHIND the
+    table side by side (x 19.8, z -+1.4): 200 aimed best 1 left at once, then a 315 grid found 1 win that replayed in the real level (pset/set variant).
+    The kept test (lizard14.js 14) is slow on 3.5 (bag 7, 8 dogs): about 14 minutes alone; run it alone, in the background, early.
+    (OLD) 3.5 THE SNOW CASTLE, measured in the run of Dec 17 18:24 (NOT finished, no game code changed). Dogs by index: 0 on the 3-storey middle table's top,
     1 on its lower floor, 2 under it, 3 / 4 the z -3.2 rooms (ground, upper), 5 / 6 the z +3.2 rooms (5 has the hard hat), 7 the tiny dog at (14, 0) behind
     the ice wall. Baseline 200 aimed (seed 1): best leaves 4 dogs (3 of 200; the far rooms nearly always hold out). PLAIN GRID as it is: NOT measured (the tool's page closed
     mid-run). VARIANT rooms at z -+2 (were -+3.2; edited in lizard.js on disk only while the tool opened the page, then put back):
@@ -185,6 +188,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 12, build 36h (scheduled builder, Dec 17 18:57 UTC): a very hard one-shot in 3.5 The Snow Castle (its two glass rooms moved behind the tall table, side by side at x 19.8, z -+1.4). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4 and 3.1 to 3.5. 1.5, 2.5 and worlds 4 and 5 still in the Queue.
 - One-shots part 11, build 36g (scheduled builder, Dec 17 17:57 UTC): a very hard one-shot in 3.4 Icicle Hall (a seventh dog on the ground at (18.2, 2.6); a near-plain Huge cleared it before). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4 and 3.1 to 3.4, and falls back to the finer search for the 3-star check. 1.5, 2.5, 3.5 onward still in the Queue.
 - One-shots part 10, build 36f (scheduled builder, Dec 17 17:29 UTC): a very hard one-shot in 3.3 Frozen Bridge (its two tables at z -+1.3, the pyramid at x 20.6). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4 and 3.1 to 3.3. 1.5, 2.5, 3.4 onward still in the Queue.
 - One-shots part 9, build 36e (scheduled builder, Dec 17 16:57 UTC): a very hard one-shot in 3.1 Ice Steps (the left pyramid moved into the middle line at (13, 0), the right pyramid's dog onto the table's lower floor, a sixth dog on the ground behind the table at (21.3, 0.9)). dev-tests/lizard14.js covers 1.1 to 1.4, 2.1 to 2.4, 3.1 and 3.2. 1.5, 2.5, 3.3 onward still in the Queue.
