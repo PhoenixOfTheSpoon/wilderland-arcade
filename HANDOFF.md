@@ -2623,3 +2623,10 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard13.js (5, every line replayed exactly on a fresh page), lizard2.js (9; all 25 levels stand 8 s), lizard12.js (10; no level cleared by one plain shot), lizard11.js (8), lizard8.js (26; low-detail, 5.5 stands), lizard.js (13), lizard3.js (7), lizard-dots.js (4). Screenshot of 5.5 looked at (dogs on the roofs).
 - NOT tested / NOT done: nothing played by a person; real devices; the one-shots for the new levels (next in the queue).
 - NEXT BUILD LABEL: read origin's label first. Next stage: the one-shots for the new levels.
+
+## (no build label) scheduled lizard builder run, Dec 17 07:57 UTC — DOGMAGEDDON one-shots for the new levels: STARTED, NOT FINISHED (notes only)
+- NO game code changed, no build label, no What's New line. Pushed: notes under the first Queue stage in specs/lizard-roadmap.md, and a new DEV TOOL dev-tests/lizard-vtry.js (aimed tries + a plain first-shot check, with level variants).
+- Found: the new levels almost all have NO one-shot (aimed baseline: only 1.2 and 2.2 found any, 2 of 200 and 1 of 150). 1.2's one-shot is also won by a PLAIN Split shot (cannon 0, power .36 to .48, tapped .6 s), which dev-tests/lizard12.js does not catch (it only tries the first lizard). Every dog place tried for 1.1 and 1.2 is listed in the roadmap.
+- Tests run: the dev tools only (lizard-oneshot.js, lizard-vtry.js), on software WebGL. Nothing else needed: no game file changed.
+- NOT done: any level's one-shot; a kept test for the new ids.
+- NEXT BUILD LABEL: read origin's label first. Next stage: still the one-shots for the new levels.

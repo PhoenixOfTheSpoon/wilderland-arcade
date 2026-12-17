@@ -40,6 +40,24 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
+    NOTES FROM THE RUN OF DEC 17 07:57 UTC (NOT finished, NO game code changed, nothing shipped to players; only these notes and a dev tool):
+    - dev-tests/lizard-oneshot.js already works with the new levels by INDEX (0 = 1.1 ... 24 = 5.5). About 45 s for 150 aimed tries a level.
+    - NEW DEV TOOL dev-tests/lizard-vtry.js: aim=N aimed tries (seed 1) and then a PLAIN first-shot check (every kind of the bag, cannon at every
+      dog / piece z and dog z +-0.5, turn 0, power .28 to 1 by .04, tap kinds also tapped at .6 s). Use it on every candidate: dev-tests/lizard12.js's
+      "no plain shot" check only tries the FIRST lizard at the middle with six powers, which misses the plain Split win in 1.2 (below).
+    - BASELINE, aimed (seed 0): 1.1 0 of 200, 1.2 2 of 200, 1.3 0, 1.4 0, 1.5 0 of 150, 2.1 0, 2.2 1 of 150 (huge -0.2 0.03 .52), 2.3 0, 2.4 0,
+      2.5 0, 3.1 0, 3.2 0, 3.3 0, 3.4 0, 3.5 0, 4.1 0, 4.3 0 (150 each). NOT measured: 4.2, 4.4, 4.5, 5.1 to 5.5. So the new levels (5 to 8 dogs)
+      almost all have NO one-shot: this stage is mostly ADDING them, which the old notes say is the slow kind. Expect 1 to 3 levels a run.
+    - 1.2 Three Storeys: 4 of 500 aimed (seed 1, split tapped .35 to .62 s), BUT a PLAIN Split wins it (cannon 0 / -0.5 / 0.5, power .36 to .48,
+      tapped .6 s; 9 of 741 plain tries). A sixth dog on the ground killed the one-shot every time (0 of 250 or 300 each) at (18, 1.8), (18.5, -2),
+      (17.5, 4.8), (12.8, 1.6), (18, 0), (19, 1.2), (16.8, 0), (16.6, 1.6), (15, 4.7), (16.5, -1.8), (16.2, 0.9), (13.6, 1.2), (17.2, -0.8).
+      IDEAS not tried: a hard hat on one dog instead of a new dog; the side towers 0.5 closer (z +-2.7); a weak leg in a side tower.
+    - 1.1 Knock Knock: its fifth dog (16, 3.2) leaves no one-shot. Moved to (19.4, 0): 1 of 200 and 1 of 500, but a PLAIN shot wins (normal,
+      cannon 0, power .36). 0 of 200 or 250 at (16, 2.6), (16.5, 2.4), (17.5, 2.9), (18.8, 2.4), (19.2, 1.6), (15.6, 2.2), (18.6, -2.6), (20.2, 0),
+      (19.6, 0.9), (19.4, -0.9). IDEAS not tried: the two side tables at z +-1.2 with the dog at (16, 3.2); a pin row (ROW) from the tables to that dog.
+    - 2.2 Rolling Thunder: 1 of 150 (seed 0) but 0 of 400 (seed 1): too rare as it is; plain check not run.
+    - 1.3 Glass Garden variants were written (pyramids at z +-1.8 or x 20 z +-1.6, front tables at z +-1.4 / +-1.2) but NOT run.
+    - A kept test like the old lizard10.js is still to be written for the new ids (a new file, e.g. dev-tests/lizard-oneshots2.json + lizard14.js).
     D0b IS DONE (35u, 35v). Notes kept from it: the greedy search's state after the same shots can differ between runs, so check a line with
     dev-tests/lizard13.js on a fresh page; run ONE search a process; a level's dogs can be tried without editing lizard.js by setting
     WLLiz._dbg.LEVELS[i].dogs in the page before the search (35v did this). Barrels are weak in the new levels (2.3 Chain Blast's barrels, 2 apart,
