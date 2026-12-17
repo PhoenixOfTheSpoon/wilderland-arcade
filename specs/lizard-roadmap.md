@@ -49,6 +49,14 @@ NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see abo
     gave none. A hard hat on a top dog or the hat dog at 19.9 kept the one-shot too (5 to 6 of 175) but was not plain-checked. About 25 minutes.
     2.1 Powder Room baseline (200 aimed, seed 1): best shot leaves 3 dogs (9 of 200), always dog 4 (the ground dog at (19, 0) under the metal
     table) plus two others (room dogs or the metal-table top dog). IDEAS: the metal table and its dogs nearer the rooms (x 17.5), or the barrel at (19, 2.3) beside dog 4.
+    2.1 measured further in the same run (NOT finished, no game code changed for it). Dogs by index: 0 ground-floor room z +1.5, 1 upper room z -1.5,
+    2 upper room z +1.5, 3 on the metal table (19, 0), 4 under it. Pieces by index: 0-4 room (15, -1.5) ground floor, 5 its barrel, 6-10 room +1.5
+    ground, 11-15 room -1.5 upper, 16-20 room +1.5 upper, 21-23 the metal table, 24 the barrel at (19, 2.3). 200 aimed each (seed 1, dev-tests/lizard-left.js):
+    barrel 24 moved to (18.1, 0), in front of dog 4: best leaves 1 dog (dog 1) and several leave 2; barrel at (19.9, 0): best 2; barrel at (19, 1.45):
+    best 3; metal table, its dogs and barrel 24 moved to x 17.5: best 3. With the barrel at (18.1, 0), fine grid of 175 round normal 0.55 / 0.07 / 0.35
+    (cannon +-0.3 by .1, turn +-0.08 by .04, power +-0.04 by .02): 6 shots leave only dog 1, none win; those shots never reach the z -1.5 side (dog 1
+    moved onto that room's roof, or a weak post under it, gave the very same numbers). IDEAS not tried: the barrel at (18.1, 0) AND the two room stacks
+    closer (z -+1.1) so the shot that clears the +1.5 side also shakes the -1.5 side; or dog 1 moved to the +1.5 side (on that room's roof).
     Run 10:57 lesson (1.4): the scratch 'dogs left' tool (count and name the dogs left after each aimed shot; then a fine grid of 315 shots,
     cannon +-0.2 by .05, turn +-0.04 by .02, power +-0.03 by .01, round a 1-left shot) found it in two rounds: the holdouts were the side-table dogs,
     so the tables were brought in front of the keep's corners (x 14.5, z +-1.8). Writing the fine grid's winner straight into lizard-oneshots2.json

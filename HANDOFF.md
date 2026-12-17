@@ -2665,3 +2665,4 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard14.js 6 (2.2: replays the recorded line exactly, 1 of 300 aimed, not plain, 0 of 532 plain grid), lizard2.js (9; all 25 levels stand 8 s), lizard.js (13), lizard3.js (7), lizard12.js (10), lizard8.js (low-detail). Screenshot of the new 2.2 looked at (7 dogs, the new one on the right).
 - NOT tested / NOT done: lizard14.js for 1.1 to 1.4 not rerun (unchanged levels); nothing played by a person; real devices. 1.5, 2.1, 2.3 to 5.5 one-shots still in the Queue; 2.1 baseline notes in the roadmap.
 - NEXT BUILD LABEL: read origin's label first (after 35z comes 36a). Next stage: the one-shots, 2.1 or 1.5.
+- Same run, after 35z: 2.1 Powder Room measured, NOT finished (notes only, no game code changed): moving its outside barrel to (18.1, 0) brings the best single shot to 1 dog left (the upper room at z -1.5). Numbers and next ideas in specs/lizard-roadmap.md. Lock removed.
