@@ -45,6 +45,14 @@ NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see abo
     cannon +-0.2 by .05, turn +-0.04 by .02, power +-0.03 by .01, round a 1-left shot) found it in two rounds: the holdouts were the side-table dogs,
     so the tables were brought in front of the keep's corners (x 14.5, z +-1.8). Writing the fine grid's winner straight into lizard-oneshots2.json
     and running `lizard14.js <index>` replayed it at once (no 3,000-try `write` needed). About 25 minutes for one level, tests included.
+    1.5 THE BIG FORT, measured in the run of Dec 17 10:57 (NOT finished, no game code changed for it). Dogs by index: 0 / 1 ground-floor rooms
+    (17, -+2), 2 / 3 upper rooms (3 has the hard hat), 4 on top of the 3-storey tower (20.6, 0), 5 on the ground under it, 6 the 'w' dog at (15, 0).
+    Baseline 200 aimed (seed 1): best shot leaves 3 dogs (2 of 200), e.g. huge 0.95 / -0.03 / 0.56 leaves 0, 2, 6. Fine grid of 315 round it: 3 left
+    at best (18 of 315), always 0 or 1 + 2 or 3 + dog 6. Without dog 6 (variant only): 200 aimed, best leaves 2 (the two ground-floor room dogs).
+    So the holdouts are the ground-floor room dogs and the 'w' dog between the wall and the rooms. IDEAS not tried: the rooms closer (z -+1.4) so one
+    Huge through the middle reaches both; the 'w' dog moved up against a room leg or onto the wall's top; the ground-floor dogs one row up (on the
+    first-floor planks). Changing 1.5 also needs its 3-star line proven again (par 7: dev-tests/lizard-fsearch2.js, lizard13.js, lizard-dlines.json).
+    Expect a whole run for this level; it may be quicker to do 2.1 to 2.4 first and come back.
     Run 09:57 lesson (1.3): a scratch tool that counts DOGS LEFT after each aimed shot and names the dog(s) left in 1-left / 2-left shots
     shows which dog holds out (1.3: always the pyramid dogs); then a fine grid round a 1-left shot (cannon +-0.1, turn +-0.02, power +-0.02)
     found the win once the holdout was made easier (pyramid top block removed, dog one row lower). A line found in a variant page may not
