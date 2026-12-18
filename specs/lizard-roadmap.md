@@ -52,8 +52,10 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1. PART 14 DONE (36p): 4.2. PART 15 DONE (36r): 4.3 (no change needed). PART 16 DONE (36s): 4.4 (no change needed).
-    PART 18 DONE (36u): 5.1. PART 19 DONE (36v): 5.3. PART 20 DONE (36w): 5.2. PART 21 DONE (36x): 5.4.
-    STILL TO DO NOW: 1.5, 2.5, 5.5 (4.5 DONE in 36t, 5.1 in 36u, 5.3 in 36v, 5.2 in 36w, 5.4 in 36x)
+    PART 18 DONE (36u): 5.1. PART 19 DONE (36v): 5.3. PART 20 DONE (36w): 5.2. PART 21 DONE (36x): 5.4. PART 22 DONE (36y): 1.5.
+    STILL TO DO NOW: 2.5, 5.5 (4.5 DONE in 36t, 5.1 in 36u, 5.3 in 36v, 5.2 in 36w, 5.4 in 36x, 1.5 in 36y)
+    Run Dec 18 03:14 lesson (1.5, DONE in 36y): 1.5 is built like 4.5, so 4.5's fix was the start (rooms closer, big dog on the wall top); what made it was moving the two ground-room dogs ONTO THE TOWER (top and first floor), which the good Huge shots already clear: best 1 left, then a 315 grid 7 wins. The old 3-star line stopped winning: lizard-fsearch2.js 4 full gave a new one that replays. About 25 minutes.
+    5.5 GRAND FINALE baseline (200 aimed, seed 1, this run): best leaves 4 dogs (6 of 200), nearly always dogs 5 (hat dog in the +z upper room) and 7 (the big dog under the back table) with 3 / 6 (the +z room roof, the back table top): the +z rooms and the back table hold out. IDEA: the trick that worked in 1.5 and 4.5 (move holdout dogs onto the part the good shots already clear).
     Run Dec 18 02:59 lesson (5.4, DONE in 36x): the room dogs held out; the room moved BEHIND the two glass towers (x 20.2) and the towers pulled in to z -+1.4 gave best 1 left at once, and the 315 grids found 5 to 6 wins that replayed in the real level. About 12 minutes; lizard14.js 23 took 4.5 minutes.
     Run Dec 18 02:32 lesson (5.2, DONE in 36w): rows closer (z 0 / -1.3) and the back table nearer gave best 1 left (always the dog on the second row's
     first pin); moving that dog along its row to the fifth pin gave 1 win of 315, which replayed in the real level at once. About 10 minutes, lizard14.js 21 about 3.
@@ -250,6 +252,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 22, build 36y (scheduled builder, Dec 18 03:14 UTC): a very hard one-shot in 1.5 The Big Fort (rooms at z -+1.5, the big dog on the wall top, the two ground-room dogs on the tower). dev-tests/lizard14.js covers 1.5; new 3-star line for 1.5. 2.5 and 5.5 still in the Queue.
 - One-shots part 21, build 36x (scheduled builder, Dec 18 02:59 UTC): a very hard one-shot in 5.4 Twin Swings (the two glass towers at z -+1.4, the wooden room behind them at x 20.2). dev-tests/lizard14.js covers 5.4. 1.5, 2.5, 5.5 still in the Queue.
 - One-shots part 20, build 36w (scheduled builder, Dec 18 02:32 UTC): a very hard one-shot in 5.2 Dominoes (second domino row at z -1.3, its first dog on the fifth pin, the back table at x 22.1). dev-tests/lizard14.js covers 5.2. 1.5, 2.5, 5.4, 5.5 still in the Queue.
 - One-shots part 19, build 36v (scheduled builder, Dec 18 02:19 UTC): a very hard one-shot in 5.3 Seesaw Circus (both seesaws moved in front of the tables, side by side at x 15.2, z -+0.7). dev-tests/lizard14.js covers 5.3. 1.5, 2.5, 5.2, 5.4, 5.5 still in the Queue.
