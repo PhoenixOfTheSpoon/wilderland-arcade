@@ -48,6 +48,14 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - Jonah also said "upgrades are boring and getting coins are slow": NOT built, the builder chat asks him first.
 - RE-CHECK THE ONE-SHOTS after 36j: DONE in 36o for the covered levels (1.1, 1.3, 1.4, 2.2, 3.2, 3.4 pass unchanged; 3.1 got a dog on an ice block behind its table). 2.5, 4.2, 5.3, 5.5 are not covered yet: measure them fresh when their turn comes.
 
+## Jonah, Dec 18 (37e, builder chat): PAINTED MATERIAL TEXTURES
+- Jonah made nine textures (wood, stone, brick, metal, glass, ice, straw, rubber, barrel). They are art/dog/*.webp (256 px, about 40 KB together) and
+  REPLACE the drawn 35n textures whenever they load; the drawn ones stay in lizard.js as the fallback. Code: IMG / IMGF / skin() / boxUV() / loadArt()
+  in lizard.js; test dev-tests/lizard15.js. LOOK ONLY. Do not swap, recolour or redraw these pictures without asking him.
+- A box shows its picture at one size whatever its shape (2 world units a copy; straw 1.6; a barrel shows the whole picture once a face). A NEW
+  material needs a line in IMGF (and IMGC, its average colour) and a picture; a new piece SHAPE that is not a box keeps its flat colour.
+- No level uses 'rubber' today, so its picture is loaded but not seen. Glass keeps its teal tint over the picture.
+
 ## Queue (one stage per build; each with tests in dev-tests/lizard*.js, all levels must pass the "stands for 8 s untouched" test)
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).

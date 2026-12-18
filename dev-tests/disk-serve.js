@@ -4,7 +4,7 @@
 // Service workers are blocked in test contexts so they can't serve a stale copy around the route.
 const fs = require('fs'), path = require('path'), pw = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
-const TYPES = {'.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png', '.svg':'image/svg+xml', '.mp3':'audio/mpeg', '.woff2':'font/woff2', '.otf':'font/otf', '.md':'text/markdown', '.webmanifest':'application/manifest+json'};
+const TYPES = {'.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.svg':'image/svg+xml', '.mp3':'audio/mpeg', '.woff2':'font/woff2', '.otf':'font/otf', '.md':'text/markdown', '.webmanifest':'application/manifest+json'};
 const serve = t => t.route(/^http:\/\/localhost:8770\//, route => {
   const u = new URL(route.request().url()); let rel = decodeURIComponent(u.pathname); if (rel.endsWith('/')) rel += 'index.html';
   const f = path.join(ROOT, rel); if (!f.startsWith(ROOT)) return route.fulfill({status:403, body:'no'});
