@@ -1,0 +1,58 @@
+// 37f SUGAR SIEGE PICTURES (sugar-img.js): the Radish Rogue's animation set (Jonah's art, Dec 18). LOOK ONLY.
+// 1 the atlas file is there, small, decodes at 1024 x 640; 2 nothing is fetched before the game opens, and the boss picture is fetched when its
+// level starts; 3 the boss is drawn from the sprite in the real draw loop; 4 the right animation for each state (walk, idle, attack across a dash
+// warning, special across a Root Burst warning, hurt at most once every 3 s), mirrored when walking left; 5 the defeat frames play where it fell;
+// 6 a boss without a sheet is still drawn by code; 7 with the picture BLOCKED the game draws the code radish and nothing breaks; 8 no numbers change.
+// node -r ./dev-tests/disk-serve.js dev-tests/sugar-img.js   (screenshots: /home/claude/scratch/sugar-img-*.png)
+const L = require('./lib.js'), fs = require('fs'), path = require('path');
+let fails = 0; const ok = (n, c, v) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 360) : '')); };
+const real = e => !/ERR_FAILED|Failed to load resource/.test(e);
+const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]);`;
+(async()=>{ fs.mkdirSync('/home/claude/scratch', {recursive:true});
+ const f = path.join(__dirname, '..', 'art', 'sugar', 'boss-radish.webp'), size = fs.existsSync(f) ? fs.statSync(f).size : 0; ok('1 art/sugar/boss-radish.webp is there and under 200 KB', size > 0 && size < 200000, size);
+ let o = await L.start({ctx:{viewport:{width:1366, height:768}}}); const asked = []; o.p.on('request', r => { if (/art\/sugar\//.test(r.url())) asked.push(r.url().split('/').pop().split('?')[0]); });
+ const S = s => o.p.evaluate('(()=>{ const d = window.WLSugar._dbg(), I = window.WLSugar.img; ' + s + ' })()');
+ await o.p.waitForTimeout(1500); ok('2 nothing from art/sugar/ is fetched before Sugar Siege opens', asked.length == 0, asked);
+ await o.p.evaluate(o.app + '.openSugar()'); await o.p.waitForTimeout(2500);
+ ok('2 opening the game (the map screen) still fetches no picture', asked.length == 0 && (await S('return !!I')), asked);
+ await S(`for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3, "normal");`); await o.p.waitForTimeout(1200);
+ ok('2 starting level 3 fetches the Radish Rogue atlas and it loads', asked.join() == 'boss-radish.webp' && (await S('return I.state()["boss-radish"]')) == 'loaded', [asked, await S('return I.state()')]);
+ const dim = await S('const im = I("boss-radish"); return [im.naturalWidth, im.naturalHeight]'); ok('1 the atlas decodes at 1024 x 640 (8 x 5 cells of 128)', dim[0] == 1024 && dim[1] == 640, dim);
+ let r = await S(`d.startWave(); d.spawnBoss(d.L.sp[0]); const B = d.boss; return {hp:B.max, sp:B.sp, r:B.r, keys:Object.keys(B).sort().join()};`);
+ ok('8 the boss is the same boss: 700 x 1.35 x 1.06 x 3 health, speed 46, radius 16, no new fields on it', r.hp == Math.round(700*1.35*1.06*3) && r.sp == 46 && r.r == 16 && !/_|hurtCd|flip/.test(r.keys), r);
+ await S('I.last = null'); await o.p.waitForTimeout(700); r = await S('return I.last');
+ ok('3 the real draw loop draws the boss from the sprite, walking', r && r.key == 'boss-radish' && r.a == 'walk', r); const keysAfter = await S('return Object.keys(d.boss).sort().join()'); ok('3 drawing adds nothing to the boss object', !/_|hurtCd|flip|still/.test(keysAfter));
+ await o.p.screenshot({path:'/home/claude/scratch/sugar-img-after.png'});
+ // 4 states, on a canvas of our own so the game loop cannot race the check
+ r = await S(`const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'), out = {}; const ink = () => { const p = g.getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 3; i < p.length; i += 4) if (p[i] > 20) n++; g.clearRect(0, 0, 200, 200); return n; };
+   const B = {bk:'radish', flash:0, freeze:0, root:0, tell:null}; let t = 100, x = 100;
+   const step = (dx, dt) => { x += dx; t += dt; const okk = I.boss(g, B, x, 110, 16, t); return Object.assign({ok:okk, ink:ink()}, I.last); };
+   step(1, .016); out.walk = step(1, .016); out.walkL = step(-1, .016); out.walkR = step(1, .016);
+   B.tell = {k:'dash', t:.9, x:0, y:0}; out.atk0 = step(0, .016); B.tell.t = .45; out.atkMid = step(0, .016); B.tell.t = .01; out.atkEnd = step(0, .016);
+   B.tell = {z:[{x:0, y:0, r:30}], t:1, max:1}; out.sp0 = step(0, .016); B.tell.t = .5; out.spMid = step(0, .016); B.tell = null;
+   B.freeze = 1; out.frozen = step(1, .016); B.freeze = 0; for (let k = 0; k < 30; k++) step(0, .016); out.stood = step(0, .016);
+   B.flash = .1; out.hurt = step(1, .016); B.flash = 0; t += .5; out.afterHurt = step(1, .016); B.flash = .1; out.hurtAgainSoon = step(1, .016); t += 3; out.hurtLater = step(1, .016);
+   out.none = I.boss(g, {bk:'cauli', flash:0}, 100, 110, 24, t); out.noneInk = ink(); return out;`);
+ ok('4 walking: the walk frames, drawn (ink on the canvas)', r.walk.ok && r.walk.a == 'walk' && r.walk.ink > 800, r.walk);
+ ok('4 walking left mirrors the figure; walking right again un-mirrors it', r.walkL.flip == 1 && r.walkR.flip == 0, [r.walkL.flip, r.walkR.flip]);
+ ok('4 a dash warning plays ATTACK once across the warning (frame 0, then 4, then 7)', r.atk0.a == 'attack' && r.atk0.n == 0 && r.atkMid.n == 4 && r.atkEnd.n == 7, [r.atk0.n, r.atkMid.n, r.atkEnd.n]);
+ ok('4 a Root Burst warning (red circles) plays SPECIAL (frame 0, then 4)', r.sp0.a == 'special' && r.sp0.n == 0 && r.spMid.n == 4, [r.sp0, r.spMid]);
+ ok('4 frozen, or standing still for a moment: IDLE', r.frozen.a == 'idle' && r.stood.a == 'idle', [r.frozen.a, r.stood.a]);
+ ok('4 a hit plays HURT, then walking again; a second hit within 3 s does not; a later one does', r.hurt.a == 'hurt' && r.afterHurt.a == 'walk' && r.hurtAgainSoon.a == 'walk' && r.hurtLater.a == 'hurt', [r.hurt.a, r.afterHurt.a, r.hurtAgainSoon.a, r.hurtLater.a]);
+ ok('6 a boss with no sheet (Cauliflower Colossus): nothing drawn, false, so the code body is used', r.none === false && r.noneInk == 0, [r.none, r.noneInk]);
+ // 5 defeat
+ r = await S(`const B = d.boss, n0 = d.fx.filter(f => f.spr).length; d.killE(B); const f = d.fx.find(q => q.spr); return {n0, spr:f && f.spr, t:f && f.t, x:f && f.x == B.x, boss:!!d.boss};`);
+ ok('5 defeating the boss leaves its defeat animation where it fell (about 1.6 s)', r.n0 == 0 && r.spr == 'boss-radish' && r.t > 1.3 && r.t < 1.8 && r.x && !r.boss, r);
+ await o.p.waitForTimeout(400); await o.p.screenshot({path:'/home/claude/scratch/sugar-img-defeat.png'}); await o.p.waitForTimeout(1800);
+ ok('5 it plays out and is gone, with no page errors', (await S('return d.fx.filter(f => f.spr).length')) == 0 && o.errs.filter(real).length == 0, o.errs.filter(real).slice(0, 3));
+ r = await S(`d.enemies.length = 0; d.startLevel(6, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; return 1;`); await o.p.waitForTimeout(600);
+ ok('6 level 6 (no sheet yet): the draw loop does not use a sprite, asks for no file, no errors', (await S('return I.last')) == null && asked.length == 1 && o.errs.filter(real).length == 0, [asked, o.errs.filter(real).slice(0, 2)]); await o.b.close();
+ // 7 picture blocked
+ o = await L.start({ctx:{viewport:{width:1366, height:768}}}); await o.ctx.route(/art\/sugar\//, q => q.abort()); await o.p.evaluate(o.app + '.openSugar()'); await o.p.waitForTimeout(2500);
+ const S2 = s => o.p.evaluate('(()=>{ const d = window.WLSugar._dbg(), I = window.WLSugar.img; ' + s + ' })()');
+ await S2(SETUP + ' I.last = null;'); await o.p.waitForTimeout(900); r = await S2('return {last:I.last || null, st:I.state()["boss-radish"], boss:!!d.boss, hp:d.boss && d.boss.max}');
+ ok('7 picture blocked: the boss is there, drawn by code (no sprite), the fetch is marked failed', r.last == null && r.st == 'failed' && r.boss && r.hp == Math.round(700*1.35*1.06*3), r);
+ await o.p.screenshot({path:'/home/claude/scratch/sugar-img-before.png'});
+ r = await S2(`d.killE(d.boss); return d.fx.filter(f => f.spr).length`); await o.p.waitForTimeout(500);
+ ok('7 picture blocked: defeating it adds no sprite effect and nothing breaks', r == 0 && o.errs.filter(real).length == 0, [r, o.errs.filter(real).slice(0, 3)]);
+ console.log(fails ? 'FAILED ' + fails : 'ALL PASS'); await o.b.close(); process.exit(fails ? 1 : 0); })();
