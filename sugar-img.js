@@ -36,6 +36,9 @@ const SHEETS = {   // 37j: the Radish Rogue's first set faced the player (no tur
   anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}},
   // 37l the Artichoke Knight: its dash warning plays ATTACK (the lance thrust, facing the target), its Thorn Ring (red circles) plays SPECIAL (shield up): the defaults
   'boss-artichoke':{f:'art/sugar/boss-artichoke.webp', cell:128, cols:8, turn:1, wide:2.6, body:86/128, ax:.5, ay:.5, up:.35,
+  anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}},
+  // 37m THE BROCCOLI KING: his Royal Decree (red circles) plays SPECIAL (the sceptre's golden ring), any other warning plays ATTACK (the sceptre slam): the defaults
+  'boss-king':{f:'art/sugar/boss-king.webp', cell:128, cols:8, turn:1, wide:2.6, body:86/128, ax:.5, ay:.5, up:.35,
   anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}}};
 const got = {}, failed = {}, st = new WeakMap();   // st: per-boss animation state, kept OFF the boss object (snapshots and saves copy that object)
 const img = key => { const S = SHEETS[key]; if (!S) return null; if (got[key]) return got[key] === 1 ? null : got[key]; if (failed[key] && Date.now() - failed[key] < 20000) return null;
@@ -53,8 +56,9 @@ img.boss = (g, B, x, y, r, t) => { const key = 'boss-' + B.bk, S = SHEETS[key]; 
   if (T2) { a = (S.on && S.on[T2.z ? 'z' : T2.k]) || (T2.z ? 'special' : 'attack'); if (T2.k == 'dash' && T2.x != null) q.want = Math.atan2(T2.y - y, T2.x - x) - Math.PI/2;   /* it faces where it is about to dash */ const max = T2.max || (T2.k == 'dash' ? .9 : 1.1); n = Math.floor((1 - Math.max(0, T2.t)/max)*A[a][1]); }   /* the wind-up plays once across the red warning and ends as the hit lands */
   else if (t - q.hurt < A.hurt[1]/A.hurt[2]) { a = 'hurt'; n = Math.floor((t - q.hurt)*A.hurt[2]); }
   else if (B.freeze > 0 || q.still > .3) {   /* 37j (Jonah, with a picture of the Colossus standing at the keep: "it not be doing anything"): a boss that has stopped is FIGHTING (the keep, a troop, a gate, the hero), and its hit lands when its cd timer reaches 0: the attack frames wind up over the last part of that timer, so the swing lands with the damage; frozen, or between swings: idle */
-    const dur = A.attack[1]/A.attack[2], K = SS.X && SS.X.KEEP && SS.X.KEEP(); if (K && Math.hypot(K.x - x, K.y - y) < 60) q.want = Math.atan2(K.y - y, K.x - x) - Math.PI/2;   /* at the keep it faces the keep */
-    if (!(B.freeze > 0) && !(B.root > 0) && B.cd != null && B.cd < dur) { a = 'attack'; n = Math.floor((1 - Math.max(0, B.cd)/dur)*A.attack[1]); } else { a = 'idle'; n = Math.floor(t*A.idle[2]) % A.idle[1]; } }
+    const dur = A.attack[1]/A.attack[2], K = SS.X && SS.X.KEEP && SS.X.KEEP(), atK = !!K && Math.hypot(K.x - x, K.y - y) < 75; if (atK) q.want = Math.atan2(K.y - y, K.x - x) - Math.PI/2;   /* at the keep it faces the keep */
+    const cd = atK && B.kcd != null ? B.kcd : B.cd;   /* 37m: keep hits run on their own clock (kcd) */
+    if (!(B.freeze > 0) && !(B.root > 0) && cd != null && cd < dur) { a = 'attack'; n = Math.floor((1 - Math.max(0, cd)/dur)*A.attack[1]); } else { a = 'idle'; n = Math.floor(t*A.idle[2]) % A.idle[1]; } }
   else if (B.root > 0) { a = 'idle'; n = Math.floor(t*A.idle[2]) % A.idle[1]; }
   else n = Math.floor(t*A.walk[2]) % A.walk[1];
   if (S.turn) { const df = wrap(q.want - q.rot), mx = TURN*dt; q.rot = wrap(q.rot + Math.max(-mx, Math.min(mx, df))); }

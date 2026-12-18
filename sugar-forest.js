@@ -53,7 +53,7 @@
   // the Lollipop Tree tower: swat everything close, stick on wrappers
   F.tick = (i, b, s2, st, dt, X) => { b.cd = (b.cd || 0) - dt*(X.rateMul ? 1 : 1); if (b.cd > 0) return; const near = X.enemies.filter(e => !e.dead && Math.hypot(e.x - s2.px, e.y - s2.py) <= st.rng); if (X.boss && !X.boss.dead && Math.hypot(X.boss.x - s2.px, X.boss.y - s2.py) <= st.rng) near.push(X.boss);
     if (!near.length) { b.cd = .15; return; } b.cd = 1/st.rate; b.swat = .35; b.aim = Math.atan2(near[0].y - s2.py, near[0].x - s2.px);
-    for (const e of near) { X.hurtE(e, st.dmg, false, 'tower'); if (e.dead) continue; const add = b.br == 1 ? 2 : 1; e.stacks = Math.min(3, (e.stacks || 0) + add); e.stackT = 1.6; if (b.br == 1 && e !== X.boss) e.root = Math.max(e.root || 0, .5); }
+    for (const e of near) { X.hurtE(e, st.dmg, false, 'tower'); if (e.dead) continue; const add = b.br == 1 ? 2 : 1; e.stacks = Math.min(3, (e.stacks || 0) + add); e.stackT = 1.6; if (b.br == 1 && e !== X.boss && e.k != 'BOSS') e.root = Math.max(e.root || 0, .5); }
     X.fxBurst(s2.px, s2.py - 20, 10, '#ff8ad8'); X.sfx('hit'); };
   // ---------- drawing ----------
   const COLS = ['#ff5f9e', '#5fc8ff', '#ffb84a', '#8ae05a', '#c08aff'], SPR = ['#ffffff', '#ffe066', '#7ad8ff', '#ff9a3c', '#9fe07a'];

@@ -30,7 +30,7 @@ B.tick = (i, b, s2, st, dt, X) => { const x = s2.px, y = s2.py, H = X.hero; b.sq
     if (tg) { b.cd = 1/st.rate; X.shoot({x, y:y - 30, tg, sp:300, dmg:st.dmg, kind:'bounce', from:'tower', life:2, splash:mega(b) ? 0 : 0}); } else b.cd = .2; }
   // boing: enemies on it fly back
   b.bcd = (b.bcd || 0) - dt; if (b.bcd <= 0) { let n = 0; const push = (mega(b) ? 70 : 48)*(b.l5 ? 1.3 : 1);
-    for (const e of X.enemies) { if (e.dead || e === X.boss || !(e.onT >= .9)) continue; const d = Math.hypot(e.x - x, e.y - y); if (d > 32) continue; e.onT = 0; const a = d > 1 ? Math.atan2(e.y - y, e.x - x) : Math.random()*TAU; let moved = 0;
+    for (const e of X.enemies) { if (e.dead || e === X.boss || e.k == 'BOSS' || !(e.onT >= .9)) continue; const d = Math.hypot(e.x - x, e.y - y); if (d > 32) continue; e.onT = 0; const a = d > 1 ? Math.atan2(e.y - y, e.x - x) : Math.random()*TAU; let moved = 0;
       for (let k = 8; k >= 1; k--) { const nx = e.x + Math.cos(a)*push*k/8, ny = e.y + Math.sin(a)*push*k/8; if (X.walkable(nx, ny)) { e.x = nx; e.y = ny; moved = 1; break; } }
       e.bounceT = 1.6; e.hop = .45; n++; if (!moved) e.pullT = PULL_MAX; }
     if (n) { b.bcd = mega(b) ? 1.5 : 2.2; b.sq = .4; X.fxBurst(x, y - 24, 10, '#ffe066'); X.fxText(x, y - 44, 'BOING!', '#ff5f9e'); try { X.tone(220, .08, 'sine', .04); X.tone(440, .1, 'sine', .03); } catch (er) {} } else b.bcd = .2; }

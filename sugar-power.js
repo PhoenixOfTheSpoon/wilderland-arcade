@@ -41,7 +41,7 @@ const alive = X => X.enemies.filter(e => !e.dead);
 const take = (d, X) => { const K = KINDS[d.k], H = X.hero, R = X.R; X.fxBurst(d.x, d.y, 16, K.col); try { X.tone(880, .06, 'triangle', .03); X.tone(1320, .08, 'triangle', .025); } catch (er) {}
   if (K.d) T[d.k] = K.d;
   if (d.k == 'coins') { const c = Math.round((10 + 2*(R.n | 0))*(X.coinMul ? X.coinMul() : 1)); R.coins += c; X.fxText(d.x, d.y - 16, '+' + c, '#b07a1a'); X.say(K.n + '! +' + c + ' Chocolate Coins', 1.6); return; }
-  else if (d.k == 'freeze') alive(X).forEach(e => { e.freeze = Math.max(e.freeze || 0, e === X.boss ? 1.5 : 3); });
+  else if (d.k == 'freeze') alive(X).forEach(e => { e.freeze = Math.max(e.freeze || 0, e === X.boss || e.k == 'BOSS' ? 1.5 : 3); });
   else if (d.k == 'heart') H.hp = Math.min(maxH(X), H.hp + 1);
   else if (d.k == 'blast') { alive(X).forEach(e => { if (Math.hypot(e.x - H.x, e.y - H.y) < BLAST_R) X.hurtE(e, BLAST_D, true, 'power'); }); P._ring = {x:H.x, y:H.y, t:.4, col:'200,138,255'}; }
   else if (d.k == 'taffy') zones.push({x:H.x, y:H.y, r:52, t:8});
