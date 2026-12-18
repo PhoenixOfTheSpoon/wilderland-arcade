@@ -1,3 +1,4 @@
+# usage: python3 dev-tests/pack-anim.py <folder with the sheets and the json> <name, e.g. sugar-boss-cauli> <out.webp>
 # pack an animation set into one atlas: 128 px cells, 8 columns, frames in the order idle, walk, attack, special, hurt, defeat
 import sys,json,os
 from PIL import Image
@@ -15,4 +16,5 @@ for n in order:
 cols=8; rows=-(-len(frames)//cols); at=Image.new('RGBA',(cols*C,rows*C),(0,0,0,0))
 for i,f in enumerate(frames): at.paste(f,((i%cols)*C,(i//cols)*C))
 at.save(out,'WEBP',quality=80,alpha_quality=70,method=6)
-print(json.dumps(meta), at.size, os.path.getsize(out), 'anchor', J['anchorNormalized'])
+hs=[f.getchannel('A').point(lambda v:255 if v>40 else 0).getbbox() for f in frames[:1]]
+print(json.dumps(meta), at.size, os.path.getsize(out), 'anchor', J['anchorNormalized'], 'view', J.get('view','front'), 'first frame box', hs[0])

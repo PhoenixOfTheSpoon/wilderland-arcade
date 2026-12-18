@@ -8,31 +8,40 @@
 //   SS.img.drawFall(g, f)            draws that entry
 // SHEETS: one atlas per animated character, cells left to right then down. cell = cell size in the file; body = the share of a cell's height the
 // standing figure fills (so it is drawn TALL x radius tall); ax / ay = where the feet are in a cell; anims = [first cell, frames,
-// frames a second, loops]. The sprites face the player, so they are NEVER rotated: the figure is mirrored when it walks left, that is all.
+// frames a second, loops]. A sheet WITHOUT turn (the radish) faces the player and is NEVER rotated (it would lie on its side): it is mirrored
+// when it walks left. A sheet WITH turn (the cauliflower, drawn from above) is rotated to face the way it walks: see below.
 (function(){
 'use strict';
 const SS = window.WLSugar = window.WLSugar || {};
 const SHEETS = {'boss-radish':{f:'art/sugar/boss-radish.webp', cell:128, cols:8, body:105/128, ax:.5, ay:.9375,
-  anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}}};
+  anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}},
+  // 37g TURNING SHEETS (Jonah, Dec 18: "make sure it turns"): turn:1 = drawn from above, walking DOWN the picture, anchored at its middle. The whole
+  // figure is rotated to face the way it walks (it swings round at TURN radians a second, so a corner of the road is a quick turn, not a snap);
+  // wide = how many radii across it is drawn; body = the share of a cell's WIDTH the figure fills; up = how far above the boss's y its middle sits.
+  // on = which animation a warning plays, by the warning's kind ('z' = the red-circle extra attack); default: z special, everything else attack.
+  'boss-cauli':{f:'art/sugar/boss-cauli.webp', cell:128, cols:8, turn:1, wide:2.7, body:98/128, ax:.5, ay:.5, up:.35, on:{pound:'special', z:'attack'},
+  anims:{idle:[0, 4, 5, 1], walk:[4, 8, 8, 1], attack:[12, 8, 10, 0], special:[20, 8, 10, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}}};
 const got = {}, failed = {}, st = new WeakMap();   // st: per-boss animation state, kept OFF the boss object (snapshots and saves copy that object)
 const img = key => { const S = SHEETS[key]; if (!S) return null; if (got[key]) return got[key] === 1 ? null : got[key]; if (failed[key] && Date.now() - failed[key] < 20000) return null;
   got[key] = 1; const im = new Image(); im.onload = () => { got[key] = im.naturalWidth ? im : (failed[key] = Date.now(), 0); }; im.onerror = () => { got[key] = 0; failed[key] = Date.now(); };   /* a failed fetch is tried again after 20 s */
   im.src = S.f + '?v=' + (window.WL_BUILD || ''); return null; };
 const cellOf = (S, a, n) => { const A = S.anims[a], i = A[0] + Math.max(0, Math.min(A[1] - 1, n)); return [(i % S.cols)*S.cell, Math.floor(i/S.cols)*S.cell]; };
-const put = (g, im, S, a, n, x, feet, r, flip) => { const [sx, sy] = cellOf(S, a, n), d = r*TALL/S.body; g.save(); g.translate(x, feet); if (flip) g.scale(-1, 1); g.drawImage(im, sx, sy, S.cell, S.cell, -d*S.ax, -d*S.ay, d, d); g.restore(); };
+const put = (g, im, S, a, n, x, y, r, flip, rot) => { const [sx, sy] = cellOf(S, a, n), d = r*(S.turn ? S.wide : TALL)/S.body; g.save(); g.translate(x, y + (S.turn ? -r*S.up : r*FEET)); if (S.turn) g.rotate(rot || 0); else if (flip) g.scale(-1, 1); g.drawImage(im, sx, sy, S.cell, S.cell, -d*S.ax, -d*S.ay, d, d); g.restore(); };
+const TURN = 7, wrap = a => { a = (a + Math.PI) % (Math.PI*2); return (a < 0 ? a + Math.PI*2 : a) - Math.PI; };   // radians a second; wrap keeps an angle between -pi and pi
 const TALL = 3, FEET = .6;   // the figure stands 3 radii tall (the brief said about 2.6; the old code radish was 2.9 with its leaves, and at 2.6 the boss looked small);   // the feet stand this many radii under the boss's y, on its shadow
 img.boss = (g, B, x, y, r, t) => { const key = 'boss-' + B.bk, S = SHEETS[key]; if (!S) return false; const im = img(key); if (!im) return false;
-  let q = st.get(B); if (!q) st.set(B, q = {x, y, still:0, t, flip:0, hurt:-9, hurtCd:-9});
-  const dt = Math.max(0, Math.min(.1, t - q.t)), dx = x - q.x, moved = Math.abs(dx) + Math.abs(y - q.y) > .01; q.t = t; q.still = moved ? 0 : q.still + dt; if (Math.abs(dx) > .05) q.flip = dx < 0 ? 1 : 0; q.x = x; q.y = y;
+  let q = st.get(B); if (!q) st.set(B, q = {x, y, still:0, t, flip:0, hurt:-9, hurtCd:-9, rot:0, want:0});
+  const dt = Math.max(0, Math.min(.1, t - q.t)), dx = x - q.x, moved = Math.abs(dx) + Math.abs(y - q.y) > .01; q.t = t; q.still = moved ? 0 : q.still + dt; if (Math.abs(dx) > .05) q.flip = dx < 0 ? 1 : 0; if (moved) q.want = Math.atan2(y - q.y, dx) - Math.PI/2;   /* the picture walks down (+y), so walking down is angle 0 */ q.x = x; q.y = y;
   if (B.flash > 0 && t > q.hurtCd) { q.hurt = t; q.hurtCd = t + 3; }   /* towers hit many times a second: flinch at most once every 3 s, or it would never walk */
   let a = 'walk', n; const T2 = B.tell, A = S.anims;
-  if (T2) { a = T2.z ? 'special' : 'attack'; const max = T2.max || (T2.k == 'dash' ? .9 : 1.1); n = Math.floor((1 - Math.max(0, T2.t)/max)*A[a][1]); }   /* the wind-up plays once across the red warning and ends as the hit lands */
+  if (T2) { a = (S.on && S.on[T2.z ? 'z' : T2.k]) || (T2.z ? 'special' : 'attack'); if (T2.k == 'dash' && T2.x != null) q.want = Math.atan2(T2.y - y, T2.x - x) - Math.PI/2;   /* it faces where it is about to dash */ const max = T2.max || (T2.k == 'dash' ? .9 : 1.1); n = Math.floor((1 - Math.max(0, T2.t)/max)*A[a][1]); }   /* the wind-up plays once across the red warning and ends as the hit lands */
   else if (t - q.hurt < A.hurt[1]/A.hurt[2]) { a = 'hurt'; n = Math.floor((t - q.hurt)*A.hurt[2]); }
   else if (B.freeze > 0 || B.root > 0 || q.still > .3) { a = 'idle'; n = Math.floor(t*A.idle[2]) % A.idle[1]; }
   else n = Math.floor(t*A.walk[2]) % A.walk[1];
-  put(g, im, S, a, n, x, y + r*FEET, r, q.flip); img.last = {key, a, n:Math.max(0, Math.min(A[a][1] - 1, n)), flip:q.flip}; return true; };
-img.fall = B => { const key = 'boss-' + B.bk, S = SHEETS[key]; if (!S || !img(key)) return null; const q = st.get(B), A = S.anims.defeat; return {x:B.x, y:B.y, r:B.r, spr:key, flip:q ? q.flip : 0, t:A[1]/A[2] + .7, t0:A[1]/A[2] + .7}; };
-img.drawFall = (g, f) => { const S = SHEETS[f.spr], im = S && img(f.spr); if (!im) return; const A = S.anims.defeat; g.save(); g.globalAlpha = Math.max(0, Math.min(1, f.t*2)); put(g, im, S, 'defeat', Math.floor((f.t0 - f.t)*A[2]), f.x, f.y + f.r*FEET, f.r, f.flip); g.restore(); };
+  if (S.turn) { const df = wrap(q.want - q.rot), mx = TURN*dt; q.rot = wrap(q.rot + Math.max(-mx, Math.min(mx, df))); }
+  put(g, im, S, a, n, x, y, r, q.flip, q.rot); img.last = {key, a, n:Math.max(0, Math.min(A[a][1] - 1, n)), flip:q.flip, rot:q.rot}; return true; };
+img.fall = B => { const key = 'boss-' + B.bk, S = SHEETS[key]; if (!S || !img(key)) return null; const q = st.get(B), A = S.anims.defeat; return {x:B.x, y:B.y, r:B.r, spr:key, flip:q ? q.flip : 0, rot:q ? q.rot : 0, t:A[1]/A[2] + .7, t0:A[1]/A[2] + .7}; };
+img.drawFall = (g, f) => { const S = SHEETS[f.spr], im = S && img(f.spr); if (!im) return; const A = S.anims.defeat; g.save(); g.globalAlpha = Math.max(0, Math.min(1, f.t*2)); put(g, im, S, 'defeat', Math.floor((f.t0 - f.t)*A[2]), f.x, f.y, f.r, f.flip, f.rot); g.restore(); };
 img.has = key => !!SHEETS[key]; img.SHEETS = SHEETS; img.state = () => Object.keys(SHEETS).reduce((o, k) => { o[k] = got[k] === 1 ? 'loading' : got[k] ? 'loaded' : failed[k] ? 'failed' : 'not asked'; return o; }, {});
 SS.img = img;
 })();
