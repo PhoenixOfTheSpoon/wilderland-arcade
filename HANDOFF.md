@@ -2843,3 +2843,10 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard14.js 21 (line replays, 1 of 300 aimed, search 2 shots with 3 stars, plain grid 0 of 133), lizard2.js (all 25 stand 8 s), lizard-fix36i.js (6), lizard3.js (7), lizard.js (13). Screenshot of 5.2 looked at (Dogs: 7, the two rows close together).
 - NOT tested: the one-shot is knife-edge (1 of 315 in a fine grid; it replayed on fresh pages twice, but the physics can drift); lizard14.js for other levels not rerun; lizard12.js / lizard8.js not run; nothing played by a person; real devices. 1.5, 2.5, 5.4, 5.5 still in the Queue. Lock removed.
 - NEXT BUILD LABEL: read origin's label first (after 36w comes 36x).
+## 2026-12-36x (scheduled lizard builder run, Dec 18 02:59 UTC) — DOGMAGEDDON one-shots part 21: 5.4 Twin Swings
+- lizard.js: 5.4 Twin Swings: the two glass towers (four tables) at z -+1.4 (were -+3) and the wooden room with its two dogs at x 20.2 (was 18.2), behind them. Swings, bag nnsnn, PAR 4 unchanged. Why: no single shot reached the room dogs (best 2 left). Numbers and variants: "One-shots part 21" in specs/lizard-game.md.
+- One-shot in dev-tests/lizard-oneshots2.json: normal, cannon -0.5, turn 0.03, power 0.45. dev-tests/lizard14.js COVER adds 5.4.
+- What players get: a changed Twin Swings (towers close together, room behind) with one very rare perfect Normal shot; a What's New line. Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js 23 (line replays, 0 of 300 aimed, search 2+ shots with 3 stars, plain grid 0 of 741), lizard-vtry.js aim=300 23 (0 of 300), lizard2.js (all 25 stand 8 s), lizard-fix36i.js (6: no overlaps), lizard3.js (7), lizard.js (13). Screenshot of 5.4 looked at (Dogs: 6, towers side by side behind the swings).
+- NOT tested: 5.4 has no 3-star line in dev-tests/lizard-dlines.json (lizard14.js's own search won with 3 stars); lizard14.js for other levels not rerun; lizard12.js / lizard8.js not run; nothing played by a person; real devices. 1.5, 2.5, 5.5 still in the Queue.
+- NEXT BUILD LABEL: read origin's label first (after 36x comes 36y).
