@@ -53,6 +53,18 @@ Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1. PART 14 DONE (36p): 4.2. PART 15 DONE (36r): 4.3 (no change needed). PART 16 DONE (36s): 4.4 (no change needed).
     STILL TO DO NOW: 1.5, 2.5, then world 5 (4.5 DONE in 36t) (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
+    5.1 WRECKING BALL, measured in the run of Dec 17 23:57 (NOT finished, no game code shipped). Dogs by index: 0 glass-table top (17.4, 0), 1 its lower
+    floor, 2 under it, 3 / 4 on the -z / +z straw-room roofs (4 hard hat). As it is: 0 of 200 aimed, plain grid 0 of 247, BUT a NEAR-PLAIN middle Normal
+    wins: grid round normal 0 / 0 / 0.42 (r=.2,.05,.02,.01,.03,.01) 36 of 315 (cannon -0.2 to 0.2, turn -0.02 to 0.02, power .40 to .45; the plain grid
+    misses it only because its powers step .28, .32 ... .44). Too easy. Variants (var=, same grid + 200 aimed): hard hat on dog 0: 51 of 315, worse;
+    a SIXTH DOG INSIDE THE -z STRAW ROOM (dogIn(20.4, -2.2, 0), appended last): grid 2 of 315 (normal -0.15 / 0.01 / 0.42 and 0.1 / 0.01 / 0.42),
+    0 of 300 aimed, plain 0 of 247. On a FRESH page only -0.15 / 0.01 / 0.42 replays (3 stars); 0.1 / 0.01 / 0.42 leaves the new dog.
+    lizard14.js 20 with that dog and line ["normal",-0.15,0.01,0.42,-1]: run 1 (line 0.1, did not replay) checks 2 and 3 PASSED (search won with 3 stars
+    in 2); run 2 (line -0.15): line replays, 0 of 300 aimed, plain grid 0 of 247, but the search did NOT win with 3 stars (coarse search lost; fine
+    search won in 4 shots, 2 stars: normal 0 .44, -0.5 .36, 3 .44, -2.5 .28). So PAR 2 is too tight with the room dog: set PAR '5.1' to 4 (need3 then
+    2 of 6, a win in 4 shots), rewrite 5.1's line in dev-tests/lizard-dlines.json (lizard-fsearch2.js 20 and 20 full both FAILED to win in 6 with the room dog:
+    use the fine-search line above and check it with lizard13.js 5.1), then lizard14.js 20 ALONE. lizard14.js 20 took 5 min in run 1 but 31 min in run 2
+    (its fine-search fallback is slow on 6 dogs): start it early, run nothing beside it. lizard2.js / fix36i / lizard3.js NOT run with the room dog.
     Run 22:57 lesson (4.5, DONE in 36t): two holdouts (the -z ground-room dog 0 and the dog under the straw table, 5) split the near-wins; a weak
     front-inner post in the -z ground room (more 1-left shots, no win) and dog 0 moved ON TOP of the hanging weight's frame beam (20.8, 5.75, 0) gave 2 wins in
     a 315 grid round huge 0.05 / 0.05 / 0.45; both replayed at once on a FRESH page in the real level (scratch replay = lizard14.js step 1). Variants made
