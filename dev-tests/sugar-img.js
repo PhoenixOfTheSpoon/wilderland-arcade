@@ -33,7 +33,7 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
    B.tell = {z:[{x:0, y:0, r:30}], t:1, max:1}; out.sp0 = step(0, .016); B.tell.t = .5; out.spMid = step(0, .016); B.tell = null;
    B.freeze = 1; out.frozen = step(1, .016); B.freeze = 0; for (let k = 0; k < 30; k++) step(0, .016); out.stood = step(0, .016);
    B.flash = .1; out.hurt = step(1, .016); B.flash = 0; t += .5; out.afterHurt = step(1, .016); B.flash = .1; out.hurtAgainSoon = step(1, .016); t += 3; out.hurtLater = step(1, .016);
-   out.none = I.boss(g, {bk:'eggplant', flash:0}, 100, 110, 19, t); out.noneInk = ink(); out.radRot = I.last.rot;
+   out.none = I.boss(g, {bk:'pumpkin', flash:0}, 100, 110, 26, t); out.noneInk = ink(); out.radRot = I.last.rot;
    // 37g the turning sheet (cauliflower, drawn from above): a second boss object walks down, then right, then up
    const C2 = {bk:'cauli', flash:0, freeze:0, root:0, tell:null}; let cx = 100, cy = 100; const go = (dx, dy, dt) => { cx += dx; cy += dy; t += dt; const okk = I.boss(g, C2, cx, cy, 24, t); return Object.assign({ok:okk, ink:ink()}, I.last); };
    if (I.state()['boss-cauli'] != 'loaded') { out.cauli = I.state()['boss-cauli']; return out; }
@@ -46,7 +46,7 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
  ok('4 a Root Burst warning (red circles) plays SPECIAL (frame 0, then 4)', r.sp0.a == 'special' && r.sp0.n == 0 && r.spMid.n == 4, [r.sp0, r.spMid]);
  ok('4 frozen, or standing still for a moment: IDLE', r.frozen.a == 'idle' && r.stood.a == 'idle', [r.frozen.a, r.stood.a]);
  ok('4 a hit plays HURT, then walking again; a second hit within 3 s does not; a later one does', r.hurt.a == 'hurt' && r.afterHurt.a == 'walk' && r.hurtAgainSoon.a == 'walk' && r.hurtLater.a == 'hurt', [r.hurt.a, r.afterHurt.a, r.hurtAgainSoon.a, r.hurtLater.a]);
- ok('6 a boss with no sheet (Eggplant Warlock): nothing drawn, false, so the code body is used', r.none === false && r.noneInk == 0, [r.none, r.noneInk]);
+ ok('6 a boss with no sheet (Pumpkin Juggernaut): nothing drawn, false, so the code body is used', r.none === false && r.noneInk == 0, [r.none, r.noneInk]);
  ok('9 the radish (a front-facing sheet) is never rotated', r.radRot === 0, r.radRot);
  const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < .02;
  ok('9 the cauliflower (drawn from above) walking DOWN is not turned, and is drawn', r.down && r.down.ok && near(r.down.rot, 0) && r.down.a == 'walk' && r.down.ink > 2000, r.down);
@@ -66,8 +66,13 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
  await o.p.screenshot({path:'/home/claude/scratch/sugar-img-beet.png'});
  r = await S(`const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'), B = {bk:'beet', flash:0, freeze:0, root:0, tell:null}; let t = 500; I.boss(g, B, 100, 100, 20, t); B.tell = {k:'puddle', t:.5, x:0, y:0, r:40}; t += .016; I.boss(g, B, 100, 100, 20, t); const a = I.last.a; B.tell = {z:[{x:0, y:0, r:30}], t:.5, max:1}; t += .016; I.boss(g, B, 100, 100, 20, t); return [a, I.last.a];`);
  ok('10 its puddle warning plays ATTACK (the goblet) and its Beet Juice Wave plays SPECIAL', r[0] == 'attack' && r[1] == 'special', r);
- r = await S(`d.enemies.length = 0; d.startLevel(12, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; return 1;`); await o.p.waitForTimeout(600);
- ok('6 level 12 (no sheet yet): the draw loop does not use a sprite, asks for no new file, no errors', (await S('return I.last')) == null && asked.length == 2 && o.errs.filter(real).length == 0, [asked, o.errs.filter(real).slice(0, 2)]); await o.b.close();
+ r = await S(`for (let k = 12; k < 15; k++) d.SV.done[k] = {s:1}; d.enemies.length = 0; d.startLevel(12, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; const B = d.boss; return {hp:B.max, sp:B.sp, r:B.r, shield:B.B.shield};`); await o.p.waitForTimeout(1200); const c12 = await S('return I.last');
+ ok('11 level 12: the real loop draws the Eggplant Warlock from its sprite; health 2000 x 1.35 x 1.24 x 3, speed 26, radius 19, shield .5 unchanged', c12 && c12.key == 'boss-eggplant' && asked[2] == 'boss-eggplant.webp' && r.hp == Math.round(2000*1.35*1.24*3) && r.sp == 26 && r.r == 19 && r.shield == .5, [c12, r, asked]);
+ await o.p.screenshot({path:'/home/claude/scratch/sugar-img-eggplant.png'});
+ r = await S(`const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'), B = {bk:'eggplant', flash:0, freeze:0, root:0, tell:null}; let t = 700; I.boss(g, B, 100, 100, 19, t); B.tell = {k:'warp', t:.45, x:100, y:100}; t += .016; I.boss(g, B, 100, 100, 19, t); const a = I.last.a; B.tell = {z:[{x:0, y:0, r:30}], t:.5, max:1}; t += .016; I.boss(g, B, 100, 100, 19, t); return [a, I.last.a];`);
+ ok('11 its warp warning plays SPECIAL and its Hex Mark plays ATTACK', r[0] == 'special' && r[1] == 'attack', r);
+ r = await S(`d.enemies.length = 0; d.startLevel(15, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; return 1;`); await o.p.waitForTimeout(600);
+ ok('6 level 15 (no sheet yet): the draw loop does not use a sprite, asks for no new file, no errors', (await S('return I.last')) == null && asked.length == 3 && o.errs.filter(real).length == 0, [asked, o.errs.filter(real).slice(0, 2)]); await o.b.close();
  // 7 picture blocked
  o = await L.start({ctx:{viewport:{width:1366, height:768}}}); await o.ctx.route(/art\/sugar\//, q => q.abort()); await o.p.evaluate(o.app + '.openSugar()'); await o.p.waitForTimeout(2500);
  const S2 = s => o.p.evaluate('(()=>{ const d = window.WLSugar._dbg(), I = window.WLSugar.img; ' + s + ' })()');

@@ -23,6 +23,9 @@ const SHEETS = {'boss-radish':{f:'art/sugar/boss-radish.webp', cell:128, cols:8,
   anims:{idle:[0, 4, 5, 1], walk:[4, 8, 8, 1], attack:[12, 8, 10, 0], special:[20, 8, 10, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}},
   // 37h the Beetroot Baron: its puddle warning plays ATTACK (it tips its goblet), its Beet Juice Wave (red circles) plays SPECIAL (the pink wave): the defaults
   'boss-beet':{f:'art/sugar/boss-beet.webp', cell:128, cols:8, turn:1, wide:2.5, body:84/128, ax:.5, ay:.5, up:.35,
+  anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}},
+  // 37i the Eggplant Warlock: its warp warning plays SPECIAL (the staff raised, purple swirl), its Hex Mark (red circles) plays ATTACK (the orb thrust forward)
+  'boss-eggplant':{f:'art/sugar/boss-eggplant.webp', cell:128, cols:8, turn:1, wide:2.5, body:79/128, ax:.5, ay:.5, up:.35, on:{warp:'special', z:'attack'},
   anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}}};
 const got = {}, failed = {}, st = new WeakMap();   // st: per-boss animation state, kept OFF the boss object (snapshots and saves copy that object)
 const img = key => { const S = SHEETS[key]; if (!S) return null; if (got[key]) return got[key] === 1 ? null : got[key]; if (failed[key] && Date.now() - failed[key] < 20000) return null;

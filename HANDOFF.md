@@ -2929,3 +2929,11 @@ LEFT, in order:
 - NOT tested: real devices; by eye beyond one screenshot; nothing played by a person.
 - SAME VIEW PROBLEM AS 37g: the Baron is drawn from the front and above (face showing), so turned sideways or upward it looks tipped over. Still waiting for Jonah's pick: a straight-down view, or three walk directions. Bosses still drawn by code: eggplant 12, pumpkin 15, cabbage 18, artichoke 21, king 24, and all 16 mini-bosses.
 - NEXT BUILD LABEL: read origin's label first (after 37h comes 37i).
+
+## 2026-12-37i (builder chat, Dec 18 ~22:25 UTC) — SUGAR SIEGE: the Eggplant Warlock animation set
+- Jonah (Dec 18 14:02 MT, with sugar-boss-eggplant-topdown-animation-set.zip): "here now". Same layout and same view as the cauliflower and beet (six sheets, 38 frames, JSON "overhead", anchor at the middle). Checked: sizes exact, transparent, centred, no text.
+- art/sugar/boss-eggplant.webp: 1024 x 640 atlas, 112,996 bytes. sugar-img.js: one SHEETS line 'boss-eggplant' (turn:1, wide 2.5, body 79/128, on:{warp:'special', z:'attack'}: the warp warning raises the staff, Hex Mark thrusts the orb). Nothing else changed. art/sugar/ is now 534 KB for four bosses; one atlas per level is fetched.
+- Tests: dev-tests/sugar-img.js now 30 (level 12 real loop draws the sprite; health 10044, speed 26, radius 19, shield .5; warp = special, Hex Mark = attack; the no-sheet checks moved to the Pumpkin Juggernaut, level 15). Also passing: sugar-boss3 (5), sugar-faces (6), sugar-minis (6). Other sugar tests not rerun (only sugar-img.js changed since the full run for 37f).
+- NOT tested: the warp by eye (after a warp the figure swings toward the jump's direction for a moment); real devices; nothing played by a person.
+- Same view note as 37g / 37h (front-and-above art looks tipped when turned sideways or up); Jonah has been asked twice which view he wants for the next sets and has kept sending this one: treat this view as his choice unless he says otherwise. Still drawn by code: pumpkin 15, cabbage 18, artichoke 21, king 24, and all 16 mini-bosses.
+- NEXT BUILD LABEL: read origin's label first (after 37i comes 37j).
