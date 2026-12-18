@@ -2829,3 +2829,10 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard14.js 20 (line replays, 0 of 300 aimed, search 2+ shots with 3 stars, plain grid 0 of 247; about 17 minutes), lizard13.js 5.1 (exact), lizard2.js (all 25 stand 8 s), lizard-fix36i.js (6: no overlaps), lizard3.js (7), lizard.js (13). Screenshot of 5.1 looked at (Dogs: 6).
 - NOT tested: lizard14.js for the other covered levels and lizard13.js for the other four lines not rerun (unchanged levels); lizard12.js and lizard8.js not run; nothing played by a person; real devices. 1.5, 2.5 and 5.2 to 5.5 one-shots still in the Queue.
 - NEXT BUILD LABEL: read origin's label first (after 36u comes 36v).
+## 2026-12-36v (scheduled lizard builder run, Dec 18 02:19 UTC, second stage) — DOGMAGEDDON one-shots part 19: 5.3 Seesaw Circus
+- lizard.js: 5.3 Seesaw Circus: both seesaws (and their dogs) moved in front of the tables, side by side at x 15.2, z -+0.7 (were x 13, z -+2.6, where arcing shots flew over them, so no one-shot existed). Bag nhnnnn, PAR 5, tables, pin row and other dogs unchanged. Every number and the variants tried: "One-shots part 19" in specs/lizard-game.md.
+- One-shot in dev-tests/lizard-oneshots2.json: huge, cannon 1.55, turn -0.1, power 0.44. dev-tests/lizard14.js COVER adds 5.3.
+- What players get: a changed Seesaw Circus with one very rare perfect Huge shot; a What's New line. Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js 22 (line replays, 1 of 300 aimed, search 2+ shots with 3 stars, plain grid 0 of 304; about 6 minutes), lizard-vtry.js aim=300 22 (1 of 300 aimed, plain 0 of 304), lizard2.js (all 25 stand 8 s), lizard-fix36i.js (6: no overlaps), lizard3.js (7), lizard.js (13). Screenshot of 5.3 looked at (Dogs: 5, two seesaws side by side in front of the tables).
+- NOT tested: lizard14.js for the other covered levels not rerun (unchanged); lizard12.js and lizard8.js not run; nothing played by a person; real devices. 5.2 baseline measured (notes in the Queue). 1.5, 2.5, 5.2, 5.4, 5.5 one-shots still in the Queue. Lock removed.
+- NEXT BUILD LABEL: read origin's label first (after 36v comes 36w).

@@ -52,8 +52,13 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1. PART 14 DONE (36p): 4.2. PART 15 DONE (36r): 4.3 (no change needed). PART 16 DONE (36s): 4.4 (no change needed).
-    PART 18 DONE (36u): 5.1.
-    STILL TO DO NOW: 1.5, 2.5, then 5.2 to 5.5 (4.5 DONE in 36t, 5.1 DONE in 36u) (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
+    PART 18 DONE (36u): 5.1. PART 19 DONE (36v): 5.3.
+    STILL TO DO NOW: 1.5, 2.5, 5.2, 5.4, 5.5 (4.5 DONE in 36t, 5.1 DONE in 36u, 5.3 DONE in 36v)
+    5.2 DOMINOES baseline (run of Dec 18 02:19; 200 aimed, seed 1, lizard-left.js 21): best leaves 3 dogs (1 of 200: normal 0.25 / -0.03 / 0.42 leaves 3, 4, 6);
+    the two domino rows (z 0 and z -2.6) split the shots (4-left shots leave one whole row: 0 1 2 or 3 4 5) and dog 6 on the back table (23, 0). IDEA: the
+    rows closer (z -+0.7, like 5.3's seesaws), dog 6's table nearer the rows' ends.
+    Run Dec 18 02:19 lesson (5.3, DONE in 36v): the holdouts were two dogs on low seesaws at the sides near the cannon; arcing shots fly OVER them.
+    Moving them sideways (z -+1.3) changed nothing; moving them FORWARD to just in front of the tables (x 15.2, z -+0.7) gave best 1 left, then grids won. About 25 minutes. (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
     Run Dec 18 01:58 lesson (5.1, DONE in 36u): the 23:57 notes were right; the 4-shot fine-search line did NOT replay in lizard13.js (it had no waits:
     5.1 has a swinging weight, so the search also tries waits of 0 / .9 / 1.8 / 2.7 s before a shot and the line must keep them). search(20) gave a
     2-shot line with a 1.8 s wait that replays exactly. lizard14.js 20 took about 17 minutes beside one other tool.
@@ -242,6 +247,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 19, build 36v (scheduled builder, Dec 18 02:19 UTC): a very hard one-shot in 5.3 Seesaw Circus (both seesaws moved in front of the tables, side by side at x 15.2, z -+0.7). dev-tests/lizard14.js covers 5.3. 1.5, 2.5, 5.2, 5.4, 5.5 still in the Queue.
 - One-shots part 18, build 36u (scheduled builder, Dec 18 01:58 UTC): a very hard one-shot in 5.1 Wrecking Ball (a sixth dog inside the -z straw room; par 4, was 2). dev-tests/lizard14.js covers 5.1; new 3-star line for 5.1 in dev-tests/lizard-dlines.json. 1.5, 2.5 and 5.2 to 5.5 still in the Queue.
 - One-shots part 17, build 36t (scheduled builder, Dec 17 22:57 UTC): a very hard one-shot in 4.5 Farmyard Fortress (big dog on the brick wall top, dog 0 on top of the hanging weight's frame beam, a weak front post in the -z ground room). dev-tests/lizard14.js covers 4.5. 1.5, 2.5 and world 5 still in the Queue.
 - One-shots part 16, build 36s (scheduled builder, Dec 17 22:15 UTC): 4.4 Rope Bridge already had a very hard one-shot (normal 1.75 / -0.08 / 0.42); no level change. dev-tests/lizard14.js covers 4.4. 1.5, 2.5, 4.5 onward still in the Queue.
