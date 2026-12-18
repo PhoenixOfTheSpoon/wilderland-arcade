@@ -52,8 +52,12 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 Order: D0 is DONE (35p: shipped D1 to D5 and G1 to G4 together). D0b done (35u, 35v). Next: the one-shots for the new levels. D1 to G4 below are kept for what they asked; all are shipped. Read origin's build label first: other chats push too.
 NEXT (first now): the one-shots for the new levels (Jonah's Dec 15 rule, see above; dev-tests/lizard-oneshot.js and lizard10.js need the new level ids first).
     PART 1 DONE (35w): 1.1 and 1.2. PART 2 DONE (35x): 1.3. PART 3 DONE (35y): 1.4. PART 4 DONE (35z): 2.2. PART 5 DONE (36a): 2.4. PART 6 DONE (36b): 2.3. PART 7 DONE (36c): 2.1. PART 8 DONE (36d): 3.2 (see Done). PART 9 DONE (36e): 3.1. PART 10 DONE (36f): 3.3. PART 11 DONE (36g): 3.4. PART 12 DONE (36h): 3.5. PART 13 DONE (36i): 4.1. PART 14 DONE (36p): 4.2. PART 15 DONE (36r): 4.3 (no change needed). PART 16 DONE (36s): 4.4 (no change needed).
-    STILL TO DO NOW: 1.5, 2.5, then world 5 (4.5 DONE in 36t) (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
-    5.1 WRECKING BALL, measured in the run of Dec 17 23:57 (NOT finished, no game code shipped). Dogs by index: 0 glass-table top (17.4, 0), 1 its lower
+    PART 18 DONE (36u): 5.1.
+    STILL TO DO NOW: 1.5, 2.5, then 5.2 to 5.5 (4.5 DONE in 36t, 5.1 DONE in 36u) (1.5 and 2.5 each took a whole run without finishing, see below; the others first is fine).
+    Run Dec 18 01:58 lesson (5.1, DONE in 36u): the 23:57 notes were right; the 4-shot fine-search line did NOT replay in lizard13.js (it had no waits:
+    5.1 has a swinging weight, so the search also tries waits of 0 / .9 / 1.8 / 2.7 s before a shot and the line must keep them). search(20) gave a
+    2-shot line with a 1.8 s wait that replays exactly. lizard14.js 20 took about 17 minutes beside one other tool.
+    (OLD) 5.1 WRECKING BALL, measured in the run of Dec 17 23:57 (NOT finished, no game code shipped). Dogs by index: 0 glass-table top (17.4, 0), 1 its lower
     floor, 2 under it, 3 / 4 on the -z / +z straw-room roofs (4 hard hat). As it is: 0 of 200 aimed, plain grid 0 of 247, BUT a NEAR-PLAIN middle Normal
     wins: grid round normal 0 / 0 / 0.42 (r=.2,.05,.02,.01,.03,.01) 36 of 315 (cannon -0.2 to 0.2, turn -0.02 to 0.02, power .40 to .45; the plain grid
     misses it only because its powers step .28, .32 ... .44). Too easy. Variants (var=, same grid + 200 aimed): hard hat on dog 0: 51 of 315, worse;
@@ -238,6 +242,7 @@ G4. EFFECTS: splinters and chunks by material, dust clouds, an explosion flash a
 DROPPED Dec 16 (35k): L6b, the one-shots for the old 45 levels (they are being replaced). What it learned is in Done and specs/lizard-game.md.
 
 ## Done
+- One-shots part 18, build 36u (scheduled builder, Dec 18 01:58 UTC): a very hard one-shot in 5.1 Wrecking Ball (a sixth dog inside the -z straw room; par 4, was 2). dev-tests/lizard14.js covers 5.1; new 3-star line for 5.1 in dev-tests/lizard-dlines.json. 1.5, 2.5 and 5.2 to 5.5 still in the Queue.
 - One-shots part 17, build 36t (scheduled builder, Dec 17 22:57 UTC): a very hard one-shot in 4.5 Farmyard Fortress (big dog on the brick wall top, dog 0 on top of the hanging weight's frame beam, a weak front post in the -z ground room). dev-tests/lizard14.js covers 4.5. 1.5, 2.5 and world 5 still in the Queue.
 - One-shots part 16, build 36s (scheduled builder, Dec 17 22:15 UTC): 4.4 Rope Bridge already had a very hard one-shot (normal 1.75 / -0.08 / 0.42); no level change. dev-tests/lizard14.js covers 4.4. 1.5, 2.5, 4.5 onward still in the Queue.
 - One-shots part 15, build 36r (scheduled builder, Dec 17 21:58 UTC): 4.3 The Barn already had a very hard one-shot (huge 1.9 / -0.09 / 0.46); no level change. dev-tests/lizard14.js covers 4.3. 1.5, 2.5, 4.4 onward still in the Queue.
