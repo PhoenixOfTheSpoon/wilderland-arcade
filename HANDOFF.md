@@ -2836,3 +2836,10 @@ LEFT, in order:
 - Tests run, all on software WebGL, all passing: lizard14.js 22 (line replays, 1 of 300 aimed, search 2+ shots with 3 stars, plain grid 0 of 304; about 6 minutes), lizard-vtry.js aim=300 22 (1 of 300 aimed, plain 0 of 304), lizard2.js (all 25 stand 8 s), lizard-fix36i.js (6: no overlaps), lizard3.js (7), lizard.js (13). Screenshot of 5.3 looked at (Dogs: 5, two seesaws side by side in front of the tables).
 - NOT tested: lizard14.js for the other covered levels not rerun (unchanged); lizard12.js and lizard8.js not run; nothing played by a person; real devices. 5.2 baseline measured (notes in the Queue). 1.5, 2.5, 5.2, 5.4, 5.5 one-shots still in the Queue. Lock removed.
 - NEXT BUILD LABEL: read origin's label first (after 36v comes 36w).
+## 2026-12-36w (scheduled lizard builder run, Dec 18 02:32 UTC, third stage) — DOGMAGEDDON one-shots part 20: 5.2 Dominoes
+- lizard.js: 5.2 Dominoes: the second domino row at z -1.3 (was -2.6) with its dogs, its first dog on the row's fifth pin (18.4) instead of the second; the back table and its dog at x 22.1 (was 23). Bag nnnn, PAR 2 unchanged. Numbers and variants: "One-shots part 20" in specs/lizard-game.md.
+- One-shot in dev-tests/lizard-oneshots2.json: normal, cannon 1.05, turn -0.08, power 0.39. dev-tests/lizard14.js COVER adds 5.2.
+- What players get: a changed Dominoes with one very rare perfect shot; a What's New line. Save: nothing added or removed.
+- Tests run, all on software WebGL, all passing: lizard14.js 21 (line replays, 1 of 300 aimed, search 2 shots with 3 stars, plain grid 0 of 133), lizard2.js (all 25 stand 8 s), lizard-fix36i.js (6), lizard3.js (7), lizard.js (13). Screenshot of 5.2 looked at (Dogs: 7, the two rows close together).
+- NOT tested: the one-shot is knife-edge (1 of 315 in a fine grid; it replayed on fresh pages twice, but the physics can drift); lizard14.js for other levels not rerun; lizard12.js / lizard8.js not run; nothing played by a person; real devices. 1.5, 2.5, 5.4, 5.5 still in the Queue. Lock removed.
+- NEXT BUILD LABEL: read origin's label first (after 36w comes 36x).
