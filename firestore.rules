@@ -79,7 +79,7 @@ service cloud.firestore {
     }
     // Usernames: 3-16 letters/numbers/_, start with a letter, friendly, and can't pretend to be staff.
     function goodName(n) {
-      return n is string && n.size() >= 3 && n.size() <= 16 && n.matches('^[A-Za-z][A-Za-z0-9_]*$') && friendly(n)
+      return n is string && n.size() >= 3 && n.size() <= 16 && !n.matches('.*[/\\\\<>~].*') && !n.matches('^\\s.*') && !n.matches('.*\\s$') && !n.matches('^__.*') && friendly(n)
         && (isAdmin() || !n.lower().matches('.*(jonah|admin|moderator|mod_|_mod|staff|official|wilderland|owner|support|system).*'));
     }
     // The highest score each game can really reach (the arcade itself never shows more). Unknown games: 100 million.
