@@ -2946,3 +2946,12 @@ LEFT, in order:
 - NOT tested: the swing at the keep by eye in a real fight; the pumpkin's roll by eye; real devices; nothing played by a person.
 - Still drawn by code: cabbage 18, artichoke 21, king 24, and all 16 mini-bosses. Same view note as before (front-and-above art looks tipped when turned); Jonah has chosen to keep this view.
 - NEXT BUILD LABEL: read origin's label first (after 37j comes 37k).
+
+## 2026-12-37k (builder chat, Dec 18 ~21:45 UTC) — SUGAR SIEGE: the Cabbage Queen animation set
+- Jonah (Dec 18 14:32 MT): sugar-boss-cabbage-topdown-animation-set.zip, no words. Same layout and view as the others, plus a turn sheet (NOT used, see 37j). Checked: sizes exact, transparent, centred, no text. ONE FAULT, FIXED WHEN PACKING: the attack sheet drew the Queen 12% smaller than every other sheet (first frame 305 px wide, the others 345), so she would have shrunk each time she swung.
+- dev-tests/pack-anim.py: every animation's first frame is the standing pose, so it is now compared with idle's first frame; an animation more than 4% off is scaled about the anchor (prints "scaled attack by 1.131"). The five earlier sets were re-checked with it: none needed scaling, their atlases are unchanged.
+- art/sugar/boss-cabbage.webp: 152,266 bytes. sugar-img.js: one SHEETS line 'boss-cabbage' (turn:1, wide 2.6, body 87/128; defaults: Leaf Storm red circles = SPECIAL; her Kale guards come with no warning, so nothing plays for them). art/sugar/ = 799 KB for six bosses, one fetched per level.
+- Tests: dev-tests/sugar-img.js now 36 (level 18 real loop draws the sprite, health 17626 / speed 22 / radius 22; the first frame of all six animations is the same width within 4 px in the packed atlas; the no-sheet checks moved to the Artichoke Knight, level 21). Also passing: sugar-boss3 (5), sugar-faces (6), sugar-minis (6). Other sugar tests not rerun (sugar-siege.js unchanged since 37f's full run).
+- NOT tested: by eye beyond the frame check; real devices; nothing played by a person.
+- Still drawn by code: artichoke 21, king 24, and all 16 mini-bosses.
+- NEXT BUILD LABEL: read origin's label first (after 37k comes 37l).

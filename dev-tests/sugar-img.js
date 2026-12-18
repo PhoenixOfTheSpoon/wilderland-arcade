@@ -33,7 +33,7 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
    B.tell = {z:[{x:0, y:0, r:30}], t:1, max:1}; out.sp0 = step(0, .016); B.tell.t = .5; out.spMid = step(0, .016); B.tell = null;
    B.freeze = 1; out.frozen = step(1, .016); B.freeze = 0; B.cd = 1.5; for (let k = 0; k < 30; k++) step(0, .016); out.stood = step(0, .016); B.cd = .33; out.swing = step(0, .016); B.cd = .01; out.swingEnd = step(0, .016); B.freeze = 1; out.frozenStill = step(0, .016); B.freeze = 0; B.root = 1; out.rooted = step(0, .016); B.root = 0; B.cd = 3;
    B.flash = .1; out.hurt = step(1, .016); B.flash = 0; t += .5; out.afterHurt = step(1, .016); B.flash = .1; out.hurtAgainSoon = step(1, .016); t += 3; out.hurtLater = step(1, .016);
-   out.none = I.boss(g, {bk:'cabbage', flash:0}, 100, 110, 22, t); out.noneInk = ink(); 
+   out.none = I.boss(g, {bk:'artichoke', flash:0}, 100, 110, 20, t); out.noneInk = ink(); 
    // 37g the turning sheet (cauliflower, drawn from above): a second boss object walks down, then right, then up
    const C2 = {bk:'cauli', flash:0, freeze:0, root:0, tell:null}; let cx = 100, cy = 100; const go = (dx, dy, dt) => { cx += dx; cy += dy; t += dt; const okk = I.boss(g, C2, cx, cy, 24, t); return Object.assign({ok:okk, ink:ink()}, I.last); };
    if (I.state()['boss-cauli'] != 'loaded') { out.cauli = I.state()['boss-cauli']; return out; }
@@ -48,7 +48,7 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
  ok('12 (37j, "it not be doing anything") standing still and about to hit (the keep, a troop): ATTACK winds up as its timer runs out and ends as the hit lands', r.swing.a == 'attack' && r.swing.n == 4 && r.swingEnd.a == 'attack' && r.swingEnd.n == 7, [r.swing, r.swingEnd]);
  ok('12 frozen or rooted it does not swing', r.frozenStill.a == 'idle' && r.rooted.a == 'idle', [r.frozenStill.a, r.rooted.a]);
  ok('4 a hit plays HURT, then walking again; a second hit within 3 s does not; a later one does', r.hurt.a == 'hurt' && r.afterHurt.a == 'walk' && r.hurtAgainSoon.a == 'walk' && r.hurtLater.a == 'hurt', [r.hurt.a, r.afterHurt.a, r.hurtAgainSoon.a, r.hurtLater.a]);
- ok('6 a boss with no sheet (Cabbage Queen): nothing drawn, false, so the code body is used', r.none === false && r.noneInk == 0, [r.none, r.noneInk]);
+ ok('6 a boss with no sheet (Artichoke Knight): nothing drawn, false, so the code body is used', r.none === false && r.noneInk == 0, [r.none, r.noneInk]);
  const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < .02;
  ok('9 the cauliflower (drawn from above) walking DOWN is not turned, and is drawn', r.down && r.down.ok && near(r.down.rot, 0) && r.down.a == 'walk' && r.down.ink > 2000, r.down);
  ok('9 turning right it swings round (one frame turns at most 7 rad/s x 0.016 s), then faces right', r.right1 && Math.abs(r.right1.rot) > .05 && Math.abs(r.right1.rot) <= 7*.016 + .001 && near(r.right.rot, -Math.PI/2), [r.right1 && r.right1.rot, r.right && r.right.rot]);
@@ -80,8 +80,13 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
  // 12 in the real game: put the boss beside the keep and let it stand there
  r = await S(`const B = d.boss, K = d.X().KEEP(); B.x = K.x + 30; B.y = K.y; B.cd = 1.6; B.tell = null; B.exCd = 99; return 1;`); const seen = new Set(); for (let k = 0; k < 30; k++) { await o.p.waitForTimeout(100); const l = await S('return I.last && I.last.a'); l && seen.add(l); }
  ok('12 in the real loop a boss standing at the keep swings (attack frames seen between idles)', seen.has('attack'), [...seen]);
- r = await S(`d.enemies.length = 0; d.startLevel(18, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; return 1;`); await o.p.waitForTimeout(600);
- ok('6 level 18 (no sheet yet): the draw loop does not use a sprite, asks for no new file, no errors', (await S('return I.last')) == null && asked.length == 4 && o.errs.filter(real).length == 0, [asked, o.errs.filter(real).slice(0, 2)]); await o.b.close();
+ r = await S(`for (let k = 18; k < 21; k++) d.SV.done[k] = {s:1}; d.enemies.length = 0; d.startLevel(18, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; const B = d.boss; return {hp:B.max, sp:B.sp, r:B.r};`); await o.p.waitForTimeout(1200); const c18 = await S('return I.last');
+ ok('14 level 18: the real loop draws the Cabbage Queen from her sprite; health 3200 x 1.35 x 1.36 x 3, speed 22, radius 22 unchanged', c18 && c18.key == 'boss-cabbage' && asked[4] == 'boss-cabbage.webp' && r.hp == Math.round(3200*1.35*1.36*3) && r.sp == 22 && r.r == 22, [c18, r, asked]);
+ await o.p.screenshot({path:'/home/claude/scratch/sugar-img-cabbage.png'});
+ r = await S(`const im = I('boss-cabbage'), c = document.createElement('canvas'); c.width = 1024; c.height = 640; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const wid = i => { const p = g.getImageData((i % 8)*128, Math.floor(i/8)*128, 128, 128).data; let a = 128, b = 0; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (p[(y*128 + x)*4 + 3] > 40) { if (x < a) a = x; if (x > b) b = x; } return b - a; }; return [wid(0), wid(4), wid(12), wid(20), wid(28), wid(32)];`);
+ ok('14 the Queen is the same size in the first frame of every animation (her attack sheet came 12% small and is evened out when packed)', Math.max(...r) - Math.min(...r) <= 4, r);
+ r = await S(`d.enemies.length = 0; d.startLevel(21, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; return 1;`); await o.p.waitForTimeout(600);
+ ok('6 level 21 (no sheet yet): the draw loop does not use a sprite, asks for no new file, no errors', (await S('return I.last')) == null && asked.length == 5 && o.errs.filter(real).length == 0, [asked, o.errs.filter(real).slice(0, 2)]); await o.b.close();
  // 7 picture blocked
  o = await L.start({ctx:{viewport:{width:1366, height:768}}}); await o.ctx.route(/art\/sugar\//, q => q.abort()); await o.p.evaluate(o.app + '.openSugar()'); await o.p.waitForTimeout(2500);
  const S2 = s => o.p.evaluate('(()=>{ const d = window.WLSugar._dbg(), I = window.WLSugar.img; ' + s + ' })()');

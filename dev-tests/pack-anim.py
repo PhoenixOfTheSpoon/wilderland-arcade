@@ -8,8 +8,17 @@ frames=[]; meta={}
 for n in order:
     a=J['animations'][n]; im=Image.open(os.path.join(src,a['file'])).convert('RGBA'); fw,fh=J['frameWidth'],J['frameHeight']
     meta[n]=[len(frames),a['frames'],a['fps'],1 if a['loop'] else 0]
+    # SAME SIZE IN EVERY ANIMATION: every animation starts on the standing pose, so its first frame should be as wide as idle's first frame.
+    # A sheet drawn smaller or bigger (the cabbage's attack sheet was 12% small) is scaled about the anchor so the figure does not shrink mid-fight.
+    f0=im.crop((0,0,fw,fh)).getchannel('A').point(lambda v:255 if v>40 else 0).getbbox(); w0=f0[2]-f0[0]
+    if n=='idle': W0=w0
+    k=W0/w0 if abs(W0/w0-1)>.04 else 1
+    if k!=1: print('  scaled',n,'by',round(k,3))
+    ax,ay=J['anchorPixels']['x'],J['anchorPixels']['y']
     for i in range(a['frames']):
         c,r=i%a['columns'],i//a['columns']; f=im.crop((c*fw,r*fh,c*fw+fw,r*fh+fh))
+        if k!=1:
+            g2=f.convert('RGBa').resize((round(fw*k),round(fh*k)),Image.LANCZOS).convert('RGBA'); f=Image.new('RGBA',(fw,fh),(0,0,0,0)); f.paste(g2,(round(ax-ax*k),round(ay-ay*k)))
         A=f.getchannel('A').point(lambda v:0 if v<28 else v); f.putalpha(A)          # drop the faint haze round the figure
         f=f.convert('RGBa').resize((C,C),Image.LANCZOS).convert('RGBA')              # premultiplied resize: no dark fringes
         frames.append(f)
