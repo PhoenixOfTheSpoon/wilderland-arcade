@@ -275,7 +275,7 @@
   const speedOf = pw => (8 + pw*13)*(1 + .05*up('pow'));
   // 36i STRAIGHT FIRE (Jonah Dec 17: "add straight fire so we can get clear shots and not over and arch fire"; same power): with sv.flat the barrel stays
   // almost level (about 2 to 6 degrees, rising a little with power so a strong shot still reaches the back), the speed is the same as an arc shot.
-  const pitchOf = pw => S && S.sv && S.sv.flat ? .035 + pw*.07 : .25 + pw*.55;   /* 34v (Jonah: "cannon power is sad"): top speed 17 > 21 */   /* 8 to 17: about half power reaches the first tower */
+  const pitchOf = pw => S && S.sv && S.sv.flat ? .02 + pw*.44 : .25 + pw*.55;   /* 37d (Jonah Dec 18: "I can't go high enough on straight"): straight now 1 to 26 degrees (was 2 to 6), rising with the drag */   /* 34v (Jonah: "cannon power is sad"): top speed 17 > 21 */   /* 8 to 17: about half power reaches the first tower */
   const totalStars = () => LEVELS.reduce((a, L) => a + (S.sv.stars[L.id] | 0), 0) + (S.sv.oldStars | 0);   /* 35n: stars won on the old levels still count */
   const kindOpen = id => S.allKinds ? true : totalStars() >= KINDS[id].need;
   const launch = (kd, p, vel, extra) => { const K = KINDS[kd], pk = 1 + .1*upK(kd), mesh = lizardMesh(K.r, K.col, kd), body = new C.Body({mass:K.m*pk, shape:new C.Sphere(K.r), position:p, material:kd == 'bounce' ? S.pmB : S.pm, angularDamping:.3}); body.velocity.copy(vel); const t = add(mesh, body, 'liz', Object.assign({born:S.time, kd, kd0:kd, pk, pv:vel.clone()}, extra || {}));
