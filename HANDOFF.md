@@ -2955,3 +2955,11 @@ LEFT, in order:
 - NOT tested: by eye beyond the frame check; real devices; nothing played by a person.
 - Still drawn by code: artichoke 21, king 24, and all 16 mini-bosses.
 - NEXT BUILD LABEL: read origin's label first (after 37k comes 37l).
+
+## 2026-12-37l (builder chat, Dec 18 ~21:55 UTC) — SUGAR SIEGE: the Artichoke Knight animation set
+- Jonah (Dec 18 14:38 MT, sugar-boss-artichoke-topdown-animation-set.zip): "here you go". Same layout and view; turn sheet not used (37j). Checked: sizes exact, transparent, centred, no text; the packer found no size difference between its animations.
+- art/sugar/boss-artichoke.webp: 152,426 bytes. sugar-img.js: one SHEETS line 'boss-artichoke' (turn:1, wide 2.6, body 86/128; defaults: dash warning = ATTACK facing the target, Thorn Ring red circles = SPECIAL). art/sugar/ = 951 KB for seven bosses, one fetched per level.
+- Tests: dev-tests/sugar-img.js now 38 (level 21 real loop draws the sprite, health 21279 / speed 28 / radius 20 / armour .4; dash = attack turned a quarter toward a target on its right, Thorn Ring = special; the no-sheet checks moved to the Broccoli King, level 24). Also passing: sugar-boss3 (5), sugar-faces (6), sugar-minis (6). Other sugar tests not rerun (sugar-siege.js unchanged since 37f's full run).
+- NOT tested: by eye in the game; real devices; nothing played by a person.
+- Still drawn by code: the Broccoli King (24) and all 16 mini-bosses. NOTE FOR THE KING: he has phases and a crown drawn by code after the body (drawBoss); look at what is drawn on top of the sprite when his set arrives.
+- NEXT BUILD LABEL: read origin's label first (after 37l comes 37m).

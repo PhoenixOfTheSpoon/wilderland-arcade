@@ -33,6 +33,9 @@ const SHEETS = {   // 37j: the Radish Rogue's first set faced the player (no tur
   anims:{idle:[0, 4, 5, 1], walk:[4, 8, 8, 1], attack:[12, 8, 10, 0], special:[20, 8, 10, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}},
   // 37k the Cabbage Queen: her Leaf Storm (red circles) plays SPECIAL (leaves and stars), the default; calling her Kale guards has no warning, so no animation
   'boss-cabbage':{f:'art/sugar/boss-cabbage.webp', cell:128, cols:8, turn:1, wide:2.6, body:87/128, ax:.5, ay:.5, up:.35,
+  anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}},
+  // 37l the Artichoke Knight: its dash warning plays ATTACK (the lance thrust, facing the target), its Thorn Ring (red circles) plays SPECIAL (shield up): the defaults
+  'boss-artichoke':{f:'art/sugar/boss-artichoke.webp', cell:128, cols:8, turn:1, wide:2.6, body:86/128, ax:.5, ay:.5, up:.35,
   anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]}}};
 const got = {}, failed = {}, st = new WeakMap();   // st: per-boss animation state, kept OFF the boss object (snapshots and saves copy that object)
 const img = key => { const S = SHEETS[key]; if (!S) return null; if (got[key]) return got[key] === 1 ? null : got[key]; if (failed[key] && Date.now() - failed[key] < 20000) return null;
