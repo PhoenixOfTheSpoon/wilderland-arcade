@@ -31,9 +31,9 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
    step(1, .016); out.walk = step(1, .016); out.walkL = step(-1, .016); out.walkR = step(1, .016);
    B.tell = {k:'dash', t:.9, x:0, y:0}; out.atk0 = step(0, .016); B.tell.t = .45; out.atkMid = step(0, .016); B.tell.t = .01; out.atkEnd = step(0, .016);
    B.tell = {z:[{x:0, y:0, r:30}], t:1, max:1}; out.sp0 = step(0, .016); B.tell.t = .5; out.spMid = step(0, .016); B.tell = null;
-   B.freeze = 1; out.frozen = step(1, .016); B.freeze = 0; for (let k = 0; k < 30; k++) step(0, .016); out.stood = step(0, .016);
+   B.freeze = 1; out.frozen = step(1, .016); B.freeze = 0; B.cd = 1.5; for (let k = 0; k < 30; k++) step(0, .016); out.stood = step(0, .016); B.cd = .33; out.swing = step(0, .016); B.cd = .01; out.swingEnd = step(0, .016); B.freeze = 1; out.frozenStill = step(0, .016); B.freeze = 0; B.root = 1; out.rooted = step(0, .016); B.root = 0; B.cd = 3;
    B.flash = .1; out.hurt = step(1, .016); B.flash = 0; t += .5; out.afterHurt = step(1, .016); B.flash = .1; out.hurtAgainSoon = step(1, .016); t += 3; out.hurtLater = step(1, .016);
-   out.none = I.boss(g, {bk:'pumpkin', flash:0}, 100, 110, 26, t); out.noneInk = ink(); out.radRot = I.last.rot;
+   out.none = I.boss(g, {bk:'cabbage', flash:0}, 100, 110, 22, t); out.noneInk = ink(); 
    // 37g the turning sheet (cauliflower, drawn from above): a second boss object walks down, then right, then up
    const C2 = {bk:'cauli', flash:0, freeze:0, root:0, tell:null}; let cx = 100, cy = 100; const go = (dx, dy, dt) => { cx += dx; cy += dy; t += dt; const okk = I.boss(g, C2, cx, cy, 24, t); return Object.assign({ok:okk, ink:ink()}, I.last); };
    if (I.state()['boss-cauli'] != 'loaded') { out.cauli = I.state()['boss-cauli']; return out; }
@@ -41,13 +41,14 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
    for (let k = 0; k < 60; k++) go(0, -1, .016); out.up = go(0, -1, .016); for (let k = 0; k < 60; k++) go(-1, 0, .016); out.left = go(-1, 0, .016);
    C2.tell = {k:'pound', t:.55, x:cx, y:cy, r:110}; out.pound = go(0, 0, .016); C2.tell = {z:[{x:0, y:0, r:30}], t:.5, max:1}; out.toss = go(0, 0, .016); C2.tell = null; return out;`);
  ok('4 walking: the walk frames, drawn (ink on the canvas)', r.walk.ok && r.walk.a == 'walk' && r.walk.ink > 800, r.walk);
- ok('4 walking left mirrors the figure; walking right again un-mirrors it', r.walkL.flip == 1 && r.walkR.flip == 0, [r.walkL.flip, r.walkR.flip]);
+ ok('4 (37j) the radish is now drawn from above: walking left it starts to turn (not mirrored in one frame)', Math.abs(r.walkL.rot - r.walk.rot) > .05 && Math.abs(r.walkL.rot - r.walk.rot) < .2, [r.walk.rot, r.walkL.rot]);
  ok('4 a dash warning plays ATTACK once across the warning (frame 0, then 4, then 7)', r.atk0.a == 'attack' && r.atk0.n == 0 && r.atkMid.n == 4 && r.atkEnd.n == 7, [r.atk0.n, r.atkMid.n, r.atkEnd.n]);
  ok('4 a Root Burst warning (red circles) plays SPECIAL (frame 0, then 4)', r.sp0.a == 'special' && r.sp0.n == 0 && r.spMid.n == 4, [r.sp0, r.spMid]);
- ok('4 frozen, or standing still for a moment: IDLE', r.frozen.a == 'idle' && r.stood.a == 'idle', [r.frozen.a, r.stood.a]);
+ ok('4 frozen, or standing still with its next hit far off: IDLE', r.frozen.a == 'idle' && r.stood.a == 'idle', [r.frozen.a, r.stood.a]);
+ ok('12 (37j, "it not be doing anything") standing still and about to hit (the keep, a troop): ATTACK winds up as its timer runs out and ends as the hit lands', r.swing.a == 'attack' && r.swing.n == 4 && r.swingEnd.a == 'attack' && r.swingEnd.n == 7, [r.swing, r.swingEnd]);
+ ok('12 frozen or rooted it does not swing', r.frozenStill.a == 'idle' && r.rooted.a == 'idle', [r.frozenStill.a, r.rooted.a]);
  ok('4 a hit plays HURT, then walking again; a second hit within 3 s does not; a later one does', r.hurt.a == 'hurt' && r.afterHurt.a == 'walk' && r.hurtAgainSoon.a == 'walk' && r.hurtLater.a == 'hurt', [r.hurt.a, r.afterHurt.a, r.hurtAgainSoon.a, r.hurtLater.a]);
- ok('6 a boss with no sheet (Pumpkin Juggernaut): nothing drawn, false, so the code body is used', r.none === false && r.noneInk == 0, [r.none, r.noneInk]);
- ok('9 the radish (a front-facing sheet) is never rotated', r.radRot === 0, r.radRot);
+ ok('6 a boss with no sheet (Cabbage Queen): nothing drawn, false, so the code body is used', r.none === false && r.noneInk == 0, [r.none, r.noneInk]);
  const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < .02;
  ok('9 the cauliflower (drawn from above) walking DOWN is not turned, and is drawn', r.down && r.down.ok && near(r.down.rot, 0) && r.down.a == 'walk' && r.down.ink > 2000, r.down);
  ok('9 turning right it swings round (one frame turns at most 7 rad/s x 0.016 s), then faces right', r.right1 && Math.abs(r.right1.rot) > .05 && Math.abs(r.right1.rot) <= 7*.016 + .001 && near(r.right.rot, -Math.PI/2), [r.right1 && r.right1.rot, r.right && r.right.rot]);
@@ -71,8 +72,16 @@ const SETUP = `for (let k = 1; k < 6; k++) d.SV.done[k] = {s:1}; d.startLevel(3,
  await o.p.screenshot({path:'/home/claude/scratch/sugar-img-eggplant.png'});
  r = await S(`const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'), B = {bk:'eggplant', flash:0, freeze:0, root:0, tell:null}; let t = 700; I.boss(g, B, 100, 100, 19, t); B.tell = {k:'warp', t:.45, x:100, y:100}; t += .016; I.boss(g, B, 100, 100, 19, t); const a = I.last.a; B.tell = {z:[{x:0, y:0, r:30}], t:.5, max:1}; t += .016; I.boss(g, B, 100, 100, 19, t); return [a, I.last.a];`);
  ok('11 its warp warning plays SPECIAL and its Hex Mark plays ATTACK', r[0] == 'special' && r[1] == 'attack', r);
- r = await S(`d.enemies.length = 0; d.startLevel(15, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; return 1;`); await o.p.waitForTimeout(600);
- ok('6 level 15 (no sheet yet): the draw loop does not use a sprite, asks for no new file, no errors', (await S('return I.last')) == null && asked.length == 3 && o.errs.filter(real).length == 0, [asked, o.errs.filter(real).slice(0, 2)]); await o.b.close();
+ r = await S(`for (let k = 15; k < 18; k++) d.SV.done[k] = {s:1}; d.enemies.length = 0; d.startLevel(15, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; const B = d.boss; return {hp:B.max, sp:B.sp, r:B.r, armor:B.armor};`); await o.p.waitForTimeout(1200); const c15 = await S('return I.last');
+ ok('13 level 15: the real loop draws the Pumpkin Juggernaut from its sprite; health 3200 x 1.35 x 1.30 x 3, speed 18, radius 26, armour .3 unchanged', c15 && c15.key == 'boss-pumpkin' && asked[3] == 'boss-pumpkin.webp' && r.hp == Math.round(3200*1.35*1.30*3) && r.sp == 18 && r.r == 26 && r.armor == .3, [c15, r, asked]);
+ await o.p.screenshot({path:'/home/claude/scratch/sugar-img-pumpkin.png'});
+ r = await S(`const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'), B = {bk:'pumpkin', flash:0, freeze:0, root:0, tell:null}; let t = 900; I.boss(g, B, 100, 100, 26, t); B.tell = {k:'roll', t:.5, x:100, y:100}; t += .016; I.boss(g, B, 100, 100, 26, t); const a = I.last.a; B.tell = {z:[{x:0, y:0, r:30}], t:.5, max:1}; t += .016; I.boss(g, B, 100, 100, 26, t); return [a, I.last.a];`);
+ ok('13 its roll warning plays SPECIAL (the crouch) and its Seed Spit plays ATTACK (the stomp)', r[0] == 'special' && r[1] == 'attack', r);
+ // 12 in the real game: put the boss beside the keep and let it stand there
+ r = await S(`const B = d.boss, K = d.X().KEEP(); B.x = K.x + 30; B.y = K.y; B.cd = 1.6; B.tell = null; B.exCd = 99; return 1;`); const seen = new Set(); for (let k = 0; k < 30; k++) { await o.p.waitForTimeout(100); const l = await S('return I.last && I.last.a'); l && seen.add(l); }
+ ok('12 in the real loop a boss standing at the keep swings (attack frames seen between idles)', seen.has('attack'), [...seen]);
+ r = await S(`d.enemies.length = 0; d.startLevel(18, "normal"); d.startWave(); d.spawnBoss(d.L.sp[0]); I.last = null; return 1;`); await o.p.waitForTimeout(600);
+ ok('6 level 18 (no sheet yet): the draw loop does not use a sprite, asks for no new file, no errors', (await S('return I.last')) == null && asked.length == 4 && o.errs.filter(real).length == 0, [asked, o.errs.filter(real).slice(0, 2)]); await o.b.close();
  // 7 picture blocked
  o = await L.start({ctx:{viewport:{width:1366, height:768}}}); await o.ctx.route(/art\/sugar\//, q => q.abort()); await o.p.evaluate(o.app + '.openSugar()'); await o.p.waitForTimeout(2500);
  const S2 = s => o.p.evaluate('(()=>{ const d = window.WLSugar._dbg(), I = window.WLSugar.img; ' + s + ' })()');
