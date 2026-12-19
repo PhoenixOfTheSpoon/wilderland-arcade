@@ -211,8 +211,8 @@ const hash = (a, b) => { let h = (a*374761393 + b*668265263) | 0; h = (h ^ (h >>
 A.minesBg = app => { try { if (!app || !app.P || app.mounted === 'idle' || (app.state && app.state.admin) || !(A.autoCashOn && A.autoCashOn('idle'))) return 0;
   const S0 = app.P.idle; if (!S0 || S0.v != 1 || !S0.last || !(S0.rps > 0) || !Array.isArray(S0.grid) || !S0.grid.some(v => v)) return 0;
   const now = Date.now(), away = (now - S0.last)/1000; if (away < 50) return 0;
-  const g2 = S0.gt2 || {}, up = S0.up || {}, cap = (2 + 2*(up.night||0) + (g2.night ? 4 : 0))*3600, secs = Math.min(away, cap);
-  const ore = fin((S0.ore||0) + fin(S0.rps)*secs*(g2.owl ? .75 : .5)), mk = g2.market ? 1.25 : 1, n = Math.floor(Math.floor(Math.pow(Math.max(0, ore), .75)/3) * mk);
+  const g2 = S0.gt2 || {}, up = S0.up || {}, fxb = (A.minesBgFx && A.minesBgFx(app.P)) || {h:0, add:0}   /* 37r: Prestige Tree (prestige-tree-batch2.js): Lantern Oil = more hours, Steady Picks = faster away digging, never above full speed */, cap = (2 + 2*(up.night||0) + (g2.night ? 4 : 0) + (+fxb.h||0))*3600, secs = Math.min(away, cap);
+  const ore = fin((S0.ore||0) + fin(S0.rps)*secs*Math.min(1, (g2.owl ? .75 : .5) + (+fxb.add||0)/100)), mk = g2.market ? 1.25 : 1, n = Math.floor(Math.floor(Math.pow(Math.max(0, ore), .75)/3) * mk);
   const S = JSON.parse(JSON.stringify(S0)); S.last = now; S.life = fin((S.life||0) + (ore - (S0.ore||0)));
   let got = 0; if (n >= 1) { got = app.grantTix('idle', n, Math.floor(ore), 'DEEP MINES AUTO CASH OUT') || 0; S.ore = g2.keep ? fin(ore*.1) : 0; S.bgPaid = (S.bgPaid||0) + 1; } else S.ore = ore;
   app.P = {...app.P, idle: S}; if (app.persist) app.persist(); return got; } catch (e) { console.error('[mines-bg]', e); return 0; } };

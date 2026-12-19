@@ -410,7 +410,7 @@ W.rollCap = rollCap;
 // 31i AUTO CAPSULES (Q178a): P.capAuto = {on, id, lim}. Every 5 s it opens the chosen ticket capsule with at most lim% of your tickets
 // (up to 200 at a time). Off by default. The Golden Capsule is never opened by itself.
 W.autoCapTick = P => { const A0 = P.capAuto||{}; if (!A0.on) return null; const c = CAPS.find(x => x.id == A0.id && !x.gold) || CAPS[0], price = capPrice(c, P), lim = Math.max(1, Math.min(50, A0.lim||10)), budget = (P.tickets||0)*lim/100;
-  const n = Math.min(200, Math.floor(budget/price)); if (n < 1) return null; const prizes = {...(P.prizes||{})}; let best = null;
+  const n = Math.min(W.capAutoMax ? W.capAutoMax(P) : 200   /* 37r: Prestige Tree, Wider Chute chain (prestige-tree-batch2.js): up to 500 */, Math.floor(budget/price)); if (n < 1) return null; const prizes = {...(P.prizes||{})}; let best = null;
   for (let i = 0; i < n; i++) { const it = (W.rollCap || rollCap)(c, {...P, prizes, capsules:(P.capsules||0)+i}); prizes[it.id] = (prizes[it.id]||0)+1; if (!best || it.r > best.r) best = it; }
   return {n, best:best ? R[best.r].n : '', patch:{tickets:(P.tickets||0) - n*price, prizes, capsules:(P.capsules||0)+n, capAutoN:((P.capAutoN||0) + n)}}; };
 // 30x Golden Capsule: Mythic, Cosmic or Wilderland. Wilderland = the Golden-Star prizes of the collections (not the Golden Hall's prestige pieces, not the Monument).
