@@ -185,9 +185,11 @@ const critterSvg = i => '<svg width="56" height="56" viewBox="-30 -24 60 52" sty
 const spawnCritter = () => { const fromLeft = Math.random() < .5, y = 90 + Math.random()*(innerHeight - 220);
   const c = el('div', {cls:'wle-critter', title:'Golden Critter! Click it!', style:{top:y+'px', left:(fromLeft? -70 : innerWidth+20)+'px', transform: fromLeft ? 'scaleX(-1)' : ''}}); c.innerHTML = critterSvg(Math.floor(Math.random()*CRITTERS.length));
   c.onclick = e => { e.stopPropagation(); catchCritter(c, e); };
+  let stay = 0; try { const f = E.critFx && host ? E.critFx(host.P()) : null;   /* 37t: Prestige Tree batch 3: the critter takes `stay` more seconds to cross and is drawn `big` % larger */
+    if (f) { stay = Math.max(0, Math.min(6, +f.stay || 0)); const k = 1 + Math.max(0, Math.min(50, +f.big || 0))/100, sv = c.firstChild; if (k > 1 && sv && sv.setAttribute) { sv.setAttribute('width', Math.round(56*k)); sv.setAttribute('height', Math.round(56*k)); } if (stay > 0) c.style.transitionDuration = (9 + stay) + 's'; } } catch (e) { stay = 0; }
   document.body.appendChild(c); window.Arcade && window.Arcade.tone && window.Arcade.tone(1320,.1,'sine',.05);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ c.style.left = (fromLeft ? innerWidth + 40 : -90)+'px'; }));
-  setTimeout(()=>c.remove(), 9500); };
+  setTimeout(()=>c.remove(), 9500 + stay*1000); };
 const catchCritter = (c, ev) => { if (!host) return; c.remove(); const P = host.P(), R = E.critterReward(P);
   const r = Math.random(); let msg;
   if (r < .42) { addBuff(P, {kind:'all', m:7*R, s:30, n:'FRENZY ×'+(Math.round(7*R*10)/10)}); msg = 'FRENZY! Everything pays ×'+(Math.round(7*R*10)/10)+' for a bit'; }

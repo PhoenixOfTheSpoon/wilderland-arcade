@@ -334,7 +334,9 @@ const starMult = P => Math.pow(1 + (P.stars||0), 0.6);
 W.starMult = starMult;
 const colMult = P => { const d = P.colDone||{}; let m = 1; Object.keys(d).forEach(id => { m *= W.setBonus(id); }); MEGA.forEach(M => { if (M.sets.every(id => d[id])) m *= M.mult; }); return Math.min(1e300, m); };
 const loginMult = P => 1 + Math.min(30, (P.login||{}).streak||0) * (lv(P,'daily') ? MSHOP[2].eff(lv(P,'daily')) : .01);
-const comboN = P => { const c = P.combo||{}, E2 = window.WLE, warm = E2 ? E2.comboWarmMs(P) : 300000; return c.t && Date.now() - c.t > warm ? 1 : (c.n||1); };
+// 37t: Prestige Tree batch 3 (prestige-tree-batch3.js) may give W.comboFx(P) = {floor, bank}: the combo never reads below `floor`, and a combo that went cold keeps `bank` % of itself. Without it: floor 1, bank 0, as before.
+const comboFx = P => { try { const f = W.comboFx ? W.comboFx(P) : null; return f && f.floor >= 1 && f.bank >= 0 ? f : {floor:1, bank:0}; } catch (e) { return {floor:1, bank:0}; } };
+const comboN = P => { const c = P.combo||{}, E2 = window.WLE, warm = E2 ? E2.comboWarmMs(P) : 300000, f = comboFx(P); return Math.max(f.floor, c.t && Date.now() - c.t > warm ? Math.max(1, Math.floor((c.n||1)*f.bank/100)) : (c.n||1)); };
 const comboMult = P => { const E2 = window.WLE, cap = E2 ? E2.comboCap(P) : 10, str = E2 ? E2.comboStrength(P) : 1; return 1 + Math.min(cap, Math.max(0, comboN(P)-1)) * (lv(P,'combo') ? MSHOP[1].eff(lv(P,'combo')) : .01) * str; };
 // 24s: the multipliers as a list, so they can also be added up as powers of ten (no overflow, however big they get)
 const gmF = P => [MSHOP[0].eff(lv(P,'global')), starMult(P), colMult(P), loginMult(P), W.perks(P).all, window.WLE ? window.WLE.ptAll(P) : 1, window.WLA && window.WLA.bonus ? window.WLA.bonus(P) : 1, window.WLH ? window.WLH.petAll(P) * window.WLH.homeMult(P) : 1, window.WLR ? window.WLR.mult(P) : 1, window.WLW ? window.WLW.all(P) : 1, window.WLU && window.WLU.mult ? window.WLU.mult(P) : 1, window.WLTF ? window.WLTF.mult(P) : 1, xMult(P)];   // 30m: + Truffle Farm (staff)   // 31g: + the five new multipliers   // 29k: + Ultra / Mega Tree ticket multiplier (ultra.js)
@@ -348,7 +350,7 @@ W.breakdown = P => [['Ticket Multiplier', MSHOP[0].eff(lv(P,'global'))], ['More 
 
 // ---------------- hooks the arcade calls ----------------
 // A game paid out `tix` base tickets: apply multipliers, combo and lucky jackpots.
-W.payout = (P, g, tix) => { const lines = []; const prev = {...(P.combo||{}), n:comboN(P)}; const cap = window.WLE ? window.WLE.comboCap(P) : 10; const step = window.WLE && window.WLE.comboStep ? window.WLE.comboStep(P) : 1; const n = prev.g && prev.g !== g ? Math.min(cap,(prev.n||1)+step) : 1;
+W.payout = (P, g, tix) => { const lines = []; const prev = {...(P.combo||{}), n:comboN(P)}; const cap = window.WLE ? window.WLE.comboCap(P) : 10; const step = window.WLE && window.WLE.comboStep ? window.WLE.comboStep(P) : 1; const n = Math.max(Math.min(cap, comboFx(P).floor), prev.g && prev.g !== g ? Math.min(cap,(prev.n||1)+step) : 1);   /* 37t: Pilot Light (Prestige Tree): never below the floor */
   const combo = {g, n, t:Date.now()}; const P2 = {...P, combo};
   const m = W.totalMult(P2, g); let out = tix * m, lgOut = Math.log10(Math.max(1, tix)) + W.totalMultLog(P2, g);   /* 24s: lgOut = the payout as a power of ten (used when it is ≥ 1e300) */
   if (m > 1.01) lines.push('MULTIPLIER ×'+(isFinite(m) ? W.fmt(m) : '1e'+Math.floor(lgOut - Math.log10(Math.max(1, tix)))));
