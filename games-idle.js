@@ -215,7 +215,7 @@ A.minesBg = app => { try { if (!app || !app.P || app.mounted === 'idle' || (app.
   const ore = fin((S0.ore||0) + fin(S0.rps)*secs*Math.min(1, (g2.owl ? .75 : .5) + (+fxb.add||0)/100)), mk = g2.market ? 1.25 : 1, n = Math.floor(Math.floor(Math.pow(Math.max(0, ore), .75)/3) * mk);
   const S = JSON.parse(JSON.stringify(S0)); S.last = now; S.life = fin((S.life||0) + (ore - (S0.ore||0)));
   let got = 0; if (n >= 1) { got = app.grantTix('idle', n, Math.floor(ore), 'DEEP MINES AUTO CASH OUT') || 0; S.ore = g2.keep ? fin(ore*.1) : 0; S.bgPaid = (S.bgPaid||0) + 1; } else S.ore = ore;
-  app.P = {...app.P, idle: S}; if (app.persist) app.persist(); return got; } catch (e) { console.error('[mines-bg]', e); return 0; } };
+  app.P = {...app.P, idle: S}; if (app.persist) app.persist(); try { if (got > 0 && A.minesBgPaid) A.minesBgPaid(app, got); } catch (e2) {}   /* 38e: Prestige Tree batch 14, Assay Office: these tickets may count toward "Earn tickets" challenges; nothing without the node */ return got; } catch (e) { console.error('[mines-bg]', e); return 0; } };
 
 A.register('idle', { mount(host, api){
   ensureLV(30);   // no level cap: merging two of your best miners always makes a new, higher level
