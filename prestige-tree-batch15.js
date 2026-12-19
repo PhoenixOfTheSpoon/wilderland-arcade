@@ -46,7 +46,7 @@
   // COMBOS · Curtain Call. Asked before every older payout rule. Only when the run is on the favorite machine, the combo's last machine is that same
   // machine, the combo is warm and reads below the link's number: the older payout then gets a copy of the profile whose combo has no machine
   // ('~home', like Encore's '~encore'), so its own sums grow the combo by its own step. In every other case the older payout is called untouched.
-  const homeOn = (P, g) => { try { const lim = fx(P).home, c = P && P.combo; if (!lim || !g || g !== P.ptFav || !c || typeof c != 'object' || c.g !== g || !(c.t > 0) || !(c.n >= 1)) return false;
+  const homeOn = (P, g) => { try { const lim = fx(P).home, c = P && P.combo; if (!lim || !g || !P || (g !== P.ptFav && !(window.WLTreeB17 && window.WLTreeB17.homeGuest && window.WLTreeB17.homeGuest(P, g) === true)) /* 38h batch 17, Guest Star: also the second / third favorite and the Machine of the Day */ || !c || typeof c != 'object' || c.g !== g || !(c.t > 0) || !(c.n >= 1)) return false;
       if (Date.now() - c.t > E.comboWarmMs(P)) return false; const cur = W.comboNow ? W.comboNow(P) : c.n, cap = E.comboCap ? E.comboCap(P) : 10; return cur >= 1 && cur < Math.min(lim, cap); } catch (e) { return false; } };
   if (W.payout && !W.payout._b15) { const op = W.payout; W.payout = function (P, g, tix) { let on = false; try { on = homeOn(P, g); } catch (e) { on = false; } if (!on) return op.apply(this, arguments);
       const c = P.combo, h = Array.isArray(c.h) ? (c.h[c.h.length - 1] === g ? c.h : c.h.concat([g])) : [g]; return op.call(this, {...P, combo:{...c, g:'~home', h}}, g, tix); };

@@ -42,7 +42,7 @@
   // one small answer per saved tree (ptVal walks every node)
   const NONE = {fresh:0, treat:0, treatR:false, share:0, egg:false, owed:false, bench:0, plot:0}, memo = new WeakMap(), fx = P => { const t = P && P.ptree; if (!t || typeof t != 'object') return NONE; const nk = Object.keys(t).length; let o = memo.get(t);
     if (!o || o.nk != nk) { o = {nk, fresh:Math.max(0, Math.min(6, E.ptVal(P, 'eggFresh') | 0)), treat:Math.max(0, Math.min(3, E.ptVal(P, 'eggTreat') | 0)), treatR:(E.ptVal(P, 'eggTreatR') | 0) > 0, share:Math.max(0, Math.min(100, E.ptVal(P, 'eggShare') | 0)), egg:(E.ptVal(P, 'eggChal') | 0) > 0,
-        owed:(E.ptVal(P, 'owedAuto') | 0) > 0, bench:Math.max(0, Math.min(2, E.ptVal(P, 'treatBench') | 0)), plot:Math.max(0, Math.min(3, E.ptVal(P, 'startExp') | 0))}; memo.set(t, o); } return o; };
+        owed:(E.ptVal(P, 'owedAuto') | 0) > 0, bench:Math.max(0, Math.min(2, E.ptVal(P, 'treatBench') | 0)), plot:Math.max(0, Math.min(8, E.ptVal(P, 'startExp') | 0))   /* 38h batch 17: First Floor (5), Upper Floors (8) */}; memo.set(t, o); } return o; };
   // PETS AND HOME · what the Eggs page asks (pets.js checks every answer again and keeps the old result when an answer is odd)
   const hookPets = () => { const H = window.WLH; if (!H || !H.PETS || !H.hatch) return false; if (H._b11) return true; H._b11 = 1;
     // Nest Sense: `pet` is the pet the egg hatched and the player already has it (own = the pets owned at this moment of a many-egg hatch)
