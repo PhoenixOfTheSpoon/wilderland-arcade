@@ -44,7 +44,7 @@ const SHEETS = {   // 37j: the Radish Rogue's first set faced the player (no tur
 // 'boss-' + its k from sugar-minis.js. All eight share one shape: the figure is 86 of 128 px tall and is drawn 2.8 radii long. on = the warning map;
 // the default is: its own special attack (red circles) plays SPECIAL, any other warning plays ATTACK.
 const MINI_ANIMS = () => ({idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]});
-[['pea'], ['corn', {z:'attack'}] /* Kernel Pop: the attack frames drop kernels */, ['onion'], ['leek'] /* dash = the lance thrust */, ['cucumber'], ['potato'], ['mushroom', {warp:'special', z:'attack'}] /* warp = the purple swirl, Spore Burst = the wand */, ['zucchini', {z:'attack'}] /* Barrage = the slingshot */]
+[['pea'], ['corn', {z:'attack'}] /* Kernel Pop: the attack frames drop kernels */, ['onion'], ['leek'] /* dash = the lance thrust */, ['cucumber'], ['potato'], ['mushroom', {warp:'special', z:'attack'}] /* warp = the purple swirl, Spore Burst = the wand */, ['zucchini', {z:'attack'}] /* Barrage = the slingshot */, ['pepper'], ['bean'], ['garlic'], ['turnip'] /* 37o: m9 to m12, all on the default map */]
   .forEach(([k, on]) => { SHEETS['boss-' + k] = {f:'art/sugar/boss-' + k + '.webp', cell:128, cols:8, turn:1, wide:2.8, body:86/128, ax:.5, ay:.5, up:.35, on, anims:MINI_ANIMS()}; });
 const got = {}, failed = {}, st = new WeakMap();   // st: per-boss animation state, kept OFF the boss object (snapshots and saves copy that object)
 const img = key => { const S = SHEETS[key]; if (!S) return null; if (got[key]) return got[key] === 1 ? null : got[key]; if (failed[key] && Date.now() - failed[key] < 20000) return null;
