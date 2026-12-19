@@ -196,7 +196,8 @@ const catchCritter = (c, ev) => { if (!host) return; c.remove(); const P = host.
   else if (r < .66) { addBuff(P, {kind:'game', m:3*R, s:90, n:'DOUBLE TIME ×'+(Math.round(3*R*10)/10)}); msg = 'DOUBLE TIME! Games pay ×'+(Math.round(3*R*10)/10)+' for 90 seconds'; }
   else if (r < .86) { const need = window.WLP ? window.WLP.rebirthNeed(P) : 1e7; const gain = Math.min(Math.max(50, (P.tickets||0)*.15), need*.04) * R; host.addTix(Math.round(gain), {x:ev.clientX, y:ev.clientY}); msg = 'LUCKY JACKPOT! +'+fmt(gain)+' tickets'; }
   else { ticketRain(P); msg = 'TICKET RAIN! Click the falling tickets!'; }
-  host.toast(msg); host.sfx('win'); host.setP({critters:(P.critters||0)+1}); };
+  let spark = null; try { spark = E.critCombo ? E.critCombo(host.P()) : null; } catch (e) { spark = null; }   /* 37v: Prestige Tree batch 5, Critter Spark: a catch warms a live combo again (and may add to it); null without the node */
+  host.toast(msg); host.sfx('win'); host.setP({critters:(P.critters||0)+1, ...(spark && spark.g && spark.n >= 1 && spark.t > 0 ? {combo:spark} : {})}); };
 // Ticket Rain: one light canvas on top of everything (also full screen and games). Tickets fall for the whole boost;
 // tap one to catch it for double value, or let it land — every ticket that lands still goes into your counter.
 let rainOn = null;
@@ -207,7 +208,7 @@ const ticketRain = P => { const need = window.WLP ? window.WLP.rebirthNeed(P) : 
   const dur = Math.min(60000, 9000*E.buffLen(P)); if (rainOn) { rainOn.end = Math.min(now() + 90000, rainOn.end + dur); return; }   // a rain lasts at most a minute (and up to 90 s if stacked)
   const dpr = Math.min(2, window.devicePixelRatio||1), cv = el('canvas', {cls:'wle-raincv', 'aria-hidden':'true'}), pill = el('div', {cls:'wle-rainpill'}); document.body.append(cv, pill);
   const g = cv.getContext('2d'); let W = 0, H = 0; const size = () => { W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; g.setTransform(dpr,0,0,dpr,0,0); }; size(); addEventListener('resize', size);
-  const R = rainOn = {end: now() + dur, total:0, caught:0, landed:0, pend:0}, tix = [], low = () => reduced(), every = () => low() ? 520 : 260;
+  const R = rainOn = {end: now() + dur, total:0, caught:0, landed:0, pend:0, val}, tix = [], low = () => reduced(), every = () => low() ? 520 : 260;
   let nextDrop = 0, last = now(), flushT = 0, raf = 0, vis = E.rainVis();
   const ptxt = document.createElement('span'), pbtn = document.createElement('button'); pill.append(ptxt, pbtn);
   const paintBtn = () => { pbtn.textContent = vis ? '🙈 Hide' : '👀 Show'; pbtn.title = vis ? 'Hide the falling tickets (you still get every ticket)' : 'Show the falling tickets again'; cv.style.display = vis ? '' : 'none'; };
@@ -228,7 +229,8 @@ const ticketRain = P => { const need = window.WLP ? window.WLP.rebirthNeed(P) : 
     if (live && t >= nextDrop) { nextDrop = t + every(); const n = low() ? 2 : 1; for (let i=0;i<n;i++) tix.push({x: 30 + Math.random()*(W-60), y: -30, vy: H/(2.6 + Math.random()*1.4), r: Math.random()*6, vr: (Math.random()-.5)*3, sw: Math.random()*6, v: val}); }
     g.clearRect(0, 0, W, H);
     for (const k of tix) { if (k.dead) continue; k.y += k.vy*dt; k.r += k.vr*dt; k.sw += dt*2; const x = k.x + Math.sin(k.sw)*12;
-      if (k.y > H - 20) { k.dead = 1; R.landed++; add(k.v, low() || !vis ? null : {x, y:H-30}); continue; } if (vis) tkt(x, k.y, Math.sin(k.r)*.5); k.dx = x; }
+      if (k.y > H - 20) { k.dead = 1; R.fell = (R.fell||0) + 1; let dbl = false; try { const ev = E.critFx && host ? +E.critFx(host.P()).rain || 0 : 0; dbl = ev >= 1 && ev <= 4 && R.fell % ev == 0; } catch (e) { dbl = false; }   /* 37v: Prestige Tree batch 5, Rain Barrel: every 4th / 3rd / 2nd / every ticket you did not tap is caught for you (x2, like a tap) */
+        if (dbl) { R.caught++; R.auto = (R.auto||0) + 1; } else R.landed++; add(k.v*(dbl ? 2 : 1), low() || !vis ? null : {x, y:H-30}); continue; } if (vis) tkt(x, k.y, Math.sin(k.r)*.5); k.dx = x; }
     for (let i = tix.length-1; i >= 0; i--) if (tix[i].dead) tix.splice(i,1);;
     for (const p of sparks) { p.t -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 400*dt; if (p.t > 0) { g.globalAlpha = p.t*2; g.fillStyle = '#F9BF01'; g.fillRect(p.x-2, p.y-2, 4, 4); } } g.globalAlpha = 1; for (let i = sparks.length-1; i >= 0; i--) if (sparks[i].t <= 0) sparks.splice(i,1);
     flushT -= dt; if (flushT <= 0) { flushT = .5; flush(); }
