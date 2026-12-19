@@ -761,12 +761,14 @@ W.mount = (root, api) => {
       const m = {...(pp.mult||{})}; m.game = {...(m.game||{}), [g.id]:L+pl.n}; if (api.undoMark) api.undoMark({mult:pp.mult||{}}, g.title+' multiplier +'+pl.n, pl.cost); set({tickets:pp.tickets-pl.cost, mult:m}); api.sfx('coin'); if (pl.n > 1) api.toast(g.title.toUpperCase()+' MULTIPLIER +'+pl.n+' LEVELS'); render(); }, GAME_UP.cost)); });
     return box; };
 
+  // 37u: Prestige Tree batch 4. Gift Wrap: a capsule won from a challenge can be a size bigger (W.chalCap); Shake the Box: W._chalOpen tells the tree's roll that this capsule came from a challenge.
+  const chalC = id => { try { return W.chalCap ? W.chalCap(P(), id) : id; } catch (e) { return id; } }, openChal = id => { W._chalOpen = 1; try { openCap(CAPS.find(c => c.id == chalC(id)) || CAPS[0], true); } finally { W._chalOpen = 0; } };
   const chal = () => { const p = P(), box = E('div'), C = p.chal||{};
     const L = p.login||{};
     box.appendChild(E('div', {cls:'wlp-box'}, E('div', {style:{fontWeight:800, fontSize:'18px', color:'#015640'}}, '🔥 '+(L.streak||0)+'-day login streak'), E('div', {cls:'wlp-small'}, 'Come back every day to grow it (best: '+(L.best||0)+' days). Your streak bonus: ×'+W.fmt(loginMult(p)))));
     const sec = (title, s, sub) => { box.appendChild(E('div', {cls:'wlp-h'}, title)); if (sub) box.appendChild(E('div', {cls:'wlp-small', style:{marginBottom:'6px'}}, sub));
       (s && s.list || []).forEach((x, i) => { const ty = CH_TYPES.find(t=>t.t==x.t), done = x.prog >= x.n, pct = Math.floor(x.prog/x.n*100);
-        const rw = x.rw.k=='tix' ? W.fmt(x.rw.v)+' 🎟' : (CAPS.find(c=>c.id==x.rw.v)||CAPS[0]).n;
+        const rw = x.rw.k=='tix' ? W.fmt(x.rw.v)+' 🎟' : (CAPS.find(c=>c.id==chalC(x.rw.v))||CAPS[0]).n;
         const b = E('button', {cls:'wlp-buy', style:{width:'auto', minWidth:'120px'}, onclick:()=>claim(s===C.d?'d':'w', i)}, x.claimed ? 'Claimed ✓' : done ? 'Claim '+rw : rw); if (x.claimed || !done) b.disabled = true;
         box.appendChild(E('div', {cls:'wlp-row', style:{marginBottom:'6px'}}, E('div', {style:{flex:1, minWidth:0}}, E('div', {style:{fontWeight:700, color:'#015640'}}, ty.txt(x.n, x.gn, x.tg)), E('div', {cls:'wlp-bar', style:{marginTop:'5px'}}, E('div', {style:{width:pct+'%', background:done?'#00B451':'#F9BF01'}})), E('div', {cls:'wlp-small'}, W.fmt(x.prog)+' / '+W.fmt(x.n))), b)); }); };
     const ready = ['d','w'].flatMap(w => ((C[w]||{}).list||[]).map((x, i) => ({w, i, x})).filter(o => o.x.prog >= o.x.n && !o.x.claimed));
@@ -777,11 +779,11 @@ W.mount = (root, api) => {
     ['d','w'].forEach(w => { const s = C[w]; if (!s) return; C[w] = {...s, list:s.list.map(x => { if (x.claimed || x.prog < x.n) return x; if (x.rw.k == 'tix') tix += x.rw.v; else caps.push(x.rw.v); return {...x, claimed:true}; })}; });
     if (!tix && !caps.length) return; set({chal:C, ...(tix && !api.admin() ? {tickets:(p.tickets||0)+tix, earned:(p.earned||0)+tix} : {})}); api.sfx('win');
     api.toast('CHALLENGES CLAIMED'+(tix ? ' · +'+W.fmt(tix)+' TICKETS' : '')+(caps.length ? ' · '+caps.length+' CAPSULE'+(caps.length>1?'S':'') : ''));
-    caps.forEach((id, k) => setTimeout(() => openCap(CAPS.find(c=>c.id==id)||CAPS[0], true), k * 900)); render(); };
+    caps.forEach((id, k) => setTimeout(() => openChal(id), k * 900)); render(); };
   const claim = (which, i) => { const p = P(), C = p.chal; const s = C && C[which]; if (!s) return; const x = s.list[i]; if (!x || x.claimed || x.prog < x.n) return;
     const list = s.list.map((y,j) => j==i ? {...y, claimed:true} : y); const chal2 = {...C, [which]:{...s, list}};
     if (x.rw.k=='tix') { if (!api.admin()) set({chal:chal2, tickets:(p.tickets||0)+x.rw.v, earned:(p.earned||0)+x.rw.v}); else set({chal:chal2}); api.sfx('win'); api.toast('CHALLENGE COMPLETE · +'+W.fmt(x.rw.v)+' TICKETS'); render(); }
-    else { set({chal:chal2}); openCap(CAPS.find(c=>c.id==x.rw.v)||CAPS[0], true); render(); } };
+    else { set({chal:chal2}); openChal(x.rw.v); render(); } };
 
   // how many capsules the ×1 / ×10 / ×100 / Max setting opens at once (Max stops at 1,000)
   const capN = (c, p) => Math.max(1, Math.min(qty === 'max' ? 1000 : qty, Math.floor((p.tickets||0) / capPrice(c, p))));
