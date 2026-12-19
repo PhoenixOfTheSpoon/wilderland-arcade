@@ -12,7 +12,12 @@
     // 28h (stage B of "make it way bigger"): 578 new nodes + 22 old = 600. The PRICES did not change (bought nodes keep their price); only how many of each rarity are planned:
     // 130x5 + 178x25 + 105x150 + 110x1,000 + 45x6,000 + 5x30,000 + 1x80,000 + 4x92,273 = 999,942, + 58 for the old nodes = 1,000,000.
     RAR:[{id:'common', cost:5, plan:130}, {id:'uncommon', cost:25, plan:178}, {id:'rare', cost:150, plan:105}, {id:'epic', cost:1000, plan:110},
-      {id:'legendary', cost:6000, plan:45}, {id:'mythic', cost:30000, plan:5}, {id:'cosmic', cost:80000, plan:1}, {id:'wild', cost:92273, plan:4}],
+      {id:'legendary', cost:6000, plan:45}, {id:'mythic', cost:30000, plan:5}, {id:'cosmic', cost:80000, plan:1}, {id:'wild', cost:92273, plan:4},
+      // 37r THE BEYOND (Jonah, Dec 18: new node rarities above Wilderland, in this order: "Dark, Celestial, Indicridculum, Solid, and finally Avenwood"; his
+      // spelling is kept). He gave no prices, and his standing word on prices is "make it cost what you want": 150,000 x 4 + 300,000 x 3 + 750,000 x 2 +
+      // 2,000,000 + 4,000,000 = 9,000,000 stars for 11 nodes, so the WHOLE tree is 10,000,000 stars (Rebirth one hundred million). beyond:1 keeps them OUT of
+      // planTotal(), which stays the 1,000,000 of the main tree (many tests and the scheduled builder hold it there); WLTree.beyondTotal() is their sum.
+      {id:'dark', cost:150000, plan:4, beyond:1}, {id:'celestial', cost:300000, plan:3, beyond:1}, {id:'indicridculum', cost:750000, plan:2, beyond:1}, {id:'solid', cost:2000000, plan:1, beyond:1}, {id:'avenwood', cost:4000000, plan:1, beyond:1}],
     BOUGHS:[{k:'roots', n:'Roots', old:'head'}, {k:'auto', n:'Automation', old:'auto'}, {k:'mach', n:'Machines', old:'mach'}, {k:'combo', n:'Combos'}, {k:'luck', n:'Luck and Critters', old:'luck'},
       {k:'prize', n:'Prizes'}, {k:'stars', n:'Rebirth and Stars', old:'tix'}, {k:'pets', n:'Pets and Home'}, {k:'learn', n:'Learning', old:'learn'}, {k:'crown', n:'Crown'}],
     OLD_RAR:['common', 'uncommon', 'rare', 'epic'],   // an old node's tier 0-3 is drawn as this rarity

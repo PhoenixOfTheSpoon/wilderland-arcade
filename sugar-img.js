@@ -44,6 +44,8 @@ const SHEETS = {   // 37j: the Radish Rogue's first set faced the player (no tur
 // 'boss-' + its k from sugar-minis.js. All eight share one shape: the figure is 86 of 128 px tall and is drawn 2.8 radii long. on = the warning map;
 // the default is: its own special attack (red circles) plays SPECIAL, any other warning plays ATTACK.
 const MINI_ANIMS = () => ({idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], special:[20, 8, 12, 0], hurt:[28, 4, 10, 0], defeat:[32, 6, 7, 0]});
+[['foot', 54], ['celery', 58], ['kale', 56], ['spinach', 60], ['lettuce', 54], ['bomber', 54], ['drill', 60], ['avocado', 60], ['shroom', 52], ['mini', 42]]   /* [k, the figure's longer side in an 80 px cell] */
+  .forEach(([k, px]) => { SHEETS['en-' + k] = {f:'art/sugar/en-' + k + '.webp', cell:80, cols:8, turn:1, wide:3.2, body:px/80, ax:.5, ay:.5, up:.6, anims:{idle:[0, 4, 5, 1], walk:[4, 8, 10, 1], attack:[12, 8, 12, 0], hurt:[20, 4, 10, 0], defeat:[24, 6, 7, 0]}}; });
 [['pea'], ['corn', {z:'attack'}] /* Kernel Pop: the attack frames drop kernels */, ['onion'], ['leek'] /* dash = the lance thrust */, ['cucumber'], ['potato'], ['mushroom', {warp:'special', z:'attack'}] /* warp = the purple swirl, Spore Burst = the wand */, ['zucchini', {z:'attack'}] /* Barrage = the slingshot */, ['pepper'], ['bean'], ['garlic'], ['turnip'] /* 37o: m9 to m12, all on the default map */, ['parsnip'], ['iceberg'], ['asparagus'], ['chard'] /* 37p: m13 to m16, the last four; EVERY boss and mini-boss now has a sheet */]
   .forEach(([k, on]) => { SHEETS['boss-' + k] = {f:'art/sugar/boss-' + k + '.webp', cell:128, cols:8, turn:1, wide:2.8, body:86/128, ax:.5, ay:.5, up:.35, on, anims:MINI_ANIMS()}; });
 const got = {}, failed = {}, st = new WeakMap();   // st: per-boss animation state, kept OFF the boss object (snapshots and saves copy that object)
@@ -54,7 +56,7 @@ const cellOf = (S, a, n) => { const A = S.anims[a], i = A[0] + Math.max(0, Math.
 const put = (g, im, S, a, n, x, y, r, flip, rot) => { const [sx, sy] = cellOf(S, a, n), d = r*(S.turn ? S.wide : TALL)/S.body; g.save(); g.translate(x, y + (S.turn ? -r*S.up : r*FEET)); if (S.turn) g.rotate(rot || 0); else if (flip) g.scale(-1, 1); g.drawImage(im, sx, sy, S.cell, S.cell, -d*S.ax, -d*S.ay, d, d); g.restore(); };
 const TURN = 7, wrap = a => { a = (a + Math.PI) % (Math.PI*2); return (a < 0 ? a + Math.PI*2 : a) - Math.PI; };   // radians a second; wrap keeps an angle between -pi and pi
 const TALL = 3, FEET = .6;   // the figure stands 3 radii tall (the brief said about 2.6; the old code radish was 2.9 with its leaves, and at 2.6 the boss looked small);   // the feet stand this many radii under the boss's y, on its shadow
-img.boss = (g, B, x, y, r, t) => { const key = 'boss-' + B.bk, S = SHEETS[key]; if (!S) return false; const im = img(key); if (!im) return false;
+const drawOne = (g, B, key, x, y, r, t) => { const S = SHEETS[key]; if (!S) return false; const im = img(key); if (!im) return false;
   let q = st.get(B); if (!q) st.set(B, q = {x, y, still:0, t, flip:0, hurt:-9, hurtCd:-9, rot:0, want:0});
   const dt = Math.max(0, Math.min(.1, t - q.t)), dx = x - q.x, moved = Math.abs(dx) + Math.abs(y - q.y) > .01; q.t = t; q.still = moved ? 0 : q.still + dt; if (Math.abs(dx) > .05) q.flip = dx < 0 ? 1 : 0; if (moved) q.want = Math.atan2(y - q.y, dx) - Math.PI/2;   /* the picture walks down (+y), so walking down is angle 0 */ q.x = x; q.y = y;
   if (B.flash > 0 && t > q.hurtCd) { q.hurt = t; q.hurtCd = t + 3; }   /* towers hit many times a second: flinch at most once every 3 s, or it would never walk */
@@ -69,7 +71,16 @@ img.boss = (g, B, x, y, r, t) => { const key = 'boss-' + B.bk, S = SHEETS[key]; 
   else n = Math.floor(t*A.walk[2]) % A.walk[1];
   if (S.turn) { const df = wrap(q.want - q.rot), mx = TURN*dt; q.rot = wrap(q.rot + Math.max(-mx, Math.min(mx, df))); }
   put(g, im, S, a, n, x, y, r, q.flip, q.rot); img.last = {key, a, n:Math.max(0, Math.min(A[a][1] - 1, n)), flip:q.flip, rot:q.rot}; return true; };
-img.fall = B => { const key = 'boss-' + B.bk, S = SHEETS[key]; if (!S || !img(key)) return null; const q = st.get(B), A = S.anims.defeat; return {x:B.x, y:B.y, r:B.r, spr:key, flip:q ? q.flip : 0, rot:q ? q.rot : 0, t:A[1]/A[2] + .7, t0:A[1]/A[2] + .7}; };
+img.boss = (g, B, x, y, r, t) => { const okk = drawOne(g, B, 'boss-' + B.bk, x, y, r, t); if (okk) img.lastB = img.last;   /* for tests: the last BOSS frame drawn (img.last is also set by ordinary enemies) */ return okk; };
+// 37r ORDINARY ENEMIES (Jonah Dec 18: sugar-regular-enemies-e1-e10.zip; idle, walk, attack, hurt, defeat: no special). key 'en-' + the enemy's k. `src` is the
+// real enemy when sugar-siege.js draws a COPY of it (a Floret is drawn as a shrunk copy), so its animation state stays with the real one.
+// The Carrot Caster has always been drawn as a Spinach Brute (23t): it uses the spinach sheet.
+const EN_AS = {carrot:'spinach'}, enKey = e => 'en-' + (EN_AS[e.k] || e.k);
+img.enemy = (g, e, x, y, r, t, src) => drawOne(g, src || e, enKey(e), x, y, r, t);
+img.enemies = levelNo => { try { const EN = SS.X && SS.X.EN; Object.keys(EN || {}).forEach(k => { if ((EN[k].from || 0) <= levelNo || k == 'mini') img(enKey({k})); }); } catch (e) {} };   /* asked when a level starts: only the kinds that can come in that level are fetched */
+img.fallE = e => fallOf(e, enKey(e));
+img.fall = B => fallOf(B, 'boss-' + B.bk);
+const fallOf = (B, key) => { const S = SHEETS[key]; if (!S || !img(key)) return null; const q = st.get(B), A = S.anims.defeat; return {x:B.x, y:B.y, r:B.r, spr:key, flip:q ? q.flip : 0, rot:q ? q.rot : 0, t:A[1]/A[2] + .7, t0:A[1]/A[2] + .7}; };
 img.drawFall = (g, f) => { const S = SHEETS[f.spr], im = S && img(f.spr); if (!im) return; const A = S.anims.defeat; g.save(); g.globalAlpha = Math.max(0, Math.min(1, f.t*2)); put(g, im, S, 'defeat', Math.floor((f.t0 - f.t)*A[2]), f.x, f.y, f.r, f.flip, f.rot); g.restore(); };
 img.has = key => !!SHEETS[key]; img.SHEETS = SHEETS; img.state = () => Object.keys(SHEETS).reduce((o, k) => { o[k] = got[k] === 1 ? 'loading' : got[k] ? 'loaded' : failed[k] ? 'failed' : 'not asked'; return o; }, {});
 SS.img = img;

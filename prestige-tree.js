@@ -24,9 +24,9 @@
   const val = (P, key) => { const how = D.VAL[key] || 'add'; let o = how == 'mul' ? 1 : how == 'flag' ? false : 0;
     nodes().forEach(nd => { if (nd.old || !has(P, nd.id) || nd.fx[key] == null) return; const v = nd.fx[key]; o = how == 'mul' ? o*v : how == 'max' ? Math.max(o, v) : how == 'flag' ? true : o + v; }); return o; };
   // the planned full price (old nodes + every planned new node) and what is built so far
-  const planTotal = () => E.PT.reduce((s, nd) => s + E.ptCost(nd), 0) + D.RAR.reduce((s, r) => s + r.cost*r.plan, 0);
+  const planTotal = () => E.PT.reduce((s, nd) => s + E.ptCost(nd), 0) + D.RAR.reduce((s, r) => s + (r.beyond ? 0 : r.cost*r.plan), 0), beyondTotal = () => D.RAR.reduce((s, r) => s + (r.beyond ? r.cost*r.plan : 0), 0);   /* 37r: the five rarities above Wilderland are counted apart */
   const total = () => nodes().reduce((s, nd) => s + nd.cost, 0), owned = P => nodes().filter(nd => has(P, nd.id));
   const budget = rb => { const stars = Math.floor(rb/10); return {stars, share:stars/planTotal()}; };
-  window.WLTree = {nodes, node, cost:id => (node(id) || {}).cost, req:id => (node(id) || {}).req || null, can, buy, total, planTotal, owned, spent:P => (P && P.diaSpent) || 0, budget, _rebuild:() => { list = null; }};
+  window.WLTree = {nodes, node, cost:id => (node(id) || {}).cost, req:id => (node(id) || {}).req || null, can, buy, total, planTotal, beyondTotal, owned, spent:P => (P && P.diaSpent) || 0, budget, _rebuild:() => { list = null; }};
   E.ptHas = has; E.ptVal = val;
 })();
