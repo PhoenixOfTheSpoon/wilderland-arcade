@@ -646,11 +646,19 @@ H.mount = (root, api) => { H.ensureCss(); const wrap = E('div', {cls:'wlh'}); ro
     return box; };
   const hatch = e => { const p = P(), price = H.eggPrice(p, e); if ((p.tickets||0) < price) return api.sfx('bad');
     const n = Math.max(1, Math.min(qN(500), Math.floor((p.tickets||0)/price))), nn = H.norm(p), own = {...nn.own}; let fresh = [], best = null, dupXp = 0;
-    for (let i = 0; i < n; i++) { const pet = H.hatch(p, e.id); if (!best || pet.r > best.r) best = pet;
-      if (own[pet.id]) { own[pet.id] = {...own[pet.id], xp:(own[pet.id].xp||0) + 100*(pet.r+1)}; dupXp += 100*(pet.r+1); } else { own[pet.id] = {xp:0}; fresh.push(pet); } }
-    set({tickets:p.tickets - price*n, pets:{...nn, own, eggs:{...nn.eggs, [e.id]:(nn.eggs[e.id]|0)+n}, active: nn.active && nn.own[nn.active] ? nn.active : (fresh[0]||best).id}});
-    const show = fresh.length ? fresh.reduce((a, b) => b.r > a.r ? b : a) : best;
-    hatchShow(show, n > 1 ? 'HATCHED '+n+' EGGS · '+fresh.length+' NEW PET'+(fresh.length==1?'':'S')+(dupXp ? ' · +'+fmt(dupXp)+' BONUS XP' : '') : fresh.length ? 'HATCHED!' : 'DUPLICATE · +'+dupXp+' XP');
+    const dups = [];   /* 38b: Prestige Tree batch 11 (prestige-tree-batch11.js). Without its nodes every line below does what it always did. */
+    for (let i = 0; i < n; i++) { let pet = H.hatch(p, e.id);
+      try { const q = own[pet.id] && H.hatchFx ? H.hatchFx(p, pet, own) : null; if (q && q !== pet && byId(q.id) === q && q.r === pet.r && !own[q.id]) pet = q; } catch (err) {}   /* Nest Sense: an owned pet looks again among pets of the SAME rarity, so the odds printed on the egg stay true */
+      if (!best || pet.r > best.r) best = pet;
+      if (own[pet.id]) { own[pet.id] = {...own[pet.id], xp:(own[pet.id].xp||0) + 100*(pet.r+1)}; dupXp += 100*(pet.r+1); dups.push(pet); } else { own[pet.id] = {xp:0}; fresh.push(pet); } }
+    let treats = 0, own2 = own, shareXp = 0, chal = null;
+    try { const x = dups.length && H.eggFx ? H.eggFx(p, dups, own, nn.active) : null;   /* Shell Crumbs (treats for duplicates) and Sibling Cheer (the active pet shares the bonus XP): only ever MORE */
+      if (x && Number.isInteger(x.treats) && x.treats > 0 && x.treats <= 1e7) treats = Math.min(x.treats, 2e9 - nn.treats);
+      if (x && x.own && typeof x.own == 'object' && x.xp > 0 && isFinite(x.xp) && Object.keys(own).every(k => x.own[k] && (x.own[k].xp||0) >= (own[k].xp||0)) && Object.keys(x.own).length == Object.keys(own).length) { own2 = x.own; shareXp = x.xp; } } catch (err) { treats = 0; own2 = own; shareXp = 0; }
+    try { const c = H.eggChal && !(api.admin && api.admin()) ? H.eggChal(p, n) : null; if (c && c.chal && typeof c.chal == 'object') chal = c.chal; } catch (err) { chal = null; }   /* Hatchery Receipt: hatched eggs count for "Buy prizes" challenges */
+    set({tickets:p.tickets - price*n, pets:{...nn, own:own2, treats:nn.treats + Math.max(0, treats), eggs:{...nn.eggs, [e.id]:(nn.eggs[e.id]|0)+n}, active: nn.active && nn.own[nn.active] ? nn.active : (fresh[0]||best).id}, ...(chal ? {chal} : {})});
+    const show = fresh.length ? fresh.reduce((a, b) => b.r > a.r ? b : a) : best, more = (treats > 0 ? ' · +'+fmt(treats)+' TREAT'+(treats == 1 ? '' : 'S') : '')+(shareXp > 0 ? ' · +'+fmt(shareXp)+' XP FOR YOUR ACTIVE PET' : '');
+    hatchShow(show, (n > 1 ? 'HATCHED '+n+' EGGS · '+fresh.length+' NEW PET'+(fresh.length==1?'':'S')+(dupXp ? ' · +'+fmt(dupXp)+' BONUS XP' : '') : fresh.length ? 'HATCHED!' : 'DUPLICATE · +'+dupXp+' XP')+more);
     if (fresh.length) api.toast('NEW: '+fresh.slice(0,4).map(x => x.n.toUpperCase()).join(', ')+(fresh.length > 4 ? ' +'+(fresh.length-4)+' MORE' : ''));
     api.sfx(best.r >= 3 ? 'win' : 'coin'); render(); };
 
