@@ -21,15 +21,17 @@ const gs = P => P.goals || {};
 // a gold stamp only for all three dailies, no second stamp, a Last Quarter that misses is spent, a matched best is not a new best, nothing put on by itself.
 const WORD = {3:'Three', 4:'Four', 5:'Five', 6:'Six', 7:'Seven'};
 const ptx = P => { let o = null; try { o = window.WLTreeB9 && window.WLTreeB9.goalFx ? window.WLTreeB9.goalFx(P) : null; } catch (e) { o = null; } o = o || {};
-  return {card:[3, 4, 5, 6].includes(o.card) ? o.card : 7, two:o.two === true, gold2:o.gold2 === true, back:Math.max(0, Math.min(10, o.back | 0)), tie:o.tie === true, auto:typeof o.auto == 'function' ? o.auto : null}; };
+  let o2 = null; try { o2 = window.WLTreeB12 && window.WLTreeB12.goalFx ? window.WLTreeB12.goalFx(P) : null; } catch (e) { o2 = null; } o2 = o2 || {};   /* 38c: Prestige Tree batch 12. near = the Medium and Hard dailies are done this % below their target (Fair Target); make = the first stamp after missed days also stamps up to this many of them (Rain Check). Without the nodes: 0 and 0, the old rules */
+  return {card:[3, 4, 5, 6].includes(o.card) ? o.card : 7, two:o.two === true, gold2:o.gold2 === true, back:Math.max(0, Math.min(10, o.back | 0)), tie:o.tie === true, auto:typeof o.auto == 'function' ? o.auto : null, near:[5, 10, 15, 20].includes(o2.near) ? o2.near : 0, make:[1, 2, 3].includes(o2.make) ? o2.make : 0}; };
+const dayGap = (a, b) => { const x = Date.parse(a), y = Date.parse(b); return /^\d{4}-\d\d-\d\d$/.test(a || '') && /^\d{4}-\d\d-\d\d$/.test(b || '') && isFinite(x) && isFinite(y) ? Math.round((y - x)/864e5) : 0; };   /* whole days from day a to day b (0 when either is not a day) */
 const backUsed = P => { const q = gs(P), b = q.lqBack; return b && b.d == today() ? Math.max(0, b.n | 0) : 0; };
 // ---------- the three dailies ----------
 const dailies = P => { const GM = X.GAMES, e = GM[X.dailyIdx()], pool = GM.filter(g => !g.idle && !SKIP.includes(g.id) && g.id != e.id && g.target > 0).sort((a, b) => a.id.localeCompare(b.id));
   const m = pool[hashDay('m') % pool.length], rest = pool.filter(g => g.id != m.id), h = rest[hashDay('h') % rest.length], q = gs(P), dl = q.dl && q.dl.d == today() ? q.dl : {};
-  const n = need(P), easyDone = !!(P.daily && P.daily.date == today() && P.daily.done);
+  const n = need(P), easyDone = !!(P.daily && P.daily.date == today() && P.daily.done), nr = (100 - ptx(P).near)/100;   /* 38c Fair Target: 1 without the node */
   return [{k:'e', tier:'Easy', g:e, target:e.target, done:easyDone, pay:100},
-    {k:'m', tier:'Medium', g:m, target:Math.ceil(m.target*1.5), done:!!dl.m, pay:Math.max(300, Math.round(n*.005))},
-    {k:'h', tier:'Hard', g:h, target:Math.ceil(h.target*2.5), done:!!dl.h, pay:Math.max(800, Math.round(n*.015))}]; };
+    {k:'m', tier:'Medium', g:m, target:Math.max(1, Math.ceil(m.target*1.5*nr - 1e-9)), done:!!dl.m, pay:Math.max(300, Math.round(n*.005))},
+    {k:'h', tier:'Hard', g:h, target:Math.max(1, Math.ceil(h.target*2.5*nr - 1e-9)), done:!!dl.h, pay:Math.max(800, Math.round(n*.015))}]; };
 const cardPay = (P, gold) => Math.max(5000, Math.round(need(P)*(.05 + .02*gold)));
 // ---------- milestones ----------
 const NAMES = ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion', 'nonillion', 'decillion'];
@@ -58,9 +60,9 @@ G.onFinish = (P, id, score, tix, g, daily) => { if (!X) return null; const q = {
   for (const x of D3.slice(1)) if (x.g.id == id && !x.done && score >= x.target) { dl[x.k] = 1; add += x.pay; lines.push(x.tier.toUpperCase() + ' DAILY COMPLETE · +' + fmt(x.pay)); }
   q.dl = dl; const easy = !!(daily && daily.date == d && daily.done), n = (easy ? 1 : 0) + (dl.m ? 1 : 0) + (dl.h ? 1 : 0);
   // the stamp card
-  const st = {n:0, gold:0, cards:0, ...(q.st || {})}; if (n >= 1 && st.d != d) { st.d = d; st.n++; lines.push('DAILY STAMP ' + st.n + ' / ' + CN); } if (n >= (fx.gold2 ? 2 : 3) && st.gd != d) { st.gd = d; st.gold++; lines.push(n >= 3 ? 'GOLD STAMP · ALL THREE DAILIES' : 'GOLD STAMP · TWO DAILIES'); }
+  const st = {n:0, gold:0, cards:0, ...(q.st || {})}; if (n >= 1 && st.d != d) { const miss = fx.make ? Math.max(0, Math.min(fx.make, dayGap(st.d, d) - 1)) : 0;   /* 38c Rain Check: days missed since the last stamp, up to the node's number */ st.d = d; st.n++; lines.push('DAILY STAMP ' + st.n + ' / ' + CN); if (miss > 0) { st.n += miss; lines.push('RAIN CHECK · ' + miss + ' MISSED DAY' + (miss > 1 ? 'S' : '') + ' STAMPED · ' + st.n + ' / ' + CN); } } if (n >= (fx.gold2 ? 2 : 3) && st.gd != d) { st.gd = d; st.gold++; lines.push(n >= 3 ? 'GOLD STAMP · ALL THREE DAILIES' : 'GOLD STAMP · TWO DAILIES'); }
   if (fx.two && n >= 3 && st.xd != d) { st.xd = d; st.n++; lines.push('SECOND STAMP · ALL THREE DAILIES · ' + st.n + ' / ' + CN); }   /* 37z Double Stamp: once a day */
-  if (st.n >= CN) { const pay = cardPay(P, st.gold); add += pay; st.cards++; st.n = CN == 7 && !fx.two ? 0 : Math.max(0, st.n - CN);   /* a shorter card keeps the stamps that are over */ st.gold = 0; lines.push('STAMP CARD FULL · +' + fmt(pay)); } q.st = st;
+  if (st.n >= CN) { const pay = cardPay(P, st.gold); add += pay; st.cards++; st.n = CN == 7 && !fx.two && !fx.make ? 0 : Math.max(0, st.n - CN);   /* a shorter card keeps the stamps that are over */ st.gold = 0; lines.push('STAMP CARD FULL · +' + fmt(pay)); } q.st = st;
   // the last quarter
   // 37z: put on by itself (the tree's Ready Quarter, only when switched on), handed back after a miss (Quarter on a String, counted per day in
   // q.lqBack), a matched best counts (Photo Finish). A quarter is still spent for that cabinet the moment it pays.
