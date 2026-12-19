@@ -11,6 +11,8 @@ One ground tile is 32 x 32 px on screen. An ordinary enemy is about 20 to 50 px,
 - All 8 big bosses: radish, cauli, beet, eggplant, pumpkin, cabbage, artichoke, king.
 - All 16 mini-bosses: pea, corn, onion, leek, cucumber, potato, mushroom, zucchini, pepper, bean, garlic, turnip, parsnip, iceberg, asparagus, chard.
 - 10 ordinary enemies: foot, celery, kale, spinach, lettuce, bomber, drill, avocado, shroom, mini.
+- Dec 19 (build 38j, sugar-pics.js): all 12 ground tiles (section 1), all 8 ground objects (section 2), all 13 buildings in every look (section 3, 67 pictures), the Sugar Keep levels 1 to 5 (section 4) and the Carrot Caster (section 7) are drawn and IN THE GAME.
+- STILL TO DRAW: troops (section 5), heroes (section 6), and new: the Sugar Keep levels 6 to 10 (sugar-keep-l6.png to sugar-keep-l10.png, same rules as section 4, each grander; from level 6 it has candy cannons on its walls, at 8 gold roofs, at 10 a crown). Until then levels 6 to 10 show the level 5 picture a little bigger.
 
 ## Rules for every animated character (these worked)
 - Seen from the front and a little above, walking DOWN the picture (toward the viewer). The game turns the whole picture to face the way it walks.

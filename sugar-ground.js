@@ -41,6 +41,8 @@
       if (v == KEEPT) { c.fillStyle = mix(gb, '#ffffff', .45); c.fillRect(px + 1, py + 1, TS - 2, TS - 2); c.strokeStyle = mix(gb, '#7a4a2a', .22); c.lineWidth = 1; c.strokeRect(px + 1.5, py + 1.5, TS - 3, TS - 3); c.beginPath(); c.moveTo(px + TS/2, py + 2); c.lineTo(px + TS/2, py + TS - 2); c.stroke(); } }
     // 6b. the new ground (sugar-terrain-art.js): painted here, once, like everything above
     if (SS.terrArt) try { SS.terrArt.paint(c, o, {at, hash, noise, mix}); } catch (e) {}
+    // 6c. 38j the drawn ground (sugar-pics.js): Jonah's textures and objects, painted over the above once they have loaded
+    if (SS.pics) try { SS.pics.ground(c, o, {at, hash, noise, mix}); } catch (e) {}
     // 7. a soft shade round the edge of the map
     for (const [x0, y0, x1, y1, w, h] of [[0, 0, 0, 26, WW, 26], [0, WH, 0, WH - 26, WW, 26], [0, 0, 26, 0, 26, WH], [WW, 0, WW - 26, 0, 26, WH]]) { const gr = c.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(60,20,50,.2)'); gr.addColorStop(1, 'rgba(60,20,50,0)'); c.fillStyle = gr; c.fillRect(Math.min(x0, x1), Math.min(y0, y1), w, h); } };
   // returns true when it drew the ground (the old tile loop is then skipped)
