@@ -201,7 +201,9 @@ const catchCritter = (c, ev) => { if (!host) return; c.remove(); const P = host.
   let spark = null; try { spark = E.critCombo ? E.critCombo(host.P()) : null; } catch (e) { spark = null; }   /* 37v: Prestige Tree batch 5, Critter Spark: a catch warms a live combo again (and may add to it); null without the node */
   let errand = null; try { errand = E.critChal ? E.critChal(host.P()) : null; } catch (e) { errand = null; }   /* 38a: Prestige Tree batch 10, Errand Runner: a catch moves challenges one step on; null without the node */
   if (errand && errand.chal && errand.n > 0) msg += ' · ' + (errand.n > 1 ? errand.n + ' CHALLENGES' : 'A CHALLENGE') + ' MOVED ON';
-  host.toast(msg); host.sfx('win'); host.setP({critters:(P.critters||0)+1, ...(spark && spark.g && spark.n >= 1 && spark.t > 0 ? {combo:spark} : {}), ...(errand && errand.chal && errand.n > 0 ? {chal:errand.chal} : {})}); };
+  let gift = null; try { gift = E.critGift && !(host.admin && host.admin()) ? E.critGift(host.P()) : null; if (!gift || !gift.pets || typeof gift.pets != 'object' || !gift.pets.own || !(gift.n >= 1)) gift = null; } catch (e) { gift = null; }   /* 38d: Prestige Tree batch 13, Acorn Stash: every 5th (to every) critter you catch leaves a pet treat; null without the node */
+  if (gift) msg += ' · A TREAT FOR YOUR PET';
+  host.toast(msg); host.sfx('win'); host.setP({critters:(P.critters||0)+1, ...(spark && spark.g && spark.n >= 1 && spark.t > 0 ? {combo:spark} : {}), ...(errand && errand.chal && errand.n > 0 ? {chal:errand.chal} : {}), ...(gift ? {pets:gift.pets} : {})}); };
 // Ticket Rain: one light canvas on top of everything (also full screen and games). Tickets fall for the whole boost;
 // tap one to catch it for double value, or let it land — every ticket that lands still goes into your counter.
 let rainOn = null;
