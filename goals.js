@@ -17,6 +17,12 @@ const need = P => window.WLP ? window.WLP.rebirthNeed(P) : 1e6;
 const hashDay = salt => { let h = 7; for (const c of today() + salt) h = (h*31 + c.charCodeAt(0)) % 1000003; return h; };
 const SKIP = ['idle', 'secrets', '2048', 'tictactoe', 'connect4', 'reaction', 'airhockey', 'pong', 'td'];   /* no plain "more points" score, or already special */
 const gs = P => P.goals || {};
+// 37z: the Prestige Tree (prestige-tree-batch9.js) may change these rules. Without its nodes every answer below is the old rule: a card of 7 stamps,
+// a gold stamp only for all three dailies, no second stamp, a Last Quarter that misses is spent, a matched best is not a new best, nothing put on by itself.
+const WORD = {3:'Three', 4:'Four', 5:'Five', 6:'Six', 7:'Seven'};
+const ptx = P => { let o = null; try { o = window.WLTreeB9 && window.WLTreeB9.goalFx ? window.WLTreeB9.goalFx(P) : null; } catch (e) { o = null; } o = o || {};
+  return {card:[3, 4, 5, 6].includes(o.card) ? o.card : 7, two:o.two === true, gold2:o.gold2 === true, back:Math.max(0, Math.min(10, o.back | 0)), tie:o.tie === true, auto:typeof o.auto == 'function' ? o.auto : null}; };
+const backUsed = P => { const q = gs(P), b = q.lqBack; return b && b.d == today() ? Math.max(0, b.n | 0) : 0; };
 // ---------- the three dailies ----------
 const dailies = P => { const GM = X.GAMES, e = GM[X.dailyIdx()], pool = GM.filter(g => !g.idle && !SKIP.includes(g.id) && g.id != e.id && g.target > 0).sort((a, b) => a.id.localeCompare(b.id));
   const m = pool[hashDay('m') % pool.length], rest = pool.filter(g => g.id != m.id), h = rest[hashDay('h') % rest.length], q = gs(P), dl = q.dl && q.dl.d == today() ? q.dl : {};
@@ -31,12 +37,12 @@ const milestone = t => { t = Math.max(0, +t || 0); if (t >= Number.MAX_VALUE) re
   const lg = t >= 1 ? Math.log10(t) : 0, nx = Math.floor(lg) + 1, name = nx % 3 == 0 && NAMES[nx/3] ? ' (one ' + NAMES[nx/3] + ')' : '';
   return {label:'10^' + nx + name, pct:Math.min(99.9, (lg - Math.floor(lg))*100), digits:Math.floor(lg) + 1, next:nx}; };
 // ---------- next up ----------
-const nextUp = P => { const L = [], rb = P.rebirths || 0, fr = Math.min(.999, (P.tickets || 0)/need(P)), push = (n, d, pct, act) => L.push({n, d, pct:Math.max(0, Math.min(100, pct)), act});
+const nextUp = P => { const CN = ptx(P).card, L = [], rb = P.rebirths || 0, fr = Math.min(.999, (P.tickets || 0)/need(P)), push = (n, d, pct, act) => L.push({n, d, pct:Math.max(0, Math.min(100, pct)), act});
   push('Rebirth ' + (rb + 1), fmt(P.tickets || 0) + ' / ' + fmt(need(P)) + ' tickets', fr*100, 'rebirth');
   const pr = Math.floor(rb/10); push('Prestige ' + (pr + 1), 'Rebirth ' + (rb % 10) + ' of 10' + (pr ? ' (you are Prestige ' + pr + ')' : ''), ((rb % 10) + fr)/10*100, 'rebirth');
   const M = window.WLMusic, ns = M && M.nextSong && M.nextSong(); if (ns) push('Song: ' + ns.n, rb + ' / ' + ns.need + ' rebirths', (rb + fr - (ns.prev || 0))/Math.max(1e-9, ns.need - (ns.prev || 0))*100, 'song');
   const D3 = dailies(P), dn = D3.filter(d => d.done).length; if (dn < 3) push('Today’s dailies', dn + ' of 3 done · next: ' + D3.find(d => !d.done).g.title, dn/3*100, 'daily');
-  const st = gs(P).st || {}; push('Stamp card', (st.n | 0) + ' of 7 stamps' + ((st.gold | 0) ? ' (' + st.gold + ' gold)' : '') + ' · full card pays ' + fmt(cardPay(P, st.gold | 0)), (st.n | 0)/7*100, 'daily');
+  const st = gs(P).st || {}; push('Stamp card', (st.n | 0) + ' of ' + CN + ' stamps' + ((st.gold | 0) ? ' (' + st.gold + ' gold)' : '') + ' · full card pays ' + fmt(cardPay(P, st.gold | 0)), (st.n | 0)/CN*100, 'daily');
   const unp = X.GAMES.filter(g => g.id != 'secrets' && !(P.played || {})[g.id]); if (unp.length) push('Unplayed: ' + unp[0].title, unp.length + ' cabinet' + (unp.length > 1 ? 's' : '') + ' you have never played', (X.GAMES.length - unp.length)/X.GAMES.length*100, 'play:' + unp[0].id);
   const a = (X.achNear && X.achNear()[0]); if (a) push('Achievement: ' + a.name.replace(/^\S+\s/, ''), a.prog, a.pct, 'ach');
   const ms = milestone(P.tickets); if (ms.next) push('Ticket milestone: ' + ms.label, ms.digits + ' digits now', ms.pct, 'rebirth');
@@ -46,23 +52,30 @@ const nextUp = P => { const L = [], rb = P.rebirths || 0, fr = Math.min(.999, (P
 const lqState = P => { const q = gs(P), d = today(), used = q.lqUsed && q.lqUsed.d == d ? q.lqUsed.ids : [], armed = q.lq && q.lq.d == d ? X.GAMES.find(g => g.id == q.lq.id) : null; return {used, armed}; };
 const arm = id => { const P = S.P, g = X.GAMES.find(x => x.id == id), {used} = lqState(P); if (!g || used.includes(id) || !((P.best || {})[id] > 0)) return; S.setP({goals:{...gs(P), lq:{d:today(), id}}}); S.toast('LAST QUARTER ON ' + g.title.toUpperCase() + ' · BEAT ' + fmt(P.best[id]) + ' FOR ×3', true); render(); };
 // ---------- the hook from the shell's finish() (P = the save BEFORE this run's best score was written) ----------
-G.onFinish = (P, id, score, tix, g, daily) => { if (!X) return null; const q = {...gs(P)}, lines = [], d = today(); let add = 0, mult = 1;
+G.onFinish = (P, id, score, tix, g, daily) => { if (!X) return null; const q = {...gs(P)}, lines = [], d = today(), fx = ptx(P), CN = fx.card; let add = 0, mult = 1;
   // medium / hard dailies
   const D3 = dailies(P), dl = {...(q.dl && q.dl.d == d ? q.dl : {d})};
   for (const x of D3.slice(1)) if (x.g.id == id && !x.done && score >= x.target) { dl[x.k] = 1; add += x.pay; lines.push(x.tier.toUpperCase() + ' DAILY COMPLETE · +' + fmt(x.pay)); }
   q.dl = dl; const easy = !!(daily && daily.date == d && daily.done), n = (easy ? 1 : 0) + (dl.m ? 1 : 0) + (dl.h ? 1 : 0);
   // the stamp card
-  const st = {n:0, gold:0, cards:0, ...(q.st || {})}; if (n >= 1 && st.d != d) { st.d = d; st.n++; lines.push('DAILY STAMP ' + st.n + ' / 7'); } if (n >= 3 && st.gd != d) { st.gd = d; st.gold++; lines.push('GOLD STAMP · ALL THREE DAILIES'); }
-  if (st.n >= 7) { const pay = cardPay(P, st.gold); add += pay; st.cards++; st.n = 0; st.gold = 0; lines.push('STAMP CARD FULL · +' + fmt(pay)); } q.st = st;
+  const st = {n:0, gold:0, cards:0, ...(q.st || {})}; if (n >= 1 && st.d != d) { st.d = d; st.n++; lines.push('DAILY STAMP ' + st.n + ' / ' + CN); } if (n >= (fx.gold2 ? 2 : 3) && st.gd != d) { st.gd = d; st.gold++; lines.push(n >= 3 ? 'GOLD STAMP · ALL THREE DAILIES' : 'GOLD STAMP · TWO DAILIES'); }
+  if (fx.two && n >= 3 && st.xd != d) { st.xd = d; st.n++; lines.push('SECOND STAMP · ALL THREE DAILIES · ' + st.n + ' / ' + CN); }   /* 37z Double Stamp: once a day */
+  if (st.n >= CN) { const pay = cardPay(P, st.gold); add += pay; st.cards++; st.n = CN == 7 && !fx.two ? 0 : Math.max(0, st.n - CN);   /* a shorter card keeps the stamps that are over */ st.gold = 0; lines.push('STAMP CARD FULL · +' + fmt(pay)); } q.st = st;
   // the last quarter
-  const lq = q.lq && q.lq.d == d && q.lq.id == id ? q.lq : null; if (lq) { const prev = (P.best || {})[id] || 0, u = q.lqUsed && q.lqUsed.d == d ? q.lqUsed : {d, ids:[]}; q.lqUsed = {d, ids:[...u.ids, id]}; q.lq = null;
-    if (score > prev) { mult = 3; lines.push('LAST QUARTER · NEW BEST · ×3'); } else lines.push('LAST QUARTER SPENT · NO NEW BEST THIS TIME'); }
+  // 37z: put on by itself (the tree's Ready Quarter, only when switched on), handed back after a miss (Quarter on a String, counted per day in
+  // q.lqBack), a matched best counts (Photo Finish). A quarter is still spent for that cabinet the moment it pays.
+  const armed = !!(q.lq && q.lq.d == d && q.lq.id == id), prev = (P.best || {})[id] || 0, u = q.lqUsed && q.lqUsed.d == d ? q.lqUsed : {d, ids:[]}; let auto = false;
+  if (!armed && fx.auto && prev > 0 && id != 'idle' && id != 'secrets' && !u.ids.includes(id)) { try { auto = fx.auto(id) === true; } catch (e) { auto = false; } }
+  if (armed || auto) { const win = score > prev || (fx.tie && score > 0 && score == prev), bk = q.lqBack && q.lqBack.d == d ? Math.max(0, q.lqBack.n | 0) : 0;
+    if (win || bk >= fx.back) { q.lqUsed = {d, ids:[...u.ids, id]}; if (armed) q.lq = null;
+      if (win) { mult = 3; lines.push(score > prev ? 'LAST QUARTER · NEW BEST · ×3' : 'LAST QUARTER · BEST MATCHED · ×3'); } else lines.push('LAST QUARTER SPENT · NO NEW BEST THIS TIME'); }
+    else { q.lqBack = {d, n:bk + 1}; const left = fx.back - bk - 1; lines.push('LAST QUARTER HANDED BACK · NO NEW BEST · ' + (left > 0 ? left + ' MORE TODAY' : 'THE LAST ONE TODAY')); } }
   let t2 = tix*mult + add; if (!isFinite(t2) || t2 > Number.MAX_VALUE) t2 = Number.MAX_VALUE; setTimeout(render, 0);
   return {tix:t2, lines, patch:{goals:q}}; };
 // ---------- the lobby box (render data) ----------
-G.box = (shell, x) => { S = shell; X = x; const P = shell.P; try { const D3 = dailies(P), st = gs(P).st || {}, top = nextUp(P).filter(q => q.pct < 100)[0];
+G.box = (shell, x) => { S = shell; X = x; const P = shell.P; try { const CN = ptx(P).card, D3 = dailies(P), st = gs(P).st || {}, top = nextUp(P).filter(q => q.pct < 100)[0];
   return {rows:D3.map(d => ({t:(d.done ? '✓ ' : '') + d.tier + ': ' + d.g.title, s:d.done ? 'done' : 'beat ' + fmt(d.target), c:d.done ? '#7fe08a' : '#EDE9D8'})), head:'TODAY · ' + D3.filter(d => d.done).length + ' / 3 DAILIES',
-    stamps:'Stamp card ' + (st.n | 0) + ' / 7' + ((st.gold | 0) ? ' · ' + st.gold + ' gold' : ''), next:top ? 'NEXT UP: ' + top.n + ' · ' + Math.floor(top.pct) + '%' : '', open:() => G.open()}; }
+    stamps:'Stamp card ' + (st.n | 0) + ' / ' + CN + ((st.gold | 0) ? ' · ' + st.gold + ' gold' : ''), next:top ? 'NEXT UP: ' + top.n + ' · ' + Math.floor(top.pct) + '%' : '', open:() => G.open()}; }
   catch (e) { console.error('[goals] box', e); return {rows:[], head:'DAILY CHALLENGE', stamps:'', next:'', open:() => {}}; } };
 // ---------- the panel ----------
 const el = (t, a, ...k) => { const n = document.createElement(t); Object.entries(a || {}).forEach(([q, v]) => { if (q == 'style') Object.assign(n.style, v); else if (q == 'cls') n.className = v; else if (q.slice(0, 2) == 'on') n[q] = v; else n.setAttribute(q, v); }); k.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
@@ -80,21 +93,22 @@ const css = () => { if (document.getElementById('wlg-css')) return; const s = el
 .wlg-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:210px;overflow:auto}.wlg-chip{border:2px solid #444;background:#1d1f1f;color:#EDE9D8;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 .wlg-chip.on{border-color:#F9BF01;background:#3a3010;color:#F9BF01}.wlg-chip:disabled{opacity:.4;cursor:default}`; document.head.appendChild(s); };
 let ov = null;
-const render = () => { if (!ov || !S) return; const P = S.P, card = ov.firstChild; card.innerHTML = ''; const lqGames = X.GAMES.filter(g => !['idle', 'secrets'].includes(g.id) && ((P.best || {})[g.id] > 0)); const D3 = dailies(P), st = gs(P).st || {}, lq = lqState(P), ms = milestone(P.tickets), play = id => () => { G.close(); S.open(id); };
+const render = () => { if (!ov || !S) return; const P = S.P, fx = ptx(P), CN = fx.card, card = ov.firstChild; card.innerHTML = ''; const lqGames = X.GAMES.filter(g => !['idle', 'secrets'].includes(g.id) && ((P.best || {})[g.id] > 0)); const D3 = dailies(P), st = gs(P).st || {}, lq = lqState(P), ms = milestone(P.tickets), play = id => () => { G.close(); S.open(id); };
   card.append(...[el('div', {cls:'wlg-h'}, el('div', {cls:'wlg-t'}, 'Today and next up'), el('button', {cls:'wlg-x', onclick:G.close, 'aria-label':'Close'}, '×')),
     el('div', {cls:'wlg-note'}, 'Playing here is free, so the only reason to come back is a goal worth chasing. Here are yours.'),
     el('div', {cls:'wlg-sec'}, 'NEXT UP'), ...nextUp(P).slice(0, 6).map(q => el('div', {cls:'wlg-row'}, el('div', {cls:'wlg-grow'}, el('b', null, q.n), el('div', {cls:'wlg-sub'}, q.d), el('div', {cls:'wlg-bar'}, el('i', {style:{width:q.pct.toFixed(1) + '%'}}))), el('div', {style:{fontWeight:800, color:'#D5F367', minWidth:'44px', textAlign:'right'}}, Math.floor(q.pct) + '%'),
       q.act.startsWith('play:') ? el('button', {cls:'wlg-btn', onclick:play(q.act.slice(5))}, 'Play') : null)),
     el('div', {cls:'wlg-sec'}, 'TODAY’S DAILIES'), ...D3.map(d => el('div', {cls:'wlg-row'}, el('div', {cls:'wlg-grow'}, el('b', null, d.tier + ': ' + d.g.title), el('div', {cls:'wlg-sub'}, 'Score ' + fmt(d.target) + ' or more · pays ' + fmt(d.pay) + ' tickets')),
       d.done ? el('div', {style:{fontWeight:800, color:'#7fe08a'}}, 'Done') : el('button', {cls:'wlg-btn', onclick:play(d.g.id)}, 'Play'))),
-    el('div', {cls:'wlg-sec'}, 'STAMP CARD'), el('div', {cls:'wlg-note'}, 'A stamp for every day you clear a daily. Clear all three for a gold stamp. Seven stamps fill the card for a bonus (now ' + fmt(cardPay(P, st.gold | 0)) + ' tickets). Missing a day never takes a stamp away.'),
-    el('div', {cls:'wlg-stamps'}, [0, 1, 2, 3, 4, 5, 6].map(i => el('div', {cls:'wlg-stamp' + (i < (st.n | 0) ? ' on' : '') + (i < (st.gold | 0) ? ' gold' : '')}, i < (st.n | 0) ? (i < (st.gold | 0) ? 'G' : '✓') : i + 1))), el('div', {cls:'wlg-sub'}, (st.cards | 0) + ' card' + ((st.cards | 0) == 1 ? '' : 's') + ' filled so far.'),
+    el('div', {cls:'wlg-sec'}, 'STAMP CARD'), el('div', {cls:'wlg-note'}, 'A stamp for every day you clear a daily. Clear ' + (fx.gold2 ? 'two' : 'all three') + ' for a gold stamp. ' + WORD[CN] + ' stamps fill the card for a bonus (now ' + fmt(cardPay(P, st.gold | 0)) + ' tickets). Missing a day never takes a stamp away.'),
+    el('div', {cls:'wlg-stamps'}, [0, 1, 2, 3, 4, 5, 6].slice(0, Math.max(CN, Math.min(7, st.n | 0))).map(i => el('div', {cls:'wlg-stamp' + (i < (st.n | 0) ? ' on' : '') + (i < (st.gold | 0) ? ' gold' : '')}, i < (st.n | 0) ? (i < (st.gold | 0) ? 'G' : '✓') : i + 1))), el('div', {cls:'wlg-sub'}, (st.cards | 0) + ' card' + ((st.cards | 0) == 1 ? '' : 's') + ' filled so far.'),
     el('div', {cls:'wlg-sec'}, 'LAST QUARTER'), el('div', {cls:'wlg-note'}, 'Old arcades made every run count because a quarter was on the line. Here it is free: once per cabinet per day, put your last quarter on a run. Beat your best on that run and it pays ×3. If you don’t, it pays as normal. Only cabinets you have a best score on.'),
+    fx.back || fx.tie || fx.auto ? el('div', {cls:'wlg-sub', id:'wlg-pt', style:{margin:'0 0 8px'}}, 'Prestige Tree: ' + [fx.back ? 'a quarter that misses is handed back ' + fx.back + (fx.back == 1 ? ' time' : ' times') + ' a day (' + Math.max(0, fx.back - backUsed(P)) + ' left today)' : '', fx.tie ? 'matching your best counts' : '', fx.auto ? 'your quarter is put on for you on the cabinets your node names' : ''].filter(Boolean).join(' · ') + '.') : null,
     lq.armed ? el('div', {cls:'wlg-row'}, el('div', {cls:'wlg-grow'}, el('b', null, 'Armed: ' + lq.armed.title), el('div', {cls:'wlg-sub'}, 'Your next finished run there counts. Beat ' + fmt((P.best || {})[lq.armed.id] || 0) + '.')), el('button', {cls:'wlg-btn', onclick:play(lq.armed.id)}, 'Play')) : null,
     lqGames.length ? null : el('div', {cls:'wlg-sub'}, 'Finish a run on any cabinet first: then you can put your last quarter on it.'),
     el('div', {cls:'wlg-grid'}, lqGames.map(g => { const used = lq.used.includes(g.id), on = lq.armed && lq.armed.id == g.id; const b = el('button', {cls:'wlg-chip' + (on ? ' on' : ''), onclick:() => arm(g.id)}, g.title + (used ? ' (spent today)' : '')); if (used) b.disabled = true; return b; })),
     el('div', {cls:'wlg-sec'}, 'TICKET MILESTONES'), el('div', {cls:'wlg-row'}, el('div', {cls:'wlg-grow'}, el('b', null, fmt(P.tickets || 0) + ' tickets · ' + ms.digits + ' digit' + (ms.digits == 1 ? '' : 's')), el('div', {cls:'wlg-sub'}, ms.next ? 'Next milestone: ' + ms.label : ms.label), el('div', {cls:'wlg-bar'}, el('i', {style:{width:ms.pct.toFixed(1) + '%'}}))))].filter(Boolean)); };
 G.open = () => { if (!S) return; css(); if (ov) G.close(); ov = el('div', {cls:'wlg-ov', onclick:e => { if (e.target === ov) G.close(); }}, el('div', {cls:'wlg-card'})); document.body.appendChild(ov); render(); };
 G.close = () => { if (ov) { ov.remove(); ov = null; } };
-G.dailies = P => dailies(P || S.P); G.nextUp = P => nextUp(P || S.P); G.milestone = milestone; G.arm = arm; G.lq = P => lqState(P || S.P); G.cardPay = cardPay;
+G.dailies = P => dailies(P || S.P); G.nextUp = P => nextUp(P || S.P); G.milestone = milestone; G.arm = arm; G.lq = P => lqState(P || S.P); G.cardPay = cardPay; G.cardN = P => ptx(P || S.P).card;
 })();
