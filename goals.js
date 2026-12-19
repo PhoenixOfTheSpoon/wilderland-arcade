@@ -22,7 +22,8 @@ const gs = P => P.goals || {};
 const WORD = {3:'Three', 4:'Four', 5:'Five', 6:'Six', 7:'Seven'};
 const ptx = P => { let o = null; try { o = window.WLTreeB9 && window.WLTreeB9.goalFx ? window.WLTreeB9.goalFx(P) : null; } catch (e) { o = null; } o = o || {};
   let o2 = null; try { o2 = window.WLTreeB12 && window.WLTreeB12.goalFx ? window.WLTreeB12.goalFx(P) : null; } catch (e) { o2 = null; } o2 = o2 || {};   /* 38c: Prestige Tree batch 12. near = the Medium and Hard dailies are done this % below their target (Fair Target); make = the first stamp after missed days also stamps up to this many of them (Rain Check). Without the nodes: 0 and 0, the old rules */
-  return {card:[3, 4, 5, 6].includes(o.card) ? o.card : 7, two:o.two === true, gold2:o.gold2 === true, back:Math.max(0, Math.min(10, o.back | 0)), tie:o.tie === true, auto:typeof o.auto == 'function' ? o.auto : null, near:[5, 10, 15, 20].includes(o2.near) ? o2.near : 0, make:[1, 2, 3].includes(o2.make) ? o2.make : 0}; };
+  let o3 = null; try { o3 = window.WLTreeB16 && window.WLTreeB16.goalFx ? window.WLTreeB16.goalFx(P) : null; } catch (e) { o3 = null; } o3 = o3 || {};   /* 38g: Prestige Tree batch 16. full = asked on the line where a full card is paid (Card Prize: the card also leaves a free capsule at the Prize Counter). Without the node: null, the old rule */
+  return {card:[3, 4, 5, 6].includes(o.card) ? o.card : 7, two:o.two === true, gold2:o.gold2 === true, back:Math.max(0, Math.min(10, o.back | 0)), tie:o.tie === true, auto:typeof o.auto == 'function' ? o.auto : null, near:[5, 10, 15, 20].includes(o2.near) ? o2.near : 0, make:[1, 2, 3].includes(o2.make) ? o2.make : 0, full:typeof o3.full == 'function' ? o3.full : null}; };
 const dayGap = (a, b) => { const x = Date.parse(a), y = Date.parse(b); return /^\d{4}-\d\d-\d\d$/.test(a || '') && /^\d{4}-\d\d-\d\d$/.test(b || '') && isFinite(x) && isFinite(y) ? Math.round((y - x)/864e5) : 0; };   /* whole days from day a to day b (0 when either is not a day) */
 const backUsed = P => { const q = gs(P), b = q.lqBack; return b && b.d == today() ? Math.max(0, b.n | 0) : 0; };
 // ---------- the three dailies ----------
@@ -33,6 +34,12 @@ const dailies = P => { const GM = X.GAMES, e = GM[X.dailyIdx()], pool = GM.filte
     {k:'m', tier:'Medium', g:m, target:Math.max(1, Math.ceil(m.target*1.5*nr - 1e-9)), done:!!dl.m, pay:Math.max(300, Math.round(n*.005))},
     {k:'h', tier:'Hard', g:h, target:Math.max(1, Math.ceil(h.target*2.5*nr - 1e-9)), done:!!dl.h, pay:Math.max(800, Math.round(n*.015))}]; };
 const cardPay = (P, gold) => Math.max(5000, Math.round(need(P)*(.05 + .02*gold)));
+// 38g: the line that pays a full card, in one place (G.onFinish and G.cardTick). st is changed in place; the bonus is returned. `more` gets what the
+// Prestige Tree's Card Prize adds to the save (a list of waiting capsules inside P.petFind), checked here: only known ticket capsules, 10 at most.
+const CAPK = ['basic', 'deluxe', 'cosmic', 'royal'];
+const fillCard = (P, st, fx, lines, more) => { const CN = fx.card, pay = cardPay(P, st.gold); st.cards++; st.n = CN == 7 && !fx.two && !fx.make ? 0 : Math.max(0, st.n - CN);   /* a shorter card keeps the stamps that are over */ st.gold = 0; lines.push('STAMP CARD FULL · +' + fmt(pay));
+  if (fx.full) { try { const ex = fx.full({...P, ...more}); const pf = ex && ex.petFind; if (pf && typeof pf == 'object' && Array.isArray(pf.k) && pf.k.length <= 10 && pf.k.every(k => CAPK.includes(k)) && typeof ex.line == 'string') { more.petFind = pf; lines.push(ex.line); } } catch (e) {} }
+  return pay; };
 // ---------- milestones ----------
 const NAMES = ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion', 'nonillion', 'decillion'];
 const milestone = t => { t = Math.max(0, +t || 0); if (t >= Number.MAX_VALUE) return {label:'1.80e308: the most a computer can count', pct:100, digits:309, next:null};
@@ -54,7 +61,7 @@ const nextUp = P => { const CN = ptx(P).card, L = [], rb = P.rebirths || 0, fr =
 const lqState = P => { const q = gs(P), d = today(), used = q.lqUsed && q.lqUsed.d == d ? q.lqUsed.ids : [], armed = q.lq && q.lq.d == d ? X.GAMES.find(g => g.id == q.lq.id) : null; return {used, armed}; };
 const arm = id => { const P = S.P, g = X.GAMES.find(x => x.id == id), {used} = lqState(P); if (!g || used.includes(id) || !((P.best || {})[id] > 0)) return; S.setP({goals:{...gs(P), lq:{d:today(), id}}}); S.toast('LAST QUARTER ON ' + g.title.toUpperCase() + ' · BEAT ' + fmt(P.best[id]) + ' FOR ×3', true); render(); };
 // ---------- the hook from the shell's finish() (P = the save BEFORE this run's best score was written) ----------
-G.onFinish = (P, id, score, tix, g, daily) => { if (!X) return null; const q = {...gs(P)}, lines = [], d = today(), fx = ptx(P), CN = fx.card; let add = 0, mult = 1;
+G.onFinish = (P, id, score, tix, g, daily) => { if (!X) return null; const q = {...gs(P)}, lines = [], more = {}, d = today(), fx = ptx(P), CN = fx.card; let add = 0, mult = 1;
   // medium / hard dailies
   const D3 = dailies(P), dl = {...(q.dl && q.dl.d == d ? q.dl : {d})};
   for (const x of D3.slice(1)) if (x.g.id == id && !x.done && score >= x.target) { dl[x.k] = 1; add += x.pay; lines.push(x.tier.toUpperCase() + ' DAILY COMPLETE · +' + fmt(x.pay)); }
@@ -62,7 +69,7 @@ G.onFinish = (P, id, score, tix, g, daily) => { if (!X) return null; const q = {
   // the stamp card
   const st = {n:0, gold:0, cards:0, ...(q.st || {})}; if (n >= 1 && st.d != d) { const miss = fx.make ? Math.max(0, Math.min(fx.make, dayGap(st.d, d) - 1)) : 0;   /* 38c Rain Check: days missed since the last stamp, up to the node's number */ st.d = d; st.n++; lines.push('DAILY STAMP ' + st.n + ' / ' + CN); if (miss > 0) { st.n += miss; lines.push('RAIN CHECK · ' + miss + ' MISSED DAY' + (miss > 1 ? 'S' : '') + ' STAMPED · ' + st.n + ' / ' + CN); } } if (n >= (fx.gold2 ? 2 : 3) && st.gd != d) { st.gd = d; st.gold++; lines.push(n >= 3 ? 'GOLD STAMP · ALL THREE DAILIES' : 'GOLD STAMP · TWO DAILIES'); }
   if (fx.two && n >= 3 && st.xd != d) { st.xd = d; st.n++; lines.push('SECOND STAMP · ALL THREE DAILIES · ' + st.n + ' / ' + CN); }   /* 37z Double Stamp: once a day */
-  if (st.n >= CN) { const pay = cardPay(P, st.gold); add += pay; st.cards++; st.n = CN == 7 && !fx.two && !fx.make ? 0 : Math.max(0, st.n - CN);   /* a shorter card keeps the stamps that are over */ st.gold = 0; lines.push('STAMP CARD FULL · +' + fmt(pay)); } q.st = st;
+  if (st.n >= CN) add += fillCard(P, st, fx, lines, more); q.st = st;
   // the last quarter
   // 37z: put on by itself (the tree's Ready Quarter, only when switched on), handed back after a miss (Quarter on a String, counted per day in
   // q.lqBack), a matched best counts (Photo Finish). A quarter is still spent for that cabinet the moment it pays.
@@ -73,7 +80,11 @@ G.onFinish = (P, id, score, tix, g, daily) => { if (!X) return null; const q = {
       if (win) { mult = 3; lines.push(score > prev ? 'LAST QUARTER · NEW BEST · ×3' : 'LAST QUARTER · BEST MATCHED · ×3'); } else lines.push('LAST QUARTER SPENT · NO NEW BEST THIS TIME'); }
     else { q.lqBack = {d, n:bk + 1}; const left = fx.back - bk - 1; lines.push('LAST QUARTER HANDED BACK · NO NEW BEST · ' + (left > 0 ? left + ' MORE TODAY' : 'THE LAST ONE TODAY')); } }
   let t2 = tix*mult + add; if (!isFinite(t2) || t2 > Number.MAX_VALUE) t2 = Number.MAX_VALUE; setTimeout(render, 0);
-  return {tix:t2, lines, patch:{goals:q}}; };
+  return {tix:t2, lines, patch:{goals:q, ...more}}; };
+// 38g: the Prestige Tree's Card Clerk (prestige-tree-batch16.js) asks this once a second: a card that is full RIGHT NOW is paid without waiting for the
+// next finished run (a card can be full between runs: a Rebirth's stamp, a shorter card just bought, stamps left over). null when it is not full.
+// The same line as above pays it; nothing else of a run is touched. The caller adds tix to the tickets and saves the patch.
+G.cardTick = P => { if (!X || !P) return null; const fx = ptx(P), q = {...gs(P)}, st = {n:0, gold:0, cards:0, ...(q.st || {})}; if (!(st.n >= fx.card)) return null; const lines = [], more = {}, pay = fillCard(P, st, fx, lines, more); q.st = st; setTimeout(render, 0); return {tix:pay, lines, patch:{goals:q, ...more}}; };
 // ---------- the lobby box (render data) ----------
 G.box = (shell, x) => { S = shell; X = x; const P = shell.P; try { const CN = ptx(P).card, D3 = dailies(P), st = gs(P).st || {}, top = nextUp(P).filter(q => q.pct < 100)[0];
   return {rows:D3.map(d => ({t:(d.done ? '✓ ' : '') + d.tier + ': ' + d.g.title, s:d.done ? 'done' : 'beat ' + fmt(d.target), c:d.done ? '#7fe08a' : '#EDE9D8'})), head:'TODAY · ' + D3.filter(d => d.done).length + ' / 3 DAILIES',
