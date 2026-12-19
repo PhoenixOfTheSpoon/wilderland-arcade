@@ -48,6 +48,15 @@ LOCK: this game shares ONE lock with Cog Hollow: the `IN PROGRESS: ... since <UT
 - Jonah also said "upgrades are boring and getting coins are slow": NOT built, the builder chat asks him first.
 - RE-CHECK THE ONE-SHOTS after 36j: DONE in 36o for the covered levels (1.1, 1.3, 1.4, 2.2, 3.2, 3.4 pass unchanged; 3.1 got a dog on an ice block behind its table). 2.5, 4.2, 5.3, 5.5 are not covered yet: measure them fresh when their turn comes.
 
+## Jonah, Dec 18 evening (37n, builder chat): UPGRADES, ROUND TWO (this settles the Dec 17 "upgrades are boring and getting coins are slow" line)
+- Asked first; he picked ALL of: new upgrades that change play, 5 times the coins, more levels for each upgrade, a better upgrade screen; and all four ideas.
+- COINX = 5 on every win's pay (after 36n's about 4x). Prices of the old levels unchanged.
+- Tops: Cannon power, Aim guide, Reload, Lucky Dogs 5; Bigger Blasts 4; Bigger bag 3 (unchanged: more would be overpowered); each lizard kind 5.
+- New, on the Tricks page: Bouncy lizards (bounce, 3 levels), Second chance (again, 1 level), Trick shots (trick, 3 levels: One lizard, Two dogs with one lizard, Barrel chain = 3 barrels from one lizard, Long flight = 2.5 s in the air; 100 / 200 / 300 coins a trick).
+- Looks page (sv.looks = {own, cannon, trail}): five cannon paints, four trails. Looks only.
+- The screen is ONE right-hand panel with four pages (S.upTab). Tests: dev-tests/lizard6.js (old checks, updated), lizard16.js (new), lizard-econ36n.js (5x).
+- ONE-SHOT AND THREE-STAR TUNING IS MEASURED WITH NO UPGRADES (a fresh save), as before. Bouncy lizards and level 4 to 5 power make levels easier for a player who has them: that is what upgrades are for; do not retune levels against them without asking Jonah.
+
 ## Jonah, Dec 18 (37e, builder chat): PAINTED MATERIAL TEXTURES
 - Jonah made nine textures (wood, stone, brick, metal, glass, ice, straw, rubber, barrel). They are art/dog/*.webp (256 px, about 40 KB together) and
   REPLACE the drawn 35n textures whenever they load; the drawn ones stay in lizard.js as the fallback. Code: IMG / IMGF / skin() / boxUV() / loadArt()
