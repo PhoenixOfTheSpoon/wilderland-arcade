@@ -329,3 +329,4 @@ Not built, with the reason: "start a Rebirth with N miners hired" (idle.hires ma
 - LOCK: add `PT IN PROGRESS: batch N since <UTC time>` as the LAST line of this file and push it (docs-only commit) before starting; if such a line is less than 100 minutes old, stop without changing anything. Remove the line in the build's commit.
 - STOP when 600 nodes exist (or only the new rarities are left): write that in HANDOFF.md and change nothing.
 
+PT IN PROGRESS: batch 2 since 2026-12-19T03:17Z
