@@ -501,3 +501,4 @@ The five rarities above Wilderland: still no nodes (they wait for Jonah to confi
 - THICKEN THE THIN BOUGHS FIRST (Jonah): Automation (5), then Machines, Rebirth and Stars, Prizes, Learning.
 - LOCK: add `PT IN PROGRESS: batch N since <UTC time>` as the LAST line of this file and push it (docs-only commit) before starting; if such a line is less than 100 minutes old, stop without changing anything. Remove the line in the build's commit.
 - STOP when 600 nodes exist (the 11 nodes of the five rarities above Wilderland are extra and are not yours to build): write that in HANDOFF.md and change nothing.
+PT IN PROGRESS: batch 12 since 2026-12-19T13:17Z
