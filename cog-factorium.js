@@ -11,7 +11,7 @@
   'use strict';
   const CX = window.WLCogX = window.WLCogX || {}, K = () => CX.K, TAU = Math.PI*2, k0 = K(); if (!k0 || !k0.BD || !k0.IT) return;
   const INK = '#121313', MAXD = 4, PRICE = 5000000;
-  const BDF = {factorium:{n:'Factorium', cost:PRICE, grp:'deep', col:'#9a7a3a', anyRaw:1 /* left out of the Recipe Book's and Explain's 'made in' lists, which show the real chain */, d:'Pick an item on its card: it makes it straight from raw things (ore, sand, wood...), for anything up to 4 steps from raw, as fast as the whole chain of machines would.', rec:[]}};
+  const BDF = {factorium:{n:'Factorium', cost:PRICE, grp:'deep', col:'#9a7a3a', anyRaw:1 /* left out of the Recipe Book's and Explain's 'made in' lists, which show the real chain */, d:'Pick an item on its card: it makes it out of nothing, with no materials put in, for anything up to 4 steps from raw, as fast as the whole chain of machines would. It makes nothing until you pick an item.', rec:[]}};
   Object.assign(k0.BD, BDF);
   { const at = k0.TOOLS.indexOf('del'); if (!k0.TOOLS.includes('factorium')) k0.TOOLS.splice(at < 0 ? k0.TOOLS.length : at, 0, 'factorium'); }
   if (CX.PW) CX.PW.factorium = 25;
@@ -31,7 +31,7 @@
       let N = 1; for (; N <= 12; N++) if (Object.values(raws).every(v => Math.abs(v*N - Math.round(v*N)) < 1e-6)) break; if (N > 12) N = 1;
       const inn = {}; for (const k in raws) inn[k] = Math.max(1, Math.ceil(raws[k]*N - 1e-6));
       const slow = Math.max(...Object.values(steps));   // seconds a chain with one machine per step needs for each item, at the slowest step
-      REC.push({in:inn, out:{[q]:N}, t:+(slow*N).toFixed(2), d, steps:Object.keys(steps).length}); }
+      REC.push({in:{}, raw:inn /* what the chain WOULD use; shown nowhere, kept for tests */, free:1, out:{[q]:N}, t:+(slow*N).toFixed(2), d, steps:Object.keys(steps).length}); }   /* 38i Jonah, Dec 19: "you don't have to insert all of the materials it just comes out like that": a Factorium needs NOTHING put in; it still needs power, a picked item and the chain's time */
     BDF.factorium.rec.length = 0; REC.forEach(r => BDF.factorium.rec.push(r)); return REC; };
   // the core reads BD.factorium.rec directly: keep it filled (cheap: rebuilt only when the recipe count changes)
   const fill = () => { try { build(); } catch (e) { console.warn('[factorium]', e); } };
@@ -39,7 +39,7 @@
   const o0 = CX.opened; CX.opened = function () { if (o0) o0.apply(this, arguments); fill(); };
   setTimeout(fill, 0);
   // enough room for two batches of every raw it needs
-  const bf0 = CX.buf; CX.buf = b => { const add = bf0 ? bf0(b) : 0; if (!b || b.t != 'factorium') return add; const R = BDF.factorium.rec[b.rc != null ? b.rc : -1]; const need = R ? Math.max(...Object.values(R.in)) : Math.max(1, ...BDF.factorium.rec.map(r => Math.max(...Object.values(r.in)))); return add + Math.max(0, 2*need); };
+  const bf0 = CX.buf; CX.buf = b => { const add = bf0 ? bf0(b) : 0; if (!b || b.t != 'factorium') return add; const R = BDF.factorium.rec[b.rc != null ? b.rc : -1]; return add; };   /* 38i: nothing goes in, so no input room is needed */
   // the Deep tab rule (the Deep machines' own lock, if that add-on is there)
   const lk0 = CX.locked; CX.locked = t => { const w = lk0 ? lk0(t) : ''; if (w || t != 'factorium') return w; return !CX.deep1 || CX.deep1.open() ? '' : 'The Factorium comes with the Deep machines (250,000 coins earned, or a Deep deposit placed)'; };
   // ---------- drawn art: a brass works with a window, two gears and a chimney ----------

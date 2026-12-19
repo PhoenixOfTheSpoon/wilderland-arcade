@@ -17,7 +17,7 @@
       // spelling is kept). He gave no prices, and his standing word on prices is "make it cost what you want": 150,000 x 4 + 300,000 x 3 + 750,000 x 2 +
       // 2,000,000 + 4,000,000 = 9,000,000 stars for 11 nodes, so the WHOLE tree is 10,000,000 stars (Rebirth one hundred million). beyond:1 keeps them OUT of
       // planTotal(), which stays the 1,000,000 of the main tree (many tests and the scheduled builder hold it there); WLTree.beyondTotal() is their sum.
-      {id:'dark', cost:150000, plan:4, beyond:1}, {id:'celestial', cost:300000, plan:3, beyond:1}, {id:'indicridculum', cost:750000, plan:2, beyond:1}, {id:'solid', cost:2000000, plan:1, beyond:1}, {id:'avenwood', cost:4000000, plan:1, beyond:1}],
+      /* 38i Jonah, Dec 19: "5 dark 4 celestial 3 Indicridculum 2 solid and 1 avenwood" = 15 nodes, 12,200,000 stars */ {id:'dark', cost:150000, plan:5, beyond:1}, {id:'celestial', cost:300000, plan:4, beyond:1}, {id:'indicridculum', cost:750000, plan:3, beyond:1}, {id:'solid', cost:2000000, plan:2, beyond:1}, {id:'avenwood', cost:4000000, plan:1, beyond:1}],
     BOUGHS:[{k:'roots', n:'Roots', old:'head'}, {k:'auto', n:'Automation', old:'auto'}, {k:'mach', n:'Machines', old:'mach'}, {k:'combo', n:'Combos'}, {k:'luck', n:'Luck and Critters', old:'luck'},
       {k:'prize', n:'Prizes'}, {k:'stars', n:'Rebirth and Stars', old:'tix'}, {k:'pets', n:'Pets and Home'}, {k:'learn', n:'Learning', old:'learn'}, {k:'crown', n:'Crown'}],
     OLD_RAR:['common', 'uncommon', 'rare', 'epic'],   // an old node's tier 0-3 is drawn as this rarity
