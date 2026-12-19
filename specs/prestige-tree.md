@@ -301,3 +301,31 @@ The brief's "home set perks". A home furniture set is complete when every piece 
 | home_royal | Royal Kennel | Common | home_ruins | Royal Castle: your pet finds a free Basic Capsule a day |
 | home_full | Full House | Uncommon | home_royal | ALL FIVE: every perk doubled (20%, 2 rolls, 6 s, 2 answers, 2 capsules) |
 Also in 30k: BUG FIX in prestige-tree-fx.js, Kind Machine / Open Hand: the sure capsule rerolled the same capsule up to 600 times; from a Basic Capsule (1% Legendary) Open Hand still missed about 1 time in 400. It now keeps rolling on the Mega Capsule's odds when the 600 tries miss (never above Mythic). Measured: 0 misses in 3,000.
+
+## 37p · STAGE C, batch 1 (builder chat, Dec 18): 35 nodes, 219 built in all (197 new + 22 old). File: prestige-tree-batch1.js. Test: dev-tests/prestige-batch1.js (12)
+Jonah, Dec 18: "finish the prestige tree all of the nodes and new raritys". Asked; he chose BIG BATCHES (then, 19:06 MT: "make prestige tree builder sheducled"), ALL FOUR thin boughs first, and "new rarities" = NEW NODE RARITIES above Wilderland (names and prices NOT given yet: asked; do not invent them).
+| chain (ids) | bough | grows from | key | rarities | rule |
+|---|---|---|---|---|---|
+| mach_ease1..5 Warm Hands, Quick Study, Sure Hands, Natural, Old Hand | Machines | mach_mast | mastEase 10..50 | C C U U R | every Machine Mastery level needs that % fewer finished runs (fx mastLv) |
+| mach_new1..4 New Machine Smell .. Long Welcome | Machines | mach_fav2 | favNew 5, 10, 20, 40 | C U U R | a machine with fewer finished runs than that pays the favorite bonus (P.played is never reset, so this is once per machine) |
+| mach_least1..3 Dusty Corner, Back Row, No Machine Left Behind | Machines | mach_daily | favLeast 1..3 | U R E | your N least-played machines (of those played) pay the favorite bonus |
+| mach_dayx1..2 Daily Practice, Daily Drill | Machines | mach_daily | mastDayX 2, 3 | U R | the Machine of the Day counts its runs x2 / x3 toward Mastery |
+| prize_tenth1..4 Lucky Tenth .. Blessed Tenth | Prizes | prize_fresh | capTenthN 2..5 | C U R E | every 10th capsule rolls N times, keeps the rarest (old roll only) |
+| prize_tcut1..3 Lucky Eighth, Sixth, Fifth | Prizes | prize_tenth1 | capTenthCut 2, 4, 5 | U R E | the lucky capsule comes every (10 - cut)th |
+| prize_tmin1..3 No Duds, Fair Company, Fine Company | Prizes | prize_tenth2 | capTenthR 1..3 | C U R | the lucky capsule is never below Uncommon / Rare / Epic |
+| root_favtool1..5 Favorite Tools .. Master's Bench | Roots | root_tools1 | toolFavLv 2..10 | C U R R E | after a Rebirth the favorite machine's Workshop upgrades start that many levels above toolLv |
+| stars_ore1..4 Ore Sack, Cart, Train, Vault | Rebirth and Stars | stars_mine1 | keepOre 10, 25, 50, 75 | C U R E | that % of Deep Mines ore is kept through a Rebirth |
+| learn_stick1..2 Stick With It, Know It Cold | Learning | learn_deck1 | eduDeckN 2, 3 | U R | a missed question leaves the practice deck after N right answers |
+Counts after this batch (built / planned): Common 23 / 130, Uncommon 36 / 178, Rare 43 / 105, Epic 48 / 110, Legendary 39 / 45, Mythic 4 / 5, Cosmic 0 / 1, Wilderland 4 / 4, old 22 / 22. 381 TO GO: mostly Common (107) and Uncommon (142), then Rare 62, Epic 62, Legendary 6, Mythic 1, Cosmic 1.
+Not built, with the reason: "start a Rebirth with N miners hired" (idle.hires may set the next hire's price: read the mines code first); expUp / saves kept through a Rebirth (their shape was not read); new Automation nodes (the shell's auto code was not read).
+
+## THE SCHEDULED BUILDER (Jonah, Dec 18 19:06 MT). Read this whole file first, then HANDOFF.md's last entries.
+- ONE RUN = one batch of about 20 nodes (2 to 5 chains), each with a rule that works, wired where the rule is decided, and a dev-tests/prestige-batchN.js that checks the rule for real. New file prestige-tree-batchN.js, added to the list in "Wilderland Arcade.dc.html" right after the previous batch file. Record the batch here (the table above is the pattern) and update the counts line.
+- RARITIES: fill what is short. Most new nodes must be Common and Uncommon; never go past a rarity's planned count; WLTree.planTotal() must stay 1,000,000. Do NOT add the new rarities until Jonah has given their names and prices.
+- RULES (the top of this file): old nodes untouched; P.ptree only gains keys; never refund, remove, reset or lower anything; no node multiplies ALL tickets; at most 1 new node in 6 is a plain number; capsules never give Cosmic or Wilderland; nothing touches Snow Kingdom, The Wilds, Sugar Siege, Monty's Mountains, Skyward or the Learn Arcade; Learning nodes never reveal an answer early or make a question easier; no emojis; every name different from every other node's name (dev-tests/prestige-find.js checks).
+- READ THE CODE THAT DECIDES A RULE BEFORE WIRING A NODE INTO IT. If a rule cannot be wired safely in this run, leave it out and write the reason here.
+- IDEAS NOT YET TAKEN (check each against the code first): the brief's unbuilt ideas listed under each bough above; a combo that survives one run on another machine; critters that stay on screen longer; a capsule that shows two prizes and you keep one (needs a reveal screen); pet nodes that share XP with the bench; a Rebirth that keeps part of expUp; Learning: a count of questions practised shown on the card.
+- THICKEN THE THIN BOUGHS FIRST (Jonah): Automation (5), then Machines, Rebirth and Stars, Prizes, Learning.
+- LOCK: add `PT IN PROGRESS: batch N since <UTC time>` as the LAST line of this file and push it (docs-only commit) before starting; if such a line is less than 100 minutes old, stop without changing anything. Remove the line in the build's commit.
+- STOP when 600 nodes exist (or only the new rarities are left): write that in HANDOFF.md and change nothing.
+
