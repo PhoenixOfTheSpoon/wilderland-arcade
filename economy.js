@@ -196,6 +196,8 @@ const catchCritter = (c, ev) => { if (!host) return; c.remove(); const P = host.
   else if (r < .66) { addBuff(P, {kind:'game', m:3*R, s:90, n:'DOUBLE TIME ×'+(Math.round(3*R*10)/10)}); msg = 'DOUBLE TIME! Games pay ×'+(Math.round(3*R*10)/10)+' for 90 seconds'; }
   else if (r < .86) { const need = window.WLP ? window.WLP.rebirthNeed(P) : 1e7; const gain = Math.min(Math.max(50, (P.tickets||0)*.15), need*.04) * R; host.addTix(Math.round(gain), {x:ev.clientX, y:ev.clientY}); msg = 'LUCKY JACKPOT! +'+fmt(gain)+' tickets'; }
   else { ticketRain(P); msg = 'TICKET RAIN! Click the falling tickets!'; }
+  let nth = false; try { nth = !!(E.critNth && E.critNth(P)); } catch (e) { nth = false; }   /* 37x: Prestige Tree batch 7, Rain Dance: every 10th (to 4th) critter you catch also brings a Ticket Rain; false without the node */
+  if (nth) { ticketRain(P); msg = r < .86 ? msg + ' · AND A TICKET RAIN!' : 'TICKET RAIN, AND ONE MORE ON TOP!'; }
   let spark = null; try { spark = E.critCombo ? E.critCombo(host.P()) : null; } catch (e) { spark = null; }   /* 37v: Prestige Tree batch 5, Critter Spark: a catch warms a live combo again (and may add to it); null without the node */
   host.toast(msg); host.sfx('win'); host.setP({critters:(P.critters||0)+1, ...(spark && spark.g && spark.n >= 1 && spark.t > 0 ? {combo:spark} : {})}); };
 // Ticket Rain: one light canvas on top of everything (also full screen and games). Tickets fall for the whole boost;
@@ -205,7 +207,7 @@ let rainOn = null;
 E.rainVis = () => { try { return localStorage.getItem('wl-rain-vis') !== 'off'; } catch(e) { return true; } };
 E.setRainVis = on => { try { localStorage.setItem('wl-rain-vis', on ? 'on' : 'off'); } catch(e) {} if (rainOn && rainOn.vis) rainOn.vis(on); };
 const ticketRain = P => { const need = window.WLP ? window.WLP.rebirthNeed(P) : 1e7; const val = Math.max(5, Math.round(Math.min(need*.0015, Math.max(20, (P.tickets||0)*.004)) * E.critterReward(P)));
-  const dur = Math.min(60000, 9000*E.buffLen(P)); if (rainOn) { rainOn.end = Math.min(now() + 90000, rainOn.end + dur); return; }   // a rain lasts at most a minute (and up to 90 s if stacked)
+  const dur = Math.min(60000, 9000*E.buffLen(P)); if (rainOn) { let cap = 90; try { const f = E.critFx ? E.critFx(P) : null; if (f && f.rainMax >= 90 && f.rainMax <= 240) cap = f.rainMax; } catch (e) { cap = 90; }   /* 37x: Prestige Tree batch 7, Long Shower: joined rains may last 2 to 4 minutes (90 s without the node) */ rainOn.end = Math.min(now() + cap*1000, rainOn.end + dur); return; }   // a rain lasts at most a minute (and up to 90 s if stacked)
   const dpr = Math.min(2, window.devicePixelRatio||1), cv = el('canvas', {cls:'wle-raincv', 'aria-hidden':'true'}), pill = el('div', {cls:'wle-rainpill'}); document.body.append(cv, pill);
   const g = cv.getContext('2d'); let W = 0, H = 0; const size = () => { W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; g.setTransform(dpr,0,0,dpr,0,0); }; size(); addEventListener('resize', size);
   const R = rainOn = {end: now() + dur, total:0, caught:0, landed:0, pend:0, val}, tix = [], low = () => reduced(), every = () => low() ? 520 : 260;
