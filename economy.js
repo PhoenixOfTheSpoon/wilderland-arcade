@@ -199,7 +199,9 @@ const catchCritter = (c, ev) => { if (!host) return; c.remove(); const P = host.
   let nth = false; try { nth = !!(E.critNth && E.critNth(P)); } catch (e) { nth = false; }   /* 37x: Prestige Tree batch 7, Rain Dance: every 10th (to 4th) critter you catch also brings a Ticket Rain; false without the node */
   if (nth) { ticketRain(P); msg = r < .86 ? msg + ' · AND A TICKET RAIN!' : 'TICKET RAIN, AND ONE MORE ON TOP!'; }
   let spark = null; try { spark = E.critCombo ? E.critCombo(host.P()) : null; } catch (e) { spark = null; }   /* 37v: Prestige Tree batch 5, Critter Spark: a catch warms a live combo again (and may add to it); null without the node */
-  host.toast(msg); host.sfx('win'); host.setP({critters:(P.critters||0)+1, ...(spark && spark.g && spark.n >= 1 && spark.t > 0 ? {combo:spark} : {})}); };
+  let errand = null; try { errand = E.critChal ? E.critChal(host.P()) : null; } catch (e) { errand = null; }   /* 38a: Prestige Tree batch 10, Errand Runner: a catch moves challenges one step on; null without the node */
+  if (errand && errand.chal && errand.n > 0) msg += ' · ' + (errand.n > 1 ? errand.n + ' CHALLENGES' : 'A CHALLENGE') + ' MOVED ON';
+  host.toast(msg); host.sfx('win'); host.setP({critters:(P.critters||0)+1, ...(spark && spark.g && spark.n >= 1 && spark.t > 0 ? {combo:spark} : {}), ...(errand && errand.chal && errand.n > 0 ? {chal:errand.chal} : {})}); };
 // Ticket Rain: one light canvas on top of everything (also full screen and games). Tickets fall for the whole boost;
 // tap one to catch it for double value, or let it land — every ticket that lands still goes into your counter.
 let rainOn = null;

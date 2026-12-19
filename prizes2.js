@@ -377,17 +377,26 @@ const genChal = (key, weekly, P, games) => { const r = rng(key); const pick = [.
     const tgt = ty.tgt && g ? nice(g.target * (weekly ? 2 : 1) * (1 + d*.5)) : 0;
     const rw = (i==2 || r() < .3) ? {k:'cap', v: weekly ? 'deluxe' : 'basic'} : {k:'tix', v: nice((weekly?6000:800) * (1+d) * Math.max(1, W.globalMult(P)))};
     return {t:ty.t, n, g: g && g.id, gn: g && g.title, tg:tgt, prog:0, claimed:false, rw, seen:[]}; }); };
+// 38a: Prestige Tree batch 10 (prestige-tree-batch10.js), Lost and Found: with W.chalKeep(P) === true the rewards of challenges that were FINISHED but not claimed
+// when their list is replaced are kept in P.chal.owed (the newest 20, [{k:'tix'|'cap', v}]) and claimed from the Challenges page. Without the node nothing changes.
+const chalLost = (P, s) => { try { return W.chalKeep && W.chalKeep(P) === true && s && Array.isArray(s.list) ? s.list.filter(x => x && !x.claimed && x.prog >= x.n && x.rw && (x.rw.k == 'cap' || (x.rw.k == 'tix' && x.rw.v > 0 && isFinite(x.rw.v)))).map(x => ({k:x.rw.k, v:x.rw.v})) : []; } catch (e) { return []; } };
 W.ensureChal = (P, games) => { const C = P.chal||{}; let ch = false; const out = {...C};
+  { const L = (C.d && C.d.key !== today() ? chalLost(P, C.d) : []).concat(C.w && C.w.key !== weekKey() ? chalLost(P, C.w) : []); if (L.length) out.owed = (Array.isArray(C.owed) ? C.owed : []).concat(L).slice(-20); }
   if (!C.d || C.d.key !== today()) { out.d = {key:today(), list:genChal('d'+today(), false, P, games)}; ch = true; }
   if (!C.w || C.w.key !== weekKey()) { out.w = {key:weekKey(), list:genChal('w'+weekKey(), true, P, games)}; ch = true; }
   return ch ? {chal:out} : null; };
-const bump = (P, fn) => { const C = P.chal; if (!C) return null; const out = {d:C.d && {...C.d, list:C.d.list.map(x=>({...x}))}, w:C.w && {...C.w, list:C.w.list.map(x=>({...x}))}};
+const bump = (P, fn) => { const C = P.chal; if (!C) return null; const out = {...C, d:C.d && {...C.d, list:C.d.list.map(x=>({...x}))}, w:C.w && {...C.w, list:C.w.list.map(x=>({...x}))}};   /* 38a: other keys of P.chal (owed) stay */
   [out.d, out.w].forEach(s => s && s.list.forEach(x => { if (x.prog < x.n) fn(x); x.prog = Math.min(x.n, x.prog); })); return {chal:out}; };
-W.onFinish = (P, g, score, tix) => bump(P, x => {
-  if (x.t=='play') x.prog++; if (x.t=='playG' && x.g==g) x.prog++; if (x.t=='tix') x.prog += tix;
+// 38a: Prestige Tree batch 10 may give W.chalFx(P, g, learn) = {k, any, tx, edu}: a finished run counts k times toward "Finish N games" challenges (On a Roll,
+// Study Hall), a Learn-mode run counts once for "Finish N games of X" on any machine (any), the run's tickets count twice toward "Earn tickets" (tx 2), and the
+// Learn bonus of a right answer counts toward "Earn tickets" (edu). Every answer is checked here; without the file, or with an odd answer, the old rule.
+const chalFx = (P, g, learn) => { const NO = {k:1, any:false, tx:1, edu:false}; try { const f = W.chalFx ? W.chalFx(P, g, learn) : null; return f && typeof f == 'object' ? {k:[2, 3, 4, 5].includes(f.k) ? f.k : 1, any:f.any === true, tx:f.tx === 2 ? 2 : 1, edu:f.edu === true} : NO; } catch (e) { return NO; } };
+W.chalBump = (P, fn) => bump(P, fn);
+W.onFinish = (P, g, score, tix, learn) => { const f = chalFx(P, g, learn === true); return bump(P, x => {
+  if (x.t=='play') x.prog += f.k; if (x.t=='playG') { if (x.g==g) x.prog += f.k; else if (f.any) x.prog++; } if (x.t=='tix') x.prog += tix*f.tx;
   if (x.t=='variety' && !(x.seen||[]).includes(g)) { x.seen = [...(x.seen||[]), g]; x.prog = x.seen.length; }
-  if (x.t=='score' && x.g==g && score >= x.tg) x.prog = x.n; });
-W.onEdu = P => bump(P, x => { if (x.t=='learn') x.prog++; });
+  if (x.t=='score' && x.g==g && score >= x.tg) x.prog = x.n; }); };
+W.onEdu = (P, b) => { const f = chalFx(P, null, true); return bump(P, x => { if (x.t=='learn') x.prog++; if (f.edu && x.t=='tix' && b > 0 && isFinite(b)) x.prog += b; }); };
 W.onBuy = P => bump(P, x => { if (x.t=='buy') x.prog++; });
 
 // ---------------- capsules (tickets only, odds always shown) ----------------
@@ -415,7 +424,8 @@ W.rollCap = rollCap;
 W.autoCapTick = P => { const A0 = P.capAuto||{}; if (!A0.on) return null; const c = CAPS.find(x => x.id == A0.id && !x.gold) || CAPS[0], price = capPrice(c, P), lim = Math.max(1, Math.min(50, A0.lim||10)), budget = (P.tickets||0)*lim/100;
   const n = Math.min(W.capAutoMax ? W.capAutoMax(P) : 200   /* 37r: Prestige Tree, Wider Chute chain (prestige-tree-batch2.js): up to 500 */, Math.floor(budget/price)); if (n < 1) return null; const prizes = {...(P.prizes||{})}; let best = null;
   for (let i = 0; i < n; i++) { const it = (W.rollCap || rollCap)(c, {...P, prizes, capsules:(P.capsules||0)+i}); prizes[it.id] = (prizes[it.id]||0)+1; if (!best || it.r > best.r) best = it; }
-  return {n, best:best ? R[best.r].n : '', patch:{tickets:(P.tickets||0) - n*price, prizes, capsules:(P.capsules||0)+n, capAutoN:((P.capAutoN||0) + n)}}; };
+  let cb = null; try { cb = W.capChal ? W.capChal(P, n, 'auto') : null; } catch (e) { cb = null; }   /* 38a: Prestige Tree batch 10, Bulk Order: capsules opened for you count toward "Buy N prizes" challenges; null without the node */
+  return {n, best:best ? R[best.r].n : '', patch:{tickets:(P.tickets||0) - n*price, prizes, capsules:(P.capsules||0)+n, capAutoN:((P.capAutoN||0) + n), ...(cb && cb.chal ? {chal:cb.chal} : {})}}; };
 // 30x Golden Capsule: Mythic, Cosmic or Wilderland. Wilderland = the Golden-Star prizes of the collections (not the Golden Hall's prestige pieces, not the Monument).
 const rollGold = c => { const tot = c.odds.reduce((a,b)=>a+b,0), r = Math.random()*tot; let acc = 0, tier = 5; for (let i = 0; i < 8; i++) { if (!c.odds[i]) continue; acc += c.odds[i]; tier = i; if (r < acc) break; }
   const pool = CAT.filter(it => it.r === tier && !it.season && !it.repeat && !it.noCap && it.col !== 'golden'); return pool[Math.floor(Math.random()*pool.length)] || CAT.find(it => it.r === 5) || CAT[0]; };
@@ -774,6 +784,9 @@ W.mount = (root, api) => {
         box.appendChild(E('div', {cls:'wlp-row', style:{marginBottom:'6px'}}, E('div', {style:{flex:1, minWidth:0}}, E('div', {style:{fontWeight:700, color:'#015640'}}, ty.txt(x.n, x.gn, x.tg)), E('div', {cls:'wlp-bar', style:{marginTop:'5px'}}, E('div', {style:{width:pct+'%', background:done?'#00B451':'#F9BF01'}})), E('div', {cls:'wlp-small'}, W.fmt(x.prog)+' / '+W.fmt(x.n))), b)); }); };
     const ready = ['d','w'].flatMap(w => ((C[w]||{}).list||[]).map((x, i) => ({w, i, x})).filter(o => o.x.prog >= o.x.n && !o.x.claimed));
     if (ready.length) box.appendChild(E('button', {cls:'wlp-buy', style:{width:'auto', margin:'10px 0 0', padding:'10px 18px'}, onclick:()=>claimAll()}, '🎁 Claim all ('+ready.length+')'));
+    { const owed = Array.isArray(C.owed) ? C.owed.filter(r => r && (r.k == 'cap' || r.k == 'tix')) : []; if (owed.length) { const ot = owed.reduce((a, r) => a + (r.k == 'tix' && r.v > 0 && isFinite(r.v) ? r.v : 0), 0), oc = owed.filter(r => r.k == 'cap').length;   /* 38a: Prestige Tree batch 10, Lost and Found */
+        box.appendChild(E('div', {cls:'wlp-box', id:'wlp-owed', style:{marginTop:'10px'}}, E('div', {style:{fontWeight:800, color:'#015640'}}, 'Lost and Found'), E('div', {cls:'wlp-small'}, 'Rewards of challenges you finished but did not claim in time: '+[ot ? W.fmt(ot)+' tickets' : '', oc ? oc+' capsule'+(oc > 1 ? 's' : '') : ''].filter(Boolean).join(' and ')+'.'),
+          E('button', {cls:'wlp-buy', style:{width:'auto', margin:'8px 0 0', padding:'8px 16px'}, onclick:()=>claimOwed()}, 'Claim ('+owed.length+')'))); } }
     sec('TODAY’S CHALLENGES', C.d, 'New ones every day at midnight.'); sec('THIS WEEK’S CHALLENGES', C.w, 'Bigger goals, bigger rewards. New ones every week.');
     return box; };
   const claimAll = () => { let p = P(), tix = 0, caps = []; const C = {...(p.chal||{})};
@@ -781,6 +794,9 @@ W.mount = (root, api) => {
     if (!tix && !caps.length) return; set({chal:C, ...(tix && !api.admin() ? {tickets:(p.tickets||0)+tix, earned:(p.earned||0)+tix} : {})}); api.sfx('win');
     api.toast('CHALLENGES CLAIMED'+(tix ? ' · +'+W.fmt(tix)+' TICKETS' : '')+(caps.length ? ' · '+caps.length+' CAPSULE'+(caps.length>1?'S':'') : ''));
     caps.forEach((id, k) => setTimeout(() => openChal(id), k * 900)); render(); };
+  const claimOwed = () => { const p = P(), C = p.chal||{}, L = Array.isArray(C.owed) ? C.owed : []; if (!L.length) return; let tix = 0; const caps = []; L.forEach(r => { if (r && r.k == 'tix' && r.v > 0 && isFinite(r.v)) tix += r.v; else if (r && r.k == 'cap') caps.push(r.v); });
+    const C2 = {...C}; delete C2.owed; set({chal:C2, ...(tix && !api.admin() ? {tickets:(p.tickets||0)+tix, earned:(p.earned||0)+tix} : {})}); api.sfx('win');
+    api.toast('LOST AND FOUND'+(tix ? ' · +'+W.fmt(tix)+' TICKETS' : '')+(caps.length ? ' · '+caps.length+' CAPSULE'+(caps.length>1?'S':'') : '')); caps.forEach((id, k) => setTimeout(() => openChal(id), k * 900)); render(); };
   const claim = (which, i) => { const p = P(), C = p.chal; const s = C && C[which]; if (!s) return; const x = s.list[i]; if (!x || x.claimed || x.prog < x.n) return;
     const list = s.list.map((y,j) => j==i ? {...y, claimed:true} : y); const chal2 = {...C, [which]:{...s, list}};
     if (x.rw.k=='tix') { if (!api.admin()) set({chal:chal2, tickets:(p.tickets||0)+x.rw.v, earned:(p.earned||0)+x.rw.v}); else set({chal:chal2}); api.sfx('win'); api.toast('CHALLENGE COMPLETE · +'+W.fmt(x.rw.v)+' TICKETS'); render(); }
@@ -795,7 +811,8 @@ W.mount = (root, api) => {
   const openCap = (c, free) => { if (c.gold) return openGold(c); const p = P(), price = capPrice(c,p);
     if (!free && (p.tickets||0) < price) { api.sfx('bad'); return api.toast('NEED '+W.fmt(price-(p.tickets||0))+' MORE TICKETS'); }
     const n = free ? 1 : capN(c, p), prizes = {...(p.prizes||{})}, got = []; for (let i = 0; i < n; i++) { const it = (W.rollCap || rollCap)(c, {...p, prizes, capsules:(p.capsules||0)+i});   /* 27v: through W.rollCap so the Prestige Tree's capsule nodes apply; capsules = how many were opened before this one */ prizes[it.id] = (prizes[it.id]||0)+1; got.push(it); }
-    set({tickets:(p.tickets||0)-(free?0:price*n), prizes, capsules:(p.capsules||0)+n});
+    let cb = null; try { cb = W.capChal ? W.capChal(p, n, free ? 'free' : 'hand') : null; } catch (e) { cb = null; }   /* 38a: Prestige Tree batch 10, Capsule Receipt: a capsule you open counts as a prize bought for "Buy N prizes" challenges; null without the node */
+    set({tickets:(p.tickets||0)-(free?0:price*n), prizes, capsules:(p.capsules||0)+n, ...(cb && cb.chal ? {chal:cb.chal} : {})});
     const best = got.reduce((a, b) => b.r > a.r ? b : a, got[0]);
     if (n > 1) { const by = {}; got.forEach(it => by[it.r] = (by[it.r]||0)+1); api.toast('OPENED '+n+' CAPSULES · '+Object.keys(by).sort((a,b)=>b-a).map(r => by[r]+' '+R[r].n).join(', ')); }
     reveal(best, (free?'FREE ':'')+(n > 1 ? 'BEST OF '+n+' · ' : '')+c.n.toUpperCase()+' · '+R[best.r].n.toUpperCase()); checkCols(); render(); };
