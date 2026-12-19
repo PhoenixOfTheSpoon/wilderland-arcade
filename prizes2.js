@@ -570,7 +570,7 @@ W.mount = (root, api) => {
   const games = api.games();
   let bumpK = null, expN = 1; const MEM = (() => { try { return JSON.parse(localStorage.getItem('wl-pz-mem')) || {}; } catch(e) { return {}; } })();
   let moreTabs = false, filtOpen = false;
-  let tab = api.tab || MEM.tab || 'shop', colF = MEM.colF || 'featured', thF = MEM.thF || 'all', doneF = MEM.doneF || 'all', rarF = MEM.rarF != null ? MEM.rarF : -1, affordOnly = !!MEM.affordOnly, live = true, q = '', upgF = MEM.upgF || 'all', catF = MEM.catF || 'all', avOff = null;
+  W.curTab = () => tab;   /* 37q (Jonah Dec 18: "a moderator went to workshop as a task and it didn't count"): the page that is really showing. The shell only knew the tab it had ASKED for, and forgot that as soon as this panel opened, so staff "Visit the Upgrade Workshop" and "Look at the Prestige Tree" were counted as a Prize Counter visit, and a tab clicked inside the panel was never seen at all */ let tab = api.tab || MEM.tab || 'shop', colF = MEM.colF || 'featured', thF = MEM.thF || 'all', doneF = MEM.doneF || 'all', rarF = MEM.rarF != null ? MEM.rarF : -1, affordOnly = !!MEM.affordOnly, live = true, q = '', upgF = MEM.upgF || 'all', catF = MEM.catF || 'all', avOff = null;
   const wrap = E('div', {cls:'wlp'+(api.lowFx()?' wlp-low':'')}); root.appendChild(wrap);
   const P = () => api.P();
   const set = patch => { api.setP(patch); };
