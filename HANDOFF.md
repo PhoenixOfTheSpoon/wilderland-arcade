@@ -3285,3 +3285,11 @@ LEFT, in order:
 - TESTS RUN: new dev-tests/arcfall.js 12 pass (opens from the arcade, all places reachable, tap arc, spin, bow, a warden fight, shrine save into gdata.arc, Leave, Continue); smoke clean.
 - NOT TESTED: by hand by a person (difficulty, prices and feel are first guesses); touch controls on a real phone; a real Chromebook; an admin block arriving WHILE the game is open (it will stay open until left); the arcade's "Now playing" pill overlaps the quest box in the top right corner for a moment.
 - NAME: "Arcfall Kingdom", the region and warden names are the builder chat's; Jonah has not named anything.
+
+## 2026-12-38o (builder chat, Dec 20 ~18:15 to 18:40 UTC) — THE CONSUME GAME, first playable (a new Developed Game)
+- Jonah, Dec 20: "developed and call it The Consume Game" (the idle 3D vault-vacuum game planned as Vault Vac). Spec and every number: specs/consume-game.md.
+- consume.js (NEW, window.WLConsume, loaded on first open; three.js from vendor/ only): one vault, hold to suck treasure up a hose into a tank, Empty tank -> loot, six upgrades, a sweeping laser and a patrolling guard robot that only PAUSE the hose (never while a card is open, never while away), Auto-Vac with away earnings capped at 8 h. Save gdata.consume (v:1, only add fields).
+- Hooks: "Wilderland Arcade.dc.html": an XTRA card {id:'consume'} in Developed Games (the zone now counts 10 cabinets with Arcfall Kingdom), openConsume() (modelled on openLiz, saves at most every 10 s like Cog Hollow), xOpen, modApi gameList, onBlocks close list. events-admin.js: the game list and the spotlight exclusion list.
+- Also this session: the finished Prestige Tree scheduled task was turned into the hourly "Games Polish builder" (specs/games-polish.md).
+- TESTS RUN: dev-tests/consume.js NEW (18 pass: card on the floor, opens, help first time, suck, empty, nothing without holding, laser alarm pauses and takes nothing, robot shoos, upgrades work, Auto-Vac earns, keys stay inside, U and Escape, save in gdata.consume, 20 h away pays 8 h, event lock closes it, no page errors). Screenshots looked at.
+- NOT TESTED: a real phone or Chromebook by hand; two devices on live Firebase; long play balance (all numbers are first guesses); smoke.js passes (41 games, no errors).
