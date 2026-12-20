@@ -3338,3 +3338,24 @@ LEFT, in order:
 - Shell: only the build label. qol.js: What's New entry + WN.v.
 - TESTS RUN: dev-tests/gp-rhythm.js (NEW, 34 checks: desktop + emulated iPhone 12, card, Perfect / Good / empty tap / missed note, combo 10 and the Leaf at 15, Animations off, reload and resume, an old-format snapshot, song end and the 0.9 s guard, unreadable record file) pass; beat-arrows pass; smoke clean (41 games). Screenshots looked at.
 - NOT TESTED: a real phone or school Chromebook; sound by ear; the Learning-on quiz when stamina runs out; Easy and Hard; the Acorn and Star shapes on the stage (seen only in the card); a full natural song played by hand (the test places its own notes).
+
+## 2026-12-38s (scheduled Games Polish builder, Dec 20 ~21:16 UTC) — GAMES POLISH lap 1, game 4: Bounce Up (Classic)
+- Spec: specs/games-polish.md (the Log has the short version). Next run takes row 5, breakout.
+- ONLY the Classic game in games-more.js (`A.register('bounce', ...)`) changed. bounce-mode.js (the picker) and every bounce-rpg-*.js (Skyward) are untouched.
+- What changed in games-more.js:
+  - Layout: the canvas sits in a 480 x 560 wrapper (`data-gp=bu-wrap`) so the help card has a parent.
+  - Rules: every physics, platform, coin, score and parachute line is word for word what it was. The new code only hangs off them: `onBounce(q)`, `onBreak(q)`, `onCoin(q)`, `onChute()`, `track()` (after the score line), `endRun()` (the old game-over callback plus the records), `begin()` (starts a run unless the card is open or `overT`, 0.7 s after a run ends, is still running).
+  - Drawing: the old inline render is now `draw()` with `platAt(G, q, t)`, `coinAt`, `canopy`, `hopperAt`, `costumeAt`, `overlay(big, lines, col)` (own start and end screens with the How to play button `HB`). Sky colours come from `SKY` (day, sunset by 950, night by 1,600; before it switched to night at 1,000). Plank halves, coin sparks, wing flaps and star twinkle only when `A.lowFx` is off; pops, banners, the parachute and the best line always.
+  - Banners: `banner(text, tone, now)`; they queue (`banQ`, 3 at most) so two at the same height do not overwrite each other; the parachute one jumps the queue. They sit at y 74, under the arcade's own toasts.
+  - Platforms gained a transient `sq` (dip timer). It can end up in a snapshot; it is harmless and optional.
+  - Records: localStorage `wl-bounce-rec` = `{bs, bh, bc, c, sp, sv, r, cs}` (best score, best height, most coins in a run, coins, springs, parachute saves, runs, chosen costume). Nothing in it ever goes down. Written when a run ends, every 500 of height, at a new costume, when passing the best height and when the game closes. If the stored text cannot be parsed, `recBad` stops ALL writes. Device-local; NOT in the cloud save.
+  - Costumes: `CO` (none 0, scarf 500, cap 1,500, cape 3,000 best score); a newly earned one is put on at once with a banner and named on the end screen; `coNow()` falls back to none if the stored choice is not earned. Drawn over the hopper, after `A.charAnim`.
+  - Help: `openHelp/closeHelp`, only from the start or end screen; `helpKey` (window, capture) takes Escape/Enter/Space while the card is open. No new arcade-wide key.
+  - Snapshot: still `v:1`, gained `top, springs, saves`; an old snapshot without them loads with zeros (top from the hopper's height).
+  - Hooks: `window.Arcade._dbg.bounce` = `gp()`, `on(kind, coin)` (a platform right under the hopper), `warp(height)`, `fall()`, `set({chutes, overT})`, `help()`. Removed when the game closes.
+- dev-tests/bounce-rpg.js (a Skyward test) pinned Classic to a byte-for-byte hash. That hash is replaced by a check that 12 rule lines are still word for word in the block, and its two snapshot checks now expect the three added fields.
+- Shell: only the build label. qol.js: What's New entry + WN.v.
+- TESTS RUN: dev-tests/gp-bounce.js (NEW, 36 checks: picker, card, each platform kind, coin, Animations off, Scarf at 500, parachute, reload and resume, end screen guard, an old-format snapshot, unreadable record file, emulated iPhone 12 with a held finger) pass 3 times in a row; bounce-rpg (32), bounce-public, bounce-journal, balls pass; smoke clean (41 games). Screenshots looked at.
+- NOT MINE: dev-tests/bounce-rpg3.js fails 2 checks ("adding mushrooms moved nothing", "24z: the sky stops at the top of Windy Heights") on untouched origin/main too (checked in a git worktree). They are Skyward checks.
+- NOT TESTED: a real phone or school Chromebook; sound by ear; the Learning-on quiz after a fall; the Acorn Cap and Star Cape in play (seen only in the card); a long natural run played by hand (the test lifts the hopper with its hook).
+
