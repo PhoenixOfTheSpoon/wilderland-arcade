@@ -3307,3 +3307,18 @@ LEFT, in order:
 - Shell: only the build label. qol.js: What's New entry + WN.v.
 - TESTS RUN: dev-tests/gp-2048.js (NEW, 26 checks: desktop + emulated iPhone 12 with a real touch swipe, reload and resume, unreadable record file) pass; smoke clean (41 games); rebirth-open-game pass.
 - NOT TESTED: a real phone or school Chromebook; sound by ear; the NO MOVES LEFT splash and the Learning-on "stuck" quiz after this change (their code was not edited); board sizes 3 and 5 by screenshot (only 4 and 6 were looked at).
+
+## 2026-12-38q (scheduled Games Polish builder, Dec 20 ~19:16 UTC) — GAMES POLISH lap 1, game 2: Air Hockey
+- Nobody was watching; nothing was asked. Brief: specs/games-polish.md (the Log line there is the short form). The session's add_repo tool was not there; the repository was already checked out and pushing worked, so the run went on.
+- games-more3.js, the `A.register('airhockey', ...)` block ONLY. Marked `38q`.
+  - Layout: the canvas now sits in a 400 x 600 wrapper (`data-gp=ah-wrap`, margin auto) so the table is centred and the help card has a parent. Pointer maths use getBoundingClientRect, so nothing else moved.
+  - Drawing: the old inline render is replaced by `table()`, `mallet()`, `emblem()`, `draw()`, `overlay()` (own start/end screens with wrapped lines and the How to play button `HB`). `fxStep(dt)` runs particles, the puck trail, the goal banner timer `gT` and the shake `shT`. Particles, trail and shake only when `A.lowFx` is off; the banner always.
+  - Goal: `celebrate(mine, pts)`; after a counted goal `serveT = 1.15` (was 0.6) while the match is still on. The Learning quiz path got the same two calls in its "wrong answer" callback.
+  - Records: localStorage `wl-hockey-rec` = `{w, l, s, bs, br, so, em}` (wins, losses, streak, best streak, longest rally, 7 to 0 wins, chosen badge). Only `s` can go down (a loss ends the streak). If the stored text cannot be parsed, `recBad` stops ALL writes. Device-local; NOT in the cloud save.
+  - Badges: `EM` (plain 0, leaf 1, pine 3, star 7 wins); a newly earned one is put on at once and named on the end screen; `emNow()` falls back to plain if the stored choice is not earned.
+  - Help: `openHelp/closeHelp`, only from the start or end screen; `helpKey` (window, capture) takes Escape/Enter/Space while the card is open. No new arcade-wide key.
+  - Hooks: `window.Arcade._dbg.hockey` gained `gp()`, `set({sMe,sAi,rally,serveT})`, `goal(mine)`, `help()`; `s()` and `start()` are as before.
+- Unchanged on purpose: physics, walls, the 33b "a puck on your half is never nudged" rule, CPU speed, the score rule, ticket rate and target, the Big Mallet / Sleepy CPU upgrades, the `hockeyWins` stat, the snapshot `{v:1, sMe, sAi, score}`.
+- Shell: only the build label. qol.js: What's New entry + WN.v.
+- TESTS RUN: dev-tests/gp-airhockey.js (NEW, 31 checks: desktop + emulated iPhone 12, card, goal, win, loss, reload and resume, unreadable record file, Animations off) pass; hockey-own-half pass; smoke clean (41 games). Screenshots looked at.
+- NOT TESTED: a real phone or school Chromebook; a real finger drag (synthetic pointer events only); sound by ear; the Learning-on quiz after a CPU goal; the win confetti is mostly hidden under the end screen.

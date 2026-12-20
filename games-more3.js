@@ -118,18 +118,105 @@ A.register('sokoban', { mount(host, api){
 A.register('airhockey', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
   const {c,g,w,h} = A.canvas(host, 400, 600); c.style.touchAction = 'none';
+  // 38q (Games Polish, lap 1): the table is centred in a wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:400px;height:600px;margin:0 auto'; wrap.dataset.gp = 'ah-wrap'; host.appendChild(wrap); wrap.appendChild(c);
   const K = keysDown(), GOAL = 120; let st = 'ready', me, ai, puck, sMe, sAi, t = 0, quiz = false, ptr = null, serveT = 0, rally = 0, score = 0;
-  const reset = () => { if (__skip) { __skip = false; return; } me = {x:w/2, y:h-80, r:28, px:w/2, py:h-80}; ai = {x:w/2, y:80, r:28}; sMe = 0; sAi = 0; score = 0; serve(1); api.score(0); };
+
+  // ---- 38q (Games Polish, lap 1): drawn table, goal moment, hit sparks, records, mallet badges, How to play card ----
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  // records live on this device only (like wl-2048-rec). They only ever go up, except the running win streak, which a loss ends.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-hockey-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => Math.max(0, Math.floor(+REC[k] || 0));
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-hockey-rec', JSON.stringify(REC)); } catch(e) {} };
+  const EM = [{k:'plain', n:'Plain', need:0}, {k:'leaf', n:'Leaf', need:1}, {k:'pine', n:'Pine', need:3}, {k:'star', n:'Star', need:7}];
+  const emNow = () => { const e = EM.find(x => x.k == REC.em); return e && rn('w') >= e.need ? e.k : 'plain'; };
+  let gT = 0, gMine = false, gPts = 0, shT = 0, parts = [], trail = [], newEm = '', helpOpen = false, helpEl = null;
+  const HB = {x:w/2 - 78, y:h/2 + 84, w:156, h:40};   /* the How to play button on the start and end screens */
+  const burst = (x, y, n, sp, cols, up) => { if (A.lowFx) return; for (let i = 0; i < n; i++) { const a = up == null ? Math.random()*TAU : up + (Math.random() - .5)*2.2, v = sp*(.35 + Math.random()*.65); parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.45 + Math.random()*.35, max:.8, col:cols[i % cols.length], sz:2.5 + Math.random()*2.5}); } if (parts.length > 90) parts.splice(0, parts.length - 90); };
+  const celebrate = (mine, pts) => { gT = 1.15; gMine = mine; gPts = pts; if (!A.lowFx) { shT = .22; burst(w/2, mine ? 14 : h - 14, 22, 300, mine ? ['#E2B84A', '#FBF7EE', '#3F9B5B'] : ['#D9523F', '#FBF7EE'], mine ? Math.PI/2 : -Math.PI/2); } };
+  const emblem = (q, k, x, y, s) => { q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = Math.max(1.2, s*.16);
+    if (k == 'leaf') { q.fillStyle = '#DCE8B0'; q.beginPath(); q.moveTo(x - s*.75, y + s*.75); q.quadraticCurveTo(x - s*.9, y - s*.7, x + s*.8, y - s*.8); q.quadraticCurveTo(x + s*.75, y + s*.85, x - s*.75, y + s*.75); q.fill(); q.stroke(); q.beginPath(); q.moveTo(x - s*.55, y + s*.55); q.lineTo(x + s*.35, y - s*.35); q.stroke(); }
+    else if (k == 'pine') { q.fillStyle = '#8A5A3C'; q.beginPath(); q.rect(x - s*.16, y + s*.5, s*.32, s*.42); q.fill(); q.stroke(); q.fillStyle = '#F3EBD2'; q.beginPath(); q.moveTo(x, y - s); q.lineTo(x + s*.55, y - s*.2); q.lineTo(x + s*.28, y - s*.2); q.lineTo(x + s*.8, y + s*.55); q.lineTo(x - s*.8, y + s*.55); q.lineTo(x - s*.28, y - s*.2); q.lineTo(x - s*.55, y - s*.2); q.closePath(); q.fill(); q.stroke(); }
+    else if (k == 'star') { q.fillStyle = '#E2B84A'; q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r2 = i % 2 ? s*.45 : s; q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*r2, y + Math.sin(a)*r2); } q.closePath(); q.fill(); q.stroke(); }
+    else { q.fillStyle = 'rgba(255,255,255,.5)'; q.beginPath(); q.arc(x - s*.3, y - s*.3, s*.3, 0, TAU); q.fill(); } };
+  const disc = (x, y, r, fill, lw) => { g.beginPath(); g.arc(x, y, r, 0, TAU); if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.lineWidth = lw; g.stroke(); } };
+  const mallet = (m, col, dark, em) => { const hit = m.hitT != null && t - m.hitT < .12, r = m.r;
+    disc(m.x + 3, m.y + 5, r, 'rgba(43,42,38,.18)'); g.strokeStyle = INK; disc(m.x, m.y, r - 1.5, col, 3);
+    g.strokeStyle = dark; disc(m.x, m.y, r*.7, null, 3); g.strokeStyle = INK; disc(m.x, m.y, r*.44, dark, 2.5);
+    emblem(g, em, m.x, m.y, r*.27);
+    if (hit && !A.lowFx) { g.strokeStyle = 'rgba(255,255,255,.8)'; disc(m.x, m.y, r + 3, null, 3); } };
+  const STREAK = [[40,70,34],[300,120,26],[90,230,22],[250,410,30],[60,500,26],[330,540,20],[180,150,18],[150,470,20]];
+  const table = () => { g.fillStyle = '#E6EFEF'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(111,163,181,.22)'; g.lineWidth = 2; g.lineCap = 'round'; for (const [x, y, l] of STREAK) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y - l*.45); g.stroke(); }
+    g.lineWidth = 3; g.strokeStyle = '#6FA3B5'; g.fillStyle = 'rgba(111,163,181,.16)'; g.beginPath(); g.arc(w/2, 0, 80, 0, Math.PI); g.fill(); g.stroke(); g.beginPath(); g.arc(w/2, h, 80, Math.PI, TAU); g.fill(); g.stroke();
+    g.strokeStyle = '#D0604E'; g.beginPath(); g.moveTo(0, h/2); g.lineTo(w, h/2); g.stroke(); disc(w/2, h/2, 50, '#E6EFEF', 3);
+    g.globalAlpha = .3; emblem(g, 'pine', w/2, h/2 - 2, 24); g.globalAlpha = 1;
+    for (const [x, y] of [[84, h/2 - 150], [w - 84, h/2 - 150], [84, h/2 + 150], [w - 84, h/2 + 150]]) { g.strokeStyle = '#D0604E'; disc(x, y, 5, '#D0604E'); disc(x, y, 14, null, 2); }
+    g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke();
+    for (const y of [0, h - 9]) { g.fillStyle = INK; g.fillRect(w/2 - GOAL/2, y, GOAL, 9); for (const x of [w/2 - GOAL/2 - 9, w/2 + GOAL/2 - 1]) { g.fillStyle = '#8A5A3C'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, x, y ? h - 14 : 1, 10, 13, 3); g.fill(); g.stroke(); } } };
+  const overlay = (big, lines, tint) => { g.fillStyle = 'rgba(1,86,64,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, big, w/2, h/2 - 60);
+    g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, w/2, h/2 - 24 + i*23, w - 28));
+    g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 20); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25); };
+  const fxStep = dt => { if (gT > 0) gT -= dt; if (shT > 0) shT -= dt;
+    for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; if (q.life <= 0) { parts.splice(i, 1); continue; } q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= Math.pow(.05, dt); q.vy *= Math.pow(.05, dt); }
+    if (st == 'play' && puck && !A.lowFx && Math.hypot(puck.vx, puck.vy) > 520) { trail.push({x:puck.x, y:puck.y, life:.16}); if (trail.length > 10) trail.shift(); }
+    for (let i = trail.length - 1; i >= 0; i--) { trail[i].life -= dt; if (trail[i].life <= 0) trail.splice(i, 1); } };
+  const draw = () => { g.save(); if (shT > 0 && !A.lowFx) g.translate((Math.random() - .5)*6*shT/.22, (Math.random() - .5)*6*shT/.22);
+    table();
+    // score pips (7 each) by the centre line, the old big numbers stay on the right
+    for (let i = 0; i < 7; i++) { g.strokeStyle = INK; disc(16 + i*15, h/2 - 15, 5, i < (sAi||0) ? '#D9523F' : '#F4F8F8', 2); disc(16 + i*15, h/2 + 15, 5, i < (sMe||0) ? '#3F9B5B' : '#F4F8F8', 2); }
+    g.fillStyle = INK; g.font = '800 40px '+A.font; g.textAlign = 'right'; g.globalAlpha = .25; A.FT(g, String(sAi||0), w - 16, h/2 - 14); A.FT(g, String(sMe||0), w - 16, h/2 + 46); g.globalAlpha = 1;
+    if (st == 'play' && rally >= 3) { g.font = '700 12px '+A.font; g.textAlign = 'left'; g.fillStyle = INK; A.FT(g, 'RALLY '+rally+'  +'+rally*10, 12, h/2 + 38); }
+    for (const q of trail) { g.globalAlpha = q.life/.16*.22; disc(q.x, q.y, 14, INK); } g.globalAlpha = 1;
+    if (puck) { disc(puck.x + 2, puck.y + 4, puck.r, 'rgba(43,42,38,.18)'); g.strokeStyle = INK; disc(puck.x, puck.y, puck.r - 1, '#3A3833', 2.5); g.strokeStyle = '#A7A396'; disc(puck.x, puck.y, puck.r - 6, null, 2); disc(puck.x, puck.y, 3, '#E2B84A');
+      if (st == 'play' && serveT > 0) { g.globalAlpha = Math.min(1, serveT*2); g.strokeStyle = '#E2B84A'; disc(puck.x, puck.y, puck.r + 5 + serveT*16, null, 3); g.globalAlpha = 1; } }
+    if (ai) mallet(ai, '#D9523F', '#A93A2C', 'plain'); if (me) mallet(me, '#3F9B5B', '#2B7242', emNow());
+    for (const q of parts) { g.globalAlpha = Math.min(1, q.life/.3); g.fillStyle = q.col; g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.rect(q.x - q.sz, q.y - q.sz, q.sz*2, q.sz*2); g.fill(); g.stroke(); } g.globalAlpha = 1;
+    if (gT > 0 && st == 'play') { const k = Math.min(1, (1.15 - gT)/.12), a2 = Math.min(1, gT/.25), y = gMine ? h/2 - 150 : h/2 + 150; g.globalAlpha = a2; g.fillStyle = gMine ? '#E2B84A' : '#F3EBD2'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, w/2 - 120*k, y - 30, 240*k, 60, 14); g.fill(); g.stroke();
+      if (k >= 1) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 24px '+A.font; A.FT(g, gMine ? 'GOAL!' : 'CPU SCORES', w/2, y - 1); g.font = '700 13px '+A.font; A.FT(g, gMine ? '+'+gPts+' points' : ((sMe == 6 || sAi == 6) ? 'Match point' : 'Your serve'), w/2, y + 19); } g.globalAlpha = 1; }
+    else if (st == 'play' && serveT > 0 && gT <= 0 && (sMe == 6 || sAi == 6)) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 15px '+A.font; A.FT(g, 'MATCH POINT', w/2, puck.y > h/2 ? h/2 + 110 : h/2 - 100); }
+    g.restore();
+    if (st == 'ready') overlay('AIR HOCKEY', __skip ? ['Saved game', 'Tap or press Space to continue'] : [TOUCH ? 'Drag your green mallet with a finger' : 'Move your green mallet with the mouse', 'or use WASD or the arrow keys', 'First to 7 goals wins', TOUCH ? 'Tap to start' : 'Click or press Space to start']);
+    if (st == 'over') overlay(sMe > sAi ? 'YOU WIN!' : 'CPU WINS', [sMe+' to '+sAi+'  ·  '+A.fmt(score)+' points', sMe > sAi ? 'Win streak '+rn('s')+'  ·  '+rn('w')+' wins in all' : 'Longest rally so far: '+rn('br')+' hits', newEm ? 'New mallet badge: '+newEm+'!' : '', TOUCH ? 'Tap for a rematch' : 'Click or press Space for a rematch'].filter(Boolean), sMe > sAi ? '#E2B84A' : null); };
+  const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'ah-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:12px 14px;width:372px;max-height:572px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, tx) => { const d = mk('div', 'font-size:13px;line-height:1.32;margin:0 0 6px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div', 'font-size:18px;font-weight:700;margin:0 0 7px', 'How to play'));
+    line('Move.', (TOUCH ? 'Drag your green mallet with a finger. ' : 'Your green mallet follows the mouse. ') + 'WASD and the arrow keys work too. You stay on your half of the table.');
+    line('Score.', 'Knock the puck into the goal at the top. The CPU aims for the goal at the bottom. The first to 7 goals wins.');
+    line('Points.', 'A goal is 100 points, plus 10 for every mallet hit in that rally, so long rallies pay more. Winning the match adds 1,000.');
+    line('Serve.', 'After a goal the puck waits for a moment inside a gold ring, then it is live. A puck lying still on your half is yours: it never moves by itself.');
+    line('Tip.', 'The CPU follows the puck. Bounce it off a side wall so it comes at the goal from an angle.');
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:8px 0 4px', 'Your records on this device'));
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center'); grid.dataset.gp = 'ah-rec';
+    [['Wins', rn('w'), 'w'], ['Losses', rn('l'), 'l'], ['Win streak', rn('s'), 's'], ['Best streak', rn('bs'), 'bs'], ['Longest rally', rn('br'), 'br'], ['7 to 0 wins', rn('so'), 'so']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div', 'font-size:17px;font-weight:700;line-height:1.1', String(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:8px 0 4px', 'Mallet badge (win matches to earn more)'));
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur = emNow();
+    EM.forEach(e => { const open = rn('w') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.em = e.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'); cv.width = 72; cv.height = 72; cv.style.cssText = 'width:36px;height:36px;display:block;margin:0 auto 2px'; const q = cv.getContext('2d'); q.scale(2, 2); q.strokeStyle = INK; q.lineWidth = 2.5; q.fillStyle = '#3F9B5B'; q.beginPath(); q.arc(18, 18, 15.5, 0, TAU); q.fill(); q.stroke(); q.fillStyle = '#2B7242'; q.lineWidth = 2; q.beginPath(); q.arc(18, 18, 9.5, 0, TAU); q.fill(); q.stroke(); emblem(q, e.k, 18, 18, 6);
+      bt.append(cv, mk('div', '', open ? e.n : e.need + (e.need == 1 ? ' win' : ' wins'))); if (open) bt.onclick = () => { REC.em = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:10px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'ah-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a match under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(Arrow|[wasdWASD]$)/.test(e.key)) { e.stopPropagation(); e.stopImmediatePropagation(); } };
+  window.addEventListener('keydown', helpKey, true);
+  const reset = () => { newEm = ''; gT = 0; parts.length = 0; trail.length = 0; if (__skip) { __skip = false; return; } me = {x:w/2, y:h-80, r:28, px:w/2, py:h-80}; ai = {x:w/2, y:80, r:28}; sMe = 0; sAi = 0; score = 0; serve(1); api.score(0); };
   const serve = toMe => { puck = {x:w/2, y:h/2 + (toMe ? 40 : -40), vx:0, vy:0, r:16}; serveT = .6; rally = 0; };
-  const goal = mine => { if (mine) { sMe++; score += 100 + rally*10; api.score(score); A.sfx('win'); } else { A.sfx('bad');
-      if (A.learnOn && A.learnOn()) { quiz = true; learn2(host, api, 'GOAL AGAINST YOU! ANSWER TO BLOCK IT', () => { quiz = false; serve(true); }, () => { quiz = false; sAi++; check(); serve(true); }); return; } sAi++; }
-    check(); serve(!mine); };
-  const check = () => { const to = 7; if (sMe >= to || sAi >= to) { st = 'over'; if (sMe > sAi) { score += 1000; stat(api,'hockeyWins',1,'add'); } api.score(score); A.sfx(sMe > sAi ? 'win' : 'over'); api.over(score); } };
+  const goal = mine => { if (rally > rn('br')) { REC.br = rally; saveRec(); } if (mine) { sMe++; score += 100 + rally*10; api.score(score); A.sfx('win'); celebrate(true, 100 + rally*10); } else { A.sfx('bad');
+      if (A.learnOn && A.learnOn()) { quiz = true; learn2(host, api, 'GOAL AGAINST YOU! ANSWER TO BLOCK IT', () => { quiz = false; serve(true); }, () => { quiz = false; sAi++; celebrate(false, 0); check(); serve(true); if (st == 'play') serveT = 1.15; }); return; } sAi++; celebrate(false, 0); }
+    check(); serve(!mine); if (st == 'play') serveT = 1.15;   /* 38q: a longer breath after a goal, the banner shows meanwhile */ };
+  const check = () => { const to = 7; if (sMe >= to || sAi >= to) { st = 'over'; if (sMe > sAi) { score += 1000; stat(api,'hockeyWins',1,'add'); }
+      { const w0 = rn('w'); if (sMe > sAi) { REC.w = w0 + 1; REC.s = rn('s') + 1; REC.bs = Math.max(rn('bs'), REC.s); if (sAi == 0) REC.so = rn('so') + 1; const ne = EM.find(e => e.need == REC.w); if (ne) { REC.em = ne.k; newEm = ne.n; } if (!A.lowFx) burst(w/2, h/2 - 60, 40, 360, ['#E2B84A', '#FBF7EE', '#3F9B5B']); } else { REC.l = rn('l') + 1; REC.s = 0; } saveRec(); } api.score(score); A.sfx(sMe > sAi ? 'win' : 'over'); api.over(score); } };
   const offK = A.keys(e => { if ((e.key == ' ' || e.key == 'Enter') && st != 'play') { reset(); st = 'play'; } });
   // The mallet follows the mouse while it's over the table, or a finger while it's touching. When you let go it stays put
   // (it used to slide back to the last spot the pointer had been).
   let ptrDown = false, stuckT = 0, pinT = 0, idleT = 0;
-  c.addEventListener('pointerdown', e => { if (st != 'play') { reset(); st = 'play'; return; } ptrDown = true; ptr = pt(c, e, w, h); try { c.setPointerCapture(e.pointerId); } catch(_){} });
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; if (st != 'play') { const q = pt(c, e, w, h); if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } reset(); st = 'play'; return; } ptrDown = true; ptr = pt(c, e, w, h); try { c.setPointerCapture(e.pointerId); } catch(_){} });
   c.addEventListener('pointermove', e => { if (e.pointerType == 'mouse' || ptrDown) ptr = pt(c, e, w, h); });
   const ptrEnd = e => { ptrDown = false; if (e.pointerType != 'mouse' || e.type == 'pointerleave') ptr = null; };
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => c.addEventListener(k, ptrEnd));
@@ -161,7 +248,7 @@ A.register('airhockey', { mount(host, api){
             const rv = (puck.vx - vx)*nx + (puck.vy - vy)*ny; if (rv < 0) { puck.vx -= 1.9*rv*nx; puck.vy -= 1.9*rv*ny; } const sp = Math.hypot(puck.vx, puck.vy), mx = 1100; if (sp > mx) { puck.vx *= mx/sp; puck.vy *= mx/sp; }
             // squeezed against a wall: the puck stays on the table and squirts out sideways instead of jittering
             if (walls()) { pinT += sdt; const ox = puck.x - m.x, oy = puck.y - m.y, od = Math.hypot(ox, oy) || 1; if (od < m.r + puck.r - .5) { const side = puck.x < w/2 ? 1 : -1; puck.vx += side*260; puck.vy += (puck.y < h/2 ? 1 : -1)*120; m.x -= ox/od*((m.r + puck.r) - od); m.y -= oy/od*((m.r + puck.r) - od); } }
-            if (m.hitT == null || t - m.hitT > .08) { rally++; A.tone(500,.03,'square',.04); } m.hitT = t; } } }
+            if (m.hitT == null || t - m.hitT > .08) { rally++; A.tone(400 + Math.min(420, sp*.4),.03,'square',.04); burst(puck.x - nx*puck.r, puck.y - ny*puck.r, 3 + Math.min(6, Math.floor(sp/160)), 90 + sp*.18, m === me ? ['#FBF7EE', '#3F9B5B'] : ['#FBF7EE', '#D9523F']); } m.hitT = t; } } }
       if (tick) A.tone(300,.03,'square',.03);
       me.x = clamp(me.x, me.r, w - me.r); me.y = clamp(me.y, h/2 + me.r, h - me.r); ai.x = clamp(ai.x, ai.r, w - ai.r); ai.y = clamp(ai.y, ai.r, h/2 - ai.r);
       puck.vx *= Math.pow(.6, dt); puck.vy *= Math.pow(.6, dt);
@@ -177,20 +264,13 @@ A.register('airhockey', { mount(host, api){
         else { puck.vx = dx2/d2*260; puck.vy = dy2/d2*260; } stuckT = 0; pinT = 0; }
       if (pinT > 0) pinT = Math.max(0, pinT - dt*.5);
       if (puck.y < -puck.r) goal(true); else if (puck.y > h + puck.r) goal(false); }
-    g.fillStyle = '#e8f4ff'; g.fillRect(0,0,w,h); g.strokeStyle = '#ff6a6a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, h/2); g.lineTo(w, h/2); g.stroke(); g.beginPath(); g.arc(w/2, h/2, 50, 0, TAU); g.stroke();
-    g.strokeStyle = '#64CDF5'; g.beginPath(); g.arc(w/2, 0, 80, 0, Math.PI); g.stroke(); g.beginPath(); g.arc(w/2, h, 80, Math.PI, TAU); g.stroke();
-    g.fillStyle = '#121313'; g.fillRect(w/2 - GOAL/2, 0, GOAL, 6); g.fillRect(w/2 - GOAL/2, h-6, GOAL, 6);
-    if (puck) { g.fillStyle = '#121313'; g.beginPath(); g.arc(puck.x, puck.y, puck.r, 0, TAU); g.fill(); g.strokeStyle = '#555'; g.lineWidth = 2; g.beginPath(); g.arc(puck.x, puck.y, puck.r - 5, 0, TAU); g.stroke(); }
-    for (const [m, col] of [[me, '#00B451'], [ai, '#FF4539']]) { if (!m) continue; g.fillStyle = col; g.beginPath(); g.arc(m.x, m.y, m.r, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(m.x, m.y, m.r*.5, 0, TAU); g.fill(); }
-    g.fillStyle = '#121313'; g.font = '800 40px '+A.font; g.textAlign = 'right'; g.globalAlpha = .25; A.FT(g, String(sAi||0), w - 16, h/2 - 14); A.FT(g, String(sMe||0), w - 16, h/2 + 46); g.globalAlpha = 1;
-    g.font = '700 14px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(score||0)+' pts · first to 7', 10, h/2 - 8);
-    if (st == 'ready') A.overlayText(g, w, h, 'AIR HOCKEY', __skip ? 'Saved game · tap or press Space to continue' : 'Move your green mallet with the mouse, a finger or WASD · first to 7');
-    if (st == 'over') A.overlayText(g, w, h, sMe > sAi ? 'YOU WIN!' : 'CPU WINS', sMe+' – '+sAi+' · '+A.fmt(score)+' points · tap for a rematch'); });
-  reset(); st = 'ready'; A._dbg = A._dbg || {}; A._dbg.hockey = { s: () => ({st, me, ai, puck, sMe, sAi}), start: () => { reset(); st = 'play'; } };
+    fxStep(dt); draw(); });
+  reset(); st = 'ready'; A._dbg = A._dbg || {}; A._dbg.hockey = { s: () => ({st, me, ai, puck, sMe, sAi}), start: () => { reset(); st = 'play'; },
+    gp: () => ({st, sMe, sAi, score, rally, serveT, gT, gMine, gPts, parts:parts.length, helpOpen, HB, rec:REC, recBad, em:emNow(), newEm}), set: o => { if (o.sMe != null) sMe = o.sMe; if (o.sAi != null) sAi = o.sAi; if (o.rally != null) rally = o.rally; if (o.serveT != null) serveT = o.serveT; }, goal: m => goal(m), help: () => openHelp() };
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
   api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, sMe, sAi, score} : null);
   { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({sMe, sAi, score} = R0); me = {x:w/2, y:h-80, r:28, px:w/2, py:h-80}; ai = {x:w/2, y:80, r:28}; serve(true); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] airhockey resume failed', e); } } }
-  return () => { offK(); offL(); K.off(); };
+  return () => { offK(); offL(); K.off(); window.removeEventListener('keydown', helpKey, true); closeHelp(); };
 }});
 
 // =====================================================================================================
