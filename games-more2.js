@@ -1353,47 +1353,140 @@ A.register('fishing', { mount(host, api){
 A.register('rhythm', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
   const {c,g,w,h} = A.canvas(host, 480, 480); c.style.touchAction = 'none';
+  // 38r (Games Polish, lap 1): the stage sits in a wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:480px;height:480px;margin:0 auto'; wrap.dataset.gp = 'bh-wrap'; host.appendChild(wrap); wrap.appendChild(c);
   /* 29d (Jonah: "more like a square and beats come at you from all four sides"): a box in the middle, notes fly in from the left, below, above and right; the arrow for that side hits them */
-  const CX = w/2, CY = h/2 + 14, BOX = 30, HD = 78, FAR = 228, DIRS = [[-1,0],[0,1],[0,-1],[1,0]], SIDE = (x, y) => { const dx = x - CX, dy = y - CY; return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 3) : (dy > 0 ? 1 : 2); }, COLS = ['#FF4539','#F9BF01','#00B451','#64CDF5'], ALT = ['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'], ARW = [Math.PI, Math.PI/2, -Math.PI/2, 0],   /* 29c (Jonah: arrows only): the lanes are the arrow keys, D F J K are gone */ NOTE_F = [262,330,392,523];
+  const CX = w/2, CY = h/2 + 14, BOX = 30, HD = 78, FAR = 228, DIRS = [[-1,0],[0,1],[0,-1],[1,0]], SIDE = (x, y) => { const dx = x - CX, dy = y - CY; return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 3) : (dy > 0 ? 1 : 2); }, COLS = ['#E0563F','#E8B33A','#4FA862','#5DB3D6'], ALT = ['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'], ARW = [Math.PI, Math.PI/2, -Math.PI/2, 0],   /* 29c (Jonah: arrows only): the lanes are the arrow keys, D F J K are gone */ NOTE_F = [262,330,392,523];
   let st = 'ready', notes, score, combo, best, miss, songT, bpm, beat, nextBeat, t = 0, flash = [0,0,0,0], judge = '', judgeT = 0, quiz = false, song = 0;
-  const reset = () => { if (__skip) { __skip = false; return; } notes = []; score = 0; combo = 0; best = 0; miss = 0; songT = 0; bpm = A.D(96,116,136); beat = 60/bpm; nextBeat = 1.5; song++; api.score(0); };
+
+  // ---- 38r (Games Polish, lap 1): drawn stage and Hopper, hit feel, stamina bar, song summary, records, note shapes, How to play card ----
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:CX - 72, y:h - 84, w:144, h:36};
+  // records live on this device only (like wl-2048-rec and wl-hockey-rec). They only ever go up.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-rhythm-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-rhythm-rec', JSON.stringify(REC)); } catch(e) {} };
+  const SH = [{k:'tile', n:'Tile', need:0}, {k:'leaf', n:'Leaf', need:15}, {k:'acorn', n:'Acorn', need:40}, {k:'star', n:'Star', need:80}];   // note shapes, earned by your best combo
+  const shNow = () => { const e = SH.find(q => q.k == REC.sh); return e && rn('bc') >= e.need ? e.k : 'tile'; };
+  let perf = 0, good = 0, missAll = 0, judgeLane = 0, judgePts = 0, hopT = 0, hopLane = 0, sadT = 0, banT = 0, banTxt = '', overT = 0, newSh = '', newBest = false, helpOpen = false, helpEl = null, shape = shNow();
+  const parts = [], rings = [];
+  const maxMissNow = () => A.D(14, 10, 7) + 2*A.U('life'), multNow = () => 1 + Math.floor((combo||0)/10)*.5;
+  const burst = (x, y, n, sp, col) => { for (let i = 0; i < n; i++) { const a = Math.random()*TAU, v = sp*(.4 + Math.random()*.6); parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, l:.45, m:.45, c:col, r:2 + Math.random()*2}); } };
+  const fxStep = dt => { hopT = Math.max(0, hopT - dt); sadT = Math.max(0, sadT - dt); banT = Math.max(0, banT - dt); overT = Math.max(0, overT - dt);
+    for (const p of parts) { p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= .92; p.vy *= .92; p.l -= dt; } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].l <= 0) parts.splice(i, 1);
+    for (const r of rings) r.l -= dt; for (let i = rings.length - 1; i >= 0; i--) if (rings[i].l <= 0) rings.splice(i, 1); };
+  const onHit = (lane, perfect, pts) => { perf += perfect ? 1 : 0; good += perfect ? 0 : 1; REC.n = rn('n') + 1; if (perfect) REC.pn = rn('pn') + 1; judgeLane = lane; judgePts = pts; hopT = .2; hopLane = lane; sadT = 0;
+    if (combo > rn('bc')) { REC.bc = combo; newBest = true; const ne = SH.find(e => e.need == combo); if (ne && ne.need) { REC.sh = ne.k; shape = ne.k; newSh = ne.n; banT = 1.6; banTxt = 'NEW NOTE SHAPE: ' + ne.n.toUpperCase(); A.sfx('coin'); } }
+    if (combo % 10 == 0) { if (banT < 1.2) { banT = 1.2; banTxt = 'COMBO ' + combo + '  ·  x' + multNow() + ' POINTS'; } A.sfx('point'); saveRec(); }
+    if (!A.lowFx) { const [dx, dy] = DIRS[lane], x = CX + dx*HD, y = CY + dy*HD; rings.push({lane, l:.28, m:.28, big:perfect}); if (perfect) burst(x, y, 9, 190, '#F6E3A1'); else burst(x, y, 4, 120, COLS[lane]); } };
+  const onMiss = (lane, tapOnly) => { judgeLane = lane; judgePts = 0; if (!tapOnly) { missAll++; sadT = .5; A.tone(120, .09, 'sawtooth', .035); } else A.tone(180, .04, 'triangle', .03); };
+  const endSong = () => { quiz = false; st = 'over'; overT = .9; A.sfx('over'); stat(api,'rhythmCombo',best,'max');
+    REC.sg = rn('sg') + 1; if (perf > rn('bp')) REC.bp = perf; if (Math.floor(songT) > rn('bt')) REC.bt = Math.floor(songT); saveRec(); api.over(Math.round(score)); };
+
+  const reset = () => { newSh = ''; newBest = false; parts.length = 0; rings.length = 0; banT = 0; judgeT = 0; if (__skip) { __skip = false; return; } notes = []; score = 0; combo = 0; best = 0; miss = 0; songT = 0; bpm = A.D(96,116,136); beat = 60/bpm; nextBeat = 1.5; song++; perf = 0; good = 0; missAll = 0; api.score(0); };
   const fallT = () => A.D(2.2, 1.8, 1.45) / (1 + .06*A.U('slow') * -1 + 0);
   const spawn = () => { const pat = ((song*31) + Math.floor(nextBeat/beat)) % 7, lane = (Math.floor(nextBeat/beat*3 + song) % 4 + (pat > 4 ? 2 : 0)) % 4;
     notes.push({lane, at:nextBeat, hit:false}); if (pat == 2 && nextBeat > 8) notes.push({lane:(lane+2)%4, at:nextBeat, hit:false}); if (pat == 5 && nextBeat > 16) notes.push({lane:(lane+1)%4, at:nextBeat + beat/2, hit:false}); };
-  const tap = lane => { if (st != 'play') { if (!quiz) { reset(); st = 'play'; } return; } flash[lane] = .15; const win = .18 + .02*A.U('timing');
+  const begin = () => { if (quiz || helpOpen || overT > 0) return; reset(); st = 'play'; };   /* 38r: the end screen stays for a moment, so the last arrow of a song cannot skip it */
+  const tap = lane => { if (st != 'play') { begin(); return; } flash[lane] = .15; const win = .18 + .02*A.U('timing');
     let bestN = null, bd = 9; for (const n of notes) { if (n.hit || n.lane != lane) continue; const d = Math.abs(n.at - songT); if (d < bd) { bd = d; bestN = n; } }
-    if (bestN && bd < win) { bestN.hit = true; combo++; best = Math.max(best, combo); const perfect = bd < win*.4; score += (perfect ? 100 : 50) * (1 + Math.floor(combo/10)*.5); api.score(Math.round(score)); judge = perfect ? 'PERFECT' : 'GOOD'; judgeT = .4; A.tone(NOTE_F[lane] * (perfect ? 2 : 1), .12, 'triangle', .06); }
-    else { combo = 0; judge = 'MISS'; judgeT = .4; } };
-  const offK = A.keys(e => { if (e.type != 'keydown' || e.repeat) return; const j = ALT.indexOf(e.key); if (j >= 0) { e.preventDefault && e.preventDefault(); tap(j); } else if ((e.key == ' ' || e.key == 'Enter') && st != 'play') { reset(); st = 'play'; } });
-  c.addEventListener('pointerdown', e => { const q = pt(c, e, w, h); tap(SIDE(q.x, q.y)); });
-  const arrow = (x, y, a, sz, col, lw) => { g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-sz, 0); g.lineTo(sz, 0); g.moveTo(sz*.2, -sz*.75); g.lineTo(sz, 0); g.lineTo(sz*.2, sz*.75); g.stroke(); g.restore(); };
-  const offL = A.loop(dt => { t += dt; for (let i = 0; i < 4; i++) flash[i] = Math.max(0, flash[i] - dt); judgeT = Math.max(0, judgeT - dt);
+    if (bestN && bd < win) { bestN.hit = true; combo++; best = Math.max(best, combo); const perfect = bd < win*.4, pts = (perfect ? 100 : 50) * (1 + Math.floor(combo/10)*.5); score += pts; api.score(Math.round(score)); judge = perfect ? 'PERFECT' : 'GOOD'; judgeT = .4; A.tone(NOTE_F[lane] * (perfect ? 2 : 1), .12, 'triangle', .06); onHit(lane, perfect, pts); }
+    else { combo = 0; judge = 'MISS'; judgeT = .4; onMiss(lane, true); } };
+  const offK = A.keys(e => { if (e.type != 'keydown' || e.repeat) return; const j = ALT.indexOf(e.key); if (j >= 0) { e.preventDefault && e.preventDefault(); tap(j); } else if ((e.key == ' ' || e.key == 'Enter') && st != 'play') begin(); });
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play' && q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } tap(SIDE(q.x, q.y)); });
+
+  // ---- drawing ----
+  const arrow = (q, x, y, a, sz, col, lw) => { q.save(); q.translate(x, y); q.rotate(a); q.strokeStyle = col; q.lineWidth = lw; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(-sz, 0); q.lineTo(sz, 0); q.moveTo(sz*.2, -sz*.75); q.lineTo(sz, 0); q.lineTo(sz*.2, sz*.75); q.stroke(); q.restore(); };
+  // one note: the chosen shape in its side's colour with an even ink outline, the arrow on top
+  const noteAt = (q, kind, x, y, lane, s) => { q.save(); q.translate(x, y); q.scale(s, s); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 3; q.fillStyle = COLS[lane];
+    if (kind == 'leaf') { q.save(); q.rotate(ARW[lane] + Math.PI/2); q.beginPath(); q.moveTo(0, -21); q.bezierCurveTo(21, -12, 20, 12, 0, 20); q.bezierCurveTo(-20, 12, -21, -12, 0, -21); q.closePath(); q.fill(); q.stroke(); q.lineWidth = 1.6; q.globalAlpha = .45; q.beginPath(); q.moveTo(0, 20); q.lineTo(0, 25); q.stroke(); q.restore(); }
+    else if (kind == 'acorn') { q.beginPath(); q.moveTo(-15, -5); q.quadraticCurveTo(-14, 14, 0, 21); q.quadraticCurveTo(14, 14, 15, -5); q.closePath(); q.fill(); q.stroke(); q.fillStyle = '#8A5A2B'; rr(q, -18, -16, 36, 13, 6); q.fill(); q.stroke(); q.lineWidth = 3; q.lineCap = 'round'; q.beginPath(); q.moveTo(0, -16); q.lineTo(2, -21); q.stroke(); }
+    else if (kind == 'star') { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r = i % 2 ? 12.5 : 23; q[i ? 'lineTo' : 'moveTo'](Math.cos(a)*r, Math.sin(a)*r + 1); } q.closePath(); q.fill(); q.stroke(); }
+    else { rr(q, -17, -17, 34, 34, 9); q.fill(); q.stroke(); }
+    arrow(q, 0, kind == 'acorn' ? 4 : kind == 'star' ? 1 : 0, ARW[lane], kind == 'star' ? 6.5 : 8, 'rgba(43,42,38,.85)', 3.5); q.restore(); };
+  // the Hopper: a small drawn frog on the pad. It leans to the side you hit, bobs with the beat and frowns at a missed note.
+  const frog = (x, y, lean, sq, sad) => { const [lx, ly] = lean; g.save(); g.translate(x + lx*5, y + ly*5 + 1); g.scale(1 + sq*.14, 1 - sq*.14); g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.lineWidth = 2; g.fillStyle = '#4F8F3F'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s*12, 13, 6.5, 3.6, 0, 0, TAU); g.fill(); g.stroke(); }
+    g.lineWidth = 2.5; g.fillStyle = '#6FAE4E'; g.beginPath(); g.ellipse(0, 3, 15.5, 12, 0, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#CFE3A0'; g.beginPath(); g.ellipse(0, 8.5, 8, 5, 0, 0, TAU); g.fill();
+    for (const s of [-1, 1]) { g.fillStyle = '#6FAE4E'; g.lineWidth = 2.5; g.beginPath(); g.arc(s*8, -9, 6.2, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(s*8, -9, 3.7, 0, TAU); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(s*8 + lx*1.4, -9 + ly*1.4, 1.9, 0, TAU); g.fill(); }
+    g.lineWidth = 2; g.beginPath(); if (sad) g.arc(0, 5.5, 4.5, Math.PI*1.2, Math.PI*1.8); else g.arc(0, -1, 5, Math.PI*.2, Math.PI*.8); g.stroke(); g.restore(); };
+  const STARS = [[58,70],[128,150],[92,398],[40,300],[410,64],[352,140],[438,330],[380,420],[150,440],[330,404],[150,60],[436,180]];
+  const stage = pulse => { g.fillStyle = '#2E2440'; g.fillRect(0, 0, w, h);
+    g.lineWidth = 2; for (let i = 0; i < 3; i++) { const r = 118 + i*52 + (A.lowFx ? 0 : pulse*(3 + i)); g.strokeStyle = 'rgba(246,227,161,'+(.07 - i*.015 + (A.lowFx ? 0 : pulse*.04))+')'; rr(g, CX - r, CY - r, r*2, r*2, 26 + i*8); g.stroke(); }   // rings that thump out from the pad
+    STARS.forEach(([x, y], i) => { const k = A.lowFx ? .5 : .5 + .5*Math.sin(t*1.7 + i*1.9), s = 2.2 + k*1.6; g.fillStyle = 'rgba(246,227,161,'+(.18 + k*.22)+')'; g.beginPath(); g.moveTo(x, y - s*1.8); g.quadraticCurveTo(x, y, x + s*1.8, y); g.quadraticCurveTo(x, y, x, y + s*1.8); g.quadraticCurveTo(x, y, x - s*1.8, y); g.quadraticCurveTo(x, y, x, y - s*1.8); g.fill(); });
+    for (let i = 0; i < 4; i++) { const [dx, dy] = DIRS[i], x0 = CX + dx*BOX, y0 = CY + dy*BOX, x1 = CX + dx*(FAR + 40), y1 = CY + dy*(FAR + 40), nx = dy*23, ny = dx*23;   // the four tracks
+      g.lineCap = 'butt'; g.strokeStyle = '#3D3157'; g.lineWidth = 46; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      if (flash[i]) { g.strokeStyle = COLS[i]; g.globalAlpha = Math.min(.5, .12 + flash[i]*2.4); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1; }
+      g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + nx, y0 + ny); g.lineTo(x1 + nx, y1 + ny); g.moveTo(x0 - nx, y0 - ny); g.lineTo(x1 - nx, y1 - ny); g.stroke(); } };
+  const btn = (b, label) => { g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, b.x, b.y, b.w, b.h, 18); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; g.textAlign = 'center'; A.FT(g, label, b.x + b.w/2, b.y + b.h/2 + 5); };
+  const overlay = (big, lines, col) => { g.fillStyle = 'rgba(28,20,44,.86)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px '+A.font; const y0 = CY - 44 - lines.length*11; A.FT(g, big, w/2, y0);
+    g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 36)); btn(HB, 'How to play'); };
+  const mmss = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0');
+  const draw = () => { const ph = songT && beat ? (songT % beat) / beat : 0, pulse = st == 'play' ? Math.max(0, 1 - ph*4) : 0; stage(pulse);
+    if (notes) { const ft = fallT(); for (const n of notes) { if (n.hit) continue; const d = HD + (n.at - songT) / ft * (FAR - HD); if (d < BOX || d > FAR + 40) continue; const [dx, dy] = DIRS[n.lane]; g.globalAlpha = n.missed ? .4 : 1; noteAt(g, shape, CX + dx*d, CY + dy*d, n.lane, 1); g.globalAlpha = 1; } }
+    for (let i = 0; i < 4; i++) { const [dx, dy] = DIRS[i], x = CX + dx*HD, y = CY + dy*HD;   // where each side's notes must be hit
+      g.fillStyle = 'rgba(20,14,32,.35)'; rr(g, x - 21, y - 21, 42, 42, 11); g.fill(); g.strokeStyle = COLS[i]; g.lineWidth = flash[i] ? 4.5 : 3; g.stroke(); arrow(g, x, y, ARW[i], 9, flash[i] ? '#fff' : 'rgba(255,255,255,.6)', 3.5); }
+    for (const r of rings) { const k = 1 - r.l/r.m, [dx, dy] = DIRS[r.lane], x = CX + dx*HD, y = CY + dy*HD, s = 21 + k*(r.big ? 20 : 12); g.globalAlpha = 1 - k; g.strokeStyle = r.big ? '#F6E3A1' : COLS[r.lane]; g.lineWidth = r.big ? 4 : 3; rr(g, x - s, y - s, s*2, s*2, 11 + k*6); g.stroke(); g.globalAlpha = 1; }
+    for (const p of parts) { g.globalAlpha = Math.max(0, p.l/p.m); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    { const sz = BOX + (A.lowFx ? 0 : pulse*3); g.fillStyle = '#2F6B4F'; rr(g, CX - sz, CY - sz, sz*2, sz*2, 14); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(207,227,160,.35)'; g.lineWidth = 2; rr(g, CX - sz + 6, CY - sz + 6, sz*2 - 12, sz*2 - 12, 9); g.stroke();   // the pad in the middle, thumping with the beat
+      const hk = hopT > 0 ? Math.sin((1 - hopT/.2)*Math.PI) : 0; frog(CX, CY, hopT > 0 ? [DIRS[hopLane][0]*hk, DIRS[hopLane][1]*hk] : [0, 0], A.lowFx ? 0 : (hk ? -hk*.6 : pulse*.5), sadT > 0); }
+    // score, combo and the bonus it pays, stamina
+    g.fillStyle = '#fff'; g.font = '700 18px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(Math.round(score||0)), 12, 26); g.textAlign = 'right'; A.FT(g, 'Combo '+(combo||0), w-12, 26);
+    if (st == 'play') { const m = multNow(); g.font = '600 12px '+A.font; g.fillStyle = m > 1 ? '#F6E3A1' : 'rgba(255,255,255,.55)'; A.FT(g, m > 1 ? 'x'+m+' points' : (10 - (combo||0) % 10)+' more for a bonus', w-12, 43);
+      const mm = maxMissNow(), left = Math.max(0, mm - (miss||0)), k = left/mm, bx = 12, by = h - 24, bw = 132; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.75)'; A.FT(g, 'STAMINA  '+left+' / '+mm, bx, by - 6);
+      g.fillStyle = '#1C142C'; rr(g, bx, by, bw, 12, 6); g.fill(); if (k > 0) { g.fillStyle = k > .5 ? '#4FA862' : k > .25 ? '#E8B33A' : '#E0563F'; rr(g, bx, by, Math.max(12, bw*k), 12, 6); g.fill(); } g.strokeStyle = INK; g.lineWidth = 2; rr(g, bx, by, bw, 12, 6); g.stroke();
+      if (rn('bc')) { g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.55)'; A.FT(g, 'Best combo '+rn('bc'), w - 12, h - 14); } }
+    if (judgeT > 0 && st == 'play') { const [dx, dy] = DIRS[judgeLane], jx = CX + (dx ? dx*142 : 96), jy = CY + (dy ? dy*128 : -44), pop = A.lowFx ? 1 : 1 + Math.max(0, judgeT - .3)*2; g.save(); g.translate(jx, jy); g.scale(pop, pop); g.globalAlpha = Math.min(1, judgeT*5); g.textAlign = 'center';
+      g.fillStyle = judge == 'MISS' ? '#FF8A7A' : judge == 'PERFECT' ? '#F6E3A1' : '#D5F367'; g.font = '800 20px '+A.font; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(judge, 0, 0); A.FT(g, judge, 0, 0); if (judgePts && judge != 'MISS') { g.font = '700 13px '+A.font; g.strokeText('+'+judgePts, 0, 17); A.FT(g, '+'+judgePts, 0, 17); } g.restore(); }
+    if (banT > 0 && st == 'play') { const k = Math.min(1, banT*4, (banT > 1 ? 1 : 1)); g.globalAlpha = k; g.font = '800 14px '+A.font; const bw = g.measureText(banTxt).width + 28; g.fillStyle = '#F6E3A1'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, CX - bw/2, 50, bw, 28, 14); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; A.FT(g, banTxt, CX, 69); g.globalAlpha = 1; }
+    g.strokeStyle = INK; g.lineWidth = 3; rr(g, 1.5, 1.5, w - 3, h - 3, 11); g.stroke();
+    if (st == 'ready') overlay('BEAT HOPPER', __skip ? ['Saved game', TOUCH ? 'Tap to continue' : 'Tap or press Space to continue'] : ['Notes fly at the pad from all four sides.', TOUCH ? 'Tap a side as its note reaches the outlined square.' : 'Press the arrow for a side as its note', TOUCH ? 'Hit them in time and keep the combo going.' : 'reaches the outlined square (or tap that side).', TOUCH ? 'Tap to start' : 'Press an arrow or Space to start']);
+    if (st == 'over') { const hits = perf + good, all = hits + missAll; overlay('SONG OVER', [A.fmt(Math.round(score))+' points  ·  best combo '+best + (newBest ? '  (your best yet)' : ''), 'Perfect '+perf+'  ·  Good '+good+'  ·  Missed '+missAll, all ? 'On the beat: '+Math.round(hits/all*100)+'%  ·  song length '+mmss(songT) : '', newSh ? 'New note shape: '+newSh+'!' : '', overT > 0 ? '' : (TOUCH ? 'Tap to dance again' : 'Tap or press Space to dance again')].filter(Boolean), newSh || newBest ? '#F6E3A1' : null); } };
+
+  // ---- How to play card (rules, records, note shapes) ----
+  const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(28,20,44,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'bh-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:11px 14px;width:452px;max-height:468px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, tx) => { const d = mk('div', 'font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div', 'font-size:18px;font-weight:700;margin:0 0 6px', 'How to play'));
+    line('Hit the notes.', 'Notes fly at the pad from all four sides. ' + (TOUCH ? 'Tap that side of the screen' : 'Press the arrow key for that side (or tap that side)') + ' just as the note sits inside its outlined square.');
+    line('Points.', 'A hit is 50 points; right on the beat is PERFECT and pays 100. Every 10 hits in a row adds half again: x1.5, x2, x2.5 and up.');
+    line('Stamina.', 'A note that slips past costs 1 stamina and ends your combo. A tap with no note there only ends the combo. The song speeds up as you last and ends when stamina runs out.');
+    line('Tip.', 'Notes land on the low thump. Watch the squares, not the edges.');
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:7px 0 4px', 'Your records on this device'));
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center'); grid.dataset.gp = 'bh-rec';
+    [['Best combo', rn('bc'), 'bc'], ['Most Perfects in a song', rn('bp'), 'bp'], ['Longest song', mmss(rn('bt')), 'bt'], ['Notes hit in all', A.fmt(rn('n')), 'n'], ['Perfects in all', A.fmt(rn('pn')), 'pn'], ['Songs danced', rn('sg'), 'sg']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div', 'font-size:17px;font-weight:700;line-height:1.1', String(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:7px 0 4px', 'Note shape (reach a bigger combo to earn more)'));
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur = shNow();
+    SH.forEach((e, i) => { const open = rn('bc') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sh = e.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'); cv.width = 88; cv.height = 88; cv.style.cssText = 'width:44px;height:44px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); noteAt(q, e.k, 22, 23, i, .8);
+      bt.append(cv, mk('div', '', open ? e.n : 'Combo ' + e.need)); if (open) bt.onclick = () => { REC.sh = e.k; shape = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:9px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'bh-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a song under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^Arrow/.test(e.key)) { e.stopPropagation(); e.stopImmediatePropagation(); } };
+  window.addEventListener('keydown', helpKey, true);
+
+  const offL = A.loop(dt => { t += dt; for (let i = 0; i < 4; i++) flash[i] = Math.max(0, flash[i] - dt); judgeT = Math.max(0, judgeT - dt); fxStep(dt);
     if (st == 'play' && !quiz) { songT += dt; while (nextBeat < songT + 3) { spawn(); nextBeat += beat; if (Math.floor(nextBeat/beat) % 32 == 0) { bpm += A.D(4,6,8); beat = 60/bpm; } }
       // backing beat
       const bi = Math.floor(songT / beat); if (bi !== tick.b) { tick.b = bi; if (!A.muted) { A.tone(bi % 4 == 0 ? 90 : 140, .06, 'sine', .07); if (bi % 2) A.tone(1800, .02, 'square', .01); } }
-      for (const n of notes) if (!n.hit && !n.missed && songT - n.at > .25) { n.missed = true; combo = 0; miss++; judge = 'MISS'; judgeT = .4; }
+      for (const n of notes) if (!n.hit && !n.missed && songT - n.at > .25) { n.missed = true; combo = 0; miss++; judge = 'MISS'; judgeT = .4; onMiss(n.lane, false); }
       notes = notes.filter(n => songT - n.at < 1);
-      const maxMiss = A.D(14, 10, 7) + 2*A.U('life');
-      if (miss >= maxMiss) { miss = 0; quiz = learn2(host, api, 'TOO MANY MISSES! ANSWER TO KEEP DANCING', () => { quiz = false; }, () => { quiz = false; st = 'over'; A.sfx('over'); stat(api,'rhythmCombo',best,'max'); api.over(Math.round(score)); }); } }
-    g.fillStyle = '#120a24'; g.fillRect(0,0,w,h);
-    const ph = songT && beat ? (songT % beat) / beat : 0, pulse = st == 'play' ? Math.max(0, 1 - ph*4) : 0;
-    for (let i = 0; i < 4; i++) { const [dx, dy] = DIRS[i], x0 = CX + dx*BOX, y0 = CY + dy*BOX, x1 = CX + dx*(FAR + 30), y1 = CY + dy*(FAR + 30);   // the four tracks
-      g.strokeStyle = flash[i] ? COLS[i] : 'rgba(255,255,255,.07)'; g.globalAlpha = flash[i] ? .35 + flash[i]*3 : 1; g.lineWidth = 46; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1; }
-    if (notes) { const ft = fallT(); for (const n of notes) { if (n.hit) continue; const d = HD + (n.at - songT) / ft * (FAR - HD); if (d < BOX || d > FAR + 40) continue; const [dx, dy] = DIRS[n.lane], x = CX + dx*d, y = CY + dy*d;
-        g.fillStyle = COLS[n.lane]; rr(g, x - 17, y - 17, 34, 34, 9); g.fill(); g.strokeStyle = '#120a24'; g.lineWidth = 3; g.stroke(); arrow(x, y, ARW[n.lane], 8, 'rgba(18,10,36,.75)', 3.5); } }
-    for (let i = 0; i < 4; i++) { const [dx, dy] = DIRS[i], x = CX + dx*HD, y = CY + dy*HD;   // where each side's notes must be hit
-      g.strokeStyle = COLS[i]; g.lineWidth = 3; rr(g, x - 21, y - 21, 42, 42, 11); g.stroke(); arrow(x, y, ARW[i], 9, flash[i] ? '#fff' : 'rgba(255,255,255,.6)', 3.5); }
-    { const sz = BOX + pulse*4; g.fillStyle = '#2a1d48'; rr(g, CX - sz, CY - sz, sz*2, sz*2, 10); g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.stroke();   // the box in the middle, thumping with the beat
-      g.fillStyle = 'rgba(255,255,255,'+(.25 + pulse*.5)+')'; g.beginPath(); g.arc(CX, CY, 7 + pulse*3, 0, TAU); g.fill(); }
-    g.fillStyle = '#fff'; g.font = '700 18px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(Math.round(score||0)), 12, 26); g.textAlign = 'right'; A.FT(g, 'Combo '+(combo||0), w-12, 26);
-    if (judgeT > 0) { g.fillStyle = judge == 'MISS' ? '#ff6a6a' : judge == 'PERFECT' ? '#F9BF01' : '#D5F367'; g.font = '800 26px '+A.font; g.textAlign = 'center'; A.FT(g, judge, CX - 135, CY - 120); }
-    if (st == 'ready') A.overlayText(g, w, h, 'BEAT HOPPER', __skip ? 'Saved game · tap or press Space to continue' : 'Press the arrow for each side as its note reaches the box (or tap that side)');
-    if (st == 'over') A.overlayText(g, w, h, 'SONG OVER', A.fmt(Math.round(score))+' points · best combo '+best+' · tap to dance again'); });
+      const maxMiss = maxMissNow();
+      if (miss >= maxMiss) { miss = 0; quiz = learn2(host, api, 'TOO MANY MISSES! ANSWER TO KEEP DANCING', () => { quiz = false; }, endSong); } }
+    draw(); });
   const tick = {b:-1};
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, notes, score, combo, best, miss, songT, bpm, beat, nextBeat, song} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({notes, score, combo, best, miss, songT, bpm, beat, nextBeat, song} = R0); tick.b = -1; api.score(Math.round(score)); __skip = true; st = 'ready'; } catch(e) { console.error('[save] rhythm resume failed', e); } } }
-  return () => { offK(); offL(); };
+  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, notes, score, combo, best, miss, songT, bpm, beat, nextBeat, song, perf, good, missAll} : null);
+  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({notes, score, combo, best, miss, songT, bpm, beat, nextBeat, song} = R0); perf = Math.max(0, Math.floor(Number(R0.perf)) || 0); good = Math.max(0, Math.floor(Number(R0.good)) || 0); missAll = Math.max(0, Math.floor(Number(R0.missAll)) || 0); tick.b = -1; api.score(Math.round(score)); __skip = true; st = 'ready'; } catch(e) { console.error('[save] rhythm resume failed', e); } } }
+  A._dbg = A._dbg || {}; A._dbg.rhythm = { gp: () => ({st, score:Math.round(score||0), combo, best, miss, maxMiss:maxMissNow(), songT, perf, good, missAll, judge, judgeT, banT, banTxt, overT, parts:parts.length, rings:rings.length, helpOpen, HB, rec:REC, recBad, shape, newSh, notes:notes ? notes.length : 0, hopT, sadT}),
+    put: (lane, d) => { notes.push({lane, at:songT + (d||0), hit:false}); }, clear: () => { if (notes) notes.length = 0; nextBeat = songT + 60; }, set: o => { if (o.miss != null) miss = o.miss; if (o.combo != null) combo = o.combo; if (o.overT != null) overT = o.overT; }, help: () => openHelp() };
+  return () => { offK(); offL(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); };
 }});
 
 // =====================================================================================================

@@ -3322,3 +3322,19 @@ LEFT, in order:
 - Shell: only the build label. qol.js: What's New entry + WN.v.
 - TESTS RUN: dev-tests/gp-airhockey.js (NEW, 31 checks: desktop + emulated iPhone 12, card, goal, win, loss, reload and resume, unreadable record file, Animations off) pass; hockey-own-half pass; smoke clean (41 games). Screenshots looked at.
 - NOT TESTED: a real phone or school Chromebook; a real finger drag (synthetic pointer events only); sound by ear; the Learning-on quiz after a CPU goal; the win confetti is mostly hidden under the end screen.
+
+## 2026-12-38r (scheduled Games Polish builder, Dec 20 ~20:16 UTC) — GAMES POLISH lap 1, game 3: Beat Hopper
+- Nobody was watching; nothing was asked. Brief: specs/games-polish.md (the Log line there is the short form). The session's add_repo tool was not there again; the repository was already checked out and pushing worked, so the run went on.
+- games-more2.js, the `A.register('rhythm', ...)` block ONLY. Marked `38r`.
+  - Layout: the canvas sits in a 480 x 480 wrapper (`data-gp=bh-wrap`, margin auto) so the stage is centred and the help card has a parent.
+  - Drawing: the old inline render is now `stage()`, `noteAt()`, `frog()`, `draw()`, `overlay()` (own start/end screens with short lines and the How to play button `HB`). `fxStep(dt)` runs particles, rings and the timers (`hopT`, `sadT`, `banT`, `overT`). Particles, rings, the thump and the twinkle only when `A.lowFx` is off; the judge text, banner, stamina bar and the Hopper always. Lane colours are a little more muted than before (the floor thumbnail in the shell was not changed).
+  - Play: `onHit(lane, perfect, pts)` and `onMiss(lane, tapOnly)` are called from the old `tap()` and the old missed-note line; they only count and draw. `endSong()` is the old game-over callback plus the records. `begin()` starts a song unless the card is open, a quiz is up or `overT` (0.9 s after a song ends) is still running.
+  - Records: localStorage `wl-rhythm-rec` = `{bc, bp, bt, n, pn, sg, sh}` (best combo, most Perfects in one song, longest song in seconds, notes hit, Perfects, songs finished, chosen shape). Nothing in it ever goes down. Written at every combo of 10, at a new shape, at the end of a song and when the game closes. If the stored text cannot be parsed, `recBad` stops ALL writes. Device-local; NOT in the cloud save.
+  - Note shapes: `SH` (tile 0, leaf 15, acorn 40, star 80 best combo); a newly earned one is put on at once with a banner and named on the end screen; `shNow()` falls back to tile if the stored choice is not earned.
+  - Help: `openHelp/closeHelp`, only from the start or end screen; `helpKey` (window, capture) takes Escape/Enter/Space while the card is open and swallows the arrows. No new arcade-wide key.
+  - Snapshot: still `v:1`, gained `perf, good, missAll`; an old snapshot without them loads with zeros.
+  - Hooks: `window.Arcade._dbg.rhythm` = `gp()`, `put(lane, secondsFromNow)`, `clear()` (drops the notes and stops new ones for 60 s), `set({miss, combo, overT})`, `help()`.
+- Unchanged on purpose: the note pattern, fall speed, timing window (and the Timing Window / Stamina upgrades), the score rule (50 / 100, +50% per 10 combo), misses allowed, the speed-up every 32 beats, the Learning quiz call, the `rhythmCombo` stat, ticket rate and target.
+- Shell: only the build label. qol.js: What's New entry + WN.v.
+- TESTS RUN: dev-tests/gp-rhythm.js (NEW, 34 checks: desktop + emulated iPhone 12, card, Perfect / Good / empty tap / missed note, combo 10 and the Leaf at 15, Animations off, reload and resume, an old-format snapshot, song end and the 0.9 s guard, unreadable record file) pass; beat-arrows pass; smoke clean (41 games). Screenshots looked at.
+- NOT TESTED: a real phone or school Chromebook; sound by ear; the Learning-on quiz when stamina runs out; Easy and Hard; the Acorn and Star shapes on the stage (seen only in the card); a full natural song played by hand (the test places its own notes).
