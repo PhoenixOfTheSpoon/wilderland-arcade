@@ -1,0 +1,73 @@
+# GAMES POLISH: the scheduled builder for the games outside Developed Games
+
+Jonah, Dec 19, 2026: "please make games that are not developed better", "use scheduled requests for infinite loops".
+His picks: better means ALL of new drawn art, more content, game feel, and fixing rough spots; ONE game per run, A to Z;
+the finished Prestige Tree builder's hourly slot (:16) is reused; it NEVER stops: after the last game it starts again at the first (lap 2, lap 3 ...).
+
+LOCK: before starting, add `GP IN PROGRESS: <game id> since <UTC time>` as the LAST line of this file and push it (docs-only commit).
+If such a line is already there and less than 100 minutes old, another run is working: stop and change nothing. Remove the line in the build's commit.
+
+## The games (A to Z, the floor's own order)
+Developed Games (snowball, fishing, td, idle), Cog Hollow, Dogmageddon, The Wilds, Sugar Siege, Monty's Mountains, Snow Kingdom and the Learn Arcade are NOT on this list: never touch them.
+
+| # | id | title | zone |
+|---|----|-------|------|
+| 1 | 2048 | 2048 | Puzzle Plaza |
+| 2 | airhockey | Air Hockey | Classic Corner |
+| 3 | rhythm | Beat Hopper | Action Alley |
+| 4 | bounce | Bounce Up | Action Alley (the arcade game only; its RPG files bounce-rpg-*.js are out of bounds) |
+| 5 | breakout | Breakout | Classic Corner |
+| 6 | bubble | Bubble Pop | Puzzle Plaza |
+| 7 | skeeball | Carnival Toss | Action Alley |
+| 8 | comets | Comet Dash | Classic Corner |
+| 9 | connect4 | Connect 4 | Puzzle Plaza |
+| 10 | sokoban | Crate Camp | Puzzle Plaza |
+| 11 | cardbattle | Critter Cards | Strategy Summit |
+| 12 | crossing | Critter Crossing | Action Alley |
+| 13 | flappy | Flapper | Classic Corner |
+| 14 | gems | Gem Match | Puzzle Plaza |
+| 15 | lumber | Lumber Jump | Action Alley |
+| 16 | maze | Maze Muncher | Classic Corner |
+| 17 | memory | Memory Match | Puzzle Plaza |
+| 18 | mines | Minesweeper | Puzzle Plaza |
+| 19 | platformer | Mossy Leap | Action Alley |
+| 20 | pinball | Pine Pinball | Action Alley |
+| 21 | racing | Pinecone Rally | Action Alley |
+| 22 | pong | Pong | Classic Corner |
+| 23 | reaction | Reaction Test | Action Alley |
+| 24 | rootout | Root Out the Corruption | Strategy Summit |
+| 25 | secrets | Secrets | Puzzle Plaza (never mention the arcade-wide SECRETS list in it) |
+| 26 | simon | Simon Says | Puzzle Plaza |
+| 27 | snake | Snake | Classic Corner |
+| 28 | farm | Sprout Farm | Wilderland Commons |
+| 29 | space | Star Ranger | Classic Corner |
+| 30 | pipes | Stream Fixer | Puzzle Plaza |
+| 31 | tictactoe | Tic-Tac-Toe | Puzzle Plaza |
+| 32 | stack | Timber Stack | Strategy Summit |
+| 33 | trace | Trace & Write | Learning Library |
+| 34 | runner | Trail Runner | Action Alley |
+| 35 | typing | Typing Race | Learning Library |
+| 36 | whack | Whack-a-Gopher | Action Alley |
+| 37 | words | Word Woods | Learning Library |
+
+If a game is added to or removed from the floor later, follow the floor (ZONES in "Wilderland Arcade.dc.html", A to Z by title, without the dev zone) and fix this table.
+
+## What one run does to its game
+Pick the game: the first row of the table with fewer laps in the Log than the current lap (lap = the highest lap in the Log; when every game has it, the lap goes up by one and row 1 is next).
+Play it in a test page first and write down what feels thin or wrong. Then, in about 40 minutes, do as much of this as fits, in this order:
+1. ROUGH SPOTS: bugs, unclear rules, no help card, broken touch or small-screen layout, anything that fails after a reload.
+2. GAME FEEL: smoother controls (keyboard, mouse AND touch), hit feedback, short sounds through the arcade's own sound helpers, screen shake or particles only when Animations are on (LOWFX off).
+3. NEW DRAWN ART: house style (icons.js / icons-data.js: bold even dark outlines, flat muted warm colours, 1-2 accents). Backgrounds, pieces, effects. No copied or licensed art, no emojis.
+4. MORE CONTENT: a new level set, mode, power-up or harder stage that unlocks by playing. Every new thing gets a short card or line in the game's help.
+Later laps must not redo an earlier lap's work: read this game's Log lines first and pick what is still thinnest.
+
+## Rules for every run
+- Stay inside the game's own code (find it with grep for its id in games-*.js and the shell). The shell gets at most a few hook lines.
+- Do not change the game's ticket rate, target, the economy, the Prestige Tree or any other game. Scores stay comparable: a new mode or level set keeps its OWN high score key, and the old mode plays as before.
+- Saves only ever GAIN fields. Never reset or lower a player's progress, scores or unlocks.
+- No new arcade-wide keys (in use: Y M R U P T ? Escape F8 F9). Escape leaves a card before it closes the game.
+- Learning games: facts checked, nothing made easier to cheat, no medical claims.
+- Fast on school Chromebooks and phones; nothing heavy when the game is closed.
+- Firestore rules: never publish or change them. If something truly needs them, leave it out and add a numbered question to MORNING-REPORT.md.
+
+## Log (newest last: `- lap N · <id> · <build> · what changed · what is NOT tested`)
