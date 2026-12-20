@@ -3293,3 +3293,17 @@ LEFT, in order:
 - Also this session: the finished Prestige Tree scheduled task was turned into the hourly "Games Polish builder" (specs/games-polish.md).
 - TESTS RUN: dev-tests/consume.js NEW (18 pass: card on the floor, opens, help first time, suck, empty, nothing without holding, laser alarm pauses and takes nothing, robot shoos, upgrades work, Auto-Vac earns, keys stay inside, U and Escape, save in gdata.consume, 20 h away pays 8 h, event lock closes it, no page errors). Screenshots looked at.
 - NOT TESTED: a real phone or Chromebook by hand; two devices on live Firebase; long play balance (all numbers are first guesses); smoke.js passes (41 games, no errors).
+
+## 2026-12-38p (scheduled Games Polish builder, Dec 20 ~18:16 UTC) — GAMES POLISH lap 1, game 1: 2048
+- Nobody was watching; nothing was asked. Brief: specs/games-polish.md (the Log line there is the short form). The session's add_repo tool was not there; the repository was already checked out and pushing worked, so the run went on.
+- games-extra.js, the `A.register('2048', ...)` block ONLY (the older copy in games-board.js is overridden and was not touched). Marked `38p`.
+  - Layout: `S=388, top=68, left=46` (was 400/70/40) so the bottom strip (`row3`: best tile, key line, How to play) no longer overlaps the board. The key line reads SWIPE OR ARROW KEYS on touch devices. 4-digit numbers use factor 1.4 (was 1.55) so 1024 fits inside its tile.
+  - Tiles: the number now lives in `t.num` (a span) and `t.badge` holds a drawn svg (`GROW_ART`, 7 stages, `stageOf(v)` scales to the board's goal so bases 3/4/5 reach the golden pine at their own goal).
+  - Feel: `mergeSound(level)` via A.tone (falls back to sfx 'point'), `popUp` ("+N", N = the points that merge scored) and goal sparks only when `A.lowFx` is off. `goalParty` runs once per board (`goalDone`; a resumed board that already holds the goal tile does not celebrate again). Banner goes to the bottom when the goal tile is in the top row.
+  - Records: localStorage `wl-2048-rec` = `{"4x2":{t:<best tile>,g:1 when the goal was reached}}`, only ever raised. If the stored text cannot be parsed, `recBad` stops ALL writes (the file is left as it is). Device-local like `wl-2048-cfg`; NOT in the cloud save.
+  - Help: `openHelp/closeHelp`, `helpOpen` blocks moves; the game's capture keydown handler eats Escape/Enter (closes the card) and the move keys while it is open. No new arcade-wide key.
+  - Hooks: `window.Arcade._dbg.g2048()` (state, `set([[r,c,v],...])`), removed on unmount. DOM marks: data-gp = area, badge, pop, goal, best, help, card, ok; data-rec on the grid cells.
+- Unchanged on purpose: score per merge, the 2e6 cap, ticket rate (2048 PAYS x0.1), the Undo upgrade, the snapshot format (`{size,base,score,vals}`), hints, the Merge Master achievement stat.
+- Shell: only the build label. qol.js: What's New entry + WN.v.
+- TESTS RUN: dev-tests/gp-2048.js (NEW, 26 checks: desktop + emulated iPhone 12 with a real touch swipe, reload and resume, unreadable record file) pass; smoke clean (41 games); rebirth-open-game pass.
+- NOT TESTED: a real phone or school Chromebook; sound by ear; the NO MOVES LEFT splash and the Learning-on "stuck" quiz after this change (their code was not edited); board sizes 3 and 5 by screenshot (only 4 and 6 were looked at).

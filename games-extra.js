@@ -24,23 +24,74 @@ A.register('2048', { mount(host, api){
   seg('MOVE','mode',[['crawl','Crawl'],['glide','Glide'],['smooth','Smooth'],['fast','Fast']],row1);
   seg('BASE','base',[[2,'2s'],[3,'3s'],[4,'4s'],[5,'5s']],row2,()=>reset());
   row2.appendChild(goal);
-  const S=400, top=70, left=40;
-  const area=el('div',{position:'absolute',left:left+'px',top:top+'px',width:S+'px',height:S+'px',background:'rgba(1,86,64,.12)',borderRadius:'14px',overflow:'hidden'}); b.appendChild(area);
-  let N, P, G, CELL, at, tiles=[], score=0, over=false, pending=null, movedAny=false, chances=3, hist=[], undos=0;
+  const S=388, top=68, left=46;   /* 38p: 388 (was 400) so the bottom line has its own strip */
+  const area=el('div',{position:'absolute',left:left+'px',top:top+'px',width:S+'px',height:S+'px',background:'rgba(1,86,64,.12)',borderRadius:'14px',overflow:'hidden'}); area.dataset.gp='area'; b.appendChild(area);
+  let N, P, G, CELL, at, tiles=[], score=0, over=false, pending=null, movedAny=false, chances=3, hist=[], undos=0, goalV=2048, goalDone=false, helpOpen=false;
   const U2=k=>(A.upg&&A.upg[k])||0;
   const undoB=el('button',{border:'none',borderRadius:'999px',padding:'4px 10px',fontFamily:A.font,fontWeight:700,fontSize:'12px',cursor:'pointer',background:C.forest,color:'#fff',marginLeft:'8px',display:U2('undo')?'':'none'});
   const paintUndo=()=>{undoB.textContent='↶ Undo · '+undos; undoB.style.opacity=undos&&hist.length?1:.5;};
   const undo=()=>{ if(!undos||!hist.length)return; settle(); const h=hist.pop(); undos--; tiles.forEach(t=>t.el.remove()); tiles=[]; h.cells.forEach(x=>make(x.r,x.c,x.v)); score=h.score; over=false; api.score(score); [...b.children].forEach(x=>{ if(x.dataset&&x.dataset.splash)x.remove(); }); A.sfx('flip'); paintUndo(); };
   undoB.onclick=e=>{e.stopPropagation();undo();undoB.blur();}; row2.appendChild(undoB);
+  // ---- 38p (Games Polish, lap 1): growth badges, merge feel, the goal moment, best tiles and a How to play card ----
+  const INK='#221E1F', sv=x=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="100%" height="100%" style="display:block;overflow:visible" stroke="'+INK+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+x+'</svg>';
+  const GROW_ART=[
+    '<path d="M4 20h16" fill="none"/><ellipse cx="12" cy="15" rx="5" ry="3.6" fill="#A8683A"/>',
+    '<path d="M4 20h16M12 20v-8" fill="none"/><path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6z" fill="#8FBF5A"/>',
+    '<path d="M4 20h16M12 20v-9" fill="none"/><path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6z" fill="#8FBF5A"/><path d="M12 14c0-3-2.5-5-6.5-5 0 3 2.5 5 6.5 5z" fill="#6FA35A"/>',
+    '<path d="M4 21h16" fill="none"/><path d="M10.5 21v-7h3v7z" fill="#A8683A"/><circle cx="12" cy="9.5" r="6" fill="#6FA35A"/>',
+    '<path d="M4 21h16" fill="none"/><path d="M10.5 21v-5h3v5z" fill="#A8683A"/><path d="M12 3l7 13H5z" fill="#3F8F5F"/>',
+    '<path d="M4 22h16" fill="none"/><path d="M10.5 22v-4h3v4z" fill="#A8683A"/><path d="M12 8l7.5 10h-15z" fill="#2F7D55"/><path d="M12 2l5.5 8.5h-11z" fill="#3F8F5F"/>',
+    '<path d="M4 22h16" fill="none"/><path d="M10.5 22v-4h3v4z" fill="#A8683A"/><path d="M12 8l7.5 10h-15z" fill="#E0A520"/><path d="M12 2l5.5 8.5h-11z" fill="#F9BF01"/><path d="M12 11.2l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z" fill="#FBF7EE" stroke-width="1.2"/>'];
+  const GROW=i=>sv(GROW_ART[i]);
+  const goalL=()=>Math.round(Math.log(goalV)/Math.log(cfg.base));
+  const stageOf=v=>{ const L=Math.round(Math.log(v)/Math.log(cfg.base)), gl=goalL(); return L>=gl?6:Math.min(5,Math.floor((L-1)/Math.max(1,gl-1)*6)); };
+  const mergeSound=L=>{ try{ const f=392*Math.pow(2,Math.min(L,16)/8); A.tone(f,.07); A.tone(f*1.5,.09,'square',.05,.06); }catch(e){ A.sfx('point'); } };
+  const popUp=t=>{ if(A.lowFx)return; const gain=Math.max(1,Math.floor(t.v/10)), e=el('div',{position:'absolute',left:at(t.c)+'px',top:at(t.r)+'px',width:CELL+'px',textAlign:'center',fontSize:Math.round(Math.max(13,CELL*.2))+'px',fontWeight:700,color:C.forest,textShadow:'0 1px 0 #fff, 0 0 4px #fff',zIndex:7,pointerEvents:'none',transition:'transform .6s ease-out, opacity .6s ease-in'},'+'+gain);
+    e.dataset.gp='pop'; area.appendChild(e); requestAnimationFrame(()=>{ e.style.transform='translateY(-'+Math.round(CELL*.45)+'px)'; e.style.opacity=0; }); setTimeout(()=>e.remove(),700); };
+  // best tile per board (size x base), kept on this device; a save that cannot be read is never written over
+  let REC={}, recBad=false; try{ const raw=localStorage.getItem('wl-2048-rec'); if(raw){ const o=JSON.parse(raw); if(o&&typeof o=='object')REC=o; else recBad=true; } }catch(e){ recBad=true; }
+  const rk=()=>cfg.size+'x'+cfg.base;
+  const saveRec=()=>{ if(recBad)return; try{localStorage.setItem('wl-2048-rec',JSON.stringify(REC));}catch(e){} };
+  const bestL=el('div',{fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.06em',whiteSpace:'nowrap'}); bestL.dataset.gp='best';
+  const paintBest=()=>{ const r=REC[rk()]; bestL.textContent=r&&r.t?'BEST TILE '+r.t:''; };
+  const noteBest=v=>{ const k=rk(), r=REC[k]||(REC[k]={t:0}); let ch=false; if(v>(r.t||0)){ r.t=v; ch=true; } if(v>=goalV&&!r.g){ r.g=1; ch=true; } if(ch){ saveRec(); paintBest(); } };
+  const goalParty=t=>{ A.sfx('win'); const ban=el('div',{position:'absolute',left:'50%',[t.r==0?'bottom':'top']:'10px',transform:'translateX(-50%)',background:C.forest,color:'#fff',borderRadius:'999px',padding:'7px 16px',fontSize:'14px',fontWeight:700,whiteSpace:'nowrap',zIndex:8,pointerEvents:'none',boxShadow:'0 3px 0 rgba(0,0,0,.2)',transition:'opacity .5s',display:'flex',alignItems:'center',gap:'8px'});
+    const ic=el('div',{width:'22px',height:'22px',flexShrink:0}); ic.innerHTML=GROW(6); ban.append(ic,el('span',{},'GOAL TILE '+goalV+'! Keep going for a bigger one')); ban.dataset.gp='goal'; area.appendChild(ban);
+    setTimeout(()=>ban.style.opacity=0,2800); setTimeout(()=>ban.remove(),3400);
+    if(!A.lowFx){ const cx=at(t.c)+CELL/2, cy=at(t.r)+CELL/2; for(let i=0;i<14;i++){ const a=i/14*6.283, d=CELL*(.8+Math.random()*.6), s2=el('div',{position:'absolute',left:(cx-4)+'px',top:(cy-4)+'px',width:'8px',height:'8px',borderRadius:i%2?'50%':'2px',background:i%2?C.gold:'#FBF7EE',border:'1.5px solid '+INK,zIndex:7,pointerEvents:'none',transition:'transform .7s cubic-bezier(.2,.7,.3,1), opacity .7s ease-in'});
+        area.appendChild(s2); requestAnimationFrame(()=>{ s2.style.transform='translate('+Math.round(Math.cos(a)*d)+'px,'+Math.round(Math.sin(a)*d)+'px) rotate(140deg)'; s2.style.opacity=0; }); setTimeout(()=>s2.remove(),800); } } };
+  let helpEl=null;
+  const closeHelp=()=>{ helpOpen=false; if(helpEl){helpEl.remove();helpEl=null;} };
+  const openHelp=()=>{ if(helpOpen)return; if(pending)settle(); helpOpen=true;
+    helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,40,30,.55)',zIndex:30,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'inherit'}); helpEl.dataset.gp='card';
+    const card=el('div',{background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'16px',padding:'12px 14px',width:'448px',maxHeight:'464px',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'});
+    card.onclick=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
+    const line=(h,t)=>{ const d=el('div',{fontSize:'12.5px',lineHeight:1.3,margin:'0 0 5px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
+    card.appendChild(el('div',{fontSize:'17px',fontWeight:700,margin:'0 0 6px'},'How to play'));
+    line('Move.',(TOUCH?'Swipe the board, or use the arrow keys or I J K L.':'Use the arrow keys or I J K L. On a touch screen, swipe the board.')+' Every tile slides as far as it can.');
+    line('Merge.','Two tiles with the same number that bump together become one tile, '+cfg.base+' times as big. Each merge scores a tenth of the new tile.');
+    line('Goal.','Make the goal tile shown at the top right, then keep going. The game ends when the board is full and nothing can merge.');
+    line('Boards.','SIZE and BASE start a new board (small is harder). MOVE only changes how fast the tiles slide.');
+    line('Growing.','The little picture on a tile grows from a seed into a pine. The goal tile is a golden pine.');
+    card.appendChild(el('div',{fontSize:'12.5px',fontWeight:700,margin:'6px 0 4px'},'Your best tile on each board (golden pine = goal reached)'));
+    const grid=el('div',{display:'grid',gridTemplateColumns:'44px repeat(4,1fr)',gap:'4px',fontSize:'12px',fontWeight:700,textAlign:'center',alignItems:'center'});
+    grid.appendChild(el('div')); [3,4,5,6].forEach(n=>grid.appendChild(el('div',{},n+' x '+n)));
+    [2,3,4,5].forEach(bs=>{ grid.appendChild(el('div',{},bs+'s')); [3,4,5,6].forEach(n=>{ const r=REC[n+'x'+bs], here=(n==cfg.size&&bs==cfg.base);
+      const c=el('div',{background:r&&r.g?'#F6E3A1':'#EDE9D8',border:(here?'2.5px':'1.5px')+' solid '+INK,borderRadius:'8px',height:'24px',display:'flex',alignItems:'center',justifyContent:'center',gap:'3px'}); c.dataset.rec=n+'x'+bs;
+      if(r&&r.g){ const ic=el('div',{width:'16px',height:'16px'}); ic.innerHTML=GROW(6); c.appendChild(ic); } c.appendChild(el('span',{},r&&r.t?String(r.t):'-')); grid.appendChild(c); }); });
+    card.appendChild(grid);
+    const ok=el('button',{display:'block',margin:'9px auto 0',border:'none',borderRadius:'999px',padding:'6px 22px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:'pointer',background:C.forest,color:'#fff'},'Got it'); ok.dataset.gp='ok'; ok.onclick=closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); b.appendChild(helpEl); };
   const lvl=v=>Math.round(Math.log(v)/Math.log(cfg.base));
-  const look=t=>{const L=lvl(t.v),digits=String(t.v).length;t.inner.textContent=t.v;t.inner.style.background=PAL[Math.min(L-1,PAL.length-1)];t.inner.style.color=L>=5?'#fff':C.forest;
-    t.inner.style.fontSize=Math.round(Math.min(CELL*.42,CELL*1.55/Math.max(digits,2)))+'px';};
+  const look=t=>{const L=lvl(t.v),digits=String(t.v).length;t.num.textContent=t.v;t.inner.style.background=PAL[Math.min(L-1,PAL.length-1)];t.inner.style.color=L>=5?'#fff':C.forest;
+    t.inner.style.fontSize=Math.round(Math.min(CELL*.42,CELL*(digits>=4?1.4:1.55)/Math.max(digits,2)))+'px';
+    const st=stageOf(t.v); if(t.st!==st){ t.st=st; if(!t.badge){ t.badge=el('div',{position:'absolute',right:'4%',bottom:'3%',width:'27%',height:'27%',pointerEvents:'none'}); t.badge.dataset.gp='badge'; t.inner.appendChild(t.badge); } t.badge.dataset.stage=st; t.badge.innerHTML=GROW(st); } };
   const dur=()=>cfg.mode=='crawl'?1100:cfg.mode=='glide'?320:cfg.mode=='smooth'?150:55;
   const place=(t,d)=>{t.el.style.transition=d?`transform ${d}ms ${cfg.mode=='glide'||cfg.mode=='crawl'?'cubic-bezier(.45,0,.25,1)':'cubic-bezier(.25,.8,.35,1)'}`:'none';t.el.style.transform=`translate(${at(t.c)}px,${at(t.r)}px)`;};
   const bump=(t,from)=>{t.inner.style.transition='none';t.inner.style.transform=`scale(${from})`;void t.inner.offsetWidth;t.inner.style.transition=`transform ${cfg.mode=='fast'?90:cfg.mode=='crawl'?420:cfg.mode=='glide'?240:160}ms cubic-bezier(.3,1.6,.5,1)`;t.inner.style.transform='scale(1)';};
   const make=(r,c,v)=>{const e=el('div',{position:'absolute',left:0,top:0,width:CELL+'px',height:CELL+'px',zIndex:2});
-    const inner=el('div',{width:'100%',height:'100%',borderRadius:N>=5?'8px':'10px',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,boxShadow:'0 3px 0 rgba(1,86,64,.18)'});
-    e.appendChild(inner);area.appendChild(e);const t={r,c,v,el:e,inner};look(t);place(t,0);bump(t,.2);tiles.push(t);return t;};
+    const inner=el('div',{position:'relative',width:'100%',height:'100%',borderRadius:N>=5?'8px':'10px',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,boxShadow:'0 3px 0 rgba(1,86,64,.18)'});
+    e.appendChild(inner);area.appendChild(e);const t={r,c,v,el:e,inner};inner.appendChild(t.num=el('span'));look(t);place(t,0);bump(t,.2);tiles.push(t);return t;};
   const cellAt=(r,c)=>tiles.find(t=>!t.dead&&t.r==r&&t.c==c);
   const spawn=()=>{const e=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!cellAt(r,c))e.push([r,c]);if(e.length){const[r,c]=e[Math.random()*e.length|0];make(r,c,Math.random()<A.D(.97,.9,.72)?cfg.base:cfg.base*cfg.base);}};
   const canMove=()=>{ const n=2; const v=(r,c)=>{const t=cellAt(r,c);return t?t.v:0;};
@@ -49,14 +100,14 @@ A.register('2048', { mount(host, api){
   const settle=()=>{ if(!pending)return; clearTimeout(pending.to); const {merged}=pending; pending=null;
     tiles.filter(t=>t.dead).forEach(t=>t.el.remove()); tiles=tiles.filter(t=>!t.dead);
     merged.forEach(t=>{t.v*=cfg.base;look(t);bump(t,1.22);t.el.style.zIndex=2;});
-    if(merged.length){A.sfx('point');api.stat&&api.stat('tileLvl',Math.max(...merged.map(t=>lvl(t.v))));}
+    if(merged.length){ const mL=Math.max(...merged.map(t=>lvl(t.v))); mergeSound(mL); api.stat&&api.stat('tileLvl',mL); merged.forEach(popUp); noteBest(Math.max(...merged.map(t=>t.v))); const gt=merged.find(t=>t.v>=goalV); if(gt&&!goalDone){ goalDone=true; goalParty(gt); } }
     spawn(); api.score(score);
     if(!canMove()&&A.learnOn()&&chances>0){ chances--; over=true; A.quiz(b,'STUCK! ANSWER TO CLEAR YOUR TWO SMALLEST TILES',ok=>{ try{api.edu&&api.edu(ok);}catch(e){} if(ok){ tiles.filter(t=>!t.dead).sort((a,c)=>a.v-c.v).slice(0,2).forEach(t=>{t.dead=true;t.el.remove();}); tiles=tiles.filter(t=>!t.dead); over=false; } else { A.sfx('over'); api.over(score); setTimeout(()=>splash(b,'NO MOVES LEFT','Score '+score,'New board',reset),300); } }); return; }
     if(!canMove()&&undos>0&&hist.length&&!A.learnOn()){ over=true; A.ui.choice(b,'STUCK!','Spend an undo? You have '+undos+' left.',[['↶ Undo',()=>undo()],['End game',()=>{ over=false; endNow(); }]]); return; }
     endNow(); };
   const endNow=()=>{
     if(!canMove()){over=true;A.sfx('over');if(tiles.some(t=>!t.dead&&t.v>=2048))api.perfect&&api.perfect();api.over(score);setTimeout(()=>splash(b,'NO MOVES LEFT','Score '+Math.floor(score)+' · best tile '+Math.max(...tiles.map(t=>t.v)),'New board',reset),400);} };
-  const move=d=>{ if(over)return; if(pending&&(cfg.mode=='glide'||cfg.mode=='crawl'))return; settle(); const snapB=tiles.filter(t=>!t.dead).map(t=>({r:t.r,c:t.c,v:t.v})), scB=score;
+  const move=d=>{ if(over||helpOpen)return; if(pending&&(cfg.mode=='glide'||cfg.mode=='crawl'))return; settle(); const snapB=tiles.filter(t=>!t.dead).map(t=>({r:t.r,c:t.c,v:t.v})), scB=score;
     const n=2, D=dur(); let moved=false; const merged=[];
     for(let k=0;k<N;k++){ let line=[...Array(N)].map((_,j)=>d=='L'||d=='R'?[k,j]:[j,k]); if(d=='R'||d=='D')line.reverse();
       const list=line.map(([r,c])=>cellAt(r,c)).filter(Boolean); let t=0,i=0;
@@ -86,19 +137,26 @@ A.register('2048', { mount(host, api){
     [...area.children].forEach(x=>x.remove());
     N=cfg.size; P=N>=5?7:10; G=N>=5?7:10; CELL=(S-2*P-(N-1)*G)/N; at=i=>P+i*(CELL+G);
     for(let r=0;r<N;r++)for(let c=0;c<N;c++)area.appendChild(el('div',{position:'absolute',left:at(c)+'px',top:at(r)+'px',width:CELL+'px',height:CELL+'px',borderRadius:N>=5?'8px':'10px',background:'rgba(255,255,255,.35)'}));
-    { let gv=cfg.base; while(gv<2000)gv*=cfg.base; goal.textContent=cfg.base+'+'+cfg.base+'='+(cfg.base*cfg.base)+' · goal '+gv; }
+    { let gv=cfg.base; while(gv<2000)gv*=cfg.base; goalV=gv; goalDone=false; goal.textContent=cfg.base+'+'+cfg.base+'='+(cfg.base*cfg.base)+' · goal '+gv; paintBest(); }
     spawn(); spawn(); if(N>=5)spawn(); api.score(0); hints.reset(); };
   const kmap={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',j:'L',l:'R',i:'U',k:'D'};
-  const kd=e=>{ if(e.metaKey||e.ctrlKey||e.altKey)return; const d=kmap[e.key.length==1?e.key.toLowerCase():e.key]; if(!d)return;
+  const kd=e=>{ if(helpOpen){ if(e.key=='Escape'||e.key=='Enter'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(kmap[e.key.length==1?e.key.toLowerCase():e.key]){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } return; }
+    if(e.metaKey||e.ctrlKey||e.altKey)return; const d=kmap[e.key.length==1?e.key.toLowerCase():e.key]; if(!d)return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(!e.repeat||(cfg.mode!='glide'&&cfg.mode!='crawl'))move(d); };
   window.addEventListener('keydown',kd,true);
-  const hint=el('div',{position:'absolute',bottom:'4px',left:0,right:0,textAlign:'center',fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.08em'},'ARROW KEYS OR I J K L');
-  b.appendChild(hint);
+  const TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+  const row3=el('div',{position:'absolute',bottom:'2px',left:'16px',right:'16px',height:'22px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:'6px'});
+  const hint=el('div',{flex:'1',textAlign:'center',fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.08em',whiteSpace:'nowrap'},TOUCH?'SWIPE OR ARROW KEYS':'ARROW KEYS OR I J K L');
+  const helpB=el('button',{border:'none',borderRadius:'999px',padding:'3px 10px',fontFamily:A.font,fontWeight:700,fontSize:'11px',cursor:'pointer',background:C.forest,color:'#fff',whiteSpace:'nowrap',flexShrink:0},'How to play');
+  helpB.dataset.gp='help'; helpB.onclick=e=>{e.stopPropagation();helpB.blur();openHelp();};
+  bestL.style.minWidth='96px'; row3.append(bestL,hint,helpB); b.appendChild(row3);
   api.snap&&api.snap(()=>{ if(over||!movedAny)return null; if(pending)settle(); return over?null:{size:N,base:cfg.base,score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v])}; });
   const RS=api.resume;
-  if(RS&&RS.vals){ cfg.size=RS.size; cfg.base=RS.base; segs.forEach(p=>p()); reset(); tiles.forEach(t=>t.el.remove()); tiles=[]; RS.vals.forEach(([r,c,v])=>make(r,c,v)); score=RS.score; api.score(score); movedAny=true; }
+  if(RS&&RS.vals){ cfg.size=RS.size; cfg.base=RS.base; segs.forEach(p=>p()); reset(); tiles.forEach(t=>t.el.remove()); tiles=[]; RS.vals.forEach(([r,c,v])=>make(r,c,v)); score=RS.score; api.score(score); movedAny=true; goalDone=tiles.some(t=>t.v>=goalV); if(tiles.length)noteBest(Math.max(...tiles.map(t=>t.v))); }
   else reset();
-  return ()=>{window.removeEventListener('keydown',kd,true); if(pending)clearTimeout(pending.to);};
+  A._dbg=A._dbg||{}; A._dbg.g2048=()=>({size:N,base:cfg.base,score,over,goalV,goalDone,helpOpen,rec:REC,recKey:rk(),tiles:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v,t.st]),
+    set:vals=>{ if(pending)settle(); tiles.forEach(t=>t.el.remove()); tiles=[]; vals.forEach(([r,c,v])=>make(r,c,v)); over=false; movedAny=true; }});
+  return ()=>{window.removeEventListener('keydown',kd,true); if(pending)clearTimeout(pending.to); if(A._dbg)delete A._dbg.g2048;};
 }});
 
 // ---------- Connect 4 ----------
