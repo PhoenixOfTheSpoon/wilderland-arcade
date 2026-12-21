@@ -17,5 +17,20 @@ first playable with one vault.
   pause 3 s x 0.82^level. 1.5 s of calm after each pause.
 - Prices: base x 1.7^level, levels 0-10. Bases: Suction 15, Wider Hose 20, Bigger Tank 25, Auto-Vac 40, Muffler 30, Disguise 30.
 
+## Done: 39g THE FOUR NEW VAULTS + Jonah's art (all numbers first guesses)
+- Drill in with loot, in order; loot and upgrades stay; Vaults card (V) moves between open vaults (the tank is emptied into loot first).
+| vault | door | worth | new treasure (before the mult) | hazards | new upgrade (base price) |
+|---|---|---|---|---|---|
+| Copper | free | x1 | - | 1 laser, 1 robot | - |
+| Silver | 2,000 | x4 | pearl 25 | 2 lasers, 1 robot | Lucky Finds (800): bars and the special kind +25% weight a level |
+| Gold | 25,000 | x15 | crown 30 | 1 laser, 2 robots | Turbo Hose (8,000): flight 0.5 s x 0.88^level, refill +12% a level |
+| Crystal | 300,000 | x60 | crystal 35 | 1 laser, 1 robot, camera | Camera Jammer (80,000): spot 1.25 - 0.05 x level m, pause 3.5 s x 0.82^level |
+| Star | 4,000,000 | x250 | star shard 40 | 1 laser, 1 robot, camera, 6 plates | Light Feet (1,000,000): plate pause 2.5 s x 0.82^level |
+- The special kind has weight 0.06 beside coin 0.70, gem 0.22, bar 0.08. The mult also counts for the tank and the Auto-Vac (the vault you are IN, away too).
+- Plates: red 3 s, dark 3 s. Jonah, Dec 21: LASERS cover half of the room only (7 m of 14; the second 5.7 m), swap sides at each end of the sweep, off for a moment while they swap.
+- Jonah, Dec 21 ("clicking upgrades makes you invincible"): an open card FREEZES the vault (hazards, pause timers, nozzle, treasure). Only the Auto-Vac goes on. (Replaces "never while a card is open".)
+- Save: + open (1-5), vault 0-4, up.luck / turbo / jam / feet. Art: art/consume/*.webp (26 pictures from consume-game-complete-art.zip); XTRA cards may now have `img`.
+- BALANCE NOTE: at Auto-Vac level 10 one 8-hour night in Copper pays about 1 million loot, enough for the Silver, Gold and Crystal doors at once.
+
 ## Next (waiting for Jonah)
-- Vaults 2 to 5 (names, look, hazards), what unlocks them, whether loot carries over; a leaderboard; music.
+- Balance of the Auto-Vac against the door prices; a leaderboard; music.
