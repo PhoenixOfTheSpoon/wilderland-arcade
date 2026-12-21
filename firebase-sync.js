@@ -5,7 +5,7 @@ import { connectAuthEmulator, signInWithCredential, getAuth, onAuthStateChanged,
 import { connectFirestoreEmulator, getFirestore, doc, getDoc, getDocFromServer, setDoc, deleteDoc, where, collection, addDoc, query, orderBy, limit, getDocs, runTransaction, serverTimestamp, increment, onSnapshot, writeBatch, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-const zip = async str => { if (typeof str != 'string' || str.length < 4000 || typeof CompressionStream == 'undefined') return str; try { const buf = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); return 'Z1:' + b64(new Uint8Array(buf)); } catch (e) { return str; } };
+const zip = async str => { if (typeof str != 'string' || str.length < 4000 || typeof CompressionStream == 'undefined') return str; try { if (str.length > 4e5 && window.WLWork) { const z = await window.WLWork({op:'gz', js:str}); if (z) return 'Z1:' + z; } const buf = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); return 'Z1:' + b64(new Uint8Array(buf)); } catch (e) { return str; } };
 const unz = async str => { if (typeof str != 'string' || !str.startsWith('Z1:')) return str; const bin = atob(str.slice(3)), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
 
 const firebaseConfig = {
@@ -56,7 +56,8 @@ const WLCloud = {
   // cloud's size limit, so every upload was refused without a word and other devices kept loading the last copy that fitted.
   // Saves now go up gzip-compressed ('Z1:' + base64, ~10x smaller), old bk/prev copies that no longer fit are cleared
   // so they can't push the document over 1 MB, and a refused upload is reported (onSaveFail) instead of ignored.
-  async saveProfile(uid, P, meta, bk, prev) { if (FROZEN) return; const data = await zip(JSON.stringify(P)), zbk = bk ? await zip(bk) : null, zprev = prev && prev.raw ? await zip(prev.raw) : null;
+  async saveProfile(uid, P, meta, bk, prev) { if (FROZEN) return; const js = typeof P == 'string' ? P : JSON.stringify(P), data = await zip(js), zbk = bk ? (bk === js ? data : await zip(bk)) : null,   /* 39j: the text is made once, and packed off the main thread */
+    zprev = prev && prev.raw ? await zip(prev.raw) : null;
     // 35o (Jonah Dec 16: "my save file says its too large and it won't save progress"): a packed save over PART_MAX is SPLIT. The main document holds
     // 'ZP:<n>:<stamp>:' + the first piece, and profiles/{uid}/parts/1 .. n-1 hold the rest, all written in ONE batch (all or nothing). Loading joins the
     // pieces and refuses (throws, never "empty") if any piece is missing or from another save (stamp). Needs the parts rule in firestore.rules.

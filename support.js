@@ -648,14 +648,18 @@
     const hintRaw = el.getAttribute("hint-placeholder-val");
     const hintGet = hintRaw != null ? compileAttr(hintRaw) : null;
     const kids = walkChildren(el, host);
+    const frz = el.getAttribute("freeze"), frzGet = frz != null ? compileAttr(frz) : null, held = new WeakMap();   /* arcade 39j: <sc-if freeze="{{ x }}">: while x is true the last drawn copy is kept as it is, so React skips the whole part */
     return (vals, ctx, key) => {
       let v = valGet(vals);
       if (v === void 0 && hintGet && ctx?.__streamingNow) v = hintGet(vals);
-      return v ? h(
+      if (frzGet && ctx && v && frzGet(vals) === true && held.has(ctx)) return held.get(ctx);
+      const out = v ? h(
         getReact().Fragment,
         { key },
         kids.map((b, j) => b(vals, ctx, j))
       ) : null;
+      if (frzGet && ctx) { if (out) held.set(ctx, out); else held.delete(ctx); }
+      return out;
     };
   }
   function walkComponent(el, host) {
