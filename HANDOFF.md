@@ -3442,3 +3442,8 @@ LEFT, in order:
 - Shell: only the build label. qol.js: What's New entry + WN.v.
 - TESTS RUN: dev-tests/gp-comets.js (NEW, 44 checks: card, start click, Left / Up / capital W, big / small / middle comet, Animations off, a crash, wave cleared, Pine Dart at 2,000, mouse hold, reload and resume, a snapshot without the new counters, last ship with Space held and the end screen guard, unreadable record file, picking a ship, emulated iPhone 12 with a held and sliding finger) pass; smoke clean. No older test names this game. Screenshots looked at.
 - NOT TESTED: a real phone or school Chromebook; sound by ear; the Learning-on quiz when the last ship breaks; Easy and Hard; the Fire Tail and Gold Star ships in play (seen only in the card); more than 5 ships in the top pill; a long natural game played by hand (the test places its own comets).
+
+## 2026-12-39a (builder chat, Dec 21 ~01:45 UTC) — ARCFALL KINGDOM: top-down hero (LOOK ONLY)
+- Jonah sent arcfall-hero-top.zip (the prompt asked for a hero seen from straight above, 512 px frames, a long sword whose slash trail reaches the real hit range). He says it is "still ugly but new version later": expect a replacement with the same file names.
+- art/arcfall/hero-top.webp (50 frames, 256 px cells, 266 KB; repack with the same order idle walk slash charge spin draw shoot dash hurt fall, 10 columns). arcfall.js drawPlayer uses it (drawn 130 px, rotated to the aim; a slash is mirrored when the swing goes the other way); the front-view hero.webp is loaded only if hero-top fails to load.
+- TESTS RUN: dev-tests/arcfall.js 15 pass; smoke clean. NOT TESTED: by hand; real devices.
