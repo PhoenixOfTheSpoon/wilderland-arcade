@@ -279,43 +279,164 @@ A.register('airhockey', { mount(host, api){
 A.register('skeeball', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
   const {c,g,w,h} = A.canvas(host, 420, 600); c.style.touchAction = 'none';
+  // 38w (Games Polish, lap 1): the booth is centred in a wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:420px;height:600px;margin:0 auto'; wrap.dataset.gp = 'sk-wrap'; host.appendChild(wrap); wrap.appendChild(c);
   const RINGS = [{x:210, y:120, r:22, pts:100}, {x:90, y:120, r:20, pts:100}, {x:330, y:120, r:20, pts:100}, {x:210, y:190, r:28, pts:50}, {x:210, y:250, r:38, pts:40}, {x:210, y:300, r:50, pts:30}, {x:210, y:345, r:64, pts:20}, {x:210, y:385, r:80, pts:10}];
   let st = 'ready', phase = 'aim', ang = 0, adir = 1, pow = 0, pdir = 1, ball = null, balls, score, t = 0, last = '', lastT = 0, rnd = 0, quiz = false;
-  const reset = () => { if (__skip) { __skip = false; return; } balls = 9 + A.U('balls'); score = 0; phase = 'aim'; rnd++; api.score(0); };
-  const press = () => { if (st != 'play') { reset(); st = 'play'; return; } if (quiz) return;
-    if (phase == 'aim') phase = 'power'; else if (phase == 'power') { const sp = launchSpeed(pow); ball = {x:210, y:560, vx:Math.sin(ang)*sp*.35, vy:-sp, r:12, z:0}; phase = 'roll'; A.tone(200,.2,'triangle',.05); } };
+
+  // ---- 38w (Games Polish, lap 1): drawn booth, ring numbers you can read, balls that stay where they stopped, pops, records, ball looks, How to play card ----
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  const RCOL = ['#E2B84A', '#E2B84A', '#E2B84A', '#D9523F', '#E08A4A', '#EBD58C', '#7FA66B', '#6FA3B5'];   /* one colour per ring, same order as RINGS */
+  // records live on this device only (like wl-2048-rec). Nothing in them ever goes down.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-skee-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => Math.max(0, Math.floor(+REC[k] || 0));
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-skee-rec', JSON.stringify(REC)); } catch(e) {} };
+  const SK = [{k:'plain', n:'Plain', need:0}, {k:'stripe', n:'Striped', need:300}, {k:'cone', n:'Pinecone', need:500}, {k:'star', n:'Gold Star', need:700}];
+  const skNow = () => { const e = SK.find(x => x.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'plain'; };
+  let marks = [], pops = [], parts = [], hund = 0, gut = 0, rolled = 0, strk = 0, lastPow = -1, flI = -1, flT = 0, shT = 0, overT = 0, banT = 0, banTxt = '', banQ = [], newSk = '', newBest = false, best0 = 0, helpOpen = false, helpEl = null, resumed = false, bgC = null, bgSc = 0;
+  const HB = {x:w/2 - 78, y:h/2 + 84, w:156, h:40};   /* the How to play button on the start and end screens */
+  const ps = y => clamp((y - 60)/500, .62, 1);          /* a ball looks a little smaller at the far end of the board */
+  const disc = (q, x, y, r, fill, lw) => { q.beginPath(); q.arc(x, y, r, 0, TAU); if (fill) { q.fillStyle = fill; q.fill(); } if (lw) { q.lineWidth = lw; q.stroke(); } };
+  const burst = (x, y, n, sp, cols) => { if (A.lowFx) return; for (let i = 0; i < n; i++) { const a = Math.random()*TAU, v = sp*(.35 + Math.random()*.65); parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.45 + Math.random()*.35, col:cols[i % cols.length], sz:2 + Math.random()*2.5}); } if (parts.length > 90) parts.splice(0, parts.length - 90); };
+  const banner = s2 => { if (banT > 0) { if (banQ.length < 3) banQ.push(s2); } else { banTxt = s2; banT = 1.7; } };
+  const starPath = (q, x, y, s) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r2 = i % 2 ? s*.45 : s; q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*r2, y + Math.sin(a)*r2); } q.closePath(); };
+  // one ball on any canvas (the board, the lane, the card)
+  const ballTo = (q, x, y, r, look) => { q.lineJoin = 'round'; q.fillStyle = look == 'cone' ? '#A9754B' : look == 'star' ? '#E2B84A' : '#F6EFDC'; q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill();
+    q.save(); q.beginPath(); q.arc(x, y, r, 0, TAU); q.clip();
+    if (look == 'stripe') { q.fillStyle = '#C9523F'; q.fillRect(x - r, y - r*.6, r*2, r*.4); q.fillRect(x - r, y + r*.2, r*2, r*.4); }
+    else if (look == 'cone') { q.strokeStyle = '#5E3C24'; q.lineWidth = Math.max(1, r*.14); for (let i = 0; i < 3; i++) for (let j = -1; j <= 1; j++) { q.beginPath(); q.arc(x + j*r*.75 + (i % 2 ? r*.37 : 0), y - r*1.05 + i*r*.62, r*.42, .15*Math.PI, .85*Math.PI); q.stroke(); } }
+    else if (look == 'star') { q.fillStyle = '#FBF7EE'; q.strokeStyle = INK; q.lineWidth = Math.max(1, r*.12); starPath(q, x, y + r*.04, r*.62); q.fill(); q.stroke(); }
+    else { q.fillStyle = '#C9523F'; q.beginPath(); q.arc(x - r*.28, y - r*.28, r*.36, 0, TAU); q.fill(); }
+    q.restore(); q.strokeStyle = INK; q.lineWidth = Math.max(1.5, r*.2); q.beginPath(); q.arc(x, y, r, 0, TAU); q.stroke(); };
+  const boardPath = (q, d) => { q.beginPath(); q.moveTo(20 + d, 60 + d); q.lineTo(400 - d, 60 + d); q.lineTo(400 - d, 440 - d*.4); q.lineTo(296 - d*.5, 500 - d); q.lineTo(124 + d*.5, 500 - d); q.lineTo(20 + d, 440 - d*.4); q.closePath(); };
+  // the booth is drawn once (and again if the ring size changes with the difficulty or the font arrives late)
+  const mkBg = sc => { const b = document.createElement('canvas'); b.width = w*2; b.height = h*2; const q = b.getContext('2d'); q.scale(2, 2); q.lineJoin = 'round'; q.lineCap = 'round';
+    q.fillStyle = '#5B3346'; q.fillRect(0, 0, w, h); q.strokeStyle = 'rgba(43,42,38,.2)'; q.lineWidth = 2; for (let x = 35; x < w; x += 50) { q.beginPath(); q.moveTo(x, 36); q.lineTo(x, 520); q.stroke(); }
+    q.fillStyle = '#7A4A36'; q.fillRect(0, 520, w, 80); q.strokeStyle = INK; q.lineWidth = 3; q.beginPath(); q.moveTo(0, 520); q.lineTo(w, 520); q.stroke();
+    q.fillStyle = '#D2A25C'; q.beginPath(); q.moveTo(118, 602); q.lineTo(138, 470); q.lineTo(282, 470); q.lineTo(302, 602); q.closePath(); q.fill(); q.stroke();
+    q.strokeStyle = '#8D5B1D'; q.lineWidth = 2; for (let i = 1; i < 6; i++) { q.beginPath(); q.moveTo(138 + i*24, 474); q.lineTo(118 + i*30.67, 600); q.stroke(); }
+    q.strokeStyle = INK; q.lineWidth = 3.5; q.fillStyle = '#8A5A3C'; boardPath(q, 0); q.fill(); q.stroke(); q.lineWidth = 2; q.fillStyle = '#2F4A44'; boardPath(q, 8); q.fill(); q.stroke();
+    q.textAlign = 'center'; q.font = '800 13px '+A.font;
+    for (let i = RINGS.length - 1; i >= 0; i--) { const R = RINGS[i], rad = R.r*sc; q.strokeStyle = INK; disc(q, R.x, R.y, rad, RCOL[i], 2.5);
+      if (i < 3) { q.strokeStyle = 'rgba(43,42,38,.45)'; disc(q, R.x, R.y, rad - 5, null, 1.5); }
+      q.fillStyle = INK; q.fillText(String(R.pts), R.x, i < 3 ? R.y + 5 : R.y + rad - 7); }
+    // striped awning with a scalloped edge
+    for (let i = 0; i < 14; i++) { q.fillStyle = i % 2 ? '#F3EBD2' : '#C9523F'; q.strokeStyle = INK; q.lineWidth = 2.5; q.beginPath(); q.moveTo(i*30, -4); q.lineTo(i*30, 26); q.arc(i*30 + 15, 26, 15, Math.PI, 0, true); q.lineTo(i*30 + 30, -4); q.closePath(); q.fill(); q.stroke(); }
+    return b; };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { bgC = null; }).catch(() => {});
+  const ringAt = (x, y) => { let got = 0, at = -1; RINGS.forEach((R, i) => { if (Math.hypot(x - R.x, y - R.y) < R.r*ringScale() - 4 && R.pts > got) { got = R.pts; at = i; } }); return at; };
+  // called by scoreBall() with the points it just worked out, while the ball is still where it stopped. It only counts and draws.
+  const onLand = got => { const x = ball.x, y = ball.y, i = ringAt(x, y); marks.push({x, y, got}); rolled++; REC.n = rn('n') + 1;
+    if (got) { strk++; if (strk > rn('ls')) REC.ls = strk; flI = i; flT = .7; burst(x, y, got >= 100 ? 26 : got >= 50 ? 14 : 8, got >= 100 ? 260 : 170, [RCOL[i] || '#E2B84A', '#FBF7EE', '#E2B84A']); } else { strk = 0; gut++; }
+    if (got >= 100) { hund++; REC.h = rn('h') + 1; if (hund > rn('bh')) REC.bh = hund; if (!A.lowFx) shT = .2; }
+    pops.push({x:clamp(x, 44, w - 44), y:Math.max(96, y - 16), txt:got ? '+'+got : 'Gutter!', col:got >= 100 ? '#E2B84A' : got ? '#FBF7EE' : '#F3C2B8', big:got >= 100, life:1.25}); if (pops.length > 6) pops.shift();
+    const now = score + got; if (now > rn('bs')) { const b4 = rn('bs'); REC.bs = now; if (best0 > 0 && !newBest) { newBest = true; banner('NEW BEST SCORE'); } else if (!best0) newBest = true;
+      const ne = SK.filter(e => e.need > b4 && e.need <= now).pop(); if (ne) { REC.sk = ne.k; newSk = ne.n; banner('NEW BALL: ' + ne.n.toUpperCase()); } }
+    if (strk == 3 || strk == 6 || strk == 9) banner(strk + ' IN A ROW');
+    saveRec(); };
+  const endRun = () => { REC.g = rn('g') + 1; saveRec(); overT = .7; };
+  const fxStep = dt => { if (flT > 0) flT -= dt; if (shT > 0) shT -= dt; if (overT > 0) overT -= dt;
+    if (banT > 0) { banT -= dt; if (banT <= 0 && banQ.length) { banTxt = banQ.shift(); banT = 1.7; } }
+    for (let i = pops.length - 1; i >= 0; i--) { pops[i].life -= dt; pops[i].y -= 22*dt; if (pops[i].life <= 0) pops.splice(i, 1); }
+    for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; if (q.life <= 0) { parts.splice(i, 1); continue; } q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= Math.pow(.05, dt); q.vy *= Math.pow(.05, dt); } };
+  const pill = (x, y, pw2, ph, fill) => { g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, x, y, pw2, ph, ph/2); g.fill(); g.stroke(); };
+  const overlay = (big, lines, tint) => { g.fillStyle = 'rgba(1,86,64,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, big, w/2, h/2 - 70, w - 24);
+    g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, w/2, h/2 - 34 + i*23, w - 28));
+    g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 20); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25); };
+  const draw = () => { const sc = ringScale(), look = skNow(); if (!bgC || bgSc != sc) { bgC = mkBg(sc); bgSc = sc; }
+    g.save(); if (shT > 0 && !A.lowFx) g.translate((Math.random() - .5)*5*shT/.2, (Math.random() - .5)*5*shT/.2);
+    g.drawImage(bgC, 0, 0, w, h);
+    for (let i = 0; i < 12; i++) { const lit = A.lowFx ? i % 3 == 0 : (flT > 0 && flI >= 0 && flI < 3 ? Math.floor(t*10 + i) % 2 == 0 : Math.floor(t*4 + i) % 3 == 0); g.strokeStyle = INK; disc(g, 30 + i*33, 50, 5, lit ? '#FFE27A' : '#A98447', 2); }
+    if (flT > 0 && flI >= 0) { const R = RINGS[flI]; g.globalAlpha = Math.min(1, flT/.5)*.8; g.strokeStyle = '#FBF7EE'; disc(g, R.x, R.y, R.r*sc - 4, null, 5); g.globalAlpha = 1; }
+    for (const m of marks) { const r2 = 12*ps(m.y); disc(g, m.x + 1.5, m.y + 2.5, r2, 'rgba(43,42,38,.25)'); ballTo(g, m.x, m.y, r2, look); }
+    if (st == 'play' && phase != 'roll' && A.diff == 'easy') { const L2 = landing(phase == 'aim' ? .5 : pow, ang); g.strokeStyle = 'rgba(251,247,238,.6)'; g.setLineDash([5,7]); g.lineWidth = 2; g.beginPath(); g.moveTo(210, 545); g.lineTo(L2.x, L2.y); g.stroke(); g.setLineDash([]); g.strokeStyle = '#FBF7EE'; g.lineWidth = 2.5; g.beginPath(); g.arc(L2.x, L2.y, 10, 0, TAU); g.stroke(); }
+    if (st == 'play' && phase != 'roll') { g.save(); g.translate(210, 560); g.rotate(ang); g.fillStyle = phase == 'power' ? '#E2B84A' : '#D5F367'; g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -84); g.lineTo(-13, -60); g.lineTo(-4.5, -60); g.lineTo(-4.5, -20); g.lineTo(4.5, -20); g.lineTo(4.5, -60); g.lineTo(13, -60); g.closePath(); g.fill(); g.stroke(); g.restore();
+      disc(g, 211.5, 562.5, 12, 'rgba(43,42,38,.25)'); ballTo(g, 210, 560, 12, look);
+      // power meter, with a small mark where the last roll was let go
+      g.globalAlpha = phase == 'aim' ? .55 : 1; g.fillStyle = '#3A2530'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, 372, 456, 22, 120, 9); g.fill(); g.stroke();
+      if (pow > .02) { g.fillStyle = pow > .85 ? '#D9523F' : '#7FA66B'; rr(g, 374.5, 458.5 + 115*(1 - pow), 17, 115*pow, 7); g.fill(); }
+      if (lastPow >= 0) { const y = 458.5 + 115*(1 - lastPow); g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(370, y); g.lineTo(361, y - 5.5); g.lineTo(361, y + 5.5); g.closePath(); g.fill(); g.stroke(); }
+      g.globalAlpha = 1; g.fillStyle = '#FBF7EE'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, 'POWER', 383, 591);
+      pill(112, 579, 196, 19, '#FBF7EE'); g.fillStyle = INK; g.font = '700 12px '+A.font; A.FT(g, phase == 'aim' ? (TOUCH ? 'TAP to lock the aim' : 'SPACE or CLICK: lock the aim') : (TOUCH ? 'TAP to roll!' : 'SPACE or CLICK: roll!'), 210, 593); }
+    if (ball) { const r2 = ball.r*ps(ball.y); disc(g, ball.x + 1.5, ball.y + 2.5, r2, 'rgba(43,42,38,.25)'); ballTo(g, ball.x, ball.y, r2, look); }
+    for (const q of parts) { g.globalAlpha = Math.min(1, q.life/.3); g.fillStyle = q.col; g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.rect(q.x - q.sz, q.y - q.sz, q.sz*2, q.sz*2); g.fill(); g.stroke(); } g.globalAlpha = 1;
+    for (const q of pops) { g.globalAlpha = Math.min(1, q.life/.35); g.font = '800 '+(q.big ? 30 : 22)+'px '+A.font; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 5; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.col; g.fillText(q.txt, q.x, q.y); } g.globalAlpha = 1;
+    g.restore();
+    // score and balls
+    g.font = '700 15px '+A.font; pill(8, 6, 108, 26, '#FBF7EE'); g.fillStyle = INK; g.textAlign = 'center'; A.FT(g, A.fmt(score||0)+' pts', 62, 24, 96);
+    { const lastB = st == 'play' && (balls||0) == 1; pill(w - 116, 6, 108, 26, lastB ? '#E2B84A' : '#FBF7EE'); g.fillStyle = INK; if (lastB) { g.font = '700 13px '+A.font; A.FT(g, 'LAST BALL', w - 62, 24, 96); } else { ballTo(g, w - 98, 19, 8, look); g.font = '700 15px '+A.font; g.fillStyle = INK; A.FT(g, 'Balls '+(balls||0), w - 52, 24, 70); } }
+    if (banT > 0 && st == 'play') { const k = Math.min(1, (1.7 - banT)/.12), a2 = Math.min(1, banT/.25); g.globalAlpha = a2; pill(w/2 - 115*k, 62, 230*k, 28, '#E2B84A'); if (k >= 1) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 14px '+A.font; A.FT(g, banTxt, w/2, 81, 214); } g.globalAlpha = 1; }
+    g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke();
+    const go = TOUCH ? 'Tap' : 'Click or press Space';
+    if (st == 'ready') overlay('CARNIVAL TOSS', __skip ? ['Saved game', go+' to continue'] : [go+' to lock the swinging arrow,', 'then again to set the power and roll', 'Stop the ball inside a ring to score', (9 + A.U('balls'))+' balls  ·  '+go+' to start']);
+    if (st == 'over') overlay(newBest && score > 0 ? 'NEW BEST!' : 'NICE ROLLING', [A.fmt(score)+' points', hund+(hund == 1 ? ' hundred' : ' hundreds')+'  ·  '+gut+(gut == 1 ? ' gutter' : ' gutters'), 'Best score: '+A.fmt(rn('bs')), newSk ? 'New ball: '+newSk+'!' : '', go+' to play again'].filter(Boolean), newBest && score > 0 ? '#E2B84A' : null); };
+  const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'sk-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:396px;max-height:580px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, tx) => { const d = mk('div', 'font-size:12px;line-height:1.27;margin:0 0 4px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 4px', 'How to play'));
+    line('Aim.', 'An arrow swings left and right. '+(TOUCH ? 'Tap' : 'Click, or press Space or Enter,')+' to lock it.');
+    line('Power.', 'Then the meter on the right fills and empties. '+(TOUCH ? 'Tap' : 'Click or press Space')+' again to roll. More power rolls farther: about half reaches the middle rings, about 85% the gold 100s at the back. Full power rolls past everything.');
+    line('Score.', 'The ball scores for the ring it stops in. Where rings overlap, the higher number counts. Outside every ring is the gutter: no points.');
+    line('Sideways.', 'The ball drifts less than the arrow leans. For a corner 100, lean it almost all the way.');
+    line('Balls.', 'You get '+(9 + A.U('balls'))+' balls. Stopped balls stay on the board. The small mark beside the meter is the power of your last roll.');
+    line('Easy.', 'On Easy the rings are biggest and a dotted line shows where the ball will stop.');
+    const rg = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;margin:4px 0 0'); rg.dataset.gp = 'sk-rings';
+    [7, 6, 5, 4, 3, 0].forEach(i => { const d = mk('div', 'font-size:11px;font-weight:700'), cv = document.createElement('canvas'); cv.width = 52; cv.height = 52; cv.style.cssText = 'width:26px;height:26px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); q.strokeStyle = INK; disc(q, 13, 13, 11, RCOL[i], 2.5); d.dataset.ring = RINGS[i].pts; d.append(cv, document.createTextNode(String(RINGS[i].pts))); rg.appendChild(d); });
+    card.appendChild(rg);
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:5px 0 3px', 'Your records on this device'));
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center'); grid.dataset.gp = 'sk-rec';
+    [['Best score', rn('bs'), 'bs'], ['Most 100s in a game', rn('bh'), 'bh'], ['Scoring balls in a row', rn('ls'), 'ls'], ['100s in all', rn('h'), 'h'], ['Balls rolled', rn('n'), 'n'], ['Games finished', rn('g'), 'g']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 2px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:5px 0 3px', 'Your ball (a better best score earns more)'));
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur = skNow();
+    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'); cv.width = 60; cv.height = 60; cv.style.cssText = 'width:30px;height:30px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); ballTo(q, 15, 15, 12, e.k);
+      bt.append(cv, mk('div', '', open ? e.n : e.need+' points')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'sk-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  window.addEventListener('keydown', helpKey, true);
+
+  const reset = () => { newSk = ''; pops.length = 0; parts.length = 0; banT = 0; banQ.length = 0; flT = 0; newBest = false; best0 = rn('bs'); if (__skip) { __skip = false; return; } balls = 9 + A.U('balls'); score = 0; phase = 'aim'; rnd++; api.score(0); marks = []; hund = 0; gut = 0; rolled = 0; strk = 0; lastPow = -1; };
+  // a game starts (or a saved one goes on) unless the card is open, a question is up, or the end screen has only just appeared (0.7 s)
+  const begin = () => { if (helpOpen || quiz || overT > 0) return; reset(); st = 'play'; };
+  const press = () => { if (st != 'play') { begin(); return; } if (quiz) return;
+    if (phase == 'aim') { phase = 'power'; A.tone(520,.04,'square',.03); } else if (phase == 'power') { const sp = launchSpeed(pow); ball = {x:210, y:560, vx:Math.sin(ang)*sp*.35, vy:-sp, r:12, z:0}; phase = 'roll'; lastPow = pow; A.tone(200,.2,'triangle',.05); } };
   // stopping distance grows evenly with power (decel 260 px/s², ball scores when it slows to 40 px/s)
   const GRAV = 260, stopDist = pw => 150 + pw*340, launchSpeed = pw => Math.sqrt(2*GRAV*stopDist(pw) + 40*40);
   const ringScale = () => A.D(1.3, 1.15, 1);
   const landing = (pw, a) => { const sp = launchSpeed(pw), t2 = (sp - 40)/GRAV; let x = 210 + Math.sin(a)*sp*.35*t2*Math.pow(.2, Math.max(0, t2 - 0.4)*0); return {x: Math.max(30, Math.min(390, x)), y: 560 - stopDist(pw)}; };
-  const offK = A.keys(e => { if (e.type == 'keydown' && (e.key == ' ' || e.key == 'Enter')) press(); });
-  c.addEventListener('pointerdown', press);
+  // 38w: a held key no longer counts as a second press (holding Space used to lock the aim and roll at once with almost no power)
+  const offK = A.keys(e => { if (e.type == 'keydown' && (e.key == ' ' || e.key == 'Enter') && !e.repeat) press(); });
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; if (st != 'play') { const q = pt(c, e, w, h); if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } } press(); });
   const scoreBall = () => { let got = 0; for (const R of RINGS) if (Math.hypot(ball.x - R.x, ball.y - R.y) < R.r*ringScale() - 4) { got = Math.max(got, R.pts); }
+    onLand(got);
     score += got; api.score(score); last = got ? '+'+got : 'Gutter!'; lastT = 1.2; A.sfx(got >= 50 ? 'win' : got ? 'coin' : 'bad'); balls--; ball = null; phase = 'aim'; pow = 0;
-    if (balls <= 0) { quiz = learn2(host, api, 'OUT OF BALLS · ANSWER FOR ONE BONUS BALL', () => { quiz = false; balls = 1; }, () => { quiz = false; st = 'over'; stat(api,'skeeBest',score,'max'); api.over(score); }); } };
+    if (balls <= 0) { quiz = learn2(host, api, 'OUT OF BALLS · ANSWER FOR ONE BONUS BALL', () => { quiz = false; balls = 1; }, () => { quiz = false; st = 'over'; endRun(); stat(api,'skeeBest',score,'max'); api.over(score); }); } };
   const offL = A.loop(dt => { t += dt; lastT = Math.max(0, lastT - dt);
     if (st == 'play' && !quiz) { const aimSp = A.D(.7, .9, 1.25) * (1 - .08*A.U('steady'));
       if (phase == 'aim') { ang += adir*aimSp*dt; if (Math.abs(ang) > .5) { ang = Math.sign(ang)*.5; adir *= -1; } }
       if (phase == 'power') { pow += pdir*aimSp*.7*dt; if (pow > 1) { pow = 1; pdir = -1; } if (pow < 0) { pow = 0; pdir = 1; } }
       if (phase == 'roll' && ball) { ball.x += ball.vx*dt; ball.y += ball.vy*dt; ball.vy += GRAV*dt; if (ball.x < 30 || ball.x > 390) ball.vx *= -1;
         if (ball.vy > -40 || ball.y < 70) scoreBall(); } }
-    const gr = g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#4a1a3a'); gr.addColorStop(1,'#8a3a2a'); g.fillStyle = gr; g.fillRect(0,0,w,h);
-    g.fillStyle = '#c8964a'; g.beginPath(); g.moveTo(130, 600); g.lineTo(150, 430); g.lineTo(270, 430); g.lineTo(290, 600); g.fill(); g.strokeStyle = '#8D5B1D'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(150 + i*24, 430); g.lineTo(130 + i*32, 600); g.stroke(); }
-    g.fillStyle = '#2a1a2a'; rr(g, 20, 60, 380, 370, 20); g.fill();
-    for (let i = RINGS.length-1; i >= 0; i--) { const R = RINGS[i]; g.fillStyle = i < 3 ? '#F9BF01' : i % 2 ? '#3a2a3a' : '#5a3a5a'; g.beginPath(); g.arc(R.x, R.y, R.r*ringScale(), 0, TAU); g.fill(); g.strokeStyle = '#ff8fd0'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, String(R.pts), R.x, R.y - R.r*ringScale() + 14 + (i < 3 ? 6 : 0)); }
-    for (let i = 0; i < 12; i++) { g.fillStyle = Math.floor(t*4 + i) % 3 == 0 ? '#ffe14f' : '#aa7a3a'; g.beginPath(); g.arc(30 + i*33, 48, 5, 0, TAU); g.fill(); }
-    if (st == 'play' && phase != 'roll' && A.diff == 'easy') { const L2 = landing(phase == 'aim' ? .5 : pow, ang); g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([5,7]); g.lineWidth = 2; g.beginPath(); g.moveTo(210, 545); g.lineTo(L2.x, L2.y); g.stroke(); g.setLineDash([]); g.strokeStyle = 'rgba(213,243,103,.8)'; g.beginPath(); g.arc(L2.x, L2.y, 10, 0, TAU); g.stroke(); }
-    if (st == 'play' && phase != 'roll') { g.save(); g.translate(210, 560); g.rotate(ang); g.fillStyle = '#D5F367'; g.beginPath(); g.moveTo(0, -70); g.lineTo(-10, -50); g.lineTo(10, -50); g.fill(); g.fillRect(-3, -50, 6, 40); g.restore();
-      g.fillStyle = 'rgba(0,0,0,.4)'; rr(g, 340, 450, 22, 130, 10); g.fill(); g.fillStyle = pow > .85 ? '#FF4539' : '#D5F367'; rr(g, 340, 450 + 130*(1-pow), 22, 130*pow, 10); g.fill(); g.fillStyle = '#fff'; g.font = '700 13px '+A.font; g.textAlign = 'center'; A.FT(g, phase == 'aim' ? 'TAP to lock aim' : 'TAP to roll!', 210, 595); }
-    if (ball) { const s = clamp((ball.y - 60)/500, .45, 1); g.fillStyle = '#fff'; g.beginPath(); g.arc(ball.x, ball.y, ball.r*s, 0, TAU); g.fill(); g.fillStyle = '#FF4539'; g.beginPath(); g.arc(ball.x - 3*s, ball.y - 3*s, ball.r*s*.4, 0, TAU); g.fill(); }
-    g.fillStyle = '#fff'; g.font = '700 18px '+A.font; g.textAlign = 'left'; A.FT(g, (score||0)+' pts', 14, 26); g.textAlign = 'right'; A.FT(g, 'Balls '+(balls||0), w-14, 26);
-    if (lastT > 0) { g.fillStyle = last == 'Gutter!' ? '#ffb3ab' : '#F9BF01'; g.font = '800 34px '+A.font; g.textAlign = 'center'; A.FT(g, last, w/2, 470); }
-    if (st == 'ready') A.overlayText(g, w, h, 'CARNIVAL TOSS', __skip ? 'Saved game · tap or press Space to continue' : 'Tap once to lock the aim, again to set the power · 9 balls');
-    if (st == 'over') A.overlayText(g, w, h, 'NICE ROLLING', score+' points · tap to play again'); });
+    fxStep(dt); draw(); });
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, balls, score} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({balls, score} = R0); phase = 'aim'; ball = null; api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] skeeball resume failed', e); } } }
-  return () => { offK(); offL(); };
+  // 38w: the snapshot gained the stopped balls and this game's counters; an old one without them loads with an empty board and zeros
+  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, balls, score, hund, gut, rolled, strk, marks:marks.map(m => [Math.round(m.x), Math.round(m.y), m.got])} : null);
+  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({balls, score} = R0); phase = 'aim'; ball = null; api.score(score); __skip = true; st = 'ready'; resumed = true;
+      const n0 = k => Math.max(0, Math.floor(+R0[k] || 0)); hund = n0('hund'); gut = n0('gut'); rolled = n0('rolled'); strk = n0('strk');
+      if (Array.isArray(R0.marks)) marks = R0.marks.filter(m => Array.isArray(m) && isFinite(m[0]) && isFinite(m[1])).slice(0, 60).map(m => ({x:+m[0], y:+m[1], got:+m[2] || 0})); } catch(e) { console.error('[save] skeeball resume failed', e); } } }
+  A._dbg = A._dbg || {}; A._dbg.skee = { gp: () => ({st, phase, ang, pow, balls, score, ball:ball && {x:ball.x, y:ball.y}, marks:marks.map(m => [Math.round(m.x), Math.round(m.y), m.got]), hund, gut, rolled, strk, pops:pops.map(q => q.txt), parts:parts.length, helpOpen, HB, rec:REC, recBad, look:skNow(), newSk, newBest, overT, lastPow, ban:banT > 0 ? banTxt : '', sc:ringScale(), flI:flT > 0 ? flI : -1, shT, resumed, quiz:!!quiz, touch:TOUCH}),
+    help: () => openHelp(), set: o => { if (o.balls != null) balls = o.balls; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.ang != null) ang = o.ang; if (o.pow != null) pow = o.pow; if (o.phase) phase = o.phase; },
+    // where to let go so the ball stops at (x, y): the power and the arrow angle
+    aimFor: (x, y) => { const pw = (410 - y)/340, sp = launchSpeed(pw), t2 = (sp - 40)/GRAV; return {pw, a:Math.asin(clamp((x - 210)/(sp*.35*t2), -1, 1))}; },
+    roll: (pw, a) => { if (st != 'play' || phase == 'roll' || quiz) return false; ang = a; pow = pw; phase = 'power'; press(); return true; } };
+  return () => { offK(); offL(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.skee; } catch(e) {} };
 }});
 
 // =====================================================================================================
