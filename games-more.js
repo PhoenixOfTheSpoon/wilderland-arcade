@@ -622,39 +622,169 @@ A.register('comets', { mount(host, api){
 // =====================================================================================================
 A.register('lumber', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
-  const {c,g,w,h} = A.canvas(host, 420, 540); c.style.touchAction = 'none';
+  // 39k (Games Polish, lap 1): the canvas sits in a wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:420px;height:540px;margin:0 auto'; wrap.dataset.gp = 'lj-wrap'; host.appendChild(wrap);
+  const {c,g,w,h} = A.canvas(wrap, 420, 540); c.style.touchAction = 'none';
   let hats = 0; let st = 'ready', side = -1, logs = [], score = 0, time = 1, t = 0, chopT = 0, flying = [];
+
+  // ---- 39k (Games Polish, lap 1): drawn forest, tree and lumberjack, chop feel, helmet icons, records, looks, How to play card ----
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:w/2 - 72, y:h - 150, w:144, h:36};
+  const GY = h - 60, TW = 70, tx = w/2 - TW/2, LH = 56;
+  // records live on this device only (like wl-flappy-rec, wl-gems-rec). They only ever go up.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-lumber-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-lumber-rec', JSON.stringify(REC)); } catch(e) {} };
+  const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = k => { REC[k] = rn(k) + 1; };
+  const SK = [{k:'plain', n:'Red Plaid', need:0}, {k:'green', n:'Forest Plaid', need:30}, {k:'hat', n:'Ranger Hat', need:75}, {k:'gold', n:'Gold Axe', need:150}];   // looks, earned by the most logs chopped in one game
+  const SKC = {plain:['#C9584A', '#7E2F2A', '#4F8A6A'], green:['#5E9A62', '#2F5B3C', '#C9584A'], hat:['#C98A4A', '#7C532B', '#8A6A3F'], gold:['#6FA8CF', '#3F6F96', '#E0B84A']};   // shirt, stripes, cap
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'plain'; };
+  let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', runSaves = 0, pb0 = rn('bs'), saidBest = false, ban = null, banQ = [], dazed = 0, dropT = 0, why = '', duskT = 0, nightT = 0, dbgHold = false;
+  const pop = (x, y, txt, col) => { pops.push({x:Math.max(50, Math.min(w - 50, x)), y, txt, c:col || '#FBF7EE', t:.9}); if (pops.length > 10) pops.shift(); };
+  const say = txt => { if (banQ.length < 3) banQ.push(txt); };
+  const jx = () => side < 0 ? tx - 40 : tx + TW + 40;
+  // the hooks the old rule lines call: they only count, draw and make sound
+  const onChop = () => { inc('lg'); let got = null; if (!A.immortal) { const pb = rn('bs'); up('bs', score); for (const e of SK) if (e.need && score >= e.need && pb < e.need) got = e; }
+    if (!low()) { dropT = .07; const cx = side < 0 ? tx : tx + TW; for (let i = 0; i < 5; i++) parts.push({x:cx, y:GY - 18 - Math.random()*22, vx:side*(60 + Math.random()*150), vy:-60 - Math.random()*150, t:.45, c:i % 2 ? '#E8C98A' : '#B58350', r:2 + Math.random()*2.5}); }
+    if (score % 25 == 0) { say(score + ' LOGS'); try { A.tone(660, .09, 'triangle', .05); } catch(e) {} saveRec(); }
+    if (!A.immortal && pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST'); }
+    if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; say('NEW LOOK: ' + got.n.toUpperCase()); saveRec(); } };
+  const onHat = () => { runSaves++; inc('sv'); pop(jx(), GY - 104, 'HARD HAT! ' + hats + ' left', '#F6E3A1'); if (!low()) { shT = .2; parts.push({x:jx(), y:GY - 78, vx:side*150, vy:-260, t:.7, c:'#E8B83F', r:7}); } };
+  const endRun = () => { overT = .7; dazed = 1; inc('g'); saveRec(); if (!low()) shT = .3; };
+
+  // ---- the rules (unchanged) ----
   const newLog = () => { const prev = logs.length ? logs[logs.length-1] : 0; const r = Math.random(); return prev ? 0 : r < .35 ? -1 : r < .7 ? 1 : 0; };
-  const reset = () => { if (__skip) { __skip = false; return; } logs = [0,0,0]; while (logs.length < 9) logs.push(newLog()); score = 0; time = 1; side = -1; hats = A.U('helmet'); api.score(0); };
-  const chop = s => { if (st == 'quiz') return; if (st != 'play') { reset(); st = 'play'; return; } side = s; if (logs[0] == side) return die();
-    flying.push({side, t:0, b:logs[0]}); logs.shift(); logs.push(newLog()); chopT = .1; score++; api.score(score); time = Math.min(1, time + .06*(1 + .15*A.U('chop'))); A.tone(240 + (score%5)*30, .05, 'square', .04);
+  const reset = () => { if (__skip) { __skip = false; return; } logs = [0,0,0]; while (logs.length < 9) logs.push(newLog()); score = 0; time = 1; side = -1; hats = A.U('helmet'); api.score(0);
+    runSaves = 0; newSk = ''; pb0 = rn('bs'); saidBest = false; ban = null; banQ = []; pops = []; flying = []; };
+  const chop = s => { if (st == 'quiz' || helpOpen || overT > 0) return; if (st != 'play') { reset(); st = 'play'; dazed = 0; why = ''; return; } side = s; if (logs[0] == side) return die();
+    flying.push({side, t:0, b:logs[0]}); logs.shift(); logs.push(newLog()); chopT = .1; score++; api.score(score); time = Math.min(1, time + .06*(1 + .15*A.U('chop'))); A.tone(240 + (score%5)*30, .05, 'square', .04); onChop();
     if (logs[0] == side) die(); };
-  const die = () => { if (hats > 0) { hats--; A.sfx('bad'); logs[0] = 0; time = Math.max(time, .4); return; } st = 'quiz'; learn2(host, api, 'BONK! ANSWER TO KEEP CHOPPING', () => { logs[0] = 0; time = Math.max(time, .5); st = 'play'; }, () => { st = 'over'; A.sfx('over'); stat(api,'lumberBest',score,'max'); api.over(score); }); };
-  const offK = A.keys(e => { if (e.key == 'ArrowLeft' || e.key == 'a') chop(-1); else if (e.key == 'ArrowRight' || e.key == 'd') chop(1); else if ((e.key == ' ' || e.key == 'Enter') && st != 'play' && st != 'quiz') { reset(); st = 'play'; } });
-  c.addEventListener('pointerdown', e => { const q = pt(c, e, w, h); chop(q.x < w/2 ? -1 : 1); });
+  const die = () => { const late = time <= 0; if (hats > 0) { hats--; A.sfx('bad'); logs[0] = 0; time = Math.max(time, .4); onHat(); return; } st = 'quiz'; dazed = 1; why = late ? 'The timer ran out' : 'Bonked by a branch';
+    learn2(host, api, 'BONK! ANSWER TO KEEP CHOPPING', () => { logs[0] = 0; time = Math.max(time, .5); st = 'play'; dazed = 0; }, () => { st = 'over'; A.sfx('over'); stat(api,'lumberBest',score,'max'); endRun(); api.over(score); }); };
+  // keys: a held key is one chop and never starts a game; capital letters work (Caps Lock)
+  const offK = A.keys(e => { if (e.repeat) return; if (e.key == 'ArrowLeft' || e.key == 'a' || e.key == 'A') chop(-1); else if (e.key == 'ArrowRight' || e.key == 'd' || e.key == 'D') chop(1); else if ((e.key == ' ' || e.key == 'Enter') && st != 'play' && st != 'quiz') chop(side); });
+  const md = e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play' && st != 'quiz' && q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { if (overT <= 0) openHelp(); return; } chop(q.x < w/2 ? -1 : 1); };
+  c.addEventListener('pointerdown', md);
+
+  // ---- drawing ----
+  const mix = (a, b, k) => { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), ch = s => Math.round(((pa>>s)&255) + (((pb>>s)&255) - ((pa>>s)&255))*k); return '#' + ((1<<24) | (ch(16)<<16) | (ch(8)<<8) | ch(0)).toString(16).slice(1); };
+  const starAt = (q, x, y, R) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r = i % 2 ? R*.45 : R; q.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); } q.closePath(); };
+  const helmetAt = (q, x, y, s) => { q.save(); q.translate(x, y); q.scale(s, s); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2.2; q.fillStyle = '#E8B83F'; q.beginPath(); q.arc(0, 2, 9, Math.PI, 0); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = '#F6E3A1'; rr(q, -12, 1, 24, 5, 2.5); q.fill(); q.stroke(); q.lineWidth = 1.6; q.beginPath(); q.moveTo(0, -7); q.lineTo(0, 1); q.stroke(); q.restore(); };
+  // the lumberjack, drawn with the feet at 0,0, facing right (the card uses it too). swing: 0 axe up, 1 axe in the wood. mood 1 = bonked
+  const jackAt = (q, sk, swing, mood) => { const [shirt, stripe, cap] = SKC[sk] || SKC.plain; q.lineJoin = 'round'; q.lineCap = 'round'; q.strokeStyle = INK; q.lineWidth = 2.5;
+    q.fillStyle = '#5A4630'; rr(q, -13, -7, 12, 7, 3); q.fill(); q.stroke(); rr(q, 1, -7, 13, 7, 3); q.fill(); q.stroke();
+    q.fillStyle = '#4F6F9A'; q.beginPath(); q.rect(-11, -23, 9, 17); q.fill(); q.stroke(); q.beginPath(); q.rect(2, -23, 9, 17); q.fill(); q.stroke();
+    q.fillStyle = shirt; rr(q, -13, -51, 26, 30, 6); q.fill(); q.save(); q.clip(); q.strokeStyle = stripe; q.lineWidth = 2.4; q.beginPath(); q.moveTo(-14, -42); q.lineTo(14, -42); q.moveTo(-14, -32); q.lineTo(14, -32); q.moveTo(-5, -52); q.lineTo(-5, -20); q.moveTo(5, -52); q.lineTo(5, -20); q.stroke(); q.restore();
+    q.strokeStyle = INK; q.lineWidth = 2.5; rr(q, -13, -51, 26, 30, 6); q.stroke();
+    q.fillStyle = '#F0C9A0'; q.beginPath(); q.arc(0, -62, 11, 0, 7); q.fill(); q.stroke();
+    q.fillStyle = '#7A4E2C'; q.beginPath(); q.arc(0, -60, 11, .12, Math.PI - .12); q.closePath(); q.fill(); q.lineWidth = 2; q.stroke();
+    if (mood) { q.lineWidth = 2; q.beginPath(); q.moveTo(1.5, -68); q.lineTo(6.5, -63); q.moveTo(6.5, -68); q.lineTo(1.5, -63); q.stroke(); }
+    else { q.fillStyle = INK; q.beginPath(); q.arc(4.5, -65, 1.9, 0, 7); q.fill(); }
+    q.lineWidth = 2.2;
+    if (sk == 'hat') { q.fillStyle = cap; rr(q, -8, -86, 16, 15, 4); q.fill(); q.stroke(); q.beginPath(); q.ellipse(0, -71, 18, 4, 0, 0, 7); q.fill(); q.stroke(); q.fillStyle = '#5A4630'; q.fillRect(-7, -76, 14, 3); }
+    else { q.fillStyle = cap; q.beginPath(); q.arc(0, -66, 11.5, Math.PI, 0); q.closePath(); q.fill(); q.stroke(); q.fillStyle = '#FBF7EE'; rr(q, -12.5, -69, 25, 5, 2.5); q.fill(); q.stroke();
+      if (sk == 'gold') { q.fillStyle = '#FBF7EE'; q.lineWidth = 1.2; starAt(q, 0, -79, 5.5); q.fill(); q.stroke(); } else { q.fillStyle = cap; q.beginPath(); q.arc(0, -79, 3.2, 0, 7); q.fill(); q.stroke(); } }
+    q.save(); q.translate(11, -42); q.rotate(swing > 0 ? .32 : -1.05); q.lineWidth = 2.2; q.fillStyle = '#9A6A3A'; rr(q, 0, -2.5, 34, 5, 2); q.fill(); q.stroke();
+    q.fillStyle = sk == 'gold' ? '#E0B84A' : '#C9CCD1'; q.beginPath(); q.moveTo(27, -11); q.lineTo(41, -7); q.lineTo(41, 9); q.lineTo(27, 6); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = '#F0C9A0'; q.beginPath(); q.arc(3, 0, 4.2, 0, 7); q.fill(); q.stroke(); q.restore(); };
+  const pine = (x, base, hh, col, ink) => { const wd = hh*.42; g.fillStyle = col; g.beginPath(); g.moveTo(x, base - hh); g.lineTo(x + wd*.55, base - hh*.55); g.lineTo(x + wd*.3, base - hh*.55); g.lineTo(x + wd*.8, base - hh*.2); g.lineTo(x + wd*.45, base - hh*.2); g.lineTo(x + wd, base + 4); g.lineTo(x - wd, base + 4); g.lineTo(x - wd*.45, base - hh*.2); g.lineTo(x - wd*.8, base - hh*.2); g.lineTo(x - wd*.3, base - hh*.55); g.lineTo(x - wd*.55, base - hh*.55); g.closePath(); g.fill(); if (ink) { g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke(); } };
+  const branch = (b, y) => { const x0 = b < 0 ? tx - 84 : tx + TW - 4, lx = b < 0 ? x0 + 8 : x0 + 80, ly = y + LH*.3 + 7;
+    g.fillStyle = INK; rr(g, x0 - 2.5, y + LH*.3 - 2.5, 93, 19, 8); g.fill(); g.fillStyle = '#7C532B'; rr(g, x0, y + LH*.3, 88, 14, 6); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; rr(g, x0 + 6, y + LH*.3 + 2, 76, 3, 1.5); g.fill();
+    const blob = o => { [[0, 0, 15], [-b*13, -9, 11], [-b*14, 8, 10]].forEach(q => { g.beginPath(); g.arc(lx + q[0], ly + q[1], q[2] + o, 0, 7); g.fill(); }); };
+    g.fillStyle = INK; blob(2.5); g.fillStyle = '#5E9A62'; blob(0); g.fillStyle = '#7DB878'; g.beginPath(); g.arc(lx - 3, ly - 5, 5, 0, 7); g.fill(); };
+  const seg = (y, i) => { g.fillStyle = i % 2 ? '#A5743F' : '#9A6A3A'; g.fillRect(tx, y, TW, LH + 1); g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(tx + 6, y, 9, LH + 1); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(tx + TW - 16, y, 16, LH + 1);
+    g.strokeStyle = '#6E4622'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx + 24, y + 14); g.lineTo(tx + 33, y + 21); g.moveTo(tx + 40, y + 36); g.lineTo(tx + 47, y + 42); g.moveTo(tx + 4, y + LH); g.lineTo(tx + TW - 4, y + LH); g.stroke(); };
+  const pill = (x, y, W, H, col) => { g.fillStyle = INK; rr(g, x - 2.5, y - 2.5, W + 5, H + 5, H/2 + 2.5); g.fill(); g.fillStyle = col; rr(g, x, y, W, H, H/2); g.fill(); };
+  const overlay = (big, lines, col) => { g.fillStyle = 'rgba(1,62,48,.8)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px ' + A.font; const y0 = h/2 - 90 - lines.length*11; A.FT(g, big, w/2, y0);
+    g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 24));
+    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 23); };
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'lj-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:10px 13px;width:400px;max-height:530px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, txt) => { const d = mk('div', 'font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b', '', hd + ' '), document.createTextNode(txt)); card.appendChild(d); };
+    const head = s => card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:6px 0 3px', s));
+    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 4px', 'How to play'));
+    line('Chop.', (TOUCH ? 'Tap the left half of the screen to chop from the left, the right half to chop from the right.' : 'The left arrow or A chops from the left, the right arrow or D from the right. A click on either half works too.') + ' Every chop is one log and one point.');
+    line('Branches.', 'The tree drops one log with every chop. A branch that comes down on your side bonks you. Look one log up and switch sides in time.');
+    line('The timer.', 'The bar at the top runs down all the time, and faster the more logs you have. Every chop fills it a little. When it is empty the game is over.');
+    line('Hard Hat.', 'If you own this upgrade, each hat saves you from one bonk. The hats at the top left show how many are left.');
+    line('The sky.', 'It turns to sunset after 40 logs and to night after 90.');
+    head('Your records on this device');
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'lj-rec';
+    [['Most logs', 'bs'], ['Logs chopped', 'lg'], ['Games', 'g'], ['Hard hat saves', 'sv']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    head('Lumberjack (chop more logs in one game to earn more)');
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(76, 92, q => { q.translate(30, 90); jackAt(q, e.k, 0, 0); }), mk('div', '', open ? e.n : e.need + ' logs')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'lj-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key chops under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(ArrowLeft|ArrowRight|a|d|A|D)$/.test(e.key)) e.stopPropagation(); };
+  window.addEventListener('keydown', helpKey, true);
+  const clouds = [0, 1, 2].map(i => ({x:40 + i*150, y:70 + (i*53) % 90, s:.7 + (i % 2)*.3}));
+  const stars = [...Array(24)].map((_, i) => ({x:(i*73 + 31) % 412 + 4, y:(i*47 + 13) % 230 + 8, r:1 + (i % 3)*.5, p:i*1.7}));
+  const fx = dt => { overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); dropT = Math.max(0, dropT - dt); pops.forEach(q => { q.t -= dt; q.y -= 30*dt; }); pops = pops.filter(q => q.t > 0);
+    parts.forEach(p => { p.t -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 700*dt; }); parts = parts.filter(p => p.t > 0);
+    if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && banQ.length) ban = {txt:banQ.shift(), t:1.7};
+    const d1 = score >= 40 ? 1 : 0, d2 = score >= 90 ? 1 : 0; duskT += Math.max(-dt*.5, Math.min(dt*.5, d1 - duskT)); nightT += Math.max(-dt*.5, Math.min(dt*.5, d2 - nightT)); };
+
   const offL = A.loop(dt => { t += dt; chopT = Math.max(0, chopT - dt);
-    if (st == 'play') { time -= dt * (.14 + Math.min(.5, score*.004)) * (1 - .08*A.U('slow')); if (time <= 0) die(); }
-    for (const f of flying) f.t += dt; flying = flying.filter(f => f.t < .6);
-    const sky = g.createLinearGradient(0,0,0,h); sky.addColorStop(0, '#9fd8ff'); sky.addColorStop(1, '#e8f8ff'); g.fillStyle = sky; g.fillRect(0,0,w,h);
-    g.fillStyle = '#3fae5a'; for (let i=0;i<6;i++) { g.beginPath(); g.moveTo(i*80-20, h-60); g.lineTo(i*80+20, h-200-(i%2)*40); g.lineTo(i*80+60, h-60); g.fill(); }
-    g.fillStyle = '#5a8a3a'; g.fillRect(0, h-60, w, 60);
-    const TW = 70, tx = w/2 - TW/2, LH = 56; g.fillStyle = '#8D5B1D'; g.fillRect(tx, 0, TW, h-60);
-    logs.forEach((b, i) => { const y = h - 60 - (i+1)*LH; g.fillStyle = i%2 ? '#9a6a2a' : '#8D5B1D'; g.fillRect(tx, y, TW, LH); g.strokeStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.moveTo(tx+10, y+LH*.5); g.lineTo(tx+TW-10, y+LH*.5); g.stroke();
-      if (b) { const bx = b < 0 ? tx - 90 : tx + TW; g.fillStyle = '#6b4a2b'; rr(g, bx, y + LH*.3, 90, 16, 6); g.fill(); g.fillStyle = '#3fae5a'; g.beginPath(); g.arc(b < 0 ? bx + 6 : bx + 84, y + LH*.3 + 8, 16, 0, TAU); g.fill(); } });
-    for (const f of flying) { const y = h - 60 - LH + f.t*60, x = tx + f.side*-1*f.t*500; g.save(); g.translate(x + TW/2, y + LH/2); g.rotate(f.side*-f.t*6); g.fillStyle = '#9a6a2a'; g.fillRect(-TW/2, -LH/2, TW, LH); g.restore(); }
+    if (st == 'play' && !dbgHold) { time -= dt * (.14 + Math.min(.5, score*.004)) * (1 - .08*A.U('slow')); if (time <= 0) die(); }
+    for (const f of flying) f.t += dt; flying = flying.filter(f => f.t < .6); fx(dt);
+    const now = performance.now()/1000;
+    g.save(); if (shT > 0 && !low()) g.translate((Math.random() - .5)*7*shT/.3, (Math.random() - .5)*7*shT/.3);
+    // sky: day, sunset after 40 logs, night after 90
+    const sky = g.createLinearGradient(0, 0, 0, GY); sky.addColorStop(0, mix(mix('#7FC4DE', '#D98A6B', duskT), '#27314F', nightT)); sky.addColorStop(1, mix(mix('#DCEFEA', '#F6D9A8', duskT), '#6A6488', nightT)); g.fillStyle = sky; g.fillRect(-8, -8, w + 16, h + 16);
+    if (nightT > 0) { stars.forEach(s => { g.globalAlpha = nightT*(.55 + .45*Math.sin(now*2 + s.p)); g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); }); g.globalAlpha = nightT; g.fillStyle = INK; g.beginPath(); g.arc(78, 130, 26.5, 0, 7); g.fill(); g.fillStyle = '#F4EBCB'; g.beginPath(); g.arc(78, 130, 24, 0, 7); g.fill(); g.fillStyle = '#DCCFA4'; g.beginPath(); g.arc(71, 124, 5, 0, 7); g.arc(86, 139, 3.5, 0, 7); g.fill(); g.globalAlpha = 1; }
+    if (nightT < 1) { const sy = 130 + duskT*120; g.globalAlpha = 1 - nightT; g.fillStyle = INK; g.beginPath(); g.arc(78, sy, 30.5, 0, 7); g.fill(); g.fillStyle = mix('#F6E3A1', '#E8A05A', duskT); g.beginPath(); g.arc(78, sy, 28, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(70, sy - 9, 8, 0, 7); g.fill(); g.globalAlpha = 1; }
+    const cc = mix(mix('#FBF7EE', '#F9E3CF', duskT), '#8D8CA8', nightT), co = mix(mix('#7FA9BA', '#B9785C', duskT), '#3A3F5E', nightT);
+    clouds.forEach(cl => { const x = ((cl.x + now*6*cl.s) % (w + 120)) - 60; const blob = o => { g.beginPath(); g.arc(x, cl.y, 16*cl.s + o, 0, 7); g.arc(x + 19*cl.s, cl.y - 8*cl.s, 20*cl.s + o, 0, 7); g.arc(x + 40*cl.s, cl.y, 15*cl.s + o, 0, 7); g.fill(); }; g.fillStyle = co; blob(2); g.fillStyle = cc; blob(0); });
+    // two rows of pines and the forest floor
+    const far = mix(mix('#9CC7AE', '#C9A37E', duskT), '#3E4D66', nightT), near = mix(mix('#4F8A6A', '#7A6A54', duskT), '#28364A', nightT);
+    for (let i = 0; i < 8; i++) pine(i*58 + 8, GY, 150 + (i*37) % 60, far, 0);
+    [[28, 190], [108, 150], [322, 170], [396, 205]].forEach(q => pine(q[0], GY, q[1], near, 1));
+    g.fillStyle = '#6FA65A'; g.fillRect(-8, GY, w + 16, h - GY + 8); g.fillStyle = '#5E9450'; g.fillRect(-8, GY + 26, w + 16, h - GY); g.fillStyle = INK; g.fillRect(-8, GY - 1.5, w + 16, 3);
+    g.strokeStyle = '#4F8A4A'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); for (let x = 14; x < w; x += 52) { const yy = GY + 14 + (x*7) % 30; g.moveTo(x, yy); g.lineTo(x - 3, yy - 7); g.moveTo(x, yy); g.lineTo(x + 1, yy - 9); g.moveTo(x, yy); g.lineTo(x + 5, yy - 6); } g.stroke();
+    // the tree: ink edge, nine segments that slide down after a chop, branches, roots
+    const off = low() ? 0 : -LH*dropT/.07;
+    g.fillStyle = INK; g.fillRect(tx - 2.5, -8, TW + 5, GY + 8); g.fillStyle = '#9A6A3A'; g.fillRect(tx, -8, TW, GY + 8);
+    g.save(); g.beginPath(); g.rect(-8, -8, w + 16, GY + 8); g.clip();
+    logs.forEach((b, i) => seg(GY - (i + 1)*LH + off, i + score)); logs.forEach((b, i) => { if (b) branch(b, GY - (i + 1)*LH + off); });
+    g.restore();
+    g.fillStyle = '#7C532B'; g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round'; [-1, 1].forEach(d => { const x0 = d < 0 ? tx : tx + TW; g.beginPath(); g.moveTo(x0, GY - 15); g.lineTo(x0 + d*13, GY + 1); g.lineTo(x0, GY + 1); g.closePath(); g.fill(); g.stroke(); });
+    for (const f of flying) { const y = GY - LH + f.t*60, x = tx + f.side*-1*f.t*500; g.save(); g.globalAlpha = Math.min(1, (.6 - f.t)*5); g.translate(x + TW/2, y + LH/2); g.rotate(f.side*-f.t*6); g.fillStyle = INK; g.fillRect(-TW/2 - 2.5, -LH/2 - 2.5, TW + 5, LH + 5); g.fillStyle = '#A5743F'; g.fillRect(-TW/2, -LH/2, TW, LH); g.fillStyle = '#E8C98A'; g.fillRect(-TW/2, -LH/2, TW, 6); g.fillRect(-TW/2, LH/2 - 6, TW, 6); g.restore(); }
     // the lumberjack
-    const lx = side < 0 ? tx - 40 : tx + TW + 40, ly = h - 60; g.save(); g.translate(lx, ly); g.scale(side < 0 ? 1 : -1, 1);
-    A.charAnim(g, 0, 0, {seed:12, box:[-24, -88, 84, 98], feet:0, flash:0}, performance.now()/1000, g => {   /* ART 5 */
-    g.fillStyle = '#FF4539'; rr(g, -12, -46, 24, 30, 6); g.fill(); g.fillStyle = '#121313'; g.fillRect(-12, -36, 24, 3); g.fillRect(-12, -26, 24, 3);
-    g.fillStyle = '#2f5d99'; g.fillRect(-11, -18, 9, 18); g.fillRect(2, -18, 9, 18); g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(0, -56, 10, 0, TAU); g.fill(); g.fillStyle = '#6b4226'; g.beginPath(); g.arc(0, -52, 9, 0, Math.PI); g.fill();
-    g.save(); g.translate(12, -36); g.rotate(chopT > 0 ? .3 : -1.1); g.fillStyle = '#8D5B1D'; g.fillRect(0, -3, 34, 5); g.fillStyle = '#c9ccd1'; g.beginPath(); g.moveTo(30, -10); g.lineTo(42, -6); g.lineTo(42, 8); g.lineTo(30, 6); g.fill(); g.restore(); }); g.restore();
-    g.fillStyle = 'rgba(0,0,0,.25)'; rr(g, w/2-100, 16, 200, 14, 7); g.fill(); g.fillStyle = time > .3 ? C.lime : C.red; rr(g, w/2-100, 16, 200*Math.max(0, time), 14, 7); g.fill();
-    g.fillStyle = '#121313'; g.font = '700 30px '+A.font; g.textAlign = 'center'; A.FT(g, String(score), w/2, 70);
-    if (st == 'ready') A.overlayText(g, w, h, 'LUMBER JUMP', __skip ? 'Saved game · tap or press Space to continue' : 'Tap left / right (or ← →) to chop · dodge branches');
-    if (st == 'over') A.overlayText(g, w, h, 'TIMBER!', score+' logs · tap to chop again'); });
+    const lx = jx(); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(lx, GY + 2, 20, 5, 0, 0, 7); g.fill();
+    g.save(); g.translate(lx, GY); g.scale(side < 0 ? 1 : -1, 1);
+    A.charAnim(g, 0, 0, {seed:12, box:[-26, -92, 86, 102], feet:0, flash:0}, now, q => jackAt(q, skin, chopT > 0 ? 1 : 0, dazed));   /* ART 5 */
+    g.restore();
+    if (dazed) for (let i = 0; i < 3; i++) { const a = now*4 + i*2.1; g.fillStyle = '#F6D45A'; g.strokeStyle = INK; g.lineWidth = 1.4; starAt(g, lx + Math.cos(a)*17, GY - 86 + Math.sin(a)*5, 5); g.fill(); g.stroke(); }
+    parts.forEach(p => { g.globalAlpha = Math.max(0, Math.min(1, p.t*3)); g.fillStyle = INK; g.beginPath(); g.arc(p.x, p.y, p.r + 1.2, 0, 7); g.fill(); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+    g.textAlign = 'center'; pops.forEach(q => { g.globalAlpha = Math.min(1, q.t*2.5); g.font = '700 16px ' + A.font; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.c; A.FT(g, q.txt, q.x, q.y); }); g.globalAlpha = 1;
+    g.restore();
+    // HUD: timer bar, score pill, best, hard hats, banner, frame
+    const tm = Math.max(0, Math.min(1, time)), lowT = st == 'play' && tm <= .3;
+    pill(w/2 - 100, 13, 200, 16, '#EDE9D8'); if (tm > 0) { g.fillStyle = lowT ? (Math.floor(now*6) % 2 ? '#D9624F' : '#E88A6B') : '#8FBF5A'; rr(g, w/2 - 100, 13, Math.max(16, 200*tm), 16, 8); g.fill(); }
+    const sw = score > 99 ? 96 : 76; pill(w/2 - sw/2, 40, sw, 44, '#FBF7EE'); g.textAlign = 'center'; g.font = '700 30px ' + A.font; g.fillStyle = '#015640'; A.FT(g, String(score), w/2, 73);
+    if (rn('bs') > 0) { pill(w - 96, 11, 84, 20, '#F6E3A1'); g.font = '700 12px ' + A.font; g.fillStyle = '#015640'; A.FT(g, 'BEST ' + A.fmt(rn('bs')), w - 54, 25.5, 78); }
+    if (hats > 0) { if (hats <= 4) for (let i = 0; i < hats; i++) helmetAt(g, 21 + i*23, 21, .9); else { helmetAt(g, 21, 21, .9); g.font = '700 14px ' + A.font; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText('x ' + hats, 37, 27); g.fillStyle = '#FBF7EE'; g.fillText('x ' + hats, 37, 27); g.textAlign = 'center'; } }
+    if (ban) { const a = Math.min(1, ban.t*3, (1.7 - ban.t)*5); g.globalAlpha = Math.max(0, a); g.font = '700 17px ' + A.font; const bw = Math.min(w - 40, g.measureText(ban.txt).width + 36); pill(w/2 - bw/2, 98, bw, 32, '#F6D45A'); g.fillStyle = INK; A.FT(g, ban.txt, w/2, 120, bw - 16); g.globalAlpha = 1; }
+    if (st == 'ready') overlay(__skip ? 'PAUSED' : 'LUMBER JUMP', __skip ? [score + (score == 1 ? ' log' : ' logs') + ' so far' + (hats ? ', ' + hats + (hats == 1 ? ' hard hat' : ' hard hats') : ''), TOUCH ? 'Tap to continue' : 'Space or a click to continue'] : ['Chop the tree from the left or the right.', 'A branch on your side bonks you: switch sides.', 'Every chop fills the timer. Do not stop.', TOUCH ? 'Tap the left or right half to chop' : 'Arrow keys, A / D or a click to chop']);
+    if (st == 'over' && overT <= 0) overlay('TIMBER!', ['Logs ' + A.fmt(score) + ', most ever ' + A.fmt(rn('bs')), why + (runSaves ? ', hard hat saves ' + runSaves : '')].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to chop again' : 'Space or a click to chop again']), '#F6D45A');
+    g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); });
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, logs, score, time, side, hats} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({logs, score, time, side, hats} = R0); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] lumber resume failed', e); } } }
-  return () => { offK(); offL(); };
+  // 39k: a loaded game that has not been continued yet is still saved (it was dropped before); the snapshot gained sv
+  api.snap && api.snap(() => (st == 'play' || st == 'quiz' || (st == 'ready' && __skip)) ? {v:1, logs, score, time, side, hats, sv:runSaves} : null);
+  { const R0 = api.resume; if (R0 && R0.v == 1) { try { if (!Array.isArray(R0.logs) || R0.logs.length < 1 || R0.logs.some(b => b !== 0 && b !== 1 && b !== -1)) throw new Error('bad logs');
+      logs = R0.logs.slice(); while (logs.length < 9) logs.push(newLog()); score = Math.max(0, Math.floor(Number(R0.score) || 0)); time = Math.max(.05, Math.min(1, Number(R0.time) || 1)); side = R0.side > 0 ? 1 : -1; hats = Math.max(0, Math.floor(Number(R0.hats) || 0)); runSaves = Math.max(0, R0.sv | 0);
+      api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] lumber resume failed', e); } } }
+  A._dbg = A._dbg || {}; A._dbg.lumber = { gp:() => ({st, score, time, side, hats, logs:logs.slice(), skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, resumed:__skip, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, shT, dropT, dazed, why, duskT, nightT, flying:flying.length, run:[runSaves]}),
+    help:() => openHelp(), hold:v => { dbgHold = !!v; }, set:o => { if (o.logs) logs = o.logs; if (o.score != null) { score = o.score; api.score(score); } if (o.time != null) time = o.time; if (o.overT != null) overT = o.overT; if (o.hats != null) hats = o.hats; if (o.side != null) side = o.side; } };
+  return () => { offK(); offL(); c.removeEventListener('pointerdown', md); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.lumber; } catch(e) {} };
 }});
 })();
