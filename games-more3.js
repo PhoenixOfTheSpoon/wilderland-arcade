@@ -1534,39 +1534,208 @@ A.register('farm', { mount(host, api){
 // CRITTER CARDS — memory battle. Each pair you match makes your critter attack; every miss lets the rival attack.
 // =====================================================================================================
 A.register('cardbattle', { mount(host, api){
+  // 39d (Games Polish lap 1): drawn critters and rivals (no emoji), flip and hit animation, How to play card, records, card backs,
+  // the two soft-locks fixed (a card flipped while the next rival was on its way; a save made while two cards were face up).
+  // The rules, numbers and score lines are what they were; new code hangs off them (onMatch, onBeat, onBlock, onHurt, onDeal, endRun).
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
   const {c,g,w,h} = A.canvas(host, 480, 580); c.style.touchAction = 'none';
-  const CARDS = [{e:'🦊',n:'Fox',dmg:2},{e:'🐻',n:'Bear',dmg:3},{e:'🦉',n:'Owl',dmg:2},{e:'🐺',n:'Wolf',dmg:3},{e:'🦌',n:'Deer',dmg:2},{e:'🦅',n:'Eagle',dmg:3},{e:'🐸',n:'Frog',dmg:1,heal:2},{e:'🦔',n:'Hedgehog',dmg:1,shield:1},{e:'🐉',n:'Dragon',dmg:5},{e:'🦄',n:'Unicorn',dmg:2,heal:3}];
-  const FOES = [{e:'🦝',n:'Sneaky Raccoon',hp:10,atk:2},{e:'🐗',n:'Grumpy Boar',hp:14,atk:2},{e:'🦂',n:'Desert Scorpion',hp:16,atk:3},{e:'🐊',n:'Swamp Gator',hp:20,atk:3},{e:'🦖',n:'Rex the Mighty',hp:26,atk:4},{e:'👾',n:'Pixel Phantom',hp:32,atk:4}];
+  const wrapEl = document.createElement('div'); wrapEl.style.cssText = 'position:relative;width:480px;height:580px;margin:0 auto'; wrapEl.dataset.gp = 'cb-wrap'; host.appendChild(wrapEl); wrapEl.appendChild(c);
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  const CARDS = [{n:'Fox',dmg:2},{n:'Bear',dmg:3},{n:'Owl',dmg:2},{n:'Wolf',dmg:3},{n:'Deer',dmg:2},{n:'Eagle',dmg:3},{n:'Frog',dmg:1,heal:2},{n:'Hedgehog',dmg:1,shield:1},{n:'Dragon',dmg:5},{n:'Unicorn',dmg:2,heal:3}];
+  const FOES = [{n:'Sneaky Raccoon',hp:10,atk:2},{n:'Grumpy Boar',hp:14,atk:2},{n:'Desert Scorpion',hp:16,atk:3},{n:'Swamp Gator',hp:20,atk:3},{n:'Rex the Mighty',hp:26,atk:4},{n:'Pixel Phantom',hp:32,atk:4}];
   let st = 'ready', deck, open = [], foe, foeHp, myHp, myMax, shield, score, stage, lock = 0, t = 0, fx = [], quiz = false, turnMsg = '';
-  const deal = () => { const n = A.D(6, 8, 10); const pick = shuffle(CARDS.slice()).slice(0, n/2 + (n > 8 ? 1 : 0)).slice(0, n/2); deck = shuffle([...pick, ...pick].map(cd => ({...cd, up:false, gone:false}))); open = []; };
-  const reset = () => { if (__skip) { __skip = false; return; } stage = 0; score = 0; myMax = A.D(14, 12, 10) + 2*A.U('life'); myHp = myMax; shield = 0; nextFoe(); api.score(0); };
-  const nextFoe = () => { foe = FOES[Math.min(stage, FOES.length-1)]; foeHp = foe.hp + Math.max(0, stage - FOES.length + 1)*8; deal(); turnMsg = foe.n+' appears!'; };
+  let pend = null, won = false, nextT = 0, overT = 0, pairs = 0, misses = 0, beat = 0, parts = [], banTxt = '', banT = 0, banQ = [], hitT = 0, atkT = 0, hurtT = 0, blockT = 0, healT = 0, foeIn = 0, beatT = 0, dFoe = 1, dMy = 1, newSk = '', helpOpen = false, helpEl = null, cur = 0, bgCv = null;
+  const HB = {x:w/2 - 80, y:h/2 + 62, w:160, h:38};
+  const hpOf = s => FOES[Math.min(s, FOES.length-1)].hp + Math.max(0, s - FOES.length + 1)*8;
+  // ---- records on this device (they only go up) ----
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-cards-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => Math.max(0, Number(REC[k]) || 0);
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-cards-rec', JSON.stringify(REC)); } catch(e) {} };
+  const SK = [{k:'plain', n:'Paw', need:0}, {k:'leaf', n:'Leaf', need:3}, {k:'pine', n:'Pine', need:5}, {k:'star', n:'Gold Star', need:7}];
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('bst') >= e.need ? e.k : 'plain'; };
+  const track = () => { const was = rn('bst'); if (score > rn('bs')) REC.bs = score; if (stage + 1 > was) { REC.bst = stage + 1; const e = SK.filter(q => q.need > was && q.need <= stage + 1).pop(); if (e) { REC.sk = e.k; newSk = e.n; banner('NEW CARD BACK: ' + e.n.toUpperCase()); } } saveRec(); };
+  const banner = s2 => { if (banT > 0) { if (banQ.length < 3) banQ.push(s2); } else { banTxt = s2; banT = 1.6; } };
+  const burst = (x, y, n, sp, cols) => { if (A.lowFx) return; for (let i = 0; i < n; i++) { const a = Math.random()*TAU, v = sp*(.35 + Math.random()*.65); parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.45 + Math.random()*.35, col:cols[i % cols.length], sz:2 + Math.random()*2.5}); } if (parts.length > 90) parts.splice(0, parts.length - 90); };
+  const pop = (txt, x, y, col) => { fx.push({t:.9, txt, x, y, col}); if (fx.length > 8) fx.shift(); };
+  // ---- the rules (unchanged) ----
+  const deal = () => { const n = A.D(6, 8, 10); const pick = shuffle(CARDS.slice()).slice(0, n/2 + (n > 8 ? 1 : 0)).slice(0, n/2); deck = shuffle([...pick, ...pick].map(cd => ({...cd, up:false, gone:false}))); open = []; pend = null; cur = 0; };
+  const reset = () => { if (__skip) { __skip = false; return; } stage = 0; score = 0; pairs = 0; misses = 0; beat = 0; newSk = ''; won = false; nextT = 0; myMax = A.D(14, 12, 10) + 2*A.U('life'); myHp = myMax; shield = 0; nextFoe(); api.score(0); };
+  const nextFoe = () => { foe = FOES[Math.min(stage, FOES.length-1)]; foeHp = hpOf(stage); deal(); turnMsg = foe.n+' appears!'; won = false; beatT = 0; dFoe = 1; foeIn = A.lowFx ? 0 : .45; track(); };
   const layout = () => { const n = deck.length, cols = n <= 8 ? 4 : 5, rows = Math.ceil(n / cols), cw = Math.min(88, (w - 40) / cols - 8), ch = cw * 1.25; return {cols, cw, ch, ox:(w - cols*(cw+8))/2 + 4, oy:250}; };
-  const flip = i => { if (st != 'play' || lock > 0 || quiz) return; const cd = deck[i]; if (!cd || cd.up || cd.gone) return; cd.up = true; open.push(cd); A.tone(500,.04,'triangle',.04);
-    if (open.length == 2) { lock = .7; const [a, b] = open; if (a.e == b.e) { setTimeout(() => { a.gone = b.gone = true; const dmg = a.dmg * (1 + .15*A.U('power')); foeHp -= dmg; if (a.heal) myHp = Math.min(myMax, myHp + a.heal); if (a.shield) shield += a.shield; score += Math.round(dmg*30); api.score(score); fx.push({t:.6, txt:'-'+Math.round(dmg*10)/10, x:w/2, y:120, col:'#FF4539'}); turnMsg = a.n+' attacks!'+(a.heal?' +'+a.heal+' HP':'')+(a.shield?' +shield':''); A.sfx('hit');
-          if (foeHp <= 0) { score += 300*(stage+1); api.score(score); A.sfx('win'); stat(api,'cardFoes',1,'add'); stage++; setTimeout(nextFoe, 700); } else if (deck.every(x => x.gone)) deal(); open = []; }, 450); }
-      else setTimeout(() => { a.up = b.up = false; open = []; if (shield > 0) { shield--; turnMsg = 'Your Hedgehog blocks the attack!'; } else { myHp -= foe.atk; fx.push({t:.6, txt:'-'+foe.atk, x:w/2, y:210, col:'#ff8a3c'}); turnMsg = foe.n+' strikes back!'; A.sfx('bad'); }
-        if (myHp <= 0 && !A.immortal) quiz = learn2(host, api, 'YOUR CRITTERS ARE TIRED! ANSWER TO HEAL', () => { quiz = false; myHp = Math.ceil(myMax/2); }, () => { quiz = false; st = 'over'; A.sfx('over'); api.over(score); }); }, 650); } };
-  c.addEventListener('pointerdown', e => { if (st != 'play') { reset(); st = 'play'; return; } const q = pt(c, e, w, h), L = layout(); deck.forEach((cd, i) => { const x = L.ox + (i % L.cols)*(L.cw+8), y = L.oy + Math.floor(i / L.cols)*(L.ch+8); if (q.x > x && q.x < x + L.cw && q.y > y && q.y < y + L.ch) flip(i); }); });
-  let cur = 0; const offK = A.keys(e => { if (e.type != 'keydown') return; if ((e.key == ' ' || e.key == 'Enter') && st != 'play') { reset(); st = 'play'; return; } if (st != 'play') return; const L = layout(), m = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-L.cols, ArrowDown:L.cols}[e.key]; if (m) cur = clamp(cur + m, 0, deck.length-1); if (e.key == ' ' || e.key == 'Enter') flip(cur); });
-  const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && foe && myHp>0 && myHp<=foe.atk, boss: false})); t += dt; lock = Math.max(0, lock - dt); for (const f of fx) { f.t -= dt; f.y -= 30*dt; } fx = fx.filter(f => f.t > 0);
-    const gr = g.createLinearGradient(0,0,0,h); gr.addColorStop(0, '#2a1a4a'); gr.addColorStop(1, '#0b2e24'); g.fillStyle = gr; g.fillRect(0,0,w,h);
-    if (foe) { g.font = (58 + Math.sin(t*3)*3)+'px '+A.font; g.textAlign = 'center'; A.FT(g, foe.e, w/2, 110); g.fillStyle = '#fff'; g.font = '700 15px '+A.font; A.FT(g, foe.n+' · stage '+(stage+1), w/2, 140);
-      const fm = foe.hp + Math.max(0, stage - FOES.length + 1)*8; g.fillStyle = 'rgba(255,255,255,.15)'; rr(g, w/2-110, 150, 220, 12, 6); g.fill(); g.fillStyle = '#FF4539'; rr(g, w/2-110, 150, 220*clamp(foeHp/fm, 0, 1), 12, 6); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.15)'; rr(g, w/2-110, 200, 220, 12, 6); g.fill(); g.fillStyle = '#00B451'; rr(g, w/2-110, 200, 220*clamp(myHp/myMax, 0, 1), 12, 6); g.fill(); g.fillStyle = '#D5F367'; g.font = '700 12px '+A.font; A.FT(g, 'YOUR CRITTERS '+Math.max(0, Math.round(myHp))+'/'+myMax+(shield ? ' · 🛡'+shield : ''), w/2, 230);
-      g.fillStyle = '#fff'; g.font = '13px '+A.font; A.FT(g, turnMsg, w/2, 186); }
-    if (deck) { const L = layout(); deck.forEach((cd, i) => { if (cd.gone) return; const x = L.ox + (i % L.cols)*(L.cw+8), y = L.oy + Math.floor(i / L.cols)*(L.ch+8);
-        g.fillStyle = cd.up ? '#fff8e8' : '#5B2A86'; rr(g, x, y, L.cw, L.ch, 10); g.fill(); g.strokeStyle = i == cur ? '#D5F367' : 'rgba(255,255,255,.3)'; g.lineWidth = i == cur ? 3 : 1.5; g.stroke();
-        if (cd.up) { g.font = Math.floor(L.cw*.45)+'px '+A.font; g.textAlign = 'center'; A.FT(g, cd.e, x + L.cw/2, y + L.ch*.55); g.fillStyle = '#5a3a1a'; g.font = '700 10px '+A.font; A.FT(g, cd.n+' · '+cd.dmg+'⚔'+(cd.heal?' +'+cd.heal+'❤':'')+(cd.shield?' 🛡':''), x + L.cw/2, y + L.ch - 8); }
-        else { g.fillStyle = 'rgba(255,255,255,.15)'; g.font = Math.floor(L.cw*.4)+'px '+A.font; g.textAlign = 'center'; A.FT(g, '🐾', x + L.cw/2, y + L.ch*.6); } }); }
-    for (const f of fx) { g.globalAlpha = f.t*1.6; g.fillStyle = f.col; g.font = '800 28px '+A.font; g.textAlign = 'center'; A.FT(g, f.txt, f.x, f.y); } g.globalAlpha = 1;
-    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(score||0), 12, 26);
-    if (st == 'ready') A.overlayText(g, w, h, 'CRITTER CARDS', __skip ? 'Saved game · tap or press Space to continue' : 'Match pairs to attack · a miss lets the rival hit back · tap to start');
-    if (st == 'over') A.overlayText(g, w, h, 'BATTLE OVER', A.fmt(score||0)+' points · reached stage '+(stage+1)+' · tap to battle again'); });
+  const mid = cd => { const L = layout(), i = deck.indexOf(cd); return i < 0 ? {x:w/2, y:330} : {x:L.ox + (i % L.cols)*(L.cw+8) + L.cw/2, y:L.oy + Math.floor(i / L.cols)*(L.ch+8) + L.ch/2}; };
+  const onMatch = (a, b, dmg) => { pairs++; REC.p = rn('p') + 1; hitT = .32; pop('-'+Math.round(dmg*10)/10, w/2 + 62, 84, '#FF8A7A'); A.tone(620 + 60*Math.min(6, a.dmg), .09, 'triangle', .05, .05);
+    [a, b].forEach(cd => { const m = mid(cd); burst(m.x, m.y, 8, 130, ['#F6D365', '#FBF7EE', '#E0963A']); });
+    if (a.heal) { healT = .5; pop('+'+a.heal, w/2 + 128, 206, '#9BE08A'); } if (a.shield) { blockT = .5; pop('+shield', w/2 + 128, 206, '#A9D2E8'); } };
+  const onBeat = (f, bonus) => { beat++; REC.f = rn('f') + 1; beatT = .7; banner(f.n.toUpperCase() + ' BEATEN +' + A.fmt(bonus)); burst(w/2, 84, 22, 190, ['#F6D365', '#FBF7EE', '#E0963A', '#8FCB8A']); };
+  const onBlock = () => { misses++; blockT = .5; atkT = .3; A.tone(700, .08, 'triangle', .05); pop('Blocked!', w/2, 222, '#A9D2E8'); };
+  const onHurt = n => { misses++; atkT = .3; hurtT = .45; pop('-'+n, w/2 + 128, 206, '#FFB07A'); };
+  const onDeal = () => { banner('FRESH CARDS'); A.tone(440, .06, 'sine', .04); };
+  const endRun = () => { overT = .7; REC.g = rn('g') + 1; track(); };
+  const flip = i => { if (st != 'play' || lock > 0 || quiz || won || pend) return; const cd = deck[i]; if (!cd || cd.up || cd.gone) return; cd.up = true; open.push(cd); A.tone(500,.04,'triangle',.04);
+    if (open.length == 2) { lock = .7; const m = open[0].n == open[1].n; pend = {a:open[0], b:open[1], m, t: m ? .45 : .65}; } };
+  // what used to run in a timeout now runs from the game loop, so nothing fires after the game is closed
+  const settle = () => { const {a, b, m} = pend; pend = null;
+    if (m) { a.gone = b.gone = true; const dmg = a.dmg * (1 + .15*A.U('power')); foeHp -= dmg; if (a.heal) myHp = Math.min(myMax, myHp + a.heal); if (a.shield) shield += a.shield; score += Math.round(dmg*30); api.score(score); turnMsg = a.n+' attacks!'+(a.heal?' +'+a.heal+' health':'')+(a.shield?' +shield':''); A.sfx('hit'); onMatch(a, b, dmg);
+      if (foeHp <= 0) { const bonus = 300*(stage+1); score += bonus; api.score(score); A.sfx('win'); stat(api,'cardFoes',1,'add'); onBeat(foe, bonus); stage++; won = true; nextT = .7; } else if (deck.every(x => x.gone)) { deal(); onDeal(); } open = []; }
+    else { a.up = b.up = false; open = []; if (shield > 0) { shield--; turnMsg = 'Your Hedgehog blocks the attack!'; onBlock(); } else { myHp -= foe.atk; turnMsg = foe.n+' strikes back!'; A.sfx('bad'); onHurt(foe.atk); }
+      if (myHp <= 0 && !A.immortal) quiz = learn2(host, api, 'YOUR CRITTERS ARE TIRED! ANSWER TO HEAL', () => { quiz = false; myHp = Math.ceil(myMax/2); }, () => { quiz = false; st = 'over'; endRun(); A.sfx('over'); api.over(score); }); } };
+  const begin = () => { if (helpOpen || quiz || overT > 0) return; reset(); st = 'play'; };
+  const inB = (b, q) => q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h;
+  const cardAt = q => { const L = layout(); let hit = -1; deck.forEach((cd, i) => { const x = L.ox + (i % L.cols)*(L.cw+8), y = L.oy + Math.floor(i / L.cols)*(L.ch+8); if (q.x > x && q.x < x + L.cw && q.y > y && q.y < y + L.ch) hit = i; }); return hit; };
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play') { if (inB(HB, q)) { openHelp(); return; } begin(); return; } const i = cardAt(q); if (i >= 0) { cur = i; flip(i); } });
+  c.addEventListener('pointermove', e => { if (e.pointerType != 'mouse' || st != 'play' || helpOpen || !deck) return; const i = cardAt(pt(c, e, w, h)); if (i >= 0 && !deck[i].gone) cur = i; });
+  const step = m => { let n = cur + m; while (n >= 0 && n < deck.length && deck[n].gone) n += m; if (n >= 0 && n < deck.length) cur = n; else { const k = clamp(cur + m, 0, deck.length-1); if (!deck[k].gone) cur = k; } };
+  const offK = A.keys(e => { if (e.type != 'keydown' || helpOpen) return; const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; if ((k == ' ' || k == 'Enter') && st != 'play') { if (!e.repeat) begin(); return; } if (st != 'play') return;
+    const L = layout(), m = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-L.cols, ArrowDown:L.cols, a:-1, d:1, w:-L.cols, s:L.cols}[k]; if (m) step(m); if ((k == ' ' || k == 'Enter') && !e.repeat) flip(cur); });
+  // ---- drawn art ----
+  const FACES = {Fox:{c:'#D9743A', ear:'tri', inr:'#4A342C', muz:'#FBF7EE'}, Bear:{c:'#8A5A3A', ear:'round', inr:'#D9B98A', muz:'#D9B98A'}, Owl:{c:'#9A7B5A', ear:'tuft', big:1, beak:'#E0A63A', nose:0}, Wolf:{c:'#8E8F96', ear:'tri', inr:'#E3E0D6', muz:'#E3E0D6'},
+    Deer:{c:'#C49A62', ear:'leaf', antler:'#8A6A44', muz:'#F1E2C4'}, Eagle:{c:'#FBF7EE', beak:'#E0A63A', nose:0, back:'#5A4632', brow:1}, Frog:{c:'#7FB069', top:1, nose:0, smile:1}, Hedgehog:{c:'#E3C9A0', spikes:'#6B5440', muz:'#F1E2C4'},
+    Dragon:{c:'#C2554A', horn:'#F1E2C4', ear:'fin', inr:'#E0A63A', muz:'#EBC06A', nostril:1, nose:0, fang:1}, Unicorn:{c:'#FBF7EE', uni:'#E0A63A', ear:'tri', inr:'#E9B8C2', mane:'#B88AC2', muz:'#F4DDE0'},
+    'Sneaky Raccoon':{c:'#A3A19A', ear:'round', inr:'#3A3A40', mask:'#3A3A40', muz:'#EDEAE0'}, 'Grumpy Boar':{c:'#7A5648', ear:'tri', inr:'#C99A8A', muz:'#C99A8A', tusk:1, nostril:1, nose:0}, 'Desert Scorpion':{kind:'scorp'},
+    'Swamp Gator':{c:'#5E8A5A', top:1, nose:0, teeth:2, mw:.86, muz:'#9CC08A', nostril:1}, 'Rex the Mighty':{c:'#C2863A', teeth:1, muz:'#EBCB8E', nostril:1, nose:0, ridge:1, horn:'#F1E2C4'}, 'Pixel Phantom':{kind:'pix'}};
+  const faceTo = (q, name, S, angry) => { const F = FACES[name] || FACES.Fox, r = S*.33, LW = Math.max(1.5, S*.045); q.save(); q.lineJoin = 'round'; q.lineCap = 'round'; q.strokeStyle = INK; q.lineWidth = LW;
+    const fs = col => { q.fillStyle = col; q.fill(); q.stroke(); }, ci = (x, y, rad, col) => { q.beginPath(); q.arc(x*r, y*r, rad*r, 0, TAU); fs(col); }, el = (x, y, rx, ry, col, rot) => { q.beginPath(); q.ellipse(x*r, y*r, rx*r, ry*r, rot||0, 0, TAU); fs(col); },
+      po = (pts, col) => { q.beginPath(); pts.forEach((p, i) => i ? q.lineTo(p[0]*r, p[1]*r) : q.moveTo(p[0]*r, p[1]*r)); q.closePath(); fs(col); }, dot = (x, y, rad, col) => { q.beginPath(); q.arc(x*r, y*r, rad*r, 0, TAU); q.fillStyle = col || INK; q.fill(); },
+      ln = (pts, wd, col) => { q.beginPath(); pts.forEach((p, i) => i ? q.lineTo(p[0]*r, p[1]*r) : q.moveTo(p[0]*r, p[1]*r)); q.lineWidth = wd; q.strokeStyle = col || INK; q.stroke(); q.lineWidth = LW; q.strokeStyle = INK; },
+      both = fn => { fn(1); fn(-1); }, eye = (x, y, rad) => { ci(x, y, rad, '#FBF7EE'); dot(x + (x > 0 ? -.04 : .04), y + .03, rad*.5); }, brows = y => both(s => ln([[s*.66, y - .12], [s*.2, y + .1]], LW*1.5));
+    if (F.kind == 'scorp') { const tail = (wd, col) => { q.beginPath(); q.moveTo(0, -r*.2); q.quadraticCurveTo(-r*1.5, -r*.7, -r*.55, -r*1.3); q.quadraticCurveTo(r*.05, -r*1.6, r*.4, -r*1.12); q.lineWidth = wd; q.strokeStyle = col; q.stroke(); q.lineWidth = LW; q.strokeStyle = INK; };
+      tail(r*.4 + LW*2, INK); tail(r*.4, '#B8742E'); po([[.22,-1.2],[.68,-.72],[.58,-1.22]], '#5A3A26');
+      both(s => { ln([[s*.6,.35],[s*1.15,.6]], LW); ln([[s*.6,.55],[s*1.05,.95]], LW); ln([[s*.5,.1],[s*.95,-.1]], LW*2.4); ln([[s*.5,.1],[s*.95,-.1]], LW*1.2, '#B8742E'); ci(s*1.08, -.28, .34, '#D08A3A'); po([[s*1.02,-.42],[s*1.3,-.72],[s*1.36,-.34]], '#FBF7EE'); });
+      el(0, .38, .74, .6, '#D08A3A'); ln([[-.5,.62],[.5,.62]], LW*.8); eye(-.28, .22, .19); eye(.28, .22, .19); if (angry) brows(.02); q.restore(); return; }
+    if (F.kind == 'pix') { const rows = ['..XXXXX..', '.XXXXXXX.', 'XXXXXXXXX', 'XXoXXXoXX', 'XXoXXXoXX', 'XXXXXXXXX', 'XXX...XXX', 'XXXXXXXXX', 'X.XX.XX.X'], cs = r*2.3/9, x0 = -cs*4.5, y0 = -cs*4.7;
+      q.fillStyle = INK; rows.forEach((s, y) => [...s].forEach((ch, x) => { if (ch != '.' || (y == 6)) q.fillRect(x0 + x*cs - LW, y0 + y*cs - LW, cs + LW*2, cs + LW*2); }));
+      rows.forEach((s, y) => [...s].forEach((ch, x) => { if (ch == '.' && y != 6) return; q.fillStyle = ch == 'o' ? '#FBF7EE' : ch == '.' ? '#3A2A52' : (y < 2 ? '#A98AD6' : '#8A6BC2'); q.fillRect(x0 + x*cs - .3, y0 + y*cs - .3, cs + .6, cs + .6); }));
+      q.fillStyle = INK; q.fillRect(x0 + 2*cs + cs*.3, y0 + 4*cs, cs*.7, cs); q.fillRect(x0 + 6*cs, y0 + 4*cs, cs*.7, cs); q.restore(); return; }
+    if (F.back) el(0, 1.05, 1.05, .6, F.back);
+    if (F.spikes) for (let i = 0; i < 9; i++) { const ang = -Math.PI/2 + (i - 4)*.36; po([[Math.cos(ang - .2)*.9, Math.sin(ang - .2)*.9], [Math.cos(ang)*1.5, Math.sin(ang)*1.5], [Math.cos(ang + .2)*.9, Math.sin(ang + .2)*.9]], F.spikes); }
+    if (F.mane) el(-.82, .15, .42, 1.0, F.mane, .2);
+    if (F.uni) po([[-.17,-.8],[.06,-1.9],[.24,-.8]], F.uni);
+    if (F.antler) both(s => { const p1 = [[s*.38,-.8],[s*.62,-1.6]], p2 = [[s*.52,-1.2],[s*.98,-1.42]]; ln(p1, LW*2.6); ln(p2, LW*2.6); ln(p1, LW*1.1, F.antler); ln(p2, LW*1.1, F.antler); });
+    if (F.horn) both(s => po([[s*.75,-.55],[s*.98,-1.55],[s*.3,-.88]], F.horn));
+    if (F.ridge) both(s => ci(s*.46, -.72, .34, F.c));
+    if (F.ear == 'tri') both(s => { po([[s*.98,-.25],[s*.86,-1.42],[s*.15,-.9]], F.c); q.beginPath(); q.moveTo(s*.8*r, -.6*r); q.lineTo(s*.78*r, -1.08*r); q.lineTo(s*.46*r, -.86*r); q.closePath(); q.fillStyle = F.inr; q.fill(); });
+    if (F.ear == 'round') both(s => { ci(s*.74, -.74, .4, F.c); dot(s*.74, -.74, .19, F.inr); });
+    if (F.ear == 'leaf') both(s => el(s*1.02, -.5, .48, .22, F.c, -s*.5));
+    if (F.ear == 'fin') both(s => po([[s*.86,-.4],[s*1.62,-.5],[s*.96,.25]], F.inr));
+    if (F.ear == 'tuft') both(s => po([[s*.9,-.42],[s*.84,-1.28],[s*.22,-.88]], F.c));
+    ci(0, 0, 1, F.c);
+    if (F.mane) el(-.2, -.88, .46, .24, F.mane, -.25);
+    if (F.mask) both(s => { q.beginPath(); q.ellipse(s*.42*r, -.14*r, .4*r, .3*r, s*.3, 0, TAU); q.fillStyle = F.mask; q.fill(); });
+    if (F.muz) el(0, .44, F.mw || .54, .4, F.muz);
+    if (F.top) { both(s => ci(s*.5, -.78, .36, F.c)); eye(-.5, -.8, .19); eye(.5, -.8, .19); if (angry) brows(-1.12); }
+    else if (F.big) { both(s => ci(s*.42, -.12, .4, '#F1E2C4')); dot(-.42, -.12, .17); dot(.42, -.12, .17); }
+    else { eye(-.4, -.14, .2); eye(.4, -.14, .2); if (angry || F.brow) brows(-.42); }
+    if (F.beak) po([[-.2,.08],[.2,.08],[0,.62]], F.beak);
+    if (F.nose !== 0) { q.beginPath(); q.ellipse(0, .24*r, .14*r, .1*r, 0, 0, TAU); q.fillStyle = INK; q.fill(); ln([[0,.3],[0,.5]], LW*.8); }
+    if (F.nostril) both(s => dot(s*.16, .3, .06));
+    if (F.smile) { q.beginPath(); q.arc(0, .05*r, .6*r, .2*Math.PI, .8*Math.PI); q.stroke(); }
+    if (F.teeth) for (let i = -F.teeth; i <= F.teeth; i++) po([[i*.3 - .14, .52], [i*.3 + .14, .52], [i*.3, .86]], '#FBF7EE');
+    if (F.fang) both(s => po([[s*.34,.6],[s*.16,.6],[s*.25,.9]], '#FBF7EE'));
+    if (F.tusk) both(s => po([[s*.44,.6],[s*.28,.6],[s*.42,.12]], '#FBF7EE'));
+    q.restore(); };
+  // small signs: 0 claw (attack), 1 heart (heal), 2 shield
+  const sign = (q, k, x, y, s) => { q.save(); q.translate(x, y); q.lineJoin = 'round'; q.lineCap = 'round';
+    if (k == 0) { const d = () => { for (let i = -1; i <= 1; i++) { q.beginPath(); q.moveTo(i*s*.32 + s*.2, -s*.42); q.lineTo(i*s*.32 - s*.2, s*.42); q.stroke(); } }; q.strokeStyle = INK; q.lineWidth = s*.3; d(); q.strokeStyle = '#D9604A'; q.lineWidth = s*.14; d(); }
+    else if (k == 1) { q.beginPath(); q.moveTo(0, s*.42); q.bezierCurveTo(-s*.75, -s*.05, -s*.4, -s*.62, 0, -s*.22); q.bezierCurveTo(s*.4, -s*.62, s*.75, -s*.05, 0, s*.42); q.fillStyle = '#E0607A'; q.strokeStyle = INK; q.lineWidth = s*.14; q.fill(); q.stroke(); }
+    else { q.beginPath(); q.moveTo(-s*.42, -s*.4); q.lineTo(s*.42, -s*.4); q.lineTo(s*.42, 0); q.quadraticCurveTo(s*.38, s*.36, 0, s*.5); q.quadraticCurveTo(-s*.38, s*.36, -s*.42, 0); q.closePath(); q.fillStyle = '#7FB3D0'; q.strokeStyle = INK; q.lineWidth = s*.14; q.fill(); q.stroke(); }
+    q.restore(); };
+  const backTo = (q, x, y, cw, ch, look) => { const cols = {plain:['#6B4A8A', '#8A6BA8'], leaf:['#4E7F5A', '#7FB069'], pine:['#2F5D4E', '#5E8A6A'], star:['#8A6A2E', '#F6D365']}[look] || ['#6B4A8A', '#8A6BA8']; q.lineJoin = 'round';
+    q.fillStyle = cols[0]; q.strokeStyle = INK; q.lineWidth = 2.5; rr(q, x, y, cw, ch, 9); q.fill(); q.stroke(); q.strokeStyle = cols[1]; q.lineWidth = 1.5; rr(q, x + 5, y + 5, cw - 10, ch - 10, 6); q.stroke();
+    const cx = x + cw/2, cy = y + ch/2, s = cw*.2; q.fillStyle = cols[1]; q.strokeStyle = INK; q.lineWidth = 2;
+    if (look == 'leaf') { q.beginPath(); q.moveTo(cx, cy - s*1.3); q.quadraticCurveTo(cx + s*1.3, cy - s*.2, cx, cy + s*1.3); q.quadraticCurveTo(cx - s*1.3, cy - s*.2, cx, cy - s*1.3); q.fill(); q.stroke(); q.beginPath(); q.moveTo(cx, cy - s*.8); q.lineTo(cx, cy + s*1.6); q.stroke(); }
+    else if (look == 'pine') { q.fillStyle = '#8A6A44'; q.fillRect(cx - s*.18, cy + s*.8, s*.36, s*.7); q.strokeRect(cx - s*.18, cy + s*.8, s*.36, s*.7); q.fillStyle = cols[1]; q.beginPath(); q.moveTo(cx, cy - s*1.5); q.lineTo(cx + s*1.1, cy + s*.9); q.lineTo(cx - s*1.1, cy + s*.9); q.closePath(); q.fill(); q.stroke(); }
+    else if (look == 'star') { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rad = i % 2 ? s*.6 : s*1.4; q.lineTo(cx + Math.cos(a)*rad, cy + Math.sin(a)*rad); } q.closePath(); q.fill(); q.stroke(); }
+    else { q.beginPath(); q.ellipse(cx, cy + s*.45, s*.8, s*.62, 0, 0, TAU); q.fill(); q.stroke(); [[-.95, -.35], [-.33, -.95], [.33, -.95], [.95, -.35]].forEach(([ax, ay]) => { q.beginPath(); q.ellipse(cx + ax*s, cy + ay*s, s*.3, s*.36, 0, 0, TAU); q.fill(); q.stroke(); }); } };
+  const frontTo = (q, cd, x, y, cw, ch) => { q.lineJoin = 'round'; q.fillStyle = '#FBF3DE'; q.strokeStyle = INK; q.lineWidth = 2.5; rr(q, x, y, cw, ch, 9); q.fill(); q.stroke(); q.fillStyle = cd.heal ? '#DDEBD0' : cd.shield ? '#D6E4EC' : cd.dmg >= 5 ? '#F3D2C0' : '#F1E2C4'; rr(q, x + 5, y + 5, cw - 10, ch*.56, 6); q.fill();
+    q.save(); q.translate(x + cw/2, y + ch*.36); faceTo(q, cd.n, cw*.62); q.restore();
+    q.fillStyle = '#3A2A1A'; q.font = '700 11px '+A.font; q.textAlign = 'center'; q.fillText(cd.n, x + cw/2, y + ch*.56 + 19, cw - 8);
+    const its = [[0, String(cd.dmg)]]; if (cd.heal) its.push([1, '+'+cd.heal]); if (cd.shield) its.push([2, '+'+cd.shield]); q.font = '700 12px '+A.font; q.textAlign = 'left'; const ws = its.map(it => 14 + q.measureText(it[1]).width), tot = ws.reduce((s2, v) => s2 + v, 0) + (its.length - 1)*6; let X = x + cw/2 - tot/2; const Y = y + ch - 11;
+    its.forEach((it, i) => { sign(q, it[0], X + 5, Y - 4, 11); q.fillStyle = '#3A2A1A'; q.fillText(it[1], X + 13, Y); X += ws[i] + 6; }); };
+  const mkBg = () => { bgCv = document.createElement('canvas'); bgCv.width = w*2; bgCv.height = h*2; const q = bgCv.getContext('2d'); q.scale(2, 2); let sd = 71; const R = () => (sd = (sd*16807) % 2147483647) / 2147483647;
+    const gr = q.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, '#3A2A52'); gr.addColorStop(1, '#6B4A6A'); q.fillStyle = gr; q.fillRect(0, 0, w, 240);
+    q.fillStyle = '#F1E2C4'; for (let i = 0; i < 26; i++) { q.globalAlpha = .35 + R()*.5; q.beginPath(); q.arc(R()*w, R()*110, .8 + R()*1.1, 0, TAU); q.fill(); } q.globalAlpha = 1;
+    q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2; q.fillStyle = '#2F4A45'; for (let i = 0; i < 13; i++) { const x = -10 + i*42 + R()*14, hh = 46 + R()*44; if (x > 150 && x < 330) continue; q.beginPath(); q.moveTo(x, 172 - hh); q.lineTo(x + 20, 176); q.lineTo(x - 20, 176); q.closePath(); q.fill(); q.stroke(); }
+    q.fillStyle = '#3F5F4A'; q.beginPath(); q.moveTo(0, 176); q.quadraticCurveTo(w/2, 150, w, 176); q.lineTo(w, 244); q.lineTo(0, 244); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = '#8A6A44'; q.beginPath(); q.ellipse(w/2, 128, 78, 15, 0, 0, TAU); q.fill(); q.stroke(); q.fillStyle = '#C9A46A'; q.beginPath(); q.ellipse(w/2, 124, 78, 14, 0, 0, TAU); q.fill(); q.stroke(); q.strokeStyle = '#8A6A44'; q.lineWidth = 1.5; q.beginPath(); q.ellipse(w/2, 124, 48, 8, 0, 0, TAU); q.stroke(); q.beginPath(); q.ellipse(w/2, 124, 22, 3.5, 0, 0, TAU); q.stroke();
+    q.strokeStyle = INK; q.lineWidth = 2.5; q.fillStyle = '#6B4A32'; q.fillRect(0, 240, w, h - 240); for (let i = 0; i < 6; i++) { q.fillStyle = i % 2 ? '#74523A' : '#6B4A32'; q.fillRect(0, 240 + i*57, w, 57); q.strokeStyle = '#4A3222'; q.lineWidth = 1.5; q.beginPath(); q.moveTo(0, 240 + i*57); q.lineTo(w, 240 + i*57); q.stroke(); for (let k = 0; k < 3; k++) { const x = R()*w, y = 250 + i*57 + R()*36; q.beginPath(); q.moveTo(x, y); q.lineTo(x + 20 + R()*40, y); q.stroke(); } }
+    q.strokeStyle = INK; q.lineWidth = 3; q.beginPath(); q.moveTo(0, 240); q.lineTo(w, 240); q.stroke(); };
+  const txt = (s2, x, y, col, mw) => { g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = INK; g.strokeText(s2, x, y, mw); g.fillStyle = col; g.fillText(s2, x, y, mw); };
+  const pill = (x, y, ww, hh, fill) => { g.fillStyle = fill || 'rgba(20,32,24,.62)'; g.strokeStyle = INK; g.lineWidth = 2; rr(g, x, y, ww, hh, hh/2); g.fill(); g.stroke(); };
+  const bar = (y, frac, col, low) => { g.fillStyle = '#2B2A26'; rr(g, w/2 - 112, y - 2, 224, 16, 8); g.fill(); g.fillStyle = '#4A4438'; rr(g, w/2 - 110, y, 220, 12, 6); g.fill(); if (frac > 0.005) { g.fillStyle = low && Math.sin(t*10) > 0 ? '#FFD27A' : col; rr(g, w/2 - 110, y, Math.max(8, 220*clamp(frac, 0, 1)), 12, 6); g.fill(); } };
+  const overlay = (big, lines, tint) => { g.fillStyle = 'rgba(1,86,64,.86)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, big, w/2, h/2 - 92, w - 24);
+    g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.filter(Boolean).forEach((s2, i) => A.FT(g, s2, w/2, h/2 - 56 + i*23, w - 28));
+    g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 19); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25); };
+  const fxStep = dt => { if (overT > 0) overT -= dt; hitT = Math.max(0, hitT - dt); atkT = Math.max(0, atkT - dt); hurtT = Math.max(0, hurtT - dt); blockT = Math.max(0, blockT - dt); healT = Math.max(0, healT - dt); foeIn = Math.max(0, foeIn - dt); beatT = Math.max(0, beatT - dt);
+    if (banT > 0) { banT -= dt; if (banT <= 0 && banQ.length) { banTxt = banQ.shift(); banT = 1.6; } }
+    for (const f of fx) f.t -= dt; fx = fx.filter(f => f.t > 0); for (const p of parts) { p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt; } parts = parts.filter(p => p.life > 0);
+    if (deck) for (const cd of deck) { const tg = cd.up ? 1 : 0; if (cd._f == null) cd._f = tg; cd._f = A.lowFx ? tg : (cd._f < tg ? Math.min(tg, cd._f + dt*7) : Math.max(tg, cd._f - dt*7)); if (cd.gone) cd._g = A.lowFx ? 1 : Math.min(1, (cd._g || 0) + dt*3.5); }
+    if (foe) { const k = Math.min(1, dt*9), fm = hpOf(won ? stage - 1 : stage), a = clamp(foeHp/fm, 0, 1), b = clamp(myHp/myMax, 0, 1); dFoe = A.lowFx ? a : dFoe + (a - dFoe)*k; dMy = A.lowFx ? b : dMy + (b - dMy)*k; } };
+  const draw = () => { if (!bgCv) mkBg(); g.save(); if (hurtT > 0 && !A.lowFx) g.translate(Math.sin(t*70)*4*hurtT/.45, 0); g.drawImage(bgCv, 0, 0, w, h);
+    if (foe) { const sx = hitT > 0 && !A.lowFx ? Math.sin(t*75)*7*hitT/.32 : 0, lunge = atkT > 0 && !A.lowFx ? Math.sin((1 - atkT/.3)*Math.PI)*20 : 0, drop = foeIn > 0 ? -Math.pow(foeIn/.45, 2)*150 : 0, bob = Math.sin(t*3)*2.5;
+      g.fillStyle = 'rgba(20,20,20,.28)'; g.beginPath(); g.ellipse(w/2, 122, 40, 7, 0, 0, TAU); g.fill();
+      g.save(); g.translate(w/2 + sx, 76 + bob + lunge + drop); if (beatT > 0 || won) { const k = won ? 1 - beatT/.7 : 0; g.globalAlpha = Math.max(0, 1 - k); if (!A.lowFx) { g.rotate(k*1.2); g.translate(0, k*30); } } if (hitT > 0) g.scale(1 + hitT*.25, 1 - hitT*.25); faceTo(g, foe.n, 104, true); g.restore();
+      g.textAlign = 'center'; g.font = '700 14px '+A.font; txt(foe.n+' · stage '+(stage + (won ? 0 : 1))+' · hits for '+foe.atk, w/2, 151, '#FBF7EE', w - 150);
+      bar(158, dFoe, '#E0563F'); g.font = '700 10px '+A.font; g.fillStyle = '#FBF7EE'; g.fillText(Math.max(0, Math.ceil(foeHp*10)/10)+' / '+hpOf(won ? stage - 1 : stage), w/2, 168);
+      if (banT > 0) { g.font = '700 14px '+A.font; const bw = Math.min(w - 30, g.measureText(banTxt).width + 30); pill(w/2 - bw/2, 178, bw, 24, '#F6D365'); g.fillStyle = INK; g.fillText(banTxt, w/2, 195, w - 50); } else { g.font = '600 13px '+A.font; txt(turnMsg, w/2, 195, '#FBF7EE', w - 30); }
+      bar(206, dMy, healT > 0 ? '#9BE08A' : '#4FAE5F', st == 'play' && myHp > 0 && myHp <= foe.atk && !shield); if (hurtT > 0) { g.globalAlpha = hurtT/.45*.6; g.fillStyle = '#E0563F'; rr(g, w/2 - 110, 206, 220, 12, 6); g.fill(); g.globalAlpha = 1; }
+      g.font = '700 10px '+A.font; g.fillStyle = '#FBF7EE'; g.fillText(Math.max(0, Math.round(myHp))+' / '+myMax, w/2, 216);
+      g.font = '700 12px '+A.font; const lab = 'YOUR CRITTERS', n = Math.min(shield || 0, 6), lw2 = g.measureText(lab).width, tw = lw2 + (n ? 8 + n*15 : 0); g.textAlign = 'left'; txt(lab, w/2 - tw/2, 236, '#D5F367'); for (let i = 0; i < n; i++) sign(g, 2, w/2 - tw/2 + lw2 + 14 + i*15, 232 - (blockT > 0 && i == n - 1 ? Math.sin(blockT*12)*2 : 0), 12); g.textAlign = 'center'; }
+    if (deck) { const L = layout(), look = skNow(); deck.forEach((cd, i) => { const x = L.ox + (i % L.cols)*(L.cw+8), y = L.oy + Math.floor(i / L.cols)*(L.ch+8), f = cd._f == null ? (cd.up ? 1 : 0) : cd._f, gn = cd.gone ? (cd._g == null ? 1 : cd._g) : 0; if (gn >= 1) { g.strokeStyle = 'rgba(43,42,38,.35)'; g.lineWidth = 1.5; g.setLineDash([4, 5]); rr(g, x + 3, y + 3, L.cw - 6, L.ch - 6, 8); g.stroke(); g.setLineDash([]); return; }
+        const sc = Math.max(.04, Math.abs(1 - 2*f)); g.save(); g.translate(x + L.cw/2, y + L.ch/2); g.scale(sc*(1 + gn*.18), 1 + gn*.18); g.globalAlpha = 1 - gn; g.translate(-L.cw/2, -L.ch/2); if (f > .5) frontTo(g, cd, 0, 0, L.cw, L.ch); else backTo(g, 0, 0, L.cw, L.ch, look);
+        if (i == cur && st == 'play' && !cd.gone) { g.strokeStyle = '#D5F367'; g.lineWidth = 3; rr(g, -3, -3, L.cw + 6, L.ch + 6, 11); g.stroke(); } g.restore(); }); }
+    for (const p of parts) { g.globalAlpha = Math.min(1, p.life*2.5); g.fillStyle = p.col; g.fillRect(p.x - p.sz/2, p.y - p.sz/2, p.sz, p.sz); } g.globalAlpha = 1;
+    for (const f of fx) { g.globalAlpha = Math.min(1, f.t*2.4); g.font = '800 '+(f.txt.length > 4 ? 16 : 24)+'px '+A.font; g.textAlign = 'center'; txt(f.txt, f.x, f.y - (.9 - f.t)*30, f.col); } g.globalAlpha = 1;
+    g.textAlign = 'center'; g.font = '700 14px '+A.font; const sT = A.fmt(score||0), sw = Math.max(64, g.measureText(sT).width + 26); pill(10, 10, sw, 26); g.fillStyle = '#FBF7EE'; g.fillText(sT, 10 + sw/2, 28); const rT = 'Rivals beaten ' + (beat||0); const rw = g.measureText(rT).width + 26; pill(w - 10 - rw, 10, rw, 26); g.fillStyle = '#FBF7EE'; g.fillText(rT, w - 10 - rw/2, 28);
+    if (st == 'play') { g.font = '600 12px '+A.font; g.fillStyle = '#F1E2C4'; g.fillText(TOUCH ? 'Tap two cards to find a pair' : 'Click two cards, or arrow keys and Space', w/2, 520); const leg = [[0, 'attack'], [1, 'heal'], [2, 'blocks one hit']]; g.textAlign = 'left'; const ws = leg.map(it => 18 + g.measureText(it[1]).width), tot = ws.reduce((s2, v) => s2 + v, 0) + 28; let X = w/2 - tot/2; leg.forEach((it, i) => { sign(g, it[0], X + 6, 542, 12); g.fillStyle = '#F1E2C4'; g.fillText(it[1], X + 17, 546); X += ws[i] + 14; }); g.textAlign = 'center'; g.fillText('Pairs ' + pairs + ' · Misses ' + misses, w/2, 568); }
+    g.restore(); g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke();
+    if (st == 'ready') overlay('CRITTER CARDS', __skip ? ['Saved game', TOUCH ? 'Tap to continue' : 'Click or press Space to continue'] : ['Flip two cards to find a pair.', 'A pair makes that critter attack the rival.', 'A miss lets the rival hit back.', TOUCH ? 'Tap to start' : 'Click or press Space to start']);
+    if (st == 'over') overlay('BATTLE OVER', [A.fmt(score||0)+' points · reached stage '+(stage+1), 'Rivals beaten ' + beat + ' · pairs ' + pairs + ' · misses ' + misses, newSk ? 'New card back: ' + newSk : (score > 0 && score >= rn('bs') ? 'Your best score on this device' : ''), overT > 0 ? '' : (TOUCH ? 'Tap to battle again' : 'Click or press Space to battle again')]); };
+  const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && foe && myHp>0 && myHp<=foe.atk, boss: false})); t += dt; lock = Math.max(0, lock - dt);
+    if (st == 'play' && !quiz) { if (pend && (pend.t -= dt) <= 0) settle(); if (nextT > 0 && (nextT -= dt) <= 0) { nextT = 0; nextFoe(); } }
+    fxStep(dt); draw(); });
+  // ---- How to play card (rules, the ten critters, the rivals met, records, card backs) ----
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, s2) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (s2 != null) e.textContent = s2; return e; };
+    const cvs = (px, fn) => { const cv = document.createElement('canvas'); cv.width = px*2; cv.height = px*2; cv.style.cssText = 'width:'+px+'px;height:'+px+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'cb-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:8px 12px;width:462px;max-height:576px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, tx) => { const d = mk('div', 'font-size:12px;line-height:1.25;margin:0 0 3px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 3px', 'How to play'));
+    line('Goal.', 'Beat rival after rival. Each one is tougher and worth a bigger bonus.');
+    line('Flip.', (TOUCH ? 'Tap two cards.' : 'Click two cards, or move with the arrow keys and flip with Space.') + ' If they are the same critter, it attacks the rival and the pair leaves the table.');
+    line('Miss.', 'If they are different they turn back over and the rival hits you. Remember where they were.');
+    line('Signs.', 'Claws are the attack. A heart heals your critters. A shield blocks the next hit, then it is used up.');
+    line('End.', 'The battle ends when your critters have no health left. When every pair is found, fresh cards are dealt.');
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:3px 0 2px', 'The critters'));
+    const cg = mk('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:3px;text-align:center'); cg.dataset.gp = 'cb-crit';
+    CARDS.forEach(cd => { const d = mk('div', 'background:#F1E2C4;border:1.5px solid '+INK+';border-radius:8px;padding:1px 1px 2px;font-size:10.5px;font-weight:700;line-height:1.15'); d.dataset.crit = cd.n; d.append(cvs(28, q => { q.translate(14, 16); faceTo(q, cd.n, 28); }), mk('div', '', cd.n), mk('div', 'font-weight:600', 'attack ' + cd.dmg + (cd.heal ? ', heal ' + cd.heal : '') + (cd.shield ? ', shield' : ''))); cg.appendChild(d); });
+    card.appendChild(cg);
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:4px 0 2px', 'The rivals (you see one here after you meet it)'));
+    const fg = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center'); fg.dataset.gp = 'cb-foes'; const bst = rn('bst');
+    FOES.forEach((f, i) => { const met = bst > i, d = mk('div', 'background:'+(met ? '#E6DCEB' : '#EDE9D8')+';border:1.5px solid '+INK+';border-radius:8px;padding:1px 1px 2px;font-size:10px;font-weight:700;line-height:1.12'); d.dataset.foe = met ? '1' : '0';
+      d.append(cvs(28, q => { q.translate(14, 16); if (met) faceTo(q, f.n, 27, true); else { q.fillStyle = '#B9B3A0'; q.strokeStyle = INK; q.lineWidth = 2; q.beginPath(); q.arc(0, -2, 9, 0, TAU); q.fill(); q.stroke(); q.fillStyle = INK; q.font = '700 13px '+A.font; q.textAlign = 'center'; q.fillText('?', 0, 3); } }), mk('div', '', met ? f.n.replace(/^(Sneaky|Grumpy|Desert|Swamp|Pixel) | the Mighty$/g, '') : 'Stage ' + (i + 1)), mk('div', 'font-weight:600', met ? f.hp + ' health' : 'not met'), mk('div', 'font-weight:600', met ? 'hits for ' + f.atk : '')); fg.appendChild(d); });
+    card.appendChild(fg);
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:3px;text-align:center;margin:5px 0 0'); grid.dataset.gp = 'cb-rec';
+    [['Best score', rn('bs'), 'bs'], ['Best stage', rn('bst'), 'bst'], ['Rivals beaten', rn('f'), 'f'], ['Pairs found', rn('p'), 'p'], ['Battles', rn('g'), 'g']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 2px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:4px 0 2px', 'Your card back (reach a later stage to earn more)'));
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const now = skNow();
+    SK.forEach(e => { const ok2 = bst >= e.need, bt = mk('button', 'border:'+(now == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(now == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(ok2 ? 'pointer' : 'default')+';opacity:'+(ok2 ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = ok2 ? '1' : '0';
+      bt.append(cvs(30, q => backTo(q, 5, 2, 20, 26, e.k)), mk('div', '', ok2 ? e.n : 'Stage ' + e.need)); if (ok2) bt.onclick = () => { REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'cb-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrapEl.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  window.addEventListener('keydown', helpKey, true);
+  A._dbg = A._dbg || {}; A._dbg.cards = { gp: () => ({st, stage, score, foe: foe && foe.n, foeHp, myHp, myMax, shield, pairs, misses, beat, won, lock, pend: pend ? (pend.m ? 'match' : 'miss') : '', open: open.length, cur, deck: deck ? deck.map(cd => ({n:cd.n, up:cd.up, gone:cd.gone})) : null, L: deck ? layout() : null, pops: fx.map(f => f.txt), parts: parts.length, ban: banT > 0 ? banTxt : '', banQ: banQ.slice(), helpOpen, HB, rec: REC, recBad, look: skNow(), newSk, overT, skip: __skip, touch: TOUCH, quiz: !!quiz, hitT, hurtT, flips: deck ? deck.map(cd => cd._f || 0) : null}),
+    help: () => openHelp(), flip: i => flip(i), set: o => { if (o.overT != null) overT = o.overT; if (o.myHp != null) myHp = o.myHp; if (o.foeHp != null) foeHp = o.foeHp; if (o.shield != null) shield = o.shield; if (o.stage != null) stage = o.stage; if (o.lock != null) lock = o.lock; if (o.score != null) { score = o.score; api.score(score); } }, snap: () => snapNow(), art: {faceTo, backTo, frontTo} };
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, deck, stage, foeHp, myHp, myMax, shield, score} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({deck, stage, foeHp, myHp, myMax, shield, score} = R0); foe = FOES[Math.min(stage, FOES.length-1)]; open = []; api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] cardbattle resume failed', e); } } }
-  return () => { offK(); offL(); };
+  // Cards are saved face down (two cards caught face up used to stay up for good), and a save made while the next rival is on its way holds that rival fresh.
+  const snapNow = () => (st == 'play' || st == 'quiz') ? {v:1, deck: won ? [] : deck.map(cd => { const o = {n:cd.n, dmg:cd.dmg, up:false, gone:!!cd.gone}; if (cd.heal) o.heal = cd.heal; if (cd.shield) o.shield = cd.shield; return o; }), stage, foeHp: won ? hpOf(stage) : foeHp, myHp, myMax, shield, score, pairs, misses, beat} : null;
+  api.snap && api.snap(snapNow);
+  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({deck, stage, foeHp, myHp, myMax, shield, score} = R0); pairs = R0.pairs || 0; misses = R0.misses || 0; beat = R0.beat || 0; foe = FOES[Math.min(stage, FOES.length-1)]; open = []; deck = (deck || []).map(cd => ({...cd, up:false})); if (!(foeHp > 0)) foeHp = hpOf(stage); if (!deck.length || deck.every(cd => cd.gone) || deck.some(cd => !FACES[cd.n])) deal(); turnMsg = foe.n+' is waiting'; dFoe = clamp(foeHp/hpOf(stage), 0, 1); dMy = clamp(myHp/myMax, 0, 1); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] cardbattle resume failed', e); } } }
+  return () => { offK(); offL(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.cards; } catch(e) {} };
 }});
 })();
