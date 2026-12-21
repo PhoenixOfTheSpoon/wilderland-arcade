@@ -299,43 +299,164 @@ A.register('maze', { mount(host, api){
 // =====================================================================================================
 A.register('comets', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
-  const {c,g,w,h} = A.canvas(host, 480, 480); c.style.touchAction = 'none';
+  // 38z (Games Polish, lap 1): the canvas sits in a wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:480px;height:480px;margin:0 auto'; wrap.dataset.gp = 'cd-wrap'; host.appendChild(wrap);
+  const {c,g,w,h} = A.canvas(wrap, 480, 480); c.style.touchAction = 'none';
   let st = 'ready', ship, rocks, shots, parts = [], score = 0, lives = 3, wave = 0, keys = {}, cool = 0, inv = 0, t = 0, touch = null, stars = Array.from({length:60}, () => ({x:Math.random()*480, y:Math.random()*480, z:Math.random()}));
   const spawnWave = () => { wave++; rocks = []; for (let i = 0; i < 2 + wave; i++) { let x, y; do { x = Math.random()*w; y = Math.random()*h; } while (Math.hypot(x-w/2, y-h/2) < 140); addRock(x, y, 3); } };
   const addRock = (x, y, s) => { const a = Math.random()*TAU, v = (40 + Math.random()*40) * (1 + wave*.08) * (4-s)*.6; rocks.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, s, r:s*14, rot:0, vr:(Math.random()-.5)*2, pts:Array.from({length:10}, () => .75 + Math.random()*.35)}); };
-  const reset = () => { if (__skip) { __skip = false; return; } ship = {x:w/2, y:h/2, vx:0, vy:0, a:-Math.PI/2}; shots = []; parts = []; score = 0; lives = A.lives(3 + A.U('life')); wave = 0; inv = 2 + 2*A.U('shield'); spawnWave(); api.score(0); };
+
+  // ---- 38z (Games Polish, lap 1): drawn sky, comets and ship, safety ring, pops, wave banners, records, ship looks, How to play card ----
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  const RCOL = [null, '#DDBE8C', '#C29B6B', '#A9825C'];   /* small, middle, big comet */
+  const HB = {x:w/2 - 78, y:h/2 + 74, w:156, h:40};       /* the How to play button on the start and end screens */
+  // records live on this device only (like wl-2048-rec). Nothing in them ever goes down.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-comets-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-comets-rec', JSON.stringify(REC)); } catch(e) {} };
+  const SK = [{k:'plain', n:'Dart', need:0}, {k:'pine', n:'Pine Dart', need:2000}, {k:'tail', n:'Fire Tail', need:6000}, {k:'star', n:'Gold Star', need:15000}];   /* ship looks, earned by your best score */
+  const skNow = () => { const e = SK.find(x => x.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'plain'; };
+  let pops = [], brk = 0, lost = 0, shT = 0, overT = 0, banT = 0, banTxt = '', banQ = [], newSk = '', newBest = false, best0 = 0, helpOpen = false, helpEl = null, resumed = false, bgC = null, thrustOn = false;
+  const banner = s2 => { if (banT > 0) { if (banQ.length < 3) banQ.push(s2); } else { banTxt = s2; banT = 1.7; } };
+  const starPath = (q, x, y, s) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r2 = i % 2 ? s*.45 : s; q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*r2, y + Math.sin(a)*r2); } q.closePath(); };
+  // the ship on any canvas, nose to the right, drawn around (0, 0). fl = flame length 0..1
+  const shipTo = (q, look, fl) => { q.lineJoin = 'round'; q.lineCap = 'round';
+    if (fl > 0) { q.fillStyle = '#E08A4A'; q.strokeStyle = INK; q.lineWidth = 1.5; q.beginPath(); q.moveTo(-6, -5.5); q.lineTo(-11 - 11*fl, 0); q.lineTo(-6, 5.5); q.closePath(); q.fill(); q.stroke(); q.fillStyle = '#F6E3A1'; q.beginPath(); q.moveTo(-6, -2.5); q.lineTo(-8 - 6*fl, 0); q.lineTo(-6, 2.5); q.closePath(); q.fill(); }
+    q.fillStyle = look == 'pine' ? '#7FA66B' : look == 'tail' ? '#E08A4A' : look == 'star' ? '#E2B84A' : '#6FB6D9'; q.strokeStyle = INK; q.lineWidth = 2.5;
+    q.beginPath(); q.moveTo(17, 0); q.lineTo(-11, -11); q.lineTo(-5, 0); q.lineTo(-11, 11); q.closePath(); q.fill(); q.stroke();
+    if (look == 'pine' || look == 'tail') { q.strokeStyle = look == 'pine' ? '#3F6B4A' : '#FBF7EE'; q.lineWidth = look == 'pine' ? 2 : 2.6; q.beginPath(); q.moveTo(-6.5, -6.4); q.lineTo(0, -3.6); q.moveTo(-6.5, 6.4); q.lineTo(0, 3.6); q.stroke(); }
+    q.fillStyle = '#FBF7EE'; q.strokeStyle = INK; q.lineWidth = 1.4;
+    if (look == 'star') { starPath(q, 2, 0, 5.2); q.fill(); q.stroke(); } else { q.beginPath(); q.arc(4, 0, 3.3, 0, TAU); q.fill(); q.stroke(); } };
+  // one comet on any canvas (the sky and the card)
+  const rockTo = (q, x, y, rad, s, rot, pts) => { q.save(); q.translate(x, y); q.rotate(rot); q.lineJoin = 'round'; q.fillStyle = RCOL[s] || RCOL[3]; q.strokeStyle = INK; q.lineWidth = Math.max(1.6, Math.min(2.8, rad*.16));
+    q.beginPath(); pts.forEach((k, i) => { const a = i/pts.length*TAU; q.lineTo(Math.cos(a)*rad*k, Math.sin(a)*rad*k); }); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = 'rgba(43,42,38,.3)'; q.beginPath(); q.arc(-rad*.25, -rad*.2, rad*.2, 0, TAU); q.fill(); q.beginPath(); q.arc(rad*.3, rad*.25, rad*.14, 0, TAU); q.fill();
+    q.fillStyle = 'rgba(251,247,238,.35)'; q.beginPath(); q.arc(rad*.22, -rad*.36, rad*.1, 0, TAU); q.fill(); q.restore(); };
+  // the sky is drawn once: dust bands, far stars, a ringed planet and a moon pushed well into the background
+  const mkBg = () => { const b = document.createElement('canvas'); b.width = w*2; b.height = h*2; const q = b.getContext('2d'); q.scale(2, 2); q.lineJoin = 'round';
+    let sd = 4711; const rnd = () => (sd = (sd*16807) % 2147483647) / 2147483647;
+    q.fillStyle = '#1F2747'; q.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++) { q.fillStyle = i % 2 ? 'rgba(224,138,74,.06)' : 'rgba(111,163,181,.09)'; q.beginPath(); q.ellipse(rnd()*w, rnd()*h, 90 + rnd()*90, 26 + rnd()*26, -.45, 0, TAU); q.fill(); }
+    for (let i = 0; i < 80; i++) { q.fillStyle = 'rgba(251,247,238,'+(.2 + rnd()*.45).toFixed(2)+')'; const s2 = rnd() < .2 ? 2 : 1.2; q.fillRect(rnd()*w, rnd()*h, s2, s2); }
+    const ring = (a0, a1) => { q.beginPath(); q.ellipse(84, 396, 74, 17, -.32, a0, a1); q.strokeStyle = INK; q.lineWidth = 8; q.stroke(); q.beginPath(); q.ellipse(84, 396, 74, 17, -.32, a0, a1); q.strokeStyle = '#EBD58C'; q.lineWidth = 4; q.stroke(); };
+    ring(Math.PI, TAU);
+    q.fillStyle = '#B9785F'; q.strokeStyle = INK; q.lineWidth = 3; q.beginPath(); q.arc(84, 396, 44, 0, TAU); q.fill();
+    q.save(); q.beginPath(); q.arc(84, 396, 44, 0, TAU); q.clip(); q.fillStyle = '#D29A78'; q.fillRect(30, 372, 110, 9); q.fillRect(30, 398, 110, 13); q.fillStyle = '#9C5F4C'; q.fillRect(30, 420, 110, 7); q.restore();
+    q.beginPath(); q.arc(84, 396, 44, 0, TAU); q.stroke(); ring(0, Math.PI);
+    q.fillStyle = '#D8D2BF'; q.lineWidth = 2.5; q.strokeStyle = INK; q.beginPath(); q.arc(412, 84, 17, 0, TAU); q.fill(); q.stroke(); q.fillStyle = 'rgba(43,42,38,.25)'; q.beginPath(); q.arc(406, 79, 4, 0, TAU); q.fill(); q.beginPath(); q.arc(417, 90, 3, 0, TAU); q.fill();
+    q.fillStyle = 'rgba(31,39,71,.55)'; q.fillRect(0, 0, w, h);
+    return b; };
+  // the best score, a new ship look, the best wave and the most comets in one game: called whenever the score or the wave changes
+  const track = () => { if (wave > rn('bw')) REC.bw = wave; if (brk > rn('bn')) REC.bn = brk;
+    if (score > rn('bs')) { const b4 = rn('bs'); REC.bs = score; if (best0 > 0 && !newBest) { newBest = true; banner('NEW BEST SCORE'); } else if (!best0) newBest = true;
+      const ne = SK.filter(e => e.need > b4 && e.need <= score).pop(); if (ne) { REC.sk = ne.k; newSk = ne.n; banner('NEW SHIP: ' + ne.n.toUpperCase()); saveRec(); } } };
+  // the hooks below are called from the old rule lines. They only count and draw.
+  const onBreak = (r, pts) => { brk++; REC.n = rn('n') + 1; pops.push({x:clamp(r.x, 26, w - 26), y:clamp(r.y - 6, 50, h - 12), txt:'+'+pts, col:pts >= 100 ? '#E2B84A' : '#FBF7EE', big:pts >= 100, life:.9}); if (pops.length > 8) pops.shift(); track(); };
+  const onLost = () => { lost++; if (!A.lowFx) shT = .3; if (lives > 0) { pops.push({x:clamp(ship.x, 80, w - 80), y:clamp(ship.y - 22, 60, h - 20), txt:lives + (lives == 1 ? ' SHIP LEFT' : ' SHIPS LEFT'), col:'#F3C2B8', big:false, life:1.5}); if (pops.length > 8) pops.shift(); } saveRec(); };
+  const onWave = (n, bonus) => { REC.wc = rn('wc') + 1; banner('WAVE ' + n + ' CLEARED  +' + A.fmt(bonus)); track(); saveRec(); };
+  const endRun = () => { REC.g = rn('g') + 1; track(); saveRec(); overT = .7; };
+  const fxStep = dt => { if (shT > 0) shT -= dt; if (overT > 0) overT -= dt;
+    if (banT > 0) { banT -= dt; if (banT <= 0 && banQ.length) { banTxt = banQ.shift(); banT = 1.7; } }
+    for (let i = pops.length - 1; i >= 0; i--) { pops[i].life -= dt; pops[i].y -= 20*dt; if (pops[i].life <= 0) pops.splice(i, 1); } };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pill = (x, y, pw2, ph, fill) => { g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, x, y, pw2, ph, ph/2); g.fill(); g.stroke(); };
+  const overlay = (big, lines, tint) => { g.fillStyle = 'rgba(1,86,64,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, big, w/2, h/2 - 84, w - 24);
+    g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, w/2, h/2 - 48 + i*23, w - 28));
+    g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 20); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25); };
+  const draw = () => { const look = skNow(); if (!bgC) bgC = mkBg();
+    g.save(); if (shT > 0 && !A.lowFx) g.translate((Math.random() - .5)*8*shT/.3, (Math.random() - .5)*8*shT/.3);
+    g.drawImage(bgC, 0, 0, w, h);
+    for (const s of stars) { g.fillStyle = 'rgba(251,247,238,'+(A.lowFx ? .3 + s.z*.6 : (.3 + s.z*.6)*(.65 + .35*Math.sin(t*2.2 + s.z*40))).toFixed(2)+')'; g.fillRect(s.x, s.y, s.z > .7 ? 2 : 1, s.z > .7 ? 2 : 1); }
+    if (rocks) { for (const r of rocks) { const sp = Math.hypot(r.vx, r.vy); if (sp > 1) { g.save(); g.translate(r.x, r.y); g.rotate(Math.atan2(r.vy, r.vx)); g.globalAlpha = .2; g.fillStyle = '#BFE3EE'; g.beginPath(); g.moveTo(0, -r.r*.8); g.lineTo(-r.r*(1.6 + sp/90), 0); g.lineTo(0, r.r*.8); g.closePath(); g.fill(); g.restore(); } }
+      g.globalAlpha = 1; for (const r of rocks) rockTo(g, r.x, r.y, r.r, r.s, r.rot, r.pts); }
+    if (shots) for (const s of shots) { if (!A.lowFx) { g.strokeStyle = 'rgba(213,243,103,.4)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx*.03, s.y - s.vy*.03); g.stroke(); } g.fillStyle = '#D5F367'; g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.arc(s.x, s.y, 3.2, 0, TAU); g.fill(); g.stroke(); }
+    for (const q of parts) { g.globalAlpha = Math.min(1, q.t*2); g.fillStyle = q.col; g.fillRect(q.x - 1.5, q.y - 1.5, 3.5, 3.5); } g.globalAlpha = 1;
+    if (ship && (st == 'play' || st == 'quiz')) {
+      // the dotted ring means the ship cannot be hit yet; it blinks in its last 0.8 s
+      if (inv > 0) { g.globalAlpha = inv < .8 ? (Math.sin(t*26) > 0 ? .9 : .25) : .85; g.strokeStyle = '#FBF7EE'; g.lineWidth = 2.5; g.setLineDash([5, 6]); g.lineDashOffset = A.lowFx ? 0 : -t*18; g.beginPath(); g.arc(ship.x, ship.y, 23, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+      const fl = thrustOn && st == 'play' ? (A.lowFx ? .7 : .5 + .5*Math.abs(Math.sin(t*38))) : 0;
+      g.save(); g.translate(ship.x, ship.y); g.rotate(ship.a); A.charAnim(g, 0, 0, {seed:15, box:[-16, -16, 36, 32], feet:10}, t, g2 => shipTo(g2, look, fl)); g.restore(); }
+    for (const q of pops) { g.globalAlpha = Math.min(1, q.life/.3); g.font = '800 '+(q.big ? 20 : 15)+'px '+A.font; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 4; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.col; g.fillText(q.txt, q.x, q.y); } g.globalAlpha = 1;
+    g.restore();
+    // score, wave and ships
+    g.textAlign = 'center'; g.font = '700 15px '+A.font; pill(8, 6, 118, 26, '#FBF7EE'); g.fillStyle = INK; A.FT(g, A.fmt(score||0)+' pts', 67, 24, 104);
+    pill(w/2 - 46, 6, 92, 26, '#FBF7EE'); g.fillStyle = INK; A.FT(g, 'Wave '+(wave||1), w/2, 24, 80);
+    { const n = Math.max(0, lives||0), lastS = st == 'play' && n == 1; pill(w - 126, 6, 118, 26, lastS ? '#E2B84A' : '#FBF7EE'); const mini = x => { g.save(); g.translate(x, 20); g.rotate(-Math.PI/2); g.scale(.58, .58); shipTo(g, look, 0); g.restore(); };
+      if (lastS) { g.fillStyle = INK; g.font = '700 13px '+A.font; A.FT(g, 'LAST SHIP', w - 67, 24, 104); } else if (n <= 5) { for (let i = 0; i < n; i++) mini(w - 67 - (n - 1)*10 + i*20); } else { mini(w - 98); g.fillStyle = INK; g.font = '700 15px '+A.font; A.FT(g, 'x '+n, w - 56, 24, 60); } }
+    if (banT > 0 && st == 'play') { const k = Math.min(1, (1.7 - banT)/.12), a2 = Math.min(1, banT/.25); g.globalAlpha = a2; pill(w/2 - 125*k, 44, 250*k, 28, '#E2B84A'); if (k >= 1) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 14px '+A.font; A.FT(g, banTxt, w/2, 63, 234); } g.globalAlpha = 1; }
+    g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke();
+    const go = TOUCH ? 'Tap or press Space' : 'Click or press Space';
+    if (st == 'ready') overlay('COMET DASH', __skip ? ['Saved game', go+' to continue'] : ['Left and Right turn  ·  Up thrusts  ·  Space fires', 'or hold a finger where you want to fly', 'Break every comet. Big ones split in two!', go+' to start']);
+    if (st == 'over') overlay(newBest && score > 0 ? 'NEW BEST!' : 'SHIP LOST', [A.fmt(score)+' points  ·  wave '+wave, brk+(brk == 1 ? ' comet' : ' comets')+' broken', 'Best score: '+A.fmt(rn('bs')), newSk ? 'New ship: '+newSk+'!' : '', go+' to fly again'].filter(Boolean), newBest && score > 0 ? '#E2B84A' : null); };
+  const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'cd-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:8px 12px;width:462px;max-height:470px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, tx) => { const d = mk('div', 'font-size:11.5px;line-height:1.24;margin:0 0 3px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div', 'font-size:16px;font-weight:700;margin:0 0 3px', 'How to play'));
+    line('Keys.', 'Left and Right (or A and D) turn the ship. Up (or W) fires the engine. Space shoots; you can hold it down.');
+    line('Finger or mouse.', 'Hold a finger on the sky. The ship turns toward it and shoots by itself. Far from the ship it also flies there; close to the ship it stays put and aims.');
+    line('Drift.', 'The ship keeps gliding: turn round and fire the engine to slow down.');
+    line('Comets.', 'A big comet breaks into two middle ones, and each of those into two small ones. Small ones are the fastest.');
+    line('Waves.', 'Break every comet to clear the wave: the bonus is 250 times the wave number. Each wave has one more big comet and is a little faster.');
+    line('Edges.', 'Fly off an edge and you come back on the other side.');
+    line('Ships.', 'You start with '+A.lives(3 + A.U('life'))+' ships. Touching a comet costs one and puts you back in the middle. A dotted ring means nothing can hit you yet. It blinks just before it ends.');
+    const rg = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;margin:3px 0 0'); rg.dataset.gp = 'cd-rocks';
+    [[3, 'Big', 20], [2, 'Middle', 50], [1, 'Small', 100]].forEach(([s, n, p]) => { const d = mk('div', 'font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px'), cv = document.createElement('canvas'); cv.width = 60; cv.height = 60; cv.style.cssText = 'width:30px;height:30px;display:block'; const q = cv.getContext('2d'); q.scale(2, 2); rockTo(q, 15, 15, 5 + s*2.7, s, .4, [.95, .8, 1, .85, 1.05, .9, .8, 1, .9, 1.05]); d.dataset.rock = p; d.append(cv, document.createTextNode(n+': '+p+' points')); rg.appendChild(d); });
+    card.appendChild(rg);
+    card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:4px 0 2px', 'Your records on this device'));
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'cd-rec';
+    [['Best score', rn('bs'), 'bs'], ['Highest wave', rn('bw'), 'bw'], ['Most comets in a game', rn('bn'), 'bn'], ['Comets broken', rn('n'), 'n'], ['Waves cleared', rn('wc'), 'wc'], ['Games finished', rn('g'), 'g']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:1px 2px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:4px 0 2px', 'Your ship (a better best score earns more)'));
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'); cv.width = 68; cv.height = 60; cv.style.cssText = 'width:34px;height:30px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); q.translate(17, 16); q.rotate(-Math.PI/2); q.scale(.86, .86); shipTo(q, e.k, .6);
+      bt.append(cv, mk('div', '', open ? e.n : e.need.toLocaleString('en-US')+' points')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:13.5px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'cd-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  window.addEventListener('keydown', helpKey, true);
+
+  const reset = () => { newSk = ''; pops.length = 0; banT = 0; banQ.length = 0; shT = 0; newBest = false; best0 = rn('bs'); if (__skip) { __skip = false; return; } ship = {x:w/2, y:h/2, vx:0, vy:0, a:-Math.PI/2}; shots = []; parts = []; score = 0; lives = A.lives(3 + A.U('life')); wave = 0; inv = 2 + 2*A.U('shield'); spawnWave(); api.score(0); brk = 0; lost = 0; };
+  // a game starts (or a saved one goes on) unless the card is open, a question is up, or the end screen has only just appeared (0.7 s)
+  const begin = () => { if (helpOpen || st == 'quiz' || overT > 0) return; reset(); st = 'play'; track(); };
   const boom = (x, y, col, n) => { if (low()) n = Math.min(n, 4); for (let i=0;i<n;i++) { const a = Math.random()*TAU, s = 40 + Math.random()*140; parts.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, t:.5+Math.random()*.4, col}); } };
-  const offK = A.keys(e => { keys[e.key] = true; if (st != 'play' && st != 'quiz' && (e.key == ' ' || e.key == 'Enter')) { reset(); st = 'play'; } });
+  // 38z: a held Space (you were shooting when the last ship broke) no longer starts the next game at once; Caps Lock no longer stops A, D and W
+  const offK = A.keys(e => { if (helpOpen) return; keys[e.key] = true; if (e.key.length == 1) keys[e.key.toLowerCase()] = true; if (st != 'play' && st != 'quiz' && (e.key == ' ' || e.key == 'Enter') && !e.repeat) begin(); });
   const ku = e => { keys[e.key] = false; if (e.key.length == 1) keys[e.key.toLowerCase()] = keys[e.key.toUpperCase()] = false; }; window.addEventListener('keyup', ku);
-  c.addEventListener('pointerdown', e => { if (st == 'quiz') return; if (st != 'play') { reset(); st = 'play'; return; } touch = pt(c, e, w, h); });
+  const blur = () => { keys = {}; touch = null; }; window.addEventListener('blur', blur);   /* no stuck keys after the window loses focus */
+  c.addEventListener('pointerdown', e => { if (helpOpen || st == 'quiz') return; if (st != 'play') { const q = pt(c, e, w, h); if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } begin(); return; } touch = pt(c, e, w, h); try { c.setPointerCapture(e.pointerId); } catch(x) {} });
   c.addEventListener('pointermove', e => { if (touch) touch = pt(c, e, w, h); });
   const tup = () => { touch = null; }; c.addEventListener('pointerup', tup); c.addEventListener('pointercancel', tup);
   const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && lives==1, boss: false})); t += dt;
     if (st == 'play') { let turn = (keys.ArrowLeft||keys.a ? -1 : 0) + (keys.ArrowRight||keys.d ? 1 : 0), thrust = keys.ArrowUp||keys.w, fire = keys[' '];
       if (touch) { const want = Math.atan2(touch.y - ship.y, touch.x - ship.x); let d = want - ship.a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; turn = Math.max(-1, Math.min(1, d*3)); fire = true; thrust = Math.hypot(touch.x-ship.x, touch.y-ship.y) > 110; }
+      thrustOn = !!thrust;
       ship.a += turn*4.2*dt; if (thrust) { ship.vx += Math.cos(ship.a)*260*dt; ship.vy += Math.sin(ship.a)*260*dt; if (!low() && Math.random() < .6) parts.push({x:ship.x - Math.cos(ship.a)*12, y:ship.y - Math.sin(ship.a)*12, vx:-Math.cos(ship.a)*80+(Math.random()-.5)*40, vy:-Math.sin(ship.a)*80+(Math.random()-.5)*40, t:.3, col:'#FF8A3C'}); }
       ship.vx *= Math.pow(.5, dt); ship.vy *= Math.pow(.5, dt); ship.x = (ship.x + ship.vx*dt + w) % w; ship.y = (ship.y + ship.vy*dt + h) % h;
       cool -= dt; inv = Math.max(0, inv - dt); if (fire && cool <= 0) { cool = .2 * (1 - .1*A.U('rapid')); shots.push({x:ship.x + Math.cos(ship.a)*14, y:ship.y + Math.sin(ship.a)*14, vx:Math.cos(ship.a)*460 + ship.vx, vy:Math.sin(ship.a)*460 + ship.vy, t:.95}); A.tone(880,.03,'square',.02); }
       for (const s of shots) { s.x = (s.x + s.vx*dt + w) % w; s.y = (s.y + s.vy*dt + h) % h; s.t -= dt; }
       for (const r of rocks) { r.x = (r.x + r.vx*dt + w) % w; r.y = (r.y + r.vy*dt + h) % h; r.rot += r.vr*dt; }
-      for (const s of shots) for (const r of rocks) if (!r.dead && s.t > 0 && Math.hypot(s.x-r.x, s.y-r.y) < r.r) { s.t = 0; r.dead = 1; score += [0,100,50,20][r.s]; api.score(score); boom(r.x, r.y, '#c9b48a', 12); A.tone(160,.08,'square',.04); if (r.s > 1) { addRock(r.x, r.y, r.s-1); addRock(r.x, r.y, r.s-1); } }
+      for (const s of shots) for (const r of rocks) if (!r.dead && s.t > 0 && Math.hypot(s.x-r.x, s.y-r.y) < r.r) { s.t = 0; r.dead = 1; score += [0,100,50,20][r.s]; api.score(score); boom(r.x, r.y, RCOL[r.s], 12); A.tone([0,300,220,160][r.s],.08,'square',.04); onBreak(r, [0,100,50,20][r.s]); if (r.s > 1) { addRock(r.x, r.y, r.s-1); addRock(r.x, r.y, r.s-1); } }
       rocks = rocks.filter(r => !r.dead); shots = shots.filter(s => s.t > 0);
-      if (inv <= 0 && !A.immortal) for (const r of rocks) if (Math.hypot(ship.x-r.x, ship.y-r.y) < r.r + 9) { lives--; boom(ship.x, ship.y, '#64CDF5', 30); A.sfx('bad'); inv = 2.5; ship.x = w/2; ship.y = h/2; ship.vx = ship.vy = 0; if (lives <= 0) { st = 'quiz'; learn2(host, api, 'SHIP LOST! ANSWER FOR ONE MORE SHIP', () => { lives = 1; inv = 3; st = 'play'; }, () => { st = 'over'; A.sfx('over'); stat(api,'cometWave',wave,'max'); api.over(score); }); } break; }
-      if (!rocks.length) { score += 250*wave; A.sfx('win'); spawnWave(); inv = 1.5 + 2*A.U('shield'); } }
+      if (inv <= 0 && !A.immortal) for (const r of rocks) if (Math.hypot(ship.x-r.x, ship.y-r.y) < r.r + 9) { lives--; onLost(); boom(ship.x, ship.y, '#6FB6D9', 30); A.sfx('bad'); inv = 2.5; ship.x = w/2; ship.y = h/2; ship.vx = ship.vy = 0; if (lives <= 0) { st = 'quiz'; learn2(host, api, 'SHIP LOST! ANSWER FOR ONE MORE SHIP', () => { lives = 1; inv = 3; st = 'play'; }, () => { st = 'over'; A.sfx('over'); endRun(); stat(api,'cometWave',wave,'max'); api.over(score); }); } break; }
+      if (!rocks.length) { score += 250*wave; api.score(score); A.sfx('win'); onWave(wave, 250*wave); spawnWave(); track(); inv = 1.5 + 2*A.U('shield'); } }
     for (const q of parts) { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; } parts = parts.filter(q => q.t > 0);
-    g.fillStyle = '#05061a'; g.fillRect(0,0,w,h); for (const s of stars) { g.fillStyle = 'rgba(255,255,255,'+(.3+s.z*.7)+')'; g.fillRect(s.x, s.y, s.z > .7 ? 2 : 1, s.z > .7 ? 2 : 1); }
-    if (rocks) for (const r of rocks) { g.save(); g.translate(r.x, r.y); g.rotate(r.rot); g.fillStyle = '#5a4a3a'; g.strokeStyle = '#c9b48a'; g.lineWidth = 2; g.beginPath(); r.pts.forEach((k, i) => { const a = i/r.pts.length*TAU; g.lineTo(Math.cos(a)*r.r*k, Math.sin(a)*r.r*k); }); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(-r.r*.25, -r.r*.2, r.r*.22, 0, TAU); g.arc(r.r*.3, r.r*.25, r.r*.15, 0, TAU); g.fill(); g.restore(); }
-    if (shots) { g.fillStyle = '#D5F367'; for (const s of shots) { g.beginPath(); g.arc(s.x, s.y, 2.6, 0, TAU); g.fill(); } }
-    for (const q of parts) { g.globalAlpha = Math.min(1, q.t*2); g.fillStyle = q.col; g.fillRect(q.x, q.y, 3, 3); } g.globalAlpha = 1;
-    if (ship && st == 'play' && !(inv > 0 && Math.sin(t*20) > 0)) { g.save(); g.translate(ship.x, ship.y); g.rotate(ship.a); A.charAnim(g, 0, 0, {seed:15, box:[-16, -16, 36, 32], feet:10}, t, g => {   /* ART 5 */ g.fillStyle = '#64CDF5'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, 0); g.lineTo(-10, -10); g.lineTo(-5, 0); g.lineTo(-10, 10); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(3, 0, 3, 0, TAU); g.fill(); }); g.restore(); }
-    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, 'Score '+A.fmt(score)+'   Wave '+wave, 10, 24); g.textAlign = 'right'; A.FT(g, '▲'.repeat(Math.max(0, Math.min(lives, 6))), w-10, 24);
-    if (st == 'ready') A.overlayText(g, w, h, 'COMET DASH', __skip ? 'Saved game · tap or press Space to continue' : '← → turn · ↑ thrust · Space fire · or hold a finger where to fly');
-    if (st == 'over') A.overlayText(g, w, h, 'SHIP LOST', A.fmt(score)+' points · wave '+wave+' · tap to fly again'); });
+    fxStep(dt); draw(); });
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, ship, rocks, shots, score, lives, wave, inv} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({ship, rocks, shots, score, lives, wave, inv} = R0); parts = []; api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] comets resume failed', e); } } }
-  return () => { offK(); offL(); window.removeEventListener('keyup', ku); };
+  // 38z: the snapshot gained this game's two counters (comets broken, ships lost); an old one without them loads with zeros
+  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, ship, rocks, shots, score, lives, wave, inv, brk, lost} : null);
+  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({ship, rocks, shots, score, lives, wave, inv} = R0); parts = []; api.score(score); __skip = true; st = 'ready'; resumed = true; const n0 = k => Math.max(0, Math.floor(+R0[k] || 0)); brk = n0('brk'); lost = n0('lost'); } catch(e) { console.error('[save] comets resume failed', e); } } }
+  A._dbg = A._dbg || {}; A._dbg.comets = { gp: () => ({st, score, lives, wave, inv, brk, lost, ship:ship && {x:ship.x, y:ship.y, a:ship.a, vx:ship.vx, vy:ship.vy}, rocks:rocks ? rocks.map(r => [Math.round(r.x), Math.round(r.y), r.s]) : [], shots:shots ? shots.length : 0, parts:parts.length, pops:pops.map(q => q.txt), helpOpen, HB, rec:REC, recBad, look:skNow(), newSk, newBest, overT, ban:banT > 0 ? banTxt : '', shT, resumed, finger:touch && {x:touch.x, y:touch.y}, thrust:thrustOn, isTouch:TOUCH}),
+    help: () => openHelp(), set: o => { if (o.lives != null) lives = o.lives; if (o.inv != null) inv = o.inv; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.wave != null) wave = o.wave; },
+    // put still comets on the sky ([x, y, size 1..3] each); an empty list clears the wave on the next frame
+    rocks: list => { rocks = list.map(q => ({x:q[0], y:q[1], vx:0, vy:0, s:q[2], r:q[2]*14, rot:0, vr:0, pts:[.95, .8, 1, .85, 1.05, .9, .8, 1, .9, 1.05]})); },
+    ship: (x, y, a) => { if (!ship) return; ship.x = x; ship.y = y; ship.a = a; ship.vx = ship.vy = 0; shots = []; } };
+  return () => { offK(); offL(); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.comets; } catch(e) {} };
 }});
 
 // =====================================================================================================
