@@ -61,7 +61,7 @@ const HTML = `<canvas id="af-cv"></canvas>
 </div>
 <div id="af-toast"></div>
 <div id="af-hint"></div>
-<div id="af-topbtns"><button id="af-bQuit">Leave</button><button id="af-bMap">Map (M)</button><button id="af-bPause">Pause (P)</button></div>
+<div id="af-topbtns"><button id="af-bQuit">Leave</button><button id="af-bHelp">How to play (H)</button><button id="af-bMap">Map (M)</button><button id="af-bPause">Pause (P)</button></div>
 
 
 <div id="af-touch">
@@ -77,11 +77,11 @@ const HTML = `<canvas id="af-cv"></canvas>
   <div class="keys">
     <b>Move</b><span>WASD or arrow keys &middot; left stick on touch</span>
     <b>Sword</b><span>Left click or J. Tap for a wide arc. Hold, then let go, for a bigger sweep up to a full spin.</span>
-    <b>Bow</b><span>Right click or K. Hold to draw, let go to shoot. A full draw pierces.</span>
+    <b>Bow</b><span>Hold right click (or F, K or Shift) to pull the string back, aim with the mouse, then let go to shoot. Hold longer for a stronger shot; a full pull turns the arrow gold and it goes through enemies. On touch, hold the Bow button and let go.</span>
     <b>Dash</b><span>Space or L. You cannot be hurt while dashing.</span>
     <b>Shrines</b><span>E to rest: heal, save, and spend coins on upgrades.</span>
   </div>
-  <button class="big" id="af-bPlay">Play</button><button class="ghost" id="af-bQuit0">Leave</button>
+  <button class="big" id="af-bPlay">Play</button><button class="ghost" id="af-bHelp0">How to play</button><button class="ghost" id="af-bQuit0">Leave</button>
   <p id="af-saveNote" style="font-size:13px"></p>
 </div></div>
 <div class="ov" id="af-oShrine"><div class="card">
@@ -94,7 +94,21 @@ const HTML = `<canvas id="af-cv"></canvas>
   <div class="legend"><span><span class="dot" style="background:#fff"></span> You</span><span><span class="dot" style="background:#7be08a"></span> Shrine</span><span><span class="dot" style="background:#ff5d73"></span> Camp</span><span><span class="dot" style="background:#ffd166"></span> Warden</span><span><span class="dot" style="background:#6b6480"></span> Done</span></div>
   <button class="big" id="af-bMapX">Close</button>
 </div></div>
-<div class="ov" id="af-oPause"><div class="card"><h2>Paused</h2><p>Your journey saves at shrines.</p><button class="big" id="af-bResume">Keep going</button><button class="ghost" id="af-bQuit2">Leave the kingdom</button></div></div>
+<div class="ov" id="af-oHelp"><div class="card">
+  <h2>How to play</h2>
+  <div class="keys">
+    <b>Move</b><span>WASD or arrow keys. On touch, the left stick.</span>
+    <b>Sword</b><span>Left click or J. Tap for a wide arc. Hold, then let go, for a bigger sweep, up to a full spin.</span>
+    <b>Bow</b><span>Hold right click (or F, K or Shift) to pull the string back, aim with the mouse, then let go to shoot. Hold longer for a stronger shot; a full pull turns the arrow gold and it goes through enemies. Arrows come back over time. On touch, hold the Bow button and let go.</span>
+    <b>Dash</b><span>Space or L. You cannot be hurt while dashing.</span>
+    <b>Enemies</b><span>They glow before they attack: step or dash away, then strike. A sword sweep knocks their shots out of the air.</span>
+    <b>Shrines</b><span>Press E next to one to heal, save and buy upgrades with coins. If you fall, you come back at your last shrine.</span>
+    <b>Goal</b><span>Clear the three camps in a region and its warden appears. Beat four wardens for four crown shards, then enter the Hollow Keep in the north.</span>
+    <b>Map</b><span>M shows the kingdom. P pauses.</span>
+  </div>
+  <button class="big" id="af-bHelpX">Got it</button>
+</div></div>
+<div class="ov" id="af-oPause"><div class="card"><h2>Paused</h2><p>Your journey saves at shrines.</p><button class="big" id="af-bResume">Keep going</button><button class="ghost" id="af-bHelp2">How to play</button><button class="ghost" id="af-bQuit2">Leave the kingdom</button></div></div>
 <div class="ov" id="af-oWin"><div class="card"><h1>The kingdom is free</h1><p>The Hollow King is gone and the keep stands open. You can keep roaming: camps and wardens you have not beaten are still out there.</p><button class="big" id="af-bWinX">Keep roaming</button></div></div>`;
 WL.isOpen = () => !!closer;
 WL.close = () => { if (closer) { const c = closer; closer = null; c(); } };
@@ -208,8 +222,8 @@ const swordUp = () => { if (P.charge >= 0) { doSwing(P.charge); P.charge = -1; }
 const bowDown = () => { if (!running || paused) return; if (P.draw < 0 && P.charge < 0 && P.arrows > 0) P.draw = 0; else if (P.arrows <= 0) say('Out of arrows', P.x, P.y - 24, '#7cc7ff'); };
 const bowUp = () => { if (P.draw >= 0) { fire(P.draw); P.draw = -1; } };
 const dash = () => { if (!running || paused || P.dashCd > 0) return; let dx = P.dx, dy = P.dy; if (!dx && !dy) { dx = Math.cos(P.face); dy = Math.sin(P.face); } const n = Math.hypot(dx, dy) || 1; P.dvx = dx/n; P.dvy = dy/n; P.dash = .2; P.dashCd = .75; P.inv = Math.max(P.inv, .28); };
-on(window, 'keydown', e => { if (typing(e)) return; e.stopPropagation(); if (e.repeat) { if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); return; } const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = true; if (k == ' ' || k == 'l') { e.preventDefault(); dash(); } if (k == 'j') swordDown(); if (k == 'k') bowDown(); if (k == 'e') use(); if (k == 'm') toggleMap(); if (k == 'p' || k == 'Escape') togglePause(); if (k.startsWith('Arrow')) e.preventDefault(); }, true);
-on(window, 'keyup', e => { if (typing(e)) return; e.stopPropagation(); const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = false; if (k == 'j') swordUp(); if (k == 'k') bowUp(); }, true);
+on(window, 'keydown', e => { if (typing(e)) return; e.stopPropagation(); if (e.repeat) { if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); return; } const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = true; if (k == ' ' || k == 'l') { e.preventDefault(); dash(); } if (k == 'j') swordDown(); if (k == 'k' || k == 'f' || k == 'Shift') bowDown(); if (k == 'h') toggleHelp(); if (k == 'e') use(); if (k == 'm') toggleMap(); if (k == 'p' || k == 'Escape') togglePause(); if (k.startsWith('Arrow')) e.preventDefault(); }, true);
+on(window, 'keyup', e => { if (typing(e)) return; e.stopPropagation(); const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = false; if (k == 'j') swordUp(); if (k == 'k' || k == 'f' || k == 'Shift') bowUp(); }, true);
 cv.addEventListener('pointermove', e => { if (e.pointerType != 'touch') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; } });
 cv.addEventListener('pointerdown', e => { if (e.pointerType == 'touch') { setTouch(); return; } mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; if (e.button == 0) swordDown(); if (e.button == 2) bowDown(); });
 on(window, 'pointerup', e => { if (e.pointerType == 'touch') return; if (e.button == 0) swordUp(); if (e.button == 2) bowUp(); });
@@ -350,7 +364,7 @@ function drawEnemy(e) { const d = EDEF[e.k], bob = Math.sin(e.t*6)*1.5; g.save()
   if (e.hp < e.max && !e.boss) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(-14, -e.r - 10, 28, 4); g.fillStyle = '#ff5d73'; g.fillRect(-14, -e.r - 10, 28*e.hp/e.max, 4); } g.restore(); }
 function drawPlayer() { g.save(); g.translate(P.x, P.y); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 10, 12, 5, 0, 0, TAU); g.fill(); if (P.inv > 0 && Math.floor(P.inv*14) % 2) g.globalAlpha = .45;
   const hi = img('hero'); if (hi) { const sw = P.swing; let f; if (sw) f = onceF(sw.k > .6 ? HERO.spin : HERO.slash, Math.min(1, sw.t/(sw.dur + .06))); else if (P.charge > .28) f = loopF(HERO.charge, T); else if (P.draw >= 0) f = HERO.draw[0] + Math.min(3, Math.floor(clamp(P.draw/.7, 0, 1)*3.99)); else if (P.shot > 0) f = onceF(HERO.shoot, 1 - P.shot/.22); else if (P.dash > 0) f = loopF(HERO.dash, T); else if (P.inv > .65 && P.inv < .9) f = onceF(HERO.hurt, (.9 - P.inv)/.25); else f = P.moving ? loopF(HERO.walk, T) : loopF(HERO.idle, T);
-    if (!sw) P.flip = Math.cos(P.face) > .15 ? true : Math.cos(P.face) < -.15 ? false : !!P.flip; const D = 68; g.translate(-P.x, -P.y); spr(hi, f, 112, 10, P.x, P.y - D*.848 + 13, D, P.flip); g.translate(P.x, P.y); g.globalAlpha = 1;
+    const D = 68, c = cellAt(hi, f, 112, 10), ha = sw ? (sw.k > .6 ? sw.ang : sw.ang) : P.face; g.save(); g.rotate(ha - Math.PI/2);   /* 38y Jonah: "make the hero rotate" */ g.drawImage(hi, c[0], c[1], 112, 112, -D/2, -D/2, D, D); g.restore(); g.globalAlpha = 1;
     if (sw) { const u = Math.min(1, sw.t/sw.dur), fade = sw.t > sw.dur ? Math.max(0, 1 - (sw.t - sw.dur)/.06) : 1, si = img(sw.k > .6 ? 'fx-spin' : 'fx-slash'); if (si) { g.globalAlpha = fade; if (sw.k > .6) { const R = sw.rad*2.5; g.drawImage(si, Math.min(7, Math.floor(u*8))*192, 0, 192, 192, -R/2, -R/2, R, R); } else { g.rotate(sw.ang); if (sw.dir < 0) g.scale(1, -1); const R = sw.rad*1.25; g.drawImage(si, Math.min(5, Math.floor(u*6))*128, 0, 128, 128, -R*.12, -R/2, R, R); } g.globalAlpha = 1; } } g.restore(); drawCharge(); return; }
   const bob = P.moving ? Math.sin(P.step)*1.5 : 0; g.fillStyle = '#c0392b'; g.beginPath(); g.ellipse(-Math.cos(P.face)*7, -Math.sin(P.face)*7 + 3, 10, 11, 0, 0, TAU); g.fill();   // cape
   g.fillStyle = '#f2c99b'; g.strokeStyle = '#1b1626'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, bob, 11, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#3b6fd4'; g.beginPath(); g.arc(0, bob, 11, Math.PI, 0); g.fill(); g.stroke();
@@ -387,7 +401,8 @@ function marks(q, k, big) { const dot = (x, y, c, r) => { q.fillStyle = '#1b1626
   POI.shrines.forEach(s => dot(s.x, s.y, '#7be08a', r)); POI.camps.forEach(c => dot(c.x, c.y, S.camps.includes(c.id) ? '#6b6480' : '#ff5d73', r)); POI.bosses.forEach(b => dot(b.x, b.y, S.bosses.includes(b.id) ? '#6b6480' : '#ffd166', r*1.4)); dot(P.x/TS, P.y/TS, '#fff', r*1.2); }
 function drawMini() { if (mapDirty) buildMap(); const mw = touchMode ? 108 : 156, mh = mw*H/W, x = VW - mw - 12, y = touchMode ? 96 : 70; g.fillStyle = 'rgba(27,22,38,.8)'; g.fillRect(x - 3, y - 3, mw + 6, mh + 6); g.imageSmoothingEnabled = false; g.drawImage(mapCv, x, y, mw, mh); g.imageSmoothingEnabled = true; g.save(); g.translate(x, y); marks(g, mw/W, false); g.restore(); }
 function toggleMap() { if (!running) return; const o = $('oMap'); if (o.style.display == 'flex') { o.style.display = 'none'; paused = false; return; } if (paused) return; paused = true; o.style.display = 'flex'; buildMap(); const c = $('mapcv'), k = 4; c.width = W*k; c.height = H*k; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(mapCv, 0, 0, W*k, H*k); marks(q, k, true); q.font = '800 15px system-ui,sans-serif'; q.textAlign = 'center'; REG.forEach(r => { q.fillStyle = '#1b1626'; q.fillText(r.n, r.x*k + 1, (r.y - 5)*k + 1); q.fillStyle = '#fff'; q.fillText(r.n, r.x*k, (r.y - 5)*k); }); q.fillStyle = '#fff'; q.fillText('The Hollow Keep', KEEP.x*k, (KEEP.y - KEEP.r - 2)*k); }
-function togglePause() { if (!running) return; for (const id of ['oMap', 'oShrine']) if ($(id).style.display == 'flex') { $(id).style.display = 'none'; paused = false; return; } const o = $('oPause'); if (o.style.display == 'flex') { o.style.display = 'none'; paused = false; } else if (!paused) { o.style.display = 'flex'; paused = true; } }
+let helpWas = false; function toggleHelp() { const o = $('oHelp'); if (o.style.display == 'flex') { o.style.display = 'none'; if (running) paused = helpWas; return; } helpWas = paused; paused = true; o.style.zIndex = 7; o.style.display = 'flex'; }
+function togglePause() { if (!running) return; if ($('oHelp').style.display == 'flex') { toggleHelp(); return; } for (const id of ['oMap', 'oShrine']) if ($(id).style.display == 'flex') { $(id).style.display = 'none'; paused = false; return; } const o = $('oPause'); if (o.style.display == 'flex') { o.style.display = 'none'; paused = false; } else if (!paused) { o.style.display = 'flex'; paused = true; } }
 let hudKey = '';
 function hud() { const hp = Math.max(0, P.hp), mx = maxHp(), k = [hp, mx, S.coins, P.arrows, S.bosses.length, S.camps.length, S.gate, curReg].join(); if (k == hudKey) return; hudKey = k; const h = $('hearts'); h.innerHTML = ''; for (let i = 0; i < mx/2; i++) { const e = document.createElement('i'), full = hp >= i*2 + 2, half = hp == i*2 + 1; e.className = full ? '' : half ? 'half' : 'off'; if (ICON.heart) { e.style.cssText = 'clip-path:none;width:20px;height:20px;background:url(' + ICON['heart-empty'] + ') center/contain no-repeat;position:relative;overflow:hidden'; if (full || half) { const f = document.createElement('b'); f.style.cssText = 'position:absolute;left:0;top:0;height:20px;width:' + (full ? 20 : 10) + 'px;background:url(' + ICON.heart + ') left center/20px 20px no-repeat'; e.append(f); } } h.append(e); }
   $('coins').textContent = S.coins; $('arrows').textContent = P.arrows + '/' + quiver(); $('shards').textContent = S.bosses.filter(b => b < 5).length;
@@ -396,7 +411,7 @@ function hud() { const hp = Math.max(0, P.hp), mx = maxHp(), k = [hp, mx, S.coin
 // ---------- loop ----------
 let last = 0; function frame(ts) { if (dead) return; requestAnimationFrame(frame); let dt = Math.min(.05, (ts - last)/1000 || 0); last = ts; if (running && !paused) { if (hitstop > 0) { hitstop -= dt; dt *= .15; } update(dt); } draw(); hud(); }
 function start() { place(); cam.x = P.x; cam.y = P.y; $('oTitle').style.display = 'none'; running = true; paused = false; }
-$('bPlay').onclick = () => start(); for (const id of ['bQuit', 'bQuit0', 'bQuit2']) $(id).onclick = () => WL.close(); $('bLeave').onclick = () => { $('oShrine').style.display = 'none'; paused = false; }; $('bMap').onclick = toggleMap; $('bMapX').onclick = toggleMap; $('bPause').onclick = togglePause; $('bResume').onclick = togglePause; $('bWinX').onclick = () => { $('oWin').style.display = 'none'; paused = false; };
+$('bPlay').onclick = () => { const first = !hadSave; start(); if (first) toast('Hold right click to pull the bow', 'Let go to shoot. Press H for how to play.'); }; for (const id of ['bHelp', 'bHelp0', 'bHelp2', 'bHelpX']) $(id).onclick = toggleHelp; for (const id of ['bQuit', 'bQuit0', 'bQuit2']) $(id).onclick = () => WL.close(); $('bLeave').onclick = () => { $('oShrine').style.display = 'none'; paused = false; }; $('bMap').onclick = toggleMap; $('bMapX').onclick = toggleMap; $('bPause').onclick = togglePause; $('bResume').onclick = togglePause; $('bWinX').onclick = () => { $('oWin').style.display = 'none'; paused = false; };
 if (hadSave) { $('bPlay').textContent = 'Continue'; $('saveNote').textContent = 'Your saved journey: ' + S.camps.length + ' camps cleared, ' + S.bosses.filter(b => b < 5).length + (S.bosses.filter(b => b < 5).length == 1 ? ' crown shard.' : ' crown shards.'); } else $('saveNote').textContent = 'Your journey saves to your arcade profile each time you rest at a shrine.';
 place(); cam.x = P.x; cam.y = P.y; requestAnimationFrame(frame);
 WL._dbg = {art:{img, IMG, off:v => { artOff = !!v; chunks.clear(); }},S:() => S, P, enemies:() => enemies, POI, REG, spawn, update, doSwing, fire, walk, start, state:() => ({running, paused, boss:!!bossE, camp:activeCamp && activeCamp.id})};

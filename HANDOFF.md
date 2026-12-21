@@ -3421,3 +3421,8 @@ LEFT, in order:
 - No rule, number, map or save change.
 - TESTS RUN: dev-tests/arcfall.js 13 pass (new check 13: every atlas loads, art off and on again without error); smoke clean.
 - NOT TESTED: by hand; a real Chromebook or phone; a slow network (shapes show until each picture arrives). NOT USED YET: hero fall animation (falling is instant), touch-button icons, the heart icon on the heart upgrade is the plain heart.
+
+## 2026-12-38y (builder chat, Dec 21 ~01:35 UTC) — ARCFALL KINGDOM: the hero turns, How to play, more bow keys
+- Jonah: "make the hero rotate and how to do bow and add a how to play button". The hero picture is now rotated to face the aim (or the walk direction with no mouse), no longer mirrored. Enemies and wardens still stand upright and mirror.
+- Bow can also be held with F or Shift (as well as right click and K). New How to play card (button bottom right, on the title card, on the pause card, key H): pauses, explains move, sword, bow, dash, enemies, shrines, goal, map. First-time players get a toast about the bow when they press Play.
+- TESTS RUN: dev-tests/arcfall.js 15 pass (new 14, 15); smoke clean. NOT TESTED: by hand; touch; whether the turned front-view hero looks right walking upward (it will look tipped over, same as the Sugar Siege bosses).
