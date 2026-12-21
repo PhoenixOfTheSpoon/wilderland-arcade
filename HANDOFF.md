@@ -3447,3 +3447,11 @@ LEFT, in order:
 - Jonah sent arcfall-hero-top.zip (the prompt asked for a hero seen from straight above, 512 px frames, a long sword whose slash trail reaches the real hit range). He says it is "still ugly but new version later": expect a replacement with the same file names.
 - art/arcfall/hero-top.webp (50 frames, 256 px cells, 266 KB; repack with the same order idle walk slash charge spin draw shoot dash hurt fall, 10 columns). arcfall.js drawPlayer uses it (drawn 130 px, rotated to the aim; a slash is mirrored when the swing goes the other way); the front-view hero.webp is loaded only if hero-top fails to load.
 - TESTS RUN: dev-tests/arcfall.js 15 pass; smoke clean. NOT TESTED: by hand; real devices.
+
+## 2026-12-39b (scheduled Games Polish builder, Dec 21 ~02:16 UTC) — GAMES POLISH lap 1, game 9: Connect 4
+- ONLY `c4Mount` in games-extra.js changed (marked `39b`), plus the build label, one What's New item and dev-tests/gp-connect4.js. The full list of what changed is the Log line in specs/games-polish.md.
+- Hooks: `A._dbg.c4()` (only while the game is open) gives {K, R, N, g, turn, busy, done, moves, streak, aim, mode, rival, help, rec, look, set(board, moves)}. DOM marks: data-gp = hit, ghost, mark, col, land, last, win, spark, rec, help, card, ok, stand, vrow, line; data-look on the disc buttons, data-rec on the record cells.
+- New localStorage key `wl-c4-rec` {w, w4, l, d, bs, fast, g, beat:{rivalId:n}, look}: it only gains fields; a file that cannot be read is left alone and never written over. Disc looks count `w4` (wins at Connect 4 or more) so Connect 1 to 3 cannot farm them. The play snapshot (g, moves, streak, turn) is unchanged, old snapshots load as before.
+- Input changed from mouse events to pointer events on the board: mouse works as before (move to aim, press to drop); a finger aims on touch or slide and drops on release. The board area has touch-action none, so the page does not scroll from a finger that starts on the board.
+- The board is 34 px taller (one new row under the controls: the records line and How to play).
+- TESTS RUN: dev-tests/gp-connect4.js (all pass, desktop 1366 x 800 and emulated iPhone 12), dev-tests/smoke.js. NOT TESTED: see the Log line (real devices, sound, the Learning quiz path, boss splashes, 8 x 8 and 9 x 9, a draw).
