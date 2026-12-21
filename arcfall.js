@@ -75,9 +75,9 @@ const HTML = `<canvas id="af-cv"></canvas>
   <h1>Arcfall Kingdom</h1>
   <p>The Hollow King has sealed himself in the keep at the top of the world. Four crown shards, held by the wardens of the four wild regions, open his gate. Take your sword and your bow.</p>
   <div class="keys">
-    <b>Move</b><span>WASD or arrow keys &middot; left stick on touch</span>
+    <b>Move</b><span>WASD or arrow keys &middot; left stick on touch. The hero faces the way you walk.</span>
     <b>Sword</b><span>Left click or J. Tap for a wide arc. Hold, then let go, for a bigger sweep up to a full spin.</span>
-    <b>Bow</b><span>Hold right click (or F, K or Shift) to pull the string back, aim with the mouse, then let go to shoot. Hold longer for a stronger shot; a full pull turns the arrow gold and it goes through enemies. On touch, hold the Bow button and let go.</span>
+    <b>Bow</b><span>Hold right click (or F, K or Shift) to pull the string back, then let go to shoot the way you are facing. If an enemy is nearly straight ahead the arrow goes right at it. Hold longer for a stronger shot; a full pull turns the arrow gold and it goes through enemies. On touch, hold the Bow button and let go.</span>
     <b>Dash</b><span>Space or L. You cannot be hurt while dashing.</span>
     <b>Shrines</b><span>E to rest: heal, save, and spend coins on upgrades.</span>
   </div>
@@ -97,9 +97,9 @@ const HTML = `<canvas id="af-cv"></canvas>
 <div class="ov" id="af-oHelp"><div class="card">
   <h2>How to play</h2>
   <div class="keys">
-    <b>Move</b><span>WASD or arrow keys. On touch, the left stick.</span>
+    <b>Move</b><span>WASD or arrow keys. On touch, the left stick. The hero faces the way you walk, and swings and shoots that way.</span>
     <b>Sword</b><span>Left click or J. Tap for a wide arc. Hold, then let go, for a bigger sweep, up to a full spin.</span>
-    <b>Bow</b><span>Hold right click (or F, K or Shift) to pull the string back, aim with the mouse, then let go to shoot. Hold longer for a stronger shot; a full pull turns the arrow gold and it goes through enemies. Arrows come back over time. On touch, hold the Bow button and let go.</span>
+    <b>Bow</b><span>Hold right click (or F, K or Shift) to pull the string back, then let go to shoot the way you are facing. If an enemy is nearly straight ahead the arrow goes right at it. Hold longer for a stronger shot; a full pull turns the arrow gold and it goes through enemies. Arrows come back over time. On touch, hold the Bow button and let go.</span>
     <b>Dash</b><span>Space or L. You cannot be hurt while dashing.</span>
     <b>Enemies</b><span>They glow before they attack: step or dash away, then strike. A sword sweep knocks their shots out of the air.</span>
     <b>Shrines</b><span>Press E next to one to heal, save and buy upgrades with coins. If you fall, you come back at your last shrine.</span>
@@ -240,10 +240,11 @@ on(root, 'touchstart', setTouch, {passive:true});
 // ---------- combat ----------
 const say = (s, x, y, col) => { texts.push({s, x, y, col:col || '#fff', t:0}); if (texts.length > 30) texts.shift(); };
 const puff = (x, y, col, n, sp) => { if (fx.length > 220) return; for (let k = 0; k < (reduced ? Math.ceil(n/3) : n); k++) { const a = Math.random()*TAU, v = (sp || 90)*(.4 + Math.random()); fx.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, t:0, life:.35 + Math.random()*.3, col, r:2 + Math.random()*3}); } };
-const aimAngle = () => { if (touchMode || !mouse.has) { let best = null, bd = 300*300; for (const e of enemies) { const d = (e.x - P.x)**2 + (e.y - P.y)**2; if (d < bd) { bd = d; best = e; } } if (best) return Math.atan2(best.y - P.y, best.x - P.x); return P.dx || P.dy ? Math.atan2(P.dy, P.dx) : P.face; }
-  return Math.atan2((mouse.y - VH/2)/ZOOM + cam.y - P.y, (mouse.x - VW/2)/ZOOM + cam.x - P.x); };
+// 39e Jonah, Dec 21: "make it so the hero doesn't point toward your cursor make it go in the direction your going wasd". The hero faces the way he last walked; the sword
+// swings that way. The bow shoots that way too, with a little help: an enemy within about 25 degrees of straight ahead (and 520 px) is aimed at exactly.
+const aimAngle = () => { let best = null, bd = .45; for (const e of enemies) { const dx = e.x - P.x, dy = e.y - P.y; if (dx*dx + dy*dy > 520*520) continue; const d = Math.abs(angDiff(Math.atan2(dy, dx), P.face)); if (d < bd) { bd = d; best = e; } } return best ? Math.atan2(best.y - P.y, best.x - P.x) : P.face; };
 const chargeK = c => clamp((c - .28)/.85, 0, 1);
-function doSwing(c) { if (P.swCd > 0) return; const k = chargeK(c), a = S.up.arc; P.face = aimAngle();
+function doSwing(c) { if (P.swCd > 0) return; const k = chargeK(c), a = S.up.arc;
   P.swing = {t:0, dur:.2 + k*.12, ang:P.face, arc:lerp((150 + a*18)*Math.PI/180, TAU, k), rad:lerp(62 + a*7, 104 + a*9, k), dmg:Math.round((2 + S.up.sword)*lerp(1, 2.4, k)), hit:new Set(), k, dir:Math.random() < .5 ? 1 : -1};
   P.swCd = .26 + k*.2; if (k > .6 && !reduced) shake = Math.max(shake, 5); }
 function fire(d) { if (P.arrows <= 0) return; const k = clamp(d/.7, .25, 1), a = aimAngle(); P.face = a; P.arrows--; P.shot = .22; shots.push({x:P.x + Math.cos(a)*14, y:P.y + Math.sin(a)*14, vx:Math.cos(a)*(330 + 330*k), vy:Math.sin(a)*(330 + 330*k), t:0, life:.5 + k*.7, dmg:Math.round((2 + S.up.bow)*(k >= 1 ? 1.6 : .6 + k*.4)), mine:true, pierce:k >= 1 ? 3 : 1, hit:new Set(), r:5}); }
@@ -304,7 +305,7 @@ function update(dt) { T += dt; let ix = (keys.d || keys.ArrowRight ? 1 : 0) - (k
   const tHere = terr[I(clamp(Math.floor(P.x/TS), 0, W - 1), clamp(Math.floor(P.y/TS), 0, H - 1))]; let sp = 172*(tHere == 6 ? .68 : tHere == 7 ? 1.12 : 1)*(P.slow > 0 ? .6 : 1)*(P.charge > .28 ? .55 : 1)*(P.draw >= 0 ? .5 : 1);
   let vx = ix*sp, vy = iy*sp; if (P.dash > 0) { P.dash -= dt; vx = P.dvx*560; vy = P.dvy*560; if (!reduced && fx.length < 200) fx.push({x:P.x, y:P.y, vx:0, vy:0, t:0, life:.22, col:'rgba(255,255,255,.5)', r:9}); }
   vx += P.kx || 0; vy += P.ky || 0; P.kx = (P.kx || 0)*Math.pow(.001, dt); P.ky = (P.ky || 0)*Math.pow(.001, dt); moveBody(P, vx*dt, vy*dt); if (P.moving) P.step += dt*10;
-  if (!P.swing) { if (P.charge >= 0 || P.draw >= 0 || (!touchMode && mouse.has)) P.face = aimAngle(); else if (P.moving) P.face = Math.atan2(iy, ix); }
+  if (!P.swing && P.moving) P.face += clamp(angDiff(Math.atan2(iy, ix), P.face), -16*dt, 16*dt);   /* turns quickly toward the way he walks, never toward the cursor */
   // the sweep: it hits everything inside the arc the blade has passed so far
   const sw = P.swing; if (sw) { sw.t += dt; const u = Math.min(1, sw.t/sw.dur), half = sw.arc/2*u + .2; for (const e of enemies) { if (sw.hit.has(e)) continue; const d = Math.hypot(e.x - P.x, e.y - P.y); if (d > sw.rad + e.r) continue; const a = Math.atan2(e.y - P.y, e.x - P.x); if (sw.arc >= TAU - .01 || Math.abs(angDiff(a, sw.ang)) <= sw.arc/2*Math.max(u, .55) + .12) { sw.hit.add(e); hurtE(e, sw.dmg, a, 260 + sw.k*220); hitstop = Math.max(hitstop, .035); } }
     // bushes fall to the sword
