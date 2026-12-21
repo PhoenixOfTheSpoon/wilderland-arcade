@@ -3392,3 +3392,8 @@ LEFT, in order:
 - Shell: only the build label. qol.js: What's New entry + WN.v.
 - TESTS RUN: dev-tests/gp-bubble.js (NEW, 40 checks: card, the start click does not shoot, mouse aim, swap by click and X, pop 3 and drop 2, sparks, a miss, the ceiling drop, Animations off, arrow tap and hold, Space, board cleared and Berries at 800, reload and resume, a snapshot without the new counters, game over and its guard, unreadable record file, emulated iPhone 12 with tap, finger drag and swap) pass; smoke clean (41 games). Screenshots looked at.
 - NOT TESTED: a real phone or school Chromebook; sound by ear; the Learning-on quiz when the bubbles reach the rope; Easy and Hard (4 and 6 colours); the Marbles and Lanterns looks in play (seen only in the card); the glowing rope and the LAST MISS blink in a picture; a long natural game played by hand (the test sets its own small boards).
+
+## 2026-12-38v (builder chat, Dec 21 ~00:30 UTC) — BUG FIX: The Consume Game's cabinet did nothing
+- Jonah: "I can't access it". CAUSE: a later merge dropped `consume:()=>this.openConsume()` from xOpen (the cabinet's open action), so the card showed but a tap did nothing. Every other hook was still there.
+- FIX: put it back. dev-tests/consume.js now opens the game by tapping its card like a player, so a lost hook fails the test.
+- TESTS: dev-tests/consume.js all pass. NOT TESTED: a real Chromebook or phone. Note for others: arc (Arcfall Kingdom) is missing from the onBlocks close list (not changed here).

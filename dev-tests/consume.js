@@ -4,7 +4,7 @@ const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1300,height:850}, hasTouch:true}}); const ok = (n, c, v) => { if (!c) process.exitCode = 1; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v) : '')); };
  const E = s => p.evaluate(s); const W = ms => p.waitForTimeout(ms); await W(3000); await E('document.querySelectorAll(".wlq-ov").forEach(e=>e.remove())');
  let r = await E(`({card:/THE CONSUME GAME/.test(document.body.innerText)})`); ok('a The Consume Game card is on the arcade floor', r.card, r);
- await E(app + '.openConsume()'); await W(4000);
+ await (await p.$('text=THE CONSUME GAME')).click({force:true}); await W(4000);   /* 38v: open it by tapping its card, like a player (a merge had dropped its xOpen line) */
  r = await E(`({open:!!window.WLConsume && WLConsume.isOpen(), nogl:!!document.querySelector('[data-cg-nogl]'), dlg:!!document.querySelector('div[aria-label="The Consume Game"]'), S:!!(window.WLConsume && WLConsume._dbg.S())})`);
  ok('the game opens over the arcade', r.open && r.dlg, r);
  if (r.nogl || !r.S) { console.log('SKIPPED the play tests: no WebGL in this browser'); ok('without WebGL a clear card shows', r.nogl); await b.close(); return; }
