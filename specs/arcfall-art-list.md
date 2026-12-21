@@ -1,5 +1,7 @@
 # ARCFALL KINGDOM art prompt (for the art tool)
 
+STATUS Dec 20 (build 38x): EVERYTHING on this list was drawn (arcfall-kingdom-complete-art.zip) and is in the game, packed into art/arcfall/*.webp. The touch-button icons and the hero's fall animation are packed but not used yet.
+
 Written Dec 20, 2026 for Jonah to hand to the tool that draws the art. Today every picture in Arcfall Kingdom is drawn by code as simple shapes. This says what the game is and lists every picture it needs, with the file name and size to use.
 
 ## What the game is
