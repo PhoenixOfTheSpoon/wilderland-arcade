@@ -16,6 +16,9 @@ const wrap = (g, s, x, y, mw, lh) => { let line = ''; s.split(' ').forEach(wd =>
 A.register('sokoban', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
   const {c,g,w,h} = A.canvas(host, 480, 520); c.style.touchAction = 'none';
+  // 39c (Games Polish, lap 1): the board is centred in a wrapper that also holds the How to play card
+  const wrapEl = document.createElement('div'); wrapEl.style.cssText = 'position:relative;width:480px;height:520px;margin:0 auto'; wrapEl.dataset.gp = 'cc-wrap'; host.appendChild(wrapEl); wrapEl.appendChild(c);
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   // # wall  . target  $ crate  * crate on target  @ player  + player on target
   // Every level is checked with a Sokoban solver (same number of crates and goals, no crate starts stuck, a solution exists).
   const LV = [
@@ -33,16 +36,40 @@ A.register('sokoban', { mount(host, api){
     ['##########','#    #   #','# $$ # . #','#  $   . #','## @ $ . #','#  ### . #','#        #','##########'],
   ];
   let lvl = 0, map, P, moves, hist, score = 0, solved = 0, st = 'ready', t = 0, swipe = null, quizUsed = false;
+  // ---- 39c: records on this device (they only ever get better), camper looks, effects ----
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-crate-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o) && (o.bm == null || (typeof o.bm == 'object' && !Array.isArray(o.bm)))) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => +REC[k] || 0, bmOf = i => { const b = REC.bm ? +REC.bm[i] : 0; return b > 0 ? b : 0; }, doneN = () => { let n = 0; for (let i = 0; i < LV.length; i++) if (bmOf(i)) n++; return n; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-crate-rec', JSON.stringify(REC)); } catch(e) {} };
+  const SK = [{k:'plain', n:'Plain', need:0}, {k:'scarf', n:'Scarf', need:3}, {k:'hat', n:'Ranger Hat', need:6}, {k:'star', n:'Gold Star', need:12}];
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && doneN() >= e.need ? e.k : 'plain'; };
+  let won = false, loadTk = 0, face = [0, 1], aP = null, aC = null, pops = [], parts = [], pulses = [], banT = 0, banTxt = '', banQ = [], overT = 0, finT = 0, bumpT = 0, newSk = '', helpOpen = false, helpEl = null, pushes = 0;
+  const HB = {x:w/2 - 78, y:h/2 + 62, w:156, h:40};    /* the How to play button on the start and end screens */
+  const OB = {x:w/2 - 98, y:h/2 + 112, w:196, h:36};   /* Start at level 1 (only shown when there is a later level to continue from) */
+  const inB = (b, q) => q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h;
+  const burst = (x, y, n, sp, cols) => { if (A.lowFx) return; for (let i = 0; i < n; i++) { const a = Math.random()*TAU, v = sp*(.35 + Math.random()*.65); parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.45 + Math.random()*.35, col:cols[i % cols.length], sz:2 + Math.random()*2.5}); } if (parts.length > 90) parts.splice(0, parts.length - 90); };
+  const banner = s2 => { if (banT > 0) { if (banQ.length < 3) banQ.push(s2); } else { banTxt = s2; banT = 1.7; } };
   const load = () => { if (__skip) { __skip = false; return; } try { if (typeof hints != 'undefined' && hints) hints.reset(); } catch(e){} map = LV[lvl].map(r => r.padEnd(Math.max(...LV[lvl].map(x => x.length)), ' ').split('')); moves = 0; hist = []; quizUsed = false;
-    map.forEach((row, y) => row.forEach((ch, x) => { if (ch == '@' || ch == '+') { P = {x, y}; row[x] = ch == '+' ? '.' : ' '; } })); };
+    map.forEach((row, y) => row.forEach((ch, x) => { if (ch == '@' || ch == '+') { P = {x, y}; row[x] = ch == '+' ? '.' : ' '; } })); aP = aC = null; face = [0, 1]; };
   const isCrate = ch => ch == '$' || ch == '*', isTgt = ch => ch == '.' || ch == '*';
-  const move = (dx, dy) => { if (st != 'play') return; let pushed = false; const nx = P.x+dx, ny = P.y+dy, ch = map[ny][nx]; if (ch == '#') return;
-    if (isCrate(ch)) { const bx = nx+dx, by = ny+dy, bc = map[by][bx]; if (bc == '#' || isCrate(bc)) return; hist.push({P:{...P}, m:map.map(r => r.slice())}); map[by][bx] = bc == '.' ? '*' : '$'; map[ny][nx] = ch == '*' ? '.' : ' '; A.tone(220,.05,'square',.04);  pushed = true; }
+  const geo = () => { const S = cellSize(); return {S, ox:(w - map[0].length*S)/2, oy:50 + Math.max(0, Math.floor((h - 110 - map.length*S)/2))}; };
+  // 39c: what the player sees and hears around a move (the rules themselves are in move())
+  const onBump = (dx, dy) => { face = [dx, dy]; if (bumpT > 0) return; bumpT = .22; A.tone(110, .05, 'sine', .04); if (!A.lowFx) aP = {bump:1, dx, dy, t:0}; };
+  const onStep = (dx, dy) => { face = [dx, dy]; aP = A.lowFx ? null : {dx, dy, t:0}; };
+  const onPush = (bx, by, dx, dy, home) => { pushes++; REC.pu = rn('pu') + 1; aC = A.lowFx ? null : {x:bx, y:by, dx, dy, t:0};
+    if (home) { const G = geo(), X = G.ox + bx*G.S + G.S/2, Y = G.oy + by*G.S + G.S/2, left = map.flat().filter(c2 => c2 == '$').length; A.tone(520 + 70*Math.min(6, map.flat().filter(c2 => c2 == '*').length), .09, 'triangle', .05); pulses.push({x:bx, y:by, t:0}); burst(X, Y, 10, 120, ['#F6D365', '#8FCB8A', '#FBF7EE']); if (left) pops.push({x:X, y:Y - G.S*.5, txt:left + ' to go', t:0}); } };
+  const onSolved = (i, mv, gain) => { const old = bmOf(i), had = doneN(), sk0 = skNow(); if (!REC.bm || typeof REC.bm != 'object') REC.bm = {}; if (!old || mv < old) REC.bm[i] = mv; REC.n = rn('n') + 1; if (score > rn('bs')) REC.bs = score;
+    banner('LEVEL ' + (i + 1) + ' DONE  ·  ' + mv + ' moves  ·  +' + A.fmt(gain)); if (old && mv < old) banner('NEW BEST: ' + mv + ' moves (was ' + old + ')');
+    const got = SK.filter(e => e.need > had && e.need <= doneN()).pop(); if (got) { if (REC.sk == null || REC.sk == sk0) REC.sk = got.k; newSk = got.n; banner('NEW LOOK: ' + got.n.toUpperCase()); }
+    saveRec(); burst(w/2, 120, 26, 220, ['#F6D365', '#8FCB8A', '#E7A04A', '#FBF7EE']); };
+  const endRun = () => { REC.g = rn('g') + 1; if (score > rn('bs')) REC.bs = score; saveRec(); overT = .7; finT = 0; };
+  const move = (dx, dy) => { if (st != 'play' || won) return; let pushed = false; const nx = P.x+dx, ny = P.y+dy, ch = map[ny][nx]; if (ch == '#') { if (!hintBusy) onBump(dx, dy); return; }
+    if (isCrate(ch)) { const bx = nx+dx, by = ny+dy, bc = map[by][bx]; if (bc == '#' || isCrate(bc)) { if (!hintBusy) onBump(dx, dy); return; } hist.push({P:{...P}, m:map.map(r => r.slice())}); map[by][bx] = bc == '.' ? '*' : '$'; map[ny][nx] = ch == '*' ? '.' : ' '; A.tone(220,.05,'square',.04);  pushed = true; onPush(bx, by, dx, dy, bc == '.'); }
     else hist.push({P:{...P}, m:map.map(r => r.slice())});
-    P.x = nx; P.y = ny; moves++; A.sfx('step');
-    if (pushed && !hintBusy) { try { if (solveFrom(map, P, 1).dead) { hintMsg = '⚠ That crate is stuck now · press Undo (Z) or ask for a Hint'; hintT = 3.5; A.sfx('bad'); } } catch(e){} }
+    P.x = nx; P.y = ny; moves++; A.sfx('step'); onStep(dx, dy);
+    if (pushed && !hintBusy) { try { if (solveFrom(map, P, 1).dead) { hintMsg = 'That crate is stuck now · ' + (TOUCH ? 'tap Undo' : 'press Undo (Z)') + ' or ask for a Hint'; hintT = 3.5; A.sfx('bad'); } } catch(e){} }
     if (!map.some(r => r.includes('$'))) { const par = LV[lvl].join('').split('').filter(c2 => c2 == '$' || c2 == '*').length * 8 + 6; const gain = Math.max(50, 300 + (par - moves)*10) * (1 + lvl*.25);
-      score += Math.round(gain); solved++; api.score(score); A.sfx('win'); try { const gd = api.gdata ? api.gdata() : {}; if (lvl+2 > (gd.unlocked||1)) api.setGdata && api.setGdata({unlocked: Math.min(LV.length, lvl+2)}); } catch(e){} if (A.learnOn && A.learnOn()) learn2(host, api, 'LEVEL DONE! BONUS QUESTION FOR +150', () => { score += 150; api.score(score); }, () => {}); stat(api,'sokoLevel',lvl+1,'max'); lvl++; if (lvl >= LV.length) { st = 'over'; api.over(score); } else setTimeout(load, 500); } };
+      score += Math.round(gain); solved++; api.score(score); A.sfx('win'); onSolved(lvl, moves, Math.round(gain)); try { const gd = api.gdata ? api.gdata() : {}; if (lvl+2 > (gd.unlocked||1)) api.setGdata && api.setGdata({unlocked: Math.min(LV.length, lvl+2)}); } catch(e){} if (A.learnOn && A.learnOn()) learn2(host, api, 'LEVEL DONE! BONUS QUESTION FOR +150', () => { score += 150; api.score(score); }, () => {}); stat(api,'sokoLevel',lvl+1,'max'); lvl++; if (lvl >= LV.length) { st = 'over'; endRun(); api.over(score); }
+      else { /* 39c: nothing moves until the next level is on the table (a key in this gap used to count the level again) */ won = true; const tk = ++loadTk; setTimeout(() => { if (tk != loadTk) return; won = false; load(); }, 900); } } };
   // ---- hints: a real solver works out the best next push from wherever you are, then walks you there and does it ----
   const solveFrom = (m, p0, limit) => { const Hh = m.length, Ww = m[0].length, D4 = [[1,0],[-1,0],[0,1],[0,-1]];
     const wall = new Uint8Array(Ww*Hh), goal = new Uint8Array(Ww*Hh), boxes0 = [];
@@ -67,49 +94,136 @@ A.register('sokoban', { mount(host, api){
     while (q.length) { const [x, y] = q.shift(); if (x == tx && y == ty) break; for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x+dx, ny = y+dy, kk = nx + ',' + ny; if (kk in prev || ny < 0 || ny >= Hh || nx < 0 || nx >= Ww) continue; const ch = map[ny][nx]; if (ch == '#' || isCrate(ch)) continue; prev[kk] = [x, y, dx, dy]; q.push([nx, ny]); } }
     const steps = []; let kk = tx + ',' + ty; if (!(kk in prev)) return null; while (prev[kk]) { const [x, y, dx, dy] = prev[kk]; steps.unshift([dx, dy]); kk = x + ',' + y; } return steps; };
   let hintBusy = false, hintMsg = '', hintT = 0, hintMark = null;
-  const runHint = quiet => { if (st != 'play' || hintBusy) return false;
+  const runHint = quiet => { if (st != 'play' || hintBusy || won) return false;
     let sol = solveFrom(map, P, 250000), undone = 0;
     while (sol.dead && hist.length && undone < 80) { undo(); undone++; sol = solveFrom(map, P, 250000); }
-    if (sol.limit) { hintMsg = 'Too tricky to work out from here · try Restart (R)'; hintT = 3; return false; }
-    if (sol.dead || !sol.path || !sol.path.length) { hintMsg = sol.dead ? 'Stuck · press Restart (R)' : 'Already solved!'; hintT = 2.5; return false; }
+    if (sol.limit) { hintMsg = 'Too tricky to work out from here · try Restart' + (TOUCH ? '' : ' (R)'); hintT = 3; return false; }
+    if (sol.dead || !sol.path || !sol.path.length) { hintMsg = sol.dead ? 'Stuck · ' + (TOUCH ? 'tap Restart' : 'press Restart (R)') : 'Already solved!'; hintT = 2.5; return false; }
     const pu = sol.path[0], steps = walkTo(pu.bx - pu.dx, pu.by - pu.dy); if (!steps) return false; steps.push([pu.dx, pu.dy]);
     hintMsg = (undone ? 'Dead end! Undid ' + undone + ' move' + (undone == 1 ? '' : 's') + ' · ' : '') + 'Push the glowing crate ' + ({'1,0':'right','-1,0':'left','0,1':'down','0,-1':'up'})[pu.dx + ',' + pu.dy] + ' · ' + sol.path.length + ' push' + (sol.path.length == 1 ? '' : 'es') + ' to go';
     hintT = 4.5; hintMark = {x:pu.bx, y:pu.by, dx:pu.dx, dy:pu.dy}; hintBusy = true; let i = 0;
     const iv = setInterval(() => { if (st != 'play' || i >= steps.length) { clearInterval(iv); hintBusy = false; hintMark = null; return; } move(...steps[i++]); }, quiet ? 60 : 140); return true; };
   const hints = A.hinter(api, q => runHint(q), A.D(8, 5, 3));
   const startLvl = () => { let u = 1; try { u = (api.gdata ? api.gdata().unlocked : 1) || 1; } catch(e){} return Math.max(0, Math.min(LV.length, u) - 1); };
-  const undo = () => { const hh = hist.pop(); if (hh) { P = hh.P; map = hh.m; moves++; } };
-  const offK = A.keys(e => { if (e.type != 'keydown') return; const m = {ArrowLeft:[-1,0], a:[-1,0], ArrowRight:[1,0], d:[1,0], ArrowUp:[0,-1], w:[0,-1], ArrowDown:[0,1], s:[0,1]}[e.key];
-    if (st != 'play' && e.key == '1') { __skip = false; lvl = 0; score = 0; solved = 0; st = 'play'; load(); api.score(0); return; }
-    if (st != 'play' && (e.key == ' ' || e.key == 'Enter')) { if (!__skip) { lvl = startLvl(); score = 0; solved = 0; } st = 'play'; load(); api.score(score); return; } if (m) move(...m); if (e.key == 'z' || e.key == 'u' || e.key == 'Backspace') undo(); if (e.key == 'r') load(); if (e.key == 'n' && st == 'play') { st = 'over'; api.over(score); } });
-  c.addEventListener('pointerdown', e => { const q = pt(c, e, w, h); if (st != 'play') { if (!__skip) { lvl = startLvl(); score = 0; solved = 0; } st = 'play'; load(); api.score(score); return; }
-    if (q.y > h - 48) { if (q.x < w/3) undo(); else if (q.x < 2*w/3) load(); else { st = 'over'; api.over(score); } return; } swipe = q; });
+  const undo = () => { const hh = hist.pop(); if (hh) { P = hh.P; map = hh.m; moves++; aP = aC = null; } };
+  // 39c: Undo, Restart and Finish only act on a level that is being played (R on the start screen used to throw a saved game away)
+  const undoKey = () => { if (st != 'play' || won || hintBusy) return; if (hist.length) A.tone(300, .04, 'sine', .03); undo(); };
+  const restart = () => { if (st != 'play' || won || hintBusy) return; load(); };
+  const finish = () => { if (st != 'play') return; if (finT > 0) { st = 'over'; endRun(); api.over(score); } else { finT = 3; A.tone(420, .05, 'sine', .03); } };   /* asks once, so a stray tap cannot end the game */
+  // a game starts (or a saved one goes on) unless the card is open or the end screen has only just appeared (0.7 s)
+  const begin = one => { if (helpOpen || overT > 0) return; loadTk++; won = false; newSk = ''; pops.length = 0; parts.length = 0; pulses.length = 0; banT = 0; banQ.length = 0; finT = 0; pushes = 0;
+    if (one) { __skip = false; lvl = 0; score = 0; solved = 0; } else if (!__skip) { lvl = startLvl(); score = 0; solved = 0; } st = 'play'; load(); api.score(score); };
+  const showOne = () => st != 'play' && (__skip || startLvl() > 0);
+  const offK = A.keys(e => { if (e.type != 'keydown') return; if (helpOpen) return false; const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; const m = {ArrowLeft:[-1,0], a:[-1,0], ArrowRight:[1,0], d:[1,0], ArrowUp:[0,-1], w:[0,-1], ArrowDown:[0,1], s:[0,1]}[k];
+    if (st != 'play' && k == '1') { begin(true); return; }
+    if (st != 'play' && (k == ' ' || k == 'Enter')) { if (!e.repeat) begin(false); return; } if (m) move(...m); if (k == 'z' || k == 'u' || k == 'Backspace') undoKey(); if (k == 'r') restart(); if (k == 'n' && st == 'play' && !e.repeat) finish(); });
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play') { if (inB(HB, q)) { openHelp(); return; } if (showOne() && inB(OB, q)) { begin(true); return; } begin(false); return; }
+    if (q.y > h - 48) { if (q.x < w/3) undoKey(); else if (q.x < 2*w/3) restart(); else finish(); return; } swipe = q; try { c.setPointerCapture(e.pointerId); } catch(e2) {} });
   c.addEventListener('pointerup', e => { if (!swipe) return; const q = pt(c, e, w, h), dx = q.x - swipe.x, dy = q.y - swipe.y; swipe = null;
-    if (Math.hypot(dx, dy) < 15) { const S = cellSize(), ox = (w - map[0].length*S)/2, oy = 50, tx = (q.x - ox)/S - .5 - P.x, ty = (q.y - oy)/S - .5 - P.y; if (Math.abs(tx) > Math.abs(ty)) move(Math.sign(tx), 0); else move(0, Math.sign(ty)); }
+    if (Math.hypot(dx, dy) < 15) { const G = geo(), S = G.S, tx = (q.x - G.ox)/S - .5 - P.x, ty = (q.y - G.oy)/S - .5 - P.y; if (Math.abs(tx) < .5 && Math.abs(ty) < .5) return;   /* 39c: a tap on the camper itself is not a move (it used to count one) */ if (Math.abs(tx) > Math.abs(ty)) move(Math.sign(tx), 0); else move(0, Math.sign(ty)); }
     else if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy)); });
+  c.addEventListener('pointercancel', () => { swipe = null; });
   const cellSize = () => Math.min(44, Math.floor((w-20) / map[0].length), Math.floor((h-110) / map.length));
-  const offL = A.loop(dt => { t += dt;
-    g.fillStyle = '#2a3a2a'; g.fillRect(0,0,w,h);
-    if (map) { const S = cellSize(), ox = (w - map[0].length*S)/2, oy = 50;
-      map.forEach((row, y) => row.forEach((ch, x) => { const X = ox + x*S, Y = oy + y*S; if (ch == '#') { g.fillStyle = '#6e6a5e'; rr(g, X+1, Y+1, S-2, S-2, 6); g.fill(); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(X+4, Y+3, S-8, 4); return; }
-        if (ch == ' ' && !inside(x, y)) return; g.fillStyle = '#c8b078'; g.fillRect(X, Y, S, S); g.strokeStyle = 'rgba(0,0,0,.08)'; g.strokeRect(X, Y, S, S);
-        if (isTgt(ch)) { g.strokeStyle = '#FF4539'; g.lineWidth = 3; g.beginPath(); g.arc(X+S/2, Y+S/2, S*.25, 0, TAU); g.stroke(); }
-        if (isCrate(ch)) { g.fillStyle = ch == '*' ? '#00B451' : '#8D5B1D'; rr(g, X+4, Y+4, S-8, S-8, 5); g.fill(); g.strokeStyle = ch == '*' ? '#D5F367' : '#c8964a'; g.lineWidth = 2; g.beginPath(); g.moveTo(X+8, Y+8); g.lineTo(X+S-8, Y+S-8); g.moveTo(X+S-8, Y+8); g.lineTo(X+8, Y+S-8); g.stroke(); } }));
-      const X = ox + P.x*S, Y = oy + P.y*S; A.charAnim(g, X+S/2, Y+S/2, {seed:11, box:[-S*.55, -S*.55, S*1.1, S*1.1], feet:S*.36}, performance.now()/1000, g => { g.translate(-(X+S/2), -(Y+S/2));   /* ART 5 */
-       g.fillStyle = '#DD8B03'; g.beginPath(); g.arc(X+S/2, Y+S/2, S*.36, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X+S*.4, Y+S*.42, S*.08, 0, TAU); g.arc(X+S*.6, Y+S*.42, S*.08, 0, TAU); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(X+S*.4, Y+S*.44, S*.04, 0, TAU); g.arc(X+S*.6, Y+S*.44, S*.04, 0, TAU); g.fill(); }); }
-    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, 'Level '+(lvl+1)+'/'+LV.length+'   Moves '+(moves||0), 12, 26); g.textAlign = 'right'; A.FT(g, A.fmt(score||0), w-12, 26);
-    ['↶ Undo (Z)','⟲ Restart (R)','🏁 Finish & cash in'].forEach((tx, i) => { g.fillStyle = 'rgba(255,255,255,.12)'; rr(g, 8 + i*w/3, h-42, w/3-16, 34, 10); g.fill(); g.fillStyle = '#fff'; g.font = '700 13px '+A.font; g.textAlign = 'center'; A.FT(g, tx, i*w/3 + w/6, h-20); });
-    if (hintMark && map) { const S = cellSize(), ox = (w - map[0].length*S)/2, oy = 50, X = ox + hintMark.x*S + S/2, Y = oy + hintMark.y*S + S/2; g.strokeStyle = '#F9BF01'; g.lineWidth = 4; g.strokeRect(X - S/2 + 2, Y - S/2 + 2, S - 4, S - 4);
-      g.fillStyle = '#F9BF01'; g.beginPath(); const ax = X + hintMark.dx*S*.75, ay = Y + hintMark.dy*S*.75; g.moveTo(ax + hintMark.dx*10, ay + hintMark.dy*10); g.lineTo(ax - hintMark.dy*9, ay + hintMark.dx*9); g.lineTo(ax + hintMark.dy*9, ay - hintMark.dx*9); g.fill(); }
-    if (hintT > 0) { hintT -= 1/60; g.fillStyle = 'rgba(0,0,0,.75)'; rr(g, 10, h - 84, w - 20, 34, 10); g.fill(); g.fillStyle = '#F9BF01'; g.textAlign = 'center'; let fs = 14; do { g.font = '700 ' + fs + 'px '+A.font; fs--; } while (fs > 9 && g.measureText(hintMsg).width > w - 36); A.FT(g, hintMsg, w/2, h - 62); }
-    if (st == 'ready') A.overlayText(g, w, h, 'CRATE CAMP', __skip ? 'Saved game · tap or press Space to continue' : (startLvl() > 0 ? 'Tap to continue from level '+(startLvl()+1)+' · press 1 to start at level 1' : 'Push every crate onto a red circle · arrows / WASD or swipe · tap to start'));
-    if (st == 'over') A.overlayText(g, w, h, solved >= LV.length ? 'ALL CRATES CAMPED!' : 'NICE PUSHING', A.fmt(score||0)+' points · '+solved+' levels · tap to play again'); });
+  // ---- 39c: drawn pieces (house style: bold even ink outlines, flat muted warm colours). Each one draws on any canvas, so the card uses them too ----
+  const crateTo = (q, X, Y, S, home) => { q.lineJoin = 'round'; q.fillStyle = home ? '#6FAE74' : '#BC8748'; q.strokeStyle = INK; q.lineWidth = 2.5; rr(q, X+4, Y+4, S-8, S-8, 5); q.fill(); q.stroke();
+    q.strokeStyle = home ? '#3F7D4C' : '#8D5B1D'; q.lineWidth = 2; q.strokeRect(X+9, Y+9, S-18, S-18);
+    if (home) { q.lineCap = 'round'; const p = () => { q.beginPath(); q.moveTo(X+S*.3, Y+S*.52); q.lineTo(X+S*.44, Y+S*.66); q.lineTo(X+S*.7, Y+S*.34); q.stroke(); }; q.strokeStyle = INK; q.lineWidth = 6; p(); q.strokeStyle = '#FBF7EE'; q.lineWidth = 3; p(); q.lineCap = 'butt'; }
+    else { q.beginPath(); q.moveTo(X+9, Y+9); q.lineTo(X+S-9, Y+S-9); q.moveTo(X+S-9, Y+9); q.lineTo(X+9, Y+S-9); q.stroke(); } };
+  const markTo = (q, X, Y, S) => { q.beginPath(); q.arc(X+S/2, Y+S/2, S*.25, 0, TAU); q.strokeStyle = INK; q.lineWidth = 6; q.stroke(); q.strokeStyle = '#E05A46'; q.lineWidth = 3; q.stroke(); q.fillStyle = INK; q.beginPath(); q.arc(X+S/2, Y+S/2, 2.2, 0, TAU); q.fill(); };
+  const wallTo = (q, X, Y, S, x, y) => { q.fillStyle = '#8E897C'; q.strokeStyle = INK; q.lineWidth = 2.5; rr(q, X+1.5, Y+1.5, S-3, S-3, 7); q.fill(); q.stroke(); q.fillStyle = '#A9A496'; rr(q, X+6, Y+5, S-12, 5, 2.5); q.fill();
+    q.strokeStyle = '#6B675C'; q.lineWidth = 1.5; q.beginPath(); if ((x*7 + y*3) % 3 == 0) { q.moveTo(X+S*.3, Y+S*.55); q.lineTo(X+S*.45, Y+S*.7); q.lineTo(X+S*.4, Y+S*.84); } else if ((x*7 + y*3) % 3 == 1) { q.moveTo(X+S*.72, Y+S*.5); q.lineTo(X+S*.6, Y+S*.66); } else { q.moveTo(X+S*.25, Y+S*.78); q.lineTo(X+S*.5, Y+S*.78); } q.stroke(); };
+  const star5 = (q, x, y, r) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rad = i % 2 ? r*.45 : r; q.lineTo(x + Math.cos(a)*rad, y + Math.sin(a)*rad); } q.closePath(); };
+  // the camper, drawn around (0, 0): a round body, eyes that look where it last stepped, and what it has earned
+  const camperTo = (q, S, look, f) => { q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2.5; q.fillStyle = '#E0963A'; q.beginPath(); q.arc(0, 0, S*.36, 0, TAU); q.fill(); q.stroke();
+    const ex = f[0]*S*.07, ey = f[1]*S*.06 - S*.04; q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(-S*.11 + ex, ey, S*.085, 0, TAU); q.arc(S*.11 + ex, ey, S*.085, 0, TAU); q.fill(); q.fillStyle = INK; q.beginPath(); q.arc(-S*.11 + ex*1.5, ey + f[1]*S*.02 + S*.01, S*.042, 0, TAU); q.arc(S*.11 + ex*1.5, ey + f[1]*S*.02 + S*.01, S*.042, 0, TAU); q.fill();
+    if (look == 'scarf') { q.fillStyle = '#C8503C'; q.beginPath(); q.moveTo(-S*.24, S*.17); q.lineTo(S*.24, S*.17); q.lineTo(0, S*.4); q.closePath(); q.fill(); q.stroke(); }
+    if (look == 'hat' || look == 'star') { q.fillStyle = look == 'star' ? '#3F6E55' : '#7A5A36'; rr(q, -S*.19, -S*.5, S*.38, S*.24, 4); q.fill(); q.stroke(); q.beginPath(); q.ellipse(0, -S*.27, S*.36, S*.075, 0, 0, TAU); q.fill(); q.stroke(); }
+    if (look == 'star') { q.fillStyle = '#F2C230'; q.lineWidth = 2; star5(q, 0, -S*.385, S*.11); q.fill(); q.stroke(); } };
+  const pill = (x, y, ww, hh, fill) => { g.fillStyle = fill || 'rgba(20,32,24,.62)'; g.strokeStyle = INK; g.lineWidth = 2; rr(g, x, y, ww, hh, hh/2); g.fill(); g.stroke(); };
+  const TUFT = (() => { let s = 4242; const r = () => (s = (s*16807) % 2147483647) / 2147483647; return Array.from({length:46}, () => ({x:r()*w, y:r()*h, k:r()})); })();
+  const icon = (i, x, y, col) => { g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (i == 0) { g.beginPath(); g.arc(x, y + 1, 7, Math.PI*1.1, Math.PI*.45); g.stroke(); g.beginPath(); g.moveTo(x - 11, y - 7); g.lineTo(x - 6.5, y - 1); g.lineTo(x - 1, y - 6.5); g.stroke(); }
+    else if (i == 1) { g.beginPath(); g.arc(x, y, 7, -Math.PI*.35, Math.PI*1.35); g.stroke(); g.beginPath(); g.moveTo(x + 0.5, y - 11); g.lineTo(x + 4.5, y - 6); g.lineTo(x - 1.5, y - 3.5); g.stroke(); }
+    else { g.beginPath(); g.moveTo(x - 5, y - 9); g.lineTo(x - 5, y + 9); g.stroke(); g.beginPath(); g.moveTo(x - 5, y - 8); g.lineTo(x + 8, y - 4); g.lineTo(x - 5, y); g.closePath(); g.fill(); g.stroke(); }
+    g.lineCap = 'butt'; };
+  const overlay = (big, lines, tint) => { g.fillStyle = 'rgba(1,86,64,.86)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, big, w/2, h/2 - 92, w - 24);
+    g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, w/2, h/2 - 56 + i*23, w - 28));
+    g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 20); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25);
+    if (showOne()) { g.fillStyle = '#F6E3A1'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, OB.x, OB.y, OB.w, OB.h, 18); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 14px '+A.font; A.FT(g, 'Start at level 1' + (TOUCH ? '' : ' (press 1)'), w/2, OB.y + 23); } };
+  const fxStep = dt => { if (overT > 0) overT -= dt; if (finT > 0) finT -= dt; if (bumpT > 0) bumpT -= dt; if (hintT > 0) hintT -= dt;
+    if (aP && (aP.t += dt) >= (aP.bump ? .14 : .09)) aP = null; if (aC && (aC.t += dt) >= .09) aC = null;
+    for (let i = pops.length - 1; i >= 0; i--) if ((pops[i].t += dt) > .9) pops.splice(i, 1);
+    for (let i = pulses.length - 1; i >= 0; i--) if ((pulses[i].t += dt) > .45) pulses.splice(i, 1);
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt; }
+    if (banT > 0) { banT -= dt; if (banT <= 0 && banQ.length) { banTxt = banQ.shift(); banT = 1.7; } } };
+  const offL = A.loop(dt => { t += dt; fxStep(dt);
+    g.fillStyle = '#2F4A38'; g.fillRect(0,0,w,h);
+    g.lineCap = 'round'; g.lineWidth = 2; TUFT.forEach(q => { g.strokeStyle = q.k < .5 ? '#3E6149' : '#27402F'; g.beginPath(); g.moveTo(q.x - 4, q.y); g.lineTo(q.x - 2, q.y - 6 - q.k*3); g.moveTo(q.x, q.y); g.lineTo(q.x, q.y - 8 - q.k*3); g.moveTo(q.x + 4, q.y); g.lineTo(q.x + 2.5, q.y - 6 - q.k*3); g.stroke(); }); g.lineCap = 'butt';
+    if (map) { const G = geo(), S = G.S, ox = G.ox, oy = G.oy;
+      map.forEach((row, y) => row.forEach((ch, x) => { if (ch == '#' || (ch == ' ' && !inside(x, y))) return; const X = ox + x*S, Y = oy + y*S; g.fillStyle = (x + y) % 2 ? '#D9C28A' : '#D1B97E'; g.fillRect(X, Y, S, S); }));
+      map.forEach((row, y) => row.forEach((ch, x) => { const X = ox + x*S, Y = oy + y*S; if (ch == '#') { wallTo(g, X, Y, S, x, y); return; } if (isTgt(ch)) markTo(g, X, Y, S); }));
+      pulses.forEach(q => { const k = q.t/.45; g.strokeStyle = 'rgba(246,211,101,' + (1 - k) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(ox + q.x*S + S/2, oy + q.y*S + S/2, S*(.3 + k*.45), 0, TAU); g.stroke(); });
+      map.forEach((row, y) => row.forEach((ch, x) => { if (!isCrate(ch)) return; let X = ox + x*S, Y = oy + y*S; if (aC && aC.x == x && aC.y == y) { const k = 1 - aC.t/.09; X -= aC.dx*S*k; Y -= aC.dy*S*k; } crateTo(g, X, Y, S, ch == '*'); }));
+      let X = ox + P.x*S, Y = oy + P.y*S; if (aP) { if (aP.bump) { const k = Math.sin(Math.PI*aP.t/.14)*.16; X += aP.dx*S*k; Y += aP.dy*S*k; } else { const k = 1 - aP.t/.09; X -= aP.dx*S*k; Y -= aP.dy*S*k; } }
+      const look = skNow(); g.fillStyle = 'rgba(43,42,38,.22)'; g.beginPath(); g.ellipse(X+S/2, Y+S*.86, S*.3, S*.09, 0, 0, TAU); g.fill();
+      A.charAnim(g, X+S/2, Y+S/2, {seed:11, box:[-S*.55, -S*.62, S*1.1, S*1.2], feet:S*.36}, performance.now()/1000, g2 => { camperTo(g2, S, look, face); });   /* ART 5 */
+      if (hintMark) { const HX = ox + hintMark.x*S + S/2, HY = oy + hintMark.y*S + S/2; g.strokeStyle = '#F9BF01'; g.lineWidth = 4; g.strokeRect(HX - S/2 + 2, HY - S/2 + 2, S - 4, S - 4);
+        g.fillStyle = '#F9BF01'; g.beginPath(); const ax = HX + hintMark.dx*S*.75, ay = HY + hintMark.dy*S*.75; g.moveTo(ax + hintMark.dx*10, ay + hintMark.dy*10); g.lineTo(ax - hintMark.dy*9, ay + hintMark.dx*9); g.lineTo(ax + hintMark.dy*9, ay - hintMark.dx*9); g.fill(); }
+      parts.forEach(p => { g.globalAlpha = Math.min(1, p.life*3); g.fillStyle = p.col; g.fillRect(p.x - p.sz/2, p.y - p.sz/2, p.sz, p.sz); }); g.globalAlpha = 1;
+      pops.forEach(q => { g.globalAlpha = Math.min(1, (0.9 - q.t)*3); g.font = '700 14px '+A.font; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(q.txt, q.x, q.y - q.t*26); g.fillStyle = '#FBF7EE'; g.fillText(q.txt, q.x, q.y - q.t*26); }); g.globalAlpha = 1; }
+    { const bm = bmOf(lvl), fl = map ? map.flat() : [], home = fl.filter(c2 => c2 == '*').length, all = home + fl.filter(c2 => c2 == '$').length;
+      pill(8, 8, 104, 30); pill(118, 8, 232, 30); pill(356, 8, 116, 30); g.fillStyle = '#FBF7EE'; g.font = '700 14px '+A.font; g.textAlign = 'center';
+      A.FT(g, 'Level '+Math.min(lvl+1, LV.length)+'/'+LV.length, 60, 28, 96); A.FT(g, 'Moves '+(moves||0)+(bm ? '  ·  Best '+bm : '')+'  ·  Home '+home+'/'+all, 234, 28, 220); g.fillStyle = '#F6D365'; A.FT(g, A.fmt(score||0), 414, 28, 104); }
+    [TOUCH ? 'Undo' : 'Undo (Z)', TOUCH ? 'Restart' : 'Restart (R)', finT > 0 ? (TOUCH ? 'Tap again' : 'Again to finish') : 'Finish, cash in'].forEach((tx, i) => { const hot = i == 2 && finT > 0; pill(8 + i*w/3, h-42, w/3-16, 34, hot ? '#F6D365' : 'rgba(20,32,24,.62)'); const col = hot ? INK : '#FBF7EE'; g.font = '700 13px '+A.font; g.textAlign = 'left'; const tw = g.measureText(tx).width, x0 = i*w/3 + w/6 - (tw + 24)/2; icon(i, x0 + 8, h-25, col); g.fillStyle = col; A.FT(g, tx, x0 + 24, h-20); });
+    if (hintT > 0) { g.fillStyle = 'rgba(0,0,0,.75)'; rr(g, 10, h - 84, w - 20, 34, 10); g.fill(); g.fillStyle = '#F9BF01'; g.textAlign = 'center'; let fs = 14; do { g.font = '700 ' + fs + 'px '+A.font; fs--; } while (fs > 9 && g.measureText(hintMsg).width > w - 36); A.FT(g, hintMsg, w/2, h - 62); }
+    if (banT > 0 && st == 'play') { const k = Math.min(1, banT*4, (1.7 - banT)*6); g.globalAlpha = k; g.font = '700 15px '+A.font; const bw = Math.min(w - 24, g.measureText(banTxt).width + 36); pill(w/2 - bw/2, 46, bw, 34, '#F6E3A1'); g.fillStyle = '#015640'; g.textAlign = 'center'; A.FT(g, banTxt, w/2, 68, bw - 20); g.globalAlpha = 1; }
+    g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke();
+    if (st == 'ready') overlay('CRATE CAMP', __skip ? ['Saved game: level '+(lvl+1)+', '+(moves||0)+' moves made.', (TOUCH ? 'Tap' : 'Tap or press Space')+' to go on.'] : ['Push every crate onto a red circle.', 'You can push, never pull. One crate at a time.', TOUCH ? 'Swipe, or tap beside the camper.' : 'Arrow keys or W A S D. Z takes a move back.', (TOUCH ? 'Tap' : 'Tap or press Space')+' to '+(startLvl() > 0 ? 'go on from level '+(startLvl()+1)+'.' : 'start.')]);
+    if (st == 'over') overlay(solved >= LV.length ? 'ALL CRATES CAMPED!' : 'NICE PUSHING', [A.fmt(score||0)+' points  ·  '+solved+' level'+(solved == 1 ? '' : 's')+' this game', 'Crates ever pushed: '+A.fmt(rn('pu'))+'  ·  Levels ever solved: '+doneN()+'/'+LV.length, newSk ? 'New look earned: '+newSk+'!' : (score > 0 && score >= rn('bs') ? 'That is your best score here.' : 'Best score here: '+A.fmt(rn('bs'))), (TOUCH ? 'Tap' : 'Tap or press Space')+' to play again.'], solved >= LV.length ? '#F6D365' : null); });
   const inside = (x, y) => { let l = false, r2 = false; for (let i = 0; i < x; i++) if (map[y][i] == '#') l = true; for (let i = x+1; i < map[y].length; i++) if (map[y][i] == '#') r2 = true; return l && r2; };
-  load(); A._dbg = A._dbg || {}; A._dbg.crate = { s: () => ({st, lvl, moves, left: map ? map.flat().filter(c2 => c2 == '$').length : -1, busy: hintBusy, msg: hintMsg}), hint: () => runHint(false), solve: () => solveFrom(map, P, 250000), go: n => { lvl = n; st = 'play'; load(); }, move: (dx, dy) => move(dx, dy) };
+  // ---- 39c: How to play card (rules, the pieces, best moves for every level, records, camper looks) ----
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'cc-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:460px;max-height:510px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, tx) => { const d = mk('div', 'font-size:12px;line-height:1.27;margin:0 0 4px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 4px', 'How to play'));
+    line('Goal.', 'Push every crate onto a red circle. A crate on a circle turns green and gets a tick.');
+    line('Move.', TOUCH ? 'Swipe the way you want to go, or tap beside the camper.' : 'Arrow keys or W A S D. On a touch screen: swipe, or tap beside the camper.');
+    line('Push.', 'Walk into a crate to push it. You can never pull, and never push two at once. A crate in a corner with no circle is stuck.');
+    line('Undo.', (TOUCH ? 'Undo' : 'Z')+' takes back one move (it still counts as a move). '+(TOUCH ? 'Restart' : 'R')+' starts the level again. Hint walks you to the next right push.');
+    line('Score.', 'Fewer moves is more points, and later levels are worth more. Finish ends the game and cashes in; it asks twice.');
+    const pc = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;margin:3px 0 0'); pc.dataset.gp = 'cc-pieces';
+    [['Crate', (q) => crateTo(q, 0, 0, 30, false)], ['Circle', (q) => { q.fillStyle = '#D9C28A'; q.fillRect(2, 2, 26, 26); markTo(q, 0, 0, 30); }], ['Home', (q) => crateTo(q, 0, 0, 30, true)], ['Rock wall', (q) => wallTo(q, 0, 0, 30, 0, 0)]].forEach(([n, fn]) => { const d = mk('div', 'font-size:11px;font-weight:700'), cv = document.createElement('canvas'); cv.width = 60; cv.height = 60; cv.style.cssText = 'width:30px;height:30px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); d.dataset.piece = n; d.append(cv, document.createTextNode(n)); pc.appendChild(d); });
+    card.appendChild(pc);
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:4px 0 2px', 'Fewest moves on each level (this device)'));
+    const lg = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center'); lg.dataset.gp = 'cc-lv';
+    LV.forEach((_, i) => { const b = bmOf(i), d = mk('div', 'background:'+(b ? '#DCEBD0' : '#EDE9D8')+';border:1.5px solid '+INK+';border-radius:8px;padding:1px 2px'); d.append(mk('div', 'font-size:10px;font-weight:600', 'Level '+(i+1)), mk('div', 'font-size:14px;font-weight:700;line-height:1.1', b ? String(b) : '-')); d.lastChild.dataset.lv = i; lg.appendChild(d); });
+    card.appendChild(lg);
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;margin:5px 0 0'); grid.dataset.gp = 'cc-rec';
+    [['Best score', rn('bs'), 'bs'], ['Levels solved', rn('n'), 'n'], ['Crates pushed', rn('pu'), 'pu'], ['Games finished', rn('g'), 'g']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 2px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:4px 0 2px', 'Your camper (solve more different levels to earn more)'));
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur = skNow(), dn = doneN();
+    SK.forEach(e => { const open = dn >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'); cv.width = 72; cv.height = 72; cv.style.cssText = 'width:36px;height:36px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); q.translate(18, 21); camperTo(q, 32, e.k, [0, 1]);
+      bt.append(cv, mk('div', '', open ? e.n : e.need+' levels')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'cc-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrapEl.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  window.addEventListener('keydown', helpKey, true);
+  load(); A._dbg = A._dbg || {}; A._dbg.crate = { s: () => ({st, lvl, moves, left: map ? map.flat().filter(c2 => c2 == '$').length : -1, busy: hintBusy, msg: hintMsg}), hint: () => runHint(false), solve: () => solveFrom(map, P, 250000), go: n => { loadTk++; won = false; lvl = n; st = 'play'; load(); }, move: (dx, dy) => move(dx, dy),
+    gp: () => ({st, lvl, moves, score, solved, won, P:{...P}, face, map:map.map(r => r.join('')), hist:hist.length, pops:pops.map(q => q.txt), parts:parts.length, pulses:pulses.length, aP:!!aP, aC:!!aC, ban:banT > 0 ? banTxt : '', banQ:banQ.slice(), helpOpen, HB, OB, one:showOne(), rec:REC, recBad, look:skNow(), newSk, overT, finT, pushes, hintT, skip:__skip, touch:TOUCH, geo:geo()}),
+    help: () => openHelp(), set: o => { if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.finT != null) finT = o.finT; if (o.moves != null) moves = o.moves; } };
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play') ? {v:1, lvl, score, solved, map, P, moves} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({lvl, score, solved, map, P, moves} = R0); hist = []; api.score(score); { const f = map.flat(), cr = f.filter(c2 => c2 == '$' || c2 == '*').length, tg = f.filter(c2 => c2 == '.' || c2 == '*').length; if (cr != tg || !LV[lvl]) { lvl = Math.min(lvl, LV.length-1); load(); } } __skip = true; st = 'ready'; } catch(e) { console.error('[save] sokoban resume failed', e); } } }
-  return () => { offK(); offL(); };
+  // 39c: in the short gap after a solved level the save holds the NEXT level, fresh (it used to hold the solved board under the next level's number)
+  api.snap && api.snap(() => { if (st != 'play') return null; if (!won) return {v:1, lvl, score, solved, map, P, moves};
+    const m = LV[lvl].map(r => r.padEnd(Math.max(...LV[lvl].map(x => x.length)), ' ').split('')); let p = {x:1, y:1}; m.forEach((row, y) => row.forEach((ch, x) => { if (ch == '@' || ch == '+') { p = {x, y}; row[x] = ch == '+' ? '.' : ' '; } })); return {v:1, lvl, score, solved, map:m, P:p, moves:0}; });
+  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({lvl, score, solved, map, P, moves} = R0); hist = []; api.score(score); { const f = map.flat(), cr = f.filter(c2 => c2 == '$' || c2 == '*').length, tg = f.filter(c2 => c2 == '.' || c2 == '*').length; if (cr != tg || !LV[lvl] || !f.includes('$')) { lvl = Math.min(lvl, LV.length-1); load(); } } __skip = true; st = 'ready'; } catch(e) { console.error('[save] sokoban resume failed', e); } } }
+  return () => { loadTk++; offK(); offL(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.crate; } catch(e) {} };
 }});
 
 // =====================================================================================================
