@@ -1,163 +1,307 @@
 (function(){
-const A = window.Arcade, C = A.C, el = A.el, {board, splash, choice} = A.ui;
+const A = window.Arcade, C = A.C, el = A.el, {board, splash, choice, btn} = A.ui;
 const stat = (api,k,v,m) => { try { api.stat && api.stat(k,v,m); } catch(e){} };
 const rrect = (g,x,y,w,h,r) => { g.beginPath(); if (g.roundRect) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); };
 
 // ================= WHACK-A-GOPHER (lives, levels, gopher types, abilities) =================
+// 40n (Games Polish lap 1): drawn gophers, field and mallets, a How to play card, records on this device (wl-whack-rec), hit feedback,
+// a loaded game stays saved until it is resumed. The rules, the points, the timings and the snapshot fields are the old ones.
 A.register('whack', { mount(host, api){
-  if (!document.getElementById('wl-art5-whack')) { const css = document.createElement('style'); css.id = 'wl-art5-whack';   /* ART 5: house style for the gophers */
-    css.textContent = '.wl-gopher{transform-origin:50% 100%;animation:wlGBreathe 2s ease-in-out infinite;box-shadow:0 0 0 1px rgba(18,19,19,.42);filter:saturate(.9)}@keyframes wlGBreathe{0%,100%{scale:1 1}50%{scale:.986 1.028}}.wl-blink{animation:wlGBlink 3.7s step-end infinite}@keyframes wlGBlink{0%{scale:1 1}94%{scale:1 .15}97%{scale:1 1}}';
+  const INK = '#2b2118', PAPER = '#FBF7EE', DOT = ' \u00b7 ', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  const SK = 'stroke="' + INK + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  if (!document.getElementById('wl-gp-whack')) { const css = document.createElement('style'); css.id = 'wl-gp-whack';
+    css.textContent = '.wk-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:wkBlink 3.7s step-end infinite}@keyframes wkBlink{0%{transform:scaleY(1)}94%{transform:scaleY(.15)}97%{transform:scaleY(1)}}.wk-g{transform-origin:50% 100%;animation:wkBreathe 2s ease-in-out infinite}@keyframes wkBreathe{0%,100%{scale:1 1}50%{scale:.986 1.028}}[data-fx="0"] .wk-eyes,[data-fx="0"] .wk-g{animation:none}';
     document.head.appendChild(css); }
-  const b = board(host, C.bark);
+  const wrap = el('div',{width:'480px',height:'480px',margin:'0 auto',position:'relative'}); wrap.dataset.gp = 'wk-wrap'; host.appendChild(wrap);
+  const b = board(wrap, '#7c9a55');
+  const fxOn = () => !A.lowFx;
   const TYPES = {
-    normal:{c:C.sand,pts:10,glyph:'• •',esc:1},
-    gold:{c:C.gold,pts:30,glyph:'$ $',esc:0,tag:'GOLD'},
-    bomb:{c:C.red,pts:0,glyph:'✹',esc:0,bomb:1,tag:'BOMB'},
-    helmet:{c:'#c9d1cd',pts:25,glyph:'• •',esc:1,hp:2,tag:'HELMET'},
-    speedy:{c:C.sky,pts:20,glyph:'» «',esc:1,fast:1,tag:'SPEEDY'},
-    heart:{c:C.pink,pts:5,glyph:'♥',esc:0,tag:'+LIFE'},
-    ice:{c:C.mint,pts:5,glyph:'❄',esc:0,tag:'FREEZE'},
-    thief:{c:'#6b4f9e',pts:20,glyph:'◣◢',esc:0,thief:1,tag:'THIEF'},
-    king:{c:C.lavender,pts:150,glyph:'♛',esc:0,tag:'KING'},
-    tank:{c:'#7d8a86',pts:0,glyph:'⛑',esc:0,tag:'TANK'}, // the joke mole: level×10 helmets, stays level×2.5 s
+    normal:{pts:10,esc:1},
+    gold:{pts:30,esc:0,tag:'GOLD'},
+    bomb:{pts:0,esc:0,bomb:1,tag:'BOMB'},
+    helmet:{pts:25,esc:1,hp:2,tag:'HELMET'},
+    speedy:{pts:20,esc:1,fast:1,tag:'SPEEDY'},
+    heart:{pts:5,esc:0,tag:'+LIFE'},
+    ice:{pts:5,esc:0,tag:'FREEZE'},
+    thief:{pts:20,esc:0,thief:1,tag:'THIEF'},
+    king:{pts:150,esc:0,tag:'KING'},
+    tank:{pts:0,esc:0,tag:'TANK'}, // the joke mole: level x 10 helmets, stays level x 2.5 s
   };
-  const NEWS = {2:'NEW · RED BOMBS — DO NOT BONK', 3:'NEW · HELMETS TAKE TWO BONKS', 4:'NEW · SPEEDY BLUE GOPHERS', 6:'NEW · THIEVES STEAL POINTS IF THEY ESCAPE'};
-  const ABIL = [['quake','Quake','Q / 1'],['freeze','Freeze','W / 2'],['shield','Shield','E / 3']];
-  let st = null, running = false, offL = null, sayTo;
+  // ---- drawn art (house style: bold even dark outlines, flat muted warm colours) ----
+  const FUR = {normal:'#c99a5b', gold:'#e6b84a', helmet:'#c99a5b', speedy:'#7fb3c9', thief:'#8a73a8', king:'#cfa8d8', tank:'#a9a08c'};
+  const svg = (inner, vb) => '<svg viewBox="' + (vb || '0 0 64 64') + '" width="100%" height="100%" style="display:block;overflow:visible">' + inner + '</svg>';
+  const HEART = '<path d="M32 58 C10 42 6 30 10 22 C14 13 26 13 32 23 C38 13 50 13 54 22 C58 30 54 42 32 58 Z" fill="#e58aa6" ' + SK + '/><path d="M17 26 C18 22 21 20 24 20" fill="none" stroke="#f8d3dc" stroke-width="3" stroke-linecap="round"/>';
+  const SNOW = '<path d="M32 8 L53 20 V44 L32 56 L11 44 V20 Z" fill="#bfe3df" ' + SK + '/><path d="M32 18 V46 M20 25 L44 39 M44 25 L20 39" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>';
+  const SHIELD = '<path d="M32 6 L54 14 V32 C54 46 44 54 32 60 C20 54 10 46 10 32 V14 Z" fill="#8fb7c9" ' + SK + '/><path d="M32 14 V50" fill="none" stroke="#d9eef2" stroke-width="3" stroke-linecap="round"/>';
+  const QUAKE = '<path d="M4 20 H24 L18 34 L34 40 L26 58 M60 20 H40 L46 34" fill="none" ' + SK + '/><path d="M8 20 l6 -10 l6 10 M44 20 l6 -10 l6 10" fill="#c99a5b" ' + SK + '/>';
+  const BOMB = '<path d="M38 16 C40 8 46 8 48 5" fill="none" ' + SK + '/><path d="M48 0 L50 4 L54 4 L51 7 L52 11 L48 9 L44 11 L45 7 L42 4 L46 4 Z" fill="#f2b23a" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><rect x="26" y="14" width="12" height="9" rx="2" fill="#6b5a4a" ' + SK + '/><circle cx="32" cy="43" r="21" fill="#c9543f" ' + SK + '/><path d="M19 38 C20 31 25 27 30 26" fill="none" stroke="#f0c4b4" stroke-width="3" stroke-linecap="round"/>';
+  const MAL = {wood:['Wood','#c08a4a','yours from the start'], pine:['Pine','#6f9a63','reach level 5'], gold:['Gold','#e9b33b','bonk a Gopher King']};
+  const mallet = k => '<rect x="29" y="26" width="6" height="36" rx="2" fill="#b98a4e" ' + SK + '/><rect x="9" y="6" width="46" height="24" rx="7" fill="' + (MAL[k] || MAL.wood)[1] + '" ' + SK + '/><path d="M19 7 V29 M45 7 V29" fill="none" stroke="' + INK + '" stroke-width="2"/>';
+  const STAR = '<path d="M32 4 L39 24 L60 25 L43 38 L49 59 L32 46 L15 59 L21 38 L4 25 L25 24 Z" fill="#f6d266" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+  const art = (type, o) => { o = o || {};
+    if (type == 'bomb') return svg(BOMB, '0 -6 64 80');
+    if (type == 'heart') return svg(HEART, '0 -6 64 80');
+    if (type == 'ice') return svg(SNOW, '0 -6 64 80');
+    const fur = FUR[type] || FUR.normal; let s = '';
+    s += '<circle cx="15" cy="20" r="7" fill="' + fur + '" ' + SK + '/><circle cx="49" cy="20" r="7" fill="' + fur + '" ' + SK + '/><circle cx="15" cy="20" r="2.6" fill="#8a5a4a"/><circle cx="49" cy="20" r="2.6" fill="#8a5a4a"/>';
+    s += '<path d="M9 76 V34 C9 8 55 8 55 34 V76 Z" fill="' + fur + '" ' + SK + '/><ellipse cx="32" cy="47" rx="12.5" ry="11" fill="#f0dfc0"/>';
+    if (type == 'gold') s += '<path d="M15 44 l1.6 3.6 l3.6 1.6 l-3.6 1.6 l-1.6 3.6 l-1.6 -3.6 l-3.6 -1.6 l3.6 -1.6 Z M47 12 l1.3 3 l3 1.3 l-3 1.3 l-1.3 3 l-1.3 -3 l-3 -1.3 l3 -1.3 Z" fill="#fff6d0"/>';
+    if (type == 'speedy') s += '<path d="M9 30 H55" fill="none" ' + SK + '/><circle cx="23.5" cy="30" r="7" fill="#e6f2f2" stroke="' + INK + '" stroke-width="2.4"/><circle cx="40.5" cy="30" r="7" fill="#e6f2f2" stroke="' + INK + '" stroke-width="2.4"/>';
+    if (type == 'thief') s += '<path d="M10 25 H54 V34 C46 38 40 35 32 35 C24 35 18 38 10 34 Z" fill="#3a2f3f" stroke="' + INK + '" stroke-width="2"/><circle cx="23.5" cy="30" r="4.4" fill="#f0dfc0"/><circle cx="40.5" cy="30" r="4.4" fill="#f0dfc0"/>';
+    if (o.dizzy) s += '<path d="M20 26.5 l7 7 m0 -7 l-7 7 M37 26.5 l7 7 m0 -7 l-7 7" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>';
+    else { const r = type == 'thief' ? 2.2 : 3.4; s += '<g class="wk-eyes" style="animation-delay:' + (o.d || 0) + 's"><circle cx="23.5" cy="30" r="' + r + '" fill="' + INK + '"/><circle cx="40.5" cy="30" r="' + r + '" fill="' + INK + '"/>' + (type == 'thief' ? '' : '<circle cx="24.6" cy="28.8" r="1.1" fill="#fff"/><circle cx="41.6" cy="28.8" r="1.1" fill="#fff"/>') + '</g>'; }
+    s += '<ellipse cx="32" cy="40" rx="4.2" ry="3" fill="#6b4030" stroke="' + INK + '" stroke-width="1.5"/><rect x="28" y="45" width="8" height="7" rx="1.5" fill="#fff" stroke="' + INK + '" stroke-width="1.8"/><path d="M32 45 V52" fill="none" stroke="' + INK + '" stroke-width="1.2"/>';
+    if (type == 'king') s += '<path d="M17 17 L14 0 L24 8 L32 -3 L40 8 L50 0 L47 17 Z" fill="#e9b33b" ' + SK + '/><circle cx="32" cy="10" r="2.6" fill="#c9543f" stroke="' + INK + '" stroke-width="1.2"/>';
+    if (type == 'helmet' && !o.cracked) s += '<path d="M8 24 C8 0 56 0 56 24 Z" fill="#8f9a96" ' + SK + '/><path d="M5 24 H59" fill="none" ' + SK + '/><path d="M18 14 C20 9 25 7 29 6" fill="none" stroke="#c9d1cd" stroke-width="3" stroke-linecap="round"/>';
+    if (type == 'helmet' && o.cracked) s += '<circle cx="32" cy="9" r="5.5" fill="#e58a7a" stroke="' + INK + '" stroke-width="2"/>';
+    if (type == 'tank') s += '<path d="M6 24 C6 -6 58 -6 58 24 Z" fill="#7d8a86" ' + SK + '/><path d="M9 14 H55 M14 5 H50" fill="none" stroke="' + INK + '" stroke-width="2"/><path d="M3 24 H61" fill="none" ' + SK + '/><circle cx="18" cy="19" r="1.6" fill="' + INK + '"/><circle cx="32" cy="19" r="1.6" fill="' + INK + '"/><circle cx="46" cy="19" r="1.6" fill="' + INK + '"/><path d="M18 24 l8 3 M46 24 l-8 3" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/>';
+    return svg(s, '0 -6 64 80'); };
+  const ico = (inner, px) => '<span style="display:inline-block;width:' + px + 'px;height:' + px + 'px;vertical-align:-3px">' + svg(inner) + '</span>';
+  const field = () => { const f = el('div',{position:'absolute',inset:0,pointerEvents:'none'}); f.dataset.gp = 'wk-field';
+    let t = ''; [[22,96],[448,118],[236,84],[18,300],[462,292],[150,418],[330,412],[452,440],[60,452]].forEach(([x,y]) => { t += '<path d="M' + x + ' ' + y + ' l3 -8 l3 8 l3 -7 l3 7" fill="none" stroke="#5f7d42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; });
+    [[240,410],[24,200],[458,206]].forEach(([x,y]) => { t += '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="#f4ecd2" stroke="' + INK + '" stroke-width="1.4"/><circle cx="' + x + '" cy="' + y + '" r="1.2" fill="#e9b33b"/>'; });
+    f.innerHTML = '<svg viewBox="0 0 480 480" width="480" height="480" style="display:block"><rect x="0" y="0" width="480" height="68" fill="#8D5B1D"/><path d="M0 22 H480 M0 45 H480" stroke="#7a4d17" stroke-width="2"/><path d="M0 68 H480" stroke="' + INK + '" stroke-width="3"/>' + t + '</svg>';
+    b.appendChild(f); };
+  const NEWS = {2:'NEW' + DOT + 'RED BOMBS: DO NOT BONK', 3:'NEW' + DOT + 'HELMETS TAKE TWO BONKS', 4:'NEW' + DOT + 'SPEEDY BLUE GOPHERS', 6:'NEW' + DOT + 'THIEVES STEAL POINTS IF THEY ESCAPE'};
+  const ABIL = [['quake','Quake','Q / 1',QUAKE],['freeze','Freeze','W / 2',SNOW],['shield','Shield','E / 3',SHIELD]];
+  // ---- records on this device (a failed read is never treated as an empty record: then nothing is written) ----
+  const RK = 'wl-whack-rec'; let REC = {g:0,lv:0,sc:0,cb:0,k:0,t:0,mal:'wood'}, recBad = false;
+  try { const t = localStorage.getItem(RK); if (t) { const o = JSON.parse(t); if (o && typeof o == 'object' && !Array.isArray(o)) REC = Object.assign(REC, o); else recBad = true; } } catch(e) { recBad = true; }
+  const recSave = () => { if (recBad) return; try { localStorage.setItem(RK, JSON.stringify(REC)); } catch(e) {} };
+  const malOpen = k => k == 'wood' || (k == 'pine' && REC.lv >= 5) || (k == 'gold' && REC.k >= 1);
+  const malNow = () => MAL[REC.mal] && malOpen(REC.mal) ? REC.mal : 'wood';
+  let inRush = false, st = null, running = false, offL = null, sayTo, G = null, scr = null, scrAt = 0, scrGo = null, card = null, endTo = null, fresh = {};
+  const R = api.resume; let pend = R && typeof R == 'object' ? R : null;   // the loaded game: kept as it is until it is resumed, or a new game has its first bonk
   const need = lv => 8 + lv*2;
 
-  const run = (init) => {
+  // ---- start, welcome back and end screens ----
+  const closeScr = () => { if (scr) { scr.remove(); scr = null; scrGo = null; } };
+  const screen = (title, lines, btns, wait) => { closeScr();
+    const o = el('div',{position:'absolute',inset:0,background:'rgba(1,86,64,.93)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'8px',color:'#fff',textAlign:'center',zIndex:5,padding:'0 22px',boxSizing:'border-box'}); o.dataset.gp = 'wk-scr';
+    o.append(el('div',{fontSize:'32px',fontWeight:700,color:C.lime,marginBottom:'4px'},title));
+    lines.forEach(t => { if (t) o.append(el('div',{fontSize:'15px',fontWeight:500,lineHeight:'20px',maxWidth:'420px'},t)); });
+    const row = el('div',{display:'flex',gap:'10px',flexWrap:'wrap',justifyContent:'center',marginTop:'8px'});
+    btns.forEach(([t,fn],i) => { const x = btn(t, () => { if (performance.now() < scrAt) return; fn(); }); x.dataset.gp = 'wk-b' + i;
+      if (/reach level/.test(t)) { x.style.background = 'rgba(255,255,255,.16)'; x.style.color = 'rgba(255,255,255,.6)'; x.style.cursor = 'not-allowed'; x.dataset.locked = '1'; }
+      if (/How to play/.test(t)) { x.style.background = 'rgba(255,255,255,.16)'; x.style.color = '#fff'; } row.appendChild(x); });
+    o.appendChild(row); scrAt = performance.now() + (wait || 0); scrGo = btns[0][1]; b.appendChild(o); scr = o; };
+  const startScreen = () => screen('WHACK-A-GOPHER', ['No clock: you have lives.', 'Bonk the gophers before they duck.', 'Leave the red bombs alone.', TOUCH ? 'Tap Quake, Freeze and Shield to use them.' : 'Q, W and E fire Quake, Freeze and Shield.'], [['Start',()=>run()],rushBtn(),['How to play',()=>openHelp()]]);
+
+  // ---- How to play card (Escape, Enter, Space or Got it leave it first) ----
+  const closeHelp = () => { if (card) { card.remove(); card = null; } };
+  const openHelp = () => { if (card || running) return;
+    const o = el('div',{position:'absolute',inset:0,background:'rgba(20,16,10,.55)',zIndex:50,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:A.font}); o.dataset.gp = 'wk-card';
+    const k = el('div',{width:'464px',maxHeight:'472px',overflowY:'auto',boxSizing:'border-box',background:PAPER,color:INK,border:'3px solid ' + INK,borderRadius:'14px',padding:'8px 12px 9px',textAlign:'left'});
+    k.append(el('div',{fontSize:'16px',lineHeight:'18px',fontWeight:700,textAlign:'center'},'How to play'));
+    const line = t => k.append(el('div',{fontSize:'11px',lineHeight:'14px',fontWeight:500,marginTop:'3px'},t));
+    const learn = !!(A.edu && A.edu.on);
+    line((TOUCH ? 'Tap' : 'Click') + ' a gopher to bonk it before it ducks. There is no clock: the game ends when your lives run out. Fill the green bar to reach the next level.');
+    if (learn) line('Learning is on: bonk only a gopher that holds the right answer. A wrong one costs a life.');
+    const grid = el('div',{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'2px 10px',marginTop:'5px'});
+    [['normal','Gopher: 10 points. If it ducks first, you lose a life.'],['gold','Gold: 30 points. No harm if it gets away.'],['bomb','Bomb: do NOT bonk it. It costs a life.'],['helmet','Helmet (from level 3): two bonks.'],
+     ['speedy','Speedy (from level 4): ducks very soon.'],['thief','Thief (from level 6): takes points if it escapes.'],['heart','Heart: one more life.'],['ice','Ice: freezes the field for 3.5 seconds.'],
+     ['king','King (every 5 levels): bonk him out in 14 seconds or lose 2 lives.'],['tank','Tank mole: a pile of helmets, a big bonus, no harm.']].forEach(([t,txt]) => {
+      const r = el('div',{display:'flex',alignItems:'center',gap:'6px',minHeight:'26px'}); const p = el('div',{width:'22px',height:'26px',flex:'0 0 22px',overflow:'hidden'}); p.dataset.pic = t; p.innerHTML = art(t);
+      r.append(p, el('div',{fontSize:'10.5px',lineHeight:'12px',fontWeight:500},txt)); grid.appendChild(r); });
+    k.appendChild(grid);
+    line('Every 5 hits in a row raise the points (up to 4 times). Every 15 earn a power. An empty hole or a lost life ends the row.');
+    line('Powers' + (TOUCH ? ' (tap the buttons)' : ' (Q, W, E or 1, 2, 3)') + ': Quake bonks every gopher that is up, never a bomb. Freeze stops the field for 4 seconds. Shield blocks the next 3 lost lives. Each new level gives one more.');
+    const recs = el('div',{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:'4px',marginTop:'6px'});
+    [['lv','Best level'],['sc','Best score'],['cb','Best combo'],['k','Kings'],['t','Tank moles'],['g','Games']].forEach(([f,n]) => { const c = el('div',{background:'#efe6cf',border:'2px solid ' + INK,borderRadius:'8px',padding:'2px 0',textAlign:'center'});
+      const v = el('div',{fontSize:'13px',fontWeight:700}, f == 'sc' ? A.fmt(REC[f] || 0) : String(REC[f] || 0)); v.dataset.rec = f; c.append(v, el('div',{fontSize:'8.5px',fontWeight:600,opacity:.8},n)); recs.appendChild(c); });
+    k.appendChild(recs);
+    const mals = el('div',{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'6px',marginTop:'6px'});
+    const drawMals = () => { mals.innerHTML = ''; Object.keys(MAL).forEach(id => { const open = malOpen(id), on = malNow() == id;
+      const x = el('button',{fontFamily:A.font,display:'flex',alignItems:'center',gap:'6px',background:on ? '#dfeab0' : '#efe6cf',border:(on ? '3px' : '2px') + ' solid ' + INK,borderRadius:'10px',padding:'2px 6px',cursor:open ? 'pointer' : 'not-allowed',opacity:open ? 1 : .55,color:INK,textAlign:'left',minHeight:'38px'});
+      x.dataset.mal = id; x.dataset.open = open ? '1' : '0'; x.dataset.on = on ? '1' : '0';
+      const p = el('div',{width:'26px',height:'26px',flex:'0 0 26px'}); p.innerHTML = svg(mallet(id));
+      const tx = el('div',{fontSize:'10px',lineHeight:'12px',fontWeight:600}); tx.append(el('div',{fontSize:'12px',fontWeight:700},MAL[id][0] + ' mallet'), el('div',{},on ? 'in your hand' : open ? 'pick it' : 'to earn: ' + MAL[id][2]));
+      x.append(p, tx); x.onclick = e => { e.stopPropagation(); if (!open) { A.sfx('bad'); return; } REC.mal = id; recSave(); A.sfx('flip'); drawMals(); }; mals.appendChild(x); }); };
+    drawMals(); k.appendChild(mals);
+    line('Rush (opens at level 3): 60 seconds, no lives. A bomb or a gopher that ducks takes 3 seconds, a heart gives 3. It pays no tickets and is not saved. Best Rush score: ' + A.fmt(REC.rb || 0) + '. Records stay on this device.');
+    const okB = el('button',{fontFamily:A.font,display:'block',margin:'4px auto 0',fontWeight:700,fontSize:'14px',padding:'6px 24px',borderRadius:'999px',border:'2px solid ' + INK,background:C.lime,color:C.forest,cursor:'pointer'},'Got it'); okB.dataset.gp = 'wk-ok'; okB.onclick = closeHelp;
+    k.appendChild(okB); o.appendChild(k); wrap.appendChild(o); card = o; };
+  const helpKey = e => { if (!card) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) closeHelp(); } };
+  window.addEventListener('keydown', helpKey, true);
+
+  const run = (init, rush) => { rush = !!rush; inRush = rush;
     if (offL) { offL(); offL = null; }
-    b.innerHTML = '';
+    clearTimeout(endTo); closeHelp(); scr = null; scrGo = null;
+    b.innerHTML = ''; field(); b.dataset.fx = fxOn() ? '1' : '0';
+    if (init && !rush) pend = null;
     st = Object.assign({level:1,score:0,lives:A.lives(A.D(7,5,3)+A.U('life')),whacks:0,charges:{quake:1+A.U('charge'),freeze:1+A.U('charge'),shield:1+A.U('charge')},shield:0,bestCombo:0}, init||{});
     st.charges = Object.assign({quake:0,freeze:0,shield:0}, st.charges); st.combo = 0;
-    let spawnT = .7, frozen = 0, king = null, kingT = 0, tankT = 3 + Math.random()*4;
+    if (!(st.level >= 1)) st.level = 1; if (!(st.lives >= 1)) st.lives = 1; if (!(st.score >= 0)) st.score = 0; if (!(st.whacks >= 0)) st.whacks = 0; if (!(st.shield >= 0)) st.shield = 0; if (!(st.bestCombo >= 0)) st.bestCombo = 0;   // an odd save is repaired upwards, never thrown away
+    fresh = {};
+    let spawnT = .7, frozen = 0, king = null, kingT = 0, tankT = 3 + Math.random()*4, fxN = {stars:0, mallets:0, shakes:0}, pops = [], tl = 60;   // tl: the Rush clock
+    const sstat = rush ? () => {} : (k,v,m) => stat(api,k,v,m), putScore = () => { if (!rush) api.score(st.score); };   // Rush pays nothing and reports nothing
     const learn = !!(A.edu && A.edu.on); let prob = learn ? A.problem() : null;
-    const edu = ok => { try { api.edu && api.edu(ok); } catch(e){} };
-    api.score(st.score);
-    const hud = el('div',{position:'absolute',top:'10px',left:'16px',right:'16px',display:'flex',justifyContent:'space-between',alignItems:'center',color:C.cream,fontWeight:700,fontSize:'16px',gap:'8px'});
-    const hL = el('span'), hH = el('span',{color:'#ffd0e8',letterSpacing:'1px'}), hC = el('span',{color:C.lime});
+    const edu = ok => { if (rush) return; try { api.edu && api.edu(ok); } catch(e){} };
+    putScore();
+    const hud = el('div',{position:'absolute',top:'10px',left:'16px',right:'16px',display:'flex',justifyContent:'space-between',alignItems:'center',color:C.cream,fontWeight:700,fontSize:'16px',gap:'8px',height:'22px',whiteSpace:'nowrap'});
+    const hL = el('span'), hH = el('span',{color:'#ffd0e8',letterSpacing:'1px'}), hC = el('span',{color:C.lime,minWidth:'96px',textAlign:'right',fontSize:'14px'});
+    hL.dataset.gp = 'wk-lv'; hH.dataset.gp = 'wk-lives'; hC.dataset.gp = 'wk-combo';
     hud.append(hL,hH,hC); b.appendChild(hud);
     const bar = el('div',{position:'absolute',top:'38px',left:'16px',right:'16px',height:'6px',background:'rgba(0,0,0,.3)',borderRadius:'999px',overflow:'hidden'});
     const barIn = el('div',{height:'100%',width:'0%',background:C.lime,transition:'width .2s'}); bar.appendChild(barIn); b.appendChild(bar);
-    const msg = el('div',{position:'absolute',top:'50px',left:0,right:0,textAlign:'center',color:C.lime,fontWeight:700,fontSize:'13px',letterSpacing:'.06em',height:'16px',transition:'opacity .3s',opacity:0}); b.appendChild(msg);
+    const msg = el('div',{position:'absolute',top:'48px',left:0,right:0,textAlign:'center',color:C.lime,fontWeight:700,fontSize:'13px',letterSpacing:'.06em',height:'18px',lineHeight:'18px',whiteSpace:'nowrap',transition:'opacity .3s',opacity:0}); msg.dataset.gp = 'wk-msg'; b.appendChild(msg);
     const grid = el('div',{position:'absolute',top:'74px',left:'30px',right:'30px',height:'326px',display:'grid',gridTemplateColumns:'repeat(3,1fr)',gridTemplateRows:'repeat(3,1fr)',gap:'14px',transition:'filter .3s'}); b.appendChild(grid);
     const holes = [...Array(9)].map((_,i)=>{
-      const hEl = el('div',{background:'#5a3a12',borderRadius:'50%',position:'relative',overflow:'hidden',cursor:'crosshair',boxShadow:'inset 0 8px 0 rgba(0,0,0,.35)',touchAction:'none'});
-      const m = el('div',{position:'absolute',left:'17%',width:'66%',height:'84%',top:'108%',borderRadius:'50% 50% 30% 30%',transition:'top .11s ease-out, transform .08s',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',fontWeight:700,color:C.ink,pointerEvents:'none'});
-      m.className = 'wl-gopher'; m.style.animationDelay = (-i*.37)+'s';   /* ART 5: breathing + soft outline (CSS below) */
-      const cap = el('div',{position:'absolute',top:0,left:0,right:0,height:'30%',background:'#5f6b67',borderRadius:'50% 50% 0 0',display:'none'});
-      const face = el('div',{fontSize:'22px',lineHeight:1}), tag = el('div',{fontSize:'10px',letterSpacing:'.08em',marginTop:'3px'});
-      face.style.animationDelay = (-i*1.13)+'s';
-      m.append(cap,face,tag); hEl.appendChild(m); grid.appendChild(hEl);
+      const hEl = el('div',{position:'relative',overflow:'hidden',cursor:'crosshair',touchAction:'none'}); hEl.dataset.hole = i;
+      const back = el('div',{position:'absolute',left:0,right:0,bottom:0,height:'42%',pointerEvents:'none'}); back.innerHTML = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" width="100%" height="100%" style="display:block"><ellipse cx="50" cy="15" rx="42" ry="12" fill="#3a2612" stroke="' + INK + '" stroke-width="2.4"/></svg>';
+      const m = el('div',{position:'absolute',left:'22%',width:'56%',aspectRatio:'64 / 80',top:'100%',transition:'top .11s ease-out, transform .08s',pointerEvents:'none'});
+      m.className = 'wk-g'; m.style.animationDelay = (-i*.37)+'s';
+      const pic = el('div',{position:'absolute',inset:0});
+      const sign = el('div',{position:'absolute',left:'50%',top:'57%',transform:'translateX(-50%)',background:'#fbf3dc',border:'2px solid ' + INK,borderRadius:'6px',padding:'0 5px',fontWeight:700,fontSize:'18px',lineHeight:'21px',color:INK,display:'none',whiteSpace:'nowrap'});
+      m.append(pic,sign);
+      const front = el('div',{position:'absolute',left:0,right:0,bottom:0,height:'42%',pointerEvents:'none',zIndex:2}); front.innerHTML = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" width="100%" height="100%" style="display:block"><path d="M8 15 A42 12 0 0 0 92 15 C99 17 100 32 97 41 L3 41 C0 32 1 17 8 15 Z" fill="#a5733a" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 33 h9 M40 36 h12 M70 32 h10" fill="none" stroke="#8a5d2c" stroke-width="2" stroke-linecap="round"/></svg>';
+      const tag = el('div',{position:'absolute',left:'50%',bottom:'3px',transform:'translateX(-50%)',zIndex:3,background:'rgba(43,33,24,.86)',color:'#fbf3dc',borderRadius:'999px',padding:'1px 7px',fontSize:'9.5px',lineHeight:'13px',fontWeight:700,letterSpacing:'.06em',whiteSpace:'nowrap',pointerEvents:'none',display:'none'});
+      hEl.append(back,m,front,tag); grid.appendChild(hEl);
       hEl.addEventListener('pointerdown', e=>{ e.preventDefault(); hit(i); });
-      return {el:hEl,m,cap,face,tag,up:false,type:null,hp:0,ttl:0};
+      return {el:hEl,m,pic,sign,tagEl:tag,up:false,type:null,hp:0,ttl:0,cracked:false,label:null};
     });
     const ab = el('div',{position:'absolute',left:'30px',right:'30px',bottom:'12px',display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'10px'}); b.appendChild(ab);
     const abBtn = {};
-    ABIL.forEach(([id,name,key])=>{ const x = el('button',{fontFamily:A.font,border:'none',borderRadius:'12px',padding:'6px 8px',fontWeight:700,fontSize:'14px',lineHeight:1.15});
-      const t1 = el('div'), t2 = el('div',{fontSize:'10px',fontWeight:500,opacity:.85},key); x.append(t1,t2); x.onclick = ()=>use(id); ab.appendChild(x); abBtn[id] = [x,t1,name]; });
+    ABIL.forEach(([id,name,key,pic])=>{ const x = el('button',{fontFamily:A.font,border:'2px solid ' + INK,borderRadius:'12px',padding:'4px 8px',fontWeight:700,fontSize:'14px',lineHeight:1.15,display:'flex',alignItems:'center',justifyContent:'center',gap:'7px',minHeight:'44px',touchAction:'manipulation'});
+      x.dataset.ab = id; const ic = el('div',{width:'26px',height:'26px',flex:'0 0 26px'}); ic.innerHTML = svg(pic); const tx = el('div',{textAlign:'left'});
+      const t1 = el('div'), t2 = el('div',{fontSize:'10px',fontWeight:500,opacity:.85},TOUCH ? 'tap' : key); tx.append(t1,t2); x.append(ic,tx); x.onclick = ()=>use(id); ab.appendChild(x); abBtn[id] = [x,t1,name]; });
 
+    const tagSet = (h,t) => { h.tagEl.textContent = t || ''; h.tagEl.style.display = t ? 'block' : 'none'; };
     const say = t => { msg.textContent = t; msg.style.opacity = 1; msg.style.color = C.lime; msg.style.fontSize = '13px'; clearTimeout(sayTo); sayTo = setTimeout(()=>{ if (learn) showProb(); else msg.style.opacity = 0; }, 2300); };
-    const showProb = () => { if (!learn) return; msg.textContent = 'WHACK THE ANSWER · '+A.qText(prob); msg.style.opacity = 1; msg.style.color = '#ffffff'; msg.style.fontSize = '16px'; };
+    const showProb = () => { if (!learn) return; msg.textContent = 'WHACK THE ANSWER' + DOT + A.qText(prob); msg.style.opacity = 1; msg.style.color = '#ffffff'; msg.style.fontSize = '16px'; };
     const labelOf = () => Math.random() < .42 ? prob.a : prob.choices.filter(c=>c!==prob.a)[Math.random()*2|0];
-    const setLabel = (h,v) => { h.label = v; h.face.textContent = String(v); h.face.style.fontSize = String(v).length>2 ? '18px' : '24px'; h.tag.textContent = ''; };
+    const setLabel = (h,v) => { h.label = v; h.sign.textContent = String(v); h.sign.style.fontSize = String(v).length>3 ? '15px' : String(v).length>2 ? '17px' : '19px'; h.sign.style.display = 'block'; tagSet(h,''); };
     const newProb = () => { prob = A.problem(); holes.forEach(x=>{ if (x.up && x.label!=null) setLabel(x,labelOf()); }); showProb(); };
     const mult = () => Math.min(4, 1 + Math.floor(st.combo/5)*.25);
-    const pop = (txt,i,col) => { const h = holes[i].el; const t = el('div',{position:'absolute',left:(grid.offsetLeft+h.offsetLeft+h.offsetWidth/2)+'px',top:(grid.offsetTop+h.offsetTop+6)+'px',transform:'translateX(-50%)',color:col||C.lime,fontWeight:700,fontSize:'18px',pointerEvents:'none',transition:'transform .7s ease-out, opacity .7s',zIndex:3,textShadow:'0 2px 0 rgba(0,0,0,.45)',whiteSpace:'nowrap'},txt);
+    const pop = (txt,i,col) => { const h = holes[i].el; pops.push(txt); if (pops.length > 12) pops.shift();
+      const t = el('div',{position:'absolute',left:(grid.offsetLeft+h.offsetLeft+h.offsetWidth/2)+'px',top:(grid.offsetTop+h.offsetTop+6)+'px',transform:'translateX(-50%)',color:col||C.lime,fontWeight:700,fontSize:'18px',pointerEvents:'none',transition:'transform .7s ease-out, opacity .7s',zIndex:4,textShadow:'0 2px 0 rgba(0,0,0,.55)',whiteSpace:'nowrap'},txt);
       b.appendChild(t); requestAnimationFrame(()=>{ t.style.transform='translate(-50%,-36px)'; t.style.opacity=0; }); setTimeout(()=>t.remove(),760); };
+    // feel: a mallet swing and a few stars where the bonk lands, a small shake when a life goes (only with Animations on)
+    const swing = (i, stars) => { if (!fxOn() || !b.animate) return; const h = holes[i].el, cx = grid.offsetLeft + h.offsetLeft + h.offsetWidth/2, cy = grid.offsetTop + h.offsetTop;
+      const m = el('div',{position:'absolute',left:(cx + 6)+'px',top:(cy - 30)+'px',width:'54px',height:'54px',pointerEvents:'none',zIndex:4,transformOrigin:'50% 100%'}); m.innerHTML = svg(mallet(malNow())); b.appendChild(m); fxN.mallets++;
+      m.animate([{transform:'rotate(55deg)',opacity:1},{transform:'rotate(-38deg)',opacity:1,offset:.55},{transform:'rotate(-30deg)',opacity:0}],{duration:210,easing:'ease-in'}).onfinish = () => m.remove(); setTimeout(()=>m.remove(), 400);
+      for (let n = 0; n < (stars || 0); n++) { const s = el('div',{position:'absolute',left:(cx - 7)+'px',top:(cy + 14)+'px',width:'14px',height:'14px',pointerEvents:'none',zIndex:4}); s.innerHTML = svg(STAR); b.appendChild(s); fxN.stars++;
+        const a = -Math.PI*(.15 + .7*(n + Math.random()*.6)/(stars)), d = 30 + Math.random()*16;
+        s.animate([{transform:'translate(0,0) scale(.5)',opacity:1},{transform:'translate(' + (Math.cos(a)*d).toFixed(1) + 'px,' + (Math.sin(a)*d).toFixed(1) + 'px) scale(1.1) rotate(80deg)',opacity:0}],{duration:380,easing:'ease-out'}).onfinish = () => s.remove(); setTimeout(()=>s.remove(), 600); } };
+    const shake = px => { if (!fxOn() || !b.animate) return; fxN.shakes++; b.animate([{transform:'translateX(-' + px + 'px)'},{transform:'translateX(' + px + 'px)'},{transform:'translateX(-' + (px/2) + 'px)'},{transform:'none'}],{duration:260}); };
+    const bonkSound = () => { try { A.tone(300 + Math.min(30, st.combo)*14, .07, 'square'); A.tone(150, .05, 'triangle', .05); } catch(e) { A.sfx('hit'); } };
+    let hudKey = '';
     const paint = () => { if (!st) return;
-      hL.textContent = 'LV '+st.level+' · '+A.fmt(st.score);
-      hH.textContent = '♥'.repeat(Math.max(0,Math.min(9,st.lives))) + (st.shield ? '  ⛉'+st.shield : '');
-      hC.textContent = st.combo>1 ? 'COMBO '+st.combo+' · ×'+mult() : '';
+      hL.textContent = 'LV '+st.level+DOT+A.fmt(st.score);
+      const lv = Math.max(0, st.lives), key = (rush ? 'T' + Math.ceil(tl) : lv) + '/' + st.shield;
+      if (key != hudKey) { hudKey = key; hH.innerHTML = (rush ? '<span style="color:' + (tl < 10 ? '#ffb3ab' : '#fff') + '">TIME ' + Math.max(0, Math.ceil(tl)) + '</span>' : lv <= 7 ? ico(HEART,17).repeat(lv) : ico(HEART,17) + ' <span style="color:#fff">' + lv + '</span>') + (st.shield ? ' &nbsp;' + ico(SHIELD,17) + ' <span style="color:#d9eef2">' + st.shield + '</span>' : ''); hH.dataset.n = lv; }
+      hC.textContent = st.combo>1 ? 'COMBO '+st.combo+DOT+'x'+mult() : '';
       barIn.style.width = (king ? Math.max(0,kingT/14*100) : Math.min(100, st.whacks/need(st.level)*100)) + '%';
       barIn.style.background = king ? C.lavender : C.lime;
-      ABIL.forEach(([id])=>{ const [x,t1,name] = abBtn[id], n = st.charges[id]||0; t1.textContent = name+' ×'+n;
-        x.style.background = n ? C.lime : 'rgba(0,0,0,.28)'; x.style.color = n ? C.forest : '#e6d3b3'; x.style.cursor = n ? 'pointer' : 'not-allowed'; }); };
+      ABIL.forEach(([id])=>{ const [x,t1,name] = abBtn[id], n = st.charges[id]||0; t1.textContent = name+' x'+n; x.dataset.n = n;
+        x.style.background = n ? C.lime : 'rgba(43,33,24,.45)'; x.style.color = n ? C.forest : '#e6d3b3'; x.style.cursor = n ? 'pointer' : 'not-allowed'; x.firstChild.style.opacity = n ? 1 : .45; }); };
     const upTime = () => Math.max(.55, 1.45 - st.level*.08) * A.D(1.35,1,.78);
     const gapTime = () => Math.max(.26, 1.0 - st.level*.06) * A.D(1.3,1,.75);
-    const show = (h,type,hp) => { const T = TYPES[type]; h.type = type; h.up = true;
+    const show = (h,type,hp) => { const T = TYPES[type]; h.type = type; h.up = true; h.cracked = false;
       h.hp = hp || (type=='king' ? Math.round(4 + st.level/2.5) : type=='tank' ? st.level*10 : T.hp || 1);
       h.ttl = type=='king' ? 1.2 : type=='tank' ? st.level*2.5 : upTime()*(T.fast ? .55 : 1);
-      h.m.style.background = T.c; h.face.textContent = T.glyph; h.tag.textContent = type=='king' ? 'KING · '+h.hp : type=='tank' ? '⛑ ×'+h.hp : (T.tag||'');
-      h.cap.style.display = type=='helmet'||type=='tank' ? 'block' : 'none'; h.cap.style.height = type=='tank' ? '46%' : '30%'; h.cap.style.background = type=='tank' ? 'repeating-linear-gradient(#5f6b67 0 5px,#9aa5a1 5px 8px)' : '#5f6b67'; h.m.style.top = '16%';
-      if (learn && !['bomb','heart','ice','king','tank'].includes(type)) setLabel(h,labelOf()); else { h.label = null; h.face.style.fontSize = '22px'; }
-      h.face.className = h.label == null && /[•$»]/.test(T.glyph) ? 'wl-blink' : ''; };   /* ART 5: eyes blink now and then */
-    const hide = h => { h.up = false; h.type = null; h.m.style.top = '108%'; };
+      h.pic.innerHTML = art(type, {d:-(holes.indexOf(h)*1.13).toFixed(2)}); h.m.style.transition = 'top .11s ease-out, transform .08s'; h.m.style.transform = ''; h.m.style.top = '3%';
+      h.sign.style.display = 'none'; tagSet(h, type=='king' ? 'KING '+h.hp : type=='tank' ? 'TANK x'+h.hp : rush && type=='heart' ? '+TIME' : (T.tag||''));
+      if (learn && !['bomb','heart','ice','king','tank'].includes(type)) setLabel(h,labelOf()); else h.label = null; };
+    const hide = (h, bonk) => { const t = h.type; h.up = false; h.type = null; tagSet(h,''); h.sign.style.display = 'none';
+      if (bonk && FUR[t]) { h.pic.innerHTML = art(t, {dizzy:1, cracked:t == 'helmet'}); h.m.style.transition = 'top .18s ease-in .09s, transform .08s'; }
+      else h.m.style.transition = 'top .11s ease-out, transform .08s';
+      h.m.style.top = '100%'; };
     const pick = () => { const lv = st.level, W = [['normal',learn?72:60],['gold',learn?10:9]];
       if (learn) { if (lv>=3) W.push(['speedy',12]); if (lv>=2 && st.lives<9) W.push(['heart',4]); }
       else if (lv>=2) W.push(['bomb',9+lv]); if (!learn) { if (lv>=3) W.push(['helmet',14],['ice',4]); if (lv>=4) W.push(['speedy',12]); if (lv>=6) W.push(['thief',8]);
       if (lv>=2 && st.lives<9) W.push(['heart',3]); }
       let r = Math.random()*W.reduce((a,x)=>a+x[1],0); for (const [t,wt] of W) { if ((r-=wt) < 0) return t; } return 'normal'; };
     const flashRed = () => { b.style.boxShadow = 'inset 0 0 0 6px '+C.red; setTimeout(()=>b.style.boxShadow='',220); };
-    const loseLife = (n=1) => { for (let k=0;k<n;k++) { if (st.shield>0) { st.shield--; say('SHIELD BLOCKED IT'); } else if (!A.immortal) st.lives--; }
-      st.combo = 0; A.sfx('bad'); flashRed(); if (st.lives<=0) end(); };
+    const loseLife = (n=1) => { let took = false; for (let k=0;k<n;k++) { if (st.shield>0) { st.shield--; say('SHIELD BLOCKED IT'); } else if (!A.immortal) { if (rush) tl -= 3; else st.lives--; took = true; } }
+      st.combo = 0; A.sfx('bad'); flashRed(); if (took) shake(4); if (rush) { if (took) say((n*3) + ' SECONDS LOST'); } else if (st.lives<=0) end(); };
     const spawnKing = () => { const free = holes.filter(h=>!h.up); const h = free[Math.random()*free.length|0] || holes[4]; if (h.up) hide(h); show(h,'king'); king = h; kingT = 14; };
     const levelUp = () => { st.level++; st.whacks = 0; tankT = 3 + Math.random()*5; const gift = ['quake','freeze','shield'][Math.random()*3|0]; st.charges[gift]++;
-      A.sfx('win'); stat(api,'whackLevel',st.level);
-      if (st.level%5==0 && !learn) { spawnKing(); say(st.level==5 ? 'BOSS · THE GOPHER KING — 14 SECONDS' : 'THE GOPHER KING RETURNS'); }
-      else say(NEWS[st.level] || ('LEVEL '+st.level+' · +1 '+gift.toUpperCase())); };
+      A.sfx('win'); sstat('whackLevel',st.level);
+      if (!rush && st.level > (REC.lv || 0)) { if ((REC.lv || 0) < 5 && st.level >= 5) fresh.pine = 1; REC.lv = st.level; fresh.lv = 1; recSave(); }
+      if (st.level%5==0 && !learn) { spawnKing(); say(st.level==5 ? 'BOSS' + DOT + 'THE GOPHER KING' + DOT + '14 SECONDS' : 'THE GOPHER KING RETURNS'); }
+      else say(NEWS[st.level] || ('LEVEL '+st.level+DOT+'+1 '+gift.toUpperCase())); };
     const whacked = (h,i) => { const T = TYPES[h.type], wasAns = learn && h.label!=null && h.label===prob.a; if (wasAns) { edu(true); setTimeout(newProb, 0); }
-      st.combo++; st.bestCombo = Math.max(st.bestCombo, st.combo);
+      st.combo++; st.bestCombo = Math.max(st.bestCombo, st.combo); if (pend && !rush) pend = null;   // a new game has its first bonk: from now on IT is the saved game
+      if (!rush && st.combo > (REC.cb || 0)) { REC.cb = st.combo; fresh.cb = 1; }
       const pts = Math.round(T.pts * mult() * (1 + (st.level-1)*.1));
-      if (h.type=='heart') { st.lives = A.addLife(st.lives, api); pop('+1 ♥',i,'#ffd0e8'); A.sfx('coin'); }
+      if (h.type=='heart') { if (rush) { tl += 3; pop('+3 SECONDS',i,'#ffd0e8'); } else { st.lives = A.addLife(st.lives, api); pop('+1 LIFE',i,'#ffd0e8'); } A.sfx('coin'); }
       else if (h.type=='ice') { frozen = 3.5; pop('FREEZE',i,C.mint); A.sfx('coin'); }
-      else if (h.type=='tank') { const bonus = 100*st.level; stat(api,'whackTank',1,'add'); pop('+'+bonus,i,C.gold); A.sfx('win'); say('THE TANK MOLE IS DOWN · '+(st.level*10)+' HELMETS · +'+bonus); st.score += bonus; }
-      else if (h.type=='king') { king = null; stat(api,'whackKing',1,'add'); pop('+'+pts,i,C.gold); A.sfx('win'); say('THE KING IS BONKED · +'+pts); }
-      else { pop('+'+pts,i,h.type=='gold'?C.gold:C.lime); A.sfx(h.type=='gold'?'coin':'hit'); }
-      st.score += pts; api.score(st.score); const wasKing = h.type=='king'; hide(h);
-      if (st.combo%15==0) { const gg = ['quake','freeze','shield'][Math.random()*3|0]; st.charges[gg]++; say(st.combo+'× COMBO · +1 '+gg.toUpperCase()); }
+      else if (h.type=='tank') { const bonus = 100*st.level; sstat('whackTank',1,'add'); if (!rush) { REC.t = (REC.t || 0) + 1; recSave(); } pop('+'+bonus,i,C.gold); A.sfx('win'); say('THE TANK MOLE IS DOWN' + DOT + (st.level*10)+' HELMETS' + DOT + '+'+bonus); st.score += bonus; swing(i,6); }
+      else if (h.type=='king') { king = null; sstat('whackKing',1,'add'); if (!rush) { if (!(REC.k >= 1)) fresh.gold = 1; REC.k = (REC.k || 0) + 1; recSave(); } pop('+'+pts,i,C.gold); A.sfx('win'); say('THE KING IS BONKED' + DOT + '+'+pts); swing(i,6); }
+      else { pop('+'+pts,i,h.type=='gold'?C.gold:C.lime); if (h.type=='gold') A.sfx('coin'); else bonkSound(); swing(i, h.type=='gold' ? 5 : 3); }
+      st.score += pts; putScore(); const wasKing = h.type=='king'; hide(h, true);
+      if (st.combo%15==0) { const gg = ['quake','freeze','shield'][Math.random()*3|0]; st.charges[gg]++; say(st.combo+' COMBO' + DOT + '+1 '+gg.toUpperCase()); }
       if (!king && !wasKing) { st.whacks++; if (st.whacks >= need(st.level)) levelUp(); } };
     function hit(i){ if (!running || !st) return; const h = holes[i];
-      if (!h.up) { if (st.combo) { st.combo = 0; A.sfx('step'); } paint(); return; }
+      if (!h.up) { if (st.combo) { if (st.combo >= 5) pop('COMBO LOST',i,'#ffb3ab'); st.combo = 0; A.sfx('step'); } swing(i,0); paint(); return; }
       const T = TYPES[h.type];
-      if (learn && h.label!=null && h.label!==prob.a) { hide(h); pop('✗',i,'#ffb3ab'); edu(false); say('NOT QUITE · '+A.solved(prob)); loseLife(); paint(); return; }
+      if (learn && h.label!=null && h.label!==prob.a) { hide(h); pop('NOT THAT ONE',i,'#ffb3ab'); edu(false); say('NOT QUITE' + DOT + A.solved(prob)); loseLife(); paint(); return; }
       if (learn && h.label!=null) h.hp = 1;
       if (T.bomb) { hide(h); pop('BOOM',i,C.red); loseLife(); paint(); return; }
       h.hp--;
-      if (h.hp>0) { A.sfx('hit'); h.m.style.transform = 'scale(.9)'; setTimeout(()=>h.m.style.transform='',90);
-        if (h.type=='helmet') { h.cap.style.display = 'none'; h.tag.textContent = 'CRACKED'; h.ttl = Math.max(h.ttl,.5); }
-        if (h.type=='tank') { h.tag.textContent = '⛑ ×'+h.hp; if (h.hp%10==0) pop(h.hp+' TO GO',i,'#c9d1cd'); }
-        if (h.type=='king') { const hp = h.hp, free = holes.filter(x=>!x.up); if (free.length) { hide(h); const n = free[Math.random()*free.length|0]; show(n,'king',hp); king = n; } else h.tag.textContent = 'KING · '+hp; }
+      if (h.hp>0) { A.sfx('hit'); swing(i,1); h.m.style.transform = 'scale(.9)'; setTimeout(()=>h.m.style.transform='',90);
+        if (h.type=='helmet') { h.cracked = true; h.pic.innerHTML = art('helmet',{cracked:1}); tagSet(h,'CRACKED'); h.ttl = Math.max(h.ttl,.5); }
+        if (h.type=='tank') { tagSet(h,'TANK x'+h.hp); if (h.hp%10==0) pop(h.hp+' TO GO',i,'#e6ecea'); }
+        if (h.type=='king') { const hp = h.hp, free = holes.filter(x=>!x.up); if (free.length) { hide(h); const n = free[Math.random()*free.length|0]; show(n,'king',hp); king = n; } else tagSet(h,'KING '+hp); }
         paint(); return; }
       whacked(h,i); paint(); }
     function use(id){ if (!running || !st || !(st.charges[id]>0)) return; st.charges[id]--; A.sfx('coin');
-      if (id=='quake') { if (b.animate) b.animate([{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'none'}],{duration:260});
-        holes.forEach((h,i)=>{ if (!h.up || TYPES[h.type].bomb || (learn && h.label!=null && h.label!==prob.a)) return; if (h.type=='king') { h.hp = Math.max(1,h.hp-2); h.tag.textContent = 'KING · '+h.hp; } else if (h.type=='tank') { h.hp = Math.max(1,h.hp-10); h.tag.textContent = '⛑ ×'+h.hp; } else { h.hp = 1; hit(i); } }); say('QUAKE!'); }
-      if (id=='freeze') { frozen = 4; say('FROZEN SOLID · 4 SECONDS'); }
-      if (id=='shield') { st.shield += 3; say('SHIELD UP · BLOCKS THE NEXT 3 LOST LIVES'); }
+      if (id=='quake') { shake(5);
+        holes.forEach((h,i)=>{ if (!h.up || TYPES[h.type].bomb || (learn && h.label!=null && h.label!==prob.a)) return; if (h.type=='king') { h.hp = Math.max(1,h.hp-2); tagSet(h,'KING '+h.hp); } else if (h.type=='tank') { h.hp = Math.max(1,h.hp-10); tagSet(h,'TANK x'+h.hp); } else { h.hp = 1; hit(i); } }); say('QUAKE!'); }
+      if (id=='freeze') { frozen = 4; say('FROZEN SOLID' + DOT + '4 SECONDS'); }
+      if (id=='shield') { st.shield += 3; say('SHIELD UP' + DOT + 'BLOCKS THE NEXT 3 LOST LIVES'); }
       paint(); }
     run.use = use;
+    G = { holes, show, hide, hit, use, get:() => ({rush, tl, ans:prob ? prob.a : null, frozen, king:!!king, kingT, spawnT, tankT, fx:{...fxN}, pops:pops.slice(), msg:msg.textContent, learn}),
+      set:o => { if (o.tl != null) tl = o.tl; if (o.spawnT != null) spawnT = o.spawnT; if (o.tankT != null) tankT = o.tankT; if (o.frozen != null) frozen = o.frozen; if (o.lives != null) st.lives = o.lives; if (o.level != null) st.level = o.level; if (o.whacks != null) st.whacks = o.whacks; if (o.combo != null) st.combo = o.combo; if (o.shield != null) st.shield = o.shield; if (o.clear) { holes.forEach(h => { if (h.up) hide(h); }); king = null; } if (o.kingT != null) kingT = o.kingT; if (o.king) spawnKing(); paint(); } };
     running = true; paint();
-    if (init && init.level) say('WELCOME BACK · LEVEL '+st.level); else showProb();
+    if (rush) say('RUSH' + DOT + '60 SECONDS' + DOT + 'NO LIVES'); else if (init && init.level) say('WELCOME BACK' + DOT + 'LEVEL '+st.level); else showProb();
     let pt = 0;
-    offL = A.loop(dt=>{ A.mood(() => ({danger: !!(st && st.lives==1), boss: !!king})); if (!running) return;
+    offL = A.loop(dt=>{ A.mood(() => ({danger: !!(st && (rush ? tl < 10 : st.lives==1)), boss: !!king})); if (!running) return;
+      if (rush && frozen <= 0) { tl -= dt; if (tl <= 0) { tl = 0; paint(); endRush(); return; } }   // the Rush clock stands still while the field is frozen
       if (frozen>0) { frozen -= dt; grid.style.filter = 'hue-rotate(150deg) saturate(.75) brightness(1.08)'; if (frozen<=0) grid.style.filter = ''; }
       else {
         spawnT -= dt; const upN = holes.filter(h=>h.up && h.type!='king' && h.type!='tank').length, maxUp = Math.min(5, 1 + Math.floor(st.level/2));
         if (spawnT<=0) { spawnT = gapTime()*(king?1.5:1); if (upN<maxUp) { const free = holes.filter(h=>!h.up); if (free.length) show(free[Math.random()*free.length|0], pick()); } }
         for (let i=0;i<9;i++) { const h = holes[i]; if (!running) return; if (!h.up) continue; h.ttl -= dt; if (h.ttl>0) continue;
           if (h.type=='king') { const free = holes.filter(x=>!x.up), hp = h.hp; if (free.length) { hide(h); const n = free[Math.random()*free.length|0]; show(n,'king',hp); king = n; } else h.ttl = 1.2; continue; }
-          const T = TYPES[h.type]; if (h.type=='tank') { hide(h); pop('HE GOT AWAY',i,'#c9d1cd'); say('THE TANK MOLE WADDLED OFF · '+h.hp+' HELMETS LEFT'); paint(); continue; } hide(h);
-          if (T.thief) { const lost = Math.min(st.score, 50*st.level); st.score -= lost; api.score(st.score); pop('−'+lost,i,'#d9b8ff'); A.sfx('bad'); st.combo = 0; }
+          const T = TYPES[h.type]; if (h.type=='tank') { const left = h.hp; hide(h); pop('HE GOT AWAY',i,'#e6ecea'); say('THE TANK MOLE WADDLED OFF' + DOT + left+' HELMETS LEFT'); paint(); continue; } hide(h);
+          if (T.thief) { const lost = Math.min(st.score, 50*st.level); st.score -= lost; putScore(); pop('-'+lost,i,'#d9b8ff'); A.sfx('bad'); st.combo = 0; }
           else if (T.esc && !learn) { pop('MISSED',i,'#ffb3ab'); loseLife(); }
           else if (learn && h.label===prob.a) st.combo = 0;
           paint(); }
-        if (tankT>0 && !learn) { tankT -= dt; if (tankT<=0) { const free = holes.filter(x=>!x.up); if (free.length) { show(free[Math.random()*free.length|0],'tank'); say('A TANK MOLE APPEARS · '+(st.level*10)+' HELMETS · '+(st.level*2.5)+' SECONDS'); } else tankT = 1; } }
-        if (king && running) { kingT -= dt; if (kingT<=0) { hide(king); king = null; say('THE KING ESCAPED · −2 LIVES'); loseLife(2); } }
+        if (tankT>0 && !learn) { tankT -= dt; if (tankT<=0) { const free = holes.filter(x=>!x.up); if (free.length) { show(free[Math.random()*free.length|0],'tank'); say('A TANK MOLE APPEARS' + DOT + (st.level*10)+' HELMETS' + DOT + (st.level*2.5)+' SECONDS'); } else tankT = 1; } }
+        if (king && running) { kingT -= dt; if (kingT<=0) { hide(king); king = null; say('THE KING ESCAPED' + DOT + '2 LIVES LOST'); loseLife(2); if (rush && running) say('THE KING ESCAPED' + DOT + '6 SECONDS LOST'); } }
       }
-      pt += dt; if (pt>.2) { pt = 0; paint(); }
+      pt += dt; if (pt>.2) { pt = 0; b.dataset.fx = fxOn() ? '1' : '0'; paint(); }
     });
   };
-  const end = () => { running = false; if (offL) { offL(); offL = null; } const s = st; st = null;
+  const end = () => { running = false; if (offL) { offL(); offL = null; } const s = st; st = null; pend = null;
     stat(api,'whackCombo',s.bestCombo); A.sfx('over'); api.over(s.score);
-    setTimeout(()=>splash(b,'OUT OF LIVES','Level '+s.level+' · '+A.fmt(s.score)+' points · best combo '+s.bestCombo,'Play again',()=>run()),450); };
-  const offK = A.keys(e=>{ const k = e.key.toLowerCase(); const id = {q:'quake','1':'quake',w:'freeze','2':'freeze',e:'shield','3':'shield'}[k]; if (id && running && run.use) run.use(id); });
-  api.snap && api.snap(()=> running && st ? {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:st.charges,shield:st.shield,bestCombo:st.bestCombo} : null);
-  const R = api.resume;
-  if (R && R.level) choice(b,'WELCOME BACK','Level '+R.level+' · '+A.fmt(R.score||0)+' points · '+R.lives+' lives left',[['Resume',()=>run(R)],['New game',()=>run()]]);
-  else splash(b,'WHACK-A-GOPHER','No clock — you have lives. Bonk gophers before they duck. Skip red bombs. Q/W/E fire Quake, Freeze and Shield.','Start',()=>run());
-  return ()=>{ if (st) stat(api,'whackCombo',st.bestCombo); running = false; if (offL) offL(); offK(); clearTimeout(sayTo); };
+    REC.g = (REC.g || 0) + 1; if (s.score > (REC.sc || 0)) { REC.sc = s.score; fresh.sc = 1; } recSave();
+    const best = [fresh.sc && 'score', fresh.lv && 'level', fresh.cb && 'combo'].filter(Boolean), nm = [fresh.pine && 'Pine', fresh.gold && 'Gold'].filter(Boolean);
+    const F = {best, nm}; lastEnd = F;
+    clearTimeout(endTo); endTo = setTimeout(()=>screen('OUT OF LIVES', ['Level '+s.level+DOT+A.fmt(s.score)+' points'+DOT+'best combo '+s.bestCombo, best.length ? 'New best on this device: ' + best.join(', ') + '.' : '', nm.length ? 'New mallet: ' + nm.join(' and ') + '. Pick it in How to play.' : ''], [['Play again',()=>run()],rushBtn(),['How to play',()=>openHelp()]], 700), 450); };
+  let lastEnd = null;
+  // ---- Rush (40n): 60 seconds, no lives. Its own best score (REC.rb); it pays no tickets, reports no score or stats, and is never the saved game ----
+  const rushOpen = () => (REC.lv || 0) >= 3;
+  const rushBtn = () => rushOpen() ? ['Rush: 60 seconds',()=>run(null,true)] : ['Rush: reach level 3',()=>{ A.sfx('bad'); }];
+  const endRush = () => { running = false; if (offL) { offL(); offL = null; } const s = st; st = null; A.sfx('over');
+    REC.rg = (REC.rg || 0) + 1; const nb = s.score > (REC.rb || 0); if (nb) REC.rb = s.score; recSave(); lastEnd = {rush:1, score:s.score, nb};
+    clearTimeout(endTo); endTo = setTimeout(()=>screen('TIME IS UP', ['Rush'+DOT+A.fmt(s.score)+' points'+DOT+'best combo '+s.bestCombo, nb ? 'A new best Rush score on this device.' : 'Best Rush score: ' + A.fmt(REC.rb || 0) + '.', 'Rush pays no tickets.'], [['Rush again',()=>run(null,true)],['Normal game',()=>run()],['How to play',()=>openHelp()]], 700), 450); };
+  const offK = A.keys(e=>{ if (card) return; const k = String(e.key).toLowerCase();
+    if (scr && !running) { if ((e.key == 'Enter' || e.key == ' ') && !e.repeat && performance.now() >= scrAt && scrGo) { scrGo(); } return; }
+    const id = {q:'quake','1':'quake',w:'freeze','2':'freeze',e:'shield','3':'shield'}[k]; if (id && running && !e.repeat && run.use) run.use(id); });
+  api.snap && api.snap(()=> pend ? pend : running && st && !inRush ? {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:st.charges,shield:st.shield,bestCombo:st.bestCombo} : null);
+  A._dbg = A._dbg || {}; A._dbg.whack = { gp:() => Object.assign({run:running, inRush, rushOpen:rushOpen(), scr:!!scr, scrTxt:scr ? scr.textContent : '', card:!!card, rec:REC, recBad, pend:!!pend, touch:TOUCH, mal:malNow(), lastEnd,
+      st:st && {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:{...st.charges},shield:st.shield,bestCombo:st.bestCombo,combo:st.combo},
+      holes:G && running ? G.holes.map(h => ({up:h.up, type:h.type, hp:h.hp, label:h.label, tag:h.tagEl.textContent})) : []}, G && running ? G.get() : {}),
+    show:(i,t,hp) => G.show(G.holes[i],t,hp), hit:i => G.hit(i), set:o => G.set(o), use:id => G.use(id), help:() => openHelp() };
+  field();
+  if (R && R.level) screen('WELCOME BACK', ['Level '+R.level+DOT+A.fmt(R.score||0)+' points'+DOT+(R.lives == 1 ? '1 life left' : R.lives+' lives left')], [['Resume',()=>run(R)],['New game',()=>run()],['How to play',()=>openHelp()]]);
+  else startScreen();
+  return ()=>{ if (st && !inRush) stat(api,'whackCombo',st.bestCombo); recSave(); running = false; if (offL) offL(); offK(); clearTimeout(sayTo); clearTimeout(endTo); window.removeEventListener('keydown', helpKey, true); closeHelp(); try { delete A._dbg.whack; } catch(e) {} };
 }});
 
 // ================= TRAILHEAD DEFENSE (tower defense) =================
