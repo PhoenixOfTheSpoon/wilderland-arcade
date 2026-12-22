@@ -93,20 +93,50 @@ A.snakeMath = (host, api) => {
 // ================= TRACE & WRITE (handwriting) =================
 // Scoring: points for covering the letter, MINUS points for ink outside the lines.
 // Camera mode: write on paper, hold it up, the camera reads it and scores it the same way.
+// 40f (Games Polish lap 1): drawn stars and button pictures, a strip that shows the round, Undo, notes that do not block the pen,
+// a How to play card, records, pens and the Trail words to earn. makeGuide, grade and the camera's capture are the old lines.
 A.register('trace', { mount(host, api){
-  const wrap = el('div',{width:'480px',fontFamily:A.font,userSelect:'none',background:C.forest,borderRadius:'12px',overflow:'hidden',position:'relative'}); host.appendChild(wrap);
-  const top = el('div',{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'8px',padding:'8px 10px',flexWrap:'wrap'}); wrap.appendChild(top);
+  const TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), DK = '#2B2A26', now = () => performance.now();
+  const wrap = el('div',{width:'480px',fontFamily:A.font,userSelect:'none',background:C.forest,borderRadius:'12px',overflow:'hidden',position:'relative'}); wrap.dataset.gp = 'tw-wrap'; host.appendChild(wrap);
+  const top = el('div',{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'6px',padding:'8px 10px'}); wrap.appendChild(top);
   const setBox = el('div',{display:'flex',background:'rgba(255,255,255,.15)',borderRadius:'999px',padding:'3px',gap:'2px'}); top.appendChild(setBox);
-  const info = el('div',{color:'#fff',fontWeight:700,fontSize:'14px'}); top.appendChild(info);
-  const {c,g,w,h} = A.canvas(wrap,480,370); c.style.borderRadius = '0'; c.style.touchAction = 'none'; c.style.cursor = 'crosshair';
-  const bot = el('div',{display:'grid',gridTemplateColumns:'1fr 1fr 1fr 1.3fr',gap:'8px',padding:'8px 10px'}); wrap.appendChild(bot);
-  const mkb = (t,fn,main) => { const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'15px',border:'none',borderRadius:'999px',padding:'11px 6px',cursor:'pointer',background:main?C.lime:'rgba(255,255,255,.18)',color:main?C.forest:'#fff',whiteSpace:'nowrap'},t); x.onclick = () => { fn(); x.blur(); }; return x; };
-  const SETS = {upper:['ABC','ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')], lower:['abc','abcdefghijklmnopqrstuvwxyz'.split('')], digits:['123','0123456789'.split('')], words:['Words',['cat','dog','sun','map','owl','fox','bee','elk','pine','moss','lake','fern','bug','hat','tree','fish']]};
-  let set = 'upper', round = [], idx = 0, strokes = [], cur = null, score = 0, stars = [], guide = null, feedback = null, done = false, live = true, adv = null;
+  const helpB = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',border:'none',borderRadius:'999px',padding:'7px 12px',cursor:'pointer',background:'rgba(255,255,255,.18)',color:'#fff',whiteSpace:'nowrap'},'How to play'); helpB.dataset.gp = 'tw-help'; top.appendChild(helpB);
+  const {c,g,w,h} = A.canvas(wrap,480,370); c.style.borderRadius = '0'; c.style.touchAction = 'none'; c.style.cursor = 'crosshair'; c.dataset.gp = 'tw-page';
+  const bot = el('div',{display:'grid',gridTemplateColumns:'1fr 1fr 1fr 1.25fr 1.25fr',gap:'6px',padding:'8px 10px'}); wrap.appendChild(bot);
+  const svg = (body, s, mr) => '<svg width="'+(s||18)+'" height="'+(s||18)+'" viewBox="0 0 24 24" style="vertical-align:-4px;margin-right:'+(mr == null ? 5 : mr)+'px" aria-hidden="true">'+body+'</svg>';
+  const SO = ' stroke="'+DK+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  const IC = {
+    cam: svg('<path d="M8 7l1.5-3h5L16 7z" fill="#C9B79A"'+SO+'/><rect x="3" y="7" width="18" height="13" rx="3" fill="#EDE9D8"'+SO+'/><circle cx="12" cy="13.5" r="3.6" fill="#7FB6C9"'+SO+'/>'),
+    pen: svg('<path d="M4 20l1.2-4.8L16.5 3.9l3.6 3.6L8.8 18.8z" fill="#F2C14E"'+SO+'/><path d="M4 20l1.2-4.8 3.6 3.6z" fill="#EDE9D8"'+SO+'/>'),
+    flip: svg('<path d="M5 9a7.5 7.5 0 0 1 13-2.5M19 15a7.5 7.5 0 0 1-13 2.5" fill="none" stroke="#EDE9D8" stroke-width="2.6" stroke-linecap="round"/><path d="M18.5 2.5v4.5H14M5.500 21.500V17H10" fill="none" stroke="#EDE9D8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
+    snap: svg('<circle cx="12" cy="12" r="9" fill="#EDE9D8"'+SO+'/><circle cx="12" cy="12" r="4.5" fill="#D9694A"'+SO+'/>'),
+    ok: svg('<path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="'+C.forest+'" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'),
+    lock: svg('<path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#EDE9D8" stroke-width="2.4" stroke-linecap="round"/><rect x="5" y="11" width="14" height="10" rx="2.500" fill="#F2C14E"'+SO+'/>', 14, 3)
+  };
+  const mkb = (t,fn,main,ic) => { const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'11px 3px',cursor:'pointer',background:main?C.lime:'rgba(255,255,255,.18)',color:main?C.forest:'#fff',whiteSpace:'nowrap'}); if (ic) x.innerHTML = ic; x.appendChild(document.createTextNode(t)); x.onclick = () => { fn(); x.blur(); }; return x; };
+  const SETS = {upper:['ABC','ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')], lower:['abc','abcdefghijklmnopqrstuvwxyz'.split('')], digits:['123','0123456789'.split('')], words:['Words',['cat','dog','sun','map','owl','fox','bee','elk','pine','moss','lake','fern','bug','hat','tree','fish']],
+    trail:['Trail',['camp','tent','trail','creek','ridge','cabin','river','acorn','maple','otter','stone','cedar','brook','hawk','deer','frog']]};
+  const TRAIL_NEED = 24;
+  const PENS = [{k:'pine',n:'Pine green',c:C.forest,need:0},{k:'berry',n:'Berry',c:'#8E2F5A',need:30},{k:'lake',n:'Lake blue',c:'#1F5F9E',need:90},{k:'gold',n:'Gold star',c:'#A8770B',need:200}];
+  let set = 'upper', round = [], idx = 0, strokes = [], cur = null, score = 0, stars = [], guide = null, feedback = null, done = false, live = true, adv = null, advMs = 2200;
   let cam = false, stream = null, video = null, camMsg = '', countdown = 0, cdTimer = null, inkC = null, badC = null;
+  let noteM = null, sure = null, pid = null, pMouse = false, helpOpen = false, helpEl = null, endEl = null, ban = null, banQ = [], said = [], parts = [], badSnap = null, pendingEnd = false;
+  // ---- records on this device: counts only go up; a file that cannot be read is never written over ----
+  const RK = 'wl-trace-rec'; let REC = {}, recBad = false;
+  try { const s = localStorage.getItem(RK); if (s != null) { const o = JSON.parse(s); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return v > 0 && isFinite(v) ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem(RK, JSON.stringify(REC)); } catch(e){} };
+  const trailOpen = () => rn('st') >= TRAIL_NEED;
+  const penNow = () => PENS.find(e => e.k == REC.pk && rn('st') >= e.need) || PENS[0];
+  const note = m => { noteM = {m, t:now()+2200}; };
+  const say = t => { said.push(t); banQ.push(t); };
   const segBtns = {};
-  Object.entries(SETS).forEach(([k,[label]])=>{ const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',border:'none',borderRadius:'999px',padding:'5px 11px',cursor:'pointer'},label); x.onclick = () => { if (set==k) return; set = k; paintSeg(); newRound(); A.sfx('blip'); }; segBtns[k] = x; setBox.appendChild(x); });
-  const paintSeg = () => Object.entries(segBtns).forEach(([k,x])=>{ x.style.background = set==k ? C.lime : 'transparent'; x.style.color = set==k ? C.forest : '#fff'; });
+  const pickSet = k => { if (set==k || helpOpen || countdown) return;
+    if (k=='trail' && !trailOpen()) { note('Trail words open at '+TRAIL_NEED+' stars. You have '+rn('st')+'.'); A.sfx('flip'); return; }
+    if (!done && stars.length && !(sure && sure.k==k && now() < sure.t)) { sure = {k, t:now()+3000}; note('Tap '+SETS[k][0]+' again to leave this round'); A.sfx('flip'); return; }
+    sure = null; noteM = null; set = k; paintSeg(); newRound(); A.sfx('blip'); };
+  Object.entries(SETS).forEach(([k])=>{ const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',border:'none',borderRadius:'999px',padding:'5px 10px',cursor:'pointer',whiteSpace:'nowrap'}); x.dataset.set = k; x.onclick = () => { pickSet(k); x.blur(); }; segBtns[k] = x; setBox.appendChild(x); });
+  const paintSeg = () => Object.entries(segBtns).forEach(([k,x])=>{ const shut = k=='trail' && !trailOpen() && set!=k; x.style.background = set==k ? C.lime : 'transparent'; x.style.color = set==k ? C.forest : '#fff'; x.style.opacity = shut ? '.7' : '1'; x.dataset.open = shut ? '0' : '1'; x.innerHTML = shut ? IC.lock : ''; x.appendChild(document.createTextNode(SETS[k][0])); });
   const fontSize = t => t.length>1 ? Math.min(230, 430/(t.length*.62)) : 250;
   const BASE = 290, CELL = 4, GW = Math.ceil(w/CELL), GH = Math.ceil(h/CELL), TOL = 9, INK = 12;
   const mk = () => { const o = document.createElement('canvas'); o.width = w; o.height = h; return o; };
@@ -119,8 +149,9 @@ A.register('trace', { mount(host, api){
     const G = toGrid(o,140), T = toGrid(tc,40);
     let x0 = GW, x1 = 0, y0 = GH, y1 = 0; for (let i=0;i<G.length;i++) if (G[i]) { const gx = i%GW, gy = i/GW|0; if (gx<x0) x0 = gx; if (gx>x1) x1 = gx; if (gy<y0) y0 = gy; if (gy>y1) y1 = gy; }
     return {t, fs, G, T, tc, box:{x:x0*CELL, y:y0*CELL, w:(x1-x0+1)*CELL, h:(y1-y0+1)*CELL}}; };
-  const strokesCanvas = () => { const o = mk(), x = o.getContext('2d'); x.strokeStyle = C.forest; x.lineWidth = INK; x.lineCap = 'round'; x.lineJoin = 'round';
-    strokes.forEach(s=>{ x.beginPath(); s.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)); if (s.length==1) x.lineTo(s[0].x+.1,s[0].y); x.stroke(); }); return o; };
+  const inkTo = (x, col) => { x.strokeStyle = col; x.lineWidth = INK; x.lineCap = 'round'; x.lineJoin = 'round';
+    strokes.forEach(s=>{ x.beginPath(); s.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)); if (s.length==1) x.lineTo(s[0].x+.1,s[0].y); x.stroke(); }); };
+  const strokesCanvas = () => { const o = mk(); inkTo(o.getContext('2d'), penNow().c); return o; };
   // red copy of the ink that sits outside the allowed band
   const outsideOf = ink => { const o = mk(), x = o.getContext('2d'); x.drawImage(ink,0,0); x.globalCompositeOperation = 'source-in'; x.fillStyle = C.red; x.fillRect(0,0,w,h); x.globalCompositeOperation = 'destination-out'; x.drawImage(guide.tc,0,0); return o; };
   const grade = (ink, lenient) => { const I = toGrid(ink,60), ID = dil(I,2);
@@ -129,26 +160,32 @@ A.register('trace', { mount(host, api){
     const covF = cov/Math.max(1,gN), outF = out/Math.max(1,iN), q = Math.max(0, covF - outF*1.2), th = lenient ? [.74,.58,.42] : [.8,.62,.45];
     const st = q>=th[0] ? 3 : q>=th[1] ? 2 : q>=th[2] ? 1 : 0;
     return {st, q, cov:Math.round(covF*100), out:Math.round(outF*120)}; };
-  const load = () => { strokes = []; cur = null; feedback = null; inkC = null; badC = null; camMsg = ''; guide = makeGuide(round[idx]); paintInfo(); };
-  const paintInfo = () => { info.textContent = (done ? 'Round done' : (idx+1)+' / '+round.length) + '  ·  ' + '★'.repeat(stars.reduce((a,b)=>a+b,0)); };
-  const newRound = () => { clearTimeout(adv); const pool = SETS[set][1].slice().sort(()=>Math.random()-.5); round = pool.slice(0, set=='digits'?10:8); idx = 0; score = 0; stars = []; done = false; api.score(0); load(); };
-  const award = (r) => { stars.push(r.st); const pts = Math.round(r.q*200) + r.st*50; score += pts; api.score(score); edu(api, r.st>=2); if (r.st==3) stat(api,'traceStars',3);
-    feedback = {s:r.st, msg:['Try that one again next time','Good start','Nice writing!','Perfect!'][r.st], cov:r.cov, out:r.out, pts};
-    A.sfx(r.st>=2?'point':'bad'); paintInfo();
-    adv = setTimeout(()=>{ if (!live) return; if (idx+1 < round.length) { idx++; load(); } else finishRound(); }, 2200); };
-  const flash = m => { feedback = {s:-1,msg:m}; setTimeout(()=>{ if (feedback && feedback.s<0) feedback = null; },1600); };
-  const check = () => { if (done || feedback) return; if (cam) return snap(); if (!strokes.length) return flash('Trace the letter first');
-    inkC = strokesCanvas(); badC = outsideOf(inkC); award(grade(inkC,false)); };
-  const finishRound = () => { done = true; const total = stars.reduce((a,b)=>a+b,0); stat(api,'traceRound',total); if (total >= round.length*3) api.perfect && api.perfect(); paintInfo(); A.sfx('win'); api.over(score);
-    choice(wrap, 'ROUND DONE', total+' stars · '+score+' points', [['New round',()=>{ newRound(); }]]); };
+  const load = () => { strokes = []; cur = null; pid = null; feedback = null; inkC = null; badC = null; camMsg = ''; guide = makeGuide(round[idx]); };
+  const newRound = () => { clearTimeout(adv); if (endEl) { endEl.remove(); endEl = null; } const pool = SETS[set][1].slice().sort(()=>Math.random()-.5); round = pool.slice(0, set=='digits'?10:8); idx = 0; score = 0; stars = []; done = false; api.score(0); load(); };
+  const step = () => { if (!live) return; if (idx+1 < round.length) { idx++; load(); } else finishRound(); };
+  const burst = () => { for (let i=0;i<14;i++) { const a = -Math.PI/2 + (Math.random()-.5)*2.4, v = 90+Math.random()*120; parts.push({x:w/2-60+Math.random()*120, y:h-56, vx:Math.cos(a)*v, vy:Math.sin(a)*v, t0:now(), r:3+Math.random()*3}); } };
+  const award = (r) => { stars.push(r.st); badSnap = null; const pts = Math.round(r.q*200) + r.st*50; score += pts; api.score(score); edu(api, r.st>=2); if (r.st==3) stat(api,'traceStars',3);
+    feedback = {s:r.st, msg:['Try that one again next time','Good start','Nice writing!','Perfect!'][r.st], cov:r.cov, out:r.out, pts, t0:now()};
+    A.sfx(['flip','blip','point','coin'][r.st]); if (r.st==3 && !A.lowFx) burst();
+    if (!A.immortal) { const was = rn('st'); REC.n = rn('n')+1; REC.st = was + r.st; if (r.st==3) REC.p3 = rn('p3')+1;
+      if (was < TRAIL_NEED && REC.st >= TRAIL_NEED) { say('TRAIL WORDS ARE OPEN'); paintSeg(); }
+      PENS.forEach(e=>{ if (e.need && was < e.need && REC.st >= e.need) { REC.pk = e.k; say('NEW PEN: '+e.n.toUpperCase()); } });
+      saveRec(); }
+    adv = setTimeout(step, advMs); };
+  const check = () => { if (done || feedback || helpOpen) return; if (cam) return snap(); if (!strokes.length) { note(TOUCH ? 'Trace the shape with a finger first' : 'Trace the shape first'); A.sfx('flip'); return; }
+    cur = null; pid = null; inkC = strokesCanvas(); badC = outsideOf(inkC); award(grade(inkC,false)); };
+  const finishRound = () => { done = true; const total = stars.reduce((a,b)=>a+b,0), best0 = rn('bs'); stat(api,'traceRound',total); if (total >= round.length*3) api.perfect && api.perfect(); A.sfx('win');
+    if (!A.immortal) { REC.rd = rn('rd')+1; if (total >= round.length*3) REC.pr = rn('pr')+1; if (score > best0) REC.bs = score; saveRec(); }
+    api.over(score);
+    endEl = choice(wrap, score > best0 && best0 > 0 && !A.immortal ? 'NEW BEST ROUND' : 'ROUND DONE', total+' of '+round.length*3+' stars, '+score+' points', [['New round',()=>{ endEl = null; newRound(); }]]); endEl.dataset.gp = 'tw-end'; };
 
   // ---------- camera ----------
   const stopCam = () => { if (stream) stream.getTracks().forEach(t=>t.stop()); stream = null; if (video) { video.srcObject = null; } clearInterval(cdTimer); countdown = 0; };
   const startCam = async () => {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { flash('No camera on this device or browser'); return; }
-    camMsg = 'Starting camera…'; cam = true; paintBtns();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { note('No camera on this device or browser'); return; }
+    camMsg = 'Starting camera...'; cam = true; paintBtns();
     try { stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}, audio:false}); }
-    catch(e) { cam = false; paintBtns(); flash(e && e.name=='NotAllowedError' ? 'Camera permission was blocked' : 'Camera not available here — try arcade.wilderland.academy'); return; }
+    catch(e) { cam = false; paintBtns(); note(e && e.name=='NotAllowedError' ? 'Camera permission was blocked' : 'Camera not available here. Try arcade.wilderland.academy'); return; }
     if (!live || !cam) { stopCam(); return; }
     video = video || Object.assign(document.createElement('video'), {muted:true, playsInline:true}); video.setAttribute('playsinline',''); video.srcObject = stream;
     try { await video.play(); } catch(e){}
@@ -172,8 +209,8 @@ A.register('trace', { mount(host, api){
     // drop specks
     const clean = new Uint8Array(N*N); let x0 = N, x1 = 0, y0 = N, y1 = 0, n = 0;
     for (let y=1;y<N-1;y++) for (let xx=1;xx<N-1;xx++) { const i = y*N+xx; if (!dark[i]) continue; let k = 0; for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++) k += dark[i+dy*N+dx]; if (k>=4) { clean[i] = 1; n++; if (xx<x0) x0 = xx; if (xx>x1) x1 = xx; if (y<y0) y0 = y; if (y>y1) y1 = y; } }
-    if (n < 40 || (x1-x0) < 14 && (y1-y0) < 14) { flash('I couldn’t see any writing — use a dark marker and fill the frame'); return; }
-    if (n > N*N*.35) { flash('Too dark — hold plain white paper in the frame'); return; }
+    if (n < 40 || (x1-x0) < 14 && (y1-y0) < 14) { note('No writing seen. Use a dark marker and fill the frame'); return; }
+    if (n > N*N*.35) { note('Too dark. Hold plain white paper in the frame'); return; }
     const ic = document.createElement('canvas'); ic.width = N; ic.height = N; const ix = ic.getContext('2d'), od = ix.createImageData(N,N);
     for (let i=0;i<N*N;i++) if (clean[i]) { od.data[i*4] = 1; od.data[i*4+1] = 86; od.data[i*4+2] = 64; od.data[i*4+3] = 255; }
     ix.putImageData(od,0,0);
@@ -186,60 +223,131 @@ A.register('trace', { mount(host, api){
     badC = outsideOf(inkC); A.sfx('flip'); award(grade(inkC,true)); };
 
   const btns = {};
-  const paintBtns = () => { bot.innerHTML = '';
-    if (cam) bot.append(btns.exit, btns.skip, btns.flip, btns.snap); else bot.append(btns.clear, btns.skip, btns.cam, btns.check); };
-  btns.clear = mkb('Clear',()=>{ if (!feedback) { strokes = []; A.sfx('flip'); } });
-  btns.skip = mkb('Skip',()=>{ if (done || feedback || countdown) return; stars.push(0); edu(api,false); if (idx+1<round.length) { idx++; load(); } else finishRound(); });
-  btns.cam = mkb('📷 Camera',()=>{ if (!feedback) startCam(); });
-  btns.check = mkb('Check ✓',check,true);
-  btns.exit = mkb('✏️ Trace',()=>{ cam = false; stopCam(); paintBtns(); });
-  btns.flip = mkb('🔄 Flip',async ()=>{ if (!stream) return; const f = (stream.getVideoTracks()[0].getSettings().facingMode=='user') ? 'environment' : 'user'; stopCam();
-    try { stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:f},audio:false}); video.srcObject = stream; await video.play(); } catch(e) { flash('Only one camera here'); startCam(); } });
-  btns.snap = mkb('📸 Snap',check,true);
+  const paintBtns = () => { bot.innerHTML = ''; bot.style.gridTemplateColumns = cam ? '1fr 1fr 1fr 1.3fr' : '1fr 1fr 1fr 1.25fr 1.25fr';
+    if (cam) bot.append(btns.exit, btns.skip, btns.flip, btns.snap); else bot.append(btns.undo, btns.clear, btns.skip, btns.cam, btns.check); };
+  const undo = () => { if (feedback || cam || helpOpen || !strokes.length) return; strokes.pop(); cur = null; pid = null; A.sfx('flip'); };
+  const wipe = () => { if (feedback || cam || helpOpen) return; strokes = []; cur = null; pid = null; A.sfx('flip'); };
+  btns.undo = mkb('Undo',undo); btns.undo.dataset.gp = 'tw-undo';
+  btns.clear = mkb('Clear',wipe); btns.clear.dataset.gp = 'tw-clear';
+  btns.skip = mkb('Skip',()=>{ if (done || feedback || countdown || helpOpen) return; stars.push(0); badSnap = null; edu(api,false); A.sfx('flip'); if (idx+1<round.length) { idx++; load(); } else finishRound(); }); btns.skip.dataset.gp = 'tw-skip';
+  btns.cam = mkb('Camera',()=>{ if (!feedback && !helpOpen) startCam(); },false,IC.cam); btns.cam.dataset.gp = 'tw-cam';
+  btns.check = mkb('Check',check,true,IC.ok); btns.check.dataset.gp = 'tw-check';
+  btns.exit = mkb('Trace',()=>{ cam = false; stopCam(); paintBtns(); },false,IC.pen);
+  btns.flip = mkb('Flip',async ()=>{ if (!stream) return; const f = (stream.getVideoTracks()[0].getSettings().facingMode=='user') ? 'environment' : 'user'; stopCam();
+    try { stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:f},audio:false}); video.srcObject = stream; await video.play(); } catch(e) { note('Only one camera here'); startCam(); } },false,IC.flip);
+  btns.snap = mkb('Snap',check,true,IC.snap);
   paintBtns();
 
+  // one finger or the mouse owns the line: a second finger (or the side of the hand) cannot break it
   const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX-r.left)*w/r.width, y:(e.clientY-r.top)*h/r.height}; };
-  c.addEventListener('pointerdown', e=>{ if (done || feedback || cam) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch(_){} cur = [pt(e)]; strokes.push(cur); });
-  c.addEventListener('pointermove', e=>{ if (!cur) return; e.preventDefault(); const p = pt(e), l = cur[cur.length-1]; if (Math.hypot(p.x-l.x,p.y-l.y)>2) cur.push(p); });
-  const up = () => { cur = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  const offK = A.keys(e=>{ if (e.key=='Enter' || e.key==' ') check(); else if ((e.key=='Backspace' || e.key=='c') && !cam) strokes = []; else return false; });
+  c.addEventListener('pointerdown', e=>{ if (done || feedback || cam || helpOpen || pid != null) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch(_){} pid = e.pointerId; pMouse = e.pointerType == 'mouse'; cur = [pt(e)]; strokes.push(cur); noteM = null; });
+  c.addEventListener('pointermove', e=>{ if (!cur || e.pointerId != pid) return; e.preventDefault(); const p = pt(e), l = cur[cur.length-1]; if (Math.hypot(p.x-l.x,p.y-l.y)>2) cur.push(p); });
+  const up = e => { if (e && e.pointerId != pid) return; cur = null; pid = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  const onBlur = () => { cur = null; pid = null; }; window.addEventListener('blur', onBlur);
+  const offK = A.keys(e=>{ if (helpOpen || e.ctrlKey || e.metaKey || e.altKey) return false; const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
+    if (k=='Enter' || k==' ') { if (e.repeat) return; if (done && endEl) { endEl.remove(); endEl = null; newRound(); A.sfx('blip'); } else check(); }
+    else if (k=='z') { if (!e.repeat) undo(); }
+    else if (k=='Backspace' || k=='c') { if (!e.repeat) wipe(); }
+    else return false; });
 
+  // ---- drawing ----
+  const starPath = (q,x,y,r) => { q.beginPath(); for (let i=0;i<10;i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i%2 ? r*.46 : r; q.lineTo(x+Math.cos(a)*rr, y+Math.sin(a)*rr); } q.closePath(); };
+  const starAt = (q,x,y,r,on,off) => { if (r <= 0) return; starPath(q,x,y,r); q.fillStyle = on ? '#F2C14E' : (off || '#DDD7C2'); q.fill(); q.lineWidth = Math.max(1, r*.2); q.lineJoin = 'round'; q.strokeStyle = on || off ? DK : '#B4AE9C'; q.stroke(); };
+  const pencilAt = (q,x,y,col) => { q.save(); q.translate(x,y); q.rotate(-.95); q.lineWidth = 1.6; q.lineJoin = 'round'; q.strokeStyle = DK;
+    const poly = (pts, f) => { q.beginPath(); pts.forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1])); q.closePath(); q.fillStyle = f; q.fill(); q.stroke(); };
+    poly([[10,-5],[38,-5],[38,5],[10,5]], '#F2C14E'); poly([[38,-5],[43,-5],[43,5],[38,5]], '#B9B4A6'); poly([[43,-5],[49,-5],[49,5],[43,5]], '#D98C8C'); poly([[0,0],[10,-5],[10,5]], '#EDE9D8'); poly([[0,0],[4.5,-2.2],[4.5,2.2]], col); q.restore(); };
+  const strip = () => { const n = round.length, tw = 34, gp = n>8 ? 6 : 10, x0 = (w - (n*tw+(n-1)*gp))/2; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i=0;i<n;i++) { const x = x0+i*(tw+gp), dn = i < stars.length, cu = !done && !dn && i==idx, t = round[i];
+      g.globalAlpha = dn || cu ? 1 : .6; rrect(g,x,7,tw,28,7); g.fillStyle = cu ? '#FFF3C4' : dn ? (stars[i]>=2 ? '#DCEBC6' : '#F0E2CB') : '#F1EDDD'; g.fill(); g.lineWidth = cu ? 2.6 : 1.6; g.strokeStyle = DK; g.stroke();
+      g.fillStyle = C.forest; g.font = '700 '+(t.length>1 ? (t.length>4 ? 9 : 10) : 16)+'px '+A.font; A.FT(g, t, x+tw/2, 21.5); g.globalAlpha = 1;
+      if (dn) for (let j=0;j<3;j++) starAt(g, x+tw/2+(j-1)*11, 45.5, 5.4, j < stars[i]); }
+    g.textBaseline = 'alphabetic'; };
   const drawGuide = (alpha) => { const fs = guide.fs; g.save(); g.globalAlpha = alpha;
     g.strokeStyle = '#9fb8d6'; g.lineWidth = 2; [BASE-fs*.72, BASE].forEach(y=>{ g.beginPath(); g.moveTo(16,y); g.lineTo(w-16,y); g.stroke(); });
     g.setLineDash([10,8]); g.strokeStyle = '#c9a3c9'; g.beginPath(); g.moveTo(16,BASE-fs*.5); g.lineTo(w-16,BASE-fs*.5); g.stroke(); g.setLineDash([]);
     g.font = '700 '+fs+'px '+A.font; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     // the allowed band, faint, so kids can see where "inside the lines" ends
-    g.strokeStyle = feedback && feedback.s>=0 ? 'rgba(0,180,81,.16)' : 'rgba(1,86,64,.07)'; g.lineWidth = TOL*2; g.lineJoin = 'round'; g.strokeText(guide.t, w/2, BASE);
-    g.fillStyle = feedback && feedback.s>=0 ? '#cfe9d6' : '#e3e0d0'; A.FT(g, guide.t, w/2, BASE);
+    g.strokeStyle = feedback ? 'rgba(0,180,81,.16)' : 'rgba(1,86,64,.07)'; g.lineWidth = TOL*2; g.lineJoin = 'round'; g.strokeText(guide.t, w/2, BASE);
+    g.fillStyle = feedback ? '#cfe9d6' : '#e3e0d0'; A.FT(g, guide.t, w/2, BASE);
     g.setLineDash([3,7]); g.strokeStyle = '#9a9a9b'; g.lineWidth = 2; g.strokeText(guide.t, w/2, BASE); g.setLineDash([]); g.restore(); };
-  const draw = () => { g.fillStyle = '#fbf8ec'; g.fillRect(0,0,w,h);
+  const draw = () => { const T = now(); g.fillStyle = '#fbf8ec'; g.fillRect(0,0,w,h);
     const camLive = cam && !feedback && video && video.videoWidth;
     if (camLive) { const {s, ox, oy} = vidRect(); g.drawImage(video, ox, oy, video.videoWidth*s, video.videoHeight*s);
       g.fillStyle = 'rgba(1,86,64,.55)'; g.fillRect(0,0,w,FR.y); g.fillRect(0,FR.y+FR.h,w,h-FR.y-FR.h); g.fillRect(0,FR.y,FR.x,FR.h); g.fillRect(FR.x+FR.w,FR.y,w-FR.x-FR.w,FR.h);
       g.strokeStyle = C.lime; g.lineWidth = 4; rrect(g,FR.x,FR.y,FR.w,FR.h,14); g.stroke();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 15px '+A.font; A.FT(g, 'Write  “'+guide.t+'”  big on paper · fill the frame', w/2, 22);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 15px '+A.font; A.FT(g, 'Write  "'+guide.t+'"  big on paper and fill the frame', w/2, 22);
       g.font = '700 50px '+A.font; g.textAlign = 'left'; g.fillStyle = C.lime; A.FT(g, guide.t.length>3?'':guide.t, 14, 80);
-      g.textAlign = 'center'; g.font = '500 13px '+A.font; g.fillStyle = '#fff'; A.FT(g, 'Dark marker on white paper works best · tap Snap', w/2, h-10);
+      g.textAlign = 'center'; g.font = '500 13px '+A.font; g.fillStyle = '#fff'; A.FT(g, 'Dark marker on white paper works best. Then press Snap.', w/2, h-10);
       if (countdown) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(w/2,h/2,52,0,7); g.fill(); g.fillStyle = '#fff'; g.font = '700 64px '+A.font; g.textBaseline = 'middle'; A.FT(g, countdown, w/2, h/2+2); g.textBaseline = 'alphabetic'; } }
-    else if (cam && !feedback) { drawGuide(.5); g.fillStyle = C.forest; g.textAlign = 'center'; g.font = '700 16px '+A.font; A.FT(g, camMsg || 'Waiting for the camera…', w/2, 40); }
+    else if (cam && !feedback) { drawGuide(.5); g.fillStyle = C.forest; g.textAlign = 'center'; g.font = '700 16px '+A.font; A.FT(g, camMsg || 'Waiting for the camera...', w/2, 78); }
     else if (guide) drawGuide(1);
     if (!camLive) {
       if (inkC) { g.drawImage(inkC,0,0,w,h); if (badC) g.drawImage(badC,0,0,w,h); }
-      else if (!cam) { g.strokeStyle = C.forest; g.lineWidth = INK; g.lineCap = 'round'; g.lineJoin = 'round';
-        strokes.forEach(s=>{ g.beginPath(); s.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); if (s.length==1) g.lineTo(s[0].x+.1,s[0].y); g.stroke(); }); }
-      if (!cam && !strokes.length && !feedback) { g.fillStyle = '#4a4a4a'; g.font = '500 14px '+A.font; g.textAlign = 'center'; A.FT(g, 'Trace inside the grey shape · ink outside the lines costs points', w/2, h-14); } }
-    if (feedback) { const big = feedback.s>=0, by = big ? h-74 : h-58; g.fillStyle = 'rgba(1,86,64,.93)'; rrect(g,40,by,400,big?66:46,16); g.fill(); g.textAlign = 'center';
-      if (big) { g.font = '700 22px '+A.font; const st = '★'.repeat(feedback.s)+'☆'.repeat(3-feedback.s), msg = '  '+feedback.msg+'  +'+feedback.pts, sw = g.measureText(st).width; g.font = '700 16px '+A.font; const mw = g.measureText(msg).width, x0 = w/2-(sw+mw)/2;
-        g.textAlign = 'left'; g.font = '700 22px '+A.font; g.fillStyle = C.gold; A.FT(g, st, x0, by+28); g.font = '700 16px '+A.font; g.fillStyle = '#fff'; A.FT(g, msg, x0+sw, by+27);
-        g.textAlign = 'center'; g.font = '600 14px '+A.font; g.fillStyle = C.lime; A.FT(g, 'Covered '+feedback.cov+'%', w/2-80, by+52); g.fillStyle = feedback.out>0 ? '#ff9a8a' : C.lime; A.FT(g, 'Outside the lines −'+feedback.out, w/2+70, by+52); }
-      else { g.fillStyle = '#fff'; g.font = '700 15px '+A.font; A.FT(g, feedback.msg, w/2, by+29); } } };
+      else if (!cam) { inkTo(g, penNow().c); if (cur && pMouse) { const p = cur[cur.length-1]; pencilAt(g, p.x, p.y, penNow().c); } }
+      strip();
+      if (!cam && !strokes.length && !feedback && !(noteM && T < noteM.t)) { g.fillStyle = '#4a4a4a'; g.font = '500 14px '+A.font; g.textAlign = 'center'; A.FT(g, 'Trace inside the grey shape. Ink outside the lines costs points.', w/2, h-14); } }
+    // a banner under the strip, one at a time
+    if (ban && T > ban.t) ban = null; if (!ban && banQ.length) ban = {txt:banQ.shift(), t:T+1800};
+    if (ban && !camLive) { g.font = '700 15px '+A.font; const bw = g.measureText(ban.txt).width+36; rrect(g,w/2-bw/2,58,bw,30,15); g.fillStyle = '#F2C14E'; g.fill(); g.lineWidth = 2.4; g.strokeStyle = DK; g.stroke(); g.fillStyle = DK; g.textAlign = 'center'; g.textBaseline = 'middle'; A.FT(g, ban.txt, w/2, 73.5); g.textBaseline = 'alphabetic'; }
+    if (feedback) { const by = h-78, e = (T-feedback.t0)/1000; rrect(g,40,by,400,70,16); g.fillStyle = 'rgba(1,86,64,.95)'; g.fill(); g.lineWidth = 2; g.strokeStyle = DK; g.stroke();
+      g.font = '700 16px '+A.font; const msg = feedback.msg+'  +'+feedback.pts, mw = g.measureText(msg).width, x0 = w/2-(84+8+mw)/2;
+      for (let j=0;j<3;j++) { const on = j < feedback.s, a = A.lowFx || !on ? 1 : Math.max(0, Math.min(1, (e-j*.17)/.26)), sc = a < .7 ? a/.7*1.3 : 1.3-(a-.7)/.3*.3; starAt(g, x0+14+j*28, by+24, 12*sc, on, '#3F7466'); }
+      g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '700 16px '+A.font; A.FT(g, msg, x0+92, by+30);
+      g.textAlign = 'center'; g.font = '600 14px '+A.font; g.fillStyle = C.lime; A.FT(g, 'Covered '+feedback.cov+'%', w/2-80, by+56); g.fillStyle = feedback.out>0 ? '#ff9a8a' : C.lime; A.FT(g, 'Outside the lines -'+feedback.out, w/2+70, by+56); }
+    else if (noteM && T < noteM.t) { const by = h-56; g.font = '700 14px '+A.font; const bw = Math.min(460, g.measureText(noteM.m).width+40); rrect(g,w/2-bw/2,by,bw,42,16); g.fillStyle = 'rgba(1,86,64,.95)'; g.fill(); g.lineWidth = 2; g.strokeStyle = DK; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; A.FT(g, noteM.m, w/2, by+26); }
+    if (parts.length) { parts = parts.filter(p => T-p.t0 < 800); parts.forEach(p=>{ const t = (T-p.t0)/1000; g.globalAlpha = Math.max(0, 1-t/.8); starAt(g, p.x+p.vx*t, p.y+p.vy*t+160*t*t, p.r, true); }); g.globalAlpha = 1; } };
   const offL = A.loop(draw);
+
+  // ---- the How to play card ----
+  const cardKey = e => { if (!helpOpen) return; const k = e.key; if (k=='Escape' || k=='Enter' || k==' ') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) closeHelp(); } else if (k.length==1 || k=='Backspace') e.stopImmediatePropagation(); };
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; window.removeEventListener('keydown', cardKey, true); if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || countdown || !live) return; helpOpen = true; cur = null; pid = null; window.addEventListener('keydown', cardKey, true);
+    const m = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    const pic = (W, H, fn, css) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;' + (css || 'display:block;margin:0 auto'); const q = cv.getContext('2d'); q.scale(2,2); fn(q); return cv; };
+    helpEl = m('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'tw-card';
+    const card = m('div', 'background:#FBF7EE;border:3px solid '+DK+';border-radius:16px;padding:9px 13px;width:462px;max-height:456px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, txt, icon) => { const d = m('div', 'font-size:12.5px;line-height:1.26;margin:0 0 3px'); if (icon) d.appendChild(icon); d.append(m('b', '', hd+' '), document.createTextNode(txt)); card.appendChild(d); };
+    const head = s => card.appendChild(m('div', 'font-size:12.5px;font-weight:700;margin:5px 0 3px', s));
+    const ic = 'display:inline-block;vertical-align:-4px;margin-right:4px', sp = html => { const s = m('span', ''); s.innerHTML = html; return s; };
+    card.appendChild(m('div', 'font-size:17px;font-weight:700;margin:0 0 3px', 'How to play'));
+    line('Trace.', TOUCH ? 'Draw over the grey shape with one finger. Stay inside it.' : 'Hold the mouse button and draw over the grey shape. Stay inside it.');
+    line('Check.', 'Press Check when you are done' + (TOUCH ? '' : ' (Enter or Space)') + '. You get points for the part of the shape you covered and lose points for ink outside the lines. That ink turns red.');
+    line('Stars.', 'Three stars for a careful trace, two for a good one, one for a start. Every star adds 50 points.', pic(18, 18, q => starAt(q, 9, 9.5, 7.5, true), ic));
+    line('Undo and Clear.', 'Undo takes back your last line' + (TOUCH ? '' : ' (Z)') + '. Clear wipes the page' + (TOUCH ? '' : ' (C or Backspace)') + '. Skip moves on with no stars.');
+    line('Camera.', 'Write big on white paper with a dark marker, hold it in the frame and press Snap. It is scored the same way.', sp(IC.cam));
+    line('Sets.', 'ABC, abc, 123 and Words. A round is 8 letters or words, or all 10 numbers. Trail words open when you have ' + TRAIL_NEED + ' stars.');
+    head('Your records on this device');
+    const grid2 = m('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center'); grid2.dataset.gp = 'tw-rec';
+    [['Best round', 'bs'], ['Stars', 'st'], ['Three-star traces', 'p3'], ['Traces checked', 'n'], ['Rounds', 'rd'], ['Perfect rounds', 'pr']].forEach(([n, k]) => { const d = m('div', 'background:#EDE9D8;border:1.5px solid '+DK+';border-radius:8px;padding:2px 1px'); d.append(m('div', 'font-size:14px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), m('div', 'font-size:9.5px;font-weight:600;line-height:1.1', n)); d.firstChild.dataset.rec = k; grid2.appendChild(d); });
+    card.appendChild(grid2);
+    head('Pens (earn stars to get more)');
+    const row = m('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'), cu = penNow().k;
+    PENS.forEach(e => { const open = rn('st') >= e.need, bt = m('button', 'border:'+(cu==e.k ? '3px' : '1.5px')+' solid '+DK+';border-radius:10px;background:'+(cu==e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(72, 30, q => { q.strokeStyle = e.c; q.lineWidth = 6; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(8,20); q.bezierCurveTo(18,-4,26,34,36,14); q.bezierCurveTo(42,2,50,30,64,10); q.stroke(); }), m('div', '', open ? e.n : e.need+' stars'));
+      if (open) bt.onclick = () => { REC.pk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = m('button', 'display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'tw-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  helpB.onclick = () => { openHelp(); helpB.blur(); };
+
+  // ---- the saved round ----
+  const okSnap = s => !!s && typeof s == 'object' && !!SETS[s.set] && Array.isArray(s.round) && s.round.length >= 1 && s.round.length <= 26 && s.round.every(t => typeof t == 'string' && t.length >= 1 && t.length <= 8)
+    && Number.isInteger(s.idx) && s.idx >= 0 && s.idx <= s.round.length && typeof s.score == 'number' && isFinite(s.score) && s.score >= 0 && Array.isArray(s.stars) && s.stars.length <= s.round.length && s.stars.every(v => v === 0 || v === 1 || v === 2 || v === 3)
+    && (s.idx < s.round.length || s.stars.length == s.round.length);
   paintSeg();
-  const RS = api.resume;
-  if (RS && RS.round && RS.idx < RS.round.length) { set = RS.set; paintSeg(); round = RS.round; idx = RS.idx; score = RS.score; stars = RS.stars; api.score(score); load(); }
-  else newRound();
-  api.snap && api.snap(()=> !done && (idx>0 || stars.length) ? {set, round, idx: feedback ? Math.min(idx+1, round.length) : idx, score, stars} : null);
-  return () => { live = false; clearTimeout(adv); stopCam(); offK(); offL(); };
+  const RS = api.resume, good = okSnap(RS);
+  if (good) { set = RS.set; paintSeg(); round = RS.round.slice(); score = RS.score; stars = RS.stars.slice(); api.score(score);
+    if (RS.idx < round.length) { idx = RS.idx; load(); }
+    // saved while the last trace of the round was showing its stars: the round still has to end and be paid
+    else { idx = round.length-1; load(); pendingEnd = true; setTimeout(()=>{ if (!live) return; pendingEnd = false; finishRound(); }, 60); } }
+  else { if (RS) { badSnap = RS; try { console.warn('Trace & Write: the saved round could not be read and is left as it is'); } catch(e){} } newRound(); }
+  api.snap && api.snap(()=> badSnap ? badSnap : pendingEnd ? RS : !done && (idx>0 || stars.length) ? {set, round, idx: feedback ? Math.min(idx+1, round.length) : idx, score, stars} : null);
+  const fillGuide = () => { strokes = []; cur = null; pid = null; const G = guide.G; for (let y=1;y<GH;y+=2) { let x = 0; while (x < GW) { if (G[y*GW+x]) { let x1 = x; while (x1+1 < GW && G[y*GW+x1+1]) x1++; strokes.push([{x:x*CELL+2,y:y*CELL+2},{x:x1*CELL+2,y:y*CELL+2}]); x = x1+1; } else x++; } } };
+  (A._dbg = A._dbg || {}).trace = { gp:()=>({set, round:round.slice(), idx, score, stars:stars.slice(), done, cam, helpOpen, fb:feedback ? {s:feedback.s, pts:feedback.pts, cov:feedback.cov, out:feedback.out} : null, note:noteM && now() < noteM.t ? noteM.m : '', strokes:strokes.length, pts:strokes.reduce((a,s)=>a+s.length,0),
+      rec:Object.assign({}, REC), recBad, pen:penNow().k, trail:trailOpen(), said:said.slice(), sparks:parts.length, badSnap:!!badSnap, box:guide && guide.box, end:!!endEl}),
+    help:openHelp, fill:fillGuide, check, set:o=>{ if (o.adv != null) advMs = o.adv; if (o.st != null) { REC.st = o.st; paintSeg(); } } };
+  return () => { live = false; clearTimeout(adv); closeHelp(); stopCam(); offK(); offL(); window.removeEventListener('blur', onBlur); try { delete A._dbg.trace; } catch(e){} };
 }});
 
 // ================= ROOT OUT THE CORRUPTION (invasive-species tower stacker) =================
