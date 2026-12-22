@@ -1232,7 +1232,7 @@ A.register('snowball', { mount(host, api){
     if (A0.k == 'castle') { g.fillStyle = '#b8cdf0'; for (let k2 = 0; k2 < 6; k2++) g.fillRect(k2*110 + 10, 0, 60, 40 + (k2 % 2)*20); }
     g.fillStyle = 'rgba(90,130,180,.25)'; g.fillRect(0, MID - 2, w, 4);
     // snow piles (scoop more ammo here)
-    for (const px of [60, 540]) { g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(px, PY + 16, 34, 16, 0, Math.PI, TAU); g.fill(); g.fillStyle = '#9ec4e8'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, '❄ pile', px, PY + 30); }
+    for (const px of [60, 540]) { if (!(window.WLArt && window.WLArt.draw(g, 'snow', 'snow-pile', px, PY - 2, 62))) { g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(px, PY + 16, 34, 16, 0, Math.PI, TAU); g.fill(); } g.fillStyle = '#9ec4e8'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, '❄ pile', px, PY + 30); }
     for (const p2 of prints) { g.fillStyle = 'rgba(120,150,190,' + Math.min(.4, p2.t/6) + ')'; g.beginPath(); g.ellipse(p2.x, p2.y, 4, 2, 0, 0, TAU); g.fill(); }
     for (const C2 of A0.cover) { if (C2.house) { g.fillStyle = '#a0603a'; g.fillRect(C2.x, C2.y + 16, C2.w, C2.h - 16); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(C2.x - 8, C2.y + 18); g.lineTo(C2.x + C2.w/2, C2.y - 10); g.lineTo(C2.x + C2.w + 8, C2.y + 18); g.fill(); g.fillStyle = '#ffe9b0'; g.fillRect(C2.x + C2.w/2 - 8, C2.y + 28, 16, 14); }
       else if (C2.rock) { g.fillStyle = '#8a8e94'; rr(g, C2.x, C2.y, C2.w, C2.h, 12); g.fill(); g.fillStyle = '#fff'; rr(g, C2.x, C2.y, C2.w, 12, 6); g.fill(); }
@@ -1244,9 +1244,10 @@ A.register('snowball', { mount(host, api){
       if (B2.k == 'ice') { g.fillStyle = 'rgba(160,220,255,.6)'; g.beginPath(); g.ellipse(B2.x, B2.y, B2.r, B2.r*.5, 0, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(B2.x - 20, B2.y - 4); g.lineTo(B2.x + 14, B2.y + 6); g.stroke(); } }
     // walls with damage stages (cracks, then crumbling) and upgrades
     for (const W2 of walls) { const fr = W2.hp / W2.max, base = W2.mine ? (W2.kind == 'reinforced' ? '#c8d4e0' : W2.kind == 'ice' ? '#bfe9ff' : '#ffffff') : '#e4f2ff';
+      const iw = W2.kind == 'ice' && fr >= .33 && window.WLArt && window.WLArt.stamp('snow', 'ice-wall', 192); if (iw) g.drawImage(iw, 5, 55, 182, 84, W2.x - 3, W2.y - 11, W2.w + 6, W2.h + 13); else {   /* 39r: painted ice wall; a crumbling one keeps the old drawing */
       g.fillStyle = base; g.beginPath(); g.moveTo(W2.x, W2.y + W2.h); if (fr < .33) { for (let x = 0; x <= W2.w; x += 10) g.lineTo(W2.x + x, W2.y + 6 + ((x/10) % 2)*7); } else { g.lineTo(W2.x, W2.y + 6); g.quadraticCurveTo(W2.x + W2.w/2, W2.y - 6, W2.x + W2.w, W2.y + 6); } g.lineTo(W2.x + W2.w, W2.y + W2.h); g.closePath(); g.fill();
       g.strokeStyle = W2.mine ? (W2.kind == 'reinforced' ? '#6a7a8a' : '#9ec4e8') : '#9ec4e8'; g.lineWidth = 2; g.stroke();
-      g.strokeStyle = 'rgba(150,180,210,.6)'; g.lineWidth = 1; for (let x = 16; x < W2.w; x += 20) { g.beginPath(); g.moveTo(W2.x + x, W2.y + 8); g.lineTo(W2.x + x, W2.y + W2.h - 2); g.stroke(); }
+      g.strokeStyle = 'rgba(150,180,210,.6)'; g.lineWidth = 1; for (let x = 16; x < W2.w; x += 20) { g.beginPath(); g.moveTo(W2.x + x, W2.y + 8); g.lineTo(W2.x + x, W2.y + W2.h - 2); g.stroke(); } }
       if (W2.kind == 'reinforced') { g.fillStyle = '#6a7a8a'; for (let x = 6; x < W2.w; x += 22) g.fillRect(W2.x + x, W2.y + W2.h/2 - 2, 8, 4); }
       if (fr < .66) { g.strokeStyle = '#5a7a9a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W2.x + W2.w*.3, W2.y + 4); g.lineTo(W2.x + W2.w*.38, W2.y + W2.h*.6); g.lineTo(W2.x + W2.w*.3, W2.y + W2.h); g.moveTo(W2.x + W2.w*.7, W2.y + 6); g.lineTo(W2.x + W2.w*.64, W2.y + W2.h*.7); g.stroke(); }
       if (W2.fort) { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(W2.x - 6, W2.y - 26); g.lineTo(W2.x + W2.w + 6, W2.y - 26); g.lineTo(W2.x + W2.w - 4, W2.y - 40); g.lineTo(W2.x + 4, W2.y - 40); g.fill(); g.strokeStyle = '#9ec4e8'; g.stroke(); [W2.x + 4, W2.x + W2.w - 10].forEach(x => { g.fillStyle = '#ffffff'; g.fillRect(x, W2.y - 26, 6, 26); }); } }
@@ -1255,11 +1256,16 @@ A.register('snowball', { mount(host, api){
         if (Math.hypot(me.x - B2.x, (me.y - B2.y)*1.6) < 80 && st == 'play') { g.strokeStyle = 'rgba(255,138,60,.4)'; g.lineWidth = 2; g.beginPath(); g.ellipse(B2.x, B2.y + 6, 70, 18, 0, 0, TAU); g.stroke(); } } }
     for (const d of drops) { g.font = '22px '+A.font; g.textAlign = 'center'; g.globalAlpha = d.life < 2 ? .5 + .5*Math.sin(t*20) : 1; A.FT(g, {cocoa:'☕', icy:'❄', mega:'💥', rapid:'⚡', shield:'🛡'}[d.k], d.x, d.y + Math.sin(t*4)*3); g.globalAlpha = 1; }
     // ----- characters: bigger, with wind-up, throw, duck, hit and cheer poses -----
-    const kid = (x, y, col, o) => { o = o || {}; const s2 = (o.big ? 1.6 : 1.25) * (o.duck ? .7 : 1), dy = o.duck ? 10 : 0, cheer = o.cheer && Math.sin(t*10) > 0;
+    /* 39r: Jonah's painted kids, snow piles and ice wall (new-art.js). The clothes are repainted in the class, teammate or enemy colour; giants and bosses keep their own drawings. */
+    const NA = window.WLArt, paintKid = (g, col, o, s2) => { if (!NA || o.big || !NA.ready('snow')) return false; const foe = !!o.foe, pose = o.roll ? 'hero-roll' : o.duck ? 'hero-duck' : o.wind || o.throwT > 0 || (o.cheer && Math.sin(t*10) > 0) ? (foe ? 'rival-throw' : 'hero-throw') : foe ? 'rival-idle' : 'hero-idle';
+      const base = pose.startsWith('hero') ? '#00B451' : '#ff4539', D = 66; NA.draw(g, 'snow', pose, 0, 20 - D*.44, D, col.toLowerCase() == base.toLowerCase() || col[0] != '#' || col.length != 7 ? '' : col);
+      if (o.wind && o.pack > .1) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-D*.34, 20 - D*.6, 5 + 6*Math.min(1, o.pack), 0, TAU); g.fill(); g.strokeStyle = '#9ec4e8'; g.lineWidth = 1.5; g.stroke(); }
+      if (o.medic) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 8, 8, 0, TAU); g.fill(); g.fillStyle = '#FF4539'; g.fillRect(-2, 3, 4, 10); g.fillRect(-5, 6, 10, 4); } return true; };
+    const kid = (x, y, col, o) => { o = o || {}; const art = NA && !o.big && NA.ready('snow'), s2 = (o.big ? 1.6 : 1.25) * (o.duck && !art ? .7 : 1), dy = o.duck && !art ? 10 : 0, cheer = o.cheer && Math.sin(t*10) > 0;
       g.save(); g.translate(x + (o.kx || 0), y + dy); if (o.hit) g.globalAlpha = .6;
       g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(0, 16*s2 - dy, 14*s2, 4*s2, 0, 0, TAU); g.fill();
       if (kT !== t) { kT = t; kN = 0; }   /* ART 5: house style — breathing + soft outline; only the first 10 kids each frame get the outline buffer */
-      A.charAnim(g, 0, 0, {seed:col.length + (o.big ? 2 : 0) + (o.duck ? 1 : 0), box:[-32*s2, -36*s2, 64*s2, 54*s2], feet:16*s2, fast:1, plain:kN++ >= 10}, t, g => {
+      A.charAnim(g, 0, 0, {seed:col.length + (o.big ? 2 : 0) + (o.duck ? 1 : 0), box:[-32*s2, -36*s2, 64*s2, 54*s2], feet:16*s2, fast:1, plain:kN++ >= 10, noOutline:!!(NA && !o.big && NA.ready('snow'))}, t, g => { if (paintKid(g, col, o, s2)) return;
       g.fillStyle = o.boots || '#3a4a6a'; g.fillRect(-9*s2, 8*s2, 7*s2, 8*s2); g.fillRect(2*s2, 8*s2, 7*s2, 8*s2);
       g.fillStyle = col; rr(g, -12*s2, -8*s2, 24*s2, 20*s2, 8*s2); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-12*s2, 2*s2, 24*s2, 3*s2);
       const armA = o.wind ? -2.4 : o.throwT > 0 ? .4 : cheer ? -2.6 : o.big ? .3 : .6; g.strokeStyle = col; g.lineWidth = 5*s2; g.lineCap = 'round'; g.beginPath(); g.moveTo(10*s2, -4*s2); g.lineTo(10*s2 + Math.cos(armA)*12*s2, -4*s2 + Math.sin(armA)*12*s2); g.stroke(); g.beginPath(); g.moveTo(-10*s2, -4*s2); g.lineTo(-10*s2 - Math.cos(cheer ? -2.6 : .6)*12*s2, -4*s2 + Math.sin(cheer ? -2.6 : .6)*12*s2); g.stroke();
@@ -1273,7 +1279,7 @@ A.register('snowball', { mount(host, api){
     for (const f of foes) { if (hidden && Math.random() < .9) continue; const T = TYPES[f.k];
       if (T.cat) { g.fillStyle = '#8D5B1D'; g.fillRect(f.x - 22, f.y + 4, 44, 8); g.strokeStyle = '#6b4a2b'; g.lineWidth = 4; g.beginPath(); g.moveTo(f.x, f.y + 6); g.lineTo(f.x + 18*Math.cos(-1 - (f.cool < .4 ? 1 : 0)), f.y + 6 + 18*Math.sin(-1 - (f.cool < .4 ? 1 : 0))); g.stroke(); }
       if (T.sled) { g.fillStyle = '#c84a2a'; rr(g, f.x - 16, f.y + 8, 32, 8, 4); g.fill(); }
-      kid(f.x, f.y, T.col, {big:T.big, duck:f.duck, kx:f.kb > 0 ? f.kx : 0, hit:f.kb > 0, wind:f.cool < .35 && !T.medic && !T.sled, medic:T.medic});
+      kid(f.x, f.y, T.col, {foe:1, big:T.big, duck:f.duck, kx:f.kb > 0 ? f.kx : 0, hit:f.kb > 0, wind:f.cool < .35 && !T.medic && !T.sled, medic:T.medic});
       if (f.slow > 0) { g.strokeStyle = '#64CDF5'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y - 8, 22, 0, TAU); g.stroke(); }
       if (f.max > 1) { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(f.x - 14, f.y + 24, 28, 3); g.fillStyle = '#FF4539'; g.fillRect(f.x - 14, f.y + 24, 28*f.hp/f.max, 3); } }
     if (boss) { const B = boss; g.save(); g.translate(B.x + (B.kb > 0 ? (Math.random() - .5)*6 : 0), B.y);
@@ -1287,7 +1293,7 @@ A.register('snowball', { mount(host, api){
         if (m.rev > 0) { g.strokeStyle = '#00B451'; g.lineWidth = 3; g.beginPath(); g.arc(m.x, m.y, 20, -Math.PI/2, -Math.PI/2 + TAU*m.rev/1.5); g.stroke(); } }
       else kid(m.x, m.y, {thrower:'#2fa8e0', builder:'#64CDF5', medic:'#ff9ad5'}[m.role], {duck:m.duck, cheer:cheerT > 0, wind:m.cool < .35 && m.role == 'thrower'});
       g.fillStyle = '#14204a'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, m.name + ' · ' + {thrower:'🎯', builder:'🔨', medic:'➕'}[m.role] + ' Lv' + m.lv, m.x, m.y + 34); }
-    if (me && st != 'ready' && !(me.inv > 0 && Math.sin(t*25) > 0)) { kid(me.x, me.y, me.freeze > 0 ? '#7fe6ff' : CL().col, {duck:me.duck, wind:packing && phase == 'fight', pack:packT, throwT:me.throwT, hit:me.hitT > 0, cheer:cheerT > 0, boots:'#14204a'});
+    if (me && st != 'ready' && !(me.inv > 0 && Math.sin(t*25) > 0)) { kid(me.x, me.y, me.freeze > 0 ? '#7fe6ff' : CL().col, {roll:me.roll > 0, duck:me.duck, wind:packing && phase == 'fight', pack:packT, throwT:me.throwT, hit:me.hitT > 0, cheer:cheerT > 0, boots:'#14204a'});
       if (me.shieldT > 0) { g.strokeStyle = 'rgba(255,233,120,' + (.5 + .4*Math.sin(t*12)) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(me.x, me.y - 8, 34, 0, TAU); g.stroke(); }
       if (me.eye > 0) { g.fillStyle = '#2f6a3a'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, '🔭 Eagle Eye', me.x, me.y - 52); }
       if (me.roll > 0) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(me.x, me.y - 6, 24, 0, TAU); g.stroke(); }

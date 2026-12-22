@@ -112,7 +112,7 @@ A.register('td', { w:720, mount(host, api){
     // dashed trail guides + entrances + camp
     routes.forEach(R => { b.strokeStyle = 'rgba(141,91,29,.35)'; b.lineWidth = Math.max(1.5,T*.07); b.setLineDash([T*.15,T*.2]); b.beginPath(); R.P.forEach(([x,y],i)=>i?b.lineTo(x,y):b.moveTo(x,y)); b.stroke(); b.setLineDash([]);
       const [sx,sy] = R.P[0]; b.fillStyle = 'rgba(255,69,57,.75)'; b.beginPath(); b.arc(Math.min(W-6,Math.max(6,sx)), Math.min(H-6,Math.max(6,sy)), T*.22, 0, TAU); b.fill(); });
-    const [cx,cy] = routes[0].P[routes[0].P.length-1], s = T*.42; b.fillStyle = '#DD8B03'; b.beginPath(); b.moveTo(cx,cy-s); b.lineTo(cx+s,cy+s*.8); b.lineTo(cx-s,cy+s*.8); b.fill(); b.fillStyle = '#121313'; b.beginPath(); b.moveTo(cx,cy-s*.1); b.lineTo(cx+s*.3,cy+s*.8); b.lineTo(cx-s*.3,cy+s*.8); b.fill();
+    const [cx,cy] = routes[0].P[routes[0].P.length-1], s = T*.42; if (!(NA && NA.draw(b, 'trail', 'camp', cx, cy, T*1.4))) { b.fillStyle = '#DD8B03'; b.beginPath(); b.moveTo(cx,cy-s); b.lineTo(cx+s,cy+s*.8); b.lineTo(cx-s,cy+s*.8); b.fill(); b.fillStyle = '#121313'; b.beginPath(); b.moveTo(cx,cy-s*.1); b.lineTo(cx+s*.3,cy+s*.8); b.lineTo(cx-s*.3,cy+s*.8); b.fill(); }
     b.fillStyle = 'rgba(0,0,0,.25)'; b.fillRect(0,0,W,OY); b.fillRect(0,OY+rows*T,W,H); b.fillRect(0,0,OX,H); b.fillRect(OX+cols*T,0,W,H);
     return cv; };
 
@@ -247,8 +247,14 @@ A.register('td', { w:720, mount(host, api){
     if (state=='wave' && qi >= queue.length && !enemies.length) waveClear(); };
 
   // ---------------- drawing ----------------
+  // 39r: Jonah's painted towers, bosses, ghost and slime (new-art.js). Until the sheet has loaded, the old drawings show.
+  const NA = window.WLArt, TPIC = {archer:'archer', frost:'frost', cannon:'boulder', bolt:'lightning', pan:'gold-pan', lantern:'lantern', hawk:'hawk-nest', shroom:'toxic-shroom', totem:'spirit-totem', skynet:'sky-net', hive:'beehive', sun:'sunbeam', bell:'spirit-bell', geyser:'geyser'},
+    EPIC = {bear:'grizzly', moose:'bull-moose', wraith:'wraith', phantom:'phantom-king', golem:'stone-golem', ghost:'ghost', slime:'slime', mini:'slime'}; if (NA) NA.when('trail', () => { bg = null; });
+  const paintTower = (t, cx, cy, lv) => { if (!NA) return false; const n = performance.now(); if ((t.cd||0) > (t._pc||0) + .01) t._kt = n; t._pc = t.cd||0; const k = t._kt ? Math.max(0, 1 - (n - t._kt)/150) : 0, D = T*(1 + .05*(lv-1))*(1 + .1*k);   /* a small kick when it fires */
+    if (!NA.ready('trail')) return false; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(cx, cy + T*.36, T*.4, T*.13, 0, 0, TAU); g.fill(); return NA.draw(g, 'trail', TPIC[t.type], cx, cy - T*.04 - k*T*.02, D); };
   const drawTower = (t) => { const D = TW[t.type], lv = lvl5(t), x = OX+t.c*T, y = OY+t.r*T, cx = x+T/2, cy = y+T/2, s = T*(.62+.06*(lv-1)), half = s/2;
     if (!perf && lv>=4) { g.fillStyle = lv>=5 ? 'rgba(249,191,1,.28)' : 'rgba(213,243,103,.2)'; g.beginPath(); g.arc(cx,cy,s*.78+Math.sin(performance.now()/300)*1.5,0,TAU); g.fill(); }
+    if (!paintTower(t, cx, cy, lv)) {
     g.fillStyle = 'rgba(0,0,0,.28)'; rrect(g,cx-half+2,cy-half+3,s,s,s*.25); g.fill();
     g.fillStyle = lv>=3 ? '#3b3f42' : '#5a5f63'; rrect(g,cx-half,cy-half,s,s,s*.25); g.fill();   // stone base gets darker/fancier
     g.fillStyle = D.col; rrect(g,cx-half*.82,cy-half*.82,s*.82,s*.82,s*.22); g.fill();
@@ -270,7 +276,7 @@ A.register('td', { w:720, mount(host, api){
     else if (t.type=='hive') { g.fillStyle = D.top; for (let k=0;k<3;k++) { g.beginPath(); g.ellipse(0,-s*.18+k*s*.13,s*(.2+k*.03),s*.07,0,0,TAU); g.fill(); } g.fillStyle = '#121313'; g.beginPath(); g.arc(0,s*.12,s*.05,0,TAU); g.fill(); }
     else if (t.type=='sun') { g.fillStyle = '#ffe14f'; g.beginPath(); g.arc(0,0,s*.18+(t.heat||0)*s*.02,0,TAU); g.fill(); g.strokeStyle = '#ffe14f'; g.lineWidth = 1.5; for (let k=0;k<8;k++) { const aa = k*Math.PI/4 + performance.now()/900; g.beginPath(); g.moveTo(Math.cos(aa)*s*.24,Math.sin(aa)*s*.24); g.lineTo(Math.cos(aa)*s*.34,Math.sin(aa)*s*.34); g.stroke(); } }
     else if (t.type=='geyser') { g.fillStyle = '#14457a'; g.beginPath(); g.arc(0,0,s*.22,0,TAU); g.fill(); g.fillStyle = '#9fe8ff'; g.beginPath(); g.arc(0,0,s*.1+(t.cd>0?0:s*.04),0,TAU); g.fill(); }
-    g.restore();
+    g.restore(); }
     if (lv>=5) { g.fillStyle = C.gold; const y0 = cy-half-s*.18; g.beginPath(); g.moveTo(cx-s*.18,y0+s*.14); g.lineTo(cx-s*.18,y0); g.lineTo(cx-s*.09,y0+s*.07); g.lineTo(cx,y0-s*.02); g.lineTo(cx+s*.09,y0+s*.07); g.lineTo(cx+s*.18,y0); g.lineTo(cx+s*.18,y0+s*.14); g.fill(); }
     // level pips (Gold Pans show the number)
     if (t.type=='pan' && t.lvl>5) { g.fillStyle = '#121313'; g.font = '700 '+Math.max(9,T*.26|0)+'px '+A.font; g.textAlign = 'center'; A.FT(g, 'Lv'+t.lvl, cx, y+T-2); }
@@ -280,7 +286,8 @@ A.register('td', { w:720, mount(host, api){
     if (!perf && !D.fly && !gh) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(e.x,e.y+r*.7,r,r*.38,0,0,TAU); g.fill(); }
     const bob = perf ? 0 : Math.sin(e.an)*r*.08;
     if (e._sd == null) e._sd = Math.random()*6;   /* ART 5: house style — breathing + soft outline; only the first STY enemies each frame get the outline buffer */
-    A.charAnim(g, e.x, e.y, {seed:e._sd, box:[-r*1.8, -r*2, r*3.6, r*3.5], feet:r*.9, plain:perf || styN++ >= STY, fast:1, noOutline:D.ghost || D.phantom}, performance.now()/1000, g => { g.translate(-e.x, -e.y);
+    A.charAnim(g, e.x, e.y, {seed:e._sd, box:[-r*1.8, -r*2, r*3.6, r*3.5], feet:r*.9, plain:perf || styN++ >= STY, fast:1, noOutline:D.ghost || D.phantom || (NA && EPIC[e.type])}, performance.now()/1000, g => { g.translate(-e.x, -e.y);
+    if (NA && EPIC[e.type] && NA.draw(g, 'trail', EPIC[e.type], e.x, e.y - r*.2 + bob, r*3)) { if (e.type=='moose' && e.chT>0) { g.strokeStyle = 'rgba(255,69,57,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(e.x,e.y,r+4,0,TAU); g.stroke(); } if (freezeT>0) { g.strokeStyle = '#bfe9ff'; g.lineWidth = 2.5; g.beginPath(); g.arc(e.x,e.y,r+3,0,TAU); g.stroke(); } return; }
     if (D.fly) { const fl = Math.sin(e.an*2)*r*.6; g.fillStyle = D.col; g.beginPath(); g.moveTo(e.x-r*1.6,e.y-fl); g.lineTo(e.x,e.y); g.lineTo(e.x+r*1.6,e.y-fl); g.lineTo(e.x,e.y-r*.4); g.fill(); g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(e.x+r*.2,e.y-r*.1); g.lineTo(e.x+r*.7,e.y); g.lineTo(e.x+r*.2,e.y+r*.15); g.fill(); }
     else if (D.ghost || D.phantom) { g.fillStyle = D.col; g.beginPath(); g.arc(e.x,e.y-r*.2+bob,r,Math.PI,0); for (let k=0;k<=4;k++) g.lineTo(e.x+r-k*r/2, e.y+r+bob+(k%2?-r*.3:r*.15)); g.fill();
       g.fillStyle = D.phantom ? '#5a2a99' : '#121313'; g.beginPath(); g.arc(e.x-r*.3,e.y-r*.3+bob,r*.18,0,TAU); g.arc(e.x+r*.3,e.y-r*.3+bob,r*.18,0,TAU); g.fill();
@@ -380,7 +387,7 @@ A.register('td', { w:720, mount(host, api){
   let uiSig = '';
   const ui = (force) => {
     const playing = state=='build' || state=='wave';
-    const sig = [sel ? upPlan(sel).n : 0, state, quiz?1:0, sel?towers.indexOf(sel)+':'+sel.lvl+':'+(sel.mode||'')+':'+(sel.buff||0):'', build, aim, spd, perf, mode, wave, Math.floor(between), queue.length-qi+enemies.length, TIDS.map(id=>gold>=TW[id].cost?1:0).join(''), Object.keys(cds).map(k=>Math.ceil(cds[k])).join(','), sel ? (gold>=upCost(sel)?1:0) : ''].join('|');
+    const sig = [NA && NA.ready('trail') ? 1 : 0, sel ? upPlan(sel).n : 0, state, quiz?1:0, sel?towers.indexOf(sel)+':'+sel.lvl+':'+(sel.mode||'')+':'+(sel.buff||0):'', build, aim, spd, perf, mode, wave, Math.floor(between), queue.length-qi+enemies.length, TIDS.map(id=>gold>=TW[id].cost?1:0).join(''), Object.keys(cds).map(k=>Math.ceil(cds[k])).join(','), sel ? (gold>=upCost(sel)?1:0) : ''].join('|');
     if (!force && sig === uiSig) return; uiSig = sig;
     quizRow.style.display = quiz && state=='build' ? 'flex' : 'none';
     menuRow.style.display = playing ? 'none' : 'flex'; towerRow.style.display = playing ? 'grid' : 'none';
@@ -392,7 +399,7 @@ A.register('td', { w:720, mount(host, api){
       Object.entries(MODES).forEach(([id,Mo])=>{ const x = mk(Mo.n+' ×'+Mo.mult,()=>{ mode = id; try { localStorage.setItem('wl-td-mode',id); } catch(e){} A.sfx('blip'); ui(); },{padding:'6px 9px'}); x.title = Mo.d; paintBtn(x,mode==id,true); mr.appendChild(x); });
       const pb = mk('Performance mode · '+(perf?'ON':'OFF'),()=>{ perf = !perf; try { localStorage.setItem('wl-td-perf', perf?'1':'0'); } catch(e){} bg = null; ui(); },{padding:'6px 9px',marginLeft:'auto'}); paintBtn(pb,perf,true); mr.appendChild(pb);
       mr.appendChild(el('div',{color:'#d8e6df',fontSize:'11px',width:'100%'},M().d+' · score ×'+M().mult+' · Bosses every 5 waves: Grizzly, Bull Moose, The Wraith, Phantom King, Stone Golem')); menuRow.appendChild(mr); return; }
-    TIDS.forEach(id=>{ const D = TW[id], x = tBtn[id]; x.textContent = ''; x.append(el('div',{overflowWrap:'anywhere'},(D.k?D.k+' · ':'')+D.n), el('div',{fontSize:'11px',fontWeight:500},D.cost+' gold')); paintBtn(x,build==id,gold>=D.cost); });
+    TIDS.forEach(id=>{ const D = TW[id], x = tBtn[id]; x.textContent = ''; { const ic = NA && NA.icon('trail', TPIC[id], 30); if (ic) { ic.style.margin = '0 auto 2px'; x.append(ic); } } x.append(el('div',{overflowWrap:'anywhere'},(D.k?D.k+' · ':'')+D.n), el('div',{fontSize:'11px',fontWeight:500},D.cost+' gold')); paintBtn(x,build==id,gold>=D.cost); });
     Object.entries(AB).forEach(([id,D])=>{ const x = aBtn[id], cd = cds[id]; x.textContent = D.k+' · '+D.n+(cd>0?' '+Math.ceil(cd)+'s':''); paintBtn(x,aim==id,cd<=0); });
     nextBtn.textContent = state=='wave' ? 'Wave '+wave+' · '+(queue.length-qi+enemies.length)+' left' : (wave==0 ? 'Space · Start wave 1' : 'Space · Next wave'); paintBtn(nextBtn,state=='build',state=='build');
     spdBtn.textContent = 'X · '+spd+'× speed'; paintBtn(spdBtn,spd!=1,true); perfBtn.textContent = 'Perf '+(perf?'ON':'OFF'); paintBtn(perfBtn,perf,true);

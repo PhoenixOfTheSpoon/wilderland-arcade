@@ -408,7 +408,7 @@ A.register('idle', { mount(host, api){
   const autoMerge = quiet => { const first = new Map(); for (let i=0;i<S.grid.length;i++) { const L = S.grid[i]; if (!L) continue; if (first.has(L)) return merge(first.get(L), i, quiet); first.set(L, i); } return false; };
   const comboMult = () => Math.min(3, 1 + combo*.05);   // tap combo tops out at ×3
   let combo = 0, comboT = 0, crack = {a:Math.random()*7, r:.6}, gcart = null, gcartT = 35 + Math.random()*30;
-  const tapRock = (sx, sy) => { comboT = .7; combo = Math.min(40, combo+1); const cm = comboMult();
+  const tapRock = (sx, sy) => { pk = {x:sx, y:sy, t}; comboT = .7; combo = Math.min(40, combo+1); const cm = comboMult();
     const boss = core || golem;
     if (boss) { const d = tapAmt()*cm*(1 + .1*U('pick')); boss.hp -= d; boss.hit = .12; boss.idle = 0; shake = .1; burst(sx, sy, core ? '#ff3a1a' : '#c9ccd1', 5); A.tone(core ? 70+Math.random()*30 : 140+Math.random()*40,.05,'square',.04); float(sx, sy-16, '-'+fmt(d), '#ffb3ab');
       if (boss.hp <= 0) bossDown(); return; }
@@ -634,8 +634,11 @@ A.register('idle', { mount(host, api){
 
   // ---------- drawing ----------
   let mT = -1, mN = 0;   /* ART 5: miners breathe with the soft outline; only the first 14 drawn each frame get the outline buffer */
+  const NA = window.WLArt;   /* 39r: Jonah's painted miners, Dot, minecart, lanterns, ore and pickaxe (new-art.js) */
   const drawMiner = (gx, x, y, L, s, swing) => { const col = LV[L].c; gx.save(); gx.translate(x, y); gx.scale(s, s);
-    if (mT !== t) { mT = t; mN = 0; } A.charAnim(gx, 0, 0, {seed:(x*.07 + y*.03) % 6, box:[-20, -40, 44, 62], feet:20, fast:1, plain:mN++ >= 14}, t, gx => {
+    if (mT !== t) { mT = t; mN = 0; } A.charAnim(gx, 0, 0, {seed:(x*.07 + y*.03) % 6, box:[-20, -40, 44, 62], feet:20, fast:1, plain:mN++ >= 14, noOutline:!!(NA && NA.ready('mines'))}, t, gx => {
+    if (NA && NA.ready('mines')) { gx.fillStyle = col; gx.beginPath(); gx.ellipse(0, 18, 17, 5, 0, 0, TAU); gx.fill(); gx.strokeStyle = 'rgba(0,0,0,.45)'; gx.lineWidth = 1.5; gx.stroke();   /* the disc has the level's colour; the picture goes round every 4 levels, so two miners side by side in level never look the same */
+      gx.save(); gx.translate(0, 18); gx.rotate(Math.sin(swing)*.1); NA.draw(gx, 'mines', 'miner-l' + ((L - 1) % 4 + 1), 2, -22, 50); gx.restore(); return; }
     gx.save(); gx.translate(10, -6); gx.rotate(-.9 + Math.sin(swing)*.8); gx.strokeStyle = '#8D5B1D'; gx.lineWidth = 3; gx.beginPath(); gx.moveTo(0,0); gx.lineTo(0,-20); gx.stroke();
     gx.strokeStyle = L>=7 ? col : '#c9ccd1'; gx.lineWidth = 3.5; gx.lineCap = 'round'; gx.beginPath(); gx.moveTo(-9,-18); gx.quadraticCurveTo(0,-24,9,-18); gx.stroke(); gx.restore();
     gx.fillStyle = col; rrect(gx,-9,-4,18,18,5); gx.fill(); gx.fillStyle = 'rgba(0,0,0,.25)'; gx.fillRect(-9,6,18,3);
@@ -657,7 +660,7 @@ A.register('idle', { mount(host, api){
     if (B.fx=='gears') for (let k=0;k<3;k++) { const x = hashL(i,900+k)*W, yy = y0 + 30 + hashL(i,950+k)*60; g.save(); g.translate(x, yy); g.rotate(t*(k%2?1:-1)); g.strokeStyle = 'rgba(255,210,58,.45)'; g.lineWidth = 3; g.beginPath(); g.arc(0,0,12,0,TAU); g.stroke(); for (let q=0;q<6;q++) { g.rotate(Math.PI/3); g.fillStyle = 'rgba(255,210,58,.45)'; g.fillRect(12,-2,5,4); } g.restore(); }
     // swinging lanterns
     [110, 250, 400].forEach(x => { const a = low ? 0 : Math.sin(t*1.6 + x*.01)*.25; g.save(); g.translate(x, y0+8); g.rotate(a); g.strokeStyle = '#3a2a1c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0,0); g.lineTo(0,14); g.stroke();
-      if (!low) { g.fillStyle = 'rgba(249,191,1,.16)'; g.beginPath(); g.arc(0,20,24,0,TAU); g.fill(); } g.fillStyle = C.gold; rrect(g,-4,14,8,10,2); g.fill(); g.restore(); }); };
+      if (!low) { g.fillStyle = 'rgba(249,191,1,.16)'; g.beginPath(); g.arc(0,20,24,0,TAU); g.fill(); } if (!(NA && NA.draw(g, 'mines', 'lantern', 0, 24, 26))) { g.fillStyle = C.gold; rrect(g,-4,14,8,10,2); g.fill(); } g.restore(); }); };
   // the biome's special things
   const drawMech = () => { const d = depthIdx(), mech = DD().b.mech, B = DD().b;
     for (const o of objs) { g.save();
@@ -699,12 +702,15 @@ A.register('idle', { mount(host, api){
     if (mech == 'pulse' && pulseOn()) { g.fillStyle = '#ffb03a'; g.font = '700 13px '+A.font; g.textAlign = 'center'; A.FT(g, 'HOT! DIG NOW ×3', ROCK.x, ROCK.y + ROCK.r + 18); }
     if (sporeN > 0) { g.fillStyle = '#9fffb0'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'SPORE BOOST ×2 · '+sporeN+' digs', 12, VIEW.y+VIEW.h-44); }
     if (noteRun > 0) { g.fillStyle = '#ff9fe8'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'NOTES '+noteRun+'/4', 12, VIEW.y+VIEW.h-44); } };
+  const ORE = {soil:'ore-topsoil', stone:'ore-topsoil', magma:'ore-copper', dragon:'ore-copper', crystal:'ore-crystal', ice:'ore-crystal', cathedral:'ore-crystal', ruins:'ore-gold', clock:'ore-gold', desert:'ore-gold'}; let pk = null;   /* 39r: which layers dig a painted ore; the others keep their own rock */
+  const drawPick = () => { if (!pk || !NA) return; const u = (t - pk.t)/.22; if (u < 0 || u > 1) { pk = null; return; } g.save(); g.translate(pk.x + 20, pk.y - 4); g.rotate(-1.1 + 1.3*Math.sin(u*Math.PI)); NA.draw(g, 'mines', 'pickaxe', 0, -16, 46); g.restore(); };
   const drawRock = () => { const B = DD().b, hot = pulseOn(), pulse = lowFx() ? 1 : 1 + Math.sin(t*2)*.02; g.save(); g.translate(ROCK.x, ROCK.y); g.scale(pulse, pulse);
     if (hot && !lowFx()) { g.fillStyle = 'rgba(255,140,40,.35)'; g.beginPath(); g.arc(0, 0, ROCK.r+18, 0, TAU); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(4, ROCK.r*.7, ROCK.r*.9, 10, 0, 0, TAU); g.fill();
+    if (!(ORE[B.id] && NA && NA.draw(g, 'mines', ORE[B.id], 0, -4, ROCK.r*2.4))) {
     g.fillStyle = hot ? '#8a4a2a' : '#5b5b60'; g.beginPath(); for (let k=0;k<11;k++) { const a = k/11*TAU, rr = ROCK.r*(.82 + .18*Math.sin(k*2.3 + depthIdx())); g.lineTo(Math.cos(a)*rr, Math.sin(a)*rr*.82); } g.closePath(); g.fill();
     g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(-14, -16, 20, 11, -.4, 0, TAU); g.fill();
-    for (let k=0;k<7;k++) { const a = k*1.1 + depthIdx(), rr = 10 + (k*11)%28; g.fillStyle = B.ore; g.beginPath(); g.moveTo(Math.cos(a)*rr, Math.sin(a)*rr*.8-5); g.lineTo(Math.cos(a)*rr+5, Math.sin(a)*rr*.8); g.lineTo(Math.cos(a)*rr, Math.sin(a)*rr*.8+5); g.lineTo(Math.cos(a)*rr-5, Math.sin(a)*rr*.8); g.fill(); }
+    for (let k=0;k<7;k++) { const a = k*1.1 + depthIdx(), rr = 10 + (k*11)%28; g.fillStyle = B.ore; g.beginPath(); g.moveTo(Math.cos(a)*rr, Math.sin(a)*rr*.8-5); g.lineTo(Math.cos(a)*rr+5, Math.sin(a)*rr*.8); g.lineTo(Math.cos(a)*rr, Math.sin(a)*rr*.8+5); g.lineTo(Math.cos(a)*rr-5, Math.sin(a)*rr*.8); g.fill(); } }
     const gl = lowFx() ? .8 : .55+.45*Math.sin(t*8), ccx = Math.cos(crack.a)*40*crack.r, ccy = Math.sin(crack.a)*34*crack.r; g.strokeStyle = 'rgba(255,255,255,'+gl+')'; g.lineWidth = 3; g.beginPath(); g.moveTo(ccx-8,ccy-6); g.lineTo(ccx-2,ccy-1); g.lineTo(ccx-4,ccy+4); g.lineTo(ccx+7,ccy+7); g.stroke();
     // cracks spread as the layer nears breakthrough
     const nd = DEPTHS[depthIdx()+1]; if (nd) { const f = Math.max(0, Math.min(1, (S.life - DD().at)/(nd.at - DD().at))); g.strokeStyle = 'rgba(20,10,4,.55)'; g.lineWidth = 2; for (let k=0;k<Math.floor(f*7);k++) { const a = k*.9; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(a)*ROCK.r*.5, Math.sin(a)*ROCK.r*.4); g.lineTo(Math.cos(a+.3)*ROCK.r*.85, Math.sin(a+.3)*ROCK.r*.7); g.stroke(); } }
@@ -717,9 +723,9 @@ A.register('idle', { mount(host, api){
     if (!S.chests[d]) { const cp = chestPos(d), gl = GL()>=5 && !lowFx() ? .35+.3*Math.sin(t*4) : .12; g.fillStyle = 'rgba(249,191,1,'+gl+')'; g.beginPath(); g.arc(cp.x, cp.y, 26, 0, TAU); g.fill();
       g.fillStyle = '#8D5B1D'; rrect(g, cp.x-15, cp.y-10, 30, 21, 4); g.fill(); g.fillStyle = C.gold; g.fillRect(cp.x-15, cp.y-3, 30, 4); g.fillRect(cp.x-3, cp.y-4, 6, 8); }
     if (!core && !golem) drawRock();
-    drawMech();
+    drawMech(); drawPick();
     // miners working on the ledge
-    let k = 0; const shown = 9; for (let q=0;q<S.grid.length;q++) { const L = S.grid[q]; if (!L) continue; if (k < shown) drawMiner(g, 46 + k*24 + (mech=='dragon' ? 150 : 0)*0, LEDGE+20, L, .8, lowFx() ? 1.2 : t*6 + q); k++; }
+    let k = 0; const shown = 9; for (let q=0;q<S.grid.length;q++) { const L = S.grid[q]; if (!L) continue; if (k < shown) drawMiner(g, 46 + k*24, LEDGE + (NA && NA.ready("mines") ? 15 : 20), L, .8, lowFx() ? 1.2 : t*6 + q); k++; }
     if (k > shown) { g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'left'; A.FT(g, '+'+(k-shown), 46 + shown*24, LEDGE+18); }
     if (!minerCount()) { g.fillStyle = '#ffb3ab'; g.font = '700 14px '+A.font; g.textAlign = 'center'; A.FT(g, 'No miners! Hire one below', 140, LEDGE+14); }
     // gems
@@ -729,7 +735,8 @@ A.register('idle', { mount(host, api){
       else { g.fillStyle = col; g.beginPath(); g.moveTo(gm.x, gy-15); g.lineTo(gm.x+11, gy-4); g.lineTo(gm.x, gy+13); g.lineTo(gm.x-11, gy-4); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(gm.x, gy-15); g.lineTo(gm.x+4, gy-4); g.lineTo(gm.x-11, gy-4); g.fill(); }
       if (gm.life !== undefined) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(gm.x, gy, R-3, -Math.PI/2, -Math.PI/2 + TAU*Math.max(0, gm.life/gemLife())); g.stroke(); } }
     // golden cart rolling along the ledge
-    if (gcart) { const ty = LEDGE+10, gx = gcart.x; g.fillStyle = C.gold; rrect(g, gx-22, ty-16, 44, 20, 5); g.fill(); g.fillStyle = '#fff6b0'; g.beginPath(); g.ellipse(gx, ty-16, 18, 7, 0, Math.PI, 0); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(gx-12, ty+5, 4, 0, TAU); g.arc(gx+12, ty+5, 4, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, 'TAP!', gx, ty-26); }
+    if (gcart && NA && NA.draw(g, 'mines', 'minecart', gcart.x, LEDGE - 6, 58)) { g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, 'TAP!', gcart.x, LEDGE - 34); }
+    else if (gcart) { const ty = LEDGE+10, gx = gcart.x; g.fillStyle = C.gold; rrect(g, gx-22, ty-16, 44, 20, 5); g.fill(); g.fillStyle = '#fff6b0'; g.beginPath(); g.ellipse(gx, ty-16, 18, 7, 0, Math.PI, 0); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(gx-12, ty+5, 4, 0, TAU); g.arc(gx+12, ty+5, 4, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, 'TAP!', gx, ty-26); }
     // hazard
     if (hazard) { const f = hazard.fuse/hazard.max, pul = .5+.5*Math.sin(t*10); g.fillStyle = 'rgba(255,69,57,'+(.25+.25*pul)+')'; g.beginPath(); g.arc(hazard.x, hazard.y, 26, 0, TAU); g.fill(); g.fillStyle = '#FF4539'; g.beginPath(); g.moveTo(hazard.x, hazard.y-16); g.lineTo(hazard.x+15, hazard.y+11); g.lineTo(hazard.x-15, hazard.y+11); g.fill(); g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'center'; A.FT(g, '!', hazard.x, hazard.y+8);
       g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(hazard.x, hazard.y, 30, -Math.PI/2, -Math.PI/2 + TAU*f); g.stroke(); g.font = '700 11px '+A.font; A.FT(g, hazard.n.toUpperCase(), hazard.x, hazard.y-36); }
@@ -748,7 +755,7 @@ A.register('idle', { mount(host, api){
     if (mech == 'dark' && !lowFx()) { const gr = g.createRadialGradient(lamp.x, lamp.y, 20, lamp.x, lamp.y, 110); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.93)'); g.fillStyle = gr; g.fillRect(0, VIEW.y + oy, W, VIEW.h); }
     if (core && !lowFx()) { g.fillStyle = 'rgba(255,40,10,'+(.05+.05*Math.sin(t*3))+')'; g.fillRect(0, VIEW.y, W, VIEW.h); } };
   // Dot the Mole
-  const drawMole = (x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#6b4a3a'; g.beginPath(); g.arc(0, 4, 20, 0, TAU); g.fill(); g.fillStyle = '#ffb3c8'; g.beginPath(); g.arc(0, 10, 6, 0, TAU); g.fill();
+  const drawMole = (x, y, s) => { if (NA && NA.draw(g, 'mines', 'dot-mole', x, y, 58*s)) return; g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#6b4a3a'; g.beginPath(); g.arc(0, 4, 20, 0, TAU); g.fill(); g.fillStyle = '#ffb3c8'; g.beginPath(); g.arc(0, 10, 6, 0, TAU); g.fill();
     g.fillStyle = '#121313'; g.beginPath(); g.arc(-7, 0, 2.4, 0, TAU); g.arc(7, 0, 2.4, 0, TAU); g.fill(); g.fillStyle = '#e8d0c0'; g.beginPath(); g.ellipse(-12, 18, 6, 4, 0, 0, TAU); g.ellipse(12, 18, 6, 4, 0, 0, TAU); g.fill();
     g.fillStyle = C.gold; g.beginPath(); g.arc(0, -8, 17, Math.PI, 0); g.fill(); g.fillRect(-20, -9, 40, 4); g.fillStyle = '#fffbe0'; g.beginPath(); g.arc(0, -16, 4, 0, TAU); g.fill(); g.restore(); };
   const wrapText = (txt, x, y, mw, lh) => { const words = txt.split(' '); let line = '', yy = y; for (const wd of words) { const test = line ? line+' '+wd : wd; if (g.measureText(test).width > mw && line) { A.FT(g, line, x, yy); line = wd; yy += lh; } else line = test; } if (line) A.FT(g, line, x, yy); };
