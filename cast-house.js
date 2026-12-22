@@ -26,7 +26,7 @@ C.anim = (g, x, y, o, t, draw) => { const s = o.s || 1, z = H.zoomOf(g), dpr = w
   const d = STYLE.px/z, a0 = g.globalAlpha; g.globalAlpha = a0*STYLE.outline; if (!o.noOutline) for (const [ox, oy] of (o.fast ?   /* glowing/ghostly things skip the outline (it would ring their glow) */ [[-d, 0], [d, 0], [0, -d], [0, d]] : [[-d, 0], [d, 0], [0, -d], [0, d], [-d*.7, -d*.7], [d*.7, -d*.7], [-d*.7, d*.7], [d*.7, d*.7]])) g.drawImage(sil, 0, 0, W, Hh, bx[0] + ox, bx[1] + oy, bx[2], bx[3]);
   g.globalAlpha = a0; g.drawImage(buf, 0, 0, W, Hh, bx[0], bx[1], bx[2], bx[3]); g.restore(); };
 // ---------- the cast, animated ----------
-C.mau = (g, x, y, o, t) => { o = o || {}; let st = o.st || 'stand'; if (st == 'stand' && idle(3, t, 13, 1.7) >= 0) st = 'sniff';   // every ~13 s he sniffs for snacks
+C.mau = (g, x, y, o, t) => { o = o || {}; let st = o.st || 'stand'; if (st == 'stand' && idle(3, t, 13, 1.7) >= 0) st = 'sniff'; if (window.WLSnow && window.WLSnow.mau(g, x, y, {...o, st}, t)) return;   // every ~13 s he sniffs for snacks
   C.anim(g, x, y, {s:o.s, seed:3, walk:st == 'march' ? (o.walk || t) : 0, box:[-48, -80, 100, 112], flash:o.flash}, t, b => O.mau(b, 0, 0, {...o, st}, t)); };
 C.hcat = (g, x, y, o, t) => { o = o || {}; let pose = o.pose || 'sit'; if (pose == 'sit' && !o.ghost && idle(o.seed || 1, t, 17, 2.2) >= 0) pose = 'groom';   // cats groom now and then
   C.anim(g, x, y, {s:o.s, seed:o.seed || 1, walk:o.walk, box:[-50, -70, 100, 100], feet:o.ghost ? 10 : 17}, t, b => O.hcat(b, 0, 0, {...o, pose}, t)); };

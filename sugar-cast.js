@@ -5,9 +5,9 @@
 // The figures look at the player, so they flip left / right and never turn. R = the picture swings to the right (it is mirrored to swing left).
 (function () {
   'use strict';
-  const SS = window.WLSugar = window.WLSugar || {}, C = 96, N = {idle:[0, 4, 5], walk:[4, 8, 10], attack:[12, 8, 14], hurt:[20, 4, 12], defeat:[24, 6, 8]};
+  const SS = window.WLSugar = window.WLSugar || {}, C = 96, N = {idle:[0, 4, 5], walk:[4, 8, 10], attack:[12, 8, 14], hurt:[20, 4, 12], defeat:[24, 6, 8], special:[30, 8, 12]};   // special: only hero-mau has it (Jonah's own Mau Mau, 40j): while his belly flop shield is up
   // key:[figure height / cell, feet / cell (both measured when packed), swings right?]
-  const K = {'hero-sorc':[.742, .992, 0], 'hero-donut':[.725, .979, 1], 'hero-knight':[.716, .992, 0], 'hero-mau':[.904, .985, 1], 'troop-butter':[.706, .982, 1], 'troop-cannoneer':[.788, .991, 0], 'troop-duck':[.774, .983, 1], 'troop-duckknight':[.833, .991, 1],
+  const K = {'hero-sorc':[.742, .992, 0], 'hero-donut':[.725, .979, 1], 'hero-knight':[.716, .992, 0], 'hero-mau':[.898, .902, 1], 'troop-butter':[.706, .982, 1], 'troop-cannoneer':[.788, .991, 0], 'troop-duck':[.774, .983, 1], 'troop-duckknight':[.833, .991, 1],
     'troop-golem':[.698, .973, 1], 'troop-juggler':[.772, .983, 1], 'troop-melee':[.706, .971, 0], 'troop-paladin':[.713, .991, 0], 'troop-ranged':[.636, .966, 0], 'troop-sorcerer':[.938, .984, 0]};
   // a troop's name starts with this: [picture, height in map pixels, wash of colour (so barracks levels 1 to 3 do not look the same)]
   const T = {Brown:['troop-melee', 25, '#dcae82'], Gummy:['troop-melee', 28, '#ff9cc2'], Donut:['troop-melee', 30, ''], Deep:['troop-butter', 37, ''], Caramel:['troop-golem', 34, ''], Peppermint:['troop-paladin', 33, ''],
@@ -27,6 +27,7 @@
   const fallen = (g, t, low) => { for (const q of live) { if (!q.dead) continue; live.delete(q); const s = st.get(q); if (s && s.D && !low && falls.length < 14 && t - s.t < 1) falls.push({x:s.x, y:s.y, left:s.left, D:s.D, t0:t}); } if (live.size > 200) live.clear();
     if (falls.length) { falls = falls.filter(f => t >= f.t0 && t - f.t0 < 1.3); for (const f of falls) { const pic = get(f.D[0], f.D[2]); if (!pic) continue; g.save(); g.globalAlpha = Math.min(1, (1.3 - (t - f.t0))*2.5); put(g, pic, f.D[0], 'defeat', Math.floor((t - f.t0)*N.defeat[2]), f.x, f.y + 9, f.D[1], f.left); g.restore(); } } };
   const hero = (g, H, x, y, t, id) => { const k = 'hero-' + id; if (!K[k]) return false; const pic = get(k); if (!pic) return false; const s = pose(H, x, y, t, H.cd || 0); if (t - s.atk < .5) { const a = id == 'knight' || id == 'mau' ? H.face : H.aim; if (a != null) s.left = Math.cos(a) < 0 ? 1 : 0; }
+    if (id == 'mau' && (H.bellyT || 0) > 0 && s.p[0] != 'attack') s.p = ['special', Math.floor(t*12) % 8];
     put(g, pic, k, s.p[0], s.p[1], x, y + 12, HT[id], s.left);
     if (H.shield) { g.strokeStyle = 'rgba(95,200,255,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y - 8, 24, 0, Math.PI*2); g.stroke(); }   /* the knight's raised shield still has to be seen */
     if (id == 'mau' && (H.bellyT || 0) > 0) { g.strokeStyle = '#F9BF01'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 8, 25, 0, Math.PI*2); g.stroke(); } C2.lastH = {k, a:s.p[0], n:s.p[1]}; return true; };
