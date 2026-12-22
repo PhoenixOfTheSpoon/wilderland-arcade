@@ -3877,3 +3877,8 @@ LEFT, in order:
 ## MAU MAU (builder chat, Dec 22, right after 40i) — ROYAL GUARD MAU MAU, Jonah's own redesign
 - From Royal-Guard-Mau-Mau-Redesigns.zip: art/kingdom/mau.webp (blue tabard; 128 px: walk, attack, idle + hurt, defeat, special) and art/sugar/hero-mau.webp (purple tabard; the old hooded guard is gone; frames 30-37 = special, shown while his Shield Belly is up).
 - C.mau in cast-house.js asks WLSnow.mau first, so he changes everywhere at once: walking with you, cage, dialogue, raids, story, buildings and his duel (sq_mau). flop and sleep use his belly-flop frame. The code-drawn cat stays as the fallback while the picture loads. Look only.
+
+## 2026-12-40k (builder chat, Dec 22 ~19:15 UTC) — ARCFALL KINGDOM: bow auto target, charred bushes; the plan and picture list for the big update
+- Jonah: "add auto target for bow make sure player automatically faces the same way too" and "I see green bushes in the volcanic place". arcfall.js: findTarget / openLine / aimAngle(k) / drawTarget; while P.draw >= 0 the hero turns to the target (20 rad/s) instead of his walking direction, P.hold keeps that for 0.3 s after the shot; the arrow leads a moving enemy (e.mvx, e.mvy). emberBush() recolours the green bush once for region 3.
+- PLAN: specs/arcfall-adventure.md (his answers; tiers T1-T6 wait for his art) and specs/arcfall-art-list-2.md (431 pictures in 10 batches, sent to him).
+- TESTS RUN: dev-tests/arcfall.js all pass (new 17 to 19; test 16 now compares the direction, not the raw angle). NOT TESTED: touch by hand, a real Chromebook, how the lock feels in a crowd.
