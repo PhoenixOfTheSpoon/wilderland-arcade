@@ -1,7 +1,9 @@
-// Wilderland Arcade · SECRETS — a story-and-puzzle adventure.
+// Wilderland Arcade , SECRETS, a story-and-puzzle adventure.
 // Juniper, the old keeper of the Wilderland Arcade, has vanished. Follow her trail through six places, solve a puzzle in each
 // one, and look closely: every scene hides little secrets (15 in all). Progress saves forever (P.secrets) and every puzzle and
-// secret pays tickets once. Tap things to look at them; the 💡 button gives gentle hints.
+// secret pays tickets once. Tap things to look at them; the Hint button gives gentle hints.
+// 39x (Games Polish lap 1): drawn pictures instead of emoji, a clock you can see while you set it, puzzles that fit on a phone, Escape closes a puzzle first,
+// the ending cannot be lost, a save is never thrown away, found secrets get a star, How to play card with the Keeper's journal and six stamps.
 (function(){
 const A = window.Arcade, C = A.C;
 const stat = (api,k,v,m) => { try { api.stat && api.stat(k,v,m); } catch(e){} };
@@ -10,58 +12,105 @@ const H = (tag, attrs, ...kids) => { const e = document.createElement(tag); for 
 const shuffle = a => { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------------- the story ----------------
-const ITEMS = {key:'🗝️ Brass Key', map:'🗺️ Juniper’s Map', feather:'🪶 Silver Feather', crystal:'💎 Glowing Crystal', page:'📜 Old Page', gear:'⚙️ Clock Gear', heart:'💚 Heart of the Arcade'};
+const ITEMS = {key:'Brass Key', map:'Juniper\u2019s Map', feather:'Silver Feather', crystal:'Glowing Crystal', page:'Old Page', gear:'Clock Gear', heart:'Heart of the Arcade'};
 const SCENES = [
   { id:'attic', n:'The Arcade Attic', sky:['#3a2a1c','#1c140c'],
-    intro:['Juniper, the keeper of the Wilderland Arcade, has vanished. All she left was a note:', '“Follow the secrets. Start in the attic. — J”', 'The attic is dusty and quiet. A big old trunk sits in the corner, with a 3-number lock.'],
-    hint:['Count things in the room.', 'The note on the trunk tells you the order: foxes, then birds, then stars.', 'There are 3 foxes in the painting, 7 birds on the wire and 5 stars in the window: 3 – 7 – 5.'],
-    puzzle:'lock', reward:'key', next:'The trunk creaks open! Inside: a brass key and Juniper’s map. The map shows a path into the Whispering Woods.' },
+    intro:['Juniper, the keeper of the Wilderland Arcade, has vanished. All she left was a note:', '\u201cFollow the secrets. Start in the attic. J.\u201d', 'The attic is dusty and quiet. A big old trunk sits in the corner, with a 3-number lock.'],
+    hint:['Count things in the room.', 'The note on the trunk tells you the order: foxes, then birds, then stars.', 'There are 3 foxes in the painting, 7 birds on the wire and 5 stars in the window: 3, 7, 5.'],
+    puzzle:'lock', reward:'key', next:'The trunk creaks open! Inside: a brass key and Juniper\u2019s map. The map shows a path into the Whispering Woods.' },
   { id:'woods', n:'The Whispering Woods', sky:['#0f3a2a','#07160f'],
     intro:['The woods hum softly. An old owl sits above a gate made of twisted branches.', 'Four lanterns hang by the gate, each a different colour.'],
-    hint:['Tap the owl to hear its song.', 'The lanterns light up in the owl’s order. Tap them in the same order.', 'Watch closely — the owl can sing it again as many times as you like.'],
+    hint:['Tap the owl to hear its song.', 'The lanterns light up in the owl\u2019s order. Tap them in the same order.', 'Watch closely, the owl can sing it again as many times as you like.'],
     puzzle:'song', reward:'feather', next:'The gate untwists itself. Behind it, the owl drops a silver feather and points its wing toward a cave.' },
   { id:'cave', n:'The Crystal Cave', sky:['#1a1f40','#0a0c1e'],
     intro:['Inside the cave, a thin beam of light shines from a crack in the wall.', 'Mirrors stand on the floor. The big crystal at the far end is dark.'],
     hint:['Tap a mirror to turn it.', 'The light bounces off each mirror like a ball off a wall.', 'Get the beam to the big crystal on the right. Not every mirror needs to be used.'],
-    puzzle:'beam', reward:'crystal', next:'The crystal blazes with light and pops free. In its glow you see a staircase going down… to a library under water?' },
+    puzzle:'beam', reward:'crystal', next:'The crystal blazes with light and pops free. In its glow you see a staircase going down... to a library under water?' },
   { id:'library', n:'The Sunken Library', sky:['#0a3a4a','#04161e'],
     intro:['Bookshelves rise into the water above you. Fish swim between the pages.', 'One huge book lies open. Its words are scrambled into a secret code.'],
-    hint:['Look for a bookmark — Juniper always leaves notes.', 'The bookmark says: “Every letter takes three steps back.”', 'Turn the code wheel until the words make sense. Try moving it 3 steps.'],
-    puzzle:'cipher', reward:'page', next:'The page reads: “THE KEEPER WAITS IN THE CLOCK TOWER.” It slides free of the book and floats into your hands.' },
+    hint:['Look for a bookmark, Juniper always leaves notes.', 'The bookmark says: \u201cEvery letter takes three steps back.\u201d', 'Turn the code wheel until the words make sense. Try moving it 3 steps.'],
+    puzzle:'cipher', reward:'page', next:'The page reads: \u201cTHE KEEPER WAITS IN THE CLOCK TOWER.\u201d It slides free of the book and floats into your hands.' },
   { id:'tower', n:'The Clock Tower', sky:['#4a2a5a','#1a0a24'],
-    intro:['Gears tick all around. The giant clock face has pictures instead of numbers.', 'Carved under the clock: “Wake me when the little hand sleeps with the moon and the big hand finds the fox.”'],
-    hint:['The little hand is the hour hand. The big hand is the minute hand.', 'Find the moon picture and the fox picture on the clock face.', 'The moon is where 9 would be and the fox is where 6 would be — set the clock to 9:30.'],
-    puzzle:'clock', reward:'gear', next:'BONG! A hidden door opens behind the clock. A last gear drops out — and a voice calls from far below: “Is someone there?”' },
-  { id:'vault', n:'The Keeper’s Vault', sky:['#2a3a1a','#0e1808'],
-    intro:['Deep under the arcade is a round stone door with a sliding picture puzzle on it.', 'From behind the door: “It’s me, Juniper! The door jammed while I was guarding the Heart of the Arcade. Put the picture back together!”'],
-    hint:['Tap a tile next to the empty space to slide it.', 'Build the top row first, then the left side, then the rest.', 'Take your time — there’s no timer. The finished picture is the Wilderland tree.'],
-    puzzle:'slide', reward:'heart', next:'The door rumbles open. Juniper hugs you! “You followed every clue. The Heart of the Arcade is safe — and so am I.”' },
+    intro:['Gears tick all around. The giant clock face has pictures instead of numbers.', 'Carved under the clock: \u201cWake me when the little hand sleeps with the moon and the big hand finds the fox.\u201d'],
+    hint:['The little hand is the hour hand. The big hand is the minute hand.', 'Find the moon picture and the fox picture on the clock face.', 'The moon is where 9 would be and the fox is where 6 would be, set the clock to 9:30.'],
+    puzzle:'clock', reward:'gear', next:'BONG! A hidden door opens behind the clock. A last gear drops out, and a voice calls from far below: \u201cIs someone there?\u201d' },
+  { id:'vault', n:'The Keeper\u2019s Vault', sky:['#2a3a1a','#0e1808'],
+    intro:['Deep under the arcade is a round stone door with a sliding picture puzzle on it.', 'From behind the door: \u201cIt\u2019s me, Juniper! The door jammed while I was guarding the Heart of the Arcade. Put the picture back together!\u201d'],
+    hint:['Tap a tile next to the empty space to slide it.', 'Build the top row first, then the left side, then the rest.', 'Take your time, there\u2019s no timer. The finished picture is the Wilderland tree.'],
+    puzzle:'slide', reward:'heart', next:'The door rumbles open. Juniper hugs you! \u201cYou followed every clue. The Heart of the Arcade is safe, and so am I.\u201d' },
 ];
-// hidden secrets: tiny things you can tap in each scene (x, y in a 480×300 picture)
+// hidden secrets: tiny things you can tap in each scene (x, y in a 480x300 picture)
 const SECRETS = {
-  attic:[{id:'mouse', x:56, y:262, r:16, t:'A tiny mouse peeks out of a hole in the wall. It’s wearing a tiny keeper’s hat!'}, {id:'initial', x:420, y:46, r:16, t:'Carved into the beam: “J was here.” Juniper has been up here a lot.'}, {id:'yoyo', x:250, y:280, r:14, t:'A yo-yo under the floorboard! There’s a note on it: “Secret #1 of the Wilderland. Keep looking.”'}],
-  woods:[{id:'gnome', x:66, y:250, r:16, t:'A garden gnome is hiding behind the mushroom. He winks at you.'}, {id:'clover', x:400, y:276, r:12, t:'A four-leaf clover! Lucky you.'}, {id:'eyes', x:140, y:110, r:14, t:'Two glowing eyes in the dark… it’s just a friendly raccoon.'}],
-  cave:[{id:'bat', x:90, y:44, r:16, t:'A little bat sleeps upside down, snoring softly.'}, {id:'drawing', x:200, y:240, r:16, t:'An old cave drawing of… an arcade cabinet? People have played games for a very long time.'}],
-  library:[{id:'fish', x:430, y:70, r:16, t:'A fish swims by wearing reading glasses.'}, {id:'book', x:44, y:150, r:14, t:'A book titled “SECRETS OF THE WILDERLAND, Volume 2.” Volume 1 is missing…'}, {id:'pearl', x:330, y:270, r:12, t:'A shiny pearl, half buried in the sand.'}],
-  tower:[{id:'pigeon', x:430, y:40, r:16, t:'A pigeon guards a tiny nest of three golden eggs.'}, {id:'bell', x:60, y:60, r:16, t:'Scratched on the bell: “J + the arcade, forever.”'}],
-  vault:[{id:'lantern', x:440, y:250, r:14, t:'A lantern that never goes out. Juniper says it was lit on the day the arcade opened.'}, {id:'photo', x:46, y:90, r:16, t:'An old photo of the first players of the Wilderland Arcade. One of them looks a lot like you…'}],
+  attic:[{id:'mouse', x:56, y:262, r:16, t:'A tiny mouse peeks out of a hole in the wall. It\u2019s wearing a tiny keeper\u2019s hat!'}, {id:'initial', x:420, y:46, r:16, t:'Carved into the beam: \u201cJ was here.\u201d Juniper has been up here a lot.'}, {id:'yoyo', x:250, y:280, r:14, t:'A yo-yo under the floorboard! There\u2019s a note on it: \u201cSecret #1 of the Wilderland. Keep looking.\u201d'}],
+  woods:[{id:'gnome', x:66, y:250, r:16, t:'A garden gnome is hiding behind the mushroom. He winks at you.'}, {id:'clover', x:400, y:276, r:12, t:'A four-leaf clover! Lucky you.'}, {id:'eyes', x:140, y:110, r:14, t:'Two glowing eyes in the dark... it\u2019s just a friendly raccoon.'}],
+  cave:[{id:'bat', x:90, y:44, r:16, t:'A little bat sleeps upside down, snoring softly.'}, {id:'drawing', x:200, y:240, r:16, t:'An old cave drawing of... an arcade cabinet? People have played games for a very long time.'}],
+  library:[{id:'fish', x:430, y:70, r:16, t:'A fish swims by wearing reading glasses.'}, {id:'book', x:44, y:150, r:14, t:'A book titled \u201cSECRETS OF THE WILDERLAND, Volume 2.\u201d Volume 1 is missing...'}, {id:'pearl', x:330, y:270, r:12, t:'A shiny pearl, half buried in the sand.'}],
+  tower:[{id:'pigeon', x:430, y:40, r:16, t:'A pigeon guards a tiny nest of three golden eggs.'}, {id:'bell', x:60, y:60, r:16, t:'Scratched on the bell: \u201cJ + the arcade, forever.\u201d'}],
+  vault:[{id:'lantern', x:440, y:250, r:14, t:'A lantern that never goes out. Juniper says it was lit on the day the arcade opened.'}, {id:'photo', x:46, y:90, r:16, t:'An old photo of the first players of the Wilderland Arcade. One of them looks a lot like you...'}],
 };
 const N_SECRETS = Object.values(SECRETS).reduce((a, l) => a + l.length, 0);
 
-// ---------------- scene pictures (SVG, 480×300) ----------------
-const svg = (inner, sky) => '<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient></defs><rect width="480" height="300" fill="url(#sk)"/>'+inner+'</svg>';
+// ---------------- 39x drawn pictures (24 x 24, bold ink outlines; no emoji anywhere in this game) ----------------
+const INK = '#241a12';
+const gI = inner => '<g stroke="'+INK+'" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+inner+'</g>';
+const dot = (x, y, r, c) => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+(c || INK)+'" stroke="none"/>';
+const PIC = {
+  pine:'<rect x="10.5" y="17" width="3" height="5" fill="#8D5B1D"/><path d="M12 2l6 8h-3l4 7h-14l4 -7h-3z" fill="#2f7d4f"/>',
+  mushroom:'<path d="M9.5 13h5l1 8h-7z" fill="#f3efe0"/><path d="M3 13q0 -10 9 -10q9 0 9 10z" fill="#c9503c"/>'+dot(9, 8, 1.5, '#f3efe0')+dot(15, 9, 1.2, '#f3efe0'),
+  star:'<path d="M12 2l3 6.5l7 .8l-5.2 4.8l1.5 7l-6.3 -3.6l-6.3 3.6l1.5 -7l-5.2 -4.8l7 -.8z" fill="#e8b93c"/>',
+  owl:'<path d="M5 5l3 2.5h8l3 -2.5v11q0 6 -7 6q-7 0 -7 -6z" fill="#8a6a44"/><circle cx="9" cy="11" r="2.6" fill="#f3efe0"/><circle cx="15" cy="11" r="2.6" fill="#f3efe0"/>'+dot(9, 11, .9)+dot(15, 11, .9)+'<path d="M11 14.5h2l-1 2z" fill="#e8b93c"/>',
+  flower:'<path d="M12 13v9" fill="none"/>'+[0,1,2,3,4].map(i => '<circle cx="'+(12+Math.cos(i*1.257-1.57)*5).toFixed(1)+'" cy="'+(9+Math.sin(i*1.257-1.57)*5).toFixed(1)+'" r="3.3" fill="#e79ab0"/>').join('')+'<circle cx="12" cy="9" r="2.6" fill="#e8b93c"/>',
+  fox:'<path d="M4 3l5 4h6l5 -4l-1 9l-7 9l-7 -9z" fill="#d9773a"/><path d="M8 14l4 7l4 -7q-4 -2 -8 0z" fill="#f3efe0"/>'+dot(9, 11, 1)+dot(15, 11, 1)+dot(12, 19.6, 1),
+  frog:'<circle cx="7" cy="7" r="3.2" fill="#6fae5a"/><circle cx="17" cy="7" r="3.2" fill="#6fae5a"/><ellipse cx="12" cy="14" rx="9" ry="7" fill="#6fae5a"/>'+dot(7, 7, 1.1)+dot(17, 7, 1.1)+'<path d="M7 15q5 4 10 0" fill="none"/>',
+  rock:'<path d="M3 20l2 -9l6 -5l7 3l3 11z" fill="#9a968c"/><path d="M9 12l3 2M14 16l3 -1" fill="none"/>',
+  moon:'<path d="M15 2a10 10 0 1 0 7 15a8.5 8.5 0 0 1 -7 -15z" fill="#f0e2a0"/>',
+  leaf:'<path d="M12 21q-9 -4 -8 -15q10 -1 13 6q1 4 -5 9z" fill="#c9653a"/><path d="M6 8q5 5 6 13" fill="none"/>',
+  bear:'<circle cx="5.5" cy="6" r="3" fill="#8a5a3a"/><circle cx="18.5" cy="6" r="3" fill="#8a5a3a"/><circle cx="12" cy="13" r="9" fill="#8a5a3a"/><ellipse cx="12" cy="16" rx="4" ry="3" fill="#e8d4b0"/>'+dot(8.5, 11, 1)+dot(15.5, 11, 1)+dot(12, 15, 1.2),
+  sun:[0,1,2,3,4,5,6,7].map(i => '<path d="M12 1v3.4" fill="none" stroke-width="2.2" transform="rotate('+(i*45)+' 12 12)"/>').join('')+'<circle cx="12" cy="12" r="5.6" fill="#e8b93c"/>',
+  key:'<path d="M11 10.5h11v3h-2v3h-3v-3h-6z" fill="#e8b93c"/><circle cx="7" cy="12" r="4.8" fill="#e8b93c"/>'+dot(7, 12, 1.6),
+  map:'<path d="M3 5l6 -2l6 2l6 -2v16l-6 2l-6 -2l-6 2z" fill="#e8d4b0"/><path d="M9 3v16M15 5v16" fill="none"/>',
+  feather:'<path d="M20 3q-13 1 -14 13l-3 5l5 -3q12 -1 12 -15z" fill="#cfd6dc"/><path d="M6 18l10 -11" fill="none"/>',
+  crystal:'<path d="M12 2l7 7l-7 13l-7 -13z" fill="#8fd0e0"/><path d="M5 9h14M12 2v20" fill="none"/>',
+  page:'<path d="M5 3h10l4 4v14h-14z" fill="#f3efe0"/><path d="M8 10h8M8 13h8M8 16h5" fill="none"/>',
+  gear:[0,1,2,3,4,5,6,7].map(i => '<rect x="10.3" y="1.5" width="3.4" height="5" fill="#b9892b" transform="rotate('+(i*45)+' 12 12)"/>').join('')+'<circle cx="12" cy="12" r="7" fill="#b9892b"/><circle cx="12" cy="12" r="2.6" fill="#f3efe0"/>',
+  heart:'<path d="M12 21q-10 -7 -9 -13q1 -5 5 -5q3 0 4 3q1 -3 4 -3q4 0 5 5q1 6 -9 13z" fill="#3fae5a"/>',
+  bulb:'<path d="M8 15q-4 -3 -4 -7a8 8 0 0 1 16 0q0 4 -4 7z" fill="#f0e2a0"/><rect x="9" y="16" width="6" height="5" rx="1" fill="#9a968c"/>',
+  lens:'<path d="M15 15l6 6" fill="none" stroke-width="5"/><path d="M15.5 15.5l5.5 5.5" fill="none" stroke="#b9892b" stroke-width="2.4"/><circle cx="10" cy="10" r="6.8" fill="#bfe6ff" stroke="#b9892b" stroke-width="3.6"/><circle cx="10" cy="10" r="8.6" fill="none" stroke-width="1.2"/><circle cx="10" cy="10" r="5" fill="none" stroke-width="1.2"/>',
+  tick:'<circle cx="12" cy="12" r="10" fill="#3fae5a"/><path d="M7 12.5l3.5 3.5l6.5 -8" fill="none" stroke="#f3efe0" stroke-width="2.6"/>',
+  lock:'<path d="M8 11v-4a4 4 0 0 1 8 0v4" fill="none" stroke-width="2.4"/><rect x="5" y="10" width="14" height="11" rx="2" fill="#9a968c"/>',
+  go:'<path d="M3 9h10v-5l9 8l-9 8v-5h-10z" fill="#f3efe0"/>',
+  up:'<path d="M12 4l9 15h-18z" fill="#f3efe0"/>',
+  down:'<path d="M12 20l9 -15h-18z" fill="#f3efe0"/>',
+  left:'<path d="M4 12l15 -9v18z" fill="#f3efe0"/>',
+  right:'<path d="M20 12l-15 -9v18z" fill="#f3efe0"/>',
+  book:'<path d="M3 5q5 -2 9 1q4 -3 9 -1v14q-5 -2 -9 1q-4 -3 -9 -1z" fill="#f3efe0"/><path d="M12 6v14" fill="none"/>',
+  door:'<circle cx="12" cy="12" r="10" fill="#9a968c"/><path d="M12 2v20M2 12h20" fill="none"/><circle cx="12" cy="12" r="3" fill="#e8b93c"/>',
+  trunk:'<rect x="3" y="8" width="18" height="12" rx="2" fill="#8D5B1D"/><path d="M3 12h18" fill="none"/><rect x="10.5" y="10.5" width="3" height="4" rx=".6" fill="#e8b93c"/>',
+};
+const picSvg = (n, s, extra) => '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" style="vertical-align:-'+Math.round(s*.22)+'px;flex:none;'+(extra || '')+'">'+gI(PIC[n] || '')+'</svg>';
+const ITEM_PIC = {key:'key', map:'map', feather:'feather', crystal:'crystal', page:'page', gear:'gear', heart:'heart'};
+const PLACE_PIC = {attic:'key', woods:'owl', cave:'crystal', library:'page', tower:'gear', vault:'heart'};
+const CLOCK_PICS = ['pine','mushroom','star','owl','flower','fox','frog','rock','moon','leaf','bear','sun'];   // 1 to 12
+const clockFace = clk => { const h = (clk || {h:12}).h, m = (clk || {m:0}).m || 0, ah = (h%12)/12*Math.PI*2 - Math.PI/2, am = m/60*Math.PI*2 - Math.PI/2;
+  return '<circle r="90" fill="#f3efe0" stroke="#8D5B1D" stroke-width="10"/><circle r="95" fill="none" stroke="'+INK+'" stroke-width="2"/><circle r="85" fill="none" stroke="'+INK+'" stroke-width="1.5"/>'
+    +CLOCK_PICS.map((p, i) => { const a = (i+1)/12*Math.PI*2 - Math.PI/2; return '<g transform="translate('+(Math.cos(a)*68-11).toFixed(1)+' '+(Math.sin(a)*68-11).toFixed(1)+') scale(.92)">'+gI(PIC[p])+'</g>'; }).join('')
+    +'<line x1="0" y1="0" x2="'+(Math.cos(ah)*38).toFixed(1)+'" y2="'+(Math.sin(ah)*38).toFixed(1)+'" stroke="'+INK+'" stroke-width="8" stroke-linecap="round"/>'
+    +'<line x1="0" y1="0" x2="'+(Math.cos(am)*52).toFixed(1)+'" y2="'+(Math.sin(am)*52).toFixed(1)+'" stroke="'+INK+'" stroke-width="6.5" stroke-linecap="round"/><line x1="0" y1="0" x2="'+(Math.cos(am)*52).toFixed(1)+'" y2="'+(Math.sin(am)*52).toFixed(1)+'" stroke="#c9503c" stroke-width="3.5" stroke-linecap="round"/><circle r="6" fill="'+INK+'"/>'; };
+
+// ---------------- scene pictures (SVG, 480 x 300) ----------------
+const svg = (inner, sky) => '<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient></defs><rect width="480" height="300" fill="url(#sk)"/><g stroke="'+INK+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+inner+'</g></svg>';
 const DRAW = {
   attic: S => '<path d="M0 60L240 0L480 60" fill="none" stroke="#5a3a1c" stroke-width="18"/><rect x="0" y="40" width="480" height="10" fill="#4a2e14"/><rect x="412" y="30" width="16" height="230" fill="#5a3a1c"/>'
     +'<rect x="0" y="250" width="480" height="50" fill="#4a3018"/>'+[0,1,2,3,4,5,6].map(i => '<rect x="'+(i*70)+'" y="252" width="66" height="46" fill="#5a3a1c" opacity=".6"/>').join('')
     // painting with 3 foxes
-    +'<rect x="40" y="80" width="120" height="86" rx="4" fill="#8D5B1D"/><rect x="48" y="88" width="104" height="70" fill="#9fd08a"/>'+[0,1,2].map(i => '<g transform="translate('+(66+i*34)+' 128)"><path d="M-9 6l-3 -14l7 6zM9 6l3 -14l-7 6z" fill="#FF8A3C"/><circle r="10" fill="#FF8A3C"/><path d="M-4 4q4 4 8 0" fill="#fff"/><circle cx="-3" cy="-1" r="1.4" fill="#121313"/><circle cx="3" cy="-1" r="1.4" fill="#121313"/></g>').join('')
+    +'<rect x="40" y="80" width="120" height="86" rx="4" fill="#8D5B1D"/><rect x="48" y="88" width="104" height="70" fill="#9fd08a"/>'+[0,1,2].map(i => '<g transform="translate('+(66+i*34)+' 128)"><path d="M-9 6l-3 -14l7 6zM9 6l3 -14l-7 6z" fill="#FF8A3C"/><circle r="10" fill="#FF8A3C"/><path d="M-4 4q4 4 8 0" fill="#fff" stroke="none"/><circle cx="-3" cy="-1" r="1.6" fill="#121313" stroke="none"/><circle cx="3" cy="-1" r="1.6" fill="#121313" stroke="none"/></g>').join('')
     // window with 5 stars and a wire with 7 birds
     +'<rect x="190" y="70" width="110" height="90" rx="6" fill="#14204a" stroke="#5a3a1c" stroke-width="6"/>'+[[210,92],[248,84],[282,100],[226,128],[268,138]].map(([x,y]) => '<path d="M'+x+' '+(y-6)+'l2 4l4 1l-3 3l1 4l-4 -2l-4 2l1 -4l-3 -3l4 -1z" fill="#ffe14f"/>').join('')
     +'<path d="M190 115h110M245 70v90" stroke="#5a3a1c" stroke-width="4"/>'
-    +'<path d="M310 74q60 14 120 0" stroke="#2a2a2a" stroke-width="2" fill="none"/>'+[0,1,2,3,4,5,6].map(i => '<g transform="translate('+(322+i*15)+' '+(78+Math.sin(i/6*Math.PI)*6)+')"><ellipse rx="5" ry="4" fill="#64CDF5"/><circle cx="3" cy="-3" r="2.6" fill="#64CDF5"/><path d="M5 -3l3 1l-3 1z" fill="#F9BF01"/></g>').join('')
+    +'<path d="M310 74q60 14 120 0" stroke="#2a2a2a" stroke-width="2" fill="none"/>'+[0,1,2,3,4,5,6].map(i => '<g transform="translate('+(322+i*15)+' '+(78+Math.sin(i/6*Math.PI)*6)+')" stroke-width="1.1"><ellipse rx="5" ry="4" fill="#64CDF5"/><circle cx="3" cy="-3" r="2.6" fill="#64CDF5"/><path d="M5 -3l3 1l-3 1z" fill="#F9BF01"/></g>').join('')
     // trunk
     +'<rect x="300" y="186" width="120" height="66" rx="8" fill="'+(S.solved.attic ? '#a8784a' : '#8D5B1D')+'"/><rect x="300" y="186" width="120" height="16" rx="6" fill="#6b4a2b"/><rect x="352" y="206" width="16" height="18" rx="3" fill="#F9BF01"/>'
-    +(S.solved.attic ? '<path d="M300 186l20 -30h80l20 30" fill="#6b4a2b"/>' : '<rect x="326" y="226" width="68" height="16" rx="3" fill="#fff3b0"/><text x="360" y="238" font-size="9" text-anchor="middle" fill="#5a3a1c" font-family="sans-serif">foxes·birds·stars</text>')
+    +(S.solved.attic ? '<path d="M300 186l20 -30h80l20 30" fill="#6b4a2b"/>' : '<rect x="318" y="225" width="84" height="18" rx="3" fill="#fff3b0"/><text x="360" y="238" font-size="9.5" font-weight="700" stroke="none" text-anchor="middle" fill="#5a3a1c" font-family="sans-serif">foxes, birds, stars</text>')
     // mouse hole, yo-yo board
     +'<path d="M40 250a16 16 0 0 1 32 0z" fill="#120a04"/><rect x="236" y="272" width="30" height="10" fill="#3a2410"/>',
   woods: S => [0,1,2,3,4,5].map(i => '<path d="M'+(i*90-20)+' 300l40 -220l40 220z" fill="#0a2a1a" opacity=".9"/>').join('')
@@ -82,133 +131,194 @@ const DRAW = {
     +'<rect x="36" y="134" width="16" height="32" fill="#a64be0"/><circle cx="330" cy="272" r="6" fill="#fff" stroke="#e0d0ff"/>'
     +[0,1,2,3,4,5,6,7].map(i => '<circle cx="'+(30+i*60)+'" cy="'+(80+(i*37)%120)+'" r="'+(3+i%3)+'" fill="none" stroke="#bff0ff" opacity=".5"/>').join(''),
   tower: S => '<rect y="250" width="480" height="50" fill="#2a1a30"/>'+[[60,240,40],[420,230,50],[110,90,26],[380,120,30]].map(([x,y,r]) => '<g transform="translate('+x+' '+y+')"><circle r="'+r+'" fill="none" stroke="#c48a00" stroke-width="8" stroke-dasharray="8 6"/><circle r="'+(r*.4)+'" fill="#6b4a2b"/></g>').join('')
-    +'<g transform="translate(240 140)"><circle r="90" fill="#f3efe0" stroke="#8D5B1D" stroke-width="10"/>'+CLOCK_PICS.map((p,i) => { const a = (i+1)/12*Math.PI*2 - Math.PI/2; return '<text x="'+(Math.cos(a)*70)+'" y="'+(Math.sin(a)*70+7)+'" font-size="20" text-anchor="middle">'+p+'</text>'; }).join('')
-    +'<line x1="0" y1="0" x2="'+(Math.cos(((S.clk||{h:12}).h%12)/12*Math.PI*2-Math.PI/2)*40)+'" y2="'+(Math.sin(((S.clk||{h:12}).h%12)/12*Math.PI*2-Math.PI/2)*40)+'" stroke="#121313" stroke-width="7" stroke-linecap="round"/>'
-    +'<line x1="0" y1="0" x2="'+(Math.cos(((S.clk||{m:0}).m)/60*Math.PI*2-Math.PI/2)*62)+'" y2="'+(Math.sin(((S.clk||{m:0}).m)/60*Math.PI*2-Math.PI/2)*62)+'" stroke="#8a3a2a" stroke-width="4" stroke-linecap="round"/><circle r="6" fill="#121313"/></g>'
+    +'<g transform="translate(240 140)">'+clockFace(S.clk)+'</g>'
     +'<g transform="translate(60 60)"><path d="M-18 20q0 -36 18 -36q18 0 18 36z" fill="#c48a00"/><circle cy="22" r="4" fill="#8a5a00"/></g><g transform="translate(430 40)"><ellipse rx="14" ry="10" fill="#9a9aa8"/><circle cx="10" cy="-6" r="6" fill="#9a9aa8"/><path d="M15 -6l5 1l-5 2z" fill="#F9BF01"/></g>',
   vault: S => '<rect y="250" width="480" height="50" fill="#3a3a2a"/><circle cx="240" cy="140" r="110" fill="#6a6a5a" stroke="#4a4a3a" stroke-width="14"/>'
     +(S.solved.vault ? '<circle cx="240" cy="140" r="96" fill="#0e1808"/><g transform="translate(240 150)"><circle r="40" fill="#00B451" opacity=".35"/><path d="M0 -26q18 0 18 18q0 20 -18 30q-18 -10 -18 -30q0 -18 18 -18z" fill="#00B451"/></g>' : '<rect x="180" y="80" width="120" height="120" rx="6" fill="#3a3a2a"/>')
     +'<rect x="30" y="70" width="34" height="42" fill="#d8c8a8" stroke="#8D5B1D" stroke-width="3"/><g transform="translate(440 240)"><rect x="-8" y="-14" width="16" height="22" rx="4" fill="#F9BF01"/><circle cy="-4" r="14" fill="#F9BF01" opacity=".3"/></g>',
 };
-const CLOCK_PICS = ['🌲','🍄','⭐','🦉','🌸','🦊','🐸','🪨','🌙','🍁','🐻','☀️'];   // 1 … 12
-
 // ---------------- the game ----------------
 A.register('secrets', { mount(host, api){
   const fresh = () => ({v:1, ch:0, items:[], secrets:{}, solved:{}, paid:{}, intro:{}, hints:{}, clk:{h:12, m:0}, done:false});
-  let S = api.stored && api.stored.v == 1 ? JSON.parse(JSON.stringify(api.stored)) : fresh();
-  const save = () => { try { api.store && api.store(S); } catch(e){} };
+  /* 39x SAVE: a save is never thrown away. Every part of the stored save that can be read is kept (it used to start from nothing unless v was exactly 1);
+     a stored value that is not a save at all is left untouched until the player earns something new. */
+  const isObj = x => !!x && typeof x == 'object' && !Array.isArray(x);
+  const readSave = st => { if (!isObj(st)) return null; let c; try { c = JSON.parse(JSON.stringify(st)); } catch (e) { return null; } const f = {...fresh(), ...c, v:1};
+    ['secrets','solved','paid','intro','hints'].forEach(k => { if (!isObj(f[k])) f[k] = {}; });
+    f.items = Array.isArray(c.items) ? c.items.filter((k, i, a) => ITEMS[k] && a.indexOf(k) == i) : [];
+    f.ch = Math.max(0, Math.min(SCENES.length-1, c.ch | 0)); f.done = !!c.done;
+    f.clk = isObj(c.clk) && c.clk.h >= 1 && c.clk.h <= 12 && c.clk.m >= 0 && c.clk.m < 60 && c.clk.h % 1 == 0 && c.clk.m % 5 == 0 ? {h:c.clk.h, m:c.clk.m} : {h:12, m:0};
+    if (!(Array.isArray(c.song) && c.song.length == 5 && c.song.every(k => k === 0 || k === 1 || k === 2 || k === 3))) delete f.song;
+    if (!(f.loops > 0)) delete f.loops; else f.loops = f.loops | 0;
+    SCENES.forEach(sc => { if (f.solved[sc.id] && !f.items.includes(sc.reward)) f.items.push(sc.reward); });
+    return f; };
+  let hold = false, S = readSave(api.stored);
+  if (!S) { S = fresh(); if (api.stored != null) { hold = true; try { console.warn('[secrets] the stored save could not be read; it is left as it is'); } catch (e) {} } }
+  const save = () => { if (hold) return; try { api.store && api.store(S); } catch(e){} };
   // repair older saves: a solved place always unlocks the one after it
   { let k = 0; while (k < SCENES.length-1 && S.solved[SCENES[k].id]) k++; S.ch = Math.max(S.ch|0, k); }
   const found = () => Object.keys(S.secrets).length, solvedN = () => Object.keys(S.solved).length;
+  const foundIn = id => (SECRETS[id] || []).filter(x => S.secrets[id+':'+x.id]).length;
+  const stamped = id => !!S.paid['p_'+id] && foundIn(id) >= (SECRETS[id] || []).length, stamps = () => SCENES.filter(s => stamped(s.id)).length;
   /* REPLAY-COUNTS (26a, Jonah: 'you cant cash out in secrets so it's impossible to get any more secrets regular achievements after finishing'): Secrets only counted a game when it paid tickets, and everything pays once, so 'Secrets Regular' stopped at 22 and 'Secrets Ace' could never reach its first goal (the best possible score was 7,250 of 10,000). Now every puzzle you solve again in 'Play the story again' counts as a finished game (no tickets), and every story you finish again adds 2,500 to your score. */
   const score = () => solvedN()*500 + found()*150 + (S.done ? 2000 : 0) + (S.loops | 0)*2500;
   const play1 = () => { try { api.play && api.play(score()); } catch (e) {} };
-  const pay = (key, n, label) => { if (S.paid[key]) return 0; S.paid[key] = 1; let got = 0; try { got = api.tix ? api.tix(n, score(), label) : 0; } catch(e){} save(); return got; };
-  const wrap = H('div', {style:{fontFamily:A.font, maxWidth:'640px', margin:'0 auto', background:'#120c08', borderRadius:'14px', overflow:'hidden', color:'#EDE9D8', position:'relative', userSelect:'none'}}); host.appendChild(wrap);
+  const pay = (key, n, label) => { if (S.paid[key]) return 0; hold = false; S.paid[key] = 1; let got = 0; try { got = api.tix ? api.tix(n, score(), label) : 0; } catch(e){} save(); return got; };
+  let alive = true; const later = (fn, ms) => setTimeout(() => { if (alive) fn(); }, ms);
+  const touchy = ('ontouchstart' in window) || (navigator.maxTouchPoints | 0) > 0, TAP = touchy ? 'Tap' : 'Click', tap = touchy ? 'tap' : 'click';
+  const fxOn = () => !A.lowFx;
+  const wrap = H('div', {'data-gp':'se-wrap', style:{fontFamily:A.font, maxWidth:'640px', margin:'0 auto', background:'#120c08', borderRadius:'14px', overflow:'hidden', color:'#EDE9D8', position:'relative', userSelect:'none', border:'3px solid '+INK, boxSizing:'border-box'}}); host.appendChild(wrap);
   const top = H('div', {style:{display:'flex', alignItems:'center', gap:'8px', padding:'8px 12px', background:'#1f150d', flexWrap:'wrap'}});
-  const stage = H('div', {style:{position:'relative'}});
-  const talk = H('div', {style:{minHeight:'78px', padding:'10px 14px', background:'#f3efe0', color:'#2a1d12', fontSize:'15px', lineHeight:'1.4', cursor:'pointer'}});
+  const stage = H('div', {style:{position:'relative', borderTop:'3px solid '+INK, borderBottom:'3px solid '+INK}});
+  const talk = H('div', {'data-gp':'se-talk', style:{minHeight:'78px', padding:'10px 14px', background:'#f3efe0', color:'#2a1d12', fontSize:'15px', lineHeight:'1.4', cursor:'pointer'}});
   const inv = H('div', {style:{display:'flex', gap:'6px', flexWrap:'wrap', padding:'8px 12px', background:'#1f150d', fontSize:'13px', alignItems:'center'}});
   wrap.append(top, stage, talk, inv);
-  const btn = (txt, fn, bg, fg) => H('button', {style:{fontFamily:A.font, fontWeight:700, fontSize:'13px', border:'none', borderRadius:'999px', padding:'7px 12px', cursor:'pointer', background:bg||'rgba(255,255,255,.14)', color:fg||'#fff'}, onclick:e => { e.stopPropagation(); fn(); }}, txt);
+  const pic = (n, s, extra) => { const e = H('span', {style:{display:'inline-flex', alignItems:'center'}}); e.innerHTML = picSvg(n, s || 18, extra); return e; };
+  const btn = (txt, fn, bg, fg, gp) => { const b = H('button', {style:{fontFamily:A.font, fontWeight:700, fontSize:'13px', border:'2px solid '+INK, borderRadius:'999px', padding:'6px 12px', cursor:'pointer', background:bg||'#4a3a2c', color:fg||'#fff', display:'inline-flex', alignItems:'center', gap:'5px'}, onclick:e => { e.stopPropagation(); fn(); }}, txt); if (gp) b.setAttribute('data-gp', gp); return b; };
   // dialogue: a queue of lines, tap to continue
   let lines = [], onDone = null;
-  const say = (ls, done) => { lines = [].concat(ls); onDone = done || null; nextLine(); };
-  const nextLine = () => { talk.innerHTML = ''; if (!lines.length) { { const sc2 = SCENES[Math.min(view, SCENES.length-1)]; talk.append(H('span', {style:{opacity:.75}}, S.solved[sc2.id] ? (view < S.ch && view < SCENES.length-1 ? 'Solved! Tap “Go to '+SCENES[view+1].n+'” below to keep going — or hunt for secrets here.' : 'Solved! Look around for hidden secrets.') : 'Tap things in the picture to look around. The dashed circle is the puzzle — 💡 Hint helps if you’re stuck.')); } const d = onDone; onDone = null; if (d) d(); return; }
-    const l = lines.shift(); talk.append(H('div', null, l), H('div', {style:{fontSize:'11px', fontWeight:700, color:'#AB2372', marginTop:'4px'}}, lines.length ? 'tap to continue ▸' : 'tap ✓')); };
-  talk.onclick = () => { A.sfx('blip'); nextLine(); };
+  /* 39x: the ending can no longer be lost. The talk after the last puzzle used to hold the ending in its "when the text is done" step, and looking at anything in the picture before the last line threw that step away for good. Steps marked `must` now always run. */
+  const must = fn => { fn.must = true; return fn; };
+  const say = (ls, done) => { let n = 0; while (onDone && onDone.must && n++ < 4) { const d = onDone; onDone = null; lines = []; d(); } lines = [].concat(ls); onDone = done || null; nextLine(); };
+  const idleLine = () => { const sc2 = SCENES[Math.min(view, SCENES.length-1)]; return S.solved[sc2.id] ? (view < S.ch && view < SCENES.length-1 ? 'Solved! '+TAP+' "Go to '+SCENES[view+1].n+'" below to keep going, or hunt for secrets here.' : 'Solved! Look around for hidden secrets.') : TAP+' things in the picture to look around. The dashed circle is the puzzle. The Hint button helps if you are stuck.'; };
+  const nextLine = () => { talk.innerHTML = ''; if (!lines.length) { talk.append(H('span', {style:{opacity:.75}}, idleLine())); const d = onDone; onDone = null; if (d) d(); return; }
+    const l = lines.shift(); talk.append(H('div', null, l), H('div', {style:{fontSize:'11px', fontWeight:700, color:'#AB2372', marginTop:'4px'}}, touchy ? (lines.length ? 'tap to continue' : 'tap when you have read it') : (lines.length ? 'click or press Space to continue' : 'click or press Space when you have read it'))); };
+  talk.onclick = () => { if (!lines.length && !onDone) return; A.sfx('blip'); nextLine(); };
   const scene = () => SCENES[Math.min(S.ch, SCENES.length-1)];
-  // modal puzzle box
-  let modal = null; const closeModal = () => { if (modal) modal.remove(); modal = null; };
-  const helpB = fn => btn('💡 Help me (one step)', () => { A.sfx('coin'); fn(); }, '#64CDF5', '#0b2e24');
-  const openModal = (title, body, help) => { closeModal(); modal = H('div', {style:{position:'absolute', inset:0, background:'rgba(10,6,3,.9)', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:'12px', padding:'14px', zIndex:5, textAlign:'center'}},
-      H('div', {style:{fontWeight:800, fontSize:'18px', color:C.gold}}, title), body, H('div', {style:{display:'flex', gap:'8px', flexWrap:'wrap', justifyContent:'center'}}, help ? helpB(help) : null, btn('Close', closeModal))); stage.append(modal); };
+  // modal puzzle box (39x: it lies over the whole game, not only the picture, so every puzzle fits on a phone)
+  let modal = null, card = null; const closeModal = () => { if (modal) modal.remove(); modal = null; };
+  const room = () => Math.max(240, (wrap.clientWidth || 640) - 34);
+  const helpB = fn => btn([pic('bulb', 16), 'Help me (one step)'], () => { A.sfx('coin'); fn(); }, '#64CDF5', '#0b2e24', 'se-step');
+  const openModal = (title, body, help, icon) => { closeModal(); modal = H('div', {'data-gp':'se-modal', style:{position:'absolute', inset:0, background:'rgba(10,6,3,.94)', display:'flex', flexDirection:'column', alignItems:'center', gap:'10px', padding:'14px', zIndex:5, textAlign:'center', overflowY:'auto', boxSizing:'border-box'}},
+      H('div', {style:{flex:'1 0 0'}}), H('div', {style:{fontWeight:800, fontSize:'18px', color:C.gold, display:'flex', alignItems:'center', gap:'8px', justifyContent:'center'}}, icon ? pic(icon, 22) : null, title), body, H('div', {style:{display:'flex', gap:'8px', flexWrap:'wrap', justifyContent:'center'}}, help ? helpB(help) : null, btn('Close', closeModal, null, null, 'se-close')), H('div', {style:{flex:'1 0 0'}})); wrap.append(modal); };
   const solve = id => { if (S.solved[id]) return; const sc = SCENES.find(x => x.id == id); S.solved[id] = 1; if (sc.reward && !S.items.includes(sc.reward)) S.items.push(sc.reward); closeModal(); A.sfx('win');
     if (id != 'vault') S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1);   // unlock the next place right away, even if the talk is skipped
     const again = !!S.paid['p_'+id]; const got = pay('p_'+id, 120*(SCENES.indexOf(sc)+1), 'SECRETS'); if (again) play1(); stat(api, 'secretsChapters', solvedN()); api.score(score());
-    say([sc.next, 'You got: '+ITEMS[sc.reward]+(got ? ' · +'+A.fmt(got)+' tickets' : '')], () => { if (id == 'vault') finale(); else { S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1); view = SCENES.indexOf(sc)+1; save(); render(); story(); } }); save(); render(); };
-  const finale = () => { S.done = true; const all = found() >= N_SECRETS; const again = !!S.paid.finale; if (again) S.loops = (S.loops | 0) + 1; const got = pay('finale', 1500, 'SECRETS'); if (again) play1(); stat(api, 'secretsDone', 1); api.score(score()); save(); render();
-    say(['Juniper smiles. “Every arcade needs a keeper. I think it’s time I had a helper.”', 'You are now a Keeper of the Wilderland Arcade! 🌲'+(got ? ' · +'+A.fmt(got)+' tickets' : ''),
-      all ? 'Juniper leans in and whispers: “You found ALL '+N_SECRETS+' secrets. Nobody has ever done that. The arcade itself thanks you.” ✨' : 'Juniper winks: “There are still '+(N_SECRETS - found())+' secrets hiding in these places. A true keeper finds them all.”'],
-      () => { if (all) { const g2 = pay('allsecrets', 3000, 'SECRETS'); if (g2) say(['SECRET ENDING · +'+A.fmt(g2)+' tickets. You are the Secret Keeper!']); } }); };
+    const ls = [sc.next, 'You got: '+ITEMS[sc.reward]+(got ? ', and '+A.fmt(got)+' tickets' : '')]; if (stamped(id) && !again) ls.push('A new stamp for your Keeper\u2019s journal: '+sc.n+'. Open "How to play" to see it.');
+    say(ls, id == 'vault' ? must(() => finale()) : () => { S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1); view = SCENES.indexOf(sc)+1; save(); render(); story(); }); save(); render(); flash(); };
+  const finale = () => { if (S.done) return; S.done = true; const all = found() >= N_SECRETS; const again = !!S.paid.finale; if (again) S.loops = (S.loops | 0) + 1; const got = pay('finale', 1500, 'SECRETS'); if (again) play1(); stat(api, 'secretsDone', 1); api.score(score()); save(); render();
+    say(['Juniper smiles. \u201cEvery arcade needs a keeper. I think it\u2019s time I had a helper.\u201d', 'You are now a Keeper of the Wilderland Arcade!'+(got ? ' You get '+A.fmt(got)+' tickets.' : ''),
+      all ? 'Juniper leans in and whispers: \u201cYou found ALL '+N_SECRETS+' secrets. Nobody has ever done that. The arcade itself thanks you.\u201d' : 'Juniper winks: \u201cThere are still '+(N_SECRETS - found())+' secrets hiding in these places. A true keeper finds them all.\u201d'],
+      must(() => { if (all) { const g2 = pay('allsecrets', 3000, 'SECRETS'); if (g2) say(['SECRET ENDING: '+A.fmt(g2)+' tickets. You are the Secret Keeper!']); } })); };
   // ---------------- puzzles ----------------
   const PUZ = {
     lock: () => { const d = [0,0,0], disp = H('div', {style:{display:'flex', gap:'10px'}}); const draw = () => { disp.innerHTML = ''; d.forEach((v, i) => disp.append(H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'4px'}},
-        btn('▲', () => { d[i] = (d[i]+1)%10; A.sfx('blip'); draw(); check(); }), H('div', {style:{width:'46px', height:'56px', borderRadius:'8px', background:'#F9BF01', color:'#2a1d12', fontSize:'34px', fontWeight:800, display:'flex', alignItems:'center', justifyContent:'center'}}, String(v)),
-        btn('▼', () => { d[i] = (d[i]+9)%10; A.sfx('blip'); draw(); check(); })))); };
-      const check = () => { if (d.join('') == '375') setTimeout(() => solve('attic'), 250); }; draw();
-      openModal('🔒 The trunk lock', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'8px'}}, H('div', {style:{fontSize:'13px'}}, 'The note says: foxes · birds · stars'), disp), () => { const want = [3, 7, 5], i = d.findIndex((v, j) => v != want[j]); if (i >= 0) { d[i] = want[i]; draw(); check(); } }); },
-    song: () => { const cols = ['#FF4539','#F9BF01','#00B451','#64CDF5'], seq = S.song || (S.song = Array.from({length:5}, () => Math.floor(Math.random()*4))); let pos = 0, busy = false;
-      const lan = cols.map((c, i) => H('button', {style:{width:'54px', height:'70px', borderRadius:'12px', border:'3px solid #3a2a14', background:c, opacity:.4, cursor:'pointer'}, onclick:() => { if (busy) return; flash(i);
-        if (i === seq[pos]) { pos++; A.tone(400+i*120,.15,'sine',.05); if (pos == seq.length) setTimeout(() => solve('woods'), 400); } else { pos = 0; A.sfx('bad'); msg.textContent = 'Oops! Start again — or ask the owl to sing.'; } }}));
-      const flash = i => { lan[i].style.opacity = 1; setTimeout(() => lan[i].style.opacity = .4, 420); };
-      const sing = () => { busy = true; pos = 0; msg.textContent = 'Hoo… hoo… listen!'; seq.forEach((k, j) => setTimeout(() => { flash(k); A.tone(400+k*120,.2,'sine',.05); if (j == seq.length-1) setTimeout(() => { busy = false; msg.textContent = 'Now tap the lanterns in the same order.'; }, 400); }, 800*j+300)); };
-      const msg = H('div', {style:{fontSize:'13px'}}, 'Tap the owl to hear its song.');
-      openModal('🦉 The owl’s song', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'10px'}}, btn('🦉 Ask the owl to sing', sing, C.gold, '#2a1d12'), H('div', {style:{display:'flex', gap:'10px'}}, lan), msg), () => { if (busy) return; const k = seq[pos]; lan[k].style.boxShadow = '0 0 0 4px #ffffff, 0 0 22px #ffffff'; setTimeout(() => { lan[k].style.boxShadow = ''; }, 1600); msg.textContent = 'Tap the glowing lantern next! (' + (pos + 1) + ' of ' + seq.length + ')'; }); setTimeout(sing, 500); },
-    beam: () => { // 5×3 grid, beam enters at row 1 going right; mirrors '/' or '\' that you rotate; goal: exit at row 1 → right side… via a path
-      // solution: (1,0) \  (2,0) \  (2,2) /  (1,2) /  → out on the right of the middle row; (0,1) (0,3) (2,4) are decoys
+        btn(pic('up', 14), () => { d[i] = (d[i]+1)%10; A.sfx('blip'); draw(); check(); }), H('div', {style:{width:'46px', height:'56px', borderRadius:'8px', background:'#F9BF01', color:'#2a1d12', fontSize:'34px', fontWeight:800, display:'flex', alignItems:'center', justifyContent:'center', border:'2px solid '+INK}}, String(v)),
+        btn(pic('down', 14), () => { d[i] = (d[i]+9)%10; A.sfx('blip'); draw(); check(); })))); [...disp.querySelectorAll('button')].forEach((b2, j) => b2.setAttribute('aria-label', (j % 2 ? 'down' : 'up')+' '+(Math.floor(j/2)+1))); };
+      const check = () => { if (d.join('') == '375') later(() => solve('attic'), 250); }; draw();
+      openModal('The trunk lock', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'8px'}}, H('div', {style:{fontSize:'13px'}}, 'The note says: foxes, birds, stars'), disp), () => { const want = [3, 7, 5], i = d.findIndex((v, j) => v != want[j]); if (i >= 0) { d[i] = want[i]; draw(); check(); } }, 'trunk'); },
+    song: () => { const cols = ['#FF4539','#F9BF01','#00B451','#64CDF5'], marks = ['star','leaf','moon','sun'], seq = S.song || (S.song = Array.from({length:5}, () => Math.floor(Math.random()*4))); let pos = 0, busy = false, mine = null;
+      const here = () => alive && modal === mine;
+      const lan = cols.map((c, i) => { const b2 = H('button', {'aria-label':'lantern '+(i+1), style:{width:'54px', height:'70px', borderRadius:'12px', border:'3px solid '+INK, background:c, opacity:.45, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0}, onclick:() => { if (busy) return; flashL(i);
+        if (i === seq[pos]) { pos++; A.tone(400+i*120,.15,'sine',.05); if (pos == seq.length) later(() => solve('woods'), 400); } else { pos = 0; A.sfx('bad'); msg.textContent = 'Oops! Start again, or ask the owl to sing.'; } }}); b2.innerHTML = picSvg(marks[i], 26); return b2; });
+      const flashL = i => { lan[i].style.opacity = 1; setTimeout(() => lan[i].style.opacity = .45, 420); };
+      const sing = () => { if (busy) return; busy = true; pos = 0; msg.textContent = 'Hoo... hoo... listen!'; seq.forEach((k, j) => setTimeout(() => { if (!here()) return; flashL(k); A.tone(400+k*120,.2,'sine',.05); if (j == seq.length-1) setTimeout(() => { busy = false; msg.textContent = 'Now '+tap+' the lanterns in the same order.'; }, 400); }, 800*j+300)); };
+      const msg = H('div', {style:{fontSize:'13px'}}, TAP+' the owl to hear its song.');
+      openModal('The owl\u2019s song', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'10px'}}, btn([pic('owl', 18), 'Ask the owl to sing'], sing, C.gold, '#2a1d12'), H('div', {style:{display:'flex', gap:'10px'}}, lan), msg), () => { if (busy) return; const k = seq[pos]; lan[k].style.boxShadow = '0 0 0 4px #ffffff, 0 0 22px #ffffff'; setTimeout(() => { lan[k].style.boxShadow = ''; }, 1600); msg.textContent = TAP+' the glowing lantern next! (' + (pos + 1) + ' of ' + seq.length + ')'; }, 'owl'); mine = modal; setTimeout(() => { if (here()) sing(); }, 500); },
+    beam: () => { // 5x3 grid, beam enters at row 1 going right; mirrors '/' or '\' that you rotate; goal: leave on the right of the middle row
+      // solution: (1,0) \  (2,0) \  (2,2) /  (1,2) /  ; (0,1) (0,3) (2,4) are decoys
       const G = [['', '/', '', '\\', ''], ['\\', '', '/', '', ''], ['\\', '', '/', '', '/']];
       const mir = [[0,1],[0,3],[1,0],[1,2],[2,0],[2,2],[2,4]], grid = G.map(r => r.slice()); mir.forEach(([r,c]) => { if (Math.random() < .6) grid[r][c] = grid[r][c] == '/' ? '\\' : '/'; });
-      const CS = 58, box = H('div', {style:{position:'relative', width:(5*CS+60)+'px', height:(3*CS)+'px'}});
+      const CS = Math.max(36, Math.min(58, Math.floor((room()-60)/5))), box = H('div', {'data-gp':'se-beam', style:{position:'relative', width:(5*CS+60)+'px', height:(3*CS)+'px', flex:'none'}});
       const trace = () => { let r = 1, c = -1, dr = 0, dc = 1, path = [[r, c]], steps = 0; while (steps++ < 40) { r += dr; c += dc; if (c == 5 && r == 1) return {path:[...path, [r,c]], win:true}; if (r < 0 || r > 2 || c < 0 || c > 4) break; path.push([r,c]);
           const m = grid[r][c]; if (m == '/') [dr, dc] = [-dc, -dr]; else if (m == '\\') [dr, dc] = [dc, dr]; } return {path, win:false}; };
       const draw = () => { box.innerHTML = ''; const t = trace(); let s = '<svg width="'+(5*CS+60)+'" height="'+(3*CS)+'" style="position:absolute;left:0;top:0;pointer-events:none">';
-        s += '<rect x="'+(5*CS+10)+'" y="'+(CS*1+8)+'" width="40" height="'+(CS-16)+'" rx="8" fill="'+(t.win ? '#bff0ff' : '#3a4a6a')+'"/>';
-        s += '<polyline points="'+t.path.map(([r,c]) => (c*CS+CS/2)+','+(r*CS+CS/2)).join(' ')+'" fill="none" stroke="#ffe14f" stroke-width="5" stroke-linecap="round"/></svg>';
-        for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const m = grid[r][c]; const cell = H('div', {style:{position:'absolute', left:c*CS+'px', top:r*CS+'px', width:CS-4+'px', height:CS-4+'px', borderRadius:'8px', background:'rgba(255,255,255,.06)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'40px', color:'#bff0ff', cursor: m ? 'pointer' : 'default'},
-            onclick:() => { if (!m) return; grid[r][c] = m == '/' ? '\\' : '/'; A.tone(700,.05,'triangle',.04); draw(); if (trace().win) setTimeout(() => solve('cave'), 500); }}, m ? (m == '/' ? '╱' : '╲') : ''); box.append(cell); }
+        s += '<path d="M'+(5*CS+30)+' '+(CS*1.5-CS*.42)+'l16 '+(CS*.3)+'l-16 '+(CS*.54)+'l-16 -'+(CS*.54)+'z" fill="'+(t.win ? '#bff0ff' : '#3a4a6a')+'" stroke="'+INK+'" stroke-width="2.5" stroke-linejoin="round"/>';
+        const pts = t.path.map(([r,c]) => (c*CS+CS/2-2)+','+(r*CS+CS/2-2)).join(' ');
+        s += '<polyline points="'+pts+'" fill="none" stroke="'+INK+'" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'+pts+'" fill="none" stroke="#ffe14f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const m = grid[r][c]; const cell = H(m ? 'button' : 'div', {style:{position:'absolute', left:c*CS+'px', top:r*CS+'px', width:CS-4+'px', height:CS-4+'px', borderRadius:'8px', background:'rgba(255,255,255,.07)', border:'none', padding:0, cursor: m ? 'pointer' : 'default'},
+            onclick:() => { if (!m) return; grid[r][c] = m == '/' ? '\\' : '/'; A.tone(700,.05,'triangle',.04); draw(); if (trace().win) later(() => solve('cave'), 500); }}); if (m) { cell.setAttribute('aria-label', 'mirror'); const a = CS-4, e1 = m == '/' ? [a*.2, a*.8, a*.8, a*.2] : [a*.2, a*.2, a*.8, a*.8];
+            cell.innerHTML = '<svg width="'+a+'" height="'+a+'" style="display:block;pointer-events:none"><line x1="'+e1[0]+'" y1="'+e1[1]+'" x2="'+e1[2]+'" y2="'+e1[3]+'" stroke="'+INK+'" stroke-width="9" stroke-linecap="round"/><line x1="'+e1[0]+'" y1="'+e1[1]+'" x2="'+e1[2]+'" y2="'+e1[3]+'" stroke="#bff0ff" stroke-width="5" stroke-linecap="round"/></svg>'; } box.append(cell); }
         box.insertAdjacentHTML('beforeend', s); };
       if (trace().win) grid[1][0] = grid[1][0] == '/' ? '\\' : '/';
-      draw(); openModal('🔦 Guide the light to the crystal', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'8px'}}, H('div', {style:{fontSize:'13px'}}, 'The beam comes in from the left. Tap a mirror to turn it.'), box), () => { const wrong = [[1,0],[2,0],[2,2],[1,2]].find(([r, c]) => grid[r][c] != G[r][c]); if (wrong) { grid[wrong[0]][wrong[1]] = G[wrong[0]][wrong[1]]; draw(); if (trace().win) setTimeout(() => solve('cave'), 500); } }); },
+      draw(); openModal('Guide the light to the crystal', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'8px'}}, H('div', {style:{fontSize:'13px'}}, 'The beam comes in from the left. '+TAP+' a mirror to turn it.'), box), () => { const wrong = [[1,0],[2,0],[2,2],[1,2]].find(([r, c]) => grid[r][c] != G[r][c]); if (wrong) { grid[wrong[0]][wrong[1]] = G[wrong[0]][wrong[1]]; draw(); if (trace().win) later(() => solve('cave'), 500); } }, 'crystal'); },
     cipher: () => { const plain = 'THE KEEPER WAITS IN THE CLOCK TOWER', code = plain.replace(/[A-Z]/g, ch => String.fromCharCode((ch.charCodeAt(0)-65+3)%26+65)); let k = 0;
-      const out = H('div', {style:{fontSize:'18px', fontWeight:800, letterSpacing:'.08em', background:'#f3efe0', color:'#2a1d12', padding:'10px 14px', borderRadius:'10px', maxWidth:'420px'}}), lbl = H('div', {style:{fontSize:'13px'}});
-      const draw = () => { out.textContent = code.replace(/[A-Z]/g, ch => String.fromCharCode((ch.charCodeAt(0)-65-k+26)%26+65)); lbl.textContent = 'Code wheel: '+k+' step'+(k==1?'':'s')+' back'; if (k == 3) setTimeout(() => solve('library'), 700); };
-      draw(); openModal('📖 The coded page', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'10px'}}, out, H('div', {style:{display:'flex', gap:'8px', alignItems:'center'}}, btn('◀', () => { k = (k+25)%26; A.sfx('blip'); draw(); }), lbl, btn('▶', () => { k = (k+1)%26; A.sfx('blip'); draw(); }))), () => { k = k < 3 || k > 16 ? (k + 1) % 26 : k - 1; draw(); }); },
-    clock: () => { S.clk = S.clk || {h:12, m:0}; const lbl = H('div', {style:{fontSize:'16px', fontWeight:800}});
-      const draw = () => { lbl.textContent = 'Little hand: '+CLOCK_PICS[(S.clk.h+11)%12]+'   Big hand: '+CLOCK_PICS[((S.clk.m/5)+11)%12 | 0]; render(); if (S.clk.h == 9 && S.clk.m == 30) setTimeout(() => solve('tower'), 600); };
-      draw(); openModal('🕰️ Set the clock', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'10px'}}, H('div', {style:{fontSize:'13px', maxWidth:'360px'}}, '“Wake me when the little hand sleeps with the moon and the big hand finds the fox.”'), lbl,
-        H('div', {style:{display:'flex', gap:'8px'}}, btn('Little hand ⟳', () => { S.clk.h = S.clk.h % 12 + 1; A.tone(300,.05,'square',.04); draw(); }), btn('Big hand ⟳', () => { S.clk.m = (S.clk.m + 5) % 60; A.tone(500,.05,'square',.04); draw(); }))), () => { if (S.clk.h != 9) S.clk.h = 9; else S.clk.m = 30; draw(); }); },
+      const out = H('div', {style:{fontSize:'18px', fontWeight:800, letterSpacing:'.08em', background:'#f3efe0', color:'#2a1d12', padding:'10px 14px', borderRadius:'10px', maxWidth:'420px', border:'2px solid '+INK}}), lbl = H('div', {style:{fontSize:'13px'}});
+      const draw = () => { out.textContent = code.replace(/[A-Z]/g, ch => String.fromCharCode((ch.charCodeAt(0)-65-k+26)%26+65)); lbl.textContent = 'Code wheel: '+k+' step'+(k==1?'':'s')+' back'; if (k == 3) later(() => solve('library'), 700); };
+      const bl = btn(pic('left', 14), () => { k = (k+25)%26; A.sfx('blip'); draw(); }), br = btn(pic('right', 14), () => { k = (k+1)%26; A.sfx('blip'); draw(); }); bl.setAttribute('aria-label', 'one step less'); br.setAttribute('aria-label', 'one step more');
+      draw(); openModal('The coded page', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'10px'}}, out, H('div', {style:{display:'flex', gap:'8px', alignItems:'center'}}, bl, lbl, br)), () => { k = k < 3 || k > 16 ? (k + 1) % 26 : k - 1; draw(); }, 'book'); },
+    clock: () => { S.clk = S.clk || {h:12, m:0}; const lbl = H('div', {'data-gp':'se-clocklbl', style:{fontSize:'14px', fontWeight:800}}), face = H('div', {'data-gp':'se-clock'}), sz = Math.min(190, room()-40);
+      const nm = i => 'the '+CLOCK_PICS[i];
+      const draw = () => { lbl.textContent = 'Little hand: '+nm((S.clk.h+11)%12)+'. Big hand: '+nm(((S.clk.m/5)+11)%12 | 0)+'.'; face.innerHTML = '<svg viewBox="-100 -100 200 200" width="'+sz+'" height="'+sz+'" style="display:block">'+clockFace(S.clk)+'</svg>'; render(); if (S.clk.h == 9 && S.clk.m == 30) later(() => solve('tower'), 600); };
+      draw(); openModal('Set the clock', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'8px'}}, H('div', {style:{fontSize:'13px', maxWidth:'360px'}}, '\u201cWake me when the little hand sleeps with the moon and the big hand finds the fox.\u201d'), face, lbl,
+        H('div', {style:{display:'flex', gap:'8px', flexWrap:'wrap', justifyContent:'center'}}, btn('Turn the little hand', () => { S.clk.h = S.clk.h % 12 + 1; A.tone(300,.05,'square',.04); draw(); }, null, null, 'se-hh'), btn('Turn the big hand', () => { S.clk.m = (S.clk.m + 5) % 60; A.tone(500,.05,'square',.04); draw(); }, null, null, 'se-mm'))), () => { if (S.clk.h != 9) S.clk.h = 9; else S.clk.m = 30; draw(); }, 'gear'); },
     slide: () => { let t = [1,2,3,4,5,6,7,8,0], lastZ = -1; for (let i = 0; i < 22; i++) { const z = t.indexOf(0), nb = [z-3, z+3, z%3 ? z-1 : -1, z%3 < 2 ? z+1 : -1].filter(x => x >= 0 && x < 9 && x != lastZ); const j = nb[Math.floor(Math.random()*nb.length)]; [t[z], t[j]] = [t[j], t[z]]; lastZ = z; }
       if (t.join('') == '123456780') { [t[7], t[8]] = [t[8], t[7]]; }
       const nextMove = () => { const goal = '123456780', start = t.join(''); if (start == goal) return -1; const prev = {[start]:null}, q = [start]; for (let qi = 0; qi < q.length && qi < 200000; qi++) { const cur = q[qi]; if (cur == goal) break; const z = cur.indexOf('0'); for (const j of [z-3, z+3, z%3 ? z-1 : -1, z%3 < 2 ? z+1 : -1]) { if (j < 0 || j > 8) continue; const a2 = cur.split(''); [a2[z], a2[j]] = [a2[j], a2[z]]; const nx = a2.join(''); if (!(nx in prev)) { prev[nx] = cur; q.push(nx); } } }
         let st2 = goal; if (!(st2 in prev)) return -1; while (prev[st2] != start) st2 = prev[st2]; return st2.indexOf('0') == start.indexOf('0') ? -1 : start.indexOf(st2[start.indexOf('0')]) == -1 ? -1 : t.indexOf(Number(st2[t.indexOf(0)])); };
-      const CS = 76, box = H('div', {style:{position:'relative', width:CS*3+'px', height:CS*3+'px', background:'#0e1808', borderRadius:'10px'}});
-      const piece = n => { const r = Math.floor((n-1)/3), c = (n-1)%3; return '<svg viewBox="'+(c*60)+' '+(r*60)+' 60 60" width="'+(CS-4)+'" height="'+(CS-4)+'"><rect width="180" height="180" fill="#bfe6ff"/><circle cx="140" cy="40" r="18" fill="#F9BF01"/><rect y="140" width="180" height="40" fill="#3fae5a"/><path d="M90 20l40 60h-20l30 40h-100l30 -40h-20z" fill="#015640"/><rect x="82" y="118" width="16" height="30" fill="#8D5B1D"/><text x="'+(c*60+8)+'" y="'+(r*60+16)+'" font-size="12" font-weight="700" fill="#fff" stroke="#121313" stroke-width=".6" font-family="sans-serif">'+n+'</text></svg>'; };
-      const draw = () => { box.innerHTML = ''; t.forEach((n, i) => { if (!n) return; const el = H('div', {style:{position:'absolute', left:(i%3)*CS+2+'px', top:Math.floor(i/3)*CS+2+'px', width:CS-4+'px', height:CS-4+'px', borderRadius:'6px', overflow:'hidden', cursor:'pointer', transition:'left .12s, top .12s'},
-          onclick:() => { const z = t.indexOf(0); const adj = (Math.abs(z-i) == 3) || (Math.abs(z-i) == 1 && Math.floor(z/3) == Math.floor(i/3)); if (!adj) return; [t[z], t[i]] = [t[i], t[z]]; A.tone(600,.04,'triangle',.04); draw(); if (t.join('') == '123456780') setTimeout(() => solve('vault'), 500); }}); el.innerHTML = piece(n); box.append(el); }); };
-      draw(); openModal('🧩 The stone door', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'8px'}}, H('div', {style:{fontSize:'13px'}}, 'Slide the tiles into order 1–8 to rebuild the Wilderland tree.'), box), () => { const i = nextMove(); if (i < 0) return; const z = t.indexOf(0); [t[z], t[i]] = [t[i], t[z]]; draw(); if (t.join('') == '123456780') setTimeout(() => solve('vault'), 500); }); },
+      const CS = Math.max(56, Math.min(76, Math.floor(room()/3))), box = H('div', {'data-gp':'se-slide', style:{position:'relative', width:CS*3+'px', height:CS*3+'px', background:'#0e1808', borderRadius:'10px', flex:'none', outline:'3px solid '+INK}});
+      const piece = n => { const r = Math.floor((n-1)/3), c = (n-1)%3; return '<svg viewBox="'+(c*60)+' '+(r*60)+' 60 60" width="'+(CS-4)+'" height="'+(CS-4)+'"><rect width="180" height="180" fill="#bfe6ff"/><circle cx="140" cy="40" r="18" fill="#e8b93c" stroke="'+INK+'" stroke-width="3"/><rect y="140" width="180" height="40" fill="#3fae5a" stroke="'+INK+'" stroke-width="3"/><rect x="82" y="118" width="16" height="30" fill="#8D5B1D" stroke="'+INK+'" stroke-width="3"/><path d="M90 20l40 60h-20l30 40h-100l30 -40h-20z" fill="#2f7d4f" stroke="'+INK+'" stroke-width="3" stroke-linejoin="round"/><rect x="'+(c*60)+'" y="'+(r*60)+'" width="60" height="60" fill="none" stroke="'+INK+'" stroke-width="3"/><circle cx="'+(c*60+12)+'" cy="'+(r*60+12)+'" r="8" fill="#f3efe0" stroke="'+INK+'" stroke-width="1.5"/><text x="'+(c*60+12)+'" y="'+(r*60+16)+'" font-size="11" font-weight="700" fill="'+INK+'" text-anchor="middle" font-family="sans-serif">'+n+'</text></svg>'; };
+      const draw = () => { box.innerHTML = ''; t.forEach((n, i) => { if (!n) return; const el = H('button', {'aria-label':'tile '+n, style:{position:'absolute', left:(i%3)*CS+2+'px', top:Math.floor(i/3)*CS+2+'px', width:CS-4+'px', height:CS-4+'px', borderRadius:'6px', overflow:'hidden', cursor:'pointer', border:'none', padding:0, background:'none', transition:fxOn() ? 'left .12s, top .12s' : 'none'},
+          onclick:() => { const z = t.indexOf(0); const adj = (Math.abs(z-i) == 3) || (Math.abs(z-i) == 1 && Math.floor(z/3) == Math.floor(i/3)); if (!adj) { A.tone(180,.05,'square',.03); return; } [t[z], t[i]] = [t[i], t[z]]; A.tone(600,.04,'triangle',.04); draw(); if (t.join('') == '123456780') later(() => solve('vault'), 500); }}); el.innerHTML = piece(n); box.append(el); }); };
+      draw(); openModal('The stone door', H('div', {style:{display:'flex', flexDirection:'column', alignItems:'center', gap:'8px'}}, H('div', {style:{fontSize:'13px'}}, 'Slide the tiles into order, 1 to 8, to rebuild the Wilderland tree.'), box), () => { const i = nextMove(); if (i < 0) return; const z = t.indexOf(0); [t[z], t[i]] = [t[i], t[z]]; draw(); if (t.join('') == '123456780') later(() => solve('vault'), 500); }, 'door'); },
   };
   // ---------------- drawing the scene + its hotspots ----------------
   const spots = sc => { const id = sc.id, L = [];
-    const P = (x, y, r, fn, ring) => L.push({x, y, r, fn, ring});
+    const P = (x, y, r, fn, ring, sec) => L.push({x, y, r, fn, ring, sec});
     if (id == 'attic') { P(360, 220, 50, () => S.solved.attic ? say('The trunk is empty now.') : PUZ.lock(), true); P(100, 122, 50, () => say('A painting of three foxes playing in a meadow.')); P(245, 115, 50, () => say('Through the window you can see five bright stars.')); P(370, 80, 50, () => say('Seven little birds sit in a row on the wire outside.')); }
-    if (id == 'woods') { P(250, 50, 30, () => S.solved.woods ? say('The owl nods at you wisely.') : PUZ.song(), true); P(240, 200, 60, () => S.solved.woods ? say('The gate is open.') : say('The gate is twisted shut. The lanterns flicker like they’re waiting for something.')); }
+    if (id == 'woods') { P(250, 50, 30, () => S.solved.woods ? say('The owl nods at you wisely.') : PUZ.song(), true); P(240, 200, 60, () => S.solved.woods ? say('The gate is open.') : say('The gate is twisted shut. The lanterns flicker like they\u2019re waiting for something.')); }
     if (id == 'cave') { P(240, 150, 120, () => S.solved.cave ? say('The cave glitters with light.') : PUZ.beam(), true); }
-    if (id == 'library') { P(304, 228, 18, () => { S.hints.library = Math.max(S.hints.library||0, 2); save(); say('A bookmark in Juniper’s handwriting: “Every letter takes three steps back.”'); }); P(240, 225, 70, () => S.solved.library ? say('The book is closed now.') : PUZ.cipher(), true); }
+    if (id == 'library') { P(304, 228, 18, () => { S.hints.library = Math.max(S.hints.library||0, 2); save(); say('A bookmark in Juniper\u2019s handwriting: \u201cEvery letter takes three steps back.\u201d'); }); P(240, 225, 70, () => S.solved.library ? say('The book is closed now.') : PUZ.cipher(), true); }
     if (id == 'tower') { P(240, 140, 90, () => S.solved.tower ? say('The clock ticks happily.') : PUZ.clock(), true); }
     if (id == 'vault') { P(240, 140, 100, () => S.solved.vault ? say('The Heart of the Arcade glows warmly.') : PUZ.slide(), true); }
-    (SECRETS[id] || []).forEach(sec => P(sec.x, sec.y, sec.r, () => { if (S.secrets[id+':'+sec.id]) return say(sec.t); S.secrets[id+':'+sec.id] = 1; A.sfx('coin');
-      const got = pay('s_'+id+':'+sec.id, 60, 'SECRETS'); stat(api, 'secretsFound', found()); api.score(score()); say(['✨ SECRET FOUND! ('+found()+'/'+N_SECRETS+')', sec.t+(got ? ' · +'+A.fmt(got)+' tickets' : '')]); save(); render(); }));
+    // 39x: a secret is a little easier to hit with a finger (at least 20 wide each way; it was as small as 12)
+    (SECRETS[id] || []).forEach(sec => P(sec.x, sec.y, Math.max(sec.r, 20), () => { if (S.secrets[id+':'+sec.id]) return say(sec.t); hold = false; S.secrets[id+':'+sec.id] = 1; A.tone(520 + found()*40, .16, 'triangle', .06); later(() => A.sfx('coin'), 90);
+      const got = pay('s_'+id+':'+sec.id, 60, 'SECRETS'); stat(api, 'secretsFound', found()); api.score(score());
+      const ls = ['SECRET FOUND! ('+found()+' of '+N_SECRETS+')', sec.t+(got ? ' You get '+A.fmt(got)+' tickets.' : '')];
+      if (foundIn(id) >= SECRETS[id].length) ls.push(stamped(id) ? 'That is every secret in '+sc.n+'. A new stamp for your Keeper\u2019s journal! Open "How to play" to see it.' : 'That is every secret in '+sc.n+'. Solve its puzzle too and you earn its stamp.');
+      say(ls); save(); render(); sparkle(sec.x, sec.y); }, false, sec));
     return L; };
-  let view = 0;   // which scene you're looking at (you can go back to earlier ones to hunt secrets)
+  let view = 0, layer = null;   // which scene you're looking at (you can go back to earlier ones to hunt secrets)
+  const sparkle = (x, y) => { if (!fxOn() || !layer || !layer.animate) return; for (let i = 0; i < 9; i++) { const a = i/9*Math.PI*2, d = H('div', {style:{position:'absolute', left:x/480*100+'%', top:y/300*100+'%', width:'8px', height:'8px', margin:'-4px', borderRadius:'50%', background:i % 2 ? '#f3efe0' : '#e8b93c', border:'1.5px solid '+INK, pointerEvents:'none'}}); layer.append(d);
+      try { d.animate([{transform:'translate(0,0) scale(1)', opacity:1}, {transform:'translate('+(Math.cos(a)*38).toFixed(0)+'px,'+(Math.sin(a)*38).toFixed(0)+'px) scale(.3)', opacity:0}], {duration:620, easing:'ease-out'}).onfinish = () => d.remove(); } catch (e) { d.remove(); } } };
+  const flash = () => { if (!fxOn() || !stage.animate) return; const d = H('div', {style:{position:'absolute', inset:0, background:'#f0e2a0', pointerEvents:'none', opacity:0}}); stage.append(d); try { d.animate([{opacity:.55}, {opacity:0}], {duration:500}).onfinish = () => d.remove(); } catch (e) { d.remove(); } };
   const render = () => { const sc = SCENES[Math.min(view, SCENES.length-1)];
-    top.innerHTML = ''; top.append(H('div', {style:{fontWeight:800, color:C.gold, flex:'1 1 160px'}}, '🔍 '+sc.n),
-      H('div', {style:{fontSize:'12px', opacity:.85}}, '✨ '+found()+'/'+N_SECRETS+' secrets · 🧩 '+solvedN()+'/6 puzzles'),
-      btn('💡 Hint', () => { const k = Math.min(sc.hint.length-1, S.hints[sc.id]||0); S.hints[sc.id] = k+1; save(); say('💡 '+sc.hint[k]); }, C.gold, '#2a1d12'),
-      btn('🗺 Places', () => { const box = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}}); SCENES.forEach((s2, i) => { const ok = i <= S.ch; box.append(btn((ok ? '' : '🔒 ')+(i+1)+'. '+s2.n+(S.solved[s2.id] ? ' ✓' : '')+' · '+(SECRETS[s2.id]||[]).filter(x => S.secrets[s2.id+':'+x.id]).length+'/'+(SECRETS[s2.id]||[]).length+' ✨', () => { if (!ok) return A.sfx('bad'); view = i; closeModal(); render(); story(); }, ok ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.05)')); }); openModal('🗺 Juniper’s map', box); }));
-    stage.innerHTML = ''; const pic = H('div'); pic.innerHTML = svg(DRAW[sc.id](S), sc.sky); stage.append(pic);
-    const layer = H('div', {style:{position:'absolute', inset:0}}); stage.append(layer);
-    spots(sc).forEach(s => layer.append(H('button', {'aria-label':'look', style:{position:'absolute', left:(s.x - s.r)/480*100+'%', top:(s.y - s.r)/300*100+'%', width:(s.r*2)/480*100+'%', height:(s.r*2)/300*100+'%', borderRadius:'50%', border: s.ring ? '2px dashed rgba(249,191,1,.55)' : 'none', background:'transparent', cursor:'pointer', padding:0}, onclick:() => { A.sfx('blip'); s.fn(); }})));
-    if (modal) stage.append(modal);
-    inv.innerHTML = ''; if (S.solved[sc.id] && view < S.ch && view < SCENES.length-1) inv.append(btn('➡ Go to '+SCENES[view+1].n, () => { view++; closeModal(); render(); story(); }, C.lime, '#015640'));
+    top.innerHTML = ''; top.append(H('div', {style:{fontWeight:800, color:C.gold, flex:'1 1 160px', display:'flex', alignItems:'center', gap:'6px'}}, pic('lens', 20), sc.n),
+      H('div', {'data-gp':'se-count', style:{fontSize:'12px', opacity:.9, display:'flex', alignItems:'center', gap:'4px'}}, pic('star', 14), found()+'/'+N_SECRETS+' secrets', H('span', {style:{width:'6px'}}), pic('tick', 14), solvedN()+'/6 puzzles'),
+      btn([pic('bulb', 16), 'Hint'], () => { const k = Math.min(sc.hint.length-1, S.hints[sc.id]||0); S.hints[sc.id] = k+1; save(); say('Hint '+(k+1)+' of '+sc.hint.length+': '+sc.hint[k]); }, C.gold, '#2a1d12', 'se-hint'),
+      btn([pic('map', 16), 'Places'], () => { const box = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}}); SCENES.forEach((s2, i) => { const ok = i <= S.ch; box.append(btn([pic(ok ? PLACE_PIC[s2.id] : 'lock', 16), (i+1)+'. '+s2.n, S.solved[s2.id] ? pic('tick', 14) : null, H('span', {style:{opacity:.8, fontWeight:400}}, ok ? foundIn(s2.id)+' of '+(SECRETS[s2.id]||[]).length+' secrets' : 'locked')], () => { if (!ok) return A.sfx('bad'); view = i; closeModal(); render(); story(); }, ok ? '#4a3a2c' : '#2a211a')); }); openModal('Juniper\u2019s map', box, null, 'map'); }, null, null, 'se-places'),
+      btn('How to play', () => openCard(), null, null, 'se-help'));
+    stage.innerHTML = ''; const pc = H('div'); pc.innerHTML = svg(DRAW[sc.id](S), sc.sky); stage.append(pc);
+    layer = H('div', {style:{position:'absolute', inset:0, overflow:'hidden'}}); stage.append(layer);
+    spots(sc).forEach(s => { if (s.sec && S.secrets[sc.id+':'+s.sec.id]) { const m = H('div', {'data-gp':'se-mark', style:{position:'absolute', left:s.sec.x/480*100+'%', top:s.sec.y/300*100+'%', width:'16px', height:'16px', margin:'-18px 0 0 4px', pointerEvents:'none'}}); m.innerHTML = picSvg('star', 16); layer.append(m); }
+      layer.append(H('button', {'aria-label':'look', 'data-sec':s.sec ? s.sec.id : '', style:{position:'absolute', left:(s.x - s.r)/480*100+'%', top:(s.y - s.r)/300*100+'%', width:(s.r*2)/480*100+'%', height:(s.r*2)/300*100+'%', borderRadius:'50%', border: s.ring ? '2px dashed rgba(249,191,1,.7)' : 'none', background:'transparent', cursor:'pointer', padding:0}, onclick:() => { A.sfx('blip'); s.fn(); }})); });
+    inv.innerHTML = ''; if (S.solved[sc.id] && view < S.ch && view < SCENES.length-1) inv.append(btn([pic('go', 14), 'Go to '+SCENES[view+1].n], () => { view++; closeModal(); render(); story(); }, C.lime, '#015640', 'se-go'));
     inv.append(H('b', {style:{color:C.gold}}, 'Bag:')); if (!S.items.length) inv.append(H('span', {style:{opacity:.6}}, 'empty'));
-    S.items.forEach(k => inv.append(H('span', {style:{background:'rgba(255,255,255,.12)', borderRadius:'999px', padding:'4px 10px'}}, ITEMS[k])));
-    if (S.done) inv.append(btn('↺ Play the story again', () => { const keep = {paid:S.paid, secrets:S.secrets, loops:S.loops | 0}; S = {...fresh(), ...keep}; view = 0; save(); render(); story(); }));
+    S.items.forEach(k => inv.append(H('span', {style:{background:'rgba(255,255,255,.12)', borderRadius:'999px', padding:'4px 10px', display:'inline-flex', alignItems:'center', gap:'5px'}}, pic(ITEM_PIC[k], 16), ITEMS[k])));
+    if (S.done) inv.append(btn('Play the story again', () => { const keep = {paid:S.paid, secrets:S.secrets, loops:S.loops | 0}; S = {...fresh(), ...keep}; view = 0; save(); render(); story(); }));
   };
+  // ---------------- 39x: How to play + the Keeper's journal ----------------
+  const closeCard = () => { if (card) card.remove(); card = null; };
+  const openCard = () => { closeCard(); const line = t => H('div', {style:{fontSize:'13px', lineHeight:'1.45', margin:'3px 0'}}, t), head = t => H('div', {style:{fontWeight:800, fontSize:'15px', margin:'10px 0 4px', color:'#6b3a12'}}, t);
+    const stamp = (id, on) => { const e = H('div', {'data-gp':'se-stamp', 'data-on':on ? '1' : '0', style:{flex:'none', width:'46px', height:'46px', opacity:on ? 1 : .32, filter:on ? 'none' : 'grayscale(1)'}}); e.innerHTML = '<svg viewBox="0 0 48 48" width="46" height="46"><circle cx="24" cy="24" r="21" fill="#f6e7b4" stroke="'+INK+'" stroke-width="3"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#b9892b" stroke-width="2" stroke-dasharray="3 3"/><g transform="translate(12 12)">'+gI(PIC[PLACE_PIC[id]])+'</g></svg>'; return e; };
+    const places = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}});
+    SCENES.forEach((s2, i) => { const open = i <= S.ch, n = foundIn(s2.id), all = (SECRETS[s2.id] || []).length, ever = !!S.paid['p_'+s2.id];
+      const body = H('div', {style:{flex:'1 1 0', minWidth:0}}, H('div', {style:{fontWeight:800, fontSize:'13px'}}, (i+1)+'. '+(open ? s2.n : 'A place you have not reached yet')),
+        H('div', {style:{fontSize:'12px', opacity:.85}}, (ever ? 'Puzzle solved. ' : 'Puzzle not solved yet. ')+n+' of '+all+' secrets found.'+(stamped(s2.id) ? ' Stamp earned!' : '')));
+      (SECRETS[s2.id] || []).forEach(x => { if (S.secrets[s2.id+':'+x.id]) body.append(H('div', {'data-gp':'se-note', style:{fontSize:'12px', margin:'3px 0 0', paddingLeft:'8px', borderLeft:'3px solid #b9892b'}}, x.t)); });
+      places.append(H('div', {'data-gp':'se-place', style:{display:'flex', gap:'8px', alignItems:'flex-start', background:'rgba(107,58,18,.09)', borderRadius:'10px', padding:'7px 8px', textAlign:'left'}}, stamp(s2.id, stamped(s2.id)), body)); });
+    const st = stamps();
+    card = H('div', {'data-gp':'se-card', style:{position:'absolute', inset:0, zIndex:6, background:'#f3efe0', color:'#2a1d12', overflowY:'auto', padding:'12px 14px 14px', boxSizing:'border-box', textAlign:'left'}},
+      H('div', {style:{fontWeight:800, fontSize:'19px', display:'flex', alignItems:'center', gap:'8px'}}, pic('lens', 22), 'How to play'),
+      line('Juniper, the keeper of the arcade, has vanished. Follow her trail through six places.'),
+      line(TAP+' things in the picture to look at them. The dashed circle is the puzzle of the place. Solve it to open the next place.'),
+      line('Every place also hides two or three secrets: tiny things in the picture, with no circle around them. A found secret gets a small gold star. There are '+N_SECRETS+' in all.'),
+      line('Stuck? The Hint button gives up to three hints for the place. Inside a puzzle, "Help me" does one step for you. Nothing is timed and hints cost nothing.'),
+      line('Places lets you walk back to any place you have opened. Your story is saved all the time. Every puzzle and secret pays tickets once.'),
+      line(touchy ? 'Tap the text to read on.' : 'Space or Enter reads on. Escape closes a puzzle or this card.'),
+      head('Keeper\u2019s journal'),
+      H('div', {'data-gp':'se-sum', style:{fontSize:'13px', margin:'0 0 6px'}}, st+' of 6 stamps. A place gives its stamp when its puzzle is solved and all its secrets are found.'+(st >= 6 ? ' You have them all: a true Keeper!' : '')+((S.loops | 0) > 0 ? ' Story finished again '+(S.loops | 0)+' time'+((S.loops | 0) == 1 ? '' : 's')+'.' : '')),
+      places, H('div', {style:{textAlign:'center', marginTop:'10px'}}, btn('Got it', closeCard, C.gold, '#2a1d12', 'se-ok'))); wrap.append(card); };
   const story = () => { const sc = SCENES[Math.min(view, SCENES.length-1)]; if (!S.intro[sc.id]) { S.intro[sc.id] = 1; save(); say(sc.intro); } else if (!lines.length) nextLine(); };
   view = Math.min(S.ch, SCENES.length-1); render(); story(); api.score(score());
-  const offK = A.keys(e => { if (e.key == ' ' || e.key == 'Enter') { nextLine(); return; } if (e.key == 'Escape' && modal) { closeModal(); return; } return false; });
-  A._secrets = {get: () => JSON.parse(JSON.stringify(S)), solve, SCENES, SECRETS, N_SECRETS, view: i => { view = i; render(); }};
-  return () => { save(); offK(); A._secrets = null; };
+  if (S.solved.vault && !S.done) finale();   // 39x: a story whose ending was lost (see `must`) gets its ending when the game is opened
+  /* 39x KEYS: Escape closes the card or a puzzle first (it used to close the whole game with the puzzle), Space / Enter read on only when no puzzle or card is open, a held key is one press, and a key on a focused button is left to the button. */
+  const kd = e => { if (!alive) return; const k = e.key, tg = e.target && e.target.tagName; if (tg == 'INPUT' || tg == 'TEXTAREA' || tg == 'SELECT') return; if (k != 'Escape' && k != 'Enter' && k != ' ') return;
+    if (card) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) closeCard(); return; }
+    if (modal) { if (k == 'Escape') { e.preventDefault(); e.stopPropagation(); closeModal(); } return; }
+    if (k == 'Escape') return; if (tg == 'BUTTON' && wrap.contains(e.target)) return; e.preventDefault(); if (!e.repeat && (lines.length || onDone)) nextLine(); };
+  document.addEventListener('keydown', kd, true);
+  A._secrets = {get: () => JSON.parse(JSON.stringify(S)), solve, SCENES, SECRETS, N_SECRETS, view: i => { view = i; render(); }, help: openCard, puz: id => PUZ[SCENES.find(s => s.id == id).puzzle](), st: () => ({modal:!!modal, card:!!card, lines:lines.length, view, hold, stamps:stamps(), talk:talk.textContent})};
+  return () => { save(); alive = false; document.removeEventListener('keydown', kd, true); closeModal(); closeCard(); A._secrets = null; };
 }});
 })();
