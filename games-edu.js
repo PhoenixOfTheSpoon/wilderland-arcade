@@ -286,104 +286,223 @@ const drawIcon = (g,k,x,y,col) => { g.save(); g.translate(x,y); g.fillStyle = co
 A.ROOT_SPECIES = SPECIES;
 
 A.register('rootout', { mount(host, api){
-  const wrap = el('div',{width:'480px',fontFamily:A.font,userSelect:'none',position:'relative'}); host.appendChild(wrap);
+  // 39w (Games Polish, lap 1): drawn scene, pointer input, own start and end screens, How to play card with a field guide, records, bases to earn.
+  // The rules are the old ones: species chances, speeds, landing, perfects, corruption, the Kudzu King, every score line, the snapshot (it gained boss).
+  const wrap = el('div',{width:'480px',margin:'0 auto',fontFamily:A.font,userSelect:'none',position:'relative'}); wrap.dataset.gp = 'ro-wrap'; host.appendChild(wrap);
   const {c,g,w,h} = A.canvas(wrap,480,420); c.style.borderRadius = '12px 12px 0 0'; c.style.touchAction = 'manipulation'; c.style.cursor = 'pointer';
   const panel = el('div',{background:C.forest,borderRadius:'0 0 12px 12px',padding:'10px 12px',display:'flex',flexDirection:'column',gap:'8px'}); wrap.appendChild(panel);
-  const fact = el('div',{background:'#fbf8ec',borderRadius:'10px',padding:'8px 10px',minHeight:'58px',boxSizing:'border-box',color:C.ink,fontSize:'13px',lineHeight:1.35}); panel.appendChild(fact);
+  const fact = el('div',{background:'#fbf8ec',borderRadius:'10px',padding:'8px 10px',height:'91px',overflow:'hidden',boxSizing:'border-box',color:C.ink,fontSize:'13px',lineHeight:1.35}); fact.dataset.gp = 'ro-fact'; panel.appendChild(fact);
   const btnRow = el('div',{display:'grid',gridTemplateColumns:'1.2fr 1.2fr 1fr',gap:'8px'}); panel.appendChild(btnRow);
-  const mkb = (t,fn,bg,fg) => { const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'10px 6px',cursor:'pointer',background:bg,color:fg,lineHeight:1.1},t); x.onclick = e=>{ e.stopPropagation(); fn(); x.blur(); }; return x; };
-  const plantB = mkb('Plant ↓  (Space)',()=>drop(),C.lime,C.forest), rootB = mkb('Root out ✕  (R)',()=>root(),'#7a3fa0','#ffffff'), pullB = mkb('',()=>pull(),C.gold,C.forest);
-  btnRow.append(plantB,rootB,pullB);
-  const LH = 28, GROUND = h-34, BASEW = A.D(240,210,180), MAXINF = A.D(5,4,3);
+  const INK = '#2B2A26', TAU = Math.PI*2, TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:w/2-72, y:306, w:144, h:32};
+  const mkb = (fn,bg,fg) => { const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'10px 6px',cursor:'pointer',background:bg,color:fg,lineHeight:1.1},''); x.onclick = e=>{ e.stopPropagation(); fn(); x.blur(); }; return x; };
+  const plantB = mkb(()=>press(null),C.lime,C.forest), rootB = mkb(()=>root(),'#7a3fa0','#ffffff'), pullB = mkb(()=>pull(),C.gold,C.forest);
+  plantB.dataset.gp = 'ro-plant'; rootB.dataset.gp = 'ro-root'; pullB.dataset.gp = 'ro-pull'; btnRow.append(plantB,rootB,pullB);
+  const LH = 28, GROUND = h-34, BASEW = A.D(240,210,180), MAXINF = A.D(5,4,3), LANE = 70, SHOWN = 7;
   let showList = (() => { try { return localStorage.getItem('wl-root-list') != '0'; } catch(e) { return true; } })();   /* 19b: the invasives list at the side (L hides it) */
+  // records live on this device only (like wl-pong-rec). Counts only go up.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-root-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o=='object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  if (!REC.seen || typeof REC.seen != 'object' || Array.isArray(REC.seen)) REC.seen = {};
+  const rn = k => { const v = Number(REC[k]); return v===v && v>0 && v<1e15 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-root-rec',JSON.stringify(REC)); } catch(e){} };
+  const upR = (k,v) => { if (!A.immortal && v > rn(k)) REC[k] = Math.floor(v); }, inc = k => { if (!A.immortal) REC[k] = rn(k)+1; };
+  const SK = [{k:'soil',n:'Healthy Soil',need:0},{k:'log',n:'Mossy Log',need:12},{k:'stone',n:'River Stone',need:25},{k:'gold',n:'Gold Star',need:45}];   // bases, earned by the tallest tower
+  const skNow = () => { const s = SK.find(x=>x.k==REC.pk); return s && rn('bh') >= s.need ? s.k : 'soil'; };
   let layers, cur, score, health, pulls, perfects, state='ready', resumed=false, camY=0, banner=null, spreadT=0, fx=[], seen={}, rooted=0, flash=0, boss=null, seeds=0;
+  let t=0, overT=0, shT=0, parts=[], pops=[], frags=[], landT=0, bossHit=0, newSk='', why='', fresh=false, badSnap=null, helpOpen=false, helpEl=null, bgP=null;
   const level = () => 1 + Math.floor(layers.length/8);
   const tagsVisible = () => A.diff=='easy' || level()<=2;
   const top = () => layers[layers.length-1];
+  const topY = () => GROUND - layers.length*LH + camY;
+  const burst = (x,y,n,sp,cols) => { if (A.lowFx) return; for (let i=0;i<n;i++) { const a = Math.random()*TAU, v = sp*(.35+Math.random()*.65); parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.4+Math.random()*.35,col:cols[i%cols.length],sz:2.5+Math.random()*2.5}); } if (parts.length > 90) parts.splice(0,parts.length-90); };
+  const pop = (x,y,txt,col) => { pops.push({x:Math.max(40,Math.min(w-40,x)),y,txt,col:col||'#FBF7EE',t:.9}); if (pops.length > 6) pops.shift(); };
+  const shake = v => { if (!A.lowFx) shT = v; };
   const pickSpecies = () => { const pInv = Math.min(boss ? .62 : .5, .28 + level()*.025 + (boss ? .15 : 0)); const inv = Math.random()<pInv ? 1 : 0, pool = SPECIES.filter(s=>s.inv===inv); return pool[Math.random()*pool.length|0]; };
-  const spawn = () => { const t = top(); const sp = pickSpecies(); const speed = (130 + level()*18) * A.D(.8,1,1.2);
-    cur = {sp:SPECIES.indexOf(sp), w:t.w, x: Math.random()<.5 ? -t.w : w, dir: 1, speed, fall:null}; cur.dir = cur.x<0 ? 1 : -1; };
+  const spawn = () => { const tp = top(); const sp = pickSpecies(); const speed = (130 + level()*18) * A.D(.8,1,1.2);
+    cur = {sp:SPECIES.indexOf(sp), w:tp.w, x: Math.random()<.5 ? -tp.w : w, dir: 1, speed, fall:null}; cur.dir = cur.x<0 ? 1 : -1; };
   const showFact = (s, verdict, good) => { fact.innerHTML = ''; const head = el('div',{display:'flex',alignItems:'center',gap:'8px',marginBottom:'3px'});
     head.append(el('span',{fontWeight:700,fontSize:'14px',color:C.forest},s.n), el('span',{fontSize:'10px',fontWeight:700,letterSpacing:'.08em',padding:'2px 7px',borderRadius:'999px',background:s.inv?'#7a3fa0':'#00B451',color:'#fff'},s.inv?'INVASIVE':'NATIVE'));
     if (verdict) head.append(el('span',{marginLeft:'auto',fontSize:'12px',fontWeight:700,color:good?'#007a37':'#B3001B'},verdict));
-    fact.append(head, el('div',{fontWeight:500},s.f)); if (!seen[s.n]) { seen[s.n] = 1; stat(api,'rootSpecies',Object.keys(seen).length); } };
-  const paintBtns = () => { pullB.textContent = 'Weed puller ×'+pulls+'  (W)'; pullB.style.opacity = pulls ? 1 : .5; };
-  const reset = () => { layers = [{x:(w-BASEW)/2, w:BASEW, sp:-1, inf:0}]; score = 0; health = A.D(5,3,2)+A.U('health'); pulls = 1+A.U('pull'); perfects = 0; boss = null; seeds = 0; camY = 0; spreadT = 0; fx = []; rooted = 0; resumed = false; banner = null; api.score(0); spawn(); paintBtns();
-    fact.innerHTML = ''; fact.append(el('div',{fontWeight:700,color:C.forest,marginBottom:'3px'},'Field guide'), el('div',{fontWeight:500},'Plant native species to grow the tower. Root out invasive ones before they land — if they do, their corruption spreads down the tower.')); };
+    fact.append(head, el('div',{fontWeight:500},s.f)); if (!seen[s.n]) { seen[s.n] = 1; stat(api,'rootSpecies',Object.keys(seen).length); } if (!REC.seen[s.n]) { REC.seen[s.n] = 1; saveRec(); } };
+  const paintBtns = () => { plantB.textContent = (state=='dead' ? 'Play again' : state=='ready' ? (resumed ? 'Continue' : 'Start') : 'Plant') + (TOUCH ? '' : '  (Space)'); rootB.textContent = 'Root out' + (TOUCH ? '' : '  (R)');
+    pullB.textContent = 'Weed puller: '+pulls+(TOUCH ? '' : '  (W)'); pullB.style.opacity = pulls ? 1 : .5; };
+  const guide = () => { fact.innerHTML = ''; fact.append(el('div',{fontWeight:700,color:C.forest,marginBottom:'3px'},'Field guide'), el('div',{fontWeight:500},'Plant native species to grow the tower. Root out invasive ones before they land. If one lands, its corruption spreads down the tower. How to play has the rules and your field guide.')); };
+  const reset = () => { layers = [{x:(w-BASEW)/2, w:BASEW, sp:-1, inf:0}]; score = 0; health = A.D(5,3,2)+A.U('health'); pulls = 1+A.U('pull'); perfects = 0; boss = null; seeds = 0; camY = 0; spreadT = 0; fx = []; rooted = 0; resumed = false; banner = null; api.score(0); spawn();
+    parts = []; pops = []; frags = []; landT = 0; newSk = ''; why = ''; paintBtns(); guide(); };
   const say = (txt,sub,col) => banner = {txt,sub,col:col||C.lime,t:1.6};
-  const hitBoss = n => { if (!boss) return; boss.hp -= n; A.tone(300,.08,'square',.04); if (boss.hp <= 0) { const bonus = 300*level(); score += bonus; api.score(score); pulls += 2; health++; seeds += 3; boss = null; stat(api,'rootBoss',1,'add'); A.sfx('win');
-      say('KUDZU KING DEFEATED!','+'+bonus+' · +2 weed pullers · +1 health · 3 super seeds',C.gold); paintBtns(); } };
-  const loseHealth = (why) => { if (!A.immortal) health--; flash = .35; A.sfx('bad'); say(why,'−1 ecosystem health',C.red); if (health<=0) end('ECOSYSTEM COLLAPSED'); };
-  const end = (why) => { state = 'dead'; A.sfx('over'); stat(api,'rootHeight',layers.length-1); api.over(score); banner = {txt:why,sub:'',t:99}; };
-  function drop(){ if (state=='ready') { state = 'play'; return; } if (state!='play' || !cur || cur.fall) return; cur.fall = {y:0}; A.sfx('flip'); }
-  function root(){ if (state!='play' || !cur || cur.fall) return; const s = SPECIES[cur.sp];
-    if (s.inv) { hitBoss(1); score += 30*level(); api.score(score); rooted++; if (rooted % 20 == 0) { seeds += 3; say('SUPER SEEDS ×3','Your next 3 plantings land perfectly'); } stat(api,'rootPulled',1,'add'); edu(api,true); A.sfx('coin'); say('ROOTED OUT!','+'+30*level(),C.lime); showFact(s,'✓ Good call',true); fx.push({x:cur.x+cur.w/2,y:70,t:.6,s:'✕'}); }
-    else { edu(api,false); showFact(s,'✗ That one was native',false); loseHealth('THAT WAS NATIVE!'); }
+  let kingMsg = null; const hitBoss = n => { if (!boss) return false; boss.hp -= n; bossHit = .3; A.tone(300,.08,'square',.04); if (boss.hp <= 0) { const bonus = 300*level(); score += bonus; api.score(score); pulls += 2; health++; seeds += 3; boss = null; stat(api,'rootBoss',1,'add'); inc('k'); A.sfx('win');
+      kingMsg = ['KUDZU KING DEFEATED!','+'+bonus+', +2 weed pullers, +1 health, 3 super seeds']; say(kingMsg[0],kingMsg[1],C.gold); burst(w/2,60,26,220,['#F0C94A','#9CC63A','#FBF7EE']); shake(.25); paintBtns(); return true; } return false; };
+  const loseHealth = (msg) => { if (!A.immortal) health--; flash = .35; shake(.25); A.sfx('bad'); say(msg, health==1 ? 'LAST HEALTH' : health+' HEALTH LEFT', C.red); if (health<=0) end('ECOSYSTEM COLLAPSED'); };
+  const end = (wy) => { state = 'dead'; why = wy; overT = .7; A.sfx('over'); stat(api,'rootHeight',layers.length-1); inc('g'); upR('bs',score); saveRec(); api.over(score); banner = null; paintBtns(); };
+  function drop(){ if (state=='ready') { state = 'play'; resumed = false; paintBtns(); return; } if (state!='play' || !cur || cur.fall) return; cur.fall = {y:0}; A.sfx('flip'); }
+  // one press: Space, Enter, the Plant button, or a click or tap on the board
+  function press(q){ if (helpOpen) return;
+    if (q && state!='play' && q.x>=HB.x && q.x<=HB.x+HB.w && q.y>=HB.y && q.y<=HB.y+HB.h) { openHelp(); return; }
+    if (q) { const LB = listBox(); if (q.x>=LB.x && q.x<=LB.x+LB.w && q.y>=LB.y && q.y<=LB.y+LB.h && state=='play') { toggleList(); return; } }
+    if (state=='dead') { if (overT > 0) return; reset(); state = 'play'; paintBtns(); return; } drop(); }
+  const listBox = () => showList ? {x:w-124, y:106, w:118, h:24} : {x:w-96, y:106, w:90, h:20};
+  const toggleList = () => { showList = !showList; try { localStorage.setItem('wl-root-list', showList ? '1' : '0'); } catch(e){} };
+  function root(){ if (helpOpen || state!='play' || !cur || cur.fall) return; const s = SPECIES[cur.sp]; fresh = true;
+    if (s.inv) { const pts = 30*level(); say('ROOTED OUT!','+'+pts,C.lime); const beat = hitBoss(1); score += pts; api.score(score); rooted++; inc('r'); if (rooted % 20 == 0) { seeds += 3; if (!beat) say('SUPER SEEDS: 3','Your next 3 plantings land perfectly'); } stat(api,'rootPulled',1,'add'); edu(api,true); A.sfx('coin'); showFact(s,'Good call',true);
+      fx.push({x:cur.x,y:LANE,w:cur.w,sp:cur.sp,t:.5}); pop(cur.x+cur.w/2,LANE-4,'+'+pts,'#D5F367'); burst(cur.x+cur.w/2,LANE+LH/2,12,170,['#C9A3E0','#7a3fa0','#FBF7EE']); }
+    else { edu(api,false); showFact(s,'That one was native',false); pop(cur.x+cur.w/2,LANE-4,'NATIVE!','#FFB4A8'); loseHealth('THAT WAS NATIVE!'); }
     if (state=='play') spawn(); }
-  function pull(){ if (state!='play' || pulls<=0) return; const has = layers.some(l=>l.inf); if (!has) { say('NO CORRUPTION','Save your weed puller',C.gold); return; }
-    pulls--; const before = layers.length; layers = layers.filter((l,i)=>i==0 || !(l.inf && SPECIES[l.sp] && SPECIES[l.sp].inv)); layers.forEach(l=>{ l.inf = 0; });
-    const removed = before - layers.length; score += 40*removed; api.score(score); A.sfx('win'); say('CORRUPTION PULLED','Removed '+removed+' invasive layer'+(removed==1?'':'s')+' · tower healed'); if (cur && !cur.fall) cur.w = Math.min(cur.w, top().w); paintBtns(); }
-  const land = () => { const t = top(), s = SPECIES[cur.sp]; const l = Math.max(cur.x, t.x), r = Math.min(cur.x+cur.w, t.x+t.w);
-    if (r-l < 4) { fx.push({x:cur.x+cur.w/2,y:GROUND-layers.length*LH+camY,t:.8,s:'MISS'}); loseHealth('MISSED THE TOWER'); if (state=='play') spawn(); return; }
-    let nx = l, nw = r-l, perfect = Math.abs(cur.x-t.x) < 5; if (!perfect && seeds > 0 && !s.inv) { seeds--; perfect = true; nx = t.x; }
-    if (perfect && !s.inv) hitBoss(1);
-    if (perfect) { nx = t.x; nw = Math.min(BASEW, t.w + 4); perfects++; if (perfects%5==0) { pulls++; say('PERFECT ×5','+1 weed puller'); } else say('PERFECT','+25'); score += 25; A.sfx('point'); }
-    layers.push({x:nx, w:nw, sp:cur.sp, inf: s.inv ? 1 : 0});
-    if (s.inv) { edu(api,false); showFact(s,'✗ It took root!',false); say('INVASIVE TOOK ROOT','Corruption will spread — use the weed puller',C.lavender); A.sfx('bad'); }
-    else { score += 10*level(); edu(api,true); showFact(s,'✓ Planted',true); if (!perfect) A.sfx('hit'); }
+  function pull(){ if (helpOpen || state!='play' || pulls<=0) return; const has = layers.some(l=>l.inf); if (!has) { say('NO CORRUPTION','Save your weed puller',C.gold); return; }
+    pulls--; fresh = true; const before = layers.length; layers.forEach((l,i)=>{ if (i && l.inf) burst(l.x+l.w/2, GROUND-(i+1)*LH+camY+LH/2, 7, 150, ['#C9A3E0','#7a3fa0','#9CC63A']); });
+    layers = layers.filter((l,i)=>i==0 || !(l.inf && SPECIES[l.sp] && SPECIES[l.sp].inv)); layers.forEach(l=>{ l.inf = 0; });
+    const removed = before - layers.length; score += 40*removed; api.score(score); A.sfx('win'); say('CORRUPTION PULLED','Removed '+removed+' invasive layer'+(removed==1?'':'s')+', tower healed'); if (removed) pop(w/2,topY()-10,'+'+40*removed,'#D5F367'); if (cur && !cur.fall) cur.w = Math.min(cur.w, top().w); paintBtns(); }
+  const land = () => { const tp = top(), s = SPECIES[cur.sp]; const l = Math.max(cur.x, tp.x), r = Math.min(cur.x+cur.w, tp.x+tp.w), ly = topY() - LH; fresh = true;
+    if (r-l < 4) { pop(cur.x+cur.w/2,ly,'MISS','#FFB4A8'); if (!A.lowFx) frags.push({x:cur.x,y:ly,w:cur.w,vy:120,t:.6,col:s.c}); loseHealth('MISSED THE TOWER'); if (state=='play') spawn(); return; }
+    let nx = l, nw = r-l, perfect = Math.abs(cur.x-tp.x) < 5; if (!perfect && seeds > 0 && !s.inv) { seeds--; perfect = true; nx = tp.x; }
+    const beat = perfect && !s.inv && hitBoss(1);
+    if (perfect) { nx = tp.x; nw = Math.min(BASEW, tp.w + 4); perfects++; inc('p'); if (perfects%5==0) { pulls++; say('5 PERFECTS','+1 weed puller'); } else say('PERFECT','+25'); score += 25; A.sfx('point'); A.tone(620+(perfects%5)*70,.07,'triangle',.04); pop(nx+nw/2,ly-6,'+25','#F0C94A'); burst(nx+nw/2,ly+LH/2,10,150,['#F0C94A','#FBF7EE']); }
+    else if (!A.lowFx) { if (cur.x < l-1) frags.push({x:cur.x,y:ly,w:l-cur.x,vy:60,t:.6,col:s.c}); if (cur.x+cur.w > r+1) frags.push({x:r,y:ly,w:cur.x+cur.w-r,vy:60,t:.6,col:s.c}); }
+    layers.push({x:nx, w:nw, sp:cur.sp, inf: s.inv ? 1 : 0}); landT = .16; if (!A.lowFx) { burst(nx,ly+LH-2,3,60,['#E8DCC0']); burst(nx+nw,ly+LH-2,3,60,['#E8DCC0']); }
+    if (s.inv) { edu(api,false); showFact(s,'It took root!',false); say('INVASIVE TOOK ROOT','Corruption will spread: use the weed puller',C.lavender); A.sfx('bad'); }
+    else { score += 10*level(); edu(api,true); showFact(s,'Planted',true); if (!perfect) { A.sfx('hit'); pop(nx+nw/2,ly-6,'+'+10*level()); } }
     api.score(score); stat(api,'rootHeight',layers.length-1);
     if (layers.length % 20 == 0 && !boss) { const hp = 4 + level(); boss = {hp, max:hp, t:8}; say('THE KUDZU KING ARRIVES','Root out invasives and land perfect blocks to beat him',C.lavender); A.sfx('bad'); }
-    if (layers.length%10==1 && layers.length>1) { pulls++; say('LEVEL '+level(),tagsVisible()?'+1 weed puller':'+1 weed puller · labels hidden now — trust what you learned'); }
+    if (layers.length%10==1 && layers.length>1) { pulls++; say('LEVEL '+level(),tagsVisible()?'+1 weed puller':'+1 weed puller. Labels are hidden now: trust what you learned'); saveRec(); }
+    { const was = rn('bh'); upR('bh',layers.length-1); const now = rn('bh'); SK.forEach(k=>{ if (k.need && was < k.need && now >= k.need) { REC.pk = k.k; newSk = k.n; say('NEW BASE: '+k.n.toUpperCase(),'Bases are picked in How to play',C.gold); saveRec(); } }); }
+    if (beat && kingMsg) say(kingMsg[0],kingMsg[1],C.gold);
     paintBtns(); spawn(); };
   const tick = dt => { if (banner && banner.t<90) banner.t -= dt;
-    if (boss) { boss.t -= dt; if (boss.t <= 0) { boss.t = A.D(10,8,6); const idx = layers.map((l,i)=>i>0 && !l.inf ? i : -1).filter(i=>i>0); if (idx.length) { const i = idx[idx.length-1]; layers[i].inf = 1; say('THE KUDZU KING STRIKES','He corrupted a native layer',C.lavender); A.tone(90,.25,'sawtooth',.06); } } } flash = Math.max(0,flash-dt); fx.forEach(f=>f.t-=dt); fx = fx.filter(f=>f.t>0);
-    const targetCam = Math.max(0,(layers.length-9)*LH); camY += (targetCam-camY)*Math.min(1,dt*6);
+    if (boss) { boss.t -= dt; if (boss.t <= 0) { boss.t = A.D(10,8,6); const idx = layers.map((l,i)=>i>0 && !l.inf ? i : -1).filter(i=>i>0); if (idx.length) { const i = idx[idx.length-1]; layers[i].inf = 1; layers[i].pt = .6; say('THE KUDZU KING STRIKES','He corrupted a native layer',C.lavender); A.tone(90,.25,'sawtooth',.06); } } } flash = Math.max(0,flash-dt); fx.forEach(f=>f.t-=dt); fx = fx.filter(f=>f.t>0);
+    const targetCam = Math.max(0,(layers.length-SHOWN)*LH); camY += (targetCam-camY)*Math.min(1,dt*6);
     if (cur) { if (!cur.fall) { cur.x += cur.dir*cur.speed*dt; if (cur.x+cur.w > w+20) cur.dir = -1; if (cur.x < -20) cur.dir = 1; }
-      else { cur.fall.y += 900*dt; const startY = 70, targetY = GROUND - layers.length*LH + camY - LH; if (startY + cur.fall.y >= targetY) land(); } }
+      else { cur.fall.y += 900*dt; const startY = LANE, targetY = GROUND - layers.length*LH + camY - LH; if (startY + cur.fall.y >= targetY) land(); } }
     if (layers.some(l=>l.inf)) { spreadT += dt; const every = A.D(7,5.5,4.2);
       if (spreadT >= every) { spreadT = 0; const idxs = layers.map((l,i)=>l.inf?i:-1).filter(i=>i>0); let spread = false;
-        idxs.forEach(i=>{ const below = i-1; if (below>0 && !layers[below].inf) { layers[below].inf = 1; layers[below].w = Math.max(16, layers[below].w*.85); spread = true; } });
+        idxs.forEach(i=>{ const below = i-1; if (below>0 && !layers[below].inf) { layers[below].inf = 1; layers[below].w = Math.max(16, layers[below].w*.85); layers[below].pt = .6; spread = true; } });
         if (spread) { A.tone(110,.2,'sawtooth',.05); say('CORRUPTION SPREADS','A native layer was overrun',C.lavender); }
         const n = layers.filter(l=>l.inf).length; if (n >= MAXINF && !A.immortal) end('TOWER OVERRUN'); } } else spreadT = 0; };
-  const drawBlock = (x,y,bw,spi,inf,showTag) => { const s = SPECIES[spi], hide = !showTag;
+  // ---- drawing ----
+  const mix = (a,b,k) => { const pa = parseInt(a.slice(1),16), pb = parseInt(b.slice(1),16), ch = s => Math.round(((pa>>s)&255) + (((pb>>s)&255)-((pa>>s)&255))*k); return 'rgb('+ch(16)+','+ch(8)+','+ch(0)+')'; };
+  const txt = (q,s,x,y,px,col,al,mw,wt) => { q.font = (wt||700)+' '+px+'px '+A.font; q.textAlign = al||'center'; q.fillStyle = col; if (mw == null) A.FT(q,s,x,y); else A.FT(q,s,x,y,mw); };
+  const heart = (q,x,y,s) => { q.beginPath(); q.moveTo(x,y+s*.9); q.bezierCurveTo(x-s*1.4,y,x-s*.6,y-s,x,y-s*.3); q.bezierCurveTo(x+s*.6,y-s,x+s*1.4,y,x,y+s*.9); q.fillStyle = '#E0655A'; q.fill(); q.lineWidth = 1.8; q.strokeStyle = INK; q.stroke(); };
+  const seedIc = (q,x,y) => { q.lineWidth = 1.8; q.strokeStyle = INK; q.beginPath(); q.ellipse(x,y+2,4,5.5,0,0,TAU); q.fillStyle = '#C48A4A'; q.fill(); q.stroke(); q.beginPath(); q.moveTo(x,y-3); q.quadraticCurveTo(x+7,y-11,x+1,y-10); q.quadraticCurveTo(x-2,y-7,x,y-3); q.fillStyle = '#9CC63A'; q.fill(); q.stroke(); };
+  const pine = (q,x,y,s,col) => { q.lineWidth = 2.5; q.strokeStyle = INK; q.fillStyle = '#7A5230'; q.beginPath(); q.rect(x-s*.09,y-s*.2,s*.18,s*.2); q.fill(); q.stroke(); q.fillStyle = col; [[.5,.2,.62],[.4,.45,.84],[.3,.68,1]].forEach(k=>{ q.beginPath(); q.moveTo(x,y-s*k[2]-s*.12); q.lineTo(x+s*k[0]*.62,y-s*k[1]+s*.02); q.lineTo(x-s*k[0]*.62,y-s*k[1]+s*.02); q.closePath(); q.fill(); q.stroke(); }); };
+  const king = (q,x,y,s) => { q.save(); q.translate(x,y); q.scale(s,s); q.lineWidth = 2.2; q.strokeStyle = INK; q.lineJoin = 'round';
+    [[-11,2,-.6],[11,2,.6]].forEach(k=>{ q.save(); q.translate(k[0],k[1]); q.rotate(k[2]); q.beginPath(); q.ellipse(0,0,6,3.5,0,0,TAU); q.fillStyle = '#5E9A4A'; q.fill(); q.stroke(); q.restore(); });
+    q.beginPath(); q.arc(0,2,10,0,TAU); q.fillStyle = '#6FB35A'; q.fill(); q.stroke();
+    q.beginPath(); q.moveTo(-8,-6); q.lineTo(-9,-15); q.lineTo(-4,-10); q.lineTo(0,-17); q.lineTo(4,-10); q.lineTo(9,-15); q.lineTo(8,-6); q.closePath(); q.fillStyle = '#F0C94A'; q.fill(); q.stroke();
+    q.fillStyle = INK; q.beginPath(); q.arc(-3.6,2,1.7,0,TAU); q.arc(3.6,2,1.7,0,TAU); q.fill(); q.lineWidth = 1.8; q.beginPath(); q.moveTo(-7,-2.5); q.lineTo(-1.5,-.5); q.moveTo(7,-2.5); q.lineTo(1.5,-.5); q.moveTo(-3,7.5); q.quadraticCurveTo(0,5.5,3,7.5); q.stroke(); q.restore(); };
+  const drawBase = (q,x,y,bw,look) => { q.lineWidth = 2.5; q.strokeStyle = INK; q.lineJoin = 'round';
+    if (look=='log') { rrect(q,x,y,bw,LH,9); q.fillStyle = '#8A5E36'; q.fill(); q.stroke(); q.save(); rrect(q,x,y,bw,LH,9); q.clip(); q.fillStyle = '#7FA84A'; q.fillRect(x,y,bw,7); q.restore(); rrect(q,x,y,bw,LH,9); q.stroke(); q.lineWidth = 1.6; [x+11,x+bw-11].forEach(cx=>{ q.beginPath(); q.ellipse(cx,y+LH/2+3,5,7,0,0,TAU); q.fillStyle = '#D9B98A'; q.fill(); q.stroke(); q.beginPath(); q.ellipse(cx,y+LH/2+3,2,3,0,0,TAU); q.stroke(); }); }
+    else if (look=='stone') { rrect(q,x,y,bw,LH,11); q.fillStyle = '#9AA39A'; q.fill(); q.stroke(); q.fillStyle = '#7E877E'; [[.12,.7],[.3,.3],[.72,.72],[.88,.35]].forEach(k=>{ q.beginPath(); q.arc(x+bw*k[0],y+LH*k[1],2.2,0,TAU); q.fill(); }); }
+    else if (look=='gold') { rrect(q,x,y,bw,LH,6); q.fillStyle = '#E3B93C'; q.fill(); q.stroke(); [x+13,x+bw-13].forEach(cx=>{ q.beginPath(); for (let i=0;i<10;i++) { const a = -Math.PI/2+i*TAU/10, r = i%2 ? 3.2 : 7.5; q.lineTo(cx+Math.cos(a)*r,y+LH/2+Math.sin(a)*r); } q.closePath(); q.fillStyle = '#FBF2C0'; q.fill(); q.lineWidth = 1.6; q.stroke(); }); }
+    else { rrect(q,x,y,bw,LH,6); q.fillStyle = '#3d6b4f'; q.fill(); q.stroke(); q.lineWidth = 1.6; q.strokeStyle = '#9CC63A'; [x+12,x+bw-12].forEach(cx=>{ q.beginPath(); q.moveTo(cx,y+LH-6); q.lineTo(cx,y+9); q.moveTo(cx,y+14); q.quadraticCurveTo(cx+6,y+12,cx+6,y+7); q.moveTo(cx,y+17); q.quadraticCurveTo(cx-6,y+15,cx-6,y+10); q.stroke(); }); }
+    txt(q,'HEALTHY SOIL',x+bw/2,y+18,12,look=='soil'?'#fff':INK,'center',bw-50); };
+  const drawBlock = (x,y,bw,spi,inf,showTag,al) => { const s = SPECIES[spi], hide = !showTag;
     const col = inf ? '#6b3a85' : hide ? '#c9a77a' : s.c; g.fillStyle = 'rgba(0,0,0,.2)'; rrect(g,x+2,y+3,bw,LH-2,6); g.fill();
-    g.fillStyle = col; rrect(g,x,y,bw,LH-2,6); g.fill();
-    if (inf) { g.strokeStyle = '#d9a8ff'; g.lineWidth = 2; g.beginPath(); for (let k=0;k<bw;k+=6) g.lineTo(x+k, y+6+Math.sin((k+performance.now()/120)/5)*4); g.stroke(); }
-    g.save(); g.beginPath(); g.rect(x,y,bw,LH); g.clip(); drawIcon(g,s.k,x+14,y+LH/2-1,inf?'#f0d8ff':'#121313');
+    g.fillStyle = col; rrect(g,x,y,bw,LH-2,6); g.fill(); g.lineWidth = 2.2; g.strokeStyle = INK; g.stroke();
+    if (inf) { g.strokeStyle = '#d9a8ff'; g.lineWidth = 2; g.beginPath(); for (let k=3;k<bw-2;k+=6) g.lineTo(x+k, y+6+Math.sin((k+(A.lowFx?0:t*1000)/120)/5)*4); g.stroke(); }
+    g.save(); g.beginPath(); g.rect(x+2,y,bw-4,LH); g.clip(); drawIcon(g,s.k,x+14,y+LH/2-1,inf?'#f0d8ff':'#121313');
     g.fillStyle = inf ? '#ffffff' : '#121313'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, s.n, x+28, y+17); g.restore();
-    if (showTag && s.inv && !inf) { g.fillStyle = '#7a3fa0'; rrect(g,x+bw-14,y-6,14,14,7); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, '!',x+bw-7,y+5); } };
-  const draw = () => { const sky = g.createLinearGradient(0,0,0,h); sky.addColorStop(0,'#bfe6f7'); sky.addColorStop(1,'#eaf6e3'); g.fillStyle = sky; g.fillRect(0,0,w,h);
-    g.fillStyle = 'rgba(1,86,64,.25)'; g.beginPath(); g.moveTo(0,h-90+camY*.3); [[90,h-170],[190,h-110],[300,h-200],[400,h-120],[480,h-160]].forEach(([x,y])=>g.lineTo(x,y+camY*.3)); g.lineTo(w,h); g.lineTo(0,h); g.fill();
-    const gy = GROUND + camY; g.fillStyle = '#6e4515'; g.fillRect(0,gy,w,h); g.strokeStyle = '#a0703a'; g.lineWidth = 2; for (let i=0;i<8;i++) { g.beginPath(); g.moveTo(60+i*50,gy+4); g.quadraticCurveTo(70+i*50,gy+18,55+i*50,gy+30); g.stroke(); }
-    const b = layers[0]; g.fillStyle = '#3d6b4f'; rrect(g,b.x,gy-LH,b.w,LH,6); g.fill(); g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'HEALTHY SOIL',b.x+b.w/2,gy-LH+18);
-    layers.forEach((l,i)=>{ if (!i) return; const y = GROUND - (i+1)*LH + camY; if (y > h || y < -LH) return; drawBlock(l.x,y,l.w,l.sp,l.inf,true); });
-    if (cur && state!='dead') { const y = cur.fall ? 70 + cur.fall.y : 70; drawBlock(cur.x,y,cur.w,cur.sp,0,tagsVisible());
-      if (!cur.fall) { g.strokeStyle = 'rgba(18,19,19,.25)'; g.setLineDash([4,6]); g.beginPath(); g.moveTo(cur.x,y+LH); g.lineTo(cur.x,GROUND-layers.length*LH+camY); g.moveTo(cur.x+cur.w,y+LH); g.lineTo(cur.x+cur.w,GROUND-layers.length*LH+camY); g.stroke(); g.setLineDash([]); } }
-    g.fillStyle = 'rgba(18,19,19,.72)'; rrect(g,8,8,w-16,30,15); g.fill(); g.textAlign = 'left'; g.font = '700 13px '+A.font; g.fillStyle = '#fff';
-    const inf = layers.filter(l=>l.inf).length; A.FT(g, 'HEIGHT '+(layers.length-1)+'   LV '+level()+'   '+A.fmt(score), 20, 28);
-    g.textAlign = 'right'; g.fillStyle = '#ffd0e8'; A.FT(g, '♥'.repeat(Math.max(0,health)), w-20, 28);
-    if (inf) { g.fillStyle = '#d9a8ff'; A.FT(g, 'CORRUPTION '+inf+'/'+MAXINF, w-20-health*14-12, 28); }
-    if (boss) { const bw = 300, bx = (w-bw)/2; g.fillStyle = 'rgba(18,19,19,.78)'; rrect(g,bx-8,44,bw+16,32,10); g.fill(); g.fillStyle = '#fff'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'KUDZU KING · strikes in '+Math.ceil(boss.t)+'s', w/2, 57);
-      g.fillStyle = '#2a1030'; g.fillRect(bx,62,bw,8); g.fillStyle = '#a64be0'; g.fillRect(bx,62,bw*Math.max(0,boss.hp/boss.max),8); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(bx,62,bw,8);
-      g.font = '28px sans-serif'; A.FT(g, '👑', w-34, 72); }
-    if (seeds > 0) { g.fillStyle = C.gold; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, '🌱 super seeds ×'+seeds, 16, 54); }
-    // 19b: a small field list of every INVASIVE at the side, so you can check a name instead of guessing (press L to hide or show it)
-    { const INV = SPECIES.filter(q => q.inv), lx = w - 124, ly = 106;   /* below the lane the new plant slides along */ if (showList) { g.fillStyle = 'rgba(58,26,74,.84)'; rrect(g, lx, ly, 118, 24 + INV.length*15, 10); g.fill(); g.textAlign = 'left'; g.fillStyle = '#f0d8ff'; g.font = '700 10px '+A.font; A.FT(g, 'INVASIVES ✕', lx + 8, ly + 15);
-        INV.forEach((q, i) => { const y = ly + 30 + i*15; drawIcon(g, q.k, lx + 13, y - 4, '#f0d8ff'); g.fillStyle = '#ffffff'; g.font = '600 10px '+A.font; A.FT(g, q.n, lx + 25, y, 88); }); g.fillStyle = 'rgba(240,216,255,.7)'; g.font = '600 9px '+A.font; g.textAlign = 'right'; A.FT(g, 'L hides', lx + 112, ly + 15); }
-      else { g.fillStyle = 'rgba(58,26,74,.84)'; rrect(g, w - 96, ly, 90, 20, 10); g.fill(); g.fillStyle = '#f0d8ff'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, 'L · invasives list', w - 51, ly + 14); } }
-    fx.forEach(f=>{ g.globalAlpha = Math.min(1,f.t*2); g.fillStyle = C.red; g.font = '700 22px '+A.font; g.textAlign = 'center'; A.FT(g, f.s,f.x,f.y-(1-f.t)*20); }); g.globalAlpha = 1;
-    if (banner && banner.t>0 && state!='ready') { g.globalAlpha = Math.min(1,banner.t); g.fillStyle = 'rgba(1,86,64,.88)'; rrect(g,60,118,360,banner.sub?60:40,14); g.fill(); g.fillStyle = banner.col||C.lime; g.textAlign = 'center'; g.font = '700 20px '+A.font; A.FT(g, banner.txt,w/2,144); if (banner.sub) { g.fillStyle = '#fff'; g.font = '500 12px '+A.font; A.FT(g, banner.sub,w/2,166,340); } g.globalAlpha = 1; }
-    if (flash>0) { g.fillStyle = 'rgba(255,69,57,'+flash*.6+')'; g.fillRect(0,0,w,h); }
-    if (state=='ready') A.overlayText(g,w,h,resumed?'PAUSED':'ROOT OUT THE CORRUPTION',resumed?'Height '+(layers.length-1)+' · Space or tap to continue':'Plant natives · root out invasives · Space / tap');
-    if (state=='dead') A.overlayText(g,w,h,banner?banner.txt:'GAME OVER','Height '+(layers.length-1)+' · '+rooted+' invasives rooted out · Space to replay'); };
+    if (showTag && s.inv && !inf) { g.fillStyle = '#7a3fa0'; g.beginPath(); g.arc(x+bw-7,y+1,8,0,TAU); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#fff'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, '!',x+bw-7,y+5); } };
+  // the far hills and pines are drawn once
+  const paint = () => { const d = window.devicePixelRatio||1; bgP = document.createElement('canvas'); bgP.width = w*d; bgP.height = 240*d; const q = bgP.getContext('2d'); q.scale(d,d); q.lineJoin = 'round'; q.lineWidth = 2.5; q.strokeStyle = INK;
+    q.beginPath(); q.moveTo(-4,120); [[90,40],[190,100],[300,10],[400,90],[484,50]].forEach(p=>q.lineTo(p[0],p[1])); q.lineTo(484,244); q.lineTo(-4,244); q.closePath(); q.fillStyle = '#A9CDBD'; q.fill(); q.stroke();
+    q.beginPath(); q.moveTo(-4,170); q.quadraticCurveTo(110,110,230,160); q.quadraticCurveTo(350,205,484,140); q.lineTo(484,244); q.lineTo(-4,244); q.closePath(); q.fillStyle = '#86B79A'; q.fill(); q.stroke();
+    [[26,196,46],[70,206,36],[404,190,44],[452,200,54],[336,214,30]].forEach((p,i)=>pine(q,p[0],p[1],p[2],i%2?'#4F8A62':'#3F7A56'));
+    q.beginPath(); q.moveTo(-4,214); q.quadraticCurveTo(240,196,484,214); q.lineTo(484,244); q.lineTo(-4,244); q.closePath(); q.fillStyle = '#9CC67A'; q.fill(); q.stroke(); };
+  const STARS = [[40,60],[120,30],[200,84],[262,44],[330,96],[420,50],[452,150],[30,170],[150,140],[300,170]];
+  const overlay = (big, lines, tint) => { g.fillStyle = tint||'rgba(1,60,45,.82)'; g.fillRect(0,0,w,h); let y = 150 - (big.length-1)*17; big.forEach(b=>{ g.lineWidth = 6; g.strokeStyle = INK; g.lineJoin = 'round'; g.font = '700 30px '+A.font; g.textAlign = 'center'; g.strokeText(b,w/2,y); g.fillStyle = '#D5F367'; g.fillText(b,w/2,y); y += 36; });
+    y += 2; lines.forEach(s=>{ txt(g,s,w/2,y,15,'#fff','center',440,500); y += 23; });
+    rrect(g,HB.x,HB.y,HB.w,HB.h,16); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); txt(g,'How to play',HB.x+HB.w/2,HB.y+21,14,'#015640'); };
+  const view = () => state=='ready' ? (resumed ? [['SAVED TOWER'],['Height '+(layers.length-1)+', score '+A.fmt(score), TOUCH ? 'Tap to continue' : 'Space or click to continue']] : [['ROOT OUT','THE CORRUPTION'],['Plant natives to grow the tower.','Root out invasives before they land.', TOUCH ? 'Tap to start' : 'Space or click to start']])
+    : state=='dead' ? [[why||'GAME OVER'],['Height '+(layers.length-1)+'    Score '+A.fmt(score), 'Invasives rooted out: '+rooted, 'Tallest tower ever: '+Math.max(rn('bh'),0)].concat(newSk ? ['New base earned: '+newSk] : []).concat([overT > 0 ? '' : TOUCH ? 'Tap to play again' : 'Space or click to play again'])] : null;
+  const draw = () => { const lo = !!A.lowFx, H = layers.length-1, sun = Math.max(0,Math.min(1,(H-15)/12)), night = Math.max(0,Math.min(1,(H-35)/12));
+    g.save(); if (shT > 0 && !lo) g.translate((Math.random()-.5)*8*shT/.25,(Math.random()-.5)*8*shT/.25);
+    const sky = g.createLinearGradient(0,0,0,h); sky.addColorStop(0, night ? mix('#F0B48A','#27365C',night) : mix('#BFE6F7','#F0B48A',sun)); sky.addColorStop(1, night ? mix('#F7E6C4','#5E6E92',night) : mix('#EAF6E3','#F7E6C4',sun)); g.fillStyle = sky; g.fillRect(-8,-8,w+16,h+16);
+    if (night > 0) { g.fillStyle = '#FBF7EE'; STARS.forEach((s,i)=>{ g.globalAlpha = night*(lo ? .8 : .55+.45*Math.sin(t*2+i*1.9)); g.beginPath(); g.arc(s[0],s[1],1.6,0,TAU); g.fill(); }); g.globalAlpha = 1; }
+    g.lineWidth = 2.5; g.strokeStyle = INK; g.beginPath(); g.arc(64,150-Math.min(60,camY*.05),17,0,TAU); g.fillStyle = night > .5 ? '#F3EED8' : mix('#F6D860','#E8833A',sun); g.fill(); g.stroke();
+    if (!bgP) paint(); const by = GROUND - 226 + camY*.3; g.drawImage(bgP,0,by,w,240); if (by+240 < h) { g.fillStyle = '#9CC67A'; g.fillRect(0,by+238,w,h); }
+    if (night > 0) { g.fillStyle = 'rgba(30,36,70,'+(night*.35)+')'; g.fillRect(0,by,w,h); }
+    const gy = GROUND + camY; if (gy < h+4) { g.fillStyle = '#7A5230'; g.fillRect(-8,gy,w+16,h); g.strokeStyle = '#A0703A'; g.lineWidth = 2; for (let i=0;i<8;i++) { g.beginPath(); g.moveTo(60+i*50,gy+8); g.quadraticCurveTo(70+i*50,gy+20,55+i*50,gy+32); g.stroke(); }
+      g.fillStyle = '#5E9A4A'; g.fillRect(-8,gy-3,w+16,7); g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-8,gy-3); g.lineTo(w+8,gy-3); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.moveTo(-8,gy+4); g.lineTo(w+8,gy+4); g.stroke(); }
+    const b = layers[0]; if (gy-LH < h) drawBase(g,b.x,gy-LH,b.w,skNow());
+    layers.forEach((l,i)=>{ if (!i) return; let y = GROUND - (i+1)*LH + camY; if (y > h || y < -LH) return; const isTop = i==layers.length-1 && landT > 0 && !lo;
+      if (isTop) { const k = landT/.16; g.save(); g.translate(l.x+l.w/2,y+LH); g.scale(1+.06*k,1-.16*k); g.translate(-(l.x+l.w/2),-(y+LH)); } drawBlock(l.x,y,l.w,l.sp,l.inf,true); if (isTop) g.restore();
+      if (l.pt > 0 && !lo) { g.globalAlpha = Math.min(1,l.pt*2); g.lineWidth = 3; g.strokeStyle = '#d9a8ff'; rrect(g,l.x-4-(.6-l.pt)*10,y-4-(.6-l.pt)*6,l.w+8+(.6-l.pt)*20,LH+6+(.6-l.pt)*12,9); g.stroke(); g.globalAlpha = 1; } });
+    frags.forEach(f=>{ g.globalAlpha = Math.min(1,f.t*2.5); rrect(g,f.x,f.y,f.w,LH-2,4); g.fillStyle = f.col; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }); g.globalAlpha = 1;
+    if (cur && state!='dead') { const y = cur.fall ? LANE + cur.fall.y : LANE; drawBlock(cur.x,y,cur.w,cur.sp,0,tagsVisible());
+      if (!cur.fall) { g.lineWidth = 1.5; g.strokeStyle = night > .5 ? 'rgba(251,247,238,.5)' : 'rgba(18,19,19,.3)'; g.setLineDash([4,6]); g.beginPath(); g.moveTo(cur.x,y+LH); g.lineTo(cur.x,topY()); g.moveTo(cur.x+cur.w,y+LH); g.lineTo(cur.x+cur.w,topY()); g.stroke(); g.setLineDash([]); } }
+    // a rooted-out plant is pulled up and away
+    fx.forEach(f=>{ const k = 1-f.t/.5; g.save(); g.globalAlpha = Math.max(0,1-k); g.translate(f.x+f.w/2,f.y+LH/2-(lo?0:k*46)); if (!lo) g.rotate(k*.5); drawBlock(-f.w/2,-LH/2,f.w,f.sp,0,false); g.lineWidth = 5; g.strokeStyle = INK; g.lineCap = 'round'; g.beginPath(); g.moveTo(-9,-9); g.lineTo(9,9); g.moveTo(9,-9); g.lineTo(-9,9); g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#E0655A'; g.stroke(); g.restore(); }); g.globalAlpha = 1; g.lineCap = 'butt';
+    parts.forEach(p=>{ g.globalAlpha = Math.min(1,p.life*3); g.fillStyle = p.col; g.fillRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz); }); g.globalAlpha = 1;
+    // top pill: height, level, score, health
+    g.fillStyle = 'rgba(18,19,19,.74)'; rrect(g,8,8,w-16,30,15); g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+    const inf = layers.filter(l=>l.inf).length, hs = Math.max(0,health), hw = hs > 6 ? 54 : hs*17; txt(g,'HEIGHT '+H+'   LV '+level()+'   '+A.fmt(score), 20, 28, 13, '#fff', 'left', w-60-hw);
+    if (hs > 6) { heart(g,w-58,22,7); txt(g,'x '+hs,w-46,28,13,'#fff','left'); } else for (let i=0;i<hs;i++) heart(g,w-24-i*17,22,7);
+    // second row: corruption pips, super seeds, the Kudzu King
+    if (inf) { const near = inf >= MAXINF-1 && !lo && Math.sin(t*10) > 0; g.fillStyle = near ? 'rgba(122,63,160,.95)' : 'rgba(58,26,74,.86)'; rrect(g,8,43,84+MAXINF*11,20,10); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke(); txt(g,'CORRUPTION',16,57,10,'#f0d8ff','left');
+      for (let i=0;i<MAXINF;i++) { g.beginPath(); g.arc(88+i*11,53,4,0,TAU); g.fillStyle = i < inf ? '#d9a8ff' : 'rgba(255,255,255,.15)'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = INK; g.stroke(); } }
+    if (seeds > 0) { const sx = inf ? 98+MAXINF*11 : 8; g.fillStyle = 'rgba(18,19,19,.74)'; rrect(g,sx,43,70,20,10); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke(); seedIc(g,sx+12,53); txt(g,'SEEDS '+seeds,sx+22,57,10,'#F0C94A','left'); }
+    if (boss) { const bx = 252, bw = 206, jx = bossHit > 0 && !lo ? Math.sin(t*70)*3 : 0; g.fillStyle = 'rgba(18,19,19,.8)'; rrect(g,bx-26,41,bw+34,25,12); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke(); king(g,bx-10+jx,54,.95);
+      txt(g,'KUDZU KING: strikes in '+Math.ceil(boss.t),bx+8,52,10,'#fff','left',bw-10); g.fillStyle = '#2a1030'; g.fillRect(bx+8,56,bw-12,6); g.fillStyle = '#a64be0'; g.fillRect(bx+8,56,(bw-12)*Math.max(0,boss.hp/boss.max),6); g.strokeStyle = '#FBF7EE'; g.lineWidth = 1; g.strokeRect(bx+8,56,bw-12,6); }
+    // 19b: a small field list of every INVASIVE at the side, so you can check a name instead of guessing (L, or a tap on its top line, hides or shows it)
+    { const INV = SPECIES.filter(q => q.inv), lx = w - 124, ly = 106; if (showList) { g.fillStyle = 'rgba(58,26,74,.86)'; rrect(g, lx, ly, 118, 24 + INV.length*15, 10); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke(); txt(g,'INVASIVES',lx+8,ly+15,10,'#f0d8ff','left');
+        INV.forEach((q, i) => { const y = ly + 30 + i*15; drawIcon(g, q.k, lx + 13, y - 4, '#f0d8ff'); g.fillStyle = '#ffffff'; g.font = '600 10px '+A.font; g.textAlign = 'left'; A.FT(g, q.n, lx + 25, y, 88); }); txt(g,TOUCH ? 'tap hides' : 'L hides',lx+112,ly+15,9,'rgba(240,216,255,.75)','right',null,600); }
+      else { g.fillStyle = 'rgba(58,26,74,.86)'; rrect(g, w - 96, ly, 90, 20, 10); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke(); txt(g,TOUCH ? 'Invasives list' : 'L: invasives list',w-51,ly+14,10,'#f0d8ff'); } }
+    pops.forEach(p=>{ g.globalAlpha = Math.min(1,p.t*3); g.font = '700 17px '+A.font; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; const py = p.y-(lo?0:(.9-p.t)*26); g.strokeText(p.txt,p.x,py); g.fillStyle = p.col; g.fillText(p.txt,p.x,py); }); g.globalAlpha = 1;
+    // banners sit between the lane and the top of the tower
+    if (banner && banner.t>0 && state=='play') { g.globalAlpha = Math.min(1,banner.t*2); g.fillStyle = 'rgba(1,70,52,.93)'; rrect(g,52,102,376,banner.sub?46:30,13); g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); txt(g,banner.txt,w/2,123,17,banner.col||C.lime,'center',356); if (banner.sub) txt(g,banner.sub,w/2,140,11,'#fff','center',356,500); g.globalAlpha = 1; }
+    if (flash>0) { g.fillStyle = 'rgba(255,69,57,'+flash*.6+')'; g.fillRect(-8,-8,w+16,h+16); }
+    const v = view(); if (v) overlay(v[0],v[1],state=='dead' ? 'rgba(40,24,52,.84)' : null);
+    g.restore(); g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(2.5,h); g.lineTo(2.5,13); g.quadraticCurveTo(2.5,2.5,13,2.5); g.lineTo(w-13,2.5); g.quadraticCurveTo(w-2.5,2.5,w-2.5,13); g.lineTo(w-2.5,h); g.stroke(); };
+  // ---- How to play card (with the field guide) ----
+  const canHelp = () => state != 'play';
+  const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = (pick) => { if (helpOpen || !canHelp()) return; helpOpen = true; const mk = (tag,css,tx) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (tx != null) e.textContent = tx; return e; };
+    helpEl = mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'ro-card';
+    const card = mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:7px 12px;width:462px;max-height:'+(wrap.offsetHeight-10)+'px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e=>e.stopPropagation(); card.onpointerdown = e=>e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd,tx) => { const d = mk('div','font-size:11.5px;line-height:1.25;margin:0 0 3px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div','font-size:16px;font-weight:700;margin:0 0 3px','How to play'));
+    line('Plant.','If the plant or animal sliding by is NATIVE, '+(TOUCH ? 'tap Plant or the board' : 'press Space or click')+' to drop it. A perfect drop scores +25 and keeps the tower wide.');
+    line('Root out.','If it is INVASIVE, '+(TOUCH ? 'tap Root out' : 'press R')+' before it lands. Rooting out a native, or missing the tower, costs 1 health.');
+    line('Corruption.','A landed invasive turns purple and spreads down. '+(TOUCH ? 'Tap Weed puller' : 'Press W')+' to clear it. '+MAXINF+' purple layers end the game.');
+    line('Later.','From level 3 the colours are hidden (not on Easy). Every 20 layers the Kudzu King comes: root out invasives and land perfect drops to beat him.');
+    card.appendChild(mk('div','font-size:12px;font-weight:700;margin:4px 0 2px','Your records on this device'));
+    const grid = mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:4px');
+    [['Tallest tower',rn('bh')],['Best score',A.fmt(rn('bs'))],['Rooted out',rn('r')],['Kings beaten',rn('k')],['Games',rn('g')]].forEach(r=>{ const d = mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px;text-align:center'); const v = mk('div','font-size:13px;font-weight:700',String(r[1])); v.dataset.rec = '1'; d.append(v,mk('div','font-size:9.5px;line-height:1.1',r[0])); grid.appendChild(d); });
+    card.appendChild(grid);
+    const met = SPECIES.filter(s=>REC.seen[s.n]).length, gh = mk('div','font-size:12px;font-weight:700;margin:4px 0 2px','Field guide: '+met+' of '+SPECIES.length+' met (tap one to read about it)'); gh.dataset.gp = 'ro-met'; card.appendChild(gh);
+    const fg = mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:3px'), fbox = mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 7px;margin-top:3px;font-size:10.5px;line-height:1.22;height:46px;box-sizing:border-box;overflow:hidden;color:'+INK); fbox.dataset.gp = 'ro-read';
+    const read = s => { fbox.textContent = ''; if (!s) { fbox.textContent = met ? 'Tap a name above to read about it. Plants and animals you have not met yet show as question marks.' : 'Every plant and animal you meet in the game is kept here. Play a game to start your field guide.'; return; } fbox.append(mk('b','',s.n+' ('+(s.inv ? 'invasive' : 'native')+'). '),document.createTextNode(s.f)); };
+    SPECIES.forEach((s,i)=>{ const known = !!REC.seen[s.n], bt = mk('button','border:1.5px solid '+INK+';border-radius:7px;background:'+(known ? (s.inv ? '#E6D3F0' : '#D9EBC6') : '#E4E0D0')+';padding:1px 3px;font-family:'+A.font+';font-weight:700;font-size:9.5px;line-height:1.15;color:'+INK+';cursor:'+(known?'pointer':'default')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:'+(known?1:.6), known ? (s.inv ? '! ' : '')+s.n : '? ? ?'); bt.dataset.sp = String(i); bt.dataset.known = known ? '1' : '0';
+      bt.onclick = e=>{ e.stopPropagation(); if (known) read(s); }; fg.appendChild(bt); });
+    card.append(fg,fbox); read(null);
+    card.appendChild(mk('div','font-size:12px;font-weight:700;margin:4px 0 2px','Your base (a taller tallest tower earns more)'));
+    const row = mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'), now = skNow();
+    SK.forEach(s=>{ const open = rn('bh') >= s.need, bt = mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk = s.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'), d = window.devicePixelRatio||1; cv.width = 100*d; cv.height = 31*d; cv.style.cssText = 'width:100px;height:31px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(d,d); q.globalAlpha = open ? 1 : .5; q.save(); q.translate(4,1.5); q.scale(.92,1); drawBase(q,0,0,100,s.k); q.restore();
+      bt.append(cv,mk('div','',s.n),mk('div','font-weight:500;font-size:9.5px',open?(now==s.k?'On':'Pick'):'Height '+s.need)); bt.onclick = e=>{ e.stopPropagation(); if (!open) return; REC.pk = s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button','display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp = 'ro-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key=='Escape' || e.key=='Enter' || e.key==' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  window.addEventListener('keydown',helpKey,true);
   reset();
-  const R = api.resume; if (R && R.layers) { layers = R.layers; score = R.score; health = R.health; pulls = R.pulls; perfects = R.perfects||0; rooted = R.rooted||0; seen = R.seen||{}; camY = Math.max(0,(layers.length-9)*LH); api.score(score); spawn(); paintBtns(); resumed = true; }
-  c.addEventListener('mousedown', e=>{ e.preventDefault(); if (state=='dead') { reset(); state = 'play'; return; } drop(); });
-  const offK = A.keys(e=>{ const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
-    if (k==' ' || k=='ArrowDown' || k=='Enter') { if (state=='dead') { reset(); state = 'play'; } else drop(); }
-    else if (k=='r' || k=='x') root(); else if (k=='p' || k=='w') pull(); else if (k=='l') { showList = !showList; try { localStorage.setItem('wl-root-list', showList ? '1' : '0'); } catch(e){} } else return false; });
-  const offL = A.loop(dt=>{ A.mood(() => ({danger: false, boss: !!(boss && boss.hp>0)})); if (state=='play') tick(dt); draw(); });
-  api.snap && api.snap(()=> state=='play' || (state=='ready' && resumed) ? {layers:layers.map(l=>({...l})), score, health, pulls, perfects, rooted, seen, seeds} : null);
-  return () => { stat(api,'rootHeight',layers.length-1); offK(); offL(); };
+  // a saved tower: checked before it is used; one that cannot be read is left in the save untouched
+  { const R = api.resume; if (R && R.layers != null) { const num = v => typeof v=='number' && v===v && Math.abs(v) < 1e12, okL = Array.isArray(R.layers) && R.layers.length >= 1 && R.layers.length < 5000 && R.layers.every((l,i)=>l && num(l.x) && num(l.w) && l.w > 0 && (i==0 || (Number.isInteger(l.sp) && l.sp >= 0 && l.sp < SPECIES.length)));
+      if (okL && num(R.score) && num(R.health) && R.health > 0 && num(R.pulls)) { layers = R.layers.map(l=>({x:l.x,w:l.w,sp:l.sp,inf:l.inf?1:0})); score = R.score; health = R.health; pulls = R.pulls; perfects = R.perfects||0; rooted = R.rooted||0; seen = (R.seen && typeof R.seen=='object') ? R.seen : {}; seeds = num(R.seeds) && R.seeds > 0 ? Math.floor(R.seeds) : 0;
+        if (R.boss && num(R.boss.hp) && R.boss.hp > 0 && num(R.boss.max) && num(R.boss.t)) boss = {hp:R.boss.hp, max:Math.max(R.boss.hp,R.boss.max), t:Math.max(1,R.boss.t)};
+        camY = Math.max(0,(layers.length-SHOWN)*LH); api.score(score); spawn(); resumed = true; paintBtns(); }
+      else { badSnap = R; console.error('[save] rootout: saved tower not readable, left untouched'); } } }
+  const pd = e => { if (e.isPrimary === false || (e.pointerType=='mouse' && e.button)) return; e.preventDefault(); const r = c.getBoundingClientRect(); press({x:(e.clientX-r.left)*w/r.width, y:(e.clientY-r.top)*h/r.height}); };
+  c.addEventListener('pointerdown',pd);
+  const offK = A.keys(e=>{ if (helpOpen) return false; const k = e.key.length==1 ? e.key.toLowerCase() : e.key; if (e.repeat) return (k==' ' || k=='ArrowDown') ? undefined : false;
+    if (k==' ' || k=='ArrowDown' || k=='Enter') press(null);
+    else if (k=='r' || k=='x') root(); else if (k=='p' || k=='w') pull(); else if (k=='l') toggleList(); else return false; });
+  const offL = A.loop(dt=>{ A.mood(() => ({danger: false, boss: !!(boss && boss.hp>0)})); t += dt; if (overT > 0) { overT -= dt; if (overT <= 0) paintBtns(); } shT = Math.max(0,shT-dt); landT = Math.max(0,landT-dt); bossHit = Math.max(0,bossHit-dt);
+    parts.forEach(p=>{ p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 420*dt; }); parts = parts.filter(p=>p.life>0); pops.forEach(p=>p.t-=dt); pops = pops.filter(p=>p.t>0); frags.forEach(f=>{ f.t -= dt; f.vy += 900*dt; f.y += f.vy*dt; }); frags = frags.filter(f=>f.t>0); layers.forEach(l=>{ if (l.pt > 0) l.pt -= dt; });
+    if (state=='play') tick(dt); draw(); });
+  api.snap && api.snap(()=> (badSnap && !fresh) ? badSnap : (state=='play' || (state=='ready' && resumed)) ? {layers:layers.map(l=>({x:l.x,w:l.w,sp:l.sp,inf:l.inf})), score, health, pulls, perfects, rooted, seen, seeds, boss: boss ? {hp:boss.hp,max:boss.max,t:boss.t} : null} : null);
+  A._dbg = A._dbg || {}; A._dbg.rootout = { gp:()=>({state,H:layers.length-1,layers:layers.map(l=>({x:l.x,w:l.w,sp:l.sp,inf:l.inf})),score,health,pulls,seeds,perfects,rooted,boss:boss?{hp:boss.hp,max:boss.max,t:boss.t}:null,cur:cur?{sp:cur.sp,n:SPECIES[cur.sp].n,inv:SPECIES[cur.sp].inv,x:cur.x,w:cur.w,fall:!!cur.fall}:null,overT,shT,helpOpen,HB,LB:listBox(),touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,why,pops:pops.map(q=>q.txt),parts:parts.length,frags:frags.length,banner:banner&&banner.t>0?[banner.txt,banner.sub]:null,bad:!!badSnap,showList,camY,topY:topY(),view:view(),btns:[plantB.textContent,rootB.textContent,pullB.textContent],MAXINF,BASEW,level:level(),tags:tagsVisible()}),
+    help:()=>openHelp(), fact:i=>{ showFact(SPECIES[i],'It took root!',false); return [fact.scrollHeight,fact.clientHeight,wrap.offsetHeight]; }, press:()=>press(null), root:()=>root(), pull:()=>pull(), land:()=>{ if (cur && !cur.fall) { cur.fall = {y:9999}; } },
+    set:o=>{ if (o.sp != null && cur) cur.sp = o.sp; if (o.x != null && cur) cur.x = o.x; if (o.speed != null && cur) cur.speed = o.speed; if (o.health != null) health = o.health; if (o.pulls != null) { pulls = o.pulls; paintBtns(); } if (o.seeds != null) seeds = o.seeds; if (o.overT != null) overT = o.overT; if (o.spreadT != null) spreadT = o.spreadT; if (o.boss !== undefined) boss = o.boss; if (o.layers) layers = o.layers; if (o.score != null) { score = o.score; api.score(score); } } };
+  return () => { stat(api,'rootHeight',layers.length-1); offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); closeHelp(); saveRec(); if (A._dbg) delete A._dbg.rootout; };
 }});
 })();

@@ -1,0 +1,146 @@
+// Games Polish, lap 1: Root Out the Corruption (39w). Drawn scene, pointer input, start and end screens, How to play card with the field guide, records, bases, the save after a reload.
+const L = require('./lib.js'); const { devices } = require('playwright'); const fs = require('fs');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.rootout, g = h.gp(), SP = window.Arcade.ROOT_SPECIES, NAT = SP.findIndex(s => !s.inv), INV = SP.findIndex(s => s.inv); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2];
+ const resume = async q => { for (let i=0;i<4;i++){ const hasRes = await q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent) && !q.dataset.gp); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await q.waitForTimeout(300); } };
+ const open = async (q, a) => { await q.evaluate(a+`.open('rootout')`); await q.waitForTimeout(1500); };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=ro-wrap]'), r = w.getBoundingClientRect(), hr = w.parentElement.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/480, hx:hr.left, hw:hr.width, iw:innerWidth, ih:innerHeight}; });
+ const at = (B, x, y) => [B.x + x*B.k, B.y + y*B.k], clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h});
+ const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=ro-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=ro-ok]').getBoundingClientRect(); return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, iw:innerWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, emoji:/[^\x00-\x7F]/.test([...k.children].filter(e => e.dataset.gp != 'ro-read').map(e => e.textContent).join('')), recs:[...c.querySelectorAll('[data-rec]')].map(e => e.textContent).join(), sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.open).join(), met:c.querySelector('[data-gp=ro-met]').textContent, known:[...c.querySelectorAll('[data-sp]')].filter(e => e.dataset.known == '1').length, chips:c.querySelectorAll('[data-sp]').length, read:c.querySelector('[data-gp=ro-read]').textContent}; });
+ const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=ro-card]'));
+ const saved = (q, a) => q.evaluate(`JSON.stringify((${a}.P.saves||{})['rootout'] || null)`);
+ const lsRec = q => q.evaluate(() => localStorage.getItem('wl-root-rec'));
+ const pic = async (q, B, n) => { if (shot) await q.screenshot({path:shot.replace('.png','-'+n+'.png'), clip:clip(B)}); };
+ // put a chosen plant over the tower (dx off the top layer) and let it land at once
+ const plant = async (HH, sp, dx) => { await HH('const tp = g.layers[g.layers.length-1]; h.set({sp:'+sp+', x:tp.x+('+(dx||0)+')}); h.land(); return 1'); await p.waitForTimeout(120); };
+ const src = fs.readFileSync('games-edu.js', 'utf8'), blk = src.slice(src.indexOf("A.register('rootout'"));
+ ok('no emoji or symbol characters in the Root Out code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
+ await open(p, app);
+ let B = await box(p), r = await H('return g');
+ ok('opens on the start screen, records empty, plain base', r.state == 'ready' && !r.rec.g && r.skin == 'soil' && !r.recBad && r.view[0][0] == 'ROOT OUT' && /^Start/.test(r.btns[0]) && /Space/.test(r.btns[0]), r);
+ ok('the game is centred in its space', Math.abs((B.x + B.w/2) - (B.hx + B.hw/2)) < 2, B);
+ await pic(p, B, 1);
+ await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
+ r = await card(p);
+ ok('the How to play button opens the card: rules, records, an empty field guide, bases, no symbols', r && /How to play/.test(r.txt) && /Root out\./.test(r.txt) && /Kudzu King/.test(r.txt) && r.recs == '0,0,0,0,0' && r.sks == 'soil1,log0,stone0,gold0' && /0 of 24 met/.test(r.met) && r.known == 0 && r.chips == 24 && !r.emoji, r);
+ ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
+ ok('opening the card did not start a game', (await H('return g.state')) == 'ready');
+ await pic(p, B, 2);
+ await p.click('[data-sk=gold]', {force:true}); await p.waitForTimeout(150);
+ ok('a locked base cannot be picked', (await H('return g.skin')) == 'soil' && !(await H('return g.rec.pk')));
+ await p.keyboard.press(' '); await p.waitForTimeout(250);
+ ok('Space under the card: the card closes, no game starts', !(await hasCard(p)) && (await H('return g.state')) == 'ready');
+ await H('h.help(); return 1'); await p.waitForTimeout(150); await p.keyboard.press('r'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+ r = {card:await hasCard(p), game:await p.evaluate(app+'.state.game')};
+ ok('Escape closes the card first and the game stays open', !r.card && r.game == 'rootout', r);
+ { const fh = await p.evaluate(() => { const h = window.Arcade._dbg.rootout, out = []; for (let i = 0; i < 24; i++) out.push(h.fact(i)); return out; }); const B2 = await box(p);
+   ok('every fact fits its panel, and the panel (so the buttons under it) never changes size', fh.length == 24 && fh.every(f => f[0] <= f[1] && f[2] == fh[0][2]) && Math.abs(B2.h - B.h) < .5 && B.y + B.h <= B.ih + 1, {fh:fh.map(f => f.join('/')).join(' '), B, B2}); }
+ // playing
+ await p.mouse.click(...at(B, 200, 250)); await p.waitForTimeout(150); r = await H('return g');
+ ok('a click starts the game and drops nothing', r.state == 'play' && r.H == 0 && r.cur && !r.cur.fall && /^Plant/.test(r.btns[0]), r);
+ await H('h.help(); return 1'); ok('the card cannot open during play', !(await hasCard(p)));
+ await plant(H, 'NAT', 0); r = await H('return g');
+ ok('a native dropped dead centre: PERFECT, +25 and +10, a pop and sparks', r.H == 1 && r.score == 35 && r.perfects == 1 && r.banner && r.banner[0] == 'PERFECT' && r.parts > 0 && r.layers[1].w == Math.min(r.BASEW, r.layers[0].w + 4), r);
+ await pic(p, B, 3);
+ await H('h.set({x:40, speed:0}); return 1'); await p.evaluate(() => { for (let i = 0; i < 3; i++) window.dispatchEvent(new KeyboardEvent('keydown', {key:' ', repeat:true, bubbles:true, cancelable:true})); }); await p.waitForTimeout(100);
+ ok('a held Space drops nothing', (await H('return g.H')) == 1 && !(await H('return g.cur.fall')));
+ await plant(H, 'NAT', 40); r = await H('return g');
+ ok('an off-centre drop is trimmed (the old rule), +10, the cut piece falls off', r.H == 2 && r.score == 45 && Math.abs(r.layers[2].w - (r.layers[1].w - 40)) < .01 && r.frags == 1, r);
+ await H('h.set({sp:INV, x:150, speed:0}); return 1'); await p.keyboard.press('R'); await p.waitForTimeout(120); r = await H('return g');
+ let ft = await p.evaluate(() => document.querySelector('[data-gp=ro-fact]').textContent);
+ ok('capital R roots out an invasive: +30, counted, the fact shows', r.rooted == 1 && r.score == 75 && r.rec.r == 1 && r.pops.includes('+30') && /INVASIVE/.test(ft) && /Good call/.test(ft) && r.H == 2, {r, ft});
+ await pic(p, B, 4);
+ const h0 = r.health; await H('h.set({sp:NAT, x:150, speed:0}); return 1'); await p.keyboard.press('x'); await p.waitForTimeout(120); r = await H('return g');
+ ok('rooting out a native costs 1 health, with a shake and the health left', r.health == h0 - 1 && r.shT > 0 && r.banner[0] == 'THAT WAS NATIVE!' && /HEALTH/.test(r.banner[1]) && r.score == 75, r);
+ await plant(H, 'INV', 0); r = await H('return g');
+ ok('an invasive that lands takes root (purple)', r.H == 3 && r.layers[3].inf == 1 && r.banner[0] == 'INVASIVE TOOK ROOT', r);
+ await H('h.set({spreadT:99, x:-200, speed:0}); return 1'); await p.waitForTimeout(150); r = await H('return g');
+ ok('corruption spreads to the layer below (the old rule)', r.layers[2].inf == 1 && r.layers.filter(l => l.inf).length == 2, r.layers);
+ await pic(p, B, 5);
+ const pl0 = r.pulls, sc0 = r.score; await p.keyboard.press('W'); await p.waitForTimeout(120); r = await H('return g');
+ ok('capital W uses the weed puller: the invasive layer goes, the tower heals, +40', r.H == 2 && !r.layers.some(l => l.inf) && r.pulls == pl0 - 1 && r.score == sc0 + 40 && /^Weed puller: /.test(r.btns[2]), r);
+ await p.keyboard.press('l'); await p.waitForTimeout(80); const l1 = await H('return g.showList'); r = await H('return g'); await p.mouse.click(...at(B, r.LB.x + r.LB.w/2, r.LB.y + r.LB.h/2)); await p.waitForTimeout(100); r = await H('return g');
+ ok('L hides the invasives list, a click on its pill shows it again and drops nothing', l1 === false && r.showList === true && !r.cur.fall && r.H == 2, {l1, r});
+ // Animations off
+ await p.evaluate(() => { window.Arcade.lowFx = true; }); await p.waitForTimeout(700);
+ await plant(H, 'NAT', 0); r = await H('return g'); const h1 = r.health;
+ ok('with Animations off a perfect drop makes no sparks', r.H == 3 && r.parts == 0 && r.frags == 0, r);
+ await H('h.set({health:5, sp:NAT, x:150, speed:0}); h.root(); return 1'); r = await H('return g'); ok('with Animations off nothing shakes', r.health == 4 && r.shT <= 0, r);
+ await p.evaluate(() => { window.Arcade.lowFx = false; });
+ // the Kudzu King
+ await H('h.set({boss:{hp:2, max:5, t:6}, seeds:0, sp:INV, x:150, speed:0}); return 1'); await p.waitForTimeout(150); await pic(p, B, 6);
+ const k0 = await H('return g'); await H('h.root(); return 1'); await H('h.set({sp:INV, x:150, speed:0}); h.root(); return 1'); r = await H('return g');
+ ok('two rooted invasives beat a King with 2 health: +300 x level, +2 weed pullers, +1 health, 3 super seeds', !r.boss && r.pulls == k0.pulls + 2 && r.health == k0.health + 1 && r.seeds == 3 && r.rec.k == 1 && r.score == k0.score + 60*r.level + 300*r.level && r.banner[0] == 'KUDZU KING DEFEATED!', {k0, r});
+ // save and reload in the middle, with super seeds and a King on the board
+ await H('h.set({boss:{hp:3, max:5, t:6}, x:-200, speed:0}); return 1'); await p.waitForTimeout(100); const mid = await H('return g'); await pic(p, B, 7);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800);
+ let snap = await saved(p, app), sj = JSON.parse(snap); ok('the snapshot is the old one plus boss', sj && Object.keys(sj).join() == 'layers,score,health,pulls,perfects,rooted,seen,seeds,boss' && sj.seeds == 3 && sj.boss.hp == 3 && sj.layers.length == mid.H + 1 && Object.keys(sj.layers[1]).join() == 'x,w,sp,inf', snap);
+ ok('closing the game removed its test hook', await p.evaluate(() => !window.Arcade._dbg.rootout));
+ await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
+ await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); B = await box(p);
+ r = await H('return g'); ok('after a reload the tower comes back on a saved-tower screen, with its super seeds and the King', r.state == 'ready' && r.view[0][0] == 'SAVED TOWER' && r.H == mid.H && r.score == mid.score && r.health == mid.health && r.pulls == mid.pulls && r.seeds == 3 && r.boss && r.boss.hp == 3 && /^Continue/.test(r.btns[0]), r);
+ await pic(p, B, 8);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); const snap2 = JSON.parse(await saved(p, app)); ok('a loaded tower that is closed again without playing is still saved', snap2 && snap2.score == sj.score && snap2.layers.length == sj.layers.length && snap2.seeds == 3, snap2);
+ await open(p, app); await resume(p); await p.waitForTimeout(800); B = await box(p);
+ await p.click('[data-gp=ro-plant]'); await p.waitForTimeout(150); r = await H('return g'); ok('the Continue button continues and drops nothing', r.state == 'play' && !r.cur.fall && r.H == mid.H, r);
+ await plant(H, 'NAT', 30); r = await H('return g'); ok('a super seed makes an off-centre native land perfectly (the old rule)', r.seeds == 2 && r.layers[r.H].x == r.layers[r.H-1].x && r.perfects == mid.perfects + 1, r);
+ // a tall tower earns a base
+ await H('const ls = [g.layers[0]]; for (let i = 0; i < 11; i++) ls.push({x:g.layers[0].x, w:g.layers[0].w, sp:NAT, inf:0}); h.set({layers:ls, boss:null, seeds:0}); return 1'); await plant(H, 'NAT', 0); await p.waitForTimeout(500); r = await H('return g');
+ ok('height 12 earns the Mossy Log base and puts it on', r.H == 12 && r.rec.bh == 12 && r.skin == 'log' && r.newSk == 'Mossy Log' && r.banner[0] == 'NEW BASE: MOSSY LOG', r);
+ ok('the banner sits above the top of the tower', r.topY >= 148 + 28 - 1, r.topY);
+ await pic(p, B, 9);
+ await H('const ls = [g.layers[0]]; for (let i = 0; i < 50; i++) ls.push({x:g.layers[0].x, w:g.layers[0].w, sp:(i*5)%24, inf:0}); h.set({layers:ls}); return 1'); await p.waitForTimeout(1200); await pic(p, B, 10);
+ await H('const ls = [g.layers[0]]; for (let i = 0; i < 12; i++) ls.push({x:g.layers[0].x, w:g.layers[0].w, sp:NAT, inf:0}); h.set({layers:ls}); return 1');
+ // the end
+ await H('h.set({health:1, sp:NAT, x:150, speed:0}); h.root(); return 1'); r = await H('return g'); const fin = r.score;
+ ok('the last health ends the game: ECOSYSTEM COLLAPSED, records kept', r.state == 'dead' && r.why == 'ECOSYSTEM COLLAPSED' && r.overT > 0 && r.rec.g == 1 && r.rec.bs == fin && JSON.parse(await lsRec(p)).bs == fin && /^Play again/.test(r.btns[0]), r);
+ ok('a finished game is not kept as a saved game', (await p.evaluate(`(${app}.snapFn && ${app}.snapFn()) || null`)) == null);
+ await p.keyboard.press(' '); await p.mouse.click(...at(B, 200, 200)); await p.click('[data-gp=ro-plant]'); await p.waitForTimeout(80); ok('a key, click or button in the first moment does not skip the end screen', (await H('return g.state')) == 'dead');
+ await p.waitForTimeout(900); await pic(p, B, 11);
+ await p.evaluate(() => { for (let i = 0; i < 3; i++) window.dispatchEvent(new KeyboardEvent('keydown', {key:' ', repeat:true, bubbles:true, cancelable:true})); }); await p.waitForTimeout(80); ok('a held Space does not start the next game', (await H('return g.state')) == 'dead');
+ await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
+ ok('the card shows the records, the earned base and the species met', r && r.sks == 'soil1,log1,stone0,gold0' && r.recs.startsWith('12,') && r.recs.endsWith(',1,1') && r.known == 24 && /24 of 24 met/.test(r.met) && r.sh <= r.ch + 1, r);
+ await p.click('[data-sp][data-known="1"]'); await p.waitForTimeout(150); r = await card(p); ok('a met species can be read in the field guide', r && /\((native|invasive)\)\. /.test(r.read) && r.read.length > 60 && r.sh <= r.ch + 1, r && r.read);
+ await pic(p, B, 12);
+ await p.click('[data-sk=soil]'); await p.waitForTimeout(200); ok('picking a base puts it on and keeps it', (await H('return g.skin')) == 'soil' && JSON.parse(await lsRec(p)).pk == 'soil' && (await hasCard(p)));
+ await p.keyboard.press('Enter'); await p.waitForTimeout(150); ok('Enter closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.state')) == 'dead');
+ await p.keyboard.press(' '); await p.waitForTimeout(120); r = await H('return g'); ok('a fresh Space starts a new game', r.state == 'play' && r.H == 0 && r.score == 0, r);
+ // TOWER OVERRUN, the other ending
+ await H('const ls = [g.layers[0]]; for (let i = 0; i < g.MAXINF; i++) ls.push({x:g.layers[0].x, w:g.layers[0].w, sp:INV, inf:1}); h.set({layers:ls, spreadT:99, x:-200, speed:0}); return 1'); await p.waitForTimeout(150); r = await H('return g'); ok('a tower with too many purple layers is overrun (the old rule)', r.state == 'dead' && r.why == 'TOWER OVERRUN' && r.rec.g == 2, r);
+ const rec1 = await lsRec(p);
+ // an unreadable record file is left alone
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(600); await p.evaluate(() => localStorage.setItem('wl-root-rec', '{broken'));
+ await open(p, app); await resume(p); await p.waitForTimeout(600); r = await H('return g'); await p.keyboard.press(' '); await p.waitForTimeout(80); await plant(H, 'NAT', 0); const r2 = await H('return g'); await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(500);
+ ok('an unreadable record file is never overwritten, and the game still plays', r.recBad && r2.H == 1 && (await lsRec(p)) == '{broken', {bad:r.recBad, H:r2.H});
+ await p.evaluate(v => localStorage.setItem('wl-root-rec', v), rec1);
+ ok('no page errors on desktop', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 4));
+ await b.close();
+ // a phone, with a saved tower from before this build (no boss field)
+ const old = {layers:[{x:120,w:240,sp:-1,inf:0},{x:120,w:240,sp:0,inf:0},{x:130,w:230,sp:3,inf:0}], score:120, health:2, pulls:1, perfects:1, rooted:2, seen:{'Blue Spruce':1}, seeds:2};
+ const M = await L.start({ctx:{...devices['iPhone 12']}, save:{econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, saves:{rootout:old}}}); const q = M.p, HM = mk(q);
+ await open(q, M.app); await resume(q); await q.waitForTimeout(800); B = await box(q); r = await HM('return g');
+ ok('phone: a snapshot from before this build loads unchanged (and keeps its super seeds)', r.state == 'ready' && r.view[0][0] == 'SAVED TOWER' && r.H == 2 && r.score == 120 && r.health == 2 && r.pulls == 1 && r.seeds == 2 && r.layers[2].x == 130 && !r.boss, r);
+ ok('phone: the game fits the screen and the buttons name no keys', r.touch && B.x >= -1 && B.x + B.w <= B.iw + 1 && B.y + B.h <= B.ih + 1 && r.btns.join() == 'Continue,Root out,Weed puller: 1' && /^Tap/.test(r.view[1][1]), {B, v:r.view, b:r.btns});
+ if (shot) await q.screenshot({path:shot.replace('.png','-13.png')});
+ await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(300); r = await card(q);
+ ok('phone: the card opens by tap, sits inside the screen, speaks of tapping, fits', r && r.l >= -1 && r.r <= r.iw + 1 && /tap Root out/.test(r.txt) && r.sh <= r.ch + 1, r);
+ if (shot) await q.screenshot({path:shot.replace('.png','-14.png')});
+ await q.evaluate(() => document.querySelector('[data-gp=ro-ok]').click()); await q.waitForTimeout(200);
+ await q.touchscreen.tap(...at(B, 200, 250)); await q.waitForTimeout(250); r = await HM('return g'); ok('phone: one tap continues the game (one press, not two)', r.state == 'play' && !r.cur.fall && r.H == 2, r);
+ await HM('h.set({sp:NAT, x:g.layers[2].x, speed:0}); return 1');
+ await q.evaluate(([x, y]) => { const c = document.querySelector('[data-gp=ro-wrap] canvas'); c.dispatchEvent(new PointerEvent('pointerdown', {pointerId:7, pointerType:'touch', clientX:x, clientY:y, bubbles:true, cancelable:true, isPrimary:true})); }, at(B, 200, 250)); await q.waitForTimeout(500); r = await HM('return g');
+ ok('phone: a finger on the board drops the plant the moment it lands', r.H == 3 && r.perfects == 2, r);
+ await HM('h.set({sp:INV, x:150, speed:0}); return 1'); await q.tap('[data-gp=ro-root]'); await q.waitForTimeout(150); r = await HM('return g'); ok('phone: the Root out button roots out', r.rooted == 3, r);
+ await q.touchscreen.tap(...at(B, r.LB.x + r.LB.w/2, r.LB.y + r.LB.h/2)); await q.waitForTimeout(150); ok('phone: a tap on the top of the invasives list hides it', (await HM('return g.showList')) === false);
+ ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
+ await M.b.close();
+ // a saved tower that cannot be read is left in the save untouched
+ const X = await L.start({ctx:{viewport:{width:1366,height:800}}, save:{econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, saves:{rootout:{layers:[{x:120,w:240,sp:-1,inf:0},{x:'a',w:240,sp:999,inf:0}], score:50, health:2, pulls:1}}}}); const HX = mk(X.p);
+ await open(X.p, X.app); await resume(X.p); await X.p.waitForTimeout(800); r = await HX('return g');
+ await X.p.evaluate(X.app+'.closeAll()'); await X.p.waitForTimeout(800); snap = await saved(X.p, X.app);
+ ok('a saved tower that cannot be read: a fresh start screen, and the save is left as it was', r.state == 'ready' && r.bad && r.H == 0 && r.view[0][0] == 'ROOT OUT' && snap == '{"layers":[{"x":120,"w":240,"sp":-1,"inf":0},{"x":"a","w":240,"sp":999,"inf":0}],"score":50,"health":2,"pulls":1}', {r, snap});
+ ok('no page errors there', !X.errs.filter(e => !/Failed to load resource|saved tower not readable/.test(e)).length, X.errs.slice(0, 4));
+ await X.b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
