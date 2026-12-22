@@ -30,8 +30,8 @@ C.mau = (g, x, y, o, t) => { o = o || {}; let st = o.st || 'stand'; if (st == 's
   C.anim(g, x, y, {s:o.s, seed:3, walk:st == 'march' ? (o.walk || t) : 0, box:[-48, -80, 100, 112], flash:o.flash}, t, b => O.mau(b, 0, 0, {...o, st}, t)); };
 C.hcat = (g, x, y, o, t) => { o = o || {}; let pose = o.pose || 'sit'; if (pose == 'sit' && !o.ghost && idle(o.seed || 1, t, 17, 2.2) >= 0) pose = 'groom';   // cats groom now and then
   C.anim(g, x, y, {s:o.s, seed:o.seed || 1, walk:o.walk, box:[-50, -70, 100, 100], feet:o.ghost ? 10 : 17}, t, b => O.hcat(b, 0, 0, {...o, pose}, t)); };
-C.loki = (g, x, y, o, t) => { o = o || {}; const wag = !o.cast && idle(7, t, 11, 1.2) >= 0;   // his tail wags harder now and then (he thought he saw a ball)
+C.loki = (g, x, y, o, t) => { o = o || {}; { const SP = window.WLSnow; if (SP) { g.save(); if (o.alpha != null) g.globalAlpha *= o.alpha; const ok = SP.person(g, 'Loki the Evil Sorcerer', x, y, {only:1, d:66*(o.s || 1)}, t); g.restore(); if (ok) return; } } const wag = !o.cast && idle(7, t, 11, 1.2) >= 0;   // his tail wags harder now and then (he thought he saw a ball)
   C.anim(g, x, y, {s:o.s, seed:7, box:[-56, -90, 112, 124], feet:19}, t, b => O.loki(b, 0, 0, wag ? {...o, fetch:true, mood:o.mood || 'smug'} : o, t)); };
-C.spirit = (g, who, x, y, o, t) => C.hcat(g, x, y, {...C.LOOK[who], ...(o || {})}, t);
+C.spirit = (g, who, x, y, o, t) => { const SP = window.WLSnow, nm = {bau:'Lord Emperor Bau Bau', mow:'Little Mow'}[who], q = o || {}; if (SP && (nm || who == 'chao')) { g.save(); g.globalAlpha *= q.alpha != null ? q.alpha : q.ghost ? .72 : 1; const d = 62*(q.s || 1), ok = nm ? SP.person(g, nm, x, y, {only:1, d}, t) : SP.char(g, 'b-chao', x, y + 17, d*1.15, {}, t); g.restore(); if (ok) return; } return C.hcat(g, x, y, {...C.LOOK[who], ...(o || {})}, t); };
 C.style = STYLE;
 })();

@@ -327,7 +327,7 @@ A.snowLit = (S, SG0) => {
     bossReady:k => { if (!BOSS[k] || !BOSS[k].lit) return B0.bossReady(k); const s = step(); if (!here() || !s || s.k != 'boss' || s.key != k) return false; LAIR[k] = {x:SP[s.at].x, y:SP[s.at].y + 40}; return true; },
     bossAI:(B, dt, ph, ang, d) => isLit(B) ? litAI(B, dt, ph) : B0.bossAI(B, dt, ph, ang, d),
     bossDown:B => isLit(B) ? litDown(B) : B0.bossDown(B),
-    drawBoss:B => { if (!isLit(B)) return B0.drawBoss(B); const g = S.g; if (B.flash > 0) g.globalAlpha = .6; drawLit(g, B.x, B.y, {s:1.5, t:S.t}); g.globalAlpha = 1; },
+    drawBoss:B => { if (!isLit(B)) return B0.drawBoss(B); const g = S.g; if (B.flash > 0) g.globalAlpha = .6; if (!(window.WLSnow && window.WLSnow.boss(g, B, S.t, S.p ? S.p.x : null, {d:150}))) drawLit(g, B.x, B.y, {s:1.5, t:S.t}); g.globalAlpha = 1; },
     portrait:(who, x, y, mood) => { if (who == 'lit') { drawLit(S.g, x, y + 10, {s:.95, t:S.t}); return true; } return B0.portrait(who, x, y, mood); },
     drawWorld:() => { B0.drawWorld(); if (!here()) return; const g = S.g, t = S.t;
       if (!L.on) { const d = Math.hypot(TEASE.x - p.x, TEASE.y - p.y); if (d < 34*TS) smoke(g, TEASE.x, TEASE.y, Math.min(1, (d - 12*TS)/(6*TS)), 420, t); return; }   // the teaser: always out of reach
