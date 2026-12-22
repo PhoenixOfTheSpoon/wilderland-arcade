@@ -1,4 +1,4 @@
-**STATUS Dec 22 2026: all of this is built and live (40p lands and enemies, 40q villages and gear, 40r dungeons, 40s night and events).**
+**STATUS Dec 22 2026: all of this is built and live (40p lands and enemies, 40q villages and gear, 40r dungeons, 40t night and events).**
 
 # ARCFALL KINGDOM: the big adventure update (Jonah, Dec 22, 2026)
 "we need more arcfall make it more open adventure add tiers of enemies from like t1 ranger to t5 ranger and they look cooler if their stronger and way more stuff and add a list of the pics and sprites that need to be added"
