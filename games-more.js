@@ -402,54 +402,187 @@ A.register('gems', { mount(host, api){
 A.register('maze', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
   const MAP = ['###################','#........#........#','#o##.###.#.###.##o#','#.................#','#.##.#.#####.#.##.#','#....#...#...#....#','####.### # ###.####','   #.#   G   #.#   ','####.# ##-## #.####','#......#   #......#','####.# ##### #.####','   #.#       #.#   ','####.# ##### #.####','#........#........#','#.##.###.#.###.##.#','#o.#.....P.....#.o#','##.#.#.#####.#.#.##','#....#...#...#....#','#.######.#.######.#','#.................#','###################'];
-  const CW = 24, R = MAP.length, Cn = MAP[0].length, {c,g,w,h} = A.canvas(host, Cn*CW, R*CW + 34); c.style.touchAction = 'none';
+  const CW = 24, R = MAP.length, Cn = MAP[0].length;
+  // 39l (Games Polish, lap 1): the canvas sits in a wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:' + (Cn*CW) + 'px;height:' + (R*CW + 34) + 'px;margin:0 auto'; wrap.dataset.gp = 'mz-wrap'; host.appendChild(wrap);
+  const {c,g,w,h} = A.canvas(wrap, Cn*CW, R*CW + 34); c.style.touchAction = 'none';
   let grid, dots, pac, ghosts, st = 'ready', score = 0, lives = 3, level = 1, power = 0, t = 0, want = null, swipe = null;
+
+  // ---- 39l (Games Polish, lap 1): drawn hedge maze, muncher and ghosts, feel, drawn hearts, records, looks, How to play card ----
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:w/2 - 72, y:h - 150, w:144, h:36}, MH = R*CW;
+  // records live on this device only (like wl-lumber-rec, wl-gems-rec). They only ever go up.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-maze-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-maze-rec', JSON.stringify(REC)); } catch(e) {} };
+  const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = k => { REC[k] = rn(k) + 1; };
+  const SK = [{k:'plain', n:'Muncher', need:0}, {k:'cap', n:'Acorn Cap', need:2000}, {k:'fox', n:'Fox Ears', need:6000}, {k:'gold', n:'Gold Star', need:15000}];   // looks, earned by best score
+  const MC = {plain:'#E8B83F', cap:'#E8B83F', fox:'#D9824A', gold:'#F2CF5B'}, GC = ['#C9584A', '#D98FA8', '#6FA8CF', '#E0A84A'];
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'plain'; };
+  let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', runDots = 0, runGh = 0, runLost = 0, pb0 = rn('bs'), saidBest = false, ban = null, banQ = [], dazed = 0, hurtT = 0, face = 0, waka = 0, dbgHold = false;
+  const pop = (x, y, txt, col) => { pops.push({x:Math.max(40, Math.min(w - 40, x)), y:Math.max(34, y), txt, c:col || '#FBF7EE', t:.9}); if (pops.length > 10) pops.shift(); };
+  const say = txt => { if (banQ.length < 3) banQ.push(txt); };
+  const cxy = o => [(o.x + o.dx*o.prog)*CW + CW/2, (o.y + o.dy*o.prog)*CW + CW/2];
+  // the hooks the old rule lines call: they only count, draw and make sound
+  const track = () => { if (A.immortal) return; const pb = rn('bs'); let got = null; up('bs', score); for (const e of SK) if (e.need && score >= e.need && pb < e.need) got = e;
+    if (pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST SCORE'); }
+    if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; say('NEW LOOK: ' + got.n.toUpperCase()); saveRec(); } };
+  const onDot = (o, big) => { inc('dt'); runDots++; waka = 1 - waka; if (big) { pop(o.x*CW + CW/2, o.y*CW + 4, '+50', '#F6E3A1'); if (!low()) for (let i = 0; i < 6; i++) { const a = i*TAU/6; parts.push({x:o.x*CW + CW/2, y:o.y*CW + CW/2, vx:Math.cos(a)*70, vy:Math.sin(a)*70, t:.4, c:'#C9584A', r:2.5}); } } track(); };
+  const onGhost = (gx, gy) => { inc('gh'); runGh++; pop(gx*CW + CW/2, gy*CW + 2, '+200', '#F6D45A'); if (!low()) for (let i = 0; i < 8; i++) { const a = i*TAU/8; parts.push({x:gx*CW + CW/2, y:gy*CW + CW/2, vx:Math.cos(a)*110, vy:Math.sin(a)*110, t:.45, c:i % 2 ? '#FBF7EE' : '#8FA3D9', r:2.6}); } track(); };
+  const onHurt = () => { hurtT = .8; dazed = 1; runLost++; const [px, py] = cxy(pac); pop(px, py - 16, lives == 1 ? 'LAST LIFE' : lives + ' LIVES LEFT', '#F2A48F'); if (!low()) shT = .3; };
+  const onLevel = () => { inc('lv'); up('bl', level); say('LEVEL ' + level + ': +500'); if (thOf(level) != thOf(level - 1)) say(TH[thOf(level)].n); track(); saveRec(); };
+  const endRun = () => { overT = .7; dazed = 1; inc('g'); track(); saveRec(); if (!low()) shT = .3; };
+
+  // ---- the rules (unchanged) ----
   const wall = (x, y) => { if (x < 0 || x >= Cn) return false; const ch = (grid[y]||'')[x]; return ch == '#' || ch == '-'; };
   const setup = keepScore => { if (__skip && !keepScore) { __skip = false; return; } grid = MAP.map(r => r.split('')); dots = 0; ghosts = [];
     for (let y=0;y<R;y++) for (let x=0;x<Cn;x++) { const ch = grid[y][x]; if (ch == '.' || ch == 'o') dots++; if (ch == 'P') { pac = {x, y, px:x, py:y, dx:0, dy:0, prog:0}; grid[y][x] = ' '; } if (ch == 'G') { grid[y][x] = ' '; [0,1,2,3].forEach(i => ghosts.push({x:x-1+i%3, y, sx:x-1+i%3, sy:y, dx:0, dy:0, prog:0, col:['#FF4539','#ff8fd0','#64CDF5','#F9BF01'][i], wait:i*2.5, dead:0})); } }
     if (!keepScore) { score = 0; lives = A.lives(3 + A.U('life')); level = 1; } power = 0; api.score(score); };
   const resetPos = () => { pac.x = pac.px; pac.y = pac.py; pac.dx = pac.dy = 0; pac.prog = 0; ghosts.forEach((q,i) => { q.x = q.sx; q.y = q.sy; q.prog = 0; q.dx = q.dy = 0; q.wait = i*2; q.dead = 0; }); };
-  const offK = A.keys(e => { const m = {ArrowLeft:[-1,0], a:[-1,0], ArrowRight:[1,0], d:[1,0], ArrowUp:[0,-1], w:[0,-1], ArrowDown:[0,1], s:[0,1]}[e.key]; if (m) want = m; if (st != 'play' && st != 'quiz' && (e.key==' '||e.key=='Enter')) { setup(false); st = 'play'; } });
-  c.addEventListener('pointerdown', e => { if (st == 'quiz') return; if (st != 'play') { setup(false); st = 'play'; return; } swipe = pt(c, e, w, h); });
-  c.addEventListener('pointerup', e => { if (!swipe) return; const q = pt(c, e, w, h), dx = q.x - swipe.x, dy = q.y - swipe.y; swipe = null;
-    if (Math.hypot(dx, dy) < 12) { const px = pac.x*CW+CW/2, py = pac.y*CW+CW/2, ax = q.x - px, ay = q.y - py; want = Math.abs(ax) > Math.abs(ay) ? [Math.sign(ax),0] : [0,Math.sign(ay)]; }
-    else want = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx),0] : [0,Math.sign(dy)]; });
+  // a new or continued game: never under the card, never in the 0.7 s after a game ended
+  const begin = () => { if (helpOpen || overT > 0 || st == 'play' || st == 'quiz') return; const cont = __skip; setup(false); st = 'play'; dazed = 0; hurtT = 0;
+    if (!cont) { runDots = 0; runGh = 0; runLost = 0; newSk = ''; saidBest = false; ban = null; banQ = []; pops = []; parts = []; face = 0; want = null; } pb0 = rn('bs'); if (!A.immortal) up('bl', level); };
+  // keys: capital letters work (Caps Lock); a held Space or Enter never starts a game
+  const KM = {ArrowLeft:[-1,0], a:[-1,0], A:[-1,0], ArrowRight:[1,0], d:[1,0], D:[1,0], ArrowUp:[0,-1], w:[0,-1], W:[0,-1], ArrowDown:[0,1], s:[0,1], S:[0,1]};
+  const offK = A.keys(e => { const m = KM[e.key]; if (m) want = m; if (!e.repeat && (e.key == ' ' || e.key == 'Enter')) begin(); });
+  // pointer: slide a finger (or drag the mouse) to turn at once, or tap a side of the muncher
+  const dirOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx),0] : [0,Math.sign(dy)];
+  const pd = e => { if (helpOpen || st == 'quiz') return; const q = pt(c, e, w, h); if (st != 'play') { if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { if (overT <= 0) openHelp(); return; } begin(); return; }
+    swipe = {x:q.x, y:q.y, moved:false}; try { c.setPointerCapture(e.pointerId); } catch(_) {} };
+  const pm = e => { if (!swipe || st != 'play') return; const q = pt(c, e, w, h), dx = q.x - swipe.x, dy = q.y - swipe.y; if (Math.hypot(dx, dy) >= 18) { want = dirOf(dx, dy); swipe = {x:q.x, y:q.y, moved:true}; } };
+  const pu = e => { if (!swipe) return; const q = pt(c, e, w, h), dx = q.x - swipe.x, dy = q.y - swipe.y, s0 = swipe; swipe = null; if (st != 'play') return;
+    if (Math.hypot(dx, dy) < 12) { if (s0.moved) return; const px = pac.x*CW+CW/2, py = pac.y*CW+CW/2, ax = q.x - px, ay = q.y - py; want = Math.abs(ax) > Math.abs(ay) ? [Math.sign(ax),0] : [0,Math.sign(ay)]; }
+    else want = dirOf(dx, dy); };
+  const pc = () => { swipe = null; };
+  c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pc);
   const step = (o, sp, dt, choose) => { o.prog += sp*dt; while (o.prog >= 1) { o.prog -= 1; o.x += o.dx; o.y += o.dy; if (o.x < 0) o.x = Cn-1; if (o.x >= Cn) o.x = 0; choose(o); } if (!o.dx && !o.dy) { o.prog = 0; choose(o); } };
-  const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && lives==1, boss: false})); t += dt;
-    if (st == 'play') { const sp = 6.2 + level*.25;
+
+  // ---- drawing ----
+  const starAt = (q, x, y, R0) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r = i % 2 ? R0*.45 : R0; q.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); } q.closePath(); };
+  const heartAt = (q, x, y, s) => { q.save(); q.translate(x, y); q.scale(s, s); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2.2; q.fillStyle = '#D9624F'; q.beginPath(); q.moveTo(0, 8); q.bezierCurveTo(-12, -1, -8, -10, 0, -4); q.bezierCurveTo(8, -10, 12, -1, 0, 8); q.closePath(); q.fill(); q.stroke(); q.fillStyle = 'rgba(255,255,255,.45)'; q.beginPath(); q.arc(-4, -3, 1.8, 0, 7); q.fill(); q.restore(); };
+  const berryAt = (q, x, y, r) => { q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2; q.fillStyle = '#C9584A'; q.beginPath(); q.arc(x, y + 1, r, 0, 7); q.fill(); q.stroke(); q.fillStyle = 'rgba(255,255,255,.4)'; q.beginPath(); q.arc(x - r*.35, y + 1 - r*.35, r*.28, 0, 7); q.fill();
+    q.fillStyle = '#6FA65A'; q.lineWidth = 1.5; q.beginPath(); q.ellipse(x + 3, y - r, 4.2, 2.3, -.5, 0, 7); q.fill(); q.stroke(); };
+  // the muncher, drawn around 0,0 (the card uses it too). ang: where it looks, mo: how wide the mouth is, mood 1 = caught
+  const muncherAt = (q, sk, ang, mo, mood) => { const body = MC[sk] || MC.plain, pol = (a, r) => [Math.cos(a)*r, Math.sin(a)*r]; q.save(); q.rotate(ang); if (Math.cos(ang) < -.01) q.scale(1, -1); q.lineJoin = 'round'; q.lineCap = 'round'; q.strokeStyle = INK; q.lineWidth = 2.2;
+    if (sk == 'fox') { q.fillStyle = body; [-1.45, -2.45].forEach(a => { q.beginPath(); q.moveTo(...pol(a, 15.5)); q.lineTo(...pol(a - .36, 8)); q.lineTo(...pol(a + .36, 8)); q.closePath(); q.fill(); q.stroke(); }); }
+    q.fillStyle = body; q.beginPath(); q.moveTo(0, 0); q.arc(0, 0, 9.5, mo, TAU - mo); q.closePath(); q.fill(); q.stroke();
+    if (sk == 'fox') { q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(-3.5, 4.5, 3, 0, 7); q.fill(); }
+    if (sk == 'cap') { q.fillStyle = '#8A5A33'; q.beginPath(); q.arc(0, 0, 10.6, -2.95, -1.2); q.closePath(); q.fill(); q.stroke(); q.lineWidth = 2.6; q.beginPath(); q.moveTo(...pol(-2.1, 10.5)); q.lineTo(...pol(-2.1, 14)); q.stroke(); q.lineWidth = 2.2; }
+    if (sk == 'gold') { q.fillStyle = '#FBF7EE'; q.lineWidth = 1.3; starAt(q, -4.5, -8.5, 5.2); q.fill(); q.stroke(); q.lineWidth = 2.2; }
+    const [ex, ey] = pol(-1.15, 5);
+    if (mood) { q.lineWidth = 1.6; q.beginPath(); q.moveTo(ex - 2, ey - 2); q.lineTo(ex + 2, ey + 2); q.moveTo(ex + 2, ey - 2); q.lineTo(ex - 2, ey + 2); q.stroke(); } else { q.fillStyle = INK; q.beginPath(); q.arc(ex, ey, 1.8, 0, 7); q.fill(); }
+    q.restore(); };
+  // a ghost around 0,0. mode 0 awake, 1 scared, 2 scared and nearly over (pale), 3 only the eyes (on its way home)
+  const ghostAt = (q, col, mode, dx, dy, wob) => { q.lineJoin = 'round'; q.lineCap = 'round'; q.strokeStyle = INK; q.lineWidth = 2.2;
+    if (mode != 3) { q.fillStyle = mode == 1 ? '#5B6FA8' : mode == 2 ? '#FBF7EE' : col; q.beginPath(); q.arc(0, -2, 9.5, Math.PI, 0); q.lineTo(9.5, 9); for (let k = 0; k < 4; k++) { q.lineTo(9.5 - (k + .5)*4.75, 9 - (wob ? 2 : 3.8)); q.lineTo(9.5 - (k + 1)*4.75, 9); } q.closePath(); q.fill(); q.stroke(); }
+    if (mode == 1 || mode == 2) { q.fillStyle = INK; q.beginPath(); q.arc(-3.6, -3, 1.7, 0, 7); q.arc(3.6, -3, 1.7, 0, 7); q.fill(); q.lineWidth = 1.5; q.beginPath(); q.moveTo(-5.4, 4); q.lineTo(-2.7, 2); q.lineTo(0, 4); q.lineTo(2.7, 2); q.lineTo(5.4, 4); q.stroke(); return; }
+    q.lineWidth = 1.3; q.fillStyle = '#FBF7EE'; [-4, 4].forEach(x => { q.beginPath(); q.arc(x, -3, 3.3, 0, 7); q.fill(); q.stroke(); }); q.fillStyle = INK; q.beginPath(); q.arc(-4 + dx*1.4, -3 + dy*1.4, 1.6, 0, 7); q.arc(4 + dx*1.4, -3 + dy*1.4, 1.6, 0, 7); q.fill(); };
+  // the hedge maze is drawn once (the walls never change) and stamped every frame
+  // the garden changes every two levels (looks only): garden, autumn from level 3, snow from 5, moonlight from 7
+  const TH = [{n:'', bg:'#2E2838', leaf:'#4F8A6A', hi:'#6FA97F', lo:'#3F7458', fl:'#E8A9B5'}, {n:'AUTUMN GARDEN', bg:'#30262E', leaf:'#C0803F', hi:'#DDA25A', lo:'#9A5F30', fl:'#C9584A'}, {n:'SNOWY GARDEN', bg:'#26303F', leaf:'#B9CCD6', hi:'#E6EEF0', lo:'#93AAB8', fl:'#FBF7EE'}, {n:'MOONLIT GARDEN', bg:'#1F2238', leaf:'#6A5F96', hi:'#8C81B8', lo:'#4F4678', fl:'#F6D45A'}];
+  const thOf = lv => Math.max(0, Math.min(TH.length - 1, Math.floor((lv - 1)/2))), hedges = [];
+  const hedgeFor = ti => { if (hedges[ti]) return hedges[ti]; const T = TH[ti], hedge = document.createElement('canvas'); hedge.width = w*2; hedge.height = MH*2; hedges[ti] = hedge;
+    const q = hedge.getContext('2d'); q.scale(2, 2); q.fillStyle = T.bg; q.fillRect(0, 0, w, MH); const W = (x, y) => x >= 0 && x < Cn && y >= 0 && y < R && MAP[y][x] == '#';
+    q.fillStyle = 'rgba(255,255,255,.035)'; for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) if (!W(x, y) && (x + y) % 2) q.fillRect(x*CW, y*CW, CW, CW);
+    const pass = (ins, rad, col) => { q.fillStyle = col; for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) { if (!W(x, y)) continue; rr(q, x*CW + ins, y*CW + ins, CW - ins*2, CW - ins*2, rad); q.fill();
+      if (W(x + 1, y)) q.fillRect(x*CW + CW/2, y*CW + ins, CW, CW - ins*2); if (W(x, y + 1)) q.fillRect(x*CW + ins, y*CW + CW/2, CW - ins*2, CW); if (W(x + 1, y) && W(x, y + 1) && W(x + 1, y + 1)) q.fillRect(x*CW + CW/2, y*CW + CW/2, CW, CW); } };
+    pass(1.5, 7, INK); pass(4.5, 5, T.leaf);
+    for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) { if (!W(x, y)) continue; const k = (x*7 + y*13) % 5; q.fillStyle = T.hi; q.beginPath(); q.arc(x*CW + 8 + k, y*CW + 9, 2.2, 0, 7); q.fill(); q.fillStyle = T.lo; q.beginPath(); q.arc(x*CW + 15 - k*.6, y*CW + 15, 2, 0, 7); q.fill(); if (k == 2) { q.fillStyle = T.fl; q.beginPath(); q.arc(x*CW + 16, y*CW + 8, 1.8, 0, 7); q.fill(); } }
+    for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) if (MAP[y][x] == '-') { q.fillStyle = INK; rr(q, x*CW - 3, y*CW + CW/2 - 5, CW + 6, 10, 4); q.fill(); q.fillStyle = '#B58350'; rr(q, x*CW - .5, y*CW + CW/2 - 2.5, CW + 1, 5, 2); q.fill(); } return hedge; };
+  const pill = (x, y, W, H, col) => { g.fillStyle = INK; rr(g, x - 2.5, y - 2.5, W + 5, H + 5, H/2 + 2.5); g.fill(); g.fillStyle = col; rr(g, x, y, W, H, H/2); g.fill(); };
+  const overlay = (big, lines, col) => { g.fillStyle = 'rgba(1,62,48,.82)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px ' + A.font; const y0 = h/2 - 90 - lines.length*11; A.FT(g, big, w/2, y0);
+    g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 24));
+    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 23); };
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'mz-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:10px 13px;width:432px;max-height:528px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, txt) => { const d = mk('div', 'font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b', '', hd + ' '), document.createTextNode(txt)); card.appendChild(d); };
+    const head = s => card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:6px 0 3px', s));
+    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 4px', 'How to play'));
+    line('Move.', TOUCH ? 'Slide a finger the way you want to go. You can also tap beside the muncher. It turns at the next opening and keeps going.' : 'Arrow keys or W A S D. You can also drag the mouse, or click beside the muncher. It turns at the next opening and keeps going.');
+    line('Seeds.', 'Every seed is 10 points. Eat them all to clear the level: 500 points, and the next level is faster.');
+    line('Ghosts.', 'A ghost that touches you costs a life. The hearts at the bottom right show your lives.');
+    line('Power berries.', 'The four red berries are 50 points, and for a few seconds the ghosts turn blue and run away. Eat a blue ghost for 200 points. They turn pale just before the time is up: watch the bar at the bottom.');
+    line('Side paths.', 'The two paths that leave the maze on the left and right lead to the other side.');
+    line('The garden.', 'It changes every two levels: autumn at level 3, snow at level 5, moonlight at level 7. Only the look changes.');
+    head('Your records on this device');
+    const grd = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center'); grd.dataset.gp = 'mz-rec';
+    [['Best score', 'bs'], ['Top level', 'bl'], ['Seeds', 'dt'], ['Ghosts', 'gh'], ['Levels', 'lv'], ['Games', 'g']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.rec = k; grd.appendChild(d); });
+    card.appendChild(grd);
+    head('Muncher (a higher best score earns more)');
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(64, 46, q => { q.translate(32, 26); q.scale(1.5, 1.5); muncherAt(q, e.k, 0, .5, 0); }), mk('div', '', open ? e.n : A.fmt(e.need) + ' points')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'mz-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key steers under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (KM[e.key]) e.stopPropagation(); };
+  window.addEventListener('keydown', helpKey, true);
+  const fx = dt => { overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); pops.forEach(q => { q.t -= dt; q.y -= 26*dt; }); pops = pops.filter(q => q.t > 0);
+    parts.forEach(p => { p.t -= dt; p.x += p.vx*dt; p.y += p.vy*dt; }); parts = parts.filter(p => p.t > 0);
+    if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && banQ.length) ban = {txt:banQ.shift(), t:1.7}; };
+
+  const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && lives==1, boss: false})); t += dt; fx(dt);
+    // 39l: after a ghost catches you the maze holds still for 0.8 s, then everyone goes back to their places (it used to happen in the same instant)
+    if (st == 'play' && hurtT > 0) { hurtT -= dt; if (hurtT <= 0) { hurtT = 0; dazed = 0; resetPos(); } }
+    else if (st == 'play') { const sp = 6.2 + level*.25;
       step(pac, sp, dt, o => { if (want && !wall(o.x+want[0], o.y+want[1])) { o.dx = want[0]; o.dy = want[1]; } if (wall(o.x+o.dx, o.y+o.dy)) { o.dx = 0; o.dy = 0; }
-        const ch = grid[o.y][o.x]; if (ch == '.' || ch == 'o') { grid[o.y][o.x] = ' '; dots--; score += ch == 'o' ? 50 : 10; api.score(score); if (ch == 'o') { power = 7 - Math.min(4, level*.5) + A.U('power'); A.sfx('win'); } else A.tone(660,.03,'square',.02); } });
+        const ch = grid[o.y][o.x]; if (ch == '.' || ch == 'o') { grid[o.y][o.x] = ' '; dots--; score += ch == 'o' ? 50 : 10; api.score(score); if (ch == 'o') { power = 7 - Math.min(4, level*.5) + A.U('power'); A.sfx('win'); } else A.tone(waka ? 620 : 700,.03,'square',.02); onDot(o, ch == 'o'); } });
       power = Math.max(0, power - dt);
-      ghosts.forEach(q => { if (q.wait > 0) { q.wait -= dt; return; } const gs = (q.dead ? 12 : power > 0 ? 3.6 : 4.6 + level*.3) * (q.dead ? 1 : 1 - .06*A.U('slow'));
+      ghosts.forEach(q => { if (q.wait > 0) { q.wait -= dt; return; } const gs = dbgHold ? 0 : (q.dead ? 12 : power > 0 ? 3.6 : 4.6 + level*.3) * (q.dead ? 1 : 1 - .06*A.U('slow'));
         step(q, gs, dt, o => { const opts = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy]) => !wall(o.x+dx, o.y+dy) && !(dx == -o.dx && dy == -o.dy && (o.dx||o.dy)));
           const tx = o.dead ? o.sx : pac.x, ty = o.dead ? o.sy : pac.y; if (o.dead && o.x == o.sx && o.y == o.sy) o.dead = 0;
           if (!opts.length) { o.dx = -o.dx; o.dy = -o.dy; return; }
           opts.sort((a, b) => Math.hypot(o.x+a[0]-tx, o.y+a[1]-ty) - Math.hypot(o.x+b[0]-tx, o.y+b[1]-ty)); const pick = (power > 0 && !o.dead) ? opts[opts.length-1] : Math.random() < .2 ? opts[Math.floor(Math.random()*opts.length)] : opts[0]; o.dx = pick[0]; o.dy = pick[1]; });
         const gx = q.x + q.dx*q.prog, gy = q.y + q.dy*q.prog, px = pac.x + pac.dx*pac.prog, py = pac.y + pac.dy*pac.prog;
-        if (!q.dead && Math.hypot(gx-px, gy-py) < .7) { if (power > 0) { q.dead = 1; score += 200; A.sfx('coin'); api.score(score); } else if (!A.immortal) { lives--; A.sfx('bad'); if (lives <= 0) { st = 'quiz'; learn2(host, api, 'CAUGHT! ANSWER TO KEEP A LIFE', () => { lives = 1; resetPos(); st = 'play'; }, () => { st = 'over'; A.sfx('over'); stat(api,'mazeLevel',level,'max'); api.over(score); }); } else resetPos(); } } });
-      if (dots <= 0) { level++; score += 500; A.sfx('win'); setup(true); } }
+        // 39l: `st == 'play' && hurtT <= 0`: two ghosts that reach you in the same frame are ONE catch (it could cost two lives, or end the game twice)
+        if (!q.dead && st == 'play' && hurtT <= 0 && Math.hypot(gx-px, gy-py) < .7) { if (power > 0) { q.dead = 1; score += 200; A.sfx('coin'); api.score(score); onGhost(gx, gy); } else if (!A.immortal) { lives--; A.sfx('bad'); if (lives <= 0) { st = 'quiz'; dazed = 1; learn2(host, api, 'CAUGHT! ANSWER TO KEEP A LIFE', () => { lives = 1; resetPos(); st = 'play'; dazed = 0; }, () => { st = 'over'; A.sfx('over'); stat(api,'mazeLevel',level,'max'); endRun(); api.over(score); }); } else onHurt(); } } });
+      if (dots <= 0 && st == 'play') { level++; score += 500; A.sfx('win'); onLevel(); setup(true); } }
     // draw
-    g.fillStyle = '#05050f'; g.fillRect(0,0,w,h);
-    for (let y=0;y<R;y++) for (let x=0;x<Cn;x++) { const ch = grid ? grid[y][x] : MAP[y][x];
-      if (ch == '#') { g.fillStyle = '#1a2a8a'; rr(g, x*CW+2, y*CW+2, CW-4, CW-4, 6); g.fill(); g.strokeStyle = '#4a6aff'; g.lineWidth = 1.5; g.stroke(); }
-      if (ch == '-') { g.fillStyle = '#ff8fd0'; g.fillRect(x*CW, y*CW+CW/2-2, CW, 4); }
-      if (ch == '.') { g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(x*CW+CW/2, y*CW+CW/2, 2.6, 0, TAU); g.fill(); }
-      if (ch == 'o') { g.fillStyle = '#D5F367'; g.beginPath(); g.arc(x*CW+CW/2, y*CW+CW/2, 6 + Math.sin(t*6)*1.5, 0, TAU); g.fill(); } }
-    if (pac && grid) { const px = (pac.x + pac.dx*pac.prog)*CW+CW/2, py = (pac.y + pac.dy*pac.prog)*CW+CW/2, ang = Math.atan2(pac.dy, pac.dx||(pac.dy?0:1)), mo = .25 + .22*Math.abs(Math.sin(t*12));
-      A.charAnim(g, px, py, {seed:13, box:[-CW*.6, -CW*.6, CW*1.2, CW*1.2], feet:CW*.42}, performance.now()/1000, g => { g.translate(-px, -py);   /* ART 5: muncher + ghosts */
-      g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(px, py); g.arc(px, py, CW*.42, ang+mo, ang+TAU-mo); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(px + Math.cos(ang-1.2)*4, py + Math.sin(ang-1.2)*4, 1.8, 0, TAU); g.fill(); });
-      ghosts.forEach((q, qi) => { const gx = (q.x + q.dx*q.prog)*CW+CW/2, gy = (q.y + q.dy*q.prog)*CW+CW/2, scared = power > 0 && !q.dead;
-        A.charAnim(g, gx, gy, {seed:qi*1.7, box:[-CW*.6, -CW*.7, CW*1.2, CW*1.3], feet:CW*.38}, performance.now()/1000, g => { g.translate(-gx, -gy);
-        if (!q.dead) { g.fillStyle = scared ? (power < 2 && Math.sin(t*16) > 0 ? '#fff' : '#2f4aff') : q.col; g.beginPath(); g.arc(gx, gy-2, CW*.4, Math.PI, 0); g.lineTo(gx+CW*.4, gy+CW*.38); for (let k=0;k<4;k++) g.lineTo(gx+CW*.4 - (k+.5)*CW*.2, gy+CW*.38 - (k%2?0:4)); g.lineTo(gx-CW*.4, gy+CW*.38); g.fill(); }
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(gx-4, gy-3, 3.2, 0, TAU); g.arc(gx+4, gy-3, 3.2, 0, TAU); g.fill(); g.fillStyle = '#121313'; g.beginPath(); g.arc(gx-4+q.dx*1.4, gy-3+q.dy*1.4, 1.5, 0, TAU); g.arc(gx+4+q.dx*1.4, gy-3+q.dy*1.4, 1.5, 0, TAU); g.fill(); }); }); }
-    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, 'Score '+A.fmt(score)+'   Level '+level, 10, R*CW+22); g.textAlign = 'right'; A.FT(g, '❤'.repeat(Math.max(0, Math.min(lives, 6))), w-10, R*CW+22);
-    if (st == 'ready') A.overlayText(g, w, h, 'MAZE MUNCHER', __skip ? 'Saved game · tap or press Space to continue' : 'Arrows / WASD or swipe · eat the dots · tap to start');
-    if (st == 'over') A.overlayText(g, w, h, 'CAUGHT!', A.fmt(score)+' points · level '+level+' · tap to play again'); });
+    const now = performance.now()/1000;
+    const ti = thOf(level); g.fillStyle = TH[ti].bg; g.fillRect(0, 0, w, h);
+    g.save(); if (shT > 0 && !low()) g.translate((Math.random() - .5)*6*shT/.3, (Math.random() - .5)*6*shT/.3);
+    g.drawImage(hedgeFor(ti), 0, 0, w, MH);
+    if (grid) for (let y=0;y<R;y++) { const row = grid[y]; for (let x=0;x<Cn;x++) { const ch = row[x];
+      if (ch == '.') { g.fillStyle = '#F6E3A1'; g.beginPath(); g.arc(x*CW+CW/2, y*CW+CW/2, 2.7, 0, TAU); g.fill(); }
+      else if (ch == 'o') berryAt(g, x*CW+CW/2, y*CW+CW/2, 6 + Math.sin(t*6)*1.2); } }
+    if (pac && grid) { if (pac.dx || pac.dy) face = Math.atan2(pac.dy, pac.dx); const [px, py] = cxy(pac), mo = dazed ? .06 : (pac.dx || pac.dy) ? .12 + .42*Math.abs(Math.sin(t*12)) : .38;
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(px, py + 10, 8, 2.6, 0, 0, 7); g.fill();
+      A.charAnim(g, px, py, {seed:13, box:[-CW*.7, -CW*.7, CW*1.4, CW*1.4], feet:CW*.42}, now, q => muncherAt(q, skin, face, mo, dazed));   /* ART 5: muncher + ghosts */
+      ghosts.forEach((q, qi) => { const [gx, gy] = cxy(q), scared = power > 0 && !q.dead, mode = q.dead ? 3 : scared ? (power < 2 && Math.sin(t*16) > 0 ? 2 : 1) : 0;
+        A.charAnim(g, gx, gy, {seed:qi*1.7, box:[-CW*.6, -CW*.7, CW*1.2, CW*1.3], feet:CW*.38}, now, q2 => ghostAt(q2, GC[qi % 4], mode, q.dx, q.dy, Math.floor(t*6 + qi) % 2)); }); }
+    parts.forEach(p => { g.globalAlpha = Math.max(0, Math.min(1, p.t*3)); g.fillStyle = INK; g.beginPath(); g.arc(p.x, p.y, p.r + 1.1, 0, 7); g.fill(); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+    g.textAlign = 'center'; pops.forEach(q => { g.globalAlpha = Math.min(1, q.t*2.5); g.font = '700 14px ' + A.font; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.c; A.FT(g, q.txt, q.x, q.y); }); g.globalAlpha = 1;
+    g.restore();
+    // HUD strip: score, level, berry time, hearts; banners sit on the top hedge
+    const hy = MH + 7; g.font = '700 13px ' + A.font; g.textAlign = 'center';
+    pill(8, hy, 136, 20, '#FBF7EE'); g.fillStyle = '#015640'; A.FT(g, 'Score ' + A.fmt(score), 76, hy + 14.5, 126);
+    pill(154, hy, 76, 20, '#F6E3A1'); g.fillStyle = '#015640'; A.FT(g, 'Level ' + level, 192, hy + 14.5, 68);
+    if (power > 0 && st != 'ready') { const full = Math.max(.01, 7 - Math.min(4, level*.5) + A.U('power')), k = Math.max(0, Math.min(1, power/full)); pill(242, hy + 3, 78, 14, '#EDE9D8'); g.fillStyle = power < 2 ? (Math.floor(now*6) % 2 ? '#D9624F' : '#E88A6B') : '#7F93CF'; rr(g, 242, hy + 3, Math.max(14, 78*k), 14, 7); g.fill(); }
+    const lv = Math.max(0, lives); if (lv <= 5) for (let i = 0; i < lv; i++) heartAt(g, w - 18 - i*22, hy + 10, .95); else { heartAt(g, w - 60, hy + 10, .95); g.font = '700 14px ' + A.font; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText('x ' + lv, w - 46, hy + 15); g.fillStyle = '#FBF7EE'; g.fillText('x ' + lv, w - 46, hy + 15); g.textAlign = 'center'; }
+    if (ban) { const a = Math.min(1, ban.t*3, (1.7 - ban.t)*5); g.globalAlpha = Math.max(0, a); g.font = '700 13px ' + A.font; const bw = Math.min(w - 40, g.measureText(ban.txt).width + 30); pill(w/2 - bw/2, 3, bw, 18, '#F6D45A'); g.fillStyle = INK; A.FT(g, ban.txt, w/2, 16.5, bw - 14); g.globalAlpha = 1; }
+    if (st == 'ready') overlay(__skip ? 'PAUSED' : 'MAZE MUNCHER', __skip ? [A.fmt(score) + ' points so far, level ' + level, lives + (lives == 1 ? ' life left' : ' lives left'), TOUCH ? 'Tap to continue' : 'Space or a click to continue'] : ['Eat every seed in the hedge maze.', 'A ghost that touches you costs a life.', 'A red berry turns the ghosts blue: eat them.', TOUCH ? 'Slide a finger to steer. Tap to start' : 'Arrow keys or W A S D. Space or a click to start']);
+    if (st == 'over' && overT <= 0) overlay('CAUGHT!', ['Score ' + A.fmt(score) + ', best ' + A.fmt(Math.max(rn('bs'), 0)), 'Level ' + level + ', seeds ' + A.fmt(runDots) + ', ghosts ' + runGh].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to play again' : 'Space or a click to play again']), '#F6D45A');
+    g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); });
   setup(false); st = 'ready';
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, grid, dots, pac, ghosts, score, lives, level, power} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({grid, dots, pac, ghosts, score, lives, level, power} = R0); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] maze resume failed', e); } } }
-  return () => { offK(); offL(); };
+  // 39l: a loaded game that has not been continued yet is still saved (it was dropped before); the snapshot gained rd, rg, rl
+  api.snap && api.snap(() => (st == 'play' || st == 'quiz' || (st == 'ready' && __skip)) ? {v:1, grid, dots, pac, ghosts, score, lives, level, power, rd:runDots, rg:runGh, rl:runLost} : null);
+  { const R0 = api.resume; if (R0 && R0.v == 1) { try { const num = v => typeof v == 'number' && v === v, inMap = o => o && num(o.x) && num(o.y) && o.x >= 0 && o.x < Cn && o.y >= 0 && o.y < R && num(o.dx) && num(o.dy) && num(o.prog);
+      if (!Array.isArray(R0.grid) || R0.grid.length != R || R0.grid.some(r => !Array.isArray(r) || r.length != Cn)) throw new Error('bad grid');
+      if (!inMap(R0.pac) || !num(R0.pac.px) || !num(R0.pac.py) || !Array.isArray(R0.ghosts) || R0.ghosts.some(q => !inMap(q) || !num(q.sx) || !num(q.sy))) throw new Error('bad places');
+      let n = 0; R0.grid.forEach(r => r.forEach(ch => { if (ch == '.' || ch == 'o') n++; }));
+      ({grid, pac, ghosts, score, lives, level, power} = R0); dots = n; score = Math.max(0, Math.floor(Number(score) || 0)); lives = Math.max(1, Math.floor(Number(lives) || 1)); level = Math.max(1, Math.floor(Number(level) || 1)); power = Math.max(0, Number(power) || 0);
+      runDots = Math.max(0, R0.rd | 0); runGh = Math.max(0, R0.rg | 0); runLost = Math.max(0, R0.rl | 0);
+      api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] maze resume failed', e); } } }
+  A._dbg = A._dbg || {}; A._dbg.maze = { gp:() => ({st, score, lives, level, power, dots, want, pac:pac && {...pac}, ghosts:ghosts.map(q => ({...q})), skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, hurtT, theme:thOf(level), hedges:hedges.map(x => !!x), dazed, resumed:__skip, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, shT, run:[runDots, runGh, runLost]}),
+    help:() => openHelp(), hold:v => { dbgHold = !!v; }, cell:(x, y) => grid[y][x],
+    set:o => { if (o.pac) Object.assign(pac, o.pac); if (o.ghosts) o.ghosts.forEach((q, i) => ghosts[i] && Object.assign(ghosts[i], q)); if (o.power != null) power = o.power; if (o.lives != null) lives = o.lives; if (o.level != null) level = o.level; if (o.score != null) { score = o.score; api.score(score); } if (o.overT != null) overT = o.overT; if (o.want !== undefined) want = o.want;
+      if (o.only) { for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) if (grid[y][x] == '.' || grid[y][x] == 'o') grid[y][x] = ' '; o.only.forEach(([x, y, ch]) => { grid[y][x] = ch || '.'; }); dots = o.only.length; } } };
+  return () => { offK(); offL(); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', pu); c.removeEventListener('pointercancel', pc); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.maze; } catch(e) {} };
 }});
 
 // =====================================================================================================
