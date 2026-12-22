@@ -1,0 +1,158 @@
+// Games Polish, lap 1: Stream Fixer (40c). Drawn pipes, ponds, trees and troubles, start screen buttons, keys, pops, How to play card, records, pipe looks, the save after a reload.
+const L = require('./lib.js'); const { devices } = require('playwright'); const fs = require('fs');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.pipes(), g = h.gp(); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2];
+ const resume = async q => { for (let i=0;i<4;i++){ const hasRes = await q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent)); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await q.waitForTimeout(300); } };
+ const open = async (q, a) => { await q.evaluate(() => document.querySelectorAll('.wlq-ov').forEach(e => e.remove())); await q.evaluate(a+`.open('pipes')`); await q.waitForTimeout(1500); await q.evaluate(() => { document.querySelectorAll('.wlq-ov').forEach(e => e.remove()); const x = [...document.querySelectorAll('button')].find(e => /^Let.s play/.test(e.textContent.trim())); if (x) x.click(); }); await q.waitForTimeout(200); };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=sf-wrap]'), r = w.getBoundingClientRect(), hr = w.parentElement.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/480, hx:hr.left, hw:hr.width, iw:innerWidth}; });
+ const at = (B, x, y) => [B.x + x*B.k, B.y + y*B.k], clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h});
+ const tile = (B, r, x, y) => at(B, r.OX + (x + .5)*r.S, r.OY + (y + .5)*r.S), mid = (B, bt) => at(B, bt.x + bt.w/2, bt.y + bt.h/2);
+ const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=sf-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=sf-ok]').getBoundingClientRect(); return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, iw:innerWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, emoji:/[^\x00-\x7F]/.test(k.textContent), recs:[...c.querySelectorAll('[data-rec]')].map(e => e.dataset.v).join(), sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.open).join(), pics:c.querySelectorAll('[data-pic]').length}; });
+ const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=sf-card]'));
+ const saved = (q, a) => q.evaluate(`JSON.stringify((${a}.P.saves||{})['pipes'] || null)`);
+ const key = (q, k, rep) => q.evaluate(([k, rep]) => window.dispatchEvent(new KeyboardEvent('keydown', {key:k, repeat:!!rep, bubbles:true, cancelable:true})), [k, rep]);
+ const rot = m => ((m << 1) | (m >> 3)) & 15, nb = m => [1,2,4,8].filter(x => m & x).length;
+ const find = (r, f) => { for (let y = 0; y < r.N; y++) for (let x = 0; x < r.N; x++) if (f(r.tiles[y][x], x, y)) return {x, y, m:r.tiles[y][x].m}; return null; };
+ const relEnd = async Hq => { for (let i = 0; i < 40; i++) { if (!(await Hq('return g.rel'))) break; await Hq('h.sim(.05); return 1'); } };   // run the release to its end
+ const goTo = async (r, x, y) => { r = await H('return g'); for (let i = r.cx; i < x; i++) await p.keyboard.press('ArrowRight'); for (let i = r.cx; i > x; i--) await p.keyboard.press('ArrowLeft'); for (let i = r.cy; i < y; i++) await p.keyboard.press('s'); for (let i = r.cy; i > y; i--) await p.keyboard.press('w'); };
+ const src = fs.readFileSync('games-more3.js', 'utf8'), blk = src.slice(src.indexOf("A.register('pipes'"), src.indexOf("A.register('snowball'"));
+ ok('no emoji or symbol characters in the Stream Fixer code', !/[^\x00-\x7F]/.test(blk.slice(0, blk.lastIndexOf('}});'))), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
+ await open(p, app);
+ let B = await box(p), r = await H('return g'), snap, t1, t2;
+ ok('opens on the start screen, records empty, clay pipes, real buttons', r.st == 'ready' && !r.rec.bs && r.skin == 'clay' && !r.recBad && !r.resumed && !r.bad && r.btns.map(q => q.k).join() == 'sp,help' && r.unl == 1, r);
+ ok('the board is centred in its space', Math.abs((B.x + B.w/2) - (B.hx + B.hw/2)) < 2, B);
+ if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
+ await p.mouse.click(...mid(B, r.HB)); await p.waitForTimeout(250);
+ r = await card(p);
+ ok('the How to play button opens the card: rules, ten pictures, records, looks, plain characters only', r && /How to play/.test(r.txt) && /Click a pipe to turn it/.test(r.txt) && /costs a heart/.test(r.txt) && /click twice/.test(r.txt) && /Space turns the pipe/.test(r.txt) && r.pics == 10 && r.recs == '0,0,0,0,0,0' && r.sks == 'clay1,bamboo0,copper0,gold0' && !r.emoji, r);
+ ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
+ ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
+ if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
+ await p.click('[data-sk=gold]', {force:true}); await p.waitForTimeout(150);
+ ok('a locked look cannot be picked', (await H('return g.skin')) == 'clay' && !(await H('return g.rec.pk')));
+ await p.keyboard.press(' '); await p.waitForTimeout(250);
+ ok('Space under the card: the card closes, no game starts', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
+ await H('h.help(); return 1'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+ r = {card:await hasCard(p), game:await p.evaluate(app+'.state.game')};
+ ok('Escape closes the card first and the game stays open', !r.card && r.game == 'pipes', r);
+ await key(p, ' ', true); await p.waitForTimeout(80); ok('a held Space does not start a game', (await H('return g.st')) == 'ready');
+ // playing
+ await p.keyboard.press(' '); await p.waitForTimeout(150); r = await H('return g');
+ ok('Space starts level 1: 5 by 5, 3 hearts, no moves, the old first board', r.st == 'play' && r.level == 1 && r.N == 5 && r.hearts == 3 && r.moves == 0 && r.score == 0 && !r.speed && r.goals > 0, r);
+ const first = JSON.stringify(r.tiles);
+ await H('h.help(); return 1'); ok('the card cannot open during play', !(await hasCard(p)));
+ t1 = find(r, q => q.k == 'pipe' && q.m != 15 && nb(q.m) == 2); t2 = find(r, q => q.k == 'src');
+ await p.mouse.click(...tile(B, r, t1.x, t1.y)); r = await H('return g');
+ ok('a click turns a pipe a quarter (one move), and it is seen turning', r.tiles[t1.y][t1.x].m == rot(t1.m) && r.moves == 1 && r.rotating == 1 && !r.kb, [t1, r.tiles[t1.y][t1.x], r.moves, r.rotating]);
+ await p.waitForTimeout(350); ok('the turn settles', (await H('return g.rotating')) == 0);
+ await p.mouse.click(...tile(B, r, t2.x, t2.y)); r = await H('return g'); ok('a spring cannot turn: it says so and no move is counted', r.moves == 1 && r.pops.includes('A spring cannot turn') && r.tiles[t2.y][t2.x].m == t2.m, r.pops);
+ await p.keyboard.press('ArrowRight'); r = await H('return g'); ok('an arrow shows the gold frame and moves it', r.kb && r.cy == t2.y && r.cx == Math.min(r.N - 1, t2.x + 1), [r.cx, r.cy]);
+ await goTo(r, t1.x, t1.y); await p.keyboard.press('D'); await p.keyboard.press('A'); r = await H('return g'); ok('W A S D and capital letters move it too', r.cx == t1.x && r.cy == t1.y, [r.cx, r.cy, t1]);
+ await p.keyboard.press(' '); r = await H('return g'); ok('Space turns the pipe under the frame', r.tiles[t1.y][t1.x].m == rot(rot(t1.m)) && r.moves == 2, r.moves);
+ await key(p, ' ', true); r = await H('return g'); ok('a held Space is not another turn', r.moves == 2);
+ await p.waitForTimeout(200); if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
+ // a release with leaks, restart asks twice
+ ok('the scrambled board leaks (the test needs it)', r.leaks > 0, r.leaks);
+ await key(p, 'Enter', true); ok('a held Enter does not release', !(await H('return g.rel')));
+ await p.keyboard.press('Enter'); ok('Enter releases the water', await H('return g.rel')); await relEnd(H); r = await H('return g');
+ ok('leaks cost one heart and say so; the level stays', r.hearts == 2 && r.fails == 1 && /leak/.test(r.msg) && /lost a heart/.test(r.msg) && r.level == 1 && r.score == 0 && r.st == 'play', r);
+ await p.keyboard.press('z'); r = await H('return g'); ok('Z asks first: nothing is restarted yet', r.askRe > 0 && r.moves == 2 && /again/.test(r.msg), r.msg);
+ await p.keyboard.press('Z'); r = await H('return g'); ok('a second Z restarts the level: the same board, no moves, hearts are not given back', r.moves == 0 && JSON.stringify(r.tiles) == first && r.hearts == 2 && /restarted/.test(r.msg), r.msg);
+ await p.mouse.click(...at(B, 360, 570)); r = await H('return g'); ok('a click on Restart asks first too', r.askRe > 0 && r.moves == 0);
+ await H('h.sim(3.2); return 1'); ok('the question goes away by itself', (await H('return g.askRe')) <= 0);
+ // a fixed level
+ await H('h.solve(); return 1'); r = await H('return g'); const trees1 = r.tiles.flat().filter(q => q.k == 'tree').length, goals1 = r.goals;
+ ok('the answer reaches every plant with no leak', r.done && r.leaks == 0 && r.reached == r.goals, r);
+ await p.waitForTimeout(150); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
+ await p.mouse.click(...at(B, 120, 570)); ok('a click on Release water releases it', await H('return g.rel'));
+ await H('h.sim(.5); return 1'); await p.waitForTimeout(120); if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
+ await relEnd(H); r = await H('return g'); const gain1 = Math.round(400 + 100 + trees1*60 + 25*8);
+ ok('a fixed level pays the old points and the next level is on its way', r.score == gain1 && r.level == 2 && r.nextT > 0 && r.pops.some(q => q[0] == '+') && /All watered/.test(r.msg), [r.score, gain1, r.level, r.nextT, r.pops, r.msg]);
+ ok('records: one stream fixed, top level 1, ponds and trees counted, not a no-leak level (a heart was lost)', r.rec.lv == 1 && r.rec.tl == 1 && (r.rec.pd || 0) + (r.rec.tr || 0) == goals1 && (r.rec.tr || 0) == trees1 && !r.rec.cl && r.rec.bs == gain1, r.rec);
+ await p.keyboard.press('Enter'); await p.mouse.click(...tile(B, r, t1.x, t1.y)); r = await H('return g'); ok('while the next level is on its way nothing can be released or turned (no second payment)', !r.rel && r.moves == 0 && r.score == gain1 && r.level == 2, r);
+ await H('h.sim(1); return 1'); r = await H('return g'); ok('level 2 arrives from the game loop: a new board, the score paid once', r.nextT == 0 && r.level == 2 && r.score == gain1 && JSON.stringify(r.tiles) != first && r.unl == 2, [r.nextT, r.level, r.score, r.unl]);
+ t2 = find(r, q => q.k == 'pond'); await H(`h.solve(); h.set({tile:{x:${t2.x}, y:${t2.y}, p:{beaver:true}}}); h.release(); return 1`); await relEnd(H); r = await H('return g');
+ ok('a release with no leak but a dry pond costs nothing, says so and rings the dry plant', r.hearts == 2 && r.level == 2 && r.fails == 0 && r.dryT > 0 && /still dry \(1 left\)/.test(r.msg), [r.hearts, r.fails, r.dryT, r.msg]);
+ await p.waitForTimeout(150); if (shot) await p.screenshot({path:shot.replace('.png','-13.png'), clip:clip(B)});
+ await H('h.solve(); h.release(); return 1'); await relEnd(H); r = await H('return g'); ok('a level fixed with no leaking release counts as a no-leak level', r.rec.cl == 1 && r.rec.lv == 2 && r.rec.tl == 2 && r.level == 3 && r.runLv == 2, r.rec);
+ // troubles: they only block or slow
+ await H('h.sim(1); h.set({level:4}); return 1'); r = await H('return g'); t1 = find(r, q => q.k == 'pipe' && nb(q.m) == 2); t2 = find(r, (q, x, y) => q.k == 'pipe' && nb(q.m) == 2 && (x != t1.x || y != t1.y)); const nT = r.tiles.flat().length;
+ await H(`h.set({tile:{x:${t1.x}, y:${t1.y}, p:{beaver:true}}}); return 1`); await p.mouse.click(...tile(B, r, t1.x, t1.y)); r = await H('return g');
+ ok('a click shoos a beaver (one move, the pipe does not turn)', !r.tiles[t1.y][t1.x].beaver && r.tiles[t1.y][t1.x].m == t1.m && r.moves == 1 && r.pops.includes('Shoo!'), r.pops);
+ await H(`h.set({tile:{x:${t1.x}, y:${t1.y}, p:{rock:2}}}); return 1`); await p.mouse.click(...tile(B, r, t1.x, t1.y)); const r1 = await H('return g'); await p.mouse.click(...tile(B, r, t1.x, t1.y)); r = await H('return g');
+ ok('a rock takes two clicks', r1.tiles[t1.y][t1.x].rock == 1 && r1.pops.includes('Once more') && !r.tiles[t1.y][t1.x].rock && r.pops.includes('Broken!') && r.moves == 3, [r1.pops, r.pops]);
+ await H(`h.set({tile:{x:${t1.x}, y:${t1.y}, p:{dirty:true, filter:false}}}); return 1`); await p.mouse.click(...tile(B, r, t1.x, t1.y)); r = await H('return g');
+ ok('a click puts a filter on sludge', r.tiles[t1.y][t1.x].filter === true && r.tiles[t1.y][t1.x].dirty && r.pops.includes('Filter on') && r.moves == 4, r.pops);
+ await H(`h.set({tile:{x:${t2.x}, y:${t2.y}, p:{frozen:3}}}); h.set({tile:{x:${t1.x}, y:${t1.y}, p:{dirty:false, filter:false}}}); return 1`); await p.mouse.click(...tile(B, r, t2.x, t2.y)); r = await H('return g');
+ ok('a frozen pipe does not turn and says for how long', r.tiles[t2.y][t2.x].m == t2.m && r.moves == 4 && /frozen for 3 more moves/.test(r.msg), r.msg);
+ await p.mouse.click(...tile(B, r, t1.x, t1.y)); r = await H('return g'); ok('another move thaws it by one', r.tiles[t2.y][t2.x].frozen == 2 && r.moves == 5, r.tiles[t2.y][t2.x]);
+ await H(`h.set({tile:{x:${t1.x}, y:${t1.y}, p:{k:'valve', m:10, sol:10, open:false}}}); return 1`); await p.mouse.click(...tile(B, r, t1.x, t1.y)); r = await H('return g');
+ ok('a click opens a valve and never turns it', r.tiles[t1.y][t1.x].open === true && r.tiles[t1.y][t1.x].m == 10 && /Valve OPEN/.test(r.msg), r.msg);
+ await p.waitForTimeout(150); if (shot) { await H(`h.set({tile:{x:${t2.x}, y:${t2.y}, p:{frozen:3, beaver:false}}}); h.set({tile:{x:0, y:0, p:{beaver:true}}}); h.set({tile:{x:1, y:0, p:{rock:2}}}); h.set({tile:{x:2, y:0, p:{dirty:true, filter:false}}}); return 1`); await p.waitForTimeout(100); await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)}); await H('h.set({tile:{x:0, y:0, p:{beaver:false}}}); h.set({tile:{x:1, y:0, p:{rock:0}}}); h.set({tile:{x:2, y:0, p:{dirty:false}}}); return 1'); }
+ const ev0 = (await H('return g.events')); await H('h.danger(); return 1'); r = await H('return g'); const tr = r.tiles.flat();
+ ok('a trouble that arrives is named at its tile, and no tile is ever taken away or changed into another', r.events == ev0 + 1 && r.pops.some(q => /^(Beaver|Rock|Frozen|Sludge)$/.test(q)) && tr.length == nT && tr.filter(q => q.k == 'src').length >= 1, r.pops);
+ // a look is earned by the highest level fixed
+ await H('h.set({level:3}); h.solve(); h.release(); return 1'); await relEnd(H); r = await H('return g');
+ ok('fixing level 3 earns the Bamboo pipes', r.rec.tl == 3 && r.skin == 'bamboo' && r.newSk == 'Bamboo' && (r.bq.concat([r.msg])).some(q => /NEW PIPES: BAMBOO/.test(q)), [r.rec, r.skin, r.bq, r.msg]);
+ await H('h.sim(1.2); return 1'); await p.waitForTimeout(150); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
+ // save, reload, a loaded game that is closed again
+ await p.mouse.click(...tile(B, await H('return g'), 0, 0)); const before = await H('return g'); await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); snap = JSON.parse(await saved(p, app));
+ ok('closing saves the game: the old fields and two new counts', snap && snap.v == 2 && snap.level == 4 && snap.score == before.score && snap.hearts == 2 && snap.N == 6 && snap.T.length == 6 && snap.srcs.length >= 1 && snap.rl == before.runLv && snap.rf == 0 && JSON.stringify(snap.T) == JSON.stringify(before.tiles), snap && [snap.level, snap.score, snap.rl, snap.rf]);
+ await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); B = await box(p); r = await H('return g');
+ ok('after a reload the game waits on its saved screen with its looks and records', r.st == 'ready' && r.resumed && r.level == 4 && r.score == before.score && r.hearts == 2 && r.skin == 'bamboo' && r.rec.tl == 3 && r.btns.map(q => q.k).join() == 'new,help' && JSON.stringify(r.tiles) == JSON.stringify(before.tiles), r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); const snap2 = JSON.parse(await saved(p, app));
+ ok('a loaded game that is closed again without playing stays saved', snap2 && snap2.score == snap.score && snap2.level == 4 && JSON.stringify(snap2.T) == JSON.stringify(snap.T), snap2 && snap2.level);
+ await open(p, app); await resume(p); await p.waitForTimeout(1000); B = await box(p); r = await H('return g');
+ await p.mouse.click(...mid(B, r.btns[0])); r = await H('return g'); ok('New game asks first', r.resumed && r.askNew > 0 && r.st == 'ready', r);
+ await H('h.sim(3.2); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(120); r = await H('return g');
+ ok('Space goes on with the saved game; that key turns nothing', r.st == 'play' && r.level == 4 && r.moves == before.moves && r.score == before.score && JSON.stringify(r.tiles) == JSON.stringify(before.tiles), [r.st, r.moves]);
+ // the end of a game
+ await H('h.set({hearts:1}); return 1'); r = await H('return g'); ok('this board leaks (the test needs it)', r.leaks > 0);
+ await p.keyboard.press('Enter'); await relEnd(H); r = await H('return g'); const endScore = r.score;
+ ok('the last heart lost ends the game', r.st == 'over' && r.overT > 0 && r.rec.g == 1 && r.btns.map(q => q.k).join() == 'l1,sp,help', r);
+ await p.keyboard.press(' '); await p.mouse.click(...at(B, 240, 150)); ok('the end screen cannot be skipped at once', (await H('return g.st')) == 'over');
+ await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); ok('a finished game leaves no save', (await saved(p, app)) == 'null');
+ await open(p, app); await p.waitForTimeout(600); B = await box(p); r = await H('return g'); ok('the start screen offers the highest level and Level 1', r.st == 'ready' && !r.resumed && r.unl == 4 && r.btns.map(q => q.k).join() == 'l1,sp,help', r.btns);
+ await p.mouse.click(...mid(B, r.btns[0])); r = await H('return g'); ok('the Level 1 button starts at level 1', r.st == 'play' && r.level == 1 && !r.speed && r.hearts == 3 && r.score == 0 && JSON.stringify(r.tiles) == first, [r.st, r.level]);
+ await H('h.set({hearts:1}); return 1'); await p.keyboard.press('r'); await relEnd(H); await H('h.sim(.8); return 1'); r = await H('return g'); ok('R releases too (as before); the game ends', r.st == 'over' && r.overT <= 0, r.st);
+ await p.keyboard.press('S'); r = await H('return g'); ok('S starts a speedrun at the highest level', r.st == 'play' && r.speed && r.level == 4 && r.hearts == 3, [r.st, r.speed, r.level]);
+ await H('h.solve(); return 1'); r = await H('return g'); const tr4 = r.tiles.flat().filter(q => q.k == 'tree').length, base4 = 400 + 400 + tr4*60 + 36*8;
+ await H('h.release(); return 1'); await relEnd(H); r = await H('return g'); ok('a speedrun level fixed in time pays 1.5 times (old rule)', r.score == Math.round(base4*1.5) && /speedrun/.test(r.msg), [r.score, base4, r.msg]);
+ await H('h.sim(1); h.solve(); h.set({runT:999}); h.release(); return 1'); r = await H('return g'); const tr5 = r.tiles.flat().filter(q => q.k == 'tree').length; await relEnd(H); r = await H('return g');
+ ok('too slow pays the plain points', r.score == Math.round(base4*1.5) + 400 + 500 + tr5*60 + 49*8 && !/speedrun/.test(r.msg), [r.score, tr5, r.msg]);
+ ok('no page errors on the computer', errs.filter(e => !/Failed to load/.test(e)).length == 0, errs.slice(0, 3));
+ await b.close();
+ // a phone, with a save made by the old version (no rl / rf)
+ const old = JSON.parse(JSON.stringify(snap)); delete old.rl; delete old.rf; old.score = 1234; old.hearts = 3;
+ const M = await L.start({ctx:{...devices['iPhone 12']}, save:{econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, saves:{pipes:old}}}); const q = M.p, HM = mk(q);
+ await open(q, M.app); await resume(q); await q.waitForTimeout(1200); let MB = await box(q); r = await HM('return g');
+ ok('phone: an old save loads on its saved screen with everything in it', r.st == 'ready' && r.resumed && r.score == 1234 && r.level == 4 && r.N == 6 && r.touch && JSON.stringify(r.tiles) == JSON.stringify(old.T), [r.st, r.resumed, r.score]);
+ ok('phone: the board fits the screen', MB.x >= -1 && MB.x + MB.w <= MB.iw + 1, MB);
+ if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
+ await q.touchscreen.tap(...mid(MB, r.HB)); await q.waitForTimeout(300); r = await card(q);
+ ok('phone: the card opens, says tap, names no keys, fits the width', r && /Tap a pipe to turn it/.test(r.txt) && /tap twice/.test(r.txt) && !/Keys\./.test(r.txt) && r.l >= -1 && r.r <= r.iw + 1 && r.sh <= r.ch + 1, r && [r.l, r.r, r.iw, r.sh, r.ch]);
+ if (shot) await q.screenshot({path:shot.replace('.png','-11.png')});
+ await q.evaluate(() => document.querySelector('[data-gp=sf-ok]').click()); await q.waitForTimeout(200);
+ await q.touchscreen.tap(...at(MB, 240, 120)); await q.waitForTimeout(150); r = await HM('return g');
+ ok('phone: a tap goes on; that tap turns nothing', r.st == 'play' && r.moves == old.moves && JSON.stringify(r.tiles) == JSON.stringify(old.T), [r.st, r.moves]);
+ t1 = find(r, x => x.k == 'pipe' && nb(x.m) == 2 && !x.frozen && !x.beaver && !x.rock && !(x.dirty && !x.filter));
+ await q.touchscreen.tap(...tile(MB, r, t1.x, t1.y)); r = await HM('return g'); ok('phone: a tap turns a pipe', r.tiles[t1.y][t1.x].m == rot(t1.m) && r.moves == old.moves + 1, [t1, r.tiles[t1.y][t1.x]]);
+ await q.touchscreen.tap(...at(MB, 360, 570)); r = await HM('return g'); ok('phone: a tap on Restart asks first, in tap words', r.askRe > 0 && /Tap Restart again/.test(r.msg), r.msg);
+ await q.touchscreen.tap(...at(MB, 120, 570)); ok('phone: a tap on Release water releases it', await HM('return g.rel'));
+ await q.waitForTimeout(300); if (shot) await q.screenshot({path:shot.replace('.png','-12.png')});
+ ok('no page errors on the phone', M.errs.filter(e => !/Failed to load/.test(e)).length == 0, M.errs.slice(0, 3));
+ await M.b.close();
+ // saves that cannot be read are left alone
+ for (const [nm, sv] of [['has no board', {v:2, level:3, score:50, hearts:3, moves:0, events:0, N:6, T:'x', srcs:[{x:0, y:0}], speed:false, runT:0}], ['is from another version', {v:1, level:2, grid:[1,2,3]}], ['holds an unknown piece', {v:2, level:1, score:1, hearts:3, moves:0, events:0, N:4, T:Array.from({length:4}, () => Array.from({length:4}, () => ({k:'pump', m:5, sol:5}))), srcs:[{x:0, y:0}], speed:false, runT:0}]]) {
+  const X = await L.start({ctx:{viewport:{width:1366,height:800}}, save:{econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, saves:{pipes:sv}}}); const HX = mk(X.p);
+  await open(X.p, X.app); await resume(X.p); await X.p.waitForTimeout(800); r = await HX('return g');
+  await X.p.evaluate(X.app+'.closeAll()'); await X.p.waitForTimeout(800); snap = await saved(X.p, X.app);
+  ok('a saved game that ' + nm + ': a fresh start screen, and the save is left as it was', r.st == 'ready' && !r.resumed && r.bad && snap == JSON.stringify(sv), {st:r.st, res:r.resumed, bad:r.bad, snap:String(snap).slice(0, 80)});
+  const bad = X.errs.filter(e => !/Failed to load/.test(e) && !/saved game not readable/.test(e)); ok('  and no page errors besides the note in the console', bad.length == 0, bad.slice(0, 3));
+  await X.b.close(); }
+ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
