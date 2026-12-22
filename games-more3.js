@@ -557,44 +557,198 @@ A.register('skeeball', { mount(host, api){
 // WORD WOODS — word search. Drag across letters to find the hidden nature words before time runs out.
 // =====================================================================================================
 A.register('words', { mount(host, api){
-  let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
-  const {c,g,w,h} = A.canvas(host, 460, 580); c.style.touchAction = 'none';
+  // 40s (Games Polish, lap 1): a drawn page and sign, a centred wrapper that also holds the How to play card, own start / saved / end screens,
+  // drags that snap to a straight line, first-letter-then-last-letter taps, keys for the whole game, pops and sparks, records, markers and a word
+  // journal on this device, and save fixes. The word bank, page sizes, directions, the clock and every score line are the old lines.
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:460px;height:580px;margin:0 auto'; wrap.dataset.gp = 'ww-wrap'; host.appendChild(wrap);
+  const {c,g,w,h} = A.canvas(wrap, 460, 580); c.style.touchAction = 'none';
+  const INK = '#2B2A26', PAPER = '#FBF7EE', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), TAP = TOUCH ? 'Tap' : 'Click';
   const BANK = ['FOX','OWL','BEAR','DEER','MOOSE','TROUT','EAGLE','HAWK','PINE','ASPEN','RIVER','LAKE','STONE','MOSS','FERN','ACORN','CEDAR','CLOUD','STORM','RAIN','SNOW','FROG','TOAD','WOLF','ELK','BISON','OTTER','BEAVER','MAPLE','BIRCH','PEAK','TRAIL','CAMP','TENT','STAR','MOON','COMET','ROBIN','WREN','HERON','SAGE','CACTUS','LIZARD','SNAKE','BADGER','SKUNK','RACCOON','CANYON','MEADOW','GLACIER','BOULDER','CRYSTAL','SPRUCE','LUPINE','COYOTE','MARMOT','PIKA','FALCON','SALMON','BEETLE','SPIDER','MAGPIE'];
-  let st = 'ready', N, grid, words, found, sel = null, score, round, timeLeft, t = 0, flash = [], quiz = false;
+  let st = 'ready', N, grid, words, found, sel = null, score = 0, round = 1, timeLeft = 0, t = 0, quiz = false;
+  let resumed = false, badSnap = null, overT = 0, nextT = 0, tMax = 1, wf = 0, anchor = null, kb = false, cx = 0, cy = 0, pops = [], parts = [], bq = [], ban = null, wrongL = null, shake = 0, helpOpen = false, helpEl = null, newSk = '', saidBest = false, best0 = 0, newBest = false, askNew = 0, msg = '', msgT = 0, lastSec = 99, bgC = null, calm = false, cw = 0, cp = 0, peek = false, lockT = 0;
+  const CALM_NEED = 3, calmOpen = () => rn('rc') >= CALM_NEED;   // the Quiet walk: no clock, no points, pays nothing, never the saved game; opens after 3 cleared pages
+  // records live on this device only (like wl-pipes-rec). They only ever go up.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-words-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-words-rec', JSON.stringify(REC)); } catch(e) {} };
+  const inc = (k, n) => { REC[k] = rn(k) + (n == null ? 1 : n); };
+  const jr = () => Array.isArray(REC.j) ? REC.j.filter((x, i, a) => typeof x == 'string' && BANK.includes(x) && a.indexOf(x) == i) : [];   // the word journal: every different word ever found
+  const SK = [{k:'leaf',n:'Leaf Green',need:0,c:'#BFE3A8'},{k:'berry',n:'Berry',need:40,c:'#F2B8B0'},{k:'lake',n:'Lake Blue',need:150,c:'#B5D8EA'},{k:'gold',n:'Gold Star',need:400,c:'#F6DC8A'}];   // markers, earned by words found in all
+  const skNow = () => { const s = SK.find(x => x.k == REC.pk); return s && rn('w') >= s.need ? s : SK[0]; };
+  const say = (s2, tt) => { msg = s2; msgT = tt || 2.2; }, later = (s2, tt) => { bq.push([s2, tt || 1.8]); if (bq.length > 3) bq.shift(); };
+  const pop = (x, y, txt, col) => { pops.push({x, y, txt, col:col || PAPER, life:1.1}); if (pops.length > 8) pops.shift(); };
+  const burst = (x, y, col, n) => { if (A.lowFx) return; for (let i = 0; i < (n || 6); i++) { const a = Math.random()*Math.PI*2, v = 30 + Math.random()*90; parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 40, t:.55, c:col}); } if (parts.length > 110) parts.splice(0, parts.length - 110); };
+  const bank = () => { if (A.immortal) return; if (round > rn('br')) REC.br = round; const old = rn('bs'); if (score > old) { if (best0 > 0 && score > best0 && !saidBest) { saidBest = true; newBest = true; later('NEW BEST SCORE: your old best was ' + A.fmt(best0)); } REC.bs = score; } saveRec(); };
   const DIRS = () => A.D([[1,0],[0,1]], [[1,0],[0,1],[1,1]], [[1,0],[0,1],[1,1],[-1,0],[0,-1],[1,-1]]);
   const make = () => { N = A.D(8,9,10); const count = A.D(5,6,8); grid = Array.from({length:N}, () => Array(N).fill('')); words = []; found = [];
     const pool = shuffle(BANK.filter(x => x.length <= N)); for (const wd of pool) { if (words.length >= count) break; for (let tries = 0; tries < 80; tries++) { const [dx, dy] = DIRS()[Math.floor(Math.random()*DIRS().length)], x0 = Math.floor(Math.random()*N), y0 = Math.floor(Math.random()*N), x1 = x0 + dx*(wd.length-1), y1 = y0 + dy*(wd.length-1);
         if (x1 < 0 || x1 >= N || y1 < 0 || y1 >= N) continue; let ok = true; for (let i = 0; i < wd.length; i++) { const ch = grid[y0+dy*i][x0+dx*i]; if (ch && ch != wd[i]) { ok = false; break; } } if (!ok) continue;
         for (let i = 0; i < wd.length; i++) grid[y0+dy*i][x0+dx*i] = wd[i]; words.push({wd, x0, y0, dx, dy}); break; } }
     const AB = 'ABCDEFGHIJKLMNOPRSTUWY'; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!grid[y][x]) grid[y][x] = AB[Math.floor(Math.random()*AB.length)];
-    timeLeft = A.D(150, 120, 100) + 10*A.U('time'); };
-  const reset = () => { if (__skip) { __skip = false; return; } score = 0; round = 1; make(); api.score(0); };
-  const S = () => Math.floor(Math.min(w - 20, 420) / N), OX = () => (w - S()*N)/2, OY = 50;
+    timeLeft = A.D(150, 120, 100) + 10*A.U('time'); tMax = timeLeft; anchor = null; sel = null; wrongL = null; cx = Math.min(cx, N - 1); cy = Math.min(cy, N - 1); lastSec = 99; };
+  const S = () => Math.floor(Math.min(w - 20, 420) / N), OX = () => (w - S()*N)/2, OY = 54;
+  const inG = q => q.x >= 0 && q.y >= 0 && q.x < N && q.y < N;
   const cellAt = q => ({x: Math.floor((q.x - OX())/S()), y: Math.floor((q.y - OY)/S())});
+  const mid = q => [OX() + (q.x + .5)*S(), OY + (q.y + .5)*S()];
   const line = (a, b) => { const dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y), len = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)); if (!(dx == 0 || dy == 0 || Math.abs(b.x - a.x) == Math.abs(b.y - a.y))) return null; const out = []; for (let i = 0; i <= len; i++) out.push({x:a.x+dx*i, y:a.y+dy*i}); return out; };
-  const check = () => { if (!sel || !sel.b) return; const L = line(sel.a, sel.b); sel = null; if (!L) return; const s1 = L.map(p => (grid[p.y]||[])[p.x] || '').join(''), s2 = s1.split('').reverse().join('');
-    const wd = words.find(x => !found.includes(x.wd) && (x.wd == s1 || x.wd == s2)); if (wd) { found.push(wd.wd); flash.push({L, t:1}); score += wd.wd.length*20 + Math.floor(timeLeft); api.score(score); A.sfx('coin');
-      if (found.length == words.length) { score += 300 * round; api.score(score); A.sfx('win'); round++; make(); } } else A.tone(180,.05,'square',.03); };
-  const offK = A.keys(e => { if ((e.key == ' ' || e.key == 'Enter') && st != 'play') { reset(); st = 'play'; } });
-  c.addEventListener('pointerdown', e => { if (st != 'play') { reset(); st = 'play'; return; } const q = pt(c, e, w, h), cc = cellAt(q); if (cc.x >= 0 && cc.y >= 0 && cc.x < N && cc.y < N) sel = {a:cc, b:cc}; });
-  c.addEventListener('pointermove', e => { if (!sel) return; const cc = cellAt(pt(c, e, w, h)); if (cc.x >= 0 && cc.y >= 0 && cc.x < N && cc.y < N) sel.b = cc; });
-  c.addEventListener('pointerup', check);
-  const offL = A.loop(dt => { t += dt; for (const f of flash) f.t -= dt*.6; flash = flash.filter(f => f.t > 0);
-    if (st == 'play' && !quiz) { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; quiz = learn2(host, api, 'TIME\'S UP! ANSWER FOR 30 MORE SECONDS', () => { quiz = false; timeLeft = 30; }, () => { quiz = false; st = 'over'; stat(api,'wordsFound',found.length,'add'); api.over(score); }); } }
-    g.fillStyle = '#eaf3df'; g.fillRect(0,0,w,h);
-    if (grid) { const s = S(), ox = OX(); const selL = sel && sel.b ? line(sel.a, sel.b) : null;
-      words.forEach(x => { if (!found.includes(x.wd)) return; g.strokeStyle = 'rgba(0,180,81,.35)'; g.lineWidth = s*.7; g.lineCap = 'round'; g.beginPath(); g.moveTo(ox + (x.x0+.5)*s, OY + (x.y0+.5)*s); g.lineTo(ox + (x.x0 + x.dx*(x.wd.length-1) + .5)*s, OY + (x.y0 + x.dy*(x.wd.length-1) + .5)*s); g.stroke(); });
-      if (selL) { g.strokeStyle = 'rgba(249,191,1,.55)'; g.lineWidth = s*.7; g.beginPath(); g.moveTo(ox + (selL[0].x+.5)*s, OY + (selL[0].y+.5)*s); g.lineTo(ox + (selL[selL.length-1].x+.5)*s, OY + (selL[selL.length-1].y+.5)*s); g.stroke(); }
-      g.fillStyle = '#1a3a2a'; g.font = '700 '+Math.floor(s*.55)+'px '+A.font; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) A.FT(g, grid[y][x], ox + (x+.5)*s, OY + (y+.5)*s);
-      g.textBaseline = 'alphabetic'; const by = OY + s*N + 24; g.font = '700 14px '+A.font; words.forEach((x, i) => { const col = i % 3, row = Math.floor(i/3); g.fillStyle = found.includes(x.wd) ? '#9aa5a1' : '#015640'; g.textAlign = 'center'; A.FT(g, found.includes(x.wd) ? '✓ '+x.wd : x.wd, w/6 + col*w/3, by + row*20); }); }
-    g.fillStyle = '#015640'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, 'Round '+(round||1)+'   '+A.fmt(score||0), 12, 28); g.textAlign = 'right'; g.fillStyle = timeLeft < 20 ? '#FF4539' : '#015640'; A.FT(g, '⏱ '+Math.ceil(timeLeft||0), w-12, 28);
-    if (st == 'ready') A.overlayText(g, w, h, 'WORD WOODS', __skip ? 'Saved game · tap or press Space to continue' : 'Drag across the letters to find every word · tap to start');
-    if (st == 'over') A.overlayText(g, w, h, 'TIME\'S UP', A.fmt(score||0)+' points · tap to search again'); });
-  // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, N, grid, words, found, score, round, timeLeft} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({N, grid, words, found, score, round, timeLeft} = R0); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] words resume failed', e); } } }
-  return () => { offK(); offL(); };
+  // a drag follows the straight line (across, down or slanted) nearest to the finger, so a shaky drag still marks a word
+  const snapTo = (a, q) => { const fx = (q.x - OX())/S() - .5 - a.x, fy = (q.y - OY)/S() - .5 - a.y; if (Math.abs(fx) < .5 && Math.abs(fy) < .5) return {x:a.x, y:a.y};
+    const o = (Math.round(Math.atan2(fy, fx)/(Math.PI/4)) + 8) % 8, ux = [1,1,0,-1,-1,-1,0,1][o], uy = [0,1,1,1,0,-1,-1,-1][o]; let len = Math.round(ux && uy ? (Math.abs(fx) + Math.abs(fy))/2 : Math.max(Math.abs(fx), Math.abs(fy)));
+    while (len > 0 && !inG({x:a.x + ux*len, y:a.y + uy*len})) len--; return {x:a.x + ux*len, y:a.y + uy*len}; };
+  const miss = (a, b, why) => { A.tone(180,.05,'square',.03); const [x1, y1] = mid(a), [x2, y2] = mid(b); wrongL = {x1, y1, x2, y2, t:.45}; if (!A.lowFx) shake = .18; if (why) say(why); };
+  const hit = L => { const s1 = L.map(p => (grid[p.y]||[])[p.x] || '').join(''), s2 = s1.split('').reverse().join('');
+    const wd = words.find(x => !found.includes(x.wd) && (x.wd == s1 || x.wd == s2)); if (!wd) { miss(L[0], L[L.length-1], found.includes(s1) || found.includes(s2) ? 'You already found that one.' : ''); return false; }
+    { const p0 = wd.wd == s1 ? L[0] : L[L.length-1], p1 = wd.wd == s1 ? L[L.length-1] : L[0]; wd.x0 = p0.x; wd.y0 = p0.y; wd.dx = Math.sign(p1.x - p0.x); wd.dy = Math.sign(p1.y - p0.y); }   // the mark goes where the word was really found
+    if (calm) { found.push(wd.wd); cw++; A.sfx('coin'); A.tone(520 + found.length*60, .07, 'triangle', .04, .05); const [mx, my] = mid(L[Math.floor(L.length/2)]); pop(mx, my - S()*.5, 'Found!'); for (const p of L) { const [px, py] = mid(p); burst(px, py, skNow().c, 4); }
+      if (!A.immortal) { inc('qw'); const j = jr(); if (!j.includes(wd.wd)) { j.push(wd.wd); REC.j = j; if (j.length == BANK.length) later('WORD JOURNAL FULL: ALL ' + BANK.length + ' WORDS'); } }
+      if (found.length == words.length) { cp++; if (!A.immortal) inc('qp'); A.sfx('win'); later('PAGE CLEARED'); round++; nextT = .9; } if (!A.immortal) saveRec(); return true; }
+    found.push(wd.wd); wf++; const gain = wd.wd.length*20 + Math.floor(timeLeft); score += gain; api.score(score); A.sfx('coin'); A.tone(520 + found.length*60, .07, 'triangle', .04, .05);
+    const [mx, my] = mid(L[Math.floor(L.length/2)]); pop(mx, my - S()*.5, '+' + A.fmt(gain)); for (const p of L) { const [px, py] = mid(p); burst(px, py, skNow().c, 4); }
+    if (!A.immortal) { const was = rn('w'); inc('w'); const j = jr(); if (!j.includes(wd.wd)) { j.push(wd.wd); REC.j = j; if (j.length == BANK.length) later('WORD JOURNAL FULL: ALL ' + BANK.length + ' WORDS'); }
+      const ne = SK.filter(s2 => s2.need > was && s2.need <= was + 1).pop(); if (ne) { REC.pk = ne.k; newSk = ne.n; later('NEW MARKER: ' + ne.n.toUpperCase()); A.tone(784,.1,'triangle',.05,.15); } saveRec(); }
+    if (found.length == words.length) { const bonus = 300 * round; score += bonus; api.score(score); A.sfx('win'); later('PAGE ' + round + ' CLEARED: +' + A.fmt(bonus)); round++; nextT = .9; if (!A.immortal) inc('rc'); bank(); }
+    return true; };
+  const endGame = () => { quiz = false; st = 'over'; overT = .7; sel = null; anchor = null; A.sfx('over'); if (!A.immortal) inc('g'); bank(); stat(api,'wordsFound',found.length,'add'); api.over(score); };
+  const endCalm = () => { if (!calm || st != 'play') return; st = 'over'; overT = .7; sel = null; anchor = null; nextT = 0; A.sfx('blip'); saveRec(); };
+  const go = cm => { if (helpOpen || overT > 0 || quiz) return false; if (cm == null) cm = st == 'over' && calm; if (resumed) { resumed = false; calm = false; } else { calm = !!cm && calmOpen(); score = 0; round = 1; wf = 0; cw = 0; cp = 0; make(); if (!calm) api.score(0); }
+    st = 'play'; peek = false; lockT = 0; if (!calm) badSnap = null; pops = []; parts = []; bq.length = 0; ban = null; newSk = ''; saidBest = false; newBest = false; best0 = rn('bs'); nextT = 0; askNew = 0; msgT = 0; sel = null; anchor = null; A.sfx('blip'); return true; };
+  const btns = () => { if (st == 'play') return []; const a = resumed ? [['new', askNew > 0 ? (TOUCH ? 'Sure? Tap again' : 'Sure? Again') : 'New game' + (TOUCH ? '' : ' (N)')], ['help', 'How to play']] : st == 'over' && peek ? [] : [...(st == 'over' ? [['see', 'See the page']] : []), calm && st == 'over' ? ['timed', 'Timed game'] : ['calm', 'Quiet walk'], ['help', 'How to play']];
+    const bw = a.length == 3 ? 140 : 160, gap = 10, x0 = (w - (a.length*bw + (a.length-1)*gap))/2; return a.map(([k, tx], i) => ({k, tx, x:x0 + i*(bw+gap), y:h/2 + 84, w:bw, h:38})); };
+  const press = k => { if (k == 'help') { openHelp(); return; } if (overT > 0) return;
+    if (k == 'see') { if (st == 'over') { peek = true; A.sfx('blip'); } return; } if (k == 'timed') { go(false); return; }
+    if (k == 'calm') { if (calmOpen()) go(true); else { lockT = 3; A.tone(300,.05,'triangle',.04); } return; }
+    if (k == 'new') { if (!resumed) return; if (askNew > 0) { askNew = 0; badSnap = mkSnap(); resumed = false; A.sfx('blip'); } else { askNew = 3; A.tone(300,.05,'triangle',.04); } } };
+  const setAnchor = q => { anchor = {x:q.x, y:q.y}; A.tone(520,.03,'triangle',.03); };
+  const offK = A.keys(e => { if (helpOpen) return false; if (e.ctrlKey || e.metaKey || e.altKey) return false; const k = e.key.length == 1 ? e.key.toLowerCase() : e.key;
+    if (st != 'play') { if ((k == ' ' || k == 'Enter') && !e.repeat) go(); else if (k == 'n' && !e.repeat) press('new'); return; }
+    if (quiz) return false; if (k == 'f' && calm && !e.repeat) { endCalm(); return; } if (nextT > 0) return;
+    const mv = {ArrowLeft:[-1,0], a:[-1,0], ArrowRight:[1,0], d:[1,0], ArrowUp:[0,-1], w:[0,-1], ArrowDown:[0,1], s:[0,1]}[k];
+    if (mv) { if (kb) { cx = Math.max(0, Math.min(N - 1, cx + mv[0])); cy = Math.max(0, Math.min(N - 1, cy + mv[1])); } kb = true; return; }
+    if ((k == ' ' || k == 'Enter') && !e.repeat) { kb = true; const q = {x:cx, y:cy}; if (!anchor) setAnchor(q); else if (anchor.x == cx && anchor.y == cy) anchor = null; else { const a0 = anchor, L = line(a0, q); anchor = null; if (L) hit(L); else miss(a0, q, 'A word runs in a straight line.'); } } });
+  const pd = e => { if (helpOpen) return; const q = pt(c, e, w, h);
+    if (st != 'play') { const b = btns().find(b2 => q.x >= b2.x && q.x <= b2.x + b2.w && q.y >= b2.y && q.y <= b2.y + b2.h); if (b) press(b.k); else go(); return; }
+    if (calm && q.x >= 354 && q.x <= 450 && q.y >= 6 && q.y <= 36) { endCalm(); return; }
+    if (quiz || nextT > 0 || sel) return; const cc = cellAt(q); if (!inG(cc)) return; kb = false; sel = {a:cc, b:cc, id:e.pointerId, moved:false}; try { c.setPointerCapture(e.pointerId); } catch(e2) {} };
+  const pm = e => { if (!sel || e.pointerId != sel.id) return; const nb = snapTo(sel.a, pt(c, e, w, h)); if (nb.x != sel.b.x || nb.y != sel.b.y) { sel.b = nb; sel.moved = true; } };
+  const pu = e => { if (!sel || e.pointerId != sel.id) return; const s0 = sel; sel = null; if (st != 'play' || quiz || nextT > 0) return;
+    if (s0.a.x == s0.b.x && s0.a.y == s0.b.y) { if (s0.moved) return;   /* dragged out and back: nothing is marked */
+      if (anchor && (anchor.x != s0.a.x || anchor.y != s0.a.y)) { const a0 = anchor, L = line(a0, s0.a); anchor = null; if (L) hit(L); else miss(a0, s0.a, 'A word runs in a straight line.'); } else if (anchor) anchor = null; else setAnchor(s0.a); return; }
+    anchor = null; hit(line(s0.a, s0.b)); };
+  const pc = e => { if (sel && e.pointerId == sel.id) sel = null; }, onBlur = () => { sel = null; };
+  c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pc); window.addEventListener('blur', onBlur);
+  // ---- drawing ----
+  const rr = (q, x, y, ww, hh, r) => { q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + ww, y, x + ww, y + hh, r); q.arcTo(x + ww, y + hh, x, y + hh, r); q.arcTo(x, y + hh, x, y, r); q.arcTo(x, y, x + ww, y, r); q.closePath(); };
+  const box = (q, x, y, ww, hh, r, fill, lw) => { rr(q, x, y, ww, hh, r); q.fillStyle = fill; q.fill(); q.lineWidth = lw || 2.5; q.strokeStyle = INK; q.stroke(); };
+  const star = (q, x, y, r, fill) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rad = i % 2 ? r*.45 : r; q.lineTo(x + Math.cos(a)*rad, y + Math.sin(a)*rad); } q.closePath(); q.fillStyle = fill; q.fill(); q.lineWidth = 1.5; q.strokeStyle = INK; q.stroke(); };
+  const pine = (q, x, y, s) => { q.fillStyle = '#8A6A45'; q.strokeStyle = INK; q.lineWidth = 2; q.fillRect(x - s*.09, y - s*.2, s*.18, s*.2); q.strokeRect(x - s*.09, y - s*.2, s*.18, s*.2);
+    for (let i = 0; i < 3; i++) { const yy = y - s*.2 - i*s*.24, ww = s*(.5 - i*.11); q.beginPath(); q.moveTo(x - ww, yy); q.lineTo(x, yy - s*.42); q.lineTo(x + ww, yy); q.closePath(); q.fillStyle = i == 2 ? '#6FA372' : '#5B8F63'; q.fill(); q.stroke(); } };
+  // a marked word: an outlined band in the marker's colour (the Gold Star marker has a small star at each end)
+  const cap = (q, x1, y1, x2, y2, s, col, look, dash) => { q.lineCap = 'round'; if (x1 == x2 && y1 == y2) x2 += .01; q.strokeStyle = INK; q.lineWidth = s*.72; if (dash) q.setLineDash([1, s*.9]); q.beginPath(); q.moveTo(x1, y1); q.lineTo(x2, y2); q.stroke(); q.setLineDash([]);
+    q.strokeStyle = col; q.lineWidth = s*.72 - 5; q.beginPath(); q.moveTo(x1, y1); q.lineTo(x2, y2); q.stroke(); q.lineCap = 'butt';
+    if (look == 'gold') { const d = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1)/d, uy = (y2 - y1)/d, o = s*.36; star(q, x1 - ux*o, y1 - uy*o, s*.13, '#F9BF01'); star(q, x2 + ux*o, y2 + uy*o, s*.13, '#F9BF01'); } };
+  const tick = (q, x, y, s, col) => { q.strokeStyle = col; q.lineWidth = 2.5; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(x - s*.5, y); q.lineTo(x - s*.1, y + s*.4); q.lineTo(x + s*.55, y - s*.45); q.stroke(); q.lineCap = 'butt'; q.lineJoin = 'miter'; };
+  const bg = () => { if (bgC) return bgC; const d = window.devicePixelRatio || 1; bgC = document.createElement('canvas'); bgC.width = w*d; bgC.height = h*d; const q = bgC.getContext('2d'); q.scale(d, d);
+    q.fillStyle = '#C9DCB0'; q.fillRect(0, 0, w, h); let sd = 7; const rnd = () => { sd = (sd*16807 + 11) % 2147483647; return sd/2147483647; };
+    for (let i = 0; i < 90; i++) { const x = rnd()*w, y = rnd()*h; q.strokeStyle = i % 3 ? '#A9C58E' : '#8FB37A'; q.lineWidth = 2; q.lineCap = 'round'; q.beginPath(); q.moveTo(x - 3, y); q.lineTo(x - 4, y - 5); q.moveTo(x, y); q.lineTo(x, y - 7); q.moveTo(x + 3, y); q.lineTo(x + 4, y - 5); q.stroke(); }
+    for (let i = 0; i < 14; i++) { const x = rnd()*w, y = rnd()*h; q.fillStyle = i % 2 ? '#F2B8B0' : '#FBF7EE'; q.strokeStyle = INK; q.lineWidth = 1.2; q.beginPath(); q.arc(x, y, 3, 0, 7); q.fill(); q.stroke(); q.fillStyle = '#F9BF01'; q.beginPath(); q.arc(x, y, 1.1, 0, 7); q.fill(); }
+    q.lineCap = 'butt'; pine(q, 22, 574, 44); pine(q, 438, 574, 44); pine(q, 52, 578, 30); pine(q, 410, 578, 30);
+    // the wooden sign the word list hangs on
+    q.fillStyle = '#8A6A45'; q.strokeStyle = INK; q.lineWidth = 2; q.fillRect(64, 546, 10, 30); q.strokeRect(64, 546, 10, 30); q.fillRect(386, 546, 10, 30); q.strokeRect(386, 546, 10, 30);
+    box(q, 12, 482, 436, 68, 9, '#D9B57F', 2.5); q.strokeStyle = '#C39C63'; q.lineWidth = 1.5; q.lineCap = 'round'; for (let i = 0; i < 16; i++) { const x = 24 + rnd()*380, y = 488 + rnd()*56; q.beginPath(); q.moveTo(x, y); q.lineTo(x + 12 + rnd()*22, y); q.stroke(); } q.lineCap = 'butt';
+    q.fillStyle = INK; for (const x of [22, 438]) { q.beginPath(); q.arc(x, 490, 2, 0, 7); q.fill(); q.beginPath(); q.arc(x, 542, 2, 0, 7); q.fill(); }
+    rr(q, 1.5, 1.5, w - 3, h - 3, 12); q.lineWidth = 3; q.strokeStyle = INK; q.stroke(); return bgC; };
+  const pill = (x, y, ww, txt, fill, col, al) => { box(g, x, y, ww, 26, 13, fill || PAPER, 2); g.fillStyle = col || INK; g.font = '700 13px ' + A.font; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillText(txt, al == 'left' ? x + 10 : x + ww/2, y + 14); g.textBaseline = 'alphabetic'; };
+  const draw = () => { g.save(); if (shake > 0 && !A.lowFx) g.translate(Math.sin(t*90)*shake*14, 0); g.drawImage(bg(), 0, 0, w, h);
+    const low = st == 'play' && timeLeft < 20, red = low && Math.floor(t*3) % 2 == 0;
+    if (calm) { pill(10, 8, 96, 'QUIET WALK'); pill(114, 8, 232, cw + ' word' + (cw == 1 ? '' : 's') + ', ' + cp + ' page' + (cp == 1 ? '' : 's') + ' cleared'); pill(354, 8, 96, st == 'play' ? 'End walk' : 'Walk over', '#F6E3A1'); box(g, 12, 39, 436, 7, 3.5, '#A9C58E', 1.5); }
+    else { pill(10, 8, 96, 'PAGE ' + (round || 1)); pill(114, 8, 232, A.fmt(score || 0) + ' points'); box(g, 354, 8, 96, 26, 13, low ? '#F6C7B8' : PAPER, 2);
+    g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(372, 21, 7.5, 0, 7); g.fillStyle = '#fff'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(372, 16); g.lineTo(372, 21); g.lineTo(376, 23); g.stroke();
+    g.fillStyle = low ? '#A32A20' : INK; g.font = '700 14px ' + A.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.ceil(timeLeft || 0) + ' s', 412, 22); g.textBaseline = 'alphabetic';
+    box(g, 12, 39, 436, 7, 3.5, '#EDE9D8', 1.5); { const f = Math.max(0, Math.min(1, (timeLeft || 0)/(tMax || 1))); if (f > .01) { rr(g, 13, 40, 434*f, 5, 2.5); g.fillStyle = red ? '#E2574C' : low ? '#E89A3C' : '#6FA372'; g.fill(); } } }
+    if (grid) { const s = S(), ox = OX(), sk = skNow();
+      g.fillStyle = 'rgba(43,42,38,.18)'; rr(g, ox - 3, OY - 2, s*N + 10, s*N + 10, 8); g.fill(); box(g, ox - 5, OY - 5, s*N + 10, s*N + 10, 8, PAPER, 2.5);
+      g.strokeStyle = '#ECE5D2'; g.lineWidth = 1; for (let i = 1; i < N; i++) { g.beginPath(); g.moveTo(ox + i*s, OY + 2); g.lineTo(ox + i*s, OY + s*N - 2); g.moveTo(ox + 2, OY + i*s); g.lineTo(ox + s*N - 2, OY + i*s); g.stroke(); }
+      words.forEach(x => { if (!found.includes(x.wd)) return; const a = mid({x:x.x0, y:x.y0}), b = mid({x:x.x0 + x.dx*(x.wd.length-1), y:x.y0 + x.dy*(x.wd.length-1)}); cap(g, a[0], a[1], b[0], b[1], s, sk.c, sk.k); });
+      if (st == 'over' && peek) words.forEach(x => { if (found.includes(x.wd)) return; const a = mid({x:x.x0, y:x.y0}), b = mid({x:x.x0 + x.dx*(x.wd.length-1), y:x.y0 + x.dy*(x.wd.length-1)}); cap(g, a[0], a[1], b[0], b[1], s, '#DDD6C4'); });   /* the words that were missed, in grey */
+      const pv = sel ? [sel.a, sel.b] : anchor && kb && line(anchor, {x:cx, y:cy}) ? [anchor, {x:cx, y:cy}] : anchor ? [anchor, anchor] : null;
+      if (pv) { const a = mid(pv[0]), b = mid(pv[1]); cap(g, a[0], a[1], b[0], b[1], s, '#FBE9A6'); }
+      if (wrongL) { g.globalAlpha = Math.min(1, wrongL.t/.3); cap(g, wrongL.x1, wrongL.y1, wrongL.x2, wrongL.y2, s, '#F2A79C'); g.globalAlpha = 1; }
+      g.fillStyle = '#1a3a2a'; g.font = '700 ' + Math.floor(s*.55) + 'px ' + A.font; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) A.FT(g, grid[y][x], ox + (x+.5)*s, OY + (y+.5)*s + 1);
+      if (kb && st == 'play') { g.strokeStyle = '#D99A00'; g.lineWidth = 3.5; rr(g, ox + cx*s + 2, OY + cy*s + 2, s - 4, s - 4, 7); g.stroke(); g.strokeStyle = INK; g.lineWidth = 1; rr(g, ox + cx*s + .5, OY + cy*s + .5, s - 1, s - 1, 8); g.stroke(); }
+      // the word list on the sign: a found word gets a drawn tick and a line through it
+      g.textBaseline = 'middle'; g.font = '700 14px ' + A.font; words.forEach((x, i) => { const col = i % 3, row = Math.floor(i/3), X = 85 + col*145, Y = (words.length <= 6 ? 508 : 499) + row*17, f = found.includes(x.wd); g.textAlign = 'center'; g.fillStyle = f ? '#8A6A45' : INK; g.fillText(x.wd, X + (f ? 7 : 0), Y + 1);
+        if (f) { const tw = g.measureText(x.wd).width; tick(g, X - tw/2 - 3, Y, 7, '#2F6B45'); g.strokeStyle = '#8A6A45'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X + 7 - tw/2, Y + 1); g.lineTo(X + 7 + tw/2, Y + 1); g.stroke(); } }); g.textBaseline = 'alphabetic'; }
+    for (const o of parts) { g.globalAlpha = Math.min(1, o.t/.3); g.fillStyle = o.c; g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.arc(o.x, o.y, 3, 0, 7); g.fill(); g.stroke(); } g.globalAlpha = 1;
+    for (const o of pops) { g.globalAlpha = Math.min(1, o.life/.4); g.font = '700 17px ' + A.font; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; const y = o.y - (1.1 - o.life)*26; g.strokeText(o.txt, o.x, y); g.fillStyle = o.col; g.fillText(o.txt, o.x, y); } g.globalAlpha = 1; g.lineJoin = 'miter';
+    // the bottom strip: a banner, a short message or the next thing to do
+    if (st == 'play') { g.textAlign = 'center'; g.textBaseline = 'middle'; if (ban) { g.font = '700 12.5px ' + A.font; const tw = Math.min(330, g.measureText(ban.txt).width + 24); box(g, (w - tw)/2, 554, tw, 22, 11, '#F6E3A1', 2); g.fillStyle = INK; g.fillText(ban.txt, w/2, 566, 310); }
+      else { const tx = msgT > 0 ? msg : anchor ? 'Now ' + (kb ? 'move to' : TAP.toLowerCase()) + ' the last letter of the word.' : TOUCH ? 'Drag across a word, or tap its first and last letter.' : kb ? 'Space marks the first letter, then the last.' : 'Drag across a word, or click its first and last letter.'; g.font = '600 12.5px ' + A.font; g.fillStyle = '#2B4A33'; g.fillText(tx, w/2, 566, 300); } g.textBaseline = 'alphabetic'; }
+    if (st == 'over' && peek) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 12.5px ' + A.font; g.fillStyle = '#2B4A33'; g.fillText('Missed words are in grey. ' + (TOUCH ? 'Tap' : 'Click or press Space') + ' to play again.', w/2, 566, 300); g.textBaseline = 'alphabetic'; }
+    g.restore();
+    if (st != 'play' && !(st == 'over' && peek)) { const B = (title, lines) => { g.fillStyle = 'rgba(1,60,45,.86)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = '#D5F367'; g.font = '700 34px ' + A.font; g.fillText(title, w/2, h/2 - 96); g.fillStyle = '#fff'; g.font = '500 15.5px ' + A.font; lines.forEach((l, i) => { if (/^NEW /.test(l)) { g.fillStyle = '#F9D64A'; g.font = '700 15.5px ' + A.font; } else { g.fillStyle = '#fff'; g.font = '500 15.5px ' + A.font; } g.fillText(l, w/2, h/2 - 58 + i*24, w - 30); });
+        for (const b of btns()) { const lk = b.k == 'calm' && !calmOpen(); g.globalAlpha = lk ? .6 : 1; box(g, b.x, b.y, b.w, b.h, 19, b.k == 'new' && askNew > 0 ? '#F6C7B8' : PAPER, 2.5); g.fillStyle = '#015640'; g.font = '700 14px ' + A.font; g.textBaseline = 'middle'; g.fillText(b.tx, b.x + b.w/2, b.y + b.h/2 + 1); g.textBaseline = 'alphabetic'; g.globalAlpha = 1; }
+        if (lockT > 0) { g.fillStyle = '#F9D64A'; g.font = '600 13.5px ' + A.font; g.fillText('A quiet walk opens after ' + CALM_NEED + ' cleared pages. You have ' + rn('rc') + '.', w/2, h/2 + 146, w - 30); } };
+      const how = TOUCH ? 'Tap' : 'Click, or press Space,';
+      if (st == 'over' && calm) B('WALK OVER', [cw + ' word' + (cw == 1 ? '' : 's') + ' found, ' + cp + ' page' + (cp == 1 ? '' : 's') + ' cleared.', 'A quiet walk pays no points and no tickets.', overT > 0 ? '' : how + ' to walk again.']);
+      else if (st == 'over') B('TIME IS UP', [A.fmt(score || 0) + ' points on page ' + (round || 1) + '.', wf + ' word' + (wf == 1 ? '' : 's') + ' found. Best score: ' + A.fmt(Math.max(rn('bs'), A.immortal ? 0 : score || 0)) + '.', ...(newBest ? ['NEW BEST SCORE'] : []), ...(newSk ? ['NEW MARKER: ' + newSk.toUpperCase()] : []), overT > 0 ? '' : how + ' to search again.']);
+      else if (resumed) B('SAVED GAME', ['Page ' + round + ', ' + A.fmt(score) + ' points, ' + Math.ceil(timeLeft) + ' seconds left.', found.length + ' of ' + words.length + ' words found on this page.', how + ' to go on. The clock starts at once.']);
+      else B('WORD WOODS', ['Forest words hide in the letters.', (TOUCH ? 'Drag a finger' : 'Drag') + ' across a word to mark it,', 'or ' + TAP.toLowerCase() + ' its first letter and then its last.', 'Find them all before the clock runs out.', how + ' to start.']); } };
+  // ---- the How to play card ----
+  const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'ww-card';
+    const card = mk('div', 'background:' + PAPER + ';border:3px solid ' + INK + ';border-radius:16px;padding:9px 12px;width:446px;max-height:572px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:' + A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp; const tp = TAP.toLowerCase();
+    const ln = (hd, tx) => { const d = mk('div', 'font-size:12.5px;line-height:1.25;margin:0 0 3px'); d.append(mk('b', '', hd + ' '), document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 3px', 'How to play'));
+    ln('Find.', 'Every word on the sign hides in the letters: across and down on Easy, also slanted on Normal, also backwards on Hard.');
+    ln('Mark.', (TOUCH ? 'Drag a finger' : 'Drag') + ' from one end of the word to the other, or ' + tp + ' its first letter and then its last. A wrong try costs nothing.');
+    ln('Points.', '20 for every letter plus the seconds left. A cleared page pays 300 times its number and brings a full clock (Easy 150 seconds, Normal 120, Hard 100; the Extra Time upgrade adds more).');
+    ln('Quiet walk.', 'No clock, no points, pays nothing and is not saved; its words go in your journal. Opens after ' + CALM_NEED + ' cleared pages. So far: ' + rn('qw') + ' words, ' + rn('qp') + ' pages.');
+    if (!TOUCH) ln('Keys.', 'Arrows or W A S D move a gold frame. Space or Enter marks the first letter, then the last. F ends a quiet walk.');
+    card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:5px 0 3px', 'Your records on this device'));
+    const j = jr(), gr = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:5px;text-align:center'); gr.dataset.gp = 'ww-rec';
+    [['Best score', rn('bs')], ['Top page', rn('br')], ['Words found', rn('w')], ['Pages cleared', rn('rc')], ['Games', rn('g')], ['Journal', j.length]].forEach(([n2, v], i) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid ' + INK + ';border-radius:8px;padding:3px 2px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10px;font-weight:600;line-height:1.1', n2)); d.firstChild.dataset.rec = i; d.firstChild.dataset.v = v; gr.appendChild(d); });
+    card.appendChild(gr);
+    card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:5px 0 3px', 'Your marker (finding more words earns more)'));
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'), now = skNow().k;
+    SK.forEach(s => { const open = rn('w') >= s.need, bt = mk('button', 'border:' + (now == s.k ? '3px' : '1.5px') + ' solid ' + INK + ';border-radius:10px;background:' + (now == s.k ? '#F6E3A1' : '#EDE9D8') + ';padding:3px 2px;font-family:' + A.font + ';font-weight:700;font-size:11px;color:#015640;cursor:' + (open ? 'pointer' : 'default') + ';opacity:' + (open ? 1 : .55)); bt.dataset.sk = s.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'); cv.width = 176; cv.height = 60; cv.style.cssText = 'width:88px;height:30px;display:block;margin:0 auto 1px'; const qx = cv.getContext('2d'); qx.scale(2, 2); cap(qx, 22, 15, 66, 15, 26, s.c, s.k); qx.fillStyle = '#1a3a2a'; qx.font = '700 14px ' + A.font; qx.textAlign = 'center'; qx.textBaseline = 'middle'; 'OWL'.split('').forEach((ch, i) => qx.fillText(ch, 24 + i*20, 16));
+      bt.append(cv, mk('div', '', open ? s.n : s.need + ' words')); if (open) bt.onclick = () => { REC.pk = s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:5px 0 3px', 'Word journal: ' + j.length + ' of ' + BANK.length + ' different words found'));
+    const jg = mk('div', 'display:grid;grid-template-columns:repeat(8,1fr);gap:2px 3px'); jg.dataset.gp = 'ww-journal';
+    BANK.slice().sort().forEach(wd => { const f = j.includes(wd), d = mk('div', 'font-size:9.5px;font-weight:700;line-height:13px;text-align:center;border-radius:4px;overflow:hidden;' + (f ? 'background:#DCEBC6;color:#1a3a2a' : 'background:#EDE9D8;color:#A9A498'), f ? wd : wd.replace(/./g, '-')); d.dataset.jw = f ? '1' : '0'; jg.appendChild(d); });
+    card.appendChild(jg);
+    const ok = mk('button', 'display:block;margin:6px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:' + A.font + ';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'ww-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(Arrow|[wasdnfWASDNF]$)/.test(e.key)) { e.stopPropagation(); e.stopImmediatePropagation(); } };
+  window.addEventListener('keydown', helpKey, true);
+  const step = dt => { t += dt; msgT = Math.max(0, msgT - dt); if (overT > 0) overT -= dt; if (askNew > 0) askNew -= dt; if (lockT > 0) lockT -= dt; if (shake > 0) shake -= dt; if (wrongL) { wrongL.t -= dt; if (wrongL.t <= 0) wrongL = null; }
+    for (const o of pops) o.life -= dt; pops = pops.filter(o => o.life > 0); for (const o of parts) { o.t -= dt; o.x += o.vx*dt; o.y += o.vy*dt; o.vy += 260*dt; } parts = parts.filter(o => o.t > 0);
+    if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && bq.length && st == 'play') { const b = bq.shift(); ban = {txt:b[0], t:b[1]}; }
+    if (st == 'play' && nextT > 0) { nextT -= dt; if (nextT <= 0) { nextT = 0; make(); } }   /* the cleared page stays in view for a moment; the clock waits */
+    else if (st == 'play' && !quiz && !calm) { timeLeft -= dt; const sec = Math.ceil(timeLeft); if (sec != lastSec) { if (sec == 10 && lastSec > 10) later('10 SECONDS LEFT', 1.4); if (sec <= 5 && sec > 0 && sec < lastSec) A.tone(880,.03,'square',.02); lastSec = sec; }
+      if (timeLeft <= 0) { timeLeft = 0; sel = null; anchor = null; quiz = learn2(host, api, 'TIME\'S UP! ANSWER FOR 30 MORE SECONDS', () => { quiz = false; timeLeft = 30; tMax = Math.max(tMax, 30); lastSec = 99; }, endGame); } } };
+  const offL = A.loop(dt => { step(dt); draw(); });
+  // ---- save & resume (Save & leave, reloads, closing the browser). The old fields (v:1), plus wf (words found this game). ----
+  const mkSnap = () => ({v:1, N, grid:grid.map(r => r.slice()), words:words.map(x => ({...x})), found:found.slice(), score, round, timeLeft, wf});
+  // a loaded game that is not continued yet stays saved; a save that cannot be read is handed back untouched until a new game is being played
+  api.snap && api.snap(() => { if (calm && st != 'ready') return badSnap || null;   /* a quiet walk is never the saved game */ if (st == 'play' && grid) { if (nextT > 0) { nextT = 0; make(); } return mkSnap(); } if (st == 'ready' && resumed) return mkSnap(); return st == 'ready' ? (badSnap || null) : null; });
+  { const R0 = api.resume, num = v => typeof v == 'number' && v === v && v >= 0 && v < 1e12, int = v => num(v) && Math.floor(v) === v;
+    if (R0 != null) { let good = false; try { good = R0.v == 1 && int(R0.N) && R0.N >= 4 && R0.N <= 12 && Array.isArray(R0.grid) && R0.grid.length == R0.N && R0.grid.every(r => Array.isArray(r) && r.length == R0.N && r.every(ch => typeof ch == 'string' && ch.length == 1))
+          && Array.isArray(R0.words) && R0.words.length > 0 && R0.words.every(x => x && typeof x.wd == 'string' && x.wd.length > 1 && int(x.x0) && int(x.y0) && [-1,0,1].includes(x.dx) && [-1,0,1].includes(x.dy) && (x.dx || x.dy) && x.x0 < R0.N && x.y0 < R0.N && int(x.x0 + x.dx*(x.wd.length-1)) && int(x.y0 + x.dy*(x.wd.length-1)) && x.x0 + x.dx*(x.wd.length-1) < R0.N && x.y0 + x.dy*(x.wd.length-1) < R0.N)
+          && Array.isArray(R0.found) && R0.found.every(x => typeof x == 'string') && R0.found.length < R0.words.length && num(R0.score) && int(R0.round) && R0.round >= 1 && num(R0.timeLeft); } catch(e) { good = false; }
+      if (good) { N = R0.N; grid = R0.grid.map(r => r.slice()); words = R0.words.map(x => ({wd:x.wd, x0:x.x0, y0:x.y0, dx:x.dx, dy:x.dy})); found = R0.found.filter(x => words.some(q => q.wd == x)); score = R0.score; round = R0.round; timeLeft = R0.timeLeft; tMax = Math.max(timeLeft, A.D(150, 120, 100) + 10*A.U('time')); wf = num(R0.wf) ? Math.floor(R0.wf) : found.length; api.score(score); resumed = true; st = 'ready'; }
+      else { badSnap = R0; console.error('[save] words: saved game not readable, left untouched'); } } }
+  A._dbg = A._dbg || {}; A._dbg.words = () => ({
+    gp: () => ({st, calm, cw, cp, peek, lockT, calmOpen:calmOpen(), N, score, round, timeLeft, tMax, wf, quiz:!!quiz, resumed, helpOpen, touch:TOUCH, rec:REC, recBad, look:skNow().k, newSk, newBest, msg:msgT > 0 ? msg : '', ban:ban ? ban.txt : '', bq:bq.map(b => b[0]), pops:pops.map(o => o.txt), parts:parts.length, bad:!!badSnap, overT, nextT, kb, cx, cy, anchor, sel:sel && {a:sel.a, b:sel.b}, wrong:!!wrongL, shake, askNew, S:grid ? S() : 0, OX:grid ? OX() : 0, OY, btns:btns(), HB:btns().find(b => b.k == 'help') || null,
+      grid:grid ? grid.map(r => r.join('')) : null, words:words ? words.map(x => ({...x, f:found.includes(x.wd)})) : null, found:found ? found.slice() : null, journal:jr()}),
+    help:openHelp, go, press, endCalm, hit:(a, b) => { const L = line(a, b); return L ? hit(L) : false; }, sim:s2 => { for (let k = 0; k < Math.round(s2/.05); k++) step(.05); },
+    set:o => { if (o.timeLeft != null) timeLeft = o.timeLeft; if (o.score != null) { score = o.score; api.score(score); } if (o.overT != null) overT = o.overT; if (o.w != null) REC.w = o.w; if (o.rc != null) REC.rc = o.rc; if (o.bs != null) REC.bs = o.bs; if (o.best0 != null) best0 = o.best0; if (o.cell) grid[o.cell.y][o.cell.x] = o.cell.ch; }});
+  return () => { offK(); offL(); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', onBlur); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', pu); c.removeEventListener('pointercancel', pc); closeHelp(); saveRec(); try { delete A._dbg.words; } catch(e) {} };
 }});
 
 // =====================================================================================================
