@@ -1494,47 +1494,190 @@ A.register('snowball', { mount(host, api){
 // SPROUT FARM — a busy 2-minute day in the garden: plant, water, harvest, fill orders. (Played actively — no passive income.)
 // =====================================================================================================
 A.register('farm', { mount(host, api){
-  let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
-  const {c,g,w,h} = A.canvas(host, 480, 560); c.style.touchAction = 'none';
-  const CROPS = [{k:'carrot',e:'🥕',grow:6,pts:20},{k:'corn',e:'🌽',grow:9,pts:35},{k:'tomato',e:'🍅',grow:8,pts:30},{k:'pumpkin',e:'🎃',grow:14,pts:70},{k:'berry',e:'🍓',grow:7,pts:25}];
-  let st = 'ready', plots, seed = 0, orders, score, timeLeft, t = 0, tool = 'plant', quiz = false, coinsPop = [], dayN = 0;
-  const reset = () => { if (__skip) { __skip = false; return; } plots = Array.from({length:12}, () => ({c:null, g:0, water:0, wilt:0})); orders = []; score = 0; timeLeft = 120 + 10*A.U('time'); dayN++; addOrder(); addOrder(); api.score(0); };
-  const addOrder = () => { const n = 2 + Math.floor(Math.random()*2), need = {}; for (let i = 0; i < n; i++) { const cr = CROPS[Math.floor(Math.random()*CROPS.length)]; need[cr.k] = (need[cr.k]||0) + 1; } orders.push({need, t:A.D(55, 45, 35)}); };
-  const inv = {}; const PX = (i) => 20 + (i % 4) * 112, PY = (i) => 170 + Math.floor(i / 4) * 110;
-  const tap = q => { if (st != 'play') { reset(); for (const k in inv) inv[k] = 0; st = 'play'; return; } if (quiz) return;
-    if (q.y > h - 60) { const i = Math.floor(q.x / (w/7)); if (i < 5) { seed = i; tool = 'plant'; } else if (i == 5) tool = 'water'; else tool = 'pick'; A.sfx('blip'); return; }
-    if (q.y < 140) { const i = Math.floor((q.x - 10) / 155); const o = orders[i]; if (o && Object.keys(o.need).every(k => (inv[k]||0) >= o.need[k])) { let pts = 0; for (const k in o.need) { inv[k] -= o.need[k]; pts += o.need[k] * CROPS.find(cc => cc.k == k).pts; } pts = Math.round(pts * 2 * (1 + .1*A.U('market'))); score += pts; api.score(score); orders.splice(i, 1); A.sfx('win'); coinsPop.push({x:q.x, y:q.y, txt:'+'+pts, t:1}); stat(api,'farmOrders',1,'add'); if (orders.length < 3) addOrder(); }   /* 19b: a sold order is replaced right away */ return; }
-    const i = plots.findIndex((p, k) => q.x > PX(k) && q.x < PX(k) + 100 && q.y > PY(k) && q.y < PY(k) + 100); if (i < 0) return; const p = plots[i];
-    if (!p.c) { p.c = CROPS[seed]; p.g = 0; p.water = 1; p.wilt = 0; A.tone(400,.05,'triangle',.04); }
-    else if (p.g >= 1) { inv[p.c.k] = (inv[p.c.k]||0) + 1; score += 5; api.score(score); coinsPop.push({x:PX(i)+50, y:PY(i)+30, txt:p.c.e, t:1}); p.c = null; A.sfx('coin'); }
-    else { p.water = 1; A.tone(700,.04,'sine',.04); } };
-  c.addEventListener('pointerdown', e => tap(pt(c, e, w, h)));
-  const offK = A.keys(e => { if (e.type == 'keydown' && (e.key == ' ' || e.key == 'Enter') && st != 'play') tap({x:0, y:300}); const n = +e.key; if (n >= 1 && n <= 5) seed = n - 1; });
-  const offL = A.loop(dt => { t += dt; for (const cp of coinsPop) { cp.t -= dt; cp.y -= 30*dt; } coinsPop = coinsPop.filter(cp => cp.t > 0);
-    if (st == 'play' && !quiz) { timeLeft -= dt;
-      for (const p of plots) { if (!p.c) continue; if (p.g < 1) { if (p.water > 0) { p.g += dt / p.c.grow * A.D(1.3, 1, .85) * (1 + .1*A.U('soil')); p.water -= dt / (A.D(9, 7, 5)); } else { p.wilt += dt; if (p.wilt > A.D(8, 6, 4)) { p.c = null; A.sfx('bad'); } } } else { p.wilt += dt * .5; if (p.wilt > 18) { p.c = null; } } }
-      for (const o of orders) o.t -= dt; const lost = orders.filter(o => o.t <= 0).length; if (lost) { orders = orders.filter(o => o.t > 0); A.sfx('bad'); }
-      if (orders.length < 3 && Math.random() < dt / 3.5) addOrder(); if (!orders.length) addOrder();   /* 19b: the order board fills in about 3.5 s per empty slot (was 9 s) */
-      if (timeLeft <= 0) { timeLeft = 0; quiz = learn2(host, api, 'SUNSET! ANSWER FOR 20 MORE SECONDS OF DAYLIGHT', () => { quiz = false; timeLeft = 20; }, () => { quiz = false; st = 'over'; A.sfx('win'); stat(api,'farmBest',score,'max'); api.over(score); }); } }
-    g.fillStyle = '#9fd8a0'; g.fillRect(0,0,w,h); g.fillStyle = '#7ac07a'; for (let i = 0; i < 30; i++) g.fillRect((i*67) % w, 150 + (i*41) % 300, 3, 6);
-    if (orders) orders.forEach((o, i) => { const x = 10 + i*155, can = Object.keys(o.need).every(k => (inv[k]||0) >= o.need[k]); g.fillStyle = can ? '#eefbe8' : '#fff8e8'; rr(g, x, 40, 148, 92, 12); g.fill(); g.strokeStyle = can ? '#00B451' : '#c8964a'; g.lineWidth = 2; g.stroke();
-      g.fillStyle = '#5a3a1a'; g.font = '700 12px '+A.font; g.textAlign = 'left'; A.FT(g, 'ORDER · '+Math.ceil(o.t)+' s', x+10, 58); let k2 = 0; for (const k in o.need) { const cr = CROPS.find(cc => cc.k == k); g.font = '22px '+A.font; A.FT(g, cr.e, x + 10 + k2*46, 92); g.font = '700 13px '+A.font; A.FT(g, (inv[k]||0)+'/'+o.need[k], x + 10 + k2*46, 116); k2++; }
-      if (can) { g.fillStyle = '#00B451'; g.font = '700 11px '+A.font; g.textAlign = 'right'; A.FT(g, 'TAP TO SELL', x + 140, 58); } });
-    if (plots) plots.forEach((p, i) => { const X = PX(i), Y = PY(i); g.fillStyle = p.c && p.water > 0 ? '#5a3a1a' : '#8D5B1D'; rr(g, X, Y, 100, 100, 14); g.fill(); g.strokeStyle = 'rgba(0,0,0,.15)'; for (let r = 1; r < 4; r++) { g.beginPath(); g.moveTo(X+8, Y + r*25); g.lineTo(X+92, Y + r*25); g.stroke(); }
-      if (p.c) { const s = clamp(p.g, .15, 1); if (p.g < 1) { g.strokeStyle = p.wilt > 0 ? '#b8a060' : '#3fae5a'; g.lineWidth = 4; g.beginPath(); g.moveTo(X+50, Y+80); g.lineTo(X+50, Y+80 - 40*s); g.stroke(); g.fillStyle = p.wilt > 0 ? '#b8a060' : '#5fd46a'; g.beginPath(); g.ellipse(X+42, Y+80-40*s, 8*s+2, 4*s+2, -.5, 0, TAU); g.ellipse(X+58, Y+80-36*s, 8*s+2, 4*s+2, .5, 0, TAU); g.fill();
-          g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, X+10, Y+88, 80, 6, 3); g.fill(); g.fillStyle = '#F9BF01'; rr(g, X+10, Y+88, 80*p.g, 6, 3); g.fill(); if (p.water <= 0) { g.font = '18px '+A.font; g.textAlign = 'center'; A.FT(g, '💧?', X+80, Y+24); } }
-        else { g.font = (34 + Math.sin(t*5)*2)+'px '+A.font; g.textAlign = 'center'; A.FT(g, p.c.e, X+50, Y+62); g.fillStyle = '#fff'; g.font = '700 11px '+A.font; A.FT(g, 'TAP TO PICK', X+50, Y+92); } }
-      else { g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, 'PLANT '+CROPS[seed].e, X+50, Y+55); } });
-    CROPS.forEach((cr, i) => { const X = i*w/7; g.fillStyle = seed == i ? '#D5F367' : 'rgba(255,255,255,.55)'; rr(g, X+4, h-56, w/7-8, 50, 10); g.fill(); g.font = '24px '+A.font; g.textAlign = 'center'; A.FT(g, cr.e, X + w/14, h-24); g.fillStyle = '#5a3a1a'; g.font = '700 10px '+A.font; A.FT(g, (inv[cr.k]||0)+' · '+(i+1), X + w/14, h-10); });
-    g.fillStyle = 'rgba(255,255,255,.55)'; rr(g, 5*w/7+4, h-56, 2*w/7-8, 50, 10); g.fill(); g.fillStyle = '#5a3a1a'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, 'Tap a growing plant', 6*w/7, h-34); A.FT(g, 'to water it 💧', 6*w/7, h-18);
-    for (const cp of coinsPop) { g.globalAlpha = cp.t; g.fillStyle = '#015640'; g.font = '800 20px '+A.font; g.textAlign = 'center'; A.FT(g, cp.txt, cp.x, cp.y); } g.globalAlpha = 1;
-    g.fillStyle = '#015640'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, '🌾 '+A.fmt(score||0), 12, 26); g.textAlign = 'right'; A.FT(g, '☀ '+Math.ceil(timeLeft||0)+' s', w-12, 26);
-    if (st == 'ready') A.overlayText(g, w, h, 'SPROUT FARM', __skip ? 'Saved game · tap or press Space to continue' : 'Pick a seed below, tap a plot to plant, tap to water, tap to pick · fill orders!');
-    if (st == 'over') A.overlayText(g, w, h, 'WHAT A DAY!', A.fmt(score||0)+' points · tap to farm again'); });
-  // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, inv:{...inv}, orders, score, timeLeft, plots: plots.map(p2 => ({...p2, c: p2.c ? p2.c.k : null}))} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({orders, score, timeLeft} = R0); Object.assign(inv, R0.inv||{}); plots = R0.plots.map(p2 => ({...p2, c: p2.c ? CROPS.find(cc => cc.k == p2.c) : null})); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] farm resume failed', e); } } }
-  return () => { offK(); offL(); };
+  // 40a (Games Polish, lap 1): drawn crops, beds, order board and seed crate (no emoji), a centred wrapper that also holds the How to play card,
+  // keys for the whole game, pops and sparks, end screen guard, records and bed looks on this device, and three save fixes
+  // (a continued day lost its basket; a loaded day that was closed again was lost; a save that cannot be read was thrown away).
+  const wrap=document.createElement('div'); wrap.style.cssText='position:relative;width:480px;height:560px;margin:0 auto'; wrap.dataset.gp='fm-wrap'; host.appendChild(wrap);
+  const {c,g,w,h} = A.canvas(wrap, 480, 560); c.style.touchAction = 'none';
+  const INK='#2B2A26', TAU=Math.PI*2, TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0), HB={x:w/2-72,y:h/2+92,w:144,h:36}, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const CROPS = [{k:'carrot',n:'Carrot',grow:6,pts:20,col:'#E08A3C'},{k:'corn',n:'Corn',grow:9,pts:35,col:'#E9C349'},{k:'tomato',n:'Tomato',grow:8,pts:30,col:'#D4553F'},{k:'pumpkin',n:'Pumpkin',grow:14,pts:70,col:'#E3922E'},{k:'berry',n:'Strawberry',grow:7,pts:25,col:'#D9455F'}];
+  const CK = k => CROPS.find(cc => cc.k == k);
+  let st='ready', plots=null, seed=0, orders=null, score=0, timeLeft=0, t=0, quiz=false, resumed=false, badSnap=null;
+  let sold=0, picked=0, wilted=0, overT=0, pops=[], parts=[], flies=[], banner=null, bq=[], bgP=null, helpOpen=false, helpEl=null, newSk='', saidBest=false, hold=false, kb=false, cur={z:'p',i:0}, hov=-1, nudge={i:-1,t:0}, warned=0, best0=0;
+  const inv = {}, ox = new WeakMap(), ORD_T = () => A.D(55, 45, 35), WILT = () => A.D(8, 6, 4), dayLen = () => 120 + 10*A.U('time');
+  const PX = (i) => 20 + (i % 4) * 112, PY = (i) => 170 + Math.floor(i / 4) * 110;
+  // records live on this device only (like wl-snake-rec). They only ever go up.
+  let REC={}, recBad=false; try{ const raw=localStorage.getItem('wl-farm-rec'); if(raw){ const o=JSON.parse(raw); if(o&&typeof o=='object'&&!Array.isArray(o))REC=o; else recBad=true; } }catch(e){ recBad=true; }
+  const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
+  const saveRec=()=>{ if(recBad)return; try{ localStorage.setItem('wl-farm-rec',JSON.stringify(REC)); }catch(e){} };
+  const upR=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, inc=(k,n)=>{ REC[k]=rn(k)+(n||1); };
+  const SK=[{k:'plain',n:'Plain Beds',need:0},{k:'log',n:'Log Border',need:1500},{k:'stone',n:'Stone Edge',need:3000},{k:'gold',n:'Gold Star',need:5000}];   // bed looks, earned by best score
+  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&rn('bs')>=s.need?s.k:'plain'; };
+  const say=(txt,tt)=>{ banner={t:tt||1.3,txt}; }, later=(txt,tt)=>{ bq.push([txt,tt]); if(bq.length>3)bq.shift(); };
+  const pop=(x,y,txt,col)=>{ pops.push({x,y,txt,col:col||'#FBF7EE',life:1}); if(pops.length>8)pops.shift(); };
+  const burst=(x,y,col,n)=>{ if(A.lowFx)return; for(let i=0;i<(n||10);i++){ const a=Math.random()*TAU, v=40+Math.random()*110; parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:.55,c:col}); } if(parts.length>90)parts.splice(0,parts.length-90); };
+  // the best score and the look it earns are written the moment the score goes up
+  const bank=()=>{ if(A.immortal)return; const old=rn('bs'); if(score<=old)return; if(best0>0&&score>best0&&!saidBest){ saidBest=true; later('NEW BEST DAY: your old best was '+A.fmt(best0),1.5); }
+    REC.bs=score; const ne=SK.filter(s=>s.need>old&&s.need<=score).pop(); if(ne){ REC.pk=ne.k; newSk=ne.n; later('NEW LOOK: '+ne.n.toUpperCase(),1.7); A.tone(784,.09,'square',.05,.05); A.tone(1047,.12,'square',.05,.15); } saveRec(); };
+  // ---- rules (the old lines: same crops, times, points and orders) ----
+  const addOrder = () => { const n = 2 + Math.floor(Math.random()*2), need = {}; for (let i = 0; i < n; i++) { const cr = CROPS[Math.floor(Math.random()*CROPS.length)]; need[cr.k] = (need[cr.k]||0) + 1; } orders.push({need, t:ORD_T()}); };
+  const reset = () => { plots = Array.from({length:12}, () => ({c:null, g:0, water:0, wilt:0})); orders = []; score = 0; timeLeft = dayLen(); for (const k in inv) inv[k] = 0; sold = 0; picked = 0; wilted = 0; addOrder(); addOrder(); api.score(0); };
+  const can = o => Object.keys(o.need).every(k => (inv[k]||0) >= o.need[k]);
+  const pay = o => { let pts = 0; for (const k in o.need) pts += o.need[k] * CK(k).pts; return Math.round(pts * 2 * (1 + .1*A.U('market'))); };
+  const start = () => { if (helpOpen || overT > 0 || quiz) return false; if (resumed) resumed = false; else reset(); st = 'play'; badSnap = null; banner = null; bq.length = 0; pops = []; parts = []; flies = []; newSk = ''; saidBest = false; best0 = rn('bs'); warned = timeLeft <= 10 ? 2 : timeLeft <= 30 ? 1 : 0; A.sfx('blip'); return true; };
+  const sell = (i) => { const o = orders[i], pts = pay(o), x = 10 + i*155 + 74; for (const k in o.need) inv[k] -= o.need[k]; score += pts; api.score(score); orders.splice(i, 1); A.sfx('win'); pop(x, 96, '+'+pts, '#F6E3A1'); burst(x, 90, '#E2B93B', 16); stat(api,'farmOrders',1,'add'); sold++;
+    if (!A.immortal) { inc('o'); upR('bp', pts); upR('bo', sold); } bank(); if (!A.immortal) saveRec(); if (orders.length < 3) addOrder(); };   /* 19b: a sold order is replaced right away */
+  const lacking = o => { for (const k in o.need) { const d = o.need[k] - (inv[k]||0); if (d > 0) return 'Need '+d+' more '+CK(k).n.toLowerCase(); } return ''; };
+  const actOrder = (i) => { const o = orders[i]; if (!o) return; if (can(o)) sell(i); else { nudge = {i, t:.35}; A.tone(180,.07,'triangle',.05); pop(10 + i*155 + 74, 150, lacking(o), '#F6C7B8'); } };
+  const actPlot = (i) => { const p = plots[i], X = PX(i) + 50, Y = PY(i);
+    if (!p.c) { p.c = CROPS[seed]; p.g = 0; p.water = 1; p.wilt = 0; A.tone(400,.05,'triangle',.04); burst(X, Y + 78, '#8A5A33', 6); }
+    else if (p.g >= 1) { const cr = p.c; inv[cr.k] = (inv[cr.k]||0) + 1; score += 5; api.score(score); pop(X, Y + 24, '+5'); if (!A.lowFx) flies.push({k:cr.k, x0:X, y0:Y + 48, x1:CROPS.indexOf(cr)*w/7 + w/14, y1:h - 30, t:0}); burst(X, Y + 48, cr.col, 8); p.c = null; A.sfx('coin'); picked++; if (!A.immortal) inc('cp'); bank(); if (!A.immortal) saveRec(); }
+    else { const dry = p.water <= 0; p.water = 1; A.tone(dry ? 760 : 700,.04,'sine',.04); burst(X, Y + 60, '#7DBCD6', dry ? 9 : 5); } };
+  const tap = q => {
+    if (q.y > h - 60) { const i = Math.floor(q.x / (w/7)); if (i >= 0 && i < 5) { seed = i; A.sfx('blip'); } return; }
+    if (q.y < 140) { actOrder(Math.floor((q.x - 10) / 155)); return; }
+    const i = plots.findIndex((p, k) => q.x > PX(k) && q.x < PX(k) + 100 && q.y > PY(k) && q.y < PY(k) + 100); if (i < 0) return; cur = {z:'p', i}; actPlot(i); };
+  const finish = () => { quiz = false; st = 'over'; overT = .7; banner = null; bq.length = 0; A.sfx('win'); stat(api,'farmBest',score,'max'); if (!A.immortal) { inc('g'); upR('bo', sold); } bank(); if (!A.immortal) saveRec(); api.over(score); };
+  const sim = dt => { timeLeft -= dt;
+    plots.forEach((p, i) => { if (!p.c) return; if (p.g < 1) { if (p.water > 0) { p.g += dt / p.c.grow * A.D(1.3, 1, .85) * (1 + .1*A.U('soil')); p.water -= dt / (A.D(9, 7, 5)); if (p.g >= 1) { A.tone(880,.05,'triangle',.035); burst(PX(i) + 50, PY(i) + 46, p.c.col, 7); } } else { p.wilt += dt; if (p.wilt > WILT()) { p.c = null; A.sfx('bad'); wilted++; pop(PX(i) + 50, PY(i) + 44, 'Wilted', '#F6C7B8'); burst(PX(i) + 50, PY(i) + 60, '#B8A060', 8); } } } else { p.wilt += dt * .5; if (p.wilt > 18) { p.c = null; wilted++; pop(PX(i) + 50, PY(i) + 44, 'Too late', '#F6C7B8'); } } });
+    let lost = 0; orders.forEach((o, i) => { o.t -= dt; if (o.t <= 0) { lost++; pop(10 + i*155 + 74, 150, 'Order left', '#F6C7B8'); } }); if (lost) { orders = orders.filter(o => o.t > 0); A.sfx('bad'); }
+    if (orders.length < 3 && Math.random() < dt / 3.5) addOrder(); if (!orders.length) addOrder();   /* 19b: the order board fills in about 3.5 s per empty slot (was 9 s) */
+    if (warned < 1 && timeLeft <= 30 && timeLeft > 10) { warned = 1; say('30 SECONDS OF DAYLIGHT LEFT', 1.4); } if (warned < 2 && timeLeft <= 10 && timeLeft > 0) { warned = 2; say('10 SECONDS: SELL WHAT YOU CAN', 1.4); A.tone(520,.08,'square',.04); }
+    if (timeLeft <= 0) { timeLeft = 0; quiz = learn2(host, api, 'SUNSET! ANSWER FOR 20 MORE SECONDS OF DAYLIGHT', () => { quiz = false; timeLeft = 20; warned = 1; }, finish); } };
+  // ---- input: fingers and the mouse tap; arrows or W A S D move a frame, Space or Enter is a tap on it, 1 to 5 pick a seed ----
+  const pos=e=>{ const b=c.getBoundingClientRect(); return {x:(e.clientX-b.left)*w/b.width,y:(e.clientY-b.top)*h/b.height}; };
+  const pd=e=>{ if(helpOpen)return; const o=pos(e); kb=false; if(st!='play'){ if(o.x>=HB.x&&o.x<=HB.x+HB.w&&o.y>=HB.y&&o.y<=HB.y+HB.h){ openHelp(); return; } start(); return; } if(quiz)return; tap(o); };
+  const pm=e=>{ if(e.pointerType!='mouse'||st!='play'||!plots){ hov=-1; return; } const o=pos(e); hov=plots.findIndex((p,k)=>o.x>PX(k)&&o.x<PX(k)+100&&o.y>PY(k)&&o.y<PY(k)+100); }, pl=()=>{ hov=-1; };
+  c.addEventListener('pointerdown',pd); c.addEventListener('pointermove',pm); c.addEventListener('pointerleave',pl);
+  const move=(dx,dy)=>{ kb=true; if(cur.z=='o'){ if(dx)cur.i=clamp(cur.i+dx,0,2); else if(dy>0)cur={z:'p',i:Math.min(3,Math.round(cur.i*1.5))}; return; }
+    const cx=cur.i%4, cy=Math.floor(cur.i/4); if(dy<0&&cy==0){ cur={z:'o',i:Math.min(2,Math.floor(cx*3/4))}; return; } cur.i=clamp(cy+dy,0,2)*4+clamp(cx+dx,0,3); };
+  const DIRS={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1]};
+  const offK = A.keys(e => { if (e.type != 'keydown' || helpOpen || quiz || e.ctrlKey || e.metaKey || e.altKey) return false; const k = String(e.key).toLowerCase();
+    if (k == ' ' || k == 'enter') { if (e.repeat) return; if (st != 'play') { start(); return; } kb = true; if (cur.z == 'o') actOrder(cur.i); else actPlot(cur.i); return; }
+    if (st != 'play') return false; const n = +e.key; if (n >= 1 && n <= 5) { seed = n - 1; A.sfx('blip'); return; }
+    const d = DIRS[k]; if (d) { move(d[0], d[1]); return; } return false; });
+  // ---- drawing ----
+  const ol=(q,lw)=>{ q.lineWidth=lw||2.5; q.strokeStyle=INK; q.lineJoin='round'; q.lineCap='round'; };
+  const crop=(q,k,x,y,s)=>{ q.save(); q.translate(x,y); q.scale(s,s); ol(q,2.5/Math.sqrt(s));
+    if(k=='carrot'){ q.fillStyle='#5E9E5A'; for(const a of [-.6,.6,0]){ q.beginPath(); q.ellipse(Math.sin(a)*7,-13-Math.cos(a)*5,3.5,8,a,0,TAU); q.fill(); q.stroke(); }
+      q.fillStyle='#E08A3C'; q.beginPath(); q.moveTo(-9,-9); q.quadraticCurveTo(0,-14,9,-9); q.quadraticCurveTo(6,10,0,19); q.quadraticCurveTo(-6,10,-9,-9); q.closePath(); q.fill(); q.stroke(); q.beginPath(); q.moveTo(-5,-2); q.lineTo(-1,-1); q.moveTo(1,6); q.lineTo(4,5); q.stroke(); }
+    else if(k=='corn'){ q.fillStyle='#E9C349'; q.beginPath(); q.ellipse(0,-2,8,16,0,0,TAU); q.fill(); q.stroke(); q.save(); q.lineWidth*=.45; q.beginPath(); for(const yy of [-10,-4,2]){ q.moveTo(-7,yy); q.lineTo(7,yy); } q.moveTo(0,-17); q.lineTo(0,6); q.stroke(); q.restore();
+      q.fillStyle='#7FAF5B'; for(const sx of [-1,1]){ q.beginPath(); q.moveTo(0,18); q.quadraticCurveTo(sx*18,10,sx*10,-8); q.quadraticCurveTo(sx*5,6,0,18); q.closePath(); q.fill(); q.stroke(); } }
+    else if(k=='tomato'){ q.fillStyle='#D4553F'; q.beginPath(); q.ellipse(0,2,15,13.5,0,0,TAU); q.fill(); q.stroke(); q.fillStyle='rgba(255,255,255,.4)'; q.beginPath(); q.ellipse(-7,0,2.5,4.5,.5,0,TAU); q.fill();
+      q.fillStyle='#5E9E5A'; q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, r=i%2?3.5:10; q.lineTo(Math.cos(a)*r,-10+Math.sin(a)*r*.6); } q.closePath(); q.fill(); q.stroke(); }
+    else if(k=='pumpkin'){ q.fillStyle='#8A6A3B'; rr(q,-3,-18,6,9,2); q.fill(); q.stroke(); q.fillStyle='#E3922E'; q.beginPath(); q.ellipse(0,3,18,13.5,0,0,TAU); q.fill(); q.stroke(); q.save(); q.lineWidth*=.7; q.beginPath(); q.ellipse(0,3,8,13.5,0,0,TAU); q.stroke(); q.restore(); }
+    else { q.fillStyle='#D9455F'; q.beginPath(); q.moveTo(0,18); q.bezierCurveTo(-21,4,-14,-12,0,-8); q.bezierCurveTo(14,-12,21,4,0,18); q.closePath(); q.fill(); q.stroke(); q.fillStyle='#F6E3A1'; for(const [a,b] of [[-6,-1],[5,-2],[0,5],[-4,10],[6,7]]){ q.beginPath(); q.arc(a,b,1.4,0,TAU); q.fill(); }
+      q.fillStyle='#5E9E5A'; q.beginPath(); q.moveTo(-10,-9); q.lineTo(-3,-12); q.lineTo(0,-17); q.lineTo(3,-12); q.lineTo(10,-9); q.lineTo(0,-5); q.closePath(); q.fill(); q.stroke(); }
+    q.restore(); };
+  const drop=(q,x,y,s)=>{ q.save(); q.translate(x,y); q.scale(s,s); ol(q,2.2); q.fillStyle='#7DBCD6'; q.beginPath(); q.moveTo(0,-11); q.bezierCurveTo(10,1,8,10,0,10); q.bezierCurveTo(-8,10,-10,1,0,-11); q.closePath(); q.fill(); q.stroke(); q.restore(); };
+  const star=(q,x,y,r)=>{ q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, rd=i%2?r*.45:r; q.lineTo(x+Math.cos(a)*rd,y+Math.sin(a)*rd); } q.closePath(); };
+  const bed=(q,X,Y,look,wet)=>{ ol(q,3); if(look=='log'||look=='gold'){ q.fillStyle=look=='gold'?'#E2B93B':'#B98A55'; rr(q,X-4,Y-4,108,108,17); q.fill(); q.stroke(); if(look=='log'){ q.lineWidth=1.5; q.beginPath(); for(const a of [28,74]){ q.moveTo(X+a,Y-4); q.lineTo(X+a,Y); q.moveTo(X+a,Y+100); q.lineTo(X+a,Y+104); q.moveTo(X-4,Y+a); q.lineTo(X,Y+a); q.moveTo(X+100,Y+a); q.lineTo(X+104,Y+a); } q.stroke(); ol(q,3); } }
+    q.fillStyle=wet?'#6E4A2B':'#A6764A'; rr(q,X,Y,100,100,14); q.fill(); q.stroke(); q.lineWidth=2; q.strokeStyle='rgba(43,42,38,.26)'; q.beginPath(); for(let r=1;r<4;r++){ q.moveTo(X+10,Y+r*25); q.lineTo(X+90,Y+r*25); } q.stroke();
+    if(look=='stone'){ ol(q,1.8); q.fillStyle='#CFC8B5'; for(let i=0;i<4;i++) for(const [a,b] of [[14+i*24,0],[14+i*24,100],[0,14+i*24],[100,14+i*24]]){ q.beginPath(); q.ellipse(X+a,Y+b,5.5,4.5,(i*1.3+a)%3,0,TAU); q.fill(); q.stroke(); } }
+    if(look=='gold'){ ol(q,1.8); q.fillStyle='#F6E3A1'; star(q,X+14,Y+14,8); q.fill(); q.stroke(); } };
+  const plant=(q,p,X,Y,tt)=>{ const s=clamp(p.g,.15,1), wl=p.wilt/WILT(), dry=p.water<=0, col=wl>.5?'#B8A060':(wl>.02||dry)?'#8CA85A':'#4F9A57', top=Y+78-40*s; q.lineCap='round';
+    q.strokeStyle=INK; q.lineWidth=7; q.beginPath(); q.moveTo(X+50,Y+80); q.lineTo(X+50,top); q.stroke(); q.strokeStyle=col; q.lineWidth=3.5; q.stroke();
+    ol(q,2.2); q.fillStyle=col; for(const sx of [-1,1]){ q.beginPath(); q.ellipse(X+50+sx*(7+6*s),top+(sx>0?4:0)+(dry?4:0),8*s+3,4*s+2.5,sx*(dry?.9:.5),0,TAU); q.fill(); q.stroke(); }
+    if(p.g>=.55) crop(q,p.c.k,X+50,top-6,.42);
+    ol(q,2); q.fillStyle='#3A2A1C'; rr(q,X+10,Y+86,80,8,4); q.fill(); q.stroke(); q.fillStyle='#F2C14E'; rr(q,X+11.5,Y+87.5,Math.max(4,77*clamp(p.g,0,1)),5,2.5); q.fill();
+    if(dry&&(wl<.5||Math.sin(tt*14)>-.3)){ drop(q,X+80,Y+22,Math.sin(tt*8)>0?1:.88); q.fillStyle=INK; q.font='800 12px '+A.font; q.textAlign='center'; q.fillText('!',X+80,Y+28); } };
+  const paint=()=>{ const dpr=window.devicePixelRatio||1; bgP=document.createElement('canvas'); bgP.width=w*dpr; bgP.height=h*dpr; const q=bgP.getContext('2d'); q.scale(dpr,dpr);
+    q.fillStyle='#9CCB8B'; q.fillRect(0,0,w,h); let sd=7; const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    q.strokeStyle='#6FA86A'; q.lineWidth=2; q.lineCap='round'; for(let i=0;i<70;i++){ const x=rnd()*w, y=142+rnd()*350; q.beginPath(); q.moveTo(x-3,y); q.lineTo(x-4,y-5); q.moveTo(x,y); q.lineTo(x,y-7); q.moveTo(x+3,y); q.lineTo(x+4,y-5); q.stroke(); }
+    for(let i=0;i<9;i++){ const x=8+rnd()*(w-16), y=146+rnd()*16; q.fillStyle=i%2?'#F6E3A1':'#F3EBD2'; q.strokeStyle=INK; q.lineWidth=1.2; q.beginPath(); q.arc(x,y,2.6,0,TAU); q.fill(); q.stroke(); }
+    q.fillStyle='#015640'; q.fillRect(0,0,w,34); ol(q,3); q.beginPath(); q.moveTo(0,34); q.lineTo(w,34); q.stroke();
+    for(const x of [22,w-30]){ q.fillStyle='#8A6A3B'; q.fillRect(x,120,8,24); q.strokeRect(x,120,8,24); }   // the order board on two posts
+    q.fillStyle='#B98A55'; rr(q,3,36,w-6,100,10); q.fill(); q.stroke(); q.lineWidth=1.5; q.strokeStyle='rgba(43,42,38,.3)'; q.beginPath(); for(const y of [69,103]){ q.moveTo(8,y); q.lineTo(w-8,y); } q.stroke();
+    ol(q,3); q.fillStyle='#B98A55'; q.fillRect(0,497,w,63); q.beginPath(); q.moveTo(0,497); q.lineTo(w,497); q.stroke(); q.lineWidth=1.5; q.strokeStyle='rgba(43,42,38,.3)'; q.beginPath(); q.moveTo(0,528); q.lineTo(w,528); q.stroke();
+    ol(q,4); q.strokeRect(0,0,w,h); };
+  const overlay=(big,lines)=>{ g.fillStyle='rgba(1,86,64,.86)'; g.fillRect(0,0,w,h); g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle='#D5F367'; g.font='700 36px '+A.font; A.FT(g,big,w/2,h/2-84);
+    g.fillStyle='#fff'; g.font='500 15px '+A.font; lines.forEach((s2,i)=>A.FT(g,s2,w/2,h/2-48+i*24,w-28));
+    g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,'How to play',w/2,HB.y+23); };
+  const hint=()=>{ if(!plots)return ['','']; const T=TOUCH?'tap':'click'; if(orders.some(can))return ['An order is ready:',T+' it to sell']; if(plots.some(p=>p.c&&p.g<1&&p.water<=0))return ['A plant is dry:',T+' it to water']; if(plots.some(p=>p.c&&p.g>=1))return ['Ripe crops:',T+' to pick them']; return ['Pick a seed, then',T+' a bed to plant']; };
+  const draw=()=>{ const lo=!!A.lowFx, look=skNow(); if(!bgP)paint(); g.drawImage(bgP,0,0,w,h); g.textBaseline='alphabetic';
+    // top line: points, the day with its sun, seconds
+    g.textAlign='left'; g.fillStyle='#D5F367'; g.font='700 11px '+A.font; A.FT(g,'POINTS',10,22); g.fillStyle='#FBF7EE'; g.font='700 16px '+A.font; A.FT(g,A.fmt(score||0),58,23);
+    const fr=clamp(1-(timeLeft||0)/dayLen(),0,1), sx0=170, sx1=350; g.strokeStyle='rgba(251,247,238,.5)'; g.lineWidth=3; g.lineCap='round'; g.beginPath(); g.moveTo(sx0,17); g.lineTo(sx1,17); g.stroke();
+    const sxx=sx0+(sx1-sx0)*fr; ol(g,2); g.beginPath(); for(let i=0;i<8;i++){ const a=i*TAU/8+t*.4; g.moveTo(sxx+Math.cos(a)*10,17+Math.sin(a)*10); g.lineTo(sxx+Math.cos(a)*13,17+Math.sin(a)*13); } g.strokeStyle='#F2C14E'; g.stroke(); ol(g,2); g.fillStyle=fr>.8?'#E58B4A':'#F2C14E'; g.beginPath(); g.arc(sxx,17,8,0,TAU); g.fill(); g.stroke();
+    const low=st=='play'&&timeLeft<=15; g.textAlign='right'; g.fillStyle=low&&Math.sin(t*10)>0?'#F6A08A':'#FBF7EE'; g.font='700 16px '+A.font; A.FT(g,Math.ceil(timeLeft||0)+' s',w-10,23); g.fillStyle='#D5F367'; g.font='700 11px '+A.font; A.FT(g,'DAY',w-58,22);
+    // the order board
+    for(let i=0;i<3;i++){ const o=orders&&orders[i], tx=10+i*155; if(!o){ g.setLineDash([5,5]); g.strokeStyle='rgba(43,42,38,.45)'; g.lineWidth=2; rr(g,tx+2,42,144,88,10); g.stroke(); g.setLineDash([]); if(st=='play'){ g.fillStyle='rgba(43,42,38,.6)'; g.font='600 11px '+A.font; g.textAlign='center'; A.FT(g,'Next order soon',tx+74,90); } continue; }
+      let x=ox.get(o); if(x==null||lo)x=x==null&&!lo?tx+26:tx; x+=(tx-x)*(lo?1:Math.min(1,.28)); if(Math.abs(x-tx)<.5)x=tx; ox.set(o,x); if(nudge.i==i&&nudge.t>0&&!lo)x+=Math.sin(nudge.t*50)*4;
+      const ok=can(o), hot=o.t<=10; g.fillStyle=ok?'#eefbe8':'#fff8e8'; rr(g,x,40,148,92,10); g.fill(); ol(g,ok?3.5:2.5); if(ok)g.strokeStyle='#1F8A4C'; g.stroke();
+      g.fillStyle='rgba(43,42,38,.18)'; rr(g,x+10,45,128,4,2); g.fill(); g.fillStyle=hot?'#C8553D':'#6FA86A'; rr(g,x+10,45,128*clamp(o.t/ORD_T(),0,1),4,2); g.fill();
+      g.textAlign='left'; g.font='700 12px '+A.font; g.fillStyle=ok?'#1F8A4C':'#5a3a1a'; A.FT(g,ok?'SELL NOW':'ORDER',x+10,64); g.fillStyle=hot&&Math.sin(t*10)>0?'#C8553D':'#5a3a1a'; g.font='600 11px '+A.font; A.FT(g,Math.ceil(o.t)+' s',x+(ok?77:56),64);
+      g.textAlign='right'; g.fillStyle='#1F8A4C'; g.font='800 12px '+A.font; A.FT(g,'+'+pay(o),x+140,64); let k2=0; for(const k in o.need){ const cx=x+26+k2*46, have=inv[k]||0; crop(g,k,cx,87,.62); g.textAlign='center'; g.font='700 12px '+A.font; g.fillStyle=have>=o.need[k]?'#1F8A4C':'#5a3a1a'; A.FT(g,Math.min(have,99)+'/'+o.need[k],cx,118); k2++; } }
+    // the beds
+    if(plots) plots.forEach((p,i)=>{ const X=PX(i), Y=PY(i); bed(g,X,Y,look,!!(p.c&&p.water>0));
+      if(p.c){ if(p.g<1) plant(g,p,X,Y,t+i); else { const late=p.wilt>12; crop(g,p.c.k,X+50,Y+46,1.35+(lo?0:Math.sin(t*5+i)*.06)); g.fillStyle=late&&Math.sin(t*10)>0?'#F6C7B8':'#FBF7EE'; ol(g,2); rr(g,X+26,Y+78,48,17,8.5); g.fill(); g.stroke(); g.fillStyle=INK; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,'PICK',X+50,Y+91); } }
+      else if(st=='play'){ g.globalAlpha=.4; crop(g,CROPS[seed].k,X+50,Y+44,.8); g.globalAlpha=1; g.fillStyle='rgba(251,247,238,.85)'; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,'PLANT',X+50,Y+84); }
+      if(hov==i&&!kb&&st=='play'){ g.strokeStyle='rgba(251,247,238,.8)'; g.lineWidth=3; rr(g,X+3,Y+3,94,94,11); g.stroke(); } });
+    if(st=='play'&&timeLeft<20){ g.fillStyle='rgba(226,120,60,'+(.2*(1-timeLeft/20)).toFixed(3)+')'; g.fillRect(2,138,w-4,358); }
+    // the seed crate
+    CROPS.forEach((cr,i)=>{ const X=i*w/7, on=seed==i; g.fillStyle=on?'#D5F367':'#F3EBD2'; rr(g,X+4,h-57,w/7-8,51,10); g.fill(); ol(g,on?3.5:2); g.stroke(); crop(g,cr.k,X+w/14-(TOUCH?0:6),h-33,.7); const n=inv[cr.k]||0;
+      if(!TOUCH){ g.fillStyle='#5a3a1a'; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,String(i+1),X+w/7-14,h-12); }
+      if(n>0){ g.fillStyle='#015640'; ol(g,1.8); g.beginPath(); g.arc(X+w/7-13,h-45,9,0,TAU); g.fill(); g.stroke(); g.fillStyle='#fff'; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,String(Math.min(n,99)),X+w/7-13,h-41); } });
+    g.fillStyle='#F3EBD2'; rr(g,5*w/7+4,h-57,2*w/7-8,51,10); g.fill(); ol(g,2); g.stroke(); const hn=hint(); g.fillStyle='#5a3a1a'; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,hn[0],6*w/7,h-36,122); A.FT(g,hn[1],6*w/7,h-20,122);
+    // the key frame, flying crops, sparks, pops, banner
+    if(kb&&st=='play'){ const b=cur.z=='o'?{x:10+cur.i*155-3,y:37,w:154,h:98}:{x:PX(cur.i)-5,y:PY(cur.i)-5,w:110,h:110}; g.setLineDash([9,6]); g.lineDashOffset=lo?0:-t*18; g.strokeStyle=INK; g.lineWidth=6; rr(g,b.x,b.y,b.w,b.h,16); g.stroke(); g.strokeStyle='#F2C14E'; g.lineWidth=3; g.stroke(); g.setLineDash([]); }
+    for(const f of flies){ const u=clamp(f.t/.38,0,1), e=u*u*(3-2*u); crop(g,f.k,f.x0+(f.x1-f.x0)*e,f.y0+(f.y1-f.y0)*e-Math.sin(u*Math.PI)*40,1.2-.5*u); }
+    for(const p of parts){ g.globalAlpha=clamp(p.t/.3,0,1); g.fillStyle=p.c; g.strokeStyle=INK; g.lineWidth=1.2; g.beginPath(); g.arc(p.x,p.y,3,0,TAU); g.fill(); g.stroke(); } g.globalAlpha=1;
+    for(const o of pops){ g.globalAlpha=clamp(o.life*2.5,0,1); g.font='800 '+(o.txt.length>6?14:19)+'px '+A.font; g.textAlign='center'; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=4; const px=clamp(o.x,70,w-70), py=o.y-(1-o.life)*26; g.strokeText(o.txt,px,py); g.fillStyle=o.col; g.fillText(o.txt,px,py); } g.globalAlpha=1;
+    if(banner&&banner.t>0&&st=='play'){ g.globalAlpha=Math.min(1,banner.t*3); g.fillStyle='#F3EBD2'; ol(g,3); rr(g,40,139,400,27,13.5); g.fill(); g.stroke(); g.fillStyle=INK; g.font='800 13px '+A.font; g.textAlign='center'; A.FT(g,banner.txt,w/2,157,380); g.globalAlpha=1; }
+    const P=n=>A.fmt(n)+(n==1?' point':' points');
+    if(st=='ready') overlay(resumed?'SAVED DAY':'SPROUT FARM', resumed?[P(score)+', '+Math.ceil(timeLeft)+' seconds of daylight left','Your beds and your basket are as you left them',TOUCH?'Tap to go on':'Press Space or click to go on']:['One busy day in the garden','Plant seeds and keep them watered','Pick what is ripe and fill the orders on the board',TOUCH?'Tap to start':'Press Space or click to start']);
+    if(st=='over') overlay('WHAT A DAY!',[P(score),'Orders sold '+sold+', crops picked '+picked,wilted?'Plants lost '+wilted:'No plant was lost',newSk?'New look: '+newSk+'!':'Your best day: '+A.fmt(Math.max(score,rn('bs'))),TOUCH?'Tap to farm again':'Press Space or click to farm again']); };
+  // ---- How to play card ----
+  const closeHelp=()=>{ helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
+  const openHelp=()=>{ if(helpOpen||st=='play')return; helpOpen=true; const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
+    helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='fm-card';
+    const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:10px 13px;width:460px;max-height:548px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=closeHelp; const T=TOUCH?'Tap':'Click';
+    const line=(hd,tx)=>{ const d=mk('div','font-size:12.5px;line-height:1.27;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div','font-size:17px;font-weight:700;margin:0 0 4px','How to play'));
+    line('Plant.',TOUCH?'Tap a seed in the crate at the bottom, then tap an empty bed.':'Click a seed in the crate at the bottom (or press 1 to 5), then click an empty bed.');
+    line('Water.','A new plant is watered once. Light soil and a blinking drop mean it is dry and has stopped growing: '+T.toLowerCase()+' it to water it. Left dry for too long, it wilts away.');
+    line('Pick.',T+' a ripe crop: 5 points, and it goes into your basket (the number on its seed). A ripe crop left for a long time is lost.');
+    line('Sell.','When your basket holds everything on an order, it turns green: '+T.toLowerCase()+' it to sell. An order pays double what its crops are worth, and leaves when its bar runs out.');
+    if(!TOUCH) line('Keys.','Arrows or W A S D move a gold frame, Space or Enter is a click on it.');
+    const fg=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:5px 0 0'); fg.dataset.gp='fm-crops';
+    CROPS.forEach(cr=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px 4px;text-align:center'); const cv=document.createElement('canvas'); cv.width=72; cv.height=72; cv.style.cssText='width:36px;height:36px;display:block;margin:0 auto'; const qx=cv.getContext('2d'); qx.scale(2,2); crop(qx,cr.k,18,19,.8);
+      d.append(cv,mk('div','font-size:11px;font-weight:700;line-height:1.1',cr.n),mk('div','font-size:10px;line-height:1.2','grows in '+cr.grow+' s'),mk('div','font-size:10px;line-height:1.2','worth '+cr.pts)); fg.appendChild(d); });
+    card.appendChild(fg);
+    card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your records on this device'));
+    const grid=mk('div','display:grid;grid-template-columns:repeat(6,1fr);gap:5px;text-align:center'); grid.dataset.gp='fm-rec';
+    [['Best day','bs'],['Most orders','bo'],['Best sale','bp'],['Orders','o'],['Crops','cp'],['Days','g']].forEach(([n2,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div','font-size:15px;font-weight:700;line-height:1.1',A.fmt(rn(k))),mk('div','font-size:10px;font-weight:600;line-height:1.1',n2)); d.firstChild.dataset.rec=k; d.firstChild.dataset.v=rn(k); grid.appendChild(d); });
+    card.appendChild(grid);
+    card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your garden beds (a better best day earns more)'));
+    const row=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const now=skNow();
+    SK.forEach(s=>{ const open=rn('bs')>=s.need, bt=mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+      const cv=document.createElement('canvas'); cv.width=116; cv.height=116; cv.style.cssText='width:46px;height:46px;display:block;margin:0 auto 1px'; const qx=cv.getContext('2d'); qx.scale(1,1); bed(qx,8,8,s.k,true); crop(qx,'tomato',58,54,1.3);
+      bt.append(cv,mk('div','',open?s.n:'Score '+A.fmt(s.need))); if(open)bt.onclick=()=>{ REC.pk=s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='fm-ok'; ok.onclick=closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a day under it
+  const helpKey=e=>{ if(!helpOpen)return; if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(/^(Arrow|[wasdWASD1-5]$)/.test(e.key)){ e.stopPropagation(); e.stopImmediatePropagation(); } };
+  window.addEventListener('keydown',helpKey,true);
+  const offL = A.loop(dt => { t += dt; if (overT > 0) overT -= dt; if (nudge.t > 0) nudge.t -= dt;
+    for (const o of pops) o.life -= dt; pops = pops.filter(o => o.life > 0); for (const p of parts) { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt; p.t -= dt; } parts = parts.filter(p => p.t > 0); for (const f of flies) f.t += dt; flies = flies.filter(f => f.t < .38);
+    if (st == 'play') { if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; } if (!banner && bq.length) { const b = bq.shift(); say(b[0], b[1]); } if (!quiz && !hold) sim(dt); }
+    draw(); });
+  // ---- save & resume (Save & leave, reloads, closing the browser). The old fields, plus so / pk / wl (this day's counts for the end screen). ----
+  const mkSnap = () => ({v:1, inv:{...inv}, orders:orders.map(o => ({need:{...o.need}, t:o.t})), score, timeLeft, plots:plots.map(p2 => p2.c ? {c:p2.c.k, g:p2.g, water:p2.water, wilt:p2.wilt} : {c:null, g:0, water:0, wilt:0}), so:sold, pk:picked, wl:wilted});
+  api.snap && api.snap(() => st == 'play' || (st == 'ready' && resumed) ? mkSnap() : st == 'ready' ? (badSnap || null) : null);
+  { const R0 = api.resume, num = v => typeof v == 'number' && v === v && v >= 0 && v < 1e12, cnt = v => num(v) ? Math.floor(v) : 0;
+    if (R0 != null) { let good = false; try { good = R0.v == 1 && num(R0.score) && num(R0.timeLeft) && Array.isArray(R0.plots) && R0.plots.length == 12 && R0.plots.every(p2 => p2 && typeof p2 == 'object' && (p2.c == null || CK(p2.c)) && (p2.c == null || (num(p2.g) && typeof p2.water == 'number' && p2.water === p2.water && num(p2.wilt))))
+          && Array.isArray(R0.orders) && R0.orders.length <= 6 && R0.orders.every(o => o && typeof o.t == 'number' && o.t === o.t && o.need && typeof o.need == 'object' && Object.keys(o.need).length > 0 && Object.keys(o.need).every(k => CK(k) && num(o.need[k]) && o.need[k] >= 1)); } catch(e) { good = false; }
+      if (good) { orders = R0.orders.map(o => ({need:{...o.need}, t:o.t})); score = R0.score; timeLeft = R0.timeLeft; const I = R0.inv && typeof R0.inv == 'object' ? R0.inv : {}; for (const cr of CROPS) inv[cr.k] = cnt(I[cr.k]);
+        plots = R0.plots.map(p2 => p2.c == null ? {c:null, g:0, water:0, wilt:0} : {c:CK(p2.c), g:p2.g, water:p2.water, wilt:p2.wilt}); sold = cnt(R0.so); picked = cnt(R0.pk); wilted = cnt(R0.wl); api.score(score); resumed = true; st = 'ready'; }
+      else { badSnap = R0; console.error('[save] farm: saved game not readable, left untouched'); } } }
+  A._dbg = A._dbg || {}; A._dbg.farm = { gp:() => ({st, score, timeLeft, seed, quiz:!!quiz, resumed, helpOpen, HB, touch:TOUCH, rec:REC, recBad, skin:skNow(), newSk, ban:banner ? banner.txt : '', bq:bq.map(b => b[0]), pops:pops.map(o => o.txt), parts:parts.length, flies:flies.length, bad:!!badSnap, sold, picked, wilted, overT, kb, cur:{...cur}, hold, inv:{...inv}, dayLen:dayLen(), ordT:ORD_T(), wiltT:WILT(),
+      plots:plots ? plots.map(p => ({c:p.c ? p.c.k : null, g:p.g, water:p.water, wilt:p.wilt})) : null, orders:orders ? orders.map(o => ({need:{...o.need}, t:o.t, can:can(o), pay:pay(o)})) : null, px:[0,1,2,3,4,5,6,7,8,9,10,11].map(i => [PX(i) + 50, PY(i) + 50])}),
+    help:openHelp, start, sim:(s) => { for (let k = 0; k < Math.round(s/.05) && st == 'play' && !quiz; k++) sim(.05); },
+    set:o => { if (o.hold != null) hold = !!o.hold; if (o.timeLeft != null) { timeLeft = o.timeLeft; warned = timeLeft <= 10 ? 2 : timeLeft <= 30 ? 1 : 0; } if (o.warned != null) warned = o.warned; if (o.score != null) { score = o.score; api.score(score); } if (o.overT != null) overT = o.overT; if (o.seed != null) seed = o.seed; if (o.bs != null) REC.bs = o.bs;
+      if (o.inv) for (const k in o.inv) inv[k] = o.inv[k]; if (o.orders) orders = o.orders.map(q => ({need:{...q.need}, t:q.t == null ? ORD_T() : q.t})); if (o.plots) for (const q of o.plots) { const p = plots[q.i]; p.c = q.c ? CK(q.c) : null; p.g = q.g || 0; p.water = q.water == null ? 1 : q.water; p.wilt = q.wilt || 0; } } };
+  return () => { offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); c.removeEventListener('pointermove',pm); c.removeEventListener('pointerleave',pl); closeHelp(); saveRec(); if (A._dbg) delete A._dbg.farm; };
 }});
 
 // =====================================================================================================
