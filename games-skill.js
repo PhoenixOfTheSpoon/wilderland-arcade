@@ -135,25 +135,197 @@ A.register('reaction', { mount(host, api){
 }});
 
 A.register('typing', { mount(host, api){
-  const b = board(host, C.cream); let iv;
+  /* 40l Games Polish lap 1: Typing Race. The rule lines are the old ones (the word lists, 45 / 30 / 25 seconds, a word is handed in with Space, 10 points a right word, 5 off a missed one at the end, the wpm stat, the snapshot's six fields).
+     New: a drawn river with your canoe and the pace canoe of your best race, letter by letter feedback, a drawn keyboard that lights the next key, own screens, the How to play card, records and canoes. Plain ASCII on purpose. */
+  const INK='#2B2A26', PAPER='#FBF7EE', TAU=Math.PI*2, TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+  const mk=(tag,css,tx)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(tx!=null)e.textContent=tx; return e; };
+  const wrap=mk('div','position:relative;width:480px;height:480px;margin:0 auto'); wrap.dataset.gp='ty-wrap'; host.appendChild(wrap);
+  const b=mk('div','width:480px;height:480px;background:#EAE4D2;border-radius:12px;position:relative;overflow:hidden;font-family:'+A.font+';user-select:none;-webkit-user-select:none;touch-action:manipulation'); wrap.appendChild(b);
   const words='trail ridge cedar valley canyon meadow summit river pine aspen boulder creek eagle ember lantern compass timber harvest trout moose ranch fence saddle hollow thicket granite marsh willow falcon glacier'.split(' ');
-  let snapFn=null; api.snap&&api.snap(()=>snapFn&&snapFn());
   const EDUW='the and you that was for are with his they have from one had word what all were when your can said there each which she how their will other about out many then them some her would make like him into time has look two more write see number could people than first water been call who now find long down day did get come made may part'.split(' ');
-  const start=(R)=>{ b.innerHTML=''; const T=R?R.T:A.D(45,30,25), pool=(A.edu&&A.edu.on)?EDUW.filter(w=>w.length<=A.D(4,5,9)):A.D(words.filter(w=>w.length<=5),words,'wilderness switchback watershed backcountry thunderhead headwaters avalanche campfire trailhead woodpecker sagebrush firelight homestead riverbank wildflower'.split(' ').concat(words.filter(w=>w.length>=6))); let left=R?R.left:T, typed=R?R.typed:0, errs=R?R.errs:0, line=R?R.line:[...Array(60)].map(()=>pool[Math.random()*pool.length|0]), wi=R?R.wi:0;
-    snapFn=()=>left>0&&left<T?{T,left,typed,errs,line,wi}:null; if(R)api.score(typed*10);
-    const hud=el('div',{display:'flex',justifyContent:'space-between',padding:'16px 20px',fontWeight:700,fontSize:'18px',color:C.forest}); const hT=el('span'),hW=el('span'); hud.append(hW,hT); b.appendChild(hud);
-    const txt=el('div',{padding:'8px 24px',fontSize:'26px',lineHeight:'1.6',fontWeight:500,color:'#868687',height:'300px',overflow:'hidden'}); b.appendChild(txt);
-    const inp=el('input',{margin:'0 24px',width:'432px',fontFamily:A.font,fontSize:'24px',padding:'12px 16px',borderRadius:'12px',border:'2px solid '+C.forest,outline:'none',background:'#fff',color:C.ink}); inp.autocomplete='off'; inp.spellcheck=false; b.appendChild(inp);
-    const draw=()=>{txt.innerHTML='';line.slice(Math.max(0,wi-2),wi+14).forEach((w,k)=>{const i=k+Math.max(0,wi-2);const s=el('span',{marginRight:'12px',color:i<wi?C.green:i==wi?C.forest:'#868687',background:i==wi?C.lime:'transparent',borderRadius:'6px',padding:'0 4px'},w);txt.append(s,' ');});
-      const wpm=Math.round(typed/((T-left)||1)*60);hW.textContent=typed+' words · '+wpm+' wpm';hT.textContent=left+'s';};
-    draw(); setTimeout(()=>inp.focus(),50);
-    inp.oninput=()=>{ const v=inp.value; if(v.endsWith(' ')){ if(v.trim()==line[wi]){typed++;A.sfx('blip');}else{errs++;A.sfx('bad');} wi++; inp.value=''; api.score(typed*10); draw(); }
-      else inp.style.borderColor=line[wi].startsWith(v)?C.forest:C.red; };
-    iv=setInterval(()=>{left--;draw();if(left<=0){clearInterval(iv);inp.disabled=true;const wpm=Math.round(typed*60/T),sc=Math.max(0,typed*10-errs*5);api.stat&&api.stat('wpm',wpm);api.score(sc);api.over(sc);A.sfx('over');splash(b,wpm+' WPM',typed+' clean words, '+errs+' misses · score '+sc,'Race again',()=>start());}},1000);
-  };
-  if(api.resume&&api.resume.line) A.ui.choice(b,'WELCOME BACK',api.resume.left+' seconds left · '+api.resume.typed+' words so far',[['Resume',()=>start(api.resume)],['New race',()=>start()]]);
-  else splash(b,'TYPING RACE','Type each word, then press space. Easy is longer with short words; Hard is shorter with long ones.','Start',()=>start());
-  return()=>clearInterval(iv);
+  const LONGW='wilderness switchback watershed backcountry thunderhead headwaters avalanche campfire trailhead woodpecker sagebrush firelight homestead riverbank wildflower'.split(' ');
+  const mkPool=()=>(A.edu&&A.edu.on)?EDUW.filter(w=>w.length<=A.D(4,5,9)):A.D(words.filter(w=>w.length<=5),words,LONGW.concat(words.filter(w=>w.length>=6)));
+  /* records live on this device only. Counts only go up. */
+  let REC={}, recBad=false; try{ const raw=localStorage.getItem('wl-typing-rec'); if(raw){ const o=JSON.parse(raw); if(o&&typeof o=='object'&&!Array.isArray(o))REC=o; else recBad=true; } }catch(e){ recBad=true; }
+  const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
+  const saveRec=()=>{ if(recBad||A.immortal)return; try{ localStorage.setItem('wl-typing-rec',JSON.stringify(REC)); }catch(e){} };
+  const upR=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, addR=(k,v)=>{ REC[k]=rn(k)+Math.max(0,Math.floor(v)); };
+  const SK=[{k:'birch',n:'Birch Bark',need:0},{k:'red',n:'Red Paint',need:100},{k:'lake',n:'Lake Blue',need:400},{k:'gold',n:'Gold Star',need:1200}];   /* canoes, earned by right words typed in all */
+  const HULL={birch:'#E8DCC0',red:'#C8503C',lake:'#5B7FB5',gold:'#E2B84A'};
+  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&rn('w')>=s.need?s.k:'birch'; };
+  /* state */
+  let st='idle', iv=null, T=30, left=30, typed=0, errs=0, line=[], wi=0, pool=[], res={}, streak=0, mxs=0, dk='n';
+  let t=0, overT=0, secT=0, scroll=0, strokeT=0, shT=0, parts=[], pops=[], banQ=[], ban=null, fresh=false, badSnap=null, R0=null, helpOpen=false, helpEl=null, scr=null, askNew=0, endInfo=null, lastKey='';
+  const rr=(q,x,y,W,H,r)=>{ q.beginPath(); if(q.roundRect)q.roundRect(x,y,W,H,r); else q.rect(x,y,W,H); };
+  /* ---- the river strip ---- */
+  const SW=480, SH=124, DPR=Math.min(2,window.devicePixelRatio||1), CX=150, STEP=30;
+  const cv=document.createElement('canvas'); cv.width=SW*DPR; cv.height=SH*DPR; cv.style.cssText='display:block;width:'+SW+'px;height:'+SH+'px'; cv.dataset.gp='ty-river'; b.appendChild(cv); const g=cv.getContext('2d');
+  const txt=(s,x,y,px,wt,col,al)=>{ s=String(s); g.font=wt+' '+px+'px '+A.font; g.textAlign=al||'center'; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=Math.max(3,px/5); g.strokeText(s,x,y); g.fillStyle=col; g.fillText(s,x,y); };
+  const canoe=(q,x,y,s,look,ph,ghost)=>{ q.save(); q.translate(x,y); q.scale(s,s); q.lineJoin='round'; q.lineCap='round'; q.strokeStyle=INK; q.lineWidth=2.6;
+    if(ghost){ q.globalAlpha=.5; q.setLineDash([5,4]); }
+    /* the paddler */
+    if(!ghost){ rr(q,-9,-25,18,22,6); q.fillStyle='#3F8F5A'; q.fill(); q.stroke();
+      q.beginPath(); q.arc(0,-33,8.5,0,TAU); q.fillStyle='#F0C9A0'; q.fill(); q.stroke();
+      q.beginPath(); q.moveTo(-11,-36); q.quadraticCurveTo(0,-50,11,-36); q.closePath(); q.fillStyle='#8A5A35'; q.fill(); q.stroke(); q.beginPath(); q.moveTo(-14,-36); q.lineTo(15,-36); q.stroke();
+      q.beginPath(); q.arc(4,-32,1.5,0,TAU); q.fillStyle=INK; q.fill(); }
+    /* the hull */
+    q.beginPath(); q.moveTo(-50,-9); q.quadraticCurveTo(-36,11,0,11); q.quadraticCurveTo(36,11,50,-9); q.lineTo(32,-4); q.lineTo(-32,-4); q.closePath(); q.fillStyle=ghost?'rgba(251,247,238,.35)':(HULL[look]||HULL.birch); q.fill(); q.stroke();
+    if(!ghost){ q.lineWidth=1.8; q.beginPath(); q.moveTo(-34,2); q.quadraticCurveTo(0,8,34,2); q.stroke();
+      if(look=='birch'){ [[-22,-1],[-8,3],[9,-1],[22,3]].forEach(v=>{ q.beginPath(); q.moveTo(v[0],v[1]); q.lineTo(v[0]+5,v[1]); q.stroke(); }); }
+      if(look=='lake'){ q.strokeStyle=PAPER; q.beginPath(); q.moveTo(-26,-1); q.quadraticCurveTo(-20,-5,-14,-1); q.quadraticCurveTo(-8,3,-2,-1); q.stroke(); q.strokeStyle=INK; }
+      if(look=='gold'){ q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, r=i%2?2.6:6; q.lineTo(22+Math.cos(a)*r,1+Math.sin(a)*r); } q.closePath(); q.fillStyle=PAPER; q.fill(); q.lineWidth=1.5; q.stroke(); }
+      /* the paddle: one stroke for every right word */
+      const a=.35+Math.sin(ph)*.75; q.save(); q.translate(5,-17); q.rotate(a); q.lineWidth=5.4; q.strokeStyle=INK; q.beginPath(); q.moveTo(0,-12); q.lineTo(0,30); q.stroke(); q.lineWidth=2.4; q.strokeStyle='#C9A06A'; q.beginPath(); q.moveTo(0,-12); q.lineTo(0,30); q.stroke();
+      q.strokeStyle=INK; q.lineWidth=2.2; q.beginPath(); q.ellipse(0,36,5,9,0,0,TAU); q.fillStyle='#C9A06A'; q.fill(); q.stroke(); q.restore();
+      q.beginPath(); q.arc(5,-17,3.4,0,TAU); q.fillStyle='#F0C9A0'; q.fill(); q.lineWidth=2; q.stroke(); }
+    q.restore(); };
+  const pill=(x,y,W,label,val)=>{ rr(g,x,y,W,22,11); g.fillStyle=PAPER; g.fill(); g.strokeStyle=INK; g.lineWidth=2.4; g.stroke(); g.textAlign='left'; g.font='700 10px '+A.font; g.fillStyle='#6B5F55'; g.fillText(label,x+9,y+15); g.textAlign='right'; g.font='800 14px '+A.font; g.fillStyle='#015640'; g.fillText(String(val),x+W-9,y+16); };
+  const gPace=()=>rn('bw_'+dk);
+  const draw=()=>{ const lo=!!A.lowFx; g.setTransform(DPR,0,0,DPR,0,0); g.save(); if(shT>0&&!lo)g.translate((Math.random()-.5)*6*shT/.25,0);
+    const eve=st=='play'&&left<=10?Math.min(1,(10-left+secT)/10):(st=='done'?1:0);
+    g.fillStyle='#CFE6E0'; g.fillRect(-8,0,SW+16,SH); if(eve>0){ g.globalAlpha=eve*.75; g.fillStyle='#F0C9A0'; g.fillRect(-8,0,SW+16,70); g.globalAlpha=1; }
+    /* sun, far hills, the far bank with pines */
+    g.strokeStyle=INK; g.lineWidth=2.4; g.beginPath(); g.arc(404,40+eve*14,13,0,TAU); g.fillStyle=eve>0?'#E8833A':'#F6E3A1'; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-8,62); for(let x=-8;x<=SW+8;x+=8){ const wx=x+scroll*.2; g.lineTo(x,46-Math.sin(wx*.021)*9-Math.sin(wx*.047+1)*4); } g.lineTo(SW+8,62); g.closePath(); g.fillStyle='#9DBFA6'; g.fill(); g.stroke();
+    for(let i=0;i<8;i++){ const px=((i*84+30-scroll*.5)%672+672)%672-60, hgt=22+(i*7%3)*6; g.fillStyle='#6E4526'; g.fillRect(px-2,56,4,8); g.beginPath(); g.moveTo(px-11,58); g.lineTo(px,58-hgt); g.lineTo(px+11,58); g.closePath(); g.fillStyle=i%2?'#3F7A55':'#2E5C40'; g.fill(); g.lineWidth=2; g.stroke(); }
+    g.fillStyle='#7FAE6E'; g.fillRect(-8,58,SW+16,10); g.lineWidth=2.4; g.beginPath(); g.moveTo(-8,58); g.lineTo(SW+8,58); g.stroke();
+    /* the river */
+    g.fillStyle='#6FA8C4'; g.fillRect(-8,68,SW+16,SH-68); g.beginPath(); g.moveTo(-8,68); g.lineTo(SW+8,68); g.stroke();
+    g.strokeStyle='rgba(251,247,238,.6)'; g.lineWidth=2; g.lineCap='round'; for(let i=0;i<9;i++){ const px=((i*73-scroll-(lo?0:t*8))%584+584)%584-50, py=78+(i*29)%40; g.beginPath(); g.moveTo(px,py); g.lineTo(px+16,py); g.stroke(); }
+    /* a marker post every 10 words */
+    g.strokeStyle=INK; const m0=Math.max(1,Math.floor((scroll-CX)/(STEP*10))); for(let m=m0;m<m0+3;m++){ const px=CX+m*10*STEP-scroll; if(px<-30||px>SW+30)continue; g.lineWidth=2.2; g.fillStyle='#C8503C'; g.fillRect(px-3,62,6,20); g.strokeRect(px-3,62,6,20); rr(g,px-15,48,30,16,4); g.fillStyle=PAPER; g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='800 11px '+A.font; g.textAlign='center'; g.fillText(String(m*10),px,60); }
+    /* the pace canoe of your best race on this difficulty */
+    const gp=gPace(), bob=lo?0:Math.sin(t*2.4)*1.6;
+    if(gp&&st=='play'){ const gw=gp*(T-left+secT)/60, gx=Math.max(-70,Math.min(SW+70,CX+gw*STEP-scroll)); canoe(g,gx,90,.8,'birch',0,true);
+      if(gx>-40&&gx<SW+40){ g.font='700 10px '+A.font; g.textAlign='center'; g.fillStyle='#234A3C'; g.fillText('BEST',gx,74); } }
+    canoe(g,CX,102+bob,1,skNow(),strokeT>0?(1-strokeT/.3)*TAU-Math.PI/2:-Math.PI/2,false);
+    for(const p of parts){ g.globalAlpha=Math.min(1,p.life/.25); g.fillStyle=p.col; g.strokeStyle=INK; g.lineWidth=1.4; g.beginPath(); g.arc(p.x,p.y,p.sz,0,TAU); g.fill(); g.stroke(); } g.globalAlpha=1;
+    for(const q of pops){ g.globalAlpha=Math.min(1,q.life/.3); txt(q.txt,q.x,q.y-(1-q.life)*22,14,'800',q.col); } g.globalAlpha=1;
+    /* the top line: words, words a minute, the clock */
+    const wpm=Math.round(typed/((T-left)||1)*60); pill(8,7,96,'WORDS',typed); pill(110,7,86,'WPM',st=='play'||st=='done'?wpm:0);
+    rr(g,268,7,204,22,11); g.fillStyle=PAPER; g.fill(); g.strokeStyle=INK; g.lineWidth=2.4; g.stroke();
+    const fr=Math.max(0,Math.min(1,(left-(st=='play'?secT:0))/T)), low=st=='play'&&left<=5, blink=low&&!lo&&Math.floor(t*4)%2==0;
+    if(fr>0){ rr(g,272,11,Math.max(8,146*fr),14,7); g.fillStyle=low?(blink?'#E0503C':'#B4483C'):'#3F8F5A'; g.fill(); }
+    g.textAlign='right'; g.font='800 14px '+A.font; g.fillStyle=low?'#B4483C':'#015640'; g.fillText(left+' s',464,23);
+    if(gp&&st=='play'){ const d=typed-Math.floor(gp*(T-left+secT)/60); g.font='700 11px '+A.font; g.textAlign='left'; txt(d>0?'Ahead of your best by '+d:d<0?'Your best is '+(-d)+' ahead':'Level with your best',10,46,11,'700',d>=0?'#F6E3A1':PAPER,'left'); }
+    if(ban){ g.globalAlpha=Math.min(1,ban.life/.3,(ban.t0-ban.life)/.15+.2); txt(ban.txt,SW/2+40,50,ban.txt.length>18?15:18,'800','#F6E3A1'); g.globalAlpha=1; }
+    g.restore(); };
+  const burst=(x,y,n,cols)=>{ if(A.lowFx)return; for(let i=0;i<n;i++){ const a=-Math.PI*Math.random(), v=40+Math.random()*90; parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.35+Math.random()*.3,col:cols[i%cols.length],sz:2+Math.random()*2}); } if(parts.length>60)parts.splice(0,parts.length-60); };
+  const pop=(x,y,s,col)=>{ pops.push({x,y,txt:s,col,life:1}); if(pops.length>4)pops.shift(); };
+  const banner=s=>{ banQ.push(s); if(banQ.length>3)banQ.shift(); };
+  /* ---- the words, the box, the keyboard picture ---- */
+  const wordsEl=mk('div','box-sizing:border-box;margin:6px 16px 0;padding:4px 8px;height:122px;overflow:hidden;font-size:22px;line-height:37px;font-weight:500;color:#868687;background:'+PAPER+';border:2.5px solid '+INK+';border-radius:12px'); wordsEl.dataset.gp='ty-words'; b.appendChild(wordsEl);
+  const inp=mk('input','box-sizing:border-box;display:block;margin:8px 16px 0;width:448px;height:46px;font-family:'+A.font+';font-size:22px;padding:6px 14px;border-radius:12px;border:3px solid #015640;outline:none;background:#fff;color:#121313;user-select:text;-webkit-user-select:text');
+  inp.autocomplete='off'; inp.spellcheck=false; inp.setAttribute('autocapitalize','off'); inp.setAttribute('autocorrect','off'); inp.setAttribute('aria-label','Type the word here'); inp.dataset.gp='ty-input'; inp.disabled=true; b.appendChild(inp);
+  const hint=mk('div','margin:5px 16px 0;height:18px;font-size:13px;font-weight:700;color:#015640;text-align:center;white-space:nowrap;overflow:hidden'); hint.dataset.gp='ty-hint'; b.appendChild(hint);
+  const KEYEL={}; const kb=mk('div','position:relative;margin:3px auto 0;width:432px;height:128px'); kb.dataset.gp='ty-kb';
+  if(!TOUCH){ ['qwertyuiop','asdfghjkl;','zxcvbnm,./'].forEach((row,r)=>{ row.split('').forEach((ch,i)=>{ const home=r==1&&i!=4&&i!=5, k=mk('div','position:absolute;box-sizing:border-box;left:'+(r*14+i*38)+'px;top:'+(r*32)+'px;width:34px;height:28px;border:2px solid '+INK+';border-radius:7px;background:'+(home?'#EDE4C8':PAPER)+';color:#015640;font-size:14px;font-weight:700;line-height:24px;text-align:center',ch.toUpperCase());
+        if(ch=='f'||ch=='j')k.appendChild(mk('div','position:absolute;left:11px;bottom:2px;width:8px;height:2.5px;border-radius:2px;background:'+INK)); kb.appendChild(k); KEYEL[ch]=k; }); });
+    const sp=mk('div','position:absolute;box-sizing:border-box;left:100px;top:96px;width:214px;height:26px;border:2px solid '+INK+';border-radius:7px;background:'+PAPER+';color:#015640;font-size:12px;font-weight:700;line-height:22px;text-align:center','SPACE'); kb.appendChild(sp); KEYEL[' ']=sp;
+    const bk=mk('div','position:absolute;box-sizing:border-box;left:384px;top:0;width:48px;height:28px;border:2px solid '+INK+';border-radius:7px;background:'+PAPER+';color:#015640;font-size:11px;font-weight:700;line-height:24px;text-align:center','BACK'); kb.appendChild(bk); KEYEL.back=bk; }
+  else kb.appendChild(mk('div','padding:26px 20px 0;font-size:14px;line-height:1.4;font-weight:500;color:#015640;text-align:center','Tap the white box to bring up your keyboard. Every right word paddles the canoe on.'));
+  b.appendChild(kb);
+  const frame=mk('div','position:absolute;inset:0;border:4px solid '+INK+';border-radius:12px;pointer-events:none;z-index:8'); b.appendChild(frame);
+  let litK=null; const light=k=>{ if(litK==k)return; if(litK&&KEYEL[litK]){ const e=KEYEL[litK], home='asdfjkl;'.indexOf(litK)>=0&&litK.length==1; e.style.background=home?'#EDE4C8':PAPER; e.style.boxShadow='none'; } litK=k; if(k&&KEYEL[k]){ KEYEL[k].style.background=k=='back'?'#F3C9BD':'#D5F367'; KEYEL[k].style.boxShadow='0 0 0 2px #E2B84A'; } };
+  const cur=()=>line[wi]||'';
+  const refresh=()=>{ wordsEl.textContent=''; const a=Math.max(0,wi-2), v=st=='play'?inp.value.toLowerCase():'';
+    for(let i=a;i<Math.min(line.length,wi+14);i++){ const w=line[i], s=mk('span','display:inline-block;margin:0 6px 0 0;padding:0 6px;border-radius:7px;line-height:30px');
+      if(i<wi){ if(res[i]===0){ s.style.color='#B4483C'; s.style.textDecoration='line-through'; s.dataset.miss='1'; } else s.style.color='#3F8F5A'; s.textContent=w; }
+      else if(i==wi&&(st=='play'||st=='saved')){ let n=0; while(n<v.length&&n<w.length&&v[n]==w[n])n++; const bad=v.length>n; s.dataset.gp='ty-cur'; s.dataset.bad=bad?'1':'0'; s.style.background=bad?'#F3C9BD':'#D5F367'; s.style.boxShadow='0 0 0 2px '+INK; s.style.color='#015640'; s.style.fontWeight='700';
+        if(n)s.appendChild(mk('span','color:#3F8F5A',w.slice(0,n))); if(n<w.length){ s.appendChild(mk('span','border-bottom:3px solid '+(bad?'#B4483C':'#015640'),w.charAt(n))); s.appendChild(document.createTextNode(w.slice(n+1))); }
+        if(st=='play'){ light(bad?'back':n>=w.length?' ':w.charAt(n)); inp.style.borderColor=bad?'#B4483C':'#015640'; } }
+      else s.textContent=w;
+      wordsEl.appendChild(s); }
+    if(st!='play')light(null);
+    hint.textContent=st!='play'?'':streak>=3?streak+' right in a row':TOUCH?'Type the green word, then tap space':'Type the green word, then press Space'; };
+  const grow=()=>{ while(line.length<wi+30)line.push(pool[Math.random()*pool.length|0]); };
+  /* a word is handed in (Space, or Enter): the old rule, but capital letters count the same and an empty box hands nothing in */
+  const submit=v=>{ if(st!='play')return; v=String(v).trim().toLowerCase(); inp.value=''; if(!v){ refresh(); return; }
+    if(v==cur()){ typed++; res[wi]=1; streak++; if(streak>mxs)mxs=streak; A.sfx('blip'); strokeT=.3; pop(CX+34,74,'+10',PAPER); burst(CX+26,112,6,['#FBF7EE','#CFE6E0']);
+      if(streak%5==0){ banner(streak+' IN A ROW'); A.tone(660+Math.min(8,streak/5)*70,.09,'square',.045,.12); } if(typed%10==0)burst(CX,96,10,['#E2B84A','#FBF7EE']); }
+    else { errs++; res[wi]=0; streak=0; A.sfx('bad'); pop(CX+34,74,'MISS','#F3C9BD'); if(!A.lowFx)shT=.25; }
+    wi++; grow(); api.score(typed*10); refresh(); };
+  inp.addEventListener('input',()=>{ if(st!='play'){ inp.value=''; return; } const v=inp.value; if(/\s$/.test(v))submit(v); else refresh(); });
+  inp.addEventListener('keydown',e=>{ if(e.key=='Enter'&&st=='play'&&!e.repeat){ e.preventDefault(); submit(inp.value); } });
+  inp.addEventListener('paste',e=>e.preventDefault()); inp.addEventListener('drop',e=>e.preventDefault());
+  const refocus=e=>{ if(st=='play'&&!helpOpen&&e.target!=inp){ e.preventDefault(); inp.focus(); } }; b.addEventListener('pointerdown',refocus);
+  /* ---- screens ---- */
+  const closeScr=()=>{ if(scr){ scr.remove(); scr=null; } };
+  const screen=(big,lines,btns)=>{ closeScr(); scr=mk('div','position:absolute;inset:0;background:rgba(1,66,50,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#fff;text-align:center;z-index:5;padding:0 22px;box-sizing:border-box'); scr.dataset.gp='ty-screen';
+    scr.appendChild(mk('div','font-size:'+(big.length>12?32:40)+'px;font-weight:800;line-height:1.05;color:#F6E3A1;margin:0 0 4px',big));
+    lines.forEach(s=>scr.appendChild(mk('div','font-size:15px;font-weight:500;line-height:1.25',s)));
+    const row=mk('div','display:flex;gap:10px;margin:10px 0 0;flex-wrap:wrap;justify-content:center');
+    btns.forEach(q=>{ const bt=mk('button','border:3px solid '+INK+';border-radius:999px;padding:9px 20px;font-family:'+A.font+';font-weight:700;font-size:16px;cursor:pointer;background:'+(q[2]?PAPER:'#D5F367')+';color:#015640',q[0]); bt.dataset.gp=q[3]; bt.onclick=e=>{ e.stopPropagation(); if(overT>0||helpOpen)return; q[1](bt); }; row.appendChild(bt); });
+    scr.appendChild(row); b.appendChild(scr); };
+  const tap=TOUCH?'Tap Start':'Press Enter or Space';
+  const showStart=()=>{ st='idle'; screen('TYPING RACE',['Type the green word, then '+(TOUCH?'tap':'press')+' space.','Every right word paddles your canoe on: 10 points.','A missed word scores nothing and costs 5 at the end.','Easy is longer with short words. Hard is shorter with long ones.',tap+' to start. The clock starts at once.'],[['Start',()=>start(),0,'ty-start'],['How to play',()=>openHelp(),1,'ty-help']]); refresh(); };
+  const showSaved=()=>{ st='saved'; askNew=0; screen('SAVED RACE',[R0.left+' seconds left, '+R0.typed+' right words so far.',(TOUCH?'Tap Go on':'Press Enter or Space')+' and the clock runs again at once.'],[['Go on',()=>start(R0),0,'ty-resume'],['New race',bt=>{ if(t<askNew){ start(); } else { askNew=t+3; bt.textContent='Sure? Tap again'; } },1,'ty-new'],['How to play',()=>openHelp(),1,'ty-help']]); refresh(); };
+  const showEnd=()=>{ const e=endInfo; screen(e.wpm+' WPM',[e.typed+' right words, '+e.errs+' missed. Score '+e.sc+'.','Most in a row: '+e.mx+'. '+(e.acc!=null?e.acc+' in 100 words were right.':''),e.newBest?'NEW BEST for '+e.dn+'!':(e.best?'Your best for '+e.dn+': '+e.best+' WPM.':''),e.newSk?'New canoe: '+e.newSk+'!':'',TOUCH?'':'Press Enter to race again.'].filter(Boolean),[['Race again',()=>start(),0,'ty-again'],['How to play',()=>openHelp(),1,'ty-help']]); };
+  const tick=()=>{ if(st!='play')return; left--; secT=0; if(left<T)fresh=true; if(left<=5&&left>0)A.tone(520,.05,'square',.03,.07); if(left==10)banner('10 SECONDS'); if(left<=0)finish(); };
+  const start=R=>{ closeScr(); clearInterval(iv); pool=mkPool(); res={}; parts.length=0; pops.length=0; banQ.length=0; ban=null; endInfo=null; streak=0; mxs=0; scroll=0; secT=0;
+    if(R){ T=R.T; left=R.left; typed=R.typed; errs=R.errs; line=R.line.slice(); wi=R.wi; streak=R.sk>0?Math.floor(R.sk):0; mxs=Math.max(streak,R.mx>0?Math.floor(R.mx):0); scroll=typed*STEP; }
+    else { T=A.D(45,30,25); left=T; typed=0; errs=0; wi=0; line=[...Array(60)].map(()=>pool[Math.random()*pool.length|0]); }
+    dk=(T>=45?'e':T>=30?'n':'h')+((A.edu&&A.edu.on)?'l':''); R0=null; grow(); st='play'; api.score(typed*10); inp.disabled=false; inp.value=''; inp.style.borderColor='#015640'; refresh(); setTimeout(()=>{ if(st=='play'&&!helpOpen)inp.focus(); },50); try{ inp.focus(); }catch(e){}
+    iv=setInterval(tick,1000); };
+  const finish=()=>{ clearInterval(iv); iv=null; inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const wpm=Math.round(typed*60/T), sc=Math.max(0,typed*10-errs*5);
+    const pb=rn('bw_'+dk), w0=rn('w'); st='done'; overT=.7;
+    upR('bw_'+dk,wpm); upR('bs',sc); addR('w',typed); addR('g',1); upR('ms',mxs); if(!errs&&typed>=5)addR('cl',1);
+    const got=SK.filter(s=>s.need>w0&&s.need<=rn('w')).pop(); if(got&&!A.immortal)REC.pk=got.k; saveRec();
+    endInfo={wpm,sc,typed,errs,mx:mxs,acc:typed+errs?Math.round(typed*100/(typed+errs)):null,best:Math.max(pb,wpm),newBest:pb>0&&wpm>pb,newSk:got?got.n:'',dn:(T>=45?'Easy':T>=30?'Normal':'Hard')+(dk.length>1?' with Learning on':'')};
+    api.stat&&api.stat('wpm',wpm); api.score(sc); api.over(sc); A.sfx('over'); if(endInfo.newBest||got)burst(CX,90,24,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); showEnd(); };
+  /* ---- How to play card ---- */
+  const canHelp=()=>st=='idle'||st=='done'||st=='saved';
+  const closeHelp=()=>{ helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
+  const openHelp=()=>{ if(helpOpen||!canHelp())return; helpOpen=true;
+    helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='ty-card';
+    const card=mk('div','background:'+PAPER+';border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:456px;max-height:468px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
+    const ln=(hd,tx)=>{ const d=mk('div','font-size:12.5px;line-height:1.28;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
+    card.appendChild(mk('div','font-size:18px;font-weight:700;margin:0 0 5px','How to play'));
+    ln('Type and hand in.','Type the green word, then press Space or Enter. Capital letters count the same. Backspace fixes a slip.');
+    ln('Score.','A right word is 10 points. A missed word scores nothing and takes 5 off at the end, so careful beats fast.');
+    ln('The clock.','Easy 45 seconds, Normal 30, Hard 25 with long words.');
+    ln('The pace canoe.','The pale canoe is your best race. Stay ahead of it!');
+    ln('Home row.','Rest your fingers on A S D F and J K L ; and come back after every reach. F and J have a small bump to feel for.');
+    /* a drawn home row */
+    let hs='<svg viewBox="0 0 330 34" width="330" height="34" style="display:block;margin:2px auto 0" font-family="'+A.font.replace(/"/g,"'")+'" font-size="14" font-weight="700" text-anchor="middle">';
+    'ASDFGHJKL;'.split('').forEach((ch,i)=>{ const hm=i!=4&&i!=5, x=3+i*33; hs+='<rect x="'+x+'" y="3" width="28" height="28" rx="6" fill="'+(hm?'#D5F367':'#EDE9D8')+'" stroke="'+INK+'" stroke-width="2.2"/><text x="'+(x+14)+'" y="21" fill="#015640">'+ch+'</text>'; if(ch=='F'||ch=='J')hs+='<rect x="'+(x+9)+'" y="25" width="10" height="2.6" rx="1.3" fill="'+INK+'"/>'; });
+    const hr=mk('div',''); hr.innerHTML=hs+'</svg>'; card.appendChild(hr);
+    card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your records on this device'));
+    const grid=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:4px');
+    const bw=k=>Math.max(rn('bw_'+k),rn('bw_'+k+'l'));
+    [['Best WPM Easy',bw('e')],['Best WPM Normal',bw('n')],['Best WPM Hard',bw('h')],['Best score',rn('bs')],['Right words',rn('w')],['Races',rn('g')],['Most in a row',rn('ms')],['Races with no miss',rn('cl')]].forEach(r=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px;text-align:center'); const v=mk('div','font-size:14px;font-weight:700',String(r[1])); v.dataset.rec='1'; d.append(v,mk('div','font-size:10px;line-height:1.15',r[0])); grid.appendChild(d); });
+    card.appendChild(grid);
+    card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your canoe (right words typed in all earn more)'));
+    const row=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'), now=skNow();
+    SK.forEach(s=>{ const open=rn('w')>=s.need, bt=mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+      const c2=document.createElement('canvas'); c2.width=84*DPR; c2.height=38*DPR; c2.style.cssText='width:84px;height:38px;display:block;margin:0 auto'; const q=c2.getContext('2d'); q.scale(DPR,DPR); canoe(q,40,29,.58,s.k,-Math.PI/2,false);
+      bt.append(c2,mk('div','',s.n),mk('div','font-weight:500;font-size:10px',open?(now==s.k?'On':'Pick'):s.need+' words')); bt.onclick=e=>{ e.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='ty-ok'; ok.onclick=closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  /* while the card is open it takes Escape / Enter / Space first, so Escape leaves the card before it leaves the game */
+  const helpKey=e=>{ if(!helpOpen)return; if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  window.addEventListener('keydown',helpKey,true);
+  /* keys on the screens. During a race every key belongs to the box (false = the arcade must not swallow Space). After a race only Enter starts the next one: Space is the key you were just pressing. */
+  const offK=A.keys(e=>{ if(st=='play')return false; if(helpOpen||e.repeat||overT>0)return; lastKey=e.key;
+    if(st=='idle'&&(e.key=='Enter'||e.key==' '))start(); else if(st=='saved'&&(e.key=='Enter'||e.key==' '))start(R0); else if(st=='done'&&e.key=='Enter')start(); });
+  const offL=A.loop(dt=>{ t+=dt; if(overT>0)overT-=dt; if(shT>0)shT-=dt; if(strokeT>0)strokeT-=dt; if(st=='play')secT=Math.min(1,secT+dt);
+    scroll+=(typed*STEP-scroll)*Math.min(1,dt*(A.lowFx?30:7));
+    if(ban){ ban.life-=dt; if(ban.life<=0)ban=null; } if(!ban&&banQ.length){ ban={txt:banQ.shift(),life:1.3,t0:1.3}; }
+    for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=300*dt; if(p.life<=0)parts.splice(i,1); }
+    for(let i=pops.length-1;i>=0;i--){ pops[i].life-=dt; if(pops[i].life<=0)pops.splice(i,1); }
+    draw(); });
+  /* a saved race: checked before it is offered; one that cannot be read is left in the save untouched until a new race is under way */
+  { const R=api.resume; if(R&&typeof R=='object'&&R.line!=null){ const num=v=>typeof v=='number'&&v===v&&v>=0&&v<1e7;
+      if(Array.isArray(R.line)&&R.line.length>0&&R.line.length<5000&&R.line.every(w=>typeof w=='string'&&w.length>0&&w.length<40)&&num(R.T)&&R.T>0&&num(R.left)&&R.left>0&&R.left<=R.T&&num(R.typed)&&num(R.errs)&&num(R.wi)&&R.wi<=R.line.length&&Math.floor(R.wi)===R.wi){ R0=R; }
+      else { badSnap=R; console.error('[save] typing: saved race not readable, left untouched'); } } }
+  api.snap&&api.snap(()=>{ if(st=='play'&&left>0&&left<T)return {T,left,typed,errs,line,wi,sk:streak,mx:mxs}; if(st=='saved'&&R0)return R0; return (badSnap&&!fresh)?badSnap:null; });
+  if(R0){ line=R0.line.slice(); wi=R0.wi; typed=R0.typed; errs=R0.errs; T=R0.T; left=R0.left; scroll=typed*STEP; showSaved(); } else showStart();
+  draw();
+  A._dbg=A._dbg||{}; A._dbg.typing={ gp:()=>({st,T,left,typed,errs,wi,word:cur(),len:line.length,streak,mxs,dk,overT,helpOpen,touch:TOUCH,rec:REC,recBad,skin:skNow(),bad:!!badSnap,fresh,lit:litK,val:inp.value,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,end:endInfo,pace:gPace(),scroll,focus:document.activeElement==inp}),
+    help:()=>openHelp(), tick:n=>{ for(let i=0;i<(n||1);i++)tick(); }, set:o=>{ if(o.left!=null)left=o.left; if(o.overT!=null)overT=o.overT; if(o.wi!=null){ wi=o.wi; grow(); refresh(); } if(o.typed!=null)typed=o.typed; if(o.streak!=null)streak=o.streak; } };
+  return()=>{ clearInterval(iv); offK(); offL(); window.removeEventListener('keydown',helpKey,true); b.removeEventListener('pointerdown',refocus); closeHelp(); if(A._dbg)delete A._dbg.typing; };
 }});
 
 const SS = n => Math.min(99999999, 10*(Math.pow(2,Math.max(0,n))-1)); // 1→10, 2→30, 3→70: each round doubles
