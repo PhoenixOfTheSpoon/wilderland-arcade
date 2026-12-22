@@ -84,35 +84,127 @@ A.register('runner', { mount(host, api){
 }});
 
 // =====================================================================================================
-// PINE PINBALL — flippers, bumpers, drop targets and multiball.
+// PINE PINBALL — flippers, bumpers, drop targets and multiball. (39p: Games Polish lap 1)
 // =====================================================================================================
 A.register('pinball', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
-  const {c,g,w,h} = A.canvas(host, 420, 620); c.style.touchAction = 'none';
+  // 39p (Games Polish, lap 1): the canvas sits in a centred wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:420px;height:620px;margin:0 auto'; wrap.dataset.gp = 'pb-wrap'; host.appendChild(wrap);
+  const {c,g,w,h} = A.canvas(wrap, 420, 620); c.style.touchAction = 'none';
   const K = keysDown(); let st = 'ready', balls, score, ballsLeft, t = 0, quiz = false, lFlip = 0, rFlip = 0, lAng = .5, rAng = .5, lUp = false, rUp = false, targets, mult = 1, multT = 0, plunge = 0, charging = false, lights = 0;
-  const BUMP = [{x:140, y:180, r:24, c:'#FF4539'}, {x:280, y:180, r:24, c:'#64CDF5'}, {x:210, y:260, r:24, c:'#F9BF01'}, {x:110, y:330, r:16, c:'#b48cff'}, {x:310, y:330, r:16, c:'#00B451'}];
+  const BUMP = [{x:140, y:180, r:24, c:'#D9624F'}, {x:280, y:180, r:24, c:'#6FA8CF'}, {x:210, y:260, r:24, c:'#E0B84A'}, {x:110, y:330, r:16, c:'#9C86C2'}, {x:310, y:330, r:16, c:'#6FA65A'}];
   // wall segments (x1,y1,x2,y2)
   const WALLS = [[20,620,20,90],[20,90,90,30],[90,30,330,30],[330,30,392,90],[392,90,392,620],[370,620,370,140],[20,470,120,545],[370,470,280,545],[60,400,60,470],[350,400,350,470],[60,470,120,505],[350,470,290,505]];
   const FL = {l:{x:128, y:552, len:62, side:1}, r:{x:282, y:552, len:62, side:-1}};
+  // ---- 39p (Games Polish, lap 1): drawn table, two-thumb touch, hit feel, records, ball looks, How to play card ----
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:w/2-72, y:430, w:144, h:34};
+  // records live on this device only (like wl-plat-rec, wl-maze-rec). They only ever go up.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-pinball-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-pinball-rec', JSON.stringify(REC)); } catch(e) {} };
+  const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = k => { REC[k] = rn(k) + 1; };
+  const SK = [{k:'steel',n:'Steel',need:0},{k:'marble',n:'Blue Marble',need:10000},{k:'acorn',n:'Acorn',need:30000},{k:'gold',n:'Gold Star',need:80000}];   // ball looks, earned by best score
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'steel'; };
+  let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', runBump = 0, runTg = 0, runMb = 0, pb0 = 0, saidBest = false, ban = null, banQ = [], sawTouch = TOUCH, startKey = false, lampT = 0, launchT = 0, lastPow = 0;
+  const trails = new Map();
+  const pop = (x, y, txt, col) => { pops.push({x, y, txt, c:col || '#FBF7EE', t:.9}); if (pops.length > 12) pops.shift(); };
+  const say = txt => { if (banQ.length < 3) banQ.push(txt); };
+  const burst = (x, y, col, n) => { if (A.lowFx) return; for (let i = 0; i < n; i++) { const a = Math.random()*7, sp = 60 + Math.random()*130; parts.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:.45, c:col, r:2 + Math.random()*2.5}); } if (parts.length > 90) parts.splice(0, parts.length - 90); };
+  const checkBest = () => { if (A.immortal) return; const pb = rn('bs'); up('bs', score); let got = null; for (const e of SK) if (e.need && score >= e.need && pb < e.need) got = e;
+    if (pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST SCORE'); }
+    if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; say('NEW BALL: ' + got.n.toUpperCase()); saveRec(); } };
+  // the hooks the old rule lines call: they only count, draw and make sound
+  const onBump = B => { runBump++; inc('bm'); pop(B.x, B.y - B.r - 6, '+' + A.fmt(100*mult), '#F6D45A'); burst(B.x, B.y, B.c, 5); };
+  const onTarget = T => { runTg++; inc('tg'); pop(T.x, T.y + 26, '+' + A.fmt(250*mult), '#F4C3D2'); burst(T.x, T.y, '#D98FA8', 5); };
+  const onSet = mb => { inc('ts'); lampT = 1.2; pop(210, 142, '+' + A.fmt(1000*mult), '#F6D45A'); say('ALL 4 TARGETS: x' + mult + ' FOR 20 SECONDS');
+    if (mb) { runMb++; inc('mb'); say('MULTIBALL'); if (!A.lowFx) shT = .3; burst(200, 120, '#F6D45A', 18); } saveRec(); };
+  const onLose = () => { if (!A.lowFx) shT = .3; if (ballsLeft > 0) say(ballsLeft == 1 ? 'LAST BALL' : ballsLeft + ' BALLS LEFT'); };
+  const onLaunch = pw => { lastPow = pw; launchT = .25; try { A.tone(240 + pw*260, .08, 'triangle', .04); } catch(e) {} };
+  const endRun = () => { overT = .7; inc('g'); checkBest(); saveRec(); };
   const resetTargets = () => { targets = [0,1,2,3].map(i => ({x:150 + i*40, y:100, up:true})); };
   const newBall = () => { balls.push({x:381, y:560, vx:0, vy:0, r:8, inLane:true}); };
-  const reset = () => { if (__skip) { __skip = false; return; } balls = []; score = 0; ballsLeft = A.lives(A.D(5,3,3) + A.U('balls')); mult = 1; resetTargets(); newBall(); api.score(0); };
-  const add = n => { score += n * mult; api.score(score); };
+  const reset = () => { if (__skip) { __skip = false; return; } balls = []; score = 0; ballsLeft = A.lives(A.D(5,3,3) + A.U('balls')); mult = 1; resetTargets(); newBall(); api.score(0); runBump = 0; runTg = 0; runMb = 0; };
+  const add = n => { score += n * mult; api.score(score); checkBest(); };
   const segHit = (b, x1, y1, x2, y2, bounce=0.8, kick=0) => { const dx = x2-x1, dy = y2-y1, L2 = dx*dx+dy*dy; let tt = ((b.x-x1)*dx + (b.y-y1)*dy) / L2; tt = clamp(tt, 0, 1);
     const cx = x1 + tt*dx, cy = y1 + tt*dy, ox = b.x - cx, oy = b.y - cy, d = Math.hypot(ox, oy); if (d < b.r && d > 0) { const nx = ox/d, ny = oy/d, vn = b.vx*nx + b.vy*ny;
       b.x = cx + nx*b.r; b.y = cy + ny*b.r; if (vn < 0) { b.vx -= (1+bounce)*vn*nx; b.vy -= (1+bounce)*vn*ny; } if (kick) { b.vx += nx*kick; b.vy += ny*kick; } return true; } return false; };
   const flipEnd = (f, ang) => { const a = f.side > 0 ? ang : Math.PI - ang; return {x:f.x + Math.cos(a)*f.len*f.side*f.side, y:f.y + Math.sin(a)*f.len}; };
-  const flipAng = up => up ? -0.45 : 0.5;   // flipper target angles; the real angle swings there smoothly (no teleporting through the ball)
+  const flipAng = up2 => up2 ? -0.45 : 0.5;   // flipper target angles; the real angle swings there smoothly (no teleporting through the ball)
   const drain = () => { if (balls.length) return; if (A.immortal) { newBall(); return; }
-    const out = () => { ballsLeft--; if (ballsLeft <= 0) { st = 'over'; A.sfx('over'); stat(api,'pinballBest',score,'max'); api.over(score); } else { newBall(); A.sfx('bad'); } };
+    const out = () => { ballsLeft--; onLose(); if (ballsLeft <= 0) { st = 'over'; A.sfx('over'); stat(api,'pinballBest',score,'max'); endRun(); api.over(score); } else { newBall(); A.sfx('bad'); } };
     quiz = learn2(host, api, 'DRAIN! ANSWER FOR A BALL SAVE', () => { quiz = false; newBall(); }, () => { quiz = false; out(); }); };
-  const offK = A.keys(e => { if (e.key == ' ' || e.key == 'Enter') { if (st != 'play') { reset(); st = 'play'; } } });
-  c.addEventListener('pointerdown', e => { const q = pt(c, e, w, h); if (st != 'play') { reset(); st = 'play'; return; } if (balls.some(b => b.inLane)) { charging = true; return; } if (q.x < w/2) lUp = true; else rUp = true; });
-  const pu = e => { lUp = rUp = false; if (charging) { charging = false; balls.forEach(b => { if (b.inLane) { b.vy = -(500 + plunge*600); b.inLane = false; } }); plunge = 0; } };
-  c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu);
+  const launch = () => { let any = false; balls.forEach(b => { if (b.inLane) { b.vy = -(500 + plunge*600); b.inLane = false; any = true; } }); if (any) onLaunch(plunge); plunge = 0; };
+  // a press that starts a game: never under the card, never in the 0.7 s after the game ended, never from a held key
+  const start = byKey => { if (helpOpen || overT > 0 || st == 'play') return; const cont = __skip; reset(); st = 'play'; startKey = !!byKey; fingers.clear(); lUp = rUp = false; charging = false; plunge = 0;
+    if (!cont) { pb0 = rn('bs'); saidBest = false; newSk = ''; ban = null; banQ = []; pops = []; parts = []; } else if (!pb0) pb0 = rn('bs'); };
+  const offK = A.keys(e => { if ((e.key == ' ' || e.key == 'Enter') && st != 'play') { if (e.repeat) return; start(e.key == ' '); } });
+  // touch: every finger is its own press, so both thumbs can flip at once. With a ball on the plunger a press pulls it instead.
+  const fingers = new Map();
+  const tzAll = () => { lUp = rUp = false; let pl = false; fingers.forEach(z => { if (z == 'l') lUp = true; else if (z == 'r') rUp = true; else pl = true; }); return pl; };
+  const pd = e => { if (helpOpen) return; if (e.pointerType == 'touch') sawTouch = true; const q = pt(c, e, w, h);
+    if (st != 'play') { if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } start(false); return; }
+    try { c.setPointerCapture(e.pointerId); } catch(err) {}
+    fingers.set(e.pointerId, balls.some(b => b.inLane) ? 'p' : q.x < w/2 ? 'l' : 'r'); charging = tzAll(); };
+  const pu = e => { if (!fingers.has(e.pointerId)) return; fingers.delete(e.pointerId); const pl = tzAll(); if (charging && !pl) { charging = false; launch(); } };
+  c.addEventListener('pointerdown', pd); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu);
+  // ---- drawing helpers (the card uses them too) ----
+  const starAt = (q, x, y, R) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r = i % 2 ? R*.45 : R; q.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); } q.closePath(); };
+  const ballAt = (q, x, y, r, look) => { q.lineJoin = 'round'; q.lineCap = 'round'; q.fillStyle = INK; q.beginPath(); q.arc(x, y, r + 1.6, 0, 7); q.fill();
+    q.fillStyle = look == 'marble' ? '#6FA8CF' : look == 'acorn' ? '#C9A26B' : look == 'gold' ? '#E0B84A' : '#C9CCC6'; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill();
+    if (look == 'acorn') { q.fillStyle = '#7C532B'; q.beginPath(); q.arc(x, y, r, Math.PI, 0); q.closePath(); q.fill(); q.fillStyle = INK; q.fillRect(x - r, y - .6, r*2, 1.2); q.fillRect(x - .8, y - r - 3.2, 1.6, 3); }
+    else if (look == 'marble') { q.strokeStyle = '#DCEBF2'; q.lineWidth = r*.28; q.beginPath(); q.arc(x - r*.1, y + r*.2, r*.55, 3.6, 5.9); q.stroke(); q.beginPath(); q.arc(x + r*.15, y - r*.1, r*.5, .4, 2.4); q.stroke(); }
+    else if (look == 'gold') { q.fillStyle = '#FBF1C8'; starAt(q, x, y + r*.05, r*.62); q.fill(); }
+    else { q.fillStyle = 'rgba(255,255,255,.75)'; q.beginPath(); q.arc(x - r*.32, y - r*.32, r*.34, 0, 7); q.fill(); } };
+  // a bumper is a mushroom cap seen from above
+  const bumpAt = (q, x, y, r, col, hit) => { const R = r + (hit ? 3 : 0); q.fillStyle = INK; q.beginPath(); q.arc(x, y, R + 2.5, 0, 7); q.fill(); q.fillStyle = hit ? '#FBF7EE' : col; q.beginPath(); q.arc(x, y, R, 0, 7); q.fill();
+    q.fillStyle = hit ? col : '#FBF7EE'; q.beginPath(); q.arc(x - R*.38, y - R*.3, R*.22, 0, 7); q.fill(); q.beginPath(); q.arc(x + R*.36, y - R*.12, R*.17, 0, 7); q.fill(); q.beginPath(); q.arc(x - R*.02, y + R*.42, R*.2, 0, 7); q.fill();
+    q.strokeStyle = 'rgba(43,42,38,.35)'; q.lineWidth = 1.5; q.beginPath(); q.arc(x, y, R*.72, 0, 7); q.stroke(); };
+  const targetAt = (q, x, y, isUp) => { q.fillStyle = INK; rr(q, x - 16, y - 7, 32, 14, 5); q.fill(); q.fillStyle = isUp ? '#D98FA8' : '#3D4A43'; rr(q, x - 14, y - 5, 28, 10, 3.5); q.fill(); if (isUp) { q.fillStyle = '#F4C3D2'; rr(q, x - 11, y - 3.5, 22, 3, 1.5); q.fill(); } };
+  const lampAt = (q, x, y, on, glow) => { if (on && glow > 0) { q.fillStyle = 'rgba(246,212,90,' + (.35*glow) + ')'; q.beginPath(); q.arc(x, y, 12, 0, 7); q.fill(); } q.fillStyle = INK; q.beginPath(); q.arc(x, y, 7.8, 0, 7); q.fill(); q.fillStyle = on ? '#F6D45A' : '#55665C'; q.beginPath(); q.arc(x, y, 6, 0, 7); q.fill(); if (on) { q.fillStyle = '#FBF1C8'; q.beginPath(); q.arc(x - 1.8, y - 1.8, 2, 0, 7); q.fill(); } };
+  const pineAt = (x, y, s, col) => { g.fillStyle = col; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y - s*(1.5 - k*.42)); g.lineTo(x + s*(.38 + k*.16), y - s*(.78 - k*.42)); g.lineTo(x - s*(.38 + k*.16), y - s*(.78 - k*.42)); g.closePath(); g.fill(); } g.fillRect(x - s*.08, y + s*.02, s*.16, s*.22); };
+  const overlay = (big, lines, col) => { g.fillStyle = 'rgba(1,62,48,.86)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 32px ' + A.font; const y0 = 250 - lines.length*11; A.FT(g, big, w/2, y0);
+    g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*22, w - 24));
+    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 17); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 22); };
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'pb-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 12px;width:408px;max-height:610px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, tx) => { const d = mk('div', 'font-size:12.5px;line-height:1.3;margin:0 0 4px'); d.append(mk('b', '', hd + ' '), document.createTextNode(tx)); card.appendChild(d); };
+    const head = s => card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:6px 0 3px', s));
+    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 3px', 'How to play'));
+    line('Launch.', sawTouch ? 'Hold a finger on the table to pull the plunger and let go. A longer hold is a harder shot.' : 'Hold Space or the down arrow (or hold the mouse button) to pull the plunger and let go. A longer hold is a harder shot.');
+    line('Flip.', sawTouch ? 'Press the left half of the table for the left flipper and the right half for the right one. Two thumbs work together.' : 'The left and right arrows work the flippers. A and D, or Z and the slash key, work too. So does a click on the left or right half.');
+    line('Losing a ball.', 'A ball that falls between the flippers is gone. A weak launch that rolls back is not lost. No balls left ends the game.');
+    const leg = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:5px 0 4px'); leg.dataset.gp = 'pb-leg';
+    [[q => bumpAt(q, 30, 20, 14, '#D9624F', false), 'Mushroom bumper', '100 points for every bounce.'], [q => { targetAt(q, 14, 20, true); targetAt(q, 46, 20, false); }, 'Pink target', '250 points. Knock down all 4 for 1,000 more.'], [q => { lampAt(q, 18, 20, true, 0); lampAt(q, 42, 20, false, 0); }, 'Lamp', 'One lights for every set of 4 targets.']].forEach(([fn, n, tx]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 4px;text-align:center'); d.append(pic(60, 40, fn), mk('div', 'font-size:11.5px;font-weight:700', n), mk('div', 'font-size:10.5px;line-height:1.2', tx)); leg.appendChild(d); });
+    card.appendChild(leg);
+    line('Multiplier.', 'Every set of 4 targets raises it by one (up to x5) for 20 seconds. All points are worth that many times more. The bar at the top shows the time left.');
+    line('Multiball.', 'Every second set of targets drops one more ball on the table, up to 3 at once. The words under the lamps glow when the next set brings one.');
+    head('Your records on this device');
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'pb-rec';
+    [['Best score', 'bs'], ['Bumper bounces', 'bm'], ['Targets down', 'tg'], ['Sets of 4', 'ts'], ['Multiballs', 'mb'], ['Games', 'g']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 1px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.15', rn(k).toLocaleString('en-US')), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    head('Ball (a better best score earns more)');
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(60, 38, q => ballAt(q, 30, 20, 13, e.k)), mk('div', '', open ? e.n : e.need.toLocaleString('en-US') + ' points')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 28px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'pb-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (e.key.length == 1 || e.key.indexOf('Arrow') == 0) e.stopPropagation(); };
+  window.addEventListener('keydown', helpKey, true);
+  const fx = dt => { overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); lampT = Math.max(0, lampT - dt); launchT = Math.max(0, launchT - dt); pops.forEach(q => { q.t -= dt; q.y -= 26*dt; }); pops = pops.filter(q => q.t > 0);
+    parts.forEach(q => { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= .96; q.vy *= .96; }); parts = parts.filter(q => q.t > 0);
+    if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && banQ.length) ban = {txt:banQ.shift(), t:1.7};
+    if (A.lowFx || st != 'play') trails.clear(); else if (balls) { for (const b of balls) { if (b.inLane) { trails.delete(b); continue; } let tr = trails.get(b); if (!tr) { tr = []; trails.set(b, tr); } tr.push(b.x, b.y); if (tr.length > 12) tr.splice(0, 2); } trails.forEach((v, b) => { if (!balls.includes(b)) trails.delete(b); }); } };
   const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && ballsLeft==1, boss: false})); t += dt;
-    if (st == 'play' && !quiz) { const L = K.k.ArrowLeft || K.k.a || K.k.z || lUp, R = K.k.ArrowRight || K.k.d || K.k['/'] || rUp; const down = K.k[' '] || K.k.ArrowDown || charging;
-      if (down && balls.some(b => b.inLane)) plunge = Math.min(1, plunge + dt*1.2); else if (plunge > 0 && !charging) { balls.forEach(b => { if (b.inLane) { b.vy = -(500 + plunge*600); b.inLane = false; } }); plunge = 0; }
+    if (st == 'play' && !quiz) { const L = K.k.ArrowLeft || K.k.a || K.k.A || K.k.z || K.k.Z || lUp, R = K.k.ArrowRight || K.k.d || K.k.D || K.k['/'] || rUp;
+      if (startKey && !K.k[' ']) startKey = false;   /* 39p: the Space that started the game is not a pull on the plunger */
+      const down = (K.k[' '] && !startKey) || K.k.ArrowDown || charging;
+      if (down && balls.some(b => b.inLane)) plunge = Math.min(1, plunge + dt*1.2); else if (plunge > 0 && !charging) launch();
       if (L && !lFlip) A.tone(200,.03,'square',.03); if (R && !rFlip) A.tone(200,.03,'square',.03); lFlip = L ? 1 : 0; rFlip = R ? 1 : 0;
       multT = Math.max(0, multT - dt); if (multT <= 0) mult = 1;
       // small physics steps: the ball never moves more than ~3 px per step, so it can't skip through walls or flippers
@@ -120,33 +212,72 @@ A.register('pinball', { mount(host, api){
       for (let s = 0; s < steps; s++) { const FS = 16; lAng += clamp(flipAng(lFlip) - lAng, -FS*sdt, FS*sdt); rAng += clamp(flipAng(rFlip) - rAng, -FS*sdt, FS*sdt);
       for (const b of balls) { if (b.inLane) { b.x = 381; b.y = 560 + plunge*20; continue; }
         b.vy += 700*sdt; b.x += b.vx*sdt; b.y += b.vy*sdt; const sp = Math.hypot(b.vx, b.vy); if (sp > 1300) { b.vx *= 1300/sp; b.vy *= 1300/sp; }
-        { const r0 = b.r; b.r = r0 + 2; WALLS.forEach(W => segHit(b, ...W)); b.r = r0; }   // walls are 4 px thick if (b.y < 140 && b.x > 360) segHit(b, 330, 30, 392, 90, .6);
-        for (const B of BUMP) { const dx = b.x - B.x, dy = b.y - B.y, d = Math.hypot(dx, dy); if (d < B.r + b.r) { const nx = dx/d, ny = dy/d; b.x = B.x + nx*(B.r+b.r); b.y = B.y + ny*(B.r+b.r); b.vx = nx*620; b.vy = ny*620; B.hit = .15; add(100); A.tone(700 + Math.random()*300,.05,'square',.04); } }
-        for (const T of targets) if (T.up && Math.abs(b.x - T.x) < 16 && Math.abs(b.y - T.y) < 10 + b.r) { T.up = false; b.vy = Math.abs(b.vy) + 50; add(250); A.sfx('coin');
-          if (targets.every(q => !q.up)) { resetTargets(); lights++; mult = Math.min(5, mult + 1); multT = 20; add(1000); if (lights % 2 == 0 && balls.length < 3) { balls.push({x:200, y:120, vx:-150, vy:0, r:8, played:true}); A.sfx('win'); } } }
-        for (const [f, up, ang] of [[FL.l, lFlip, lAng], [FL.r, rFlip, rAng]]) { const e2 = flipEnd(f, ang), swinging = up && Math.abs(ang - flipAng(1)) > .02, r0 = b.r; b.r = r0 + 5; const hit = segHit(b, f.x, f.y, e2.x, e2.y, .5, swinging ? 420 : 0); b.r = r0; if (hit && swinging) b.vy -= 150; }   // flippers are 12 px thick
+        { const r0 = b.r; b.r = r0 + 2; WALLS.forEach(W => segHit(b, ...W)); b.r = r0; }   // walls are 4 px thick
+        for (const B of BUMP) { const dx = b.x - B.x, dy = b.y - B.y, d = Math.hypot(dx, dy); if (d < B.r + b.r) { const nx = dx/d, ny = dy/d; b.x = B.x + nx*(B.r+b.r); b.y = B.y + ny*(B.r+b.r); b.vx = nx*620; b.vy = ny*620; B.hit = .15; add(100); A.tone(700 + Math.random()*300,.05,'square',.04); onBump(B); } }
+        for (const T of targets) if (T.up && Math.abs(b.x - T.x) < 16 && Math.abs(b.y - T.y) < 10 + b.r) { T.up = false; b.vy = Math.abs(b.vy) + 50; add(250); A.sfx('coin'); onTarget(T);
+          if (targets.every(q => !q.up)) { resetTargets(); lights++; mult = Math.min(5, mult + 1); multT = 20; add(1000); let mb = false; if (lights % 2 == 0 && balls.length < 3) { balls.push({x:200, y:120, vx:-150, vy:0, r:8, played:true}); A.sfx('win'); mb = true; } onSet(mb); } }
+        for (const [f, up2, ang] of [[FL.l, lFlip, lAng], [FL.r, rFlip, rAng]]) { const e2 = flipEnd(f, ang), swinging = up2 && Math.abs(ang - flipAng(1)) > .02, r0 = b.r; b.r = r0 + 5; const hit = segHit(b, f.x, f.y, e2.x, e2.y, .5, swinging ? 420 : 0); b.r = r0; if (hit && swinging) b.vy -= 150; }   // flippers are 12 px thick
         if (b.x < 362) b.played = true;   // it has left the launch lane and is in play
-        if (!b.played && b.x > 362 && b.y > 548 && b.vy > 0) { b.inLane = true; b.vx = 0; b.vy = 0; continue; }   // a weak launch rolls back onto the plunger — not a lost ball
+        if (!b.played && b.x > 362 && b.y > 548 && b.vy > 0) { b.inLane = true; b.vx = 0; b.vy = 0; continue; }   // a weak launch rolls back onto the plunger: not a lost ball
         if (b.y > h + 20) b.dead = 1; } }
       balls = balls.filter(b => !b.dead); if (!balls.length) drain(); }
     BUMP.forEach(B => B.hit = Math.max(0, (B.hit||0) - dt));
-    sky(g, w, h, '#0d3a2c', '#05150f'); g.strokeStyle = '#D5F367'; g.lineWidth = 4; g.lineCap = 'round'; WALLS.forEach(([a,b2,c2,d]) => { g.beginPath(); g.moveTo(a,b2); g.lineTo(c2,d); g.stroke(); });
-    g.fillStyle = 'rgba(213,243,103,.08)'; g.beginPath(); g.moveTo(20,620); g.lineTo(20,90); g.lineTo(90,30); g.lineTo(330,30); g.lineTo(392,90); g.lineTo(392,620); g.fill();
-    for (let i = 0; i < 5; i++) { g.fillStyle = i < lights % 6 ? '#F9BF01' : 'rgba(255,255,255,.15)'; g.beginPath(); g.arc(150 + i*30, 420, 6, 0, TAU); g.fill(); }
-    for (const B of BUMP) { g.fillStyle = B.hit ? '#fff' : B.c; g.beginPath(); g.arc(B.x, B.y, B.r + (B.hit ? 3 : 0), 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(B.x - B.r*.3, B.y - B.r*.3, B.r*.35, 0, TAU); g.fill(); }
-    if (targets) for (const T of targets) { g.fillStyle = T.up ? '#ff8fd0' : 'rgba(255,255,255,.12)'; rr(g, T.x - 14, T.y - 5, 28, 10, 4); g.fill(); }
-    for (const [f, ang] of [[FL.l, lAng], [FL.r, rAng]]) { const e2 = flipEnd(f, ang); g.strokeStyle = '#FF8A3C'; g.lineWidth = 12; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(e2.x, e2.y); g.stroke(); }
-    g.fillStyle = '#8D5B1D'; g.fillRect(372, 575 + plunge*20, 18, 45);
-    if (balls) for (const b of balls) { const gr = g.createRadialGradient(b.x-3, b.y-3, 1, b.x, b.y, b.r); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#9aa5a1'); g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fill(); }
-    g.fillStyle = '#fff'; g.font = '700 16px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(score), 28, 22); g.textAlign = 'right'; A.FT(g, (mult > 1 ? '×'+mult+'  ' : '')+'Balls '+ballsLeft, 386, 22);
-    if (st == 'ready') A.overlayText(g, w, h, 'PINE PINBALL', __skip ? 'Saved game · tap or press Space to continue' : '← → (or tap left/right) flip · hold Space or tap to launch');
-    if (st == 'over') A.overlayText(g, w, h, 'GAME OVER', A.fmt(score)+' points · tap to play again'); });
+    fx(Math.min(dt, .05));
+    // ---- drawing ----
+    g.save(); if (shT > 0 && !A.lowFx) g.translate((Math.random() - .5)*7*shT/.3, (Math.random() - .5)*7*shT/.3);
+    // the wooden cabinet
+    g.fillStyle = '#7A5636'; g.fillRect(-8, -8, w + 16, h + 16); g.fillStyle = 'rgba(43,42,38,.16)'; for (let y = 34; y < h; y += 62) g.fillRect(-8, y, w + 16, 2); g.fillStyle = 'rgba(251,247,238,.07)'; for (let y = 34; y < h; y += 62) g.fillRect(-8, y + 2, w + 16, 2);
+    // the felt: a forest floor with a pale trail, pines and rings under the bumpers
+    const table = () => { g.beginPath(); g.moveTo(20,628); g.lineTo(20,90); g.lineTo(90,30); g.lineTo(330,30); g.lineTo(392,90); g.lineTo(392,628); g.closePath(); };
+    g.save(); table(); g.fillStyle = '#2F5D4A'; g.fill(); g.clip();
+    g.fillStyle = '#356852'; g.beginPath(); g.ellipse(205, 250, 150, 190, 0, 0, 7); g.fill();
+    g.fillStyle = '#254A3B'; g.fillRect(370, 90, 24, 540);
+    pineAt(52, 300, 34, '#274F3F'); pineAt(340, 258, 30, '#274F3F'); pineAt(78, 150, 26, '#274F3F'); pineAt(318, 122, 22, '#274F3F'); pineAt(210, 390, 30, '#2A5443');
+    g.strokeStyle = 'rgba(251,247,238,.13)'; g.lineWidth = 3; g.lineCap = 'round'; g.setLineDash([2, 12]); g.beginPath(); g.moveTo(205, 540); g.bezierCurveTo(120, 430, 300, 380, 210, 300); g.stroke(); g.beginPath(); g.moveTo(381, 520); g.lineTo(381, 150); g.stroke(); g.setLineDash([]);
+    BUMP.forEach(B => { g.strokeStyle = 'rgba(251,247,238,.14)'; g.lineWidth = 3; g.beginPath(); g.arc(B.x, B.y, B.r + 9, 0, 7); g.stroke(); });
+    g.fillStyle = 'rgba(43,42,38,.3)'; g.beginPath(); g.moveTo(190, 628); g.lineTo(175, 596); g.lineTo(235, 596); g.lineTo(220, 628); g.closePath(); g.fill();   // the drain
+    g.restore();
+    // the lamps and the multiball words
+    { const n = lights % 6; for (let i = 0; i < 5; i++) lampAt(g, 150 + i*30, 420, i < n, lampT > 0 ? Math.abs(Math.sin(t*14)) : .5 + .5*Math.sin(t*3 + i)); const nx = lights % 2 == 1; g.font = '700 10px ' + A.font; g.textAlign = 'center'; g.fillStyle = nx ? '#F6D45A' : 'rgba(251,247,238,.3)'; A.FT(g, nx ? 'MULTIBALL NEXT' : 'MULTIBALL', 210, 442); }
+    // rails: an ink line with a wooden one on top
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 8; WALLS.forEach(([a,b2,c2,d]) => { g.beginPath(); g.moveTo(a,b2); g.lineTo(c2,d); g.stroke(); }); g.strokeStyle = '#D5B37A'; g.lineWidth = 3.5; WALLS.forEach(([a,b2,c2,d]) => { g.beginPath(); g.moveTo(a,b2); g.lineTo(c2,d); g.stroke(); });
+    if (targets) for (const T of targets) targetAt(g, T.x, T.y, T.up);
+    for (const B of BUMP) bumpAt(g, B.x, B.y, B.r, B.c, B.hit > 0);
+    for (const [f, ang] of [[FL.l, lAng], [FL.r, rAng]]) { const e2 = flipEnd(f, ang); g.strokeStyle = INK; g.lineWidth = 16.5; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(e2.x, e2.y); g.stroke(); g.strokeStyle = '#D9824A'; g.lineWidth = 11.5; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(e2.x, e2.y); g.stroke(); g.strokeStyle = 'rgba(251,247,238,.35)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(f.x + (e2.x - f.x)*.2, f.y + (e2.y - f.y)*.2 - 2.5); g.lineTo(f.x + (e2.x - f.x)*.8, f.y + (e2.y - f.y)*.8 - 2.5); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(f.x, f.y, 3.2, 0, 7); g.fill(); }
+    // the plunger: a spring that squeezes, a wooden knob, and a power bar beside the lane
+    { const py = 570 + plunge*20 - (launchT > 0 ? launchT*40 : 0); g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k <= 6; k++) { const yy = py + 12 + (624 - py - 12)*k/6; g.lineTo(k % 2 ? 386 : 376, yy); } g.stroke();
+      g.fillStyle = INK; rr(g, 372, py - 1.5, 18, 13, 4); g.fill(); g.fillStyle = '#B58350'; rr(g, 374, py + .5, 14, 9, 2.5); g.fill();
+      const inL = st == 'play' && balls && balls.some(b => b.inLane); g.fillStyle = INK; rr(g, 399, 437.5, 13, 125, 6); g.fill(); g.fillStyle = '#EDE9D8'; rr(g, 401.5, 440, 8, 120, 4); g.fill();
+      if (inL && plunge > 0) { g.fillStyle = plunge > .8 ? '#D9624F' : '#E0B84A'; rr(g, 401.5, 560 - 120*plunge, 8, 120*plunge, 4); g.fill(); } else if (lastPow > 0) { g.fillStyle = INK; g.fillRect(399, 559 - 120*lastPow, 13, 2.5); } }
+    // balls with a short trail
+    if (!A.lowFx) trails.forEach(tr => { for (let i = 0; i + 1 < tr.length; i += 2) { g.globalAlpha = .05 + .05*i; g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(tr[i], tr[i + 1], 3 + i*.35, 0, 7); g.fill(); } }); g.globalAlpha = 1;
+    if (balls) for (const b of balls) ballAt(g, b.x, b.y, b.r, skin);
+    parts.forEach(q => { g.globalAlpha = Math.max(0, Math.min(1, q.t*2.6)); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+    g.textAlign = 'center'; pops.forEach(q => { g.globalAlpha = Math.min(1, q.t*2.5); g.font = '700 15px ' + A.font; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.c; A.FT(g, q.txt, q.x, q.y); }); g.globalAlpha = 1;
+    g.restore();
+    // HUD: score pill, the multiplier with its time bar, the balls left, banner, frame
+    { const txt = A.fmt(score || 0); g.font = '700 14px ' + A.font; const pw2 = Math.max(74, g.measureText(txt).width + 24); g.fillStyle = INK; rr(g, 5.5, 3.5, pw2 + 5, 25, 12); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, 8, 6, pw2, 20, 10); g.fill(); g.fillStyle = '#015640'; g.textAlign = 'center'; A.FT(g, txt, 8 + pw2/2, 21, pw2 - 10);
+      if (mult > 1 && st == 'play') { g.fillStyle = INK; rr(g, 163.5, 3.5, 93, 25, 12); g.fill(); g.fillStyle = '#F6D45A'; rr(g, 166, 6, 88, 20, 10); g.fill(); g.fillStyle = INK; g.font = '700 14px ' + A.font; g.textAlign = 'left'; A.FT(g, 'x' + mult, 174, 21); g.fillStyle = 'rgba(43,42,38,.3)'; rr(g, 198, 13, 48, 6, 3); g.fill(); g.fillStyle = multT < 5 && Math.sin(t*12) > 0 ? '#D9624F' : INK; rr(g, 198, 13, Math.max(3, 48*clamp(multT/20, 0, 1)), 6, 3); g.fill(); }
+      const n = clamp(ballsLeft || 0, 0, 99); if (n <= 5) for (let i = 0; i < n; i++) ballAt(g, w - 16 - i*19, 16, 6.5, skin); else { ballAt(g, w - 16, 16, 6.5, skin); g.font = '700 14px ' + A.font; g.textAlign = 'right'; g.lineWidth = 3.5; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText('x ' + n, w - 29, 21); g.fillStyle = '#FBF7EE'; A.FT(g, 'x ' + n, w - 29, 21); } }
+    if (st == 'play' && balls && balls.some(b => b.inLane) && plunge <= 0 && !quiz) { const s = sawTouch ? 'Hold and let go to launch' : 'Hold Space and let go to launch'; g.font = '700 13px ' + A.font; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.globalAlpha = .65 + .35*Math.sin(t*4); g.strokeText(s, 195, 609); g.fillStyle = '#FBF7EE'; A.FT(g, s, 195, 609); g.globalAlpha = 1; }
+    if (ban && st != 'ready') { const a = Math.min(1, ban.t*3, (1.7 - ban.t)*5), by = 40; g.globalAlpha = Math.max(0, a); g.font = '700 14px ' + A.font; const bw = Math.min(w - 110, g.measureText(ban.txt).width + 30); g.fillStyle = INK; rr(g, w/2 - 5 - bw/2 - 2.5, by - 2.5, bw + 5, 31, 15); g.fill(); g.fillStyle = '#F6D45A'; rr(g, w/2 - 5 - bw/2, by, bw, 26, 13); g.fill(); g.fillStyle = INK; g.textAlign = 'center'; A.FT(g, ban.txt, w/2 - 5, by + 18.5, bw - 14); g.globalAlpha = 1; }
+    if (st == 'ready') { if (__skip) overlay('SAVED GAME', [A.fmt(score || 0) + ' points, ' + (ballsLeft == 1 ? '1 ball left' : ballsLeft + ' balls left'), sawTouch ? 'Tap to continue' : 'Space or click to continue']);
+      else overlay('PINE PINBALL', ['Keep the ball on the table.', sawTouch ? 'Hold a finger and let go to launch.' : 'Hold Space and let go to launch.', sawTouch ? 'Press the left or right half to flip.' : 'Left and right arrows flip (or A and D).', 'Knock down all 4 pink targets for a multiplier.', sawTouch ? 'Tap to start' : 'Space or click to start']); }
+    if (st == 'over' && overT <= 0) overlay('GAME OVER', [A.fmt(score || 0) + ' points', 'Bumper bounces ' + A.fmt(runBump) + ', targets ' + A.fmt(runTg) + (runMb ? ', multiballs ' + runMb : ''), 'Best score ' + A.fmt(rn('bs'))].concat(newSk ? ['New ball: ' + newSk] : [], [sawTouch ? 'Tap to play again' : 'Space or click to play again']), '#F6D45A');
+    g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); });
   reset(); st = 'ready';
   A._dbg = A._dbg || {}; A._dbg.pinball = () => ({balls, ballsLeft, st, score});
+  A._dbg.pinball.gp = () => ({st, score, ballsLeft, mult, multT, lights, plunge, charging, quiz:!!quiz, skip:__skip, balls:(balls || []).map(b => ({x:b.x, y:b.y, vx:b.vx, vy:b.vy, inLane:!!b.inLane, played:!!b.played})), targets:(targets || []).map(q => q.up ? 1 : 0).join(''), lUp, rUp, lFlip, rFlip, lAng, rAng, fingers:fingers.size, sawTouch, skin, newSk, rec:REC, recBad, HB, helpOpen, overT, shT, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, trails:trails.size, run:[runBump, runTg, runMb], lastPow, startKey});
+  A._dbg.pinball.help = () => openHelp();
+  A._dbg.pinball.set = o => { if (o.score != null) { score = o.score; api.score(score); } if (o.ballsLeft != null) ballsLeft = o.ballsLeft; if (o.overT != null) overT = o.overT; if (o.multT != null) multT = o.multT; if (o.lights != null) lights = o.lights; if (o.ball && balls && balls[0]) Object.assign(balls[0], o.ball); if (o.kill && balls) balls.forEach(b => { b.inLane = false; b.played = true; b.x = 205; b.y = 660; b.vx = 0; b.vy = 100; }); };
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, balls, score, ballsLeft, mult, multT, targets, lights} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({balls, score, ballsLeft, mult, multT, targets, lights} = R0); api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] pinball resume failed', e); } } }
-  return () => { offK(); offL(); K.off(); };
+  api.snap && api.snap(() => (st == 'play' || st == 'quiz' || (st == 'ready' && __skip)) ? {v:1, balls, score, ballsLeft, mult, multT, targets, lights, rb:runBump, rt:runTg, rm:runMb} : null);   /* 39p: a loaded game that is not continued yet stays saved */
+  { const R0 = api.resume; if (R0 && R0.v == 1) { try { const num = v => typeof v == 'number' && v === v && Math.abs(v) < 1e15;
+      const ok = num(R0.score) && R0.score >= 0 && num(R0.ballsLeft) && R0.ballsLeft >= 1 && Array.isArray(R0.balls) && R0.balls.length <= 3 && R0.balls.every(b => b && num(b.x) && num(b.y) && num(b.vx) && num(b.vy) && num(b.r) && b.r > 0) && Array.isArray(R0.targets) && R0.targets.length == 4 && R0.targets.every(q => q && num(q.x) && num(q.y));
+      if (!ok) console.error('[save] pinball: the saved game is not readable, it is left alone');
+      else { ({balls, score, ballsLeft, targets} = R0); mult = num(R0.mult) ? clamp(Math.floor(R0.mult), 1, 5) : 1; multT = num(R0.multT) ? Math.max(0, R0.multT) : 0; lights = num(R0.lights) ? Math.max(0, Math.floor(R0.lights)) : 0;
+        runBump = Math.max(0, Math.floor(Number(R0.rb)) || 0); runTg = Math.max(0, Math.floor(Number(R0.rt)) || 0); runMb = Math.max(0, Math.floor(Number(R0.rm)) || 0); api.score(score); __skip = true; st = 'ready'; } } catch(e) { console.error('[save] pinball resume failed', e); } } }
+  return () => { offK(); offL(); K.off(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); };
 }});
 
 // FISHING HOLE — endless dive fishing. Drop your hook, steer AROUND fish on the way down (touching one starts the reel-up early),
