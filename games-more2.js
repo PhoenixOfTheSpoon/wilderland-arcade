@@ -17,25 +17,133 @@ const sky = (g, w, h, a, b) => { const gr = g.createLinearGradient(0,0,0,h); gr.
 // =====================================================================================================
 A.register('runner', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
-  const {c,g,w,h} = A.canvas(host, 560, 320); c.style.touchAction = 'none';
+  // 40h (Games Polish, lap 1): the canvas sits in a centred wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:560px;height:320px;margin:0 auto'; wrap.dataset.gp = 'tr-wrap'; host.appendChild(wrap);
+  const {c,g,w,h} = A.canvas(wrap, 560, 320); c.style.touchAction = 'none';
   const GROUND = h - 50, GRAV = 1500; let st = 'ready', p, obs, items, speed, dist, score, acorns, lives, t = 0, spawnT = 0, quiz = false, duck = false, hills = [], nextAt = 0, jumpBuf = 0;
   // Fairness: the top speed is capped, and obstacles are spaced by distance so there is always time to land and react.
   const MAXS = () => A.D(380, 430, 480), START = () => A.D(230, 270, 310), JV = () => 560 * (1 + .04*A.U('spring')), AIR = () => 2*JV()/GRAV;
   const REACT = () => A.D(.6, .48, .4);   // seconds of reaction time guaranteed between patterns
   const intensity = () => Math.max(0, Math.floor((dist - 6000) / 4000));   // grows after you've run a while (mostly once top speed is reached)
   for (let i = 0; i < 6; i++) hills.push({x:i*120, h:40 + Math.random()*50});
+  // ---- 40h: feel, drawn art, records, coats, the card. Nothing below changes a rule, a hitbox or the score. ----
+  const INK = (A.HS && A.HS.INK) || '#2B2118', HB = {x:w/2 - 62, y:262, w:124, h:32}, PX = 90;
+  let overT = 0, shT = 0, flashT = 0, pops = [], parts = [], ban = null, banQ = [], helpOpen = false, helpEl = null, sawTouch = false, air = false, kDuck = false, kJump = false, dbgDuck = false;
+  let pend = null, badSnap = null, nextMark = 500, stage = 0, duskT = 0, nightT = 0, topSaid = false, newBest = false, newCoat = '', runHits = 0;
+  const fingers = new Map();   // every finger is its own press: 'd' ducks, 'j' jumped
+  try { sawTouch = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); } catch (e) {}
+  const SK = [{k:'rust', n:'Rust', need:0, a:'#C8742C', b:'#8D5B1D'}, {k:'moss', n:'Moss', need:5000, a:'#7C9A4E', b:'#4F6B33'}, {k:'dusk', n:'Dusk blue', need:25000, a:'#6F86A8', b:'#465C7C'}, {k:'gold', n:'Gold star', need:80000, a:'#E3B23C', b:'#A87A1E'}];
+  // records on this device: they only ever go up; a file that cannot be read is never written over
+  let REC = {}, recBad = false;
+  try { const raw = localStorage.getItem('wl-runner-rec'); if (raw != null) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch (e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return isFinite(v) && v > 0 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-runner-rec', JSON.stringify(REC)); } catch (e) {} };
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('td') >= e.need ? e : SK[0]; };
+  const metres = () => Math.floor((dist || 0)/10);
+  const say = s => { banQ.push(s); if (banQ.length > 3) banQ.shift(); };
+  const pop = (x, y, txt, col) => { pops.push({x, y, txt, col:col || '#FBF7EE', t:.8}); if (pops.length > 8) pops.shift(); };
+  const burst = (x, y, col, n, up) => { if (low()) return; for (let i = 0; i < n; i++) parts.push({x, y, vx:(Math.random() - .7)*120, vy:-(up || 40) - Math.random()*60, t:.3 + Math.random()*.2, c:col}); if (parts.length > 60) parts.splice(0, parts.length - 60); };
+  const syncRun = () => { nextMark = (Math.floor(metres()/500) + 1)*500; stage = Math.floor(metres()/1500) % 3; topSaid = speed >= MAXS() - .5; };
   const reset = () => { if (__skip) { __skip = false; return; } p = {y:GROUND, vy:0, jumps:0, inv:0}; obs = []; items = []; speed = START(); dist = 0; score = 0; acorns = 0; lives = A.lives(1 + A.U('life')); nextAt = 500; jumpBuf = 0; api.score(0); };
-  const jump = () => { if (st != 'play') { if (st != 'quiz') { reset(); st = 'play'; } return; } const maxJ = 2 + (A.U('double') ? 1 : 0); if (p.jumps < maxJ) { p.vy = -JV(); p.jumps++; A.tone(520 + p.jumps*120,.06,'triangle',.04); } else jumpBuf = .15; };   // a press just before landing still counts
-  const offK = A.keys(e => { if (e.type != 'keydown') return; if (e.key == ' ' || e.key == 'ArrowUp' || e.key == 'w' || e.key == 'Enter') jump(); if (e.key == 'ArrowDown' || e.key == 's') duck = true; });
-  const ku = e => { if (e.key == 'ArrowDown' || e.key == 's') duck = false; }; window.addEventListener('keyup', ku);
-  let downY = null; c.addEventListener('pointerdown', e => { downY = pt(c, e, w, h).y; if (pt(c, e, w, h).y > h*.7 && st == 'play') duck = true; else jump(); });
-  const pu = () => { duck = false; downY = null; }; c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu);
-  const hit = () => { if (p.inv > 0 || A.immortal) return; lives--; p.inv = 1.5; A.sfx('bad');
-    if (lives <= 0) { st = 'quiz'; quiz = learn2(host, api, 'OOF! ANSWER TO KEEP RUNNING', () => { lives = 1; p.inv = 2; st = 'play'; }, () => { st = 'over'; A.sfx('over'); stat(api,'runnerBest',score,'max'); api.over(score); }); } };
-  const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && lives==1, boss: false})); t += dt; dt = Math.min(dt, .033);
+  const jump = () => { if (st != 'play') { if (st != 'quiz') { reset(); st = 'play'; pend = null; badSnap = null; newBest = false; newCoat = ''; runHits = 0; pops = []; parts = []; banQ = []; ban = null; air = p.y < GROUND - .5; syncRun(); } return; } const maxJ = 2 + (A.U('double') ? 1 : 0); if (p.jumps < maxJ) { p.vy = -JV(); p.jumps++; A.tone(520 + p.jumps*120,.06,'triangle',.04); burst(PX - 4, p.y, 'rgba(251,247,238,.85)', p.jumps == 1 ? 3 : 5, 10); } else jumpBuf = .15; };   // a press just before landing still counts
+  // a fresh key press or finger: it never starts a run under the card, during a question or in the first 0.7 s of the end screen
+  const press = () => { if (helpOpen || st == 'quiz') return; if (st == 'over' && overT > 0) return; jump(); };
+  const onDuck = () => { if (st == 'play') A.tone(240, .05, 'triangle', .03); };
+  const offK = A.keys(e => { if (e.type != 'keydown' || helpOpen) return; const k = e.key.length == 1 ? e.key.toLowerCase() : e.key;
+    if (k == ' ' || k == 'ArrowUp' || k == 'w' || k == 'Enter') { if (!e.repeat) { kJump = true; press(); } }
+    else if (k == 'ArrowDown' || k == 's') { if (!kDuck) onDuck(); kDuck = true; } });
+  const ku = e => { const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; if (k == 'ArrowDown' || k == 's') kDuck = false; if (k == ' ' || k == 'ArrowUp' || k == 'w' || k == 'Enter') kJump = false; }; window.addEventListener('keyup', ku);
+  const bl = () => { kDuck = false; kJump = false; fingers.clear(); }; window.addEventListener('blur', bl);
+  const inHB = q => q.x >= HB.x - 6 && q.x <= HB.x + HB.w + 6 && q.y >= HB.y - 6 && q.y <= HB.y + HB.h + 6;
+  c.addEventListener('pointerdown', e => { if (e.pointerType == 'touch') sawTouch = true; if (e.button > 0 || helpOpen) return; const q = pt(c, e, w, h);
+    if (st != 'play') { if (st != 'quiz' && inHB(q)) { openHelp(); return; } press(); return; }
+    try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    if (q.y > h*.7) { fingers.set(e.pointerId, 'd'); onDuck(); } else { fingers.set(e.pointerId, 'j'); jump(); } });
+  const pu = e => { fingers.delete(e.pointerId); }; c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu);
+  const fDuck = () => { for (const v of fingers.values()) if (v == 'd') return true; return false; };
+  const endRun = () => { overT = .7; kJump = false; fingers.clear(); if (A.immortal) return; const m = metres(), before = skNow().k, had = SK.filter(e => rn('td') >= e.need).length;
+    newBest = score > rn('bs') && rn('g') > 0; REC.g = rn('g') + 1; REC.bs = Math.max(rn('bs'), score); REC.bd = Math.max(rn('bd'), m); REC.ba = Math.max(rn('ba'), acorns); REC.ac = rn('ac') + acorns; REC.td = rn('td') + m;
+    const open = SK.filter(e => rn('td') >= e.need); if (open.length > had) { const e = open[open.length - 1]; newCoat = e.n; if (REC.sk == null || REC.sk == before) REC.sk = e.k; }
+    saveRec(); };
+  const hit = () => { if (p.inv > 0 || A.immortal) return; lives--; p.inv = 1.5; A.sfx('bad'); runHits++; flashT = .18; if (!low()) shT = .25; pop(PX + 4, p.y - 58, 'OUCH!', '#F3B6A6'); burst(PX, p.y - 20, '#F3B6A6', 8, 60);
+    if (lives <= 0) { st = 'quiz'; quiz = learn2(host, api, 'OOF! ANSWER TO KEEP RUNNING', () => { lives = 1; p.inv = 2; st = 'play'; }, () => { st = 'over'; A.sfx('over'); stat(api,'runnerBest',score,'max'); endRun(); api.over(score); }); } };
+  // ---- drawing: everything takes a context so the card can show the same pictures ----
+  const ol = (q, lw) => { q.lineWidth = lw || 2.5; q.strokeStyle = INK; q.lineJoin = 'round'; q.lineCap = 'round'; q.stroke(); };
+  const acornAt = (q, x, y, s) => { s = s || 1; q.fillStyle = '#C8853A'; q.beginPath(); q.ellipse(x, y + 3*s, 6.5*s, 8*s, 0, 0, TAU); q.fill(); ol(q, 2); q.fillStyle = '#7A4A1A'; q.beginPath(); q.moveTo(x - 8*s, y - 1*s); q.quadraticCurveTo(x, y - 12*s, x + 8*s, y - 1*s); q.closePath(); q.fill(); ol(q, 2); q.beginPath(); q.moveTo(x, y - 7*s); q.lineTo(x + 2*s, y - 11*s); ol(q, 2); };
+  const heartAt = (q, x, y, s) => { q.fillStyle = '#C8553D'; q.beginPath(); q.moveTo(x, y + 6*s); q.bezierCurveTo(x - 10*s, y - 1*s, x - 6*s, y - 9*s, x, y - 3*s); q.bezierCurveTo(x + 6*s, y - 9*s, x + 10*s, y - 1*s, x, y + 6*s); q.closePath(); q.fill(); ol(q, 2); };
+  const logAt = (q, x, y, ww, hh) => { q.fillStyle = '#8A5A2B'; rr(q, x, y - hh, ww, hh, 8); q.fill(); ol(q); q.strokeStyle = '#6B4420'; q.lineWidth = 1.5; q.beginPath(); q.moveTo(x + 7, y - hh*.66); q.lineTo(x + ww - 14, y - hh*.66); q.moveTo(x + 5, y - hh*.3); q.lineTo(x + ww - 16, y - hh*.3); q.stroke();
+    q.fillStyle = '#D9B27A'; q.beginPath(); q.ellipse(x + ww - 5, y - hh/2, 5, hh/2 - 2, 0, 0, TAU); q.fill(); ol(q, 2); q.strokeStyle = '#A87A45'; q.lineWidth = 1.2; q.beginPath(); q.ellipse(x + ww - 5, y - hh/2, 2, hh/4, 0, 0, TAU); q.stroke(); };
+  const rockAt = (q, x, y, ww, hh) => { q.fillStyle = '#9A9C9E'; q.beginPath(); q.moveTo(x, y); q.lineTo(x + 6, y - hh); q.lineTo(x + ww - 4, y - hh + 8); q.lineTo(x + ww, y); q.closePath(); q.fill(); ol(q);
+    q.fillStyle = '#C3C5C4'; q.beginPath(); q.moveTo(x + 8, y - hh + 5); q.lineTo(x + ww - 8, y - hh + 11); q.lineTo(x + ww*.45, y - hh*.45); q.closePath(); q.fill(); q.strokeStyle = '#6F7173'; q.lineWidth = 1.5; q.beginPath(); q.moveTo(x + ww*.45, y - hh*.45); q.lineTo(x + ww*.4, y - 3); q.stroke(); };
+  const branchAt = (q, x, y, ww, hh, top) => { [x + 10, x + ww - 12].forEach(rx => { q.beginPath(); q.moveTo(rx, top); q.lineTo(rx, y - hh + 2); q.lineWidth = 5; q.strokeStyle = INK; q.stroke(); q.lineWidth = 2; q.strokeStyle = '#C9A46A'; q.stroke(); });
+    q.fillStyle = '#7A4F28'; rr(q, x, y - hh, ww, hh, 7); q.fill(); ol(q); q.strokeStyle = '#5C3A1C'; q.lineWidth = 1.5; q.beginPath(); q.moveTo(x + 8, y - hh/2); q.lineTo(x + ww - 22, y - hh/2); q.stroke();
+    q.fillStyle = '#6FA24A'; q.beginPath(); q.ellipse(x + ww - 6, y - hh/2 - 2, 10, 8, -.3, 0, TAU); q.fill(); ol(q, 2); };
+  const birdAt = (q, x, y, f) => { const cx = x + 15, cy = y - 9; q.fillStyle = '#E3B23C'; q.beginPath(); q.moveTo(cx - 11, cy - 3); q.lineTo(cx - 19, cy); q.lineTo(cx - 11, cy + 3); q.closePath(); q.fill(); ol(q, 2);
+    q.fillStyle = '#5B6478'; q.beginPath(); q.moveTo(cx + 9, cy - 2); q.lineTo(cx + 19, cy - 5); q.lineTo(cx + 17, cy + 3); q.closePath(); q.fill(); ol(q, 2); q.beginPath(); q.ellipse(cx, cy, 12, 7.5, 0, 0, TAU); q.fill(); ol(q);
+    q.fillStyle = '#8590A6'; q.beginPath(); q.moveTo(cx - 5, cy - 2); q.lineTo(cx + 3, cy - 4 - f*1.9); q.lineTo(cx + 8, cy - 1); q.closePath(); q.fill(); ol(q, 2); q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(cx - 6, cy - 2, 2.6, 0, TAU); q.fill(); q.fillStyle = INK; q.beginPath(); q.arc(cx - 6.6, cy - 2, 1.3, 0, TAU); q.fill(); };
+  // the runner, feet at (x, y); ph is the old body height (44 up, 24 ducking); run swings the legs
+  const foxAt = (q, x, y, ph, run, coat) => { const lowp = ph < 30, top = y - ph;
+    q.fillStyle = coat.a; q.beginPath(); q.ellipse(x - 19, top + (lowp ? 8 : 17), 9, lowp ? 12 : 16, lowp ? -1.2 : -.6, 0, TAU); q.fill(); ol(q); q.fillStyle = '#FBF1DC'; q.beginPath(); q.arc(x - (lowp ? 29 : 25), top + (lowp ? 4 : 6), 4, 0, TAU); q.fill(); ol(q, 1.5);
+    [[x - 6, -run], [x + 6, run]].forEach(([lx, s]) => { q.beginPath(); q.moveTo(lx, y - 9); q.lineTo(lx + s*6, y - 1); q.lineWidth = 8; q.strokeStyle = INK; q.lineCap = 'round'; q.stroke(); q.lineWidth = 4; q.strokeStyle = coat.b; q.stroke(); });
+    q.fillStyle = coat.a; q.beginPath(); q.moveTo(x + 1, top + 3); q.lineTo(x + 4, top - (lowp ? 5 : 9)); q.lineTo(x + 10, top + 2); q.closePath(); q.fill(); ol(q, 2);
+    rr(q, x - 14, top, lowp ? 32 : 28, ph - 8, lowp ? 8 : 10); q.fill(); ol(q);
+    q.fillStyle = '#FBF1DC'; q.beginPath(); q.arc(x + (lowp ? 9 : 6), top + (lowp ? 8 : 11), lowp ? 5.5 : 7, 0, TAU); q.fill(); q.fillStyle = INK; q.beginPath(); q.arc(x + (lowp ? 11 : 8), top + (lowp ? 7 : 10), 2.2, 0, TAU); q.fill();
+    q.beginPath(); q.arc(x + (lowp ? 18 : 14), top + (lowp ? 10 : 15), 2, 0, TAU); q.fill(); };
+  const signAt = (q, x, m) => { q.fillStyle = '#8A5A2B'; q.fillRect(x - 3, GROUND - 44, 6, 44); q.strokeStyle = INK; q.lineWidth = 2; q.strokeRect(x - 3, GROUND - 44, 6, 44); q.fillStyle = '#EBD9A8'; rr(q, x - 27, GROUND - 62, 54, 22, 5); q.fill(); ol(q, 2); q.fillStyle = '#4A3520'; q.font = '700 11px ' + A.font; q.textAlign = 'center'; q.fillText(A.fmt(m) + ' m', x, GROUND - 47); };
+  const scene = () => { sky(g, w, h, '#A9DDF2', '#EAF6F4');
+    if (duskT > .01) { g.globalAlpha = duskT; sky(g, w, GROUND, '#E59A5C', '#F6DDA8'); g.globalAlpha = 1; }
+    if (nightT > .01) { g.globalAlpha = nightT; sky(g, w, GROUND, '#1F2A4A', '#55648C'); g.fillStyle = '#FBF7EE'; for (let i = 0; i < 22; i++) { const sx = (i*97 + 31) % w, sy = (i*53 + 11) % 150; g.fillRect(sx, sy, i % 3 ? 2 : 3, i % 3 ? 2 : 3); } g.globalAlpha = 1; }
+    const sy = 54 + duskT*90 + nightT*230; if (sy < GROUND - 30) { g.fillStyle = '#F6D45A'; g.beginPath(); g.arc(470, sy, 22, 0, TAU); g.fill(); ol(g); }
+    if (nightT > .01) { g.globalAlpha = nightT; g.fillStyle = '#F3EBD2'; g.beginPath(); g.arc(120, 58, 17, 0, TAU); g.fill(); ol(g); g.fillStyle = '#D9D0B4'; g.beginPath(); g.arc(114, 53, 4, 0, TAU); g.arc(125, 63, 3, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    g.fillStyle = 'rgba(251,247,238,' + (.9 - nightT*.55) + ')'; for (let i = 0; i < 3; i++) { const cx = (((i*230 + 60 - t*6 - (dist || 0)*.08) % 700) + 700) % 700 - 70, cy = 46 + i*26; g.beginPath(); g.ellipse(cx, cy, 30, 10, 0, 0, TAU); g.ellipse(cx - 14, cy - 7, 14, 9, 0, 0, TAU); g.ellipse(cx + 12, cy - 8, 17, 11, 0, 0, TAU); g.fill(); }
+    g.fillStyle = '#8FC27A'; for (const hh of hills) { g.beginPath(); g.moveTo(hh.x - 80, GROUND); g.quadraticCurveTo(hh.x, GROUND - hh.h*2, hh.x + 80, GROUND); g.fill(); ol(g, 2); }
+    for (let i = 0; i < 8; i++) { const tx = ((i*90 - (dist || 0)*.6) % 720 + 720) % 720 - 60; g.fillStyle = '#6B4A2B'; g.fillRect(tx + 16, GROUND - 14, 8, 14); g.fillStyle = i % 2 ? '#3E8A5C' : '#357A50';
+      g.beginPath(); g.moveTo(tx - 2, GROUND - 12); g.lineTo(tx + 20, GROUND - 50); g.lineTo(tx + 42, GROUND - 12); g.closePath(); g.fill(); ol(g, 2); g.beginPath(); g.moveTo(tx + 4, GROUND - 40); g.lineTo(tx + 20, GROUND - 74); g.lineTo(tx + 36, GROUND - 40); g.closePath(); g.fill(); ol(g, 2); }
+    if (duskT > .01) { g.fillStyle = 'rgba(214,120,60,' + (.16*duskT) + ')'; g.fillRect(0, 0, w, GROUND); } if (nightT > .01) { g.fillStyle = 'rgba(20,28,70,' + (.34*nightT) + ')'; g.fillRect(0, 0, w, GROUND); }
+    for (let m = Math.max(500, Math.ceil((metres() - 20)/500)*500); m*10 - (dist || 0) + PX < w + 40; m += 500) signAt(g, PX + m*10 - (dist || 0), m);
+    g.fillStyle = '#9A6A32'; g.fillRect(0, GROUND, w, h - GROUND); g.fillStyle = '#7A5226'; for (let i = 0; i < 12; i++) { const x = ((i*53 - (dist || 0)) % 636 + 636) % 636 - 20; g.beginPath(); g.ellipse(x, GROUND + 18 + (i*37 % 26), 5, 2, 0, 0, TAU); g.fill(); }
+    g.fillStyle = '#6FA24A'; g.fillRect(0, GROUND, w, 9); g.fillStyle = '#5A8A3A'; for (let i = 0; i < 9; i++) { const x = ((i*67 - (dist || 0)) % 603 + 603) % 603 - 20; g.beginPath(); g.moveTo(x, GROUND + 9); g.lineTo(x + 4, GROUND + 15); g.lineTo(x + 8, GROUND + 9); g.fill(); }
+    g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(0, GROUND + 9); g.lineTo(w, GROUND + 9); g.stroke(); };
+  const overlay = (big, lines, col) => { g.fillStyle = 'rgba(1,62,48,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 32px ' + A.font; const y0 = 152 - lines.length*11; g.fillText(big, w/2, y0);   /* low enough to stay clear of the arcade's own notes at the top */
+    g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; lines.forEach((s, i) => g.fillText(s, w/2, y0 + 32 + i*22, w - 24));
+    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 17); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; g.fillText('How to play', w/2, HB.y + 22); };
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'tr-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:5px 12px;width:552px;max-height:316px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); const born = performance.now(), old = () => performance.now() - born > 400; helpEl.onclick = () => { if (old()) closeHelp(); };   /* the tap that opened the card must not close it or press a button on it */
+    const line = (hd, tx) => { const d = mk('div', 'font-size:11.5px;line-height:1.22;margin:0 0 2px'); d.append(mk('b', '', hd + ' '), document.createTextNode(tx)); card.appendChild(d); };
+    const head = s => card.appendChild(mk('div', 'font-size:11.5px;font-weight:700;margin:3px 0 2px', s));
+    card.appendChild(mk('div', 'font-size:15px;font-weight:700;margin:0 0 1px', 'How to play'));
+    line('Jump.', sawTouch ? 'Tap the sky to jump. Tap again in the air for a double jump.' : 'Space, W or the up arrow. Press again in the air for a double jump. Hold it to hop again as you land.');
+    line('Duck.', sawTouch ? 'Hold the bottom of the screen. In the air it drops you fast.' : 'Hold the down arrow or S. In the air it drops you fast.');
+    line('Points.', '1 for every metre and 20 for an acorn. A hit costs a heart, and the run ends with none left. The trail speeds up to a top speed, and the sky goes from day to sunset to night.');
+    const strip = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;margin:3px 0 0'); strip.dataset.gp = 'tr-pics';
+    [['Log: jump', q => logAt(q, 13, 28, 34, 24)], ['Rock: jump', q => rockAt(q, 15, 28, 30, 25)], ['Tall rock: jump twice', q => { q.scale(.48, .48); rockAt(q, 46, 60, 32, 58); }], ['Hanging log: duck', q => branchAt(q, 2, 27, 56, 15, 0)], ['Bird: duck', q => birdAt(q, 15, 25, 3)], ['Acorn: 20 points', q => acornAt(q, 30, 15, 1.05)]].forEach(([n, fn]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:1px 1px 2px'); d.dataset.pic = n; d.append(pic(60, 30, fn), mk('div', 'font-size:9.5px;font-weight:600;line-height:1.1', n)); strip.appendChild(d); });
+    card.appendChild(strip);
+    head('Your records on this device');
+    const grid = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'tr-rec';
+    [['Best score', 'bs'], ['Longest run', 'bd', ' m'], ['Most acorns', 'ba'], ['Acorns', 'ac'], ['Metres run', 'td'], ['Runs', 'g']].forEach(([n, k, u]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:1px 1px'); d.append(mk('div', 'font-size:13px;font-weight:700;line-height:1.15', A.fmt(rn(k)) + (u || '')), mk('div', 'font-size:9.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+    card.appendChild(grid);
+    head('Coat (the metres you have run in all earn more)');
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = rn('td') >= e.need, bt = mk('button', 'border:'+(cur.k == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur.k == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:1px 2px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(64, 31, q => { q.scale(.56, .56); foxAt(q, 62, 53, 44, .5, e); }), mk('div', '', open ? e.n : e.need.toLocaleString('en-US') + ' m')); if (open) bt.onclick = () => { if (!old()) return; REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:4px auto 0;border:none;border-radius:999px;padding:4px 26px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'tr-ok'; ok.onclick = () => { if (old()) closeHelp(); }; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (e.key.length == 1 || e.key.indexOf('Arrow') == 0) e.stopPropagation(); };
+  window.addEventListener('keydown', helpKey, true);
+  const fx = dt => { overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); flashT = Math.max(0, flashT - dt); pops.forEach(q => { q.t -= dt; q.y -= 34*dt; }); pops = pops.filter(q => q.t > 0);
+    parts.forEach(q => { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += 300*dt; }); parts = parts.filter(q => q.t > 0);
+    if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && banQ.length) ban = {txt:banQ.shift(), t:1.6};
+    const d1 = stage == 1 ? 1 : 0, d2 = stage == 2 ? 1 : 0; duskT += clamp(d1 - duskT, -dt*.5, dt*.5); nightT += clamp(d2 - nightT, -dt*.5, dt*.5); };
+  const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && lives==1, boss: false})); t += dt; dt = Math.min(dt, .033); duck = kDuck || dbgDuck || fDuck(); fx(dt);
     if (st == 'play') { speed = Math.min(MAXS(), speed + dt * A.D(4,6,8)); dist += speed*dt;
       if (duck && p.y < GROUND) p.vy += 2600*dt;   // ducking in the air drops you fast
-      p.vy += GRAV*dt; p.y += p.vy*dt; if (p.y >= GROUND) { p.y = GROUND; p.vy = 0; p.jumps = 0; if (jumpBuf > 0) { jumpBuf = 0; jump(); } } p.inv = Math.max(0, p.inv - dt); jumpBuf = Math.max(0, jumpBuf - dt);
+      p.vy += GRAV*dt; p.y += p.vy*dt; if (p.y >= GROUND) { p.y = GROUND; p.vy = 0; p.jumps = 0; const landed = air; if (air) { air = false; A.tone(150, .04, 'triangle', .03); burst(PX - 2, GROUND, 'rgba(251,247,238,.85)', 4, 10); } if (jumpBuf > 0) { jumpBuf = 0; jump(); } else if (landed && kJump) jump(); } if (p.y < GROUND - .5) air = true; p.inv = Math.max(0, p.inv - dt); jumpBuf = Math.max(0, jumpBuf - dt);
       // patterns appear at the right edge; the next one is at least (air time + reaction time) of running away
       if (dist + w + 20 >= nextAt) { const lvl = intensity(), r = Math.random(), X = w + 20, J = speed*AIR();
         const pats = [['log'], ['rock'], ['branch'], ['bird']];
@@ -55,32 +163,47 @@ A.register('runner', { mount(host, api){
       // forgiving hitboxes: a slimmer runner and obstacles trimmed by 4 px
       const ph = duck && p.y >= GROUND ? 22 : 42, px = 90;
       for (const o of obs) { o.x -= speed*dt; if (o.x + 4 < px + 10 && o.x + o.w - 4 > px - 10 && p.y - ph < o.y - 3 && p.y > o.y - o.h + 4) { o.x = -999; hit(); } }
-      for (const it of items) { it.x -= speed*dt; if (Math.abs(it.x - px) < 18 && Math.abs(it.y - (p.y - 22)) < 26 + 6*A.U('magnet')) { it.x = -999; acorns++; A.sfx('coin'); } }
+      for (const it of items) { it.x -= speed*dt; if (Math.abs(it.x - px) < 18 && Math.abs(it.y - (p.y - 22)) < 26 + 6*A.U('magnet')) { pop(px + 14, it.y - 8, '+20', '#F6D45A'); burst(px + 6, it.y, '#F6D45A', 4, 50); it.x = -999; acorns++; A.sfx('coin'); } }
       obs = obs.filter(o => o.x > -80); items = items.filter(it => it.x > -20);
-      score = Math.floor(dist/10) + acorns*20; api.score(score); }
+      if (st != 'over') { score = Math.floor(dist/10) + acorns*20; api.score(score); }   /* 40h: the end screen shows the score that was handed in */
+      if (st == 'play') { const m = metres(); if (m >= nextMark) { A.tone(660, .07, 'triangle', .04); A.tone(880, .09, 'triangle', .04, .07); if (nextMark % 1000 == 0) say(A.fmt(nextMark) + ' m'); nextMark += 500; }
+        const sg = Math.floor(m/1500) % 3; if (sg != stage) { stage = sg; say(['MORNING', 'SUNSET', 'NIGHT RUN'][sg]); }
+        if (!topSaid && speed >= MAXS() - .5) { topSaid = true; say('TOP SPEED'); } } }
     for (const hh of hills) { hh.x -= (st == 'play' ? speed*.3 : 20)*dt; if (hh.x < -120) hh.x += 720; }
-    sky(g, w, h, '#9fe0ff', '#e8f8ff'); g.fillStyle = '#7cc46a'; for (const hh of hills) { g.beginPath(); g.moveTo(hh.x-80, GROUND); g.quadraticCurveTo(hh.x, GROUND - hh.h*2, hh.x+80, GROUND); g.fill(); }
-    g.fillStyle = '#2f7a4f'; for (let i = 0; i < 8; i++) { const tx = ((i*90 - dist*.6) % 720 + 720) % 720 - 60; g.beginPath(); g.moveTo(tx, GROUND); g.lineTo(tx+20, GROUND-70); g.lineTo(tx+40, GROUND); g.fill(); }
-    g.fillStyle = '#8D5B1D'; g.fillRect(0, GROUND, w, h-GROUND); g.fillStyle = '#5a8a3a'; g.fillRect(0, GROUND, w, 8);
-    if (obs) for (const o of obs) { if (o.k == 'log') { g.fillStyle = '#7a4a1a'; rr(g, o.x, o.y-o.h, o.w, o.h, 8); g.fill(); g.fillStyle = '#c8964a'; g.beginPath(); g.ellipse(o.x+o.w-4, o.y-o.h/2, 5, o.h/2-2, 0, 0, TAU); g.fill(); }
-      else if (o.k == 'rock') { g.fillStyle = '#8a8e94'; g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(o.x+6, o.y-o.h); g.lineTo(o.x+o.w-4, o.y-o.h+8); g.lineTo(o.x+o.w, o.y); g.fill(); }
-      else if (o.k == 'branch') { g.fillStyle = '#6b4a2b'; rr(g, o.x, o.y-o.h, o.w, o.h, 6); g.fill(); g.fillStyle = '#3fae5a'; g.beginPath(); g.arc(o.x+o.w-6, o.y-o.h/2, 12, 0, TAU); g.fill(); }
-      else { g.fillStyle = '#4a4a5a'; const f = Math.sin(t*16)*6; g.beginPath(); g.moveTo(o.x, o.y-10); g.lineTo(o.x+15, o.y-10-f); g.lineTo(o.x+30, o.y-10); g.lineTo(o.x+15, o.y-4); g.fill(); } }
-    if (items) for (const it of items) { g.fillStyle = '#c8742c'; g.beginPath(); g.ellipse(it.x, it.y+3, 7, 8, 0, 0, TAU); g.fill(); g.fillStyle = '#7a4a1a'; g.fillRect(it.x-7, it.y-6, 14, 5); }
-    if (p && !(p.inv > 0 && Math.sin(t*25) > 0)) { const px = 90, ph = duck && p.y >= GROUND ? 24 : 44, run = st == 'play' ? Math.sin(t*18) : 0;
+    g.save(); if (shT > 0 && !low()) g.translate((Math.random() - .5)*7*shT/.25, (Math.random() - .5)*5*shT/.25);
+    scene();
+    if (obs) for (const o of obs) { if (o.k == 'log') logAt(g, o.x, o.y, o.w, o.h); else if (o.k == 'rock') rockAt(g, o.x, o.y, o.w, o.h); else if (o.k == 'branch') branchAt(g, o.x, o.y, o.w, o.h, -4); else birdAt(g, o.x, o.y, low() ? 2 : Math.sin(t*16)*4); }
+    if (items) for (const it of items) acornAt(g, it.x, it.y + (low() ? 0 : Math.sin(t*5 + it.x*.02)*1.5), 1);
+    for (const q of parts) { g.globalAlpha = Math.min(1, q.t*4); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, 3, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    if (p && !(p.inv > 0 && Math.sin(t*25) > 0)) { const px = 90, ph = duck && p.y >= GROUND ? 24 : 44, run = st == 'play' ? Math.sin(t*18) : 0, coat = skNow();
+      if (p.y < GROUND - 2) { g.fillStyle = 'rgba(43,33,24,.18)'; g.beginPath(); g.ellipse(px, GROUND + 3, clamp(16 - (GROUND - p.y)*.06, 6, 16), 3.5, 0, 0, TAU); g.fill(); }
       A.charAnim(g, px, p.y, {seed:6, walk:run ? t : 0, box:[-36, -62, 66, 68], feet:0}, t, g => { g.translate(-px, -p.y);   /* ART 5 */
-      g.fillStyle = '#c8742c'; rr(g, px-14, p.y-ph, 28, ph-8, 10); g.fill(); g.fillStyle = '#fff3e0'; g.beginPath(); g.arc(px+6, p.y-ph+10, 7, 0, TAU); g.fill();
-      g.fillStyle = '#121313'; g.beginPath(); g.arc(px+8, p.y-ph+9, 2.2, 0, TAU); g.fill(); g.strokeStyle = '#8D5B1D'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(px-6, p.y-8); g.lineTo(px-6 - run*6, p.y); g.moveTo(px+6, p.y-8); g.lineTo(px+6 + run*6, p.y); g.stroke();
-      g.fillStyle = '#c8742c'; g.beginPath(); g.ellipse(px-18, p.y-ph+16, 9, 16, -.6, 0, TAU); g.fill(); }); }
-    g.fillStyle = '#121313'; g.font = '700 17px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(score)+' · 🌰 '+acorns, 12, 24); g.textAlign = 'right'; A.FT(g, '❤'.repeat(clamp(lives,0,8)), w-12, 24);
-    if (st == 'ready') A.overlayText(g, w, h, 'TRAIL RUNNER', __skip ? 'Saved game · tap or press Space to continue' : 'Space / tap to jump (tap again in the air for a double jump) · ↓ or tap low to duck under branches and birds');
-    if (st == 'over') A.overlayText(g, w, h, 'TRIPPED!', A.fmt(score)+' points · tap to run again'); });
-  A._dbg = A._dbg || {}; A._dbg.runner = () => ({p, obs, speed, lives, st, dist, max:MAXS(), set:o => { if (o.speed) speed = o.speed; if (o.dist) dist = o.dist; if (o.duck !== undefined) duck = o.duck; }, jump});
+      foxAt(g, px, p.y, ph, p.y < GROUND - 2 ? .7 : run, coat); }); }
+    g.textAlign = 'center'; g.font = '700 15px ' + A.font; for (const q of pops) { g.globalAlpha = Math.min(1, q.t*3); g.lineWidth = 4; g.strokeStyle = INK; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.col; g.fillText(q.txt, q.x, q.y); } g.globalAlpha = 1;
+    g.restore();
+    if (flashT > 0) { g.fillStyle = 'rgba(200,85,61,' + (flashT*1.6) + ')'; g.fillRect(0, 0, w, h); }
+    // the score, acorns and metres on the left, the hearts on the right
+    g.fillStyle = 'rgba(251,247,238,.88)'; rr(g, 8, 6, 150, 44, 10); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = '#121313'; g.font = '700 17px ' + A.font; g.textAlign = 'left'; g.fillText(A.fmt(score || 0), 17, 26);
+    acornAt(g, 23, 37, .72); g.font = '600 13px ' + A.font; g.fillText(String(acorns || 0), 34, 44); g.textAlign = 'right'; g.fillText(A.fmt(metres()) + ' m', 150, 44);
+    { const n = clamp(lives || 0, 0, 50), many = n > 6, hw = many ? 62 : Math.max(1, n)*20 + 10; g.fillStyle = 'rgba(251,247,238,.88)'; rr(g, w - 8 - hw, 6, hw, 26, 10); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+      if (many) { heartAt(g, w - 8 - hw + 16, 19, 1); g.fillStyle = '#121313'; g.font = '700 14px ' + A.font; g.textAlign = 'left'; g.fillText('x ' + n, w - 8 - hw + 29, 24); } else for (let i = 0; i < n; i++) heartAt(g, w - 23 - i*20, 19, 1); }
+    if (ban && st == 'play') { g.font = '700 16px ' + A.font; g.textAlign = 'center'; const bw = g.measureText(ban.txt).width + 30, a = Math.min(1, ban.t*4, (1.6 - ban.t)*6); g.globalAlpha = Math.max(0, a); g.fillStyle = '#F6D45A'; rr(g, w/2 - bw/2, 58, bw, 28, 14); g.fill(); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#4A3520'; g.fillText(ban.txt, w/2, 78); g.globalAlpha = 1; }
+    if (sawTouch && st == 'play' && dist < 1800) { g.globalAlpha = .8; g.fillStyle = '#FBF1DC'; g.font = '600 13px ' + A.font; g.textAlign = 'center'; g.fillText('hold down here to duck', w/2, GROUND + 34); g.globalAlpha = 1; }
+    if (st == 'ready') overlay('TRAIL RUNNER', __skip ? ['Saved run: ' + A.fmt(score) + ' points, ' + A.fmt(metres()) + ' m.', sawTouch ? 'Tap to go on.' : 'Press Space or click to go on.'] : sawTouch ? ['Tap to jump. Tap again in the air for a double jump.', 'Hold the bottom of the screen to duck', 'under hanging logs and birds.', 'Tap to start.'] : ['Space or the up arrow jumps.', 'Press again in the air for a double jump.', 'The down arrow or S ducks under hanging logs and birds.', 'Press Space or click to start.']);
+    if (st == 'over') overlay(newBest ? 'NEW BEST!' : 'TRIPPED!', [A.fmt(score) + ' points', A.fmt(metres()) + ' m and ' + acorns + (acorns == 1 ? ' acorn' : ' acorns'), newCoat ? 'New coat: ' + newCoat : 'Best: ' + A.fmt(Math.max(rn('bs'), A.immortal ? 0 : score)), overT > 0 ? '' : sawTouch ? 'Tap to run again.' : 'Press Space or click to run again.'], newBest ? '#F6D45A' : null); });
+  const copy = o => JSON.parse(JSON.stringify(o));
+  A._dbg = A._dbg || {}; A._dbg.runner = () => ({p, obs, items, speed, lives, st, dist, max:MAXS(), jump,
+    gp:() => copy({st, skip:__skip, score, acorns, lives, dist, m:metres(), speed, p, duck, overT, help:helpOpen, rec:REC, recBad, coat:skNow().k, touch:sawTouch, stage, nextMark, ban:ban && ban.txt, banQ, pops:pops.map(q => q.txt), parts:parts.length, shT, newBest, newCoat, HB, nobs:obs.length, nitems:items.length, pend:!!pend, bad:!!badSnap, kJump, kDuck, fingers:[...fingers.values()].join('')}),
+    help:openHelp,
+    set:o => { if (o.speed) speed = o.speed; if (o.dist) { dist = o.dist; syncRun(); } if (o.duck !== undefined) dbgDuck = o.duck; if (o.clear) { obs = []; items = []; nextAt = dist + 1e7; } if (o.ob) obs.push(Object.assign({y:GROUND, w:34, h:26, k:'log'}, o.ob)); if (o.item) items.push(o.item); if (o.lives !== undefined) lives = o.lives; if (o.overT !== undefined) overT = o.overT; if (o.inv !== undefined) p.inv = o.inv; if (o.td !== undefined) REC.td = o.td; if (o.nextAt) nextAt = o.nextAt; if (o.touch !== undefined) sawTouch = o.touch; }});
   reset(); st = 'ready';
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, p, obs, items, speed, dist, score, acorns, lives, nextAt} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({p, obs, items, speed, dist, score, acorns, lives} = R0); nextAt = R0.nextAt || dist + 600; api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] runner resume failed', e); } } }
-  return () => { offK(); offL(); window.removeEventListener('keyup', ku); };
+  // 40h: a loaded run that is not continued yet stays saved, and a save that cannot be read is handed back untouched until a new run is under way
+  const fin = v => typeof v == 'number' && isFinite(v);
+  const okSnap = R => !!R && R.v == 1 && !!R.p && fin(R.p.y) && fin(R.p.vy) && fin(R.p.jumps) && fin(R.p.inv) && Array.isArray(R.obs) && R.obs.every(o => o && fin(o.x) && fin(o.y) && fin(o.w) && fin(o.h)) && Array.isArray(R.items) && R.items.every(o => o && fin(o.x) && fin(o.y)) && fin(R.speed) && R.speed > 0 && fin(R.dist) && R.dist >= 0 && fin(R.score) && fin(R.acorns) && fin(R.lives);
+  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, p, obs, items, speed, dist, score, acorns, lives, nextAt} : (pend || badSnap || null));
+  { const R0 = api.resume; if (R0) { if (okSnap(R0)) { try { const S = copy(R0); ({p, obs, items, speed, dist, score, acorns, lives} = S); nextAt = S.nextAt || dist + 600; api.score(score); __skip = true; st = 'ready'; pend = R0; syncRun(); duskT = stage == 1 ? 1 : 0; nightT = stage == 2 ? 1 : 0; } catch(e) { console.error('[save] runner resume failed', e); } } else { badSnap = R0; console.warn('[save] runner: the saved run could not be read and was left as it is'); } } }
+  return () => { offK(); offL(); window.removeEventListener('keyup', ku); window.removeEventListener('blur', bl); window.removeEventListener('keydown', helpKey, true); closeHelp(); try { delete A._dbg.runner; } catch (e) {} };
 }});
 
 // =====================================================================================================
