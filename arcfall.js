@@ -14,7 +14,7 @@ const CSS = `#wlarc{--ink:#1b1626;--panel:#241d33;--line:#3b3052;--text:#f3ecff;
 #af-cv{position:fixed;inset:0;width:100%;height:100%;display:block;background:#17202b}
 #af-hud{position:fixed;left:0;right:0;top:0;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;flex-wrap:wrap}
 #wlarc .pill{background:rgba(27,22,38,.78);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:5px 10px;display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
-#af-hearts{display:flex;gap:3px}
+#af-hearts{display:flex;gap:3px;flex-wrap:wrap;max-width:min(60vw,315px)}
 #af-hearts i{width:18px;height:16px;display:block;background:var(--red);clip-path:path("M9 16 L1.5 8.5 A4.3 4.3 0 0 1 9 3.2 A4.3 4.3 0 0 1 16.5 8.5 Z")}
 #af-hearts i.off{background:#5a4a6c}
 #af-hearts i.half{background:linear-gradient(90deg,var(--red) 50%,#5a4a6c 50%)}
@@ -54,6 +54,7 @@ const CSS = `#wlarc{--ink:#1b1626;--panel:#241d33;--line:#3b3052;--text:#f3ecff;
 #wlarc .tk{display:flex;gap:16px;align-items:flex-start}#wlarc .tk canvas{flex:none;border-radius:14px;background:#3a2f55;border:2px solid var(--line)}#wlarc .tk p{color:var(--text);font-size:16px}
 #wlarc .row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}#wlarc .row>div{flex:1}#wlarc .row small{display:block;color:var(--dim);font-weight:500}#wlarc .row button,#wlarc .tabs button{background:#3a2f55;border:2px solid var(--line);border-radius:10px;padding:7px 12px}#wlarc .row button:disabled{opacity:.45;cursor:default}
 #wlarc .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}#wlarc .tabs .on{border-color:var(--gold);color:var(--gold)}#wlarc .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin:6px 0 12px}#wlarc .gg button{background:#2c2440;border:2px solid var(--line);border-radius:12px;padding:6px;height:78px}#wlarc .gg button.on{border-color:var(--gold);background:#4a3a1c}#wlarc .gg button.no{opacity:.28}#wlarc .gg button.sel{outline:3px solid var(--blue)}
+#af-moves{position:fixed;left:12px;bottom:12px;display:flex;gap:6px}#af-moves button{position:relative;width:48px;height:48px;padding:0;background:rgba(27,22,38,.82);border:2px solid rgba(255,255,255,.2);border-radius:12px;overflow:hidden}#af-moves button.rdy{border-color:var(--gold)}#af-moves canvas{display:block;margin:auto}#af-moves b{position:absolute;left:3px;top:0;font-size:12px;text-shadow:0 1px 2px #000,0 0 3px #000}#af-moves i{position:absolute;left:0;right:0;bottom:0;background:rgba(10,6,20,.72);display:block}
 #af-pot{pointer-events:auto;cursor:pointer}#af-pot span{display:inline-flex;align-items:center;gap:2px}#af-pot canvas{width:22px;height:22px}
 #wlarc .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;color:var(--dim);font-size:13px}`;
 const HTML = `<canvas id="af-cv"></canvas>
@@ -70,6 +71,7 @@ const HTML = `<canvas id="af-cv"></canvas>
 <div id="af-topbtns"><button id="af-bQuit">Leave</button><button id="af-bHelp">How to play (H)</button><button id="af-bBag">Bag (B)</button><button id="af-bMap">Map (M)</button><button id="af-bPause">Pause (P)</button></div>
 
 
+<div id="af-moves"></div>
 <div id="af-touch">
   <div id="af-stick"><div id="af-knob"></div></div>
   <div class="tb" id="af-tSword">Sword</div><div class="tb" id="af-tBow">Bow</div><div class="tb" id="af-tDash">Dash</div><div class="tb" id="af-tUse">Use</div>
@@ -92,6 +94,7 @@ const HTML = `<canvas id="af-cv"></canvas>
 </div></div>
 <div class="ov" id="af-oShrine"><div class="card">
   <h2>Shrine</h2><p>You are healed and your journey is saved. You come back here if you fall.</p>
+  <div class="tabs" id="af-utabs"></div>
   <div id="af-ups"></div>
   <div class="trav" id="af-trav1"></div>
   <button class="big" id="af-bLeave">Back to the road</button>
@@ -119,6 +122,8 @@ const HTML = `<canvas id="af-cv"></canvas>
     <b>Dungeons</b><span>Eight of them, one stone arch each. Small keys open one locked door, the boss key opens the purple one. Push blocks onto plates, light crystals with your sword or an arrow, hit walls with cracks. If you fall you start again at the stairs and keep your keys.</span>
     <b>Day and night</b><span>After dark there are more monsters, ghosts walk everywhere and night flowers open. Lamps light the villages. A rest at an inn brings the morning.</span>
     <b>Look out for</b><span>A goblin with a sack of gold that runs away, a trader with rare things on the road, falling stars at night, and portals with three waves of monsters. An arrow at the edge of the screen points to them.</span>
+    <b>Special moves</b><span>Learn them at a shrine. Each has its own key: Z slam, X blade dash, C rain of arrows, V whirlwind, R dragon breath, T ice burst, G thunder, Y shield, U wolf friend. You can also click or tap them. They need a moment to come back.</span>
+    <b>Ore</b><span>Golems, gargoyles, strong monsters and chests drop it. Smiths use ore and coins to make your gear stronger, up to +10.</span>
     <b>Bag</b><span>B opens it: wear a sword, a bow, armour and two charms, follow a quest, use potions. Quick keys: 1 red potion (hearts), 2 blue potion (speed), 3 bread.</span>
     <b>Map</b><span>M shows the kingdom. P pauses.</span>
   </div>
@@ -239,12 +244,13 @@ const applySave = () => { POI.chests.forEach(c => { if (S.chests.includes(c.id))
 applySave();
 
 // ---------- player, enemies ----------
+const upCost = (b, l, e) => Math.round(b*Math.pow(1 + l, e || 1.35)/5)*5;   /* the last levels cost a lot (Jonah, Dec 22: "maxed after a long time") */
 const UPS = [
-  {k:'sword', n:'Sharper sword', d:'+1 sword damage', max:5, cost:l => 30 + l*35},
-  {k:'arc', n:'Wider arc', d:'A wider, longer sweep on every swing', max:4, cost:l => 40 + l*40},
-  {k:'bow', n:'Stronger bow', d:'+1 arrow damage', max:5, cost:l => 30 + l*35},
-  {k:'quiver', n:'Bigger quiver', d:'+3 arrows, and they come back faster', max:4, cost:l => 25 + l*30},
-  {k:'heart', n:'Heart charm', d:'+1 heart', max:6, cost:l => 50 + l*50}];
+  {k:'sword', g:0, n:'Sharper sword', d:'+1 sword damage', max:12, cost:l => l < 5 ? 30 + l*35 : upCost(26, l)},
+  {k:'arc', g:0, n:'Wider arc', d:'A wider, longer sweep on every swing', max:6, cost:l => 40 + l*40 + (l > 3 ? 120*(l - 3) : 0)},
+  {k:'bow', g:0, n:'Stronger bow', d:'+1 arrow damage', max:12, cost:l => l < 5 ? 30 + l*35 : upCost(26, l)},
+  {k:'quiver', g:0, n:'Bigger quiver', d:'+3 arrows, and they come back faster', max:6, cost:l => 25 + l*30 + (l > 3 ? 90*(l - 3) : 0)},
+  {k:'heart', g:1, n:'Heart charm', d:'+1 heart', max:12, cost:l => l < 6 ? 50 + l*50 : upCost(34, l)}].concat(D.UPS || []);
 const maxHp = () => 6 + S.up.heart*2 + S.bosses.length*2 + (gear.hp || 0), quiver = () => 8 + S.up.quiver*3 + (gear.quiver || 0);
 const P = {x:0, y:0, r:11, hp:6, face:0, inv:0, dash:0, dashCd:0, dx:0, dy:0, swing:null, swCd:0, charge:-1, draw:-1, arrows:8, arT:0, step:0, moving:false};
 const place = () => { P.x = (S.x + .5)*TS; P.y = (S.y + 1.6)*TS; P.hp = S.hp == null ? maxHp() : Math.min(maxHp(), S.hp); P.arrows = quiver(); };
@@ -267,7 +273,7 @@ const swordDown = () => { if (!running || paused) return; if (P.charge < 0 && P.
 const swordUp = () => { if (P.charge >= 0) { doSwing(P.charge); P.charge = -1; } };
 const bowDown = () => { if (!running || paused) return; if (P.draw < 0 && P.charge < 0 && P.arrows > 0) P.draw = 0; else if (P.arrows <= 0) say('Out of arrows', P.x, P.y - 24, '#7cc7ff'); };
 const bowUp = () => { if (P.draw >= 0) { fire(P.draw); P.draw = -1; } };
-const dash = () => { if (!running || paused || P.dashCd > 0) return; let dx = P.dx, dy = P.dy; if (!dx && !dy) { dx = Math.cos(P.face); dy = Math.sin(P.face); } const n = Math.hypot(dx, dy) || 1; P.dvx = dx/n; P.dvy = dy/n; P.dash = .2; P.dashCd = .75*(1 - (gear.dash || 0)); P.inv = Math.max(P.inv, .28); };
+const dash = () => { if (!running || paused) return; if (P.dashCd > 0) { if (!gear.dash2 || !P.second) return; P.second = false; } else P.second = true; let dx = P.dx, dy = P.dy; if (!dx && !dy) { dx = Math.cos(P.face); dy = Math.sin(P.face); } const n = Math.hypot(dx, dy) || 1; P.dvx = dx/n; P.dvy = dy/n; P.dash = .2*(1 + (gear.dashlen || 0)); P.dashCd = .75*(1 - (gear.dash || 0)); P.inv = Math.max(P.inv, P.dash + .08); };
 on(window, 'keydown', e => { if (typing(e)) return; e.stopPropagation(); if (e.repeat) { if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); return; } const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = true; if (k == ' ' || k == 'l') { e.preventDefault(); dash(); } if (k == 'j') swordDown(); if (k == 'k' || k == 'f' || k == 'Shift') bowDown(); if (k == 'h') toggleHelp(); if (k == 'e') use(); mod('key', k); if (k == 'm') toggleMap(); if (k == 'p' || k == 'Escape') togglePause(); if (k.startsWith('Arrow')) e.preventDefault(); }, true);
 on(window, 'keyup', e => { if (typing(e)) return; e.stopPropagation(); const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = false; if (k == 'j') swordUp(); if (k == 'k' || k == 'f' || k == 'Shift') bowUp(); }, true);
 cv.addEventListener('pointermove', e => { if (e.pointerType != 'touch') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; } });
@@ -275,7 +281,7 @@ cv.addEventListener('pointerdown', e => { if (e.pointerType == 'touch') { setTou
 on(window, 'pointerup', e => { if (e.pointerType == 'touch') return; if (e.button == 0) swordUp(); if (e.button == 2) bowUp(); });
 on(root, 'contextmenu', e => e.preventDefault());
 on(window, 'blur', () => { for (const k in keys) keys[k] = false; P.charge = -1; P.draw = -1; });
-const setTouch = () => { if (touchMode) return; touchMode = true; $('touch').style.display = 'block'; const tb = $('topbtns').style; tb.right = 'auto'; tb.left = '12px'; tb.bottom = '8px'; tb.fontSize = '13px'; for (const [id, n] of [['bHelp', 'Help'], ['bBag', 'Bag'], ['bMap', 'Map'], ['bPause', 'Pause']]) $(id).textContent = n; $('hint').style.bottom = innerWidth < 600 ? '290px' : '54px'; };
+const setTouch = () => { if (touchMode) return; touchMode = true; $('touch').style.display = 'block'; const tb = $('topbtns').style; tb.right = 'auto'; tb.left = '12px'; tb.bottom = '8px'; { const m = $('moves').style; m.left = 'auto'; m.right = '12px'; if (innerWidth < 600) { m.bottom = 'auto'; m.top = '190px'; m.flexDirection = 'column'; m.flexWrap = 'wrap-reverse'; m.maxHeight = '320px'; } else m.bottom = '8px'; } tb.fontSize = '13px'; for (const [id, n] of [['bHelp', 'Help'], ['bBag', 'Bag'], ['bMap', 'Map'], ['bPause', 'Pause']]) $(id).textContent = n; $('hint').style.bottom = innerWidth < 600 ? '290px' : '54px'; };
 on(root, 'touchstart', setTouch, {passive:true});
 { const st = $('stick'), kn = $('knob'); const mv = e => { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - 65)/50, y = (e.clientY - r.top - 65)/50; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } stick.x = x; stick.y = y; kn.style.left = 40 + x*40 + 'px'; kn.style.top = 40 + y*40 + 'px'; };
   st.addEventListener('pointerdown', e => { stick.id = e.pointerId; st.setPointerCapture(e.pointerId); mv(e); }); st.addEventListener('pointermove', e => { if (e.pointerId == stick.id) mv(e); });
@@ -301,10 +307,10 @@ const aimAngle = k => { target = findTarget(); const e = target; if (!e) return 
 // the red corner marks round the enemy the bow is locked onto
 function drawTarget() { if (P.draw < 0 || !okT(target)) return; const e = target, R = e.r + 12 + (reduced ? 0 : Math.sin(T*8)*2), full = P.draw >= .7; g.save(); g.translate(e.x, e.y); g.lineCap = 'round'; for (const [col, w] of [['#1b1626', 6], [full ? '#ffd166' : '#fff', 3]]) { g.strokeStyle = col; g.lineWidth = w; for (let q = 0; q < 4; q++) { g.beginPath(); g.arc(0, 0, R, q*TAU/4 + .45, q*TAU/4 + 1.12); g.stroke(); } } g.restore(); }
 const chargeK = c => clamp((c - .28)/.85, 0, 1);
-function doSwing(c) { if (P.swCd > 0) return; const k = chargeK(c*(1 + (gear.quick || 0))), a = S.up.arc + (gear.arc || 0);
-  P.swing = {t:0, dur:.2 + k*.12, ang:P.face, arc:lerp((150 + a*18)*Math.PI/180, TAU, k), rad:lerp(62 + a*7, 104 + a*9, k), dmg:Math.round((2 + S.up.sword + (gear.sword || 0))*lerp(1, 2.4, k)), hit:new Set(), k, dir:Math.random() < .5 ? 1 : -1};
+function doSwing(c) { if (P.swCd > 0) return; const k = chargeK(c), a = S.up.arc + (gear.arc || 0);
+  P.swing = {t:0, dur:.2 + k*.12, ang:P.face, arc:lerp((150 + a*18)*Math.PI/180, TAU, k), rad:lerp(62 + a*7, 104 + a*9, k), dmg:Math.round((2 + S.up.sword + (gear.sword || 0))*lerp(1, 2.4 + (gear.spin || 0), k)), hit:new Set(), k, dir:Math.random() < .5 ? 1 : -1};
   P.swCd = .26 + k*.2; if (k > .6 && !reduced) shake = Math.max(shake, 5); mod('swing', P.swing); }
-function fire(d) { if (P.arrows <= 0) return; const k = clamp(d/.7, .25, 1), a = aimAngle(k); P.face = a; P.hold = .3; P.arrows--; P.shot = .22; const sh = {x:P.x + Math.cos(a)*14, y:P.y + Math.sin(a)*14, vx:Math.cos(a)*(330 + 330*k), vy:Math.sin(a)*(330 + 330*k), t:0, life:.5 + k*.7, dmg:Math.round((2 + S.up.bow + (gear.bow || 0))*(k >= 1 ? 1.6 : .6 + k*.4)), mine:true, pierce:(k >= 1 ? 3 : 1) + (gear.pierce || 0), hit:new Set(), r:5}; shots.push(sh); mod('shoot', sh, k); }
+function fire(d) { if (P.arrows <= 0) return; const k = clamp(d/.7, .25, 1), a = aimAngle(k); P.face = a; P.hold = .3; P.arrows--; P.shot = .22; const sh = {x:P.x + Math.cos(a)*14, y:P.y + Math.sin(a)*14, vx:Math.cos(a)*(330 + 330*k), vy:Math.sin(a)*(330 + 330*k), t:0, life:(.5 + k*.7)*(1 + (gear.range || 0)), dmg:Math.round((2 + S.up.bow + (gear.bow || 0))*(k >= 1 ? 1.6 : .6 + k*.4)), mine:true, pierce:(k >= 1 ? 3 : 1) + (gear.pierce || 0), hit:new Set(), r:5}; shots.push(sh); mod('shoot', sh, k); }
 function hurtE(e, dmg, ang, kb) { if (e.hp <= 0) return; e.hp -= dmg; e.flash = .14; e.kx += Math.cos(ang)*kb/((EDEF[e.k].heavy || 1)*(e.tr > 4 ? 1.5 : 1)); e.ky += Math.sin(ang)*kb/((EDEF[e.k].heavy || 1)*(e.tr > 4 ? 1.5 : 1)); say(String(dmg), e.x, e.y - e.r - 6, '#ffe9a8'); if (e.st == 'idle' || e.st == 'hide') e.st = 'chase';
   if (e.hp <= 0) { puff(e.x, e.y, EDEF[e.k].col, e.k == 'boss' ? 40 : 12, e.k == 'boss' ? 200 : 110); fx.push({end:sheetK(e), x:e.x, y:e.y, D:sizeOf(e), a:e.fa == null ? e.face : e.fa, t:0, life:e.boss ? 1.1 : .7, old:e.boss && !sheetK(e) ? 'boss' + e.bid + '-top' : ''}); fx.push({sp:'fx-puff', x:e.x, y:e.y - 6, D:e.boss ? 150 : 70, t:0, life:.45}); const n = Math.round(e.boss ? EDEF.boss.coin*(.7 + e.tier*.5) : EDEF[e.k].coin*TR[e.tr].coin*1.2*(1 + (gear.coin || 0))); for (let k = 0; k < Math.min(12, Math.ceil(n/3)); k++) drops.push({x:e.x, y:e.y, vx:(Math.random() - .5)*160, vy:(Math.random() - .5)*160, t:0, v:Math.ceil(n/Math.min(12, Math.ceil(n/3))), k:'coin'}); if (Math.random() < .1 || e.k == 'boss') drops.push({x:e.x, y:e.y, vx:0, vy:-40, t:0, k:'heart'}); if (e.legend) { shake = 10; toast(e.legend + ' is beaten!', 'A legend of the kingdom'); fx.push({f2:'level-up', x:e.x, y:e.y, D:190, t:0, life:.8}); } mod('kill', e); if (e.k == 'boss') bossDown(e); } }
 function hurtP(dmg, ang, slow) { if (P.inv > 0 || !running) return; dmg = gear.guard ? Math.max(1, dmg - (Math.random() < gear.guard ? 1 : 0)) : dmg; if (mod('hurt', dmg)) return; P.hp -= dmg; P.inv = .9; P.kx = Math.cos(ang)*240; P.ky = Math.sin(ang)*240; if (slow) P.slow = gear.nosnare ? .5 : slow > 1 ? slow*1.2 : 1.6; if (!reduced) shake = Math.max(shake, 7); puff(P.x, P.y, '#ff5d73', 8); P.charge = -1; P.draw = -1; if (P.hp <= 0) fall(); }
@@ -382,13 +388,16 @@ function travel(q) { if (!running || !S.shr.includes(q.r)) return false; if (inF
 function drawTravel() { const busy = inFight(); for (const id of ['trav1', 'trav2']) { const box = $(id); box.innerHTML = ''; const h = document.createElement('b'); h.textContent = 'Travel to a shrine'; box.append(h); POI.shrines.forEach(q => { const b = document.createElement('button'), got = S.shr.includes(q.r), here = Math.hypot((q.x + .5)*TS - P.x, (q.y + .5)*TS - P.y) < 90; b.textContent = got ? shrName(q) + (here ? ' (you are here)' : '') : '???'; b.disabled = !got || here || busy; b.onclick = () => travel(q); box.append(b); }); const sm = document.createElement('small'); sm.textContent = busy ? 'Not in the middle of a fight. Beat them or get away first.' : S.shr.length < POI.shrines.length ? 'Walk up to a shrine once to find it.' : ''; if (sm.textContent) box.append(sm); } }
 $('mapcv').addEventListener('click', e => { const c = $('mapcv').getBoundingClientRect(), x = (e.clientX - c.left)/c.width*W, y = (e.clientY - c.top)/c.height*H; let b = null, bd = 6; for (const q of POI.shrines) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; b = q; } } if (b) travel(b); });
 function use() { if (!running || paused || !nearUse) return; if (nearUse.rm) { rematch(nearUse.rm); return; } if (nearUse.fn) { nearUse.fn(); return; } fx.push({f2:'heal', x:P.x, y:P.y, D:110, t:0, life:.7}); S.x = nearUse.x; S.y = nearUse.y; P.hp = maxHp(); S.hp = P.hp; P.arrows = quiver(); mod('rest'); save(); paused = true; drawUps(); drawTravel(); $('oShrine').style.display = 'flex'; }
-function drawUps() { const box = $('ups'); box.innerHTML = ''; UPS.forEach(u => { const lv = S.up[u.k], c = u.cost(lv), row = document.createElement('div'); row.className = 'up'; const ik = {sword:'icon-sword', arc:'icon-arc', bow:'icon-bow', quiver:'icon-quiver', heart:'heart'}[u.k]; if (ICON[ik]) { const ic = document.createElement('img'); ic.src = ICON[ik]; ic.alt = ''; ic.width = ic.height = 34; row.append(ic); } const d = document.createElement('div'); d.textContent = u.n + '  ' + lv + '/' + u.max; const sm = document.createElement('small'); sm.textContent = u.d; d.append(sm); const b = document.createElement('button'); b.textContent = lv >= u.max ? 'Full' : c + ' coins'; b.disabled = lv >= u.max || S.coins < c; b.onclick = () => { if (S.coins < c || S.up[u.k] >= u.max) return; S.coins -= c; S.up[u.k]++; P.hp = maxHp(); S.hp = P.hp; P.arrows = quiver(); save(); drawUps(); hud(); }; row.append(d, b); box.append(row); }); }
+let upTab = 0; const UTABS = ['Fighting', 'Staying alive', 'Exploring', 'Special moves'];
+function drawUps() { const tb = $('utabs'); tb.innerHTML = ''; UTABS.forEach((n, i) => { if (!UPS.some(u => u.g == i)) return; const b = document.createElement('button'); b.textContent = n; if (i == upTab) b.className = 'on'; b.onclick = () => { upTab = i; drawUps(); }; tb.append(b); });
+  const box = $('ups'); box.innerHTML = ''; { const p = document.createElement('p'); p.textContent = 'You have ' + S.coins + ' coins.'; box.append(p); } UPS.forEach(u => { if (u.g != upTab) return; const lv = S.up[u.k] | 0, c = u.cost(lv), row = document.createElement('div'); row.className = 'up'; const ik = {sword:'icon-sword', arc:'icon-arc', bow:'icon-bow', quiver:'icon-quiver', heart:'heart'}[u.k]; if (u.ic && D.upIcon) row.append(D.upIcon(u.ic, 36)); else if (ICON[ik]) { const ic = document.createElement('img'); ic.src = ICON[ik]; ic.alt = ''; ic.width = ic.height = 34; row.append(ic); }
+    const d = document.createElement('div'); d.textContent = u.n + '  ' + lv + '/' + u.max; const sm = document.createElement('small'); sm.textContent = u.d; d.append(sm); const b = document.createElement('button'); b.textContent = lv >= u.max ? 'Full' : (u.key && !lv ? 'Learn: ' : '') + c + ' coins'; b.disabled = lv >= u.max || S.coins < c; b.onclick = () => { if (S.coins < c || (S.up[u.k] | 0) >= u.max) return; S.coins -= c; S.up[u.k] = (S.up[u.k] | 0) + 1; mod('upgraded', u); P.hp = maxHp(); S.hp = P.hp; P.arrows = quiver(); save(); drawUps(); hud(); }; row.append(d, b); box.append(row); }); }
 
 // ---------- update ----------
 function update(dt) { T += dt; let ix = (keys.d || keys.ArrowRight ? 1 : 0) - (keys.a || keys.ArrowLeft ? 1 : 0) + stick.x, iy = (keys.s || keys.ArrowDown ? 1 : 0) - (keys.w || keys.ArrowUp ? 1 : 0) + stick.y; const n = Math.hypot(ix, iy); if (n > 1) { ix /= n; iy /= n; } P.dx = ix; P.dy = iy; P.moving = n > .1;
-  P.inv -= dt; P.swCd -= dt; P.dashCd -= dt; P.shot = (P.shot || 0) - dt; P.slow = Math.max(0, (P.slow || 0) - dt); if (P.charge >= 0) P.charge += dt; if (P.draw >= 0) P.draw += dt; P.hold = Math.max(0, (P.hold || 0) - dt);
+  P.inv -= dt; P.swCd -= dt; P.dashCd -= dt; P.shot = (P.shot || 0) - dt; P.slow = Math.max(0, (P.slow || 0) - dt); if (P.charge >= 0) P.charge += dt*(1 + (gear.quick || 0)); if (P.draw >= 0) P.draw += dt*(1 + (gear.draw || 0)); P.hold = Math.max(0, (P.hold || 0) - dt);
   for (const e of enemies) { if (e.wasX != null && dt > 0) { e.mvx = lerp(e.mvx || 0, clamp((e.x - e.wasX)/dt, -200, 200), .2); e.mvy = lerp(e.mvy || 0, clamp((e.y - e.wasY)/dt, -200, 200), .2); } e.wasX = e.x; e.wasY = e.y; }   /* where it was, for leading arrows. Never lx/ly: those are the lunge direction, and sharing them flung lunging wardens and wolves off the map */
-  if (P.arrows < quiver()) { P.arT += dt; const need = (2.6 - S.up.quiver*.35)*(P.rush > 0 ? .3 : 1); if (P.arT >= need) { P.arT = 0; P.arrows++; } }
+  if (P.arrows < quiver()) { P.arT += dt; const need = Math.max(.9, 2.6 - S.up.quiver*.35)*(P.rush > 0 ? .3 : 1); if (P.arT >= need) { P.arT = 0; P.arrows++; } }
   const tHere = terr[I(clamp(Math.floor(P.x/TS), 0, W - 1), clamp(Math.floor(P.y/TS), 0, H - 1))]; let sp = 172*(1 + (gear.spd || 0))*(P.rush > 0 ? 1.25 : 1)*(tHere == 6 ? .68 : tHere == 7 ? 1.12 : 1)*(P.slow > 0 ? .6 : 1)*(P.charge > .28 ? .55 : 1)*(P.draw >= 0 ? .5 : 1);
   let vx = ix*sp, vy = iy*sp; if (P.dash > 0) { P.dash -= dt; vx = P.dvx*560; vy = P.dvy*560; if (!reduced && fx.length < 200) fx.push({x:P.x, y:P.y, vx:0, vy:0, t:0, life:.22, col:'rgba(255,255,255,.5)', r:9}); }
   vx += P.kx || 0; vy += P.ky || 0; P.kx = (P.kx || 0)*Math.pow(.001, dt); P.ky = (P.ky || 0)*Math.pow(.001, dt); moveBody(P, vx*dt, vy*dt); if (P.moving) P.step += dt*10;
@@ -401,7 +410,7 @@ function update(dt) { T += dt; let ix = (keys.d || keys.ArrowRight ? 1 : 0) - (k
     // a sweep knocks enemy shots out of the air
     for (const s of shots) if (!s.mine && Math.hypot(s.x - P.x, s.y - P.y) < sw.rad && (sw.arc >= TAU - .01 || Math.abs(angDiff(Math.atan2(s.y - P.y, s.x - P.x), sw.ang)) < half)) { s.life = 0; puff(s.x, s.y, '#fff', 4); }
     if (sw.t >= sw.dur + .06) P.swing = null; }
-  for (const e of enemies) stepE(e, dt); enemies = enemies.filter(e => e.hp > 0);
+  for (const e of enemies) if (e.ice > 0) { e.ice -= dt; e.flash -= dt; } else stepE(e, dt); enemies = enemies.filter(e => e.hp > 0);
   for (const s of shots) { s.t += dt; s.x += s.vx*dt; s.y += s.vy*dt; if (s.t > s.life || blocked(Math.floor(s.x/TS), Math.floor(s.y/TS)) && terr[I(clamp(Math.floor(s.x/TS), 0, W - 1), clamp(Math.floor(s.y/TS), 0, H - 1))] != 5) { mod('shotStop', s); s.life = 0; continue; }
     if (s.mine) { for (const e of enemies) if (!s.hit.has(e) && Math.hypot(e.x - s.x, e.y - s.y) < e.r + s.r) { s.hit.add(e); hurtE(e, s.dmg, Math.atan2(s.vy, s.vx), 150); mod('arrowHit', e, s); if (--s.pierce <= 0) { s.life = 0; break; } } }
     else if (Math.hypot(P.x - s.x, P.y - s.y) < P.r + s.r) { hurtP(s.dmg, Math.atan2(s.vy, s.vx), s.slow); if (s.web) fx.push({f2:'web', x:P.x, y:P.y, D:90, t:0, life:.5}); s.life = 0; } }
