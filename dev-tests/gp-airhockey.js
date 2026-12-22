@@ -19,6 +19,7 @@ const L = require('./lib.js');
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1, r);
  ok('opening the card did not start a match', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:{x:B.x-8,y:B.y-4,width:B.w+16,height:B.h+8}});
+ await p.click('[data-gp=ah-tab1]'); await p.waitForTimeout(150);   /* 40z: records and gear are the card's second page */
  await p.click('[data-em=star]', {force:true}); await p.waitForTimeout(150);
  ok('a locked badge cannot be picked', (await H('return g.em')) == 'plain' && !(await H('return g.rec.em')));
  await p.keyboard.press(' '); await p.waitForTimeout(250);
@@ -71,6 +72,7 @@ const L = require('./lib.js');
  r = await p.evaluate(() => { const k = document.querySelector('[data-gp=ah-card]'); return k && {w:k.querySelector('[data-rec=w]').textContent, ems:[...k.querySelectorAll('[data-em]')].map(x => x.dataset.em + x.dataset.open).join()}; });
  ok('the card on the end screen shows 1 win and the Leaf badge open', r && r.w == '1' && r.ems == 'plain1,leaf1,pine0,star0', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:{x:B.x-8,y:B.y-4,width:B.w+16,height:B.h+8}});
+ await p.click('[data-gp=ah-tab1]'); await p.waitForTimeout(150);
  await p.click('[data-em=plain]'); await p.waitForTimeout(200); ok('an earned badge can be swapped (back to Plain), the card stays', (await H('return g.em')) == 'plain' && await p.evaluate(() => !!document.querySelector('[data-gp=ah-card]')));
  await p.click('[data-em=leaf]'); await p.waitForTimeout(150); await p.click('[data-gp=ah-ok]'); await p.waitForTimeout(200);
  ok('Got it closes the card; the end screen is still there', !(await p.evaluate(() => document.querySelector('[data-gp=ah-card]'))) && (await H('return g.st')) == 'over' && (await H('return g.em')) == 'leaf');
