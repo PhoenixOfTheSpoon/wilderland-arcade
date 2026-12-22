@@ -149,7 +149,7 @@ A.register('td', { w:720, mount(host, api){
   const say = (txt,sub) => banner = {txt,sub,t:2.4};
   const hurt = (e, d, pierceArmor) => { if (e.dead) return; const D = e.D; if (e.sh>0) { e.sh--; addFx('ring',e.x,e.y,D.r*T+6,0,'#9fd8ff',.2); return; }
     e.hp -= pierceArmor ? d : Math.max(d*.25, d-(D.armor||0));
-    if (e.hp<=0) { e.dead = 1; const bb0 = Math.max(1, Math.round((D.b + Math.floor(wave/5))*M().gold)), bb = Math.max(1, Math.round(bb0*goldMul())); gold = Math.min(1e300, gold + bb); score += bb0*10; pushScore(); float(e.x,e.y-10,'+'+gf(bb));
+    if (e.hp<=0) { e.dead = 1; if (!perf && EPIC[e.type] && !D.split && fell.length < 10) fell.push({k:EPIC[e.type], x:e.x, y:e.y, r:D.r*T, t0:performance.now()}); const bb0 = Math.max(1, Math.round((D.b + Math.floor(wave/5))*M().gold)), bb = Math.max(1, Math.round(bb0*goldMul())); gold = Math.min(1e300, gold + bb); score += bb0*10; pushScore(); float(e.x,e.y-10,'+'+gf(bb));
       if (D.boss) { bosses++; stat(api,'tdBoss',1,'add'); A.sfx('win'); say(D.boss.toUpperCase()+' DEFEATED','+'+gf(bb)+' gold'); if (!perf) for (let i=0;i<24;i++) addFx('spark',e.x,e.y,Math.random()*TAU,40+Math.random()*120,i%2?C.gold:'#fff',.6); }
       else A.tone(760,.03,'square',.02);
       if (D.split) { spawn('mini',Math.max(0,e.d-8),e.ri); spawn('mini',e.d+8,e.ri); } } };
@@ -281,13 +281,15 @@ A.register('td', { w:720, mount(host, api){
     // level pips (Gold Pans show the number)
     if (t.type=='pan' && t.lvl>5) { g.fillStyle = '#121313'; g.font = '700 '+Math.max(9,T*.26|0)+'px '+A.font; g.textAlign = 'center'; A.FT(g, 'Lv'+t.lvl, cx, y+T-2); }
     else for (let i=0;i<t.lvl && i<5;i++) { g.fillStyle = i>=3 ? C.gold : C.lime; g.fillRect(cx-s*.4+i*s*.17, cy+half-s*.12, s*.13, Math.max(2,s*.06)); } };
+  // 39u: a painted critter that falls plays its six falling frames where it fell (at most 10 at once, none in the fast mode)
+  let fell = []; const drawFell = () => { if (!fell.length) return; const n = performance.now(); fell = fell.filter(f => n - f.t0 < 1300); for (const f of fell) { const a = (n - f.t0)/1000; g.globalAlpha = Math.min(1, (1.3 - a)*2.5); NA.anim(g, f.k, 1, Math.floor(a*8), f.x, f.y - f.r*.2, f.r*3); } g.globalAlpha = 1; };
   const drawEnemy = e => { const D = e.D, r = D.r*T, gh = isGhost(e), vis = visible(e);
     g.globalAlpha = gh ? (vis ? .85 : .12+.06*Math.sin(e.an)) : 1;
     if (!perf && !D.fly && !gh) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(e.x,e.y+r*.7,r,r*.38,0,0,TAU); g.fill(); }
     const bob = perf ? 0 : Math.sin(e.an)*r*.08;
     if (e._sd == null) e._sd = Math.random()*6;   /* ART 5: house style — breathing + soft outline; only the first STY enemies each frame get the outline buffer */
     A.charAnim(g, e.x, e.y, {seed:e._sd, box:[-r*1.8, -r*2, r*3.6, r*3.5], feet:r*.9, plain:perf || styN++ >= STY, fast:1, noOutline:D.ghost || D.phantom || (NA && EPIC[e.type])}, performance.now()/1000, g => { g.translate(-e.x, -e.y);
-    if (NA && EPIC[e.type] && NA.draw(g, 'trail', EPIC[e.type], e.x, e.y - r*.2 + bob, r*3)) { if (e.type=='moose' && e.chT>0) { g.strokeStyle = 'rgba(255,69,57,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(e.x,e.y,r+4,0,TAU); g.stroke(); } if (freezeT>0) { g.strokeStyle = '#bfe9ff'; g.lineWidth = 2.5; g.beginPath(); g.arc(e.x,e.y,r+3,0,TAU); g.stroke(); } return; }
+    if (NA && EPIC[e.type] && ((!perf && NA.anim(g, EPIC[e.type], 0, Math.floor(e.d/(r*.24)), e.x, e.y - r*.2, r*3)) || NA.draw(g, 'trail', EPIC[e.type], e.x, e.y - r*.2 + bob, r*3))) {   /* 39u: they walk (the step follows the distance walked, so slowed ones step slower) */ if (e.type=='moose' && e.chT>0) { g.strokeStyle = 'rgba(255,69,57,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(e.x,e.y,r+4,0,TAU); g.stroke(); } if (freezeT>0) { g.strokeStyle = '#bfe9ff'; g.lineWidth = 2.5; g.beginPath(); g.arc(e.x,e.y,r+3,0,TAU); g.stroke(); } return; }
     if (D.fly) { const fl = Math.sin(e.an*2)*r*.6; g.fillStyle = D.col; g.beginPath(); g.moveTo(e.x-r*1.6,e.y-fl); g.lineTo(e.x,e.y); g.lineTo(e.x+r*1.6,e.y-fl); g.lineTo(e.x,e.y-r*.4); g.fill(); g.fillStyle = '#F9BF01'; g.beginPath(); g.moveTo(e.x+r*.2,e.y-r*.1); g.lineTo(e.x+r*.7,e.y); g.lineTo(e.x+r*.2,e.y+r*.15); g.fill(); }
     else if (D.ghost || D.phantom) { g.fillStyle = D.col; g.beginPath(); g.arc(e.x,e.y-r*.2+bob,r,Math.PI,0); for (let k=0;k<=4;k++) g.lineTo(e.x+r-k*r/2, e.y+r+bob+(k%2?-r*.3:r*.15)); g.fill();
       g.fillStyle = D.phantom ? '#5a2a99' : '#121313'; g.beginPath(); g.arc(e.x-r*.3,e.y-r*.3+bob,r*.18,0,TAU); g.arc(e.x+r*.3,e.y-r*.3+bob,r*.18,0,TAU); g.fill();
@@ -320,7 +322,7 @@ A.register('td', { w:720, mount(host, api){
     if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 2.5; rrect(g,OX+sel.c*T+1,OY+sel.r*T+1,T-2,T-2,T*.25); g.stroke(); }
     // beams
     for (const t of towers) if (t.type=='sun' && t.tg && !t.tg.dead) { const cx = OX+t.c*T+T/2, cy = OY+t.r*T+T/2; g.strokeStyle = 'rgba(255,138,60,.85)'; g.lineWidth = 2+(t.heat||0)*1.2; g.beginPath(); g.moveTo(cx,cy); g.lineTo(t.tg.x,t.tg.y); g.stroke(); if (!perf) { g.strokeStyle = 'rgba(255,241,79,.8)'; g.lineWidth = 1; g.stroke(); } }
-    for (const e of enemies) drawEnemy(e);
+    drawFell(); for (const e of enemies) drawEnemy(e);
     for (const s of shots) { const big = 1+(s.lv-1)*.15;
       if (s.k=='arrow') { if (!perf) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(s.x,s.y); g.lineTo(s.x-Math.cos(s.a)*T*.5,s.y-Math.sin(s.a)*T*.5); g.stroke(); }
         g.strokeStyle = s.lv>=4 ? C.gold : '#fff'; g.lineWidth = 2*big; g.beginPath(); g.moveTo(s.x,s.y); g.lineTo(s.x-Math.cos(s.a)*T*.24,s.y-Math.sin(s.a)*T*.24); g.stroke(); }

@@ -638,6 +638,7 @@ A.register('idle', { mount(host, api){
   const drawMiner = (gx, x, y, L, s, swing) => { const col = LV[L].c; gx.save(); gx.translate(x, y); gx.scale(s, s);
     if (mT !== t) { mT = t; mN = 0; } A.charAnim(gx, 0, 0, {seed:(x*.07 + y*.03) % 6, box:[-20, -40, 44, 62], feet:20, fast:1, plain:mN++ >= 14, noOutline:!!(NA && NA.ready('mines'))}, t, gx => {
     if (NA && NA.ready('mines')) { gx.fillStyle = col; gx.beginPath(); gx.ellipse(0, 18, 17, 5, 0, 0, TAU); gx.fill(); gx.strokeStyle = 'rgba(0,0,0,.45)'; gx.lineWidth = 1.5; gx.stroke();   /* the disc has the level's colour; the picture goes round every 4 levels, so two miners side by side in level never look the same */
+      const nm = 'miner-l' + ((L - 1) % 4 + 1); if (swing != 1.2 && NA.anim(gx, nm, 0, Math.floor(swing/TAU*8), 2, -4, 50)) return;   /* 39u: they really dig */
       gx.save(); gx.translate(0, 18); gx.rotate(Math.sin(swing)*.1); NA.draw(gx, 'mines', 'miner-l' + ((L - 1) % 4 + 1), 2, -22, 50); gx.restore(); return; }
     gx.save(); gx.translate(10, -6); gx.rotate(-.9 + Math.sin(swing)*.8); gx.strokeStyle = '#8D5B1D'; gx.lineWidth = 3; gx.beginPath(); gx.moveTo(0,0); gx.lineTo(0,-20); gx.stroke();
     gx.strokeStyle = L>=7 ? col : '#c9ccd1'; gx.lineWidth = 3.5; gx.lineCap = 'round'; gx.beginPath(); gx.moveTo(-9,-18); gx.quadraticCurveTo(0,-24,9,-18); gx.stroke(); gx.restore();
@@ -755,7 +756,7 @@ A.register('idle', { mount(host, api){
     if (mech == 'dark' && !lowFx()) { const gr = g.createRadialGradient(lamp.x, lamp.y, 20, lamp.x, lamp.y, 110); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.93)'); g.fillStyle = gr; g.fillRect(0, VIEW.y + oy, W, VIEW.h); }
     if (core && !lowFx()) { g.fillStyle = 'rgba(255,40,10,'+(.05+.05*Math.sin(t*3))+')'; g.fillRect(0, VIEW.y, W, VIEW.h); } };
   // Dot the Mole
-  const drawMole = (x, y, s) => { if (NA && NA.draw(g, 'mines', 'dot-mole', x, y, 58*s)) return; g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#6b4a3a'; g.beginPath(); g.arc(0, 4, 20, 0, TAU); g.fill(); g.fillStyle = '#ffb3c8'; g.beginPath(); g.arc(0, 10, 6, 0, TAU); g.fill();
+  const drawMole = (x, y, s) => { if (NA && !lowFx() && NA.anim(g, 'dot-mole', 0, Math.floor(t*6), x, y, 58*s)) return; if (NA && NA.draw(g, 'mines', 'dot-mole', x, y, 58*s)) return; g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#6b4a3a'; g.beginPath(); g.arc(0, 4, 20, 0, TAU); g.fill(); g.fillStyle = '#ffb3c8'; g.beginPath(); g.arc(0, 10, 6, 0, TAU); g.fill();
     g.fillStyle = '#121313'; g.beginPath(); g.arc(-7, 0, 2.4, 0, TAU); g.arc(7, 0, 2.4, 0, TAU); g.fill(); g.fillStyle = '#e8d0c0'; g.beginPath(); g.ellipse(-12, 18, 6, 4, 0, 0, TAU); g.ellipse(12, 18, 6, 4, 0, 0, TAU); g.fill();
     g.fillStyle = C.gold; g.beginPath(); g.arc(0, -8, 17, Math.PI, 0); g.fill(); g.fillRect(-20, -9, 40, 4); g.fillStyle = '#fffbe0'; g.beginPath(); g.arc(0, -16, 4, 0, TAU); g.fill(); g.restore(); };
   const wrapText = (txt, x, y, mw, lh) => { const words = txt.split(' '); let line = '', yy = y; for (const wd of words) { const test = line ? line+' '+wd : wd; if (g.measureText(test).width > mw && line) { A.FT(g, line, x, yy); line = wd; yy += lh; } else line = test; } if (line) A.FT(g, line, x, yy); };

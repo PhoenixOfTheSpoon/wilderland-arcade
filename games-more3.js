@@ -1258,10 +1258,11 @@ A.register('snowball', { mount(host, api){
     // ----- characters: bigger, with wind-up, throw, duck, hit and cheer poses -----
     /* 39r: Jonah's painted kids, snow piles and ice wall (new-art.js). The clothes are repainted in the class, teammate or enemy colour; giants and bosses keep their own drawings. */
     const NA = window.WLArt, paintKid = (g, col, o, s2) => { if (!NA || o.big || !NA.ready('snow')) return false; const foe = !!o.foe, pose = o.roll ? 'hero-roll' : o.duck ? 'hero-duck' : o.wind || o.throwT > 0 || (o.cheer && Math.sin(t*10) > 0) ? (foe ? 'rival-throw' : 'hero-throw') : foe ? 'rival-idle' : 'hero-idle';
-      const base = pose.startsWith('hero') ? '#00B451' : '#ff4539', D = 66; NA.draw(g, 'snow', pose, 0, 20 - D*.44, D, col.toLowerCase() == base.toLowerCase() || col[0] != '#' || col.length != 7 ? '' : col);
+      const base = pose.startsWith('hero') ? '#00B451' : '#ff4539', D = 66, tint = col.toLowerCase() == base.toLowerCase() || col[0] != '#' || col.length != 7 ? '' : col;
+      if (!(o.go && pose.endsWith('-idle') && NA.anim(g, foe ? 'rival-walk' : 'hero-walk', 0, Math.floor(t*11 + col.length), 0, 20 - D*.44, D, tint))) NA.draw(g, 'snow', pose, 0, 20 - D*.44, D, tint);   /* 39u: they walk when they move */
       if (o.wind && o.pack > .1) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-D*.34, 20 - D*.6, 5 + 6*Math.min(1, o.pack), 0, TAU); g.fill(); g.strokeStyle = '#9ec4e8'; g.lineWidth = 1.5; g.stroke(); }
       if (o.medic) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 8, 8, 0, TAU); g.fill(); g.fillStyle = '#FF4539'; g.fillRect(-2, 3, 4, 10); g.fillRect(-5, 6, 10, 4); } return true; };
-    const kid = (x, y, col, o) => { o = o || {}; const art = NA && !o.big && NA.ready('snow'), s2 = (o.big ? 1.6 : 1.25) * (o.duck && !art ? .7 : 1), dy = o.duck && !art ? 10 : 0, cheer = o.cheer && Math.sin(t*10) > 0;
+    const kid = (x, y, col, o) => { o = o || {}; if (o.e) { const q = o.e._kd || (o.e._kd = {x, y, g:0}); if (Math.abs(x - q.x) + Math.abs(y - q.y) > .15) q.g = t; q.x = x; q.y = y; o.go = t - q.g < .12 && t >= q.g; } const art = NA && !o.big && NA.ready('snow'), s2 = (o.big ? 1.6 : 1.25) * (o.duck && !art ? .7 : 1), dy = o.duck && !art ? 10 : 0, cheer = o.cheer && Math.sin(t*10) > 0;
       g.save(); g.translate(x + (o.kx || 0), y + dy); if (o.hit) g.globalAlpha = .6;
       g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(0, 16*s2 - dy, 14*s2, 4*s2, 0, 0, TAU); g.fill();
       if (kT !== t) { kT = t; kN = 0; }   /* ART 5: house style — breathing + soft outline; only the first 10 kids each frame get the outline buffer */
@@ -1279,7 +1280,7 @@ A.register('snowball', { mount(host, api){
     for (const f of foes) { if (hidden && Math.random() < .9) continue; const T = TYPES[f.k];
       if (T.cat) { g.fillStyle = '#8D5B1D'; g.fillRect(f.x - 22, f.y + 4, 44, 8); g.strokeStyle = '#6b4a2b'; g.lineWidth = 4; g.beginPath(); g.moveTo(f.x, f.y + 6); g.lineTo(f.x + 18*Math.cos(-1 - (f.cool < .4 ? 1 : 0)), f.y + 6 + 18*Math.sin(-1 - (f.cool < .4 ? 1 : 0))); g.stroke(); }
       if (T.sled) { g.fillStyle = '#c84a2a'; rr(g, f.x - 16, f.y + 8, 32, 8, 4); g.fill(); }
-      kid(f.x, f.y, T.col, {foe:1, big:T.big, duck:f.duck, kx:f.kb > 0 ? f.kx : 0, hit:f.kb > 0, wind:f.cool < .35 && !T.medic && !T.sled, medic:T.medic});
+      kid(f.x, f.y, T.col, {e:f, foe:1, big:T.big, duck:f.duck, kx:f.kb > 0 ? f.kx : 0, hit:f.kb > 0, wind:f.cool < .35 && !T.medic && !T.sled, medic:T.medic});
       if (f.slow > 0) { g.strokeStyle = '#64CDF5'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y - 8, 22, 0, TAU); g.stroke(); }
       if (f.max > 1) { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(f.x - 14, f.y + 24, 28, 3); g.fillStyle = '#FF4539'; g.fillRect(f.x - 14, f.y + 24, 28*f.hp/f.max, 3); } }
     if (boss) { const B = boss; g.save(); g.translate(B.x + (B.kb > 0 ? (Math.random() - .5)*6 : 0), B.y);
@@ -1291,9 +1292,9 @@ A.register('snowball', { mount(host, api){
       g.restore(); }
     for (const m of mates) { if (m.ko) { g.fillStyle = '#2fa8e0'; rr(g, m.x - 16, m.y + 6, 32, 12, 6); g.fill(); g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(m.x + 18, m.y + 10, 7, 0, TAU); g.fill(); g.font = '12px '+A.font; g.textAlign = 'center'; A.FT(g, '💫', m.x, m.y - 4);
         if (m.rev > 0) { g.strokeStyle = '#00B451'; g.lineWidth = 3; g.beginPath(); g.arc(m.x, m.y, 20, -Math.PI/2, -Math.PI/2 + TAU*m.rev/1.5); g.stroke(); } }
-      else kid(m.x, m.y, {thrower:'#2fa8e0', builder:'#64CDF5', medic:'#ff9ad5'}[m.role], {duck:m.duck, cheer:cheerT > 0, wind:m.cool < .35 && m.role == 'thrower'});
+      else kid(m.x, m.y, {thrower:'#2fa8e0', builder:'#64CDF5', medic:'#ff9ad5'}[m.role], {e:m, duck:m.duck, cheer:cheerT > 0, wind:m.cool < .35 && m.role == 'thrower'});
       g.fillStyle = '#14204a'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, m.name + ' · ' + {thrower:'🎯', builder:'🔨', medic:'➕'}[m.role] + ' Lv' + m.lv, m.x, m.y + 34); }
-    if (me && st != 'ready' && !(me.inv > 0 && Math.sin(t*25) > 0)) { kid(me.x, me.y, me.freeze > 0 ? '#7fe6ff' : CL().col, {roll:me.roll > 0, duck:me.duck, wind:packing && phase == 'fight', pack:packT, throwT:me.throwT, hit:me.hitT > 0, cheer:cheerT > 0, boots:'#14204a'});
+    if (me && st != 'ready' && !(me.inv > 0 && Math.sin(t*25) > 0)) { kid(me.x, me.y, me.freeze > 0 ? '#7fe6ff' : CL().col, {e:me, roll:me.roll > 0, duck:me.duck, wind:packing && phase == 'fight', pack:packT, throwT:me.throwT, hit:me.hitT > 0, cheer:cheerT > 0, boots:'#14204a'});
       if (me.shieldT > 0) { g.strokeStyle = 'rgba(255,233,120,' + (.5 + .4*Math.sin(t*12)) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(me.x, me.y - 8, 34, 0, TAU); g.stroke(); }
       if (me.eye > 0) { g.fillStyle = '#2f6a3a'; g.font = '700 11px '+A.font; g.textAlign = 'center'; A.FT(g, '🔭 Eagle Eye', me.x, me.y - 52); }
       if (me.roll > 0) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(me.x, me.y - 6, 24, 0, TAU); g.stroke(); }
