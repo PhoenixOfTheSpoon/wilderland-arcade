@@ -448,72 +448,212 @@ A.register('crossing', { mount(host, api){
 
 // ================= TIMBER STACK (falling blocks) =================
 A.register('stack', { mount(host, api){
-  const {g,w,h} = A.canvas(host), CW = 10, CH = 20, S = 22, BX = 20, BY = 20;
+  // 40e (Games Polish, lap 1): the canvas sits in a centred wrapper that also holds the How to play card
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:480px;height:480px;margin:0 auto'; wrap.dataset.gp = 'ts-wrap'; host.appendChild(wrap);
+  const {c,g,w,h} = A.canvas(wrap), CW = 10, CH = 20, S = 22, BX = 20, BY = 20; c.style.touchAction = 'none';
   const SH = {I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]],B:[[1]]};
-  const COL = {I:C.sky,O:C.gold,T:C.lavender,S:C.green,Z:C.red,J:'#4f8fd6',L:C.orange,B:'#ff6a3d'};
-  let grid, cur, next = [], hold = null, canHold = true, score = 0, lines = 0, level = 1, saws = 1, st = 'ready', dropT = 0, lockT = 0, resumed = false, banner = null, bag = [], quizzing = false, chances = 1;
+  const COL = {I:'#6FA8CF',O:'#E0B84A',T:'#A98BC2',S:'#6FA65A',Z:'#C9584A',J:'#4F6F9A',L:'#D98A4A',B:'#8A3B2A'};
+  let grid, cur, next = [], hold = null, canHold = true, score = 0, lines = 0, level = 1, saws = 1, st = 'ready', dropT = 0, lockT = 0, resumed = false, bag = [], quizzing = false, chances = 1;
+
+  // ---- 40e (Games Polish, lap 1): drawn sawmill board, timber blocks, feel, records, looks, How to play card ----
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:w/2 - 72, y:h - 118, w:144, h:36}, low = () => !!A.lowFx;
+  const rr = (q, x, y, W, H, r) => { q.beginPath(); if (q.roundRect) q.roundRect(x, y, W, H, r); else q.rect(x, y, W, H); };
+  const mix = (a, b, k) => { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), ch = s => Math.round(((pa>>s)&255) + (((pb>>s)&255) - ((pa>>s)&255))*k); return '#' + ((1<<24) | (ch(16)<<16) | (ch(8)<<8) | ch(0)).toString(16).slice(1); };
+  // records live on this device only (like wl-lumber-rec). They only ever go up.
+  let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-stack-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
+  const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
+  const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-stack-rec', JSON.stringify(REC)); } catch(e) {} };
+  const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = (k, n) => { REC[k] = rn(k) + (n || 1); };
+  const SK = [{k:'pine', n:'Pine Planks', need:0}, {k:'birch', n:'Birch', need:15}, {k:'moss', n:'Mossy Logs', need:40}, {k:'gold', n:'Gold Star', need:80}];   // looks, earned by the most lines cleared in one game
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('bl') >= e.need ? e.k : 'pine'; };
+  let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', pb0 = rn('bs'), saidBest = false, ban = null, banQ = [], flashes = [], trail = null, lockFx = null, sawFx = 0, sawMsgT = 0, badSave = null, quizDie = false, rf = 0, re = 0, rs = 0, dbgHold = false, pd = null, tm = 0;
+  const pop = (x, y, txt, col) => { pops.push({x:Math.max(BX + 40, Math.min(BX + CW*S - 40, x)), y:Math.max(BY + 20, y), txt, c:col || '#FBF7EE', t:1}); if (pops.length > 8) pops.shift(); };
+  let saidLog = []; const say = (txt, sub) => { saidLog.push(txt); if (saidLog.length > 12) saidLog.shift(); if (banQ.length < 4) banQ.push({txt, sub:sub || ''}); };
+  const spark = (x, y, n, col) => { if (low()) return; for (let i = 0; i < n; i++) parts.push({x, y, vx:(Math.random() - .5)*260, vy:-40 - Math.random()*190, t:.5, c:col || '#F6D45A', r:1.6 + Math.random()*2}); if (parts.length > 140) parts.splice(0, parts.length - 140); };
+  // the hooks the old rule lines call: they only count, draw and make sound
+  const onClear = (full, n, pts) => { flashes.push({rows:full.slice(), t:.38}); lockFx = null; pop(BX + CW*S/2, BY + full[0]*S, '+' + A.fmt(pts), n >= 4 ? '#F6D45A' : '#FBF7EE');
+    full.forEach(r => { for (let i = 0; i < 5; i++) spark(BX + (i*2 + 1)*S, BY + r*S + S/2, 2, n >= 4 ? '#F6D45A' : '#FBF7EE'); }); if (n >= 2 && !low()) shT = Math.min(.3, .08*n);
+    try { A.tone(520 + n*90, .08, 'triangle', .05); } catch(e) {}
+    inc('ln', n); if (n >= 4) { inc('f4'); rf++; } let got = null;
+    if (!A.immortal) { const pb = rn('bl'); up('bl', lines); up('lv', level); for (const e of SK) if (e.need && lines >= e.need && pb < e.need) got = e; }
+    if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; say('NEW LOOK', got.n); }
+    saveRec(); };
+  const onScore = () => { if (!A.immortal && pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST SCORE'); } };
+  const endRun = () => { overT = .7; inc('g'); if (!A.immortal) { up('bs', score); up('bl', lines); up('lv', level); } saveRec(); if (!low()) shT = .3; };
+
+  // ---- the rules (the old lines; banners go through say(), the hooks are marked 40e) ----
   const edu = ok => { try { api.edu && api.edu(ok); } catch(e){} };
   const draw7 = () => { if (!bag.length) bag = 'IOTSZJL'.split('').sort(()=>Math.random()-.5); const k = bag.pop(); return level>=2 && Math.random()<A.D(.09,.07,.05) ? 'B' : k; };
   const rot = m => m[0].map((_,i)=>m.map(r=>r[i]).reverse());
   const rotL = m => m[0].map((_,i)=>m.map(r=>r[r.length-1-i]));
   const fits = (m,x,y) => m.every((row,r)=>row.every((v,c)=>!v || (x+c>=0 && x+c<CW && y+r<CH && (y+r<0 || !grid[y+r][x+c]))));
   const spawnP = (k) => { k = k || next.shift(); while (next.length<3) next.push(draw7()); cur = {k,m:SH[k].map(r=>r.slice()),x:Math.floor((CW-SH[k][0].length)/2),y:0}; lockT = 0; dropT = 0;
-    if (!fits(cur.m,cur.x,cur.y) && A.immortal) { for (let i=0;i<8;i++) { grid.pop(); grid.unshift(Array(CW).fill(0)); } banner = {t:1.2,txt:'IMMORTAL',sub:'Eight rows cleared'}; }
-    if (!fits(cur.m,cur.x,cur.y)) { const die = () => { st = 'dead'; A.sfx('over'); stat(api,'stackLines',lines); api.over(score); };
-      if (A.learnOn() && chances>0) { chances--; quizzing = true; A.quiz(host,'STACKED OUT · ANSWER FOR A SECOND CHANCE',ok=>{ quizzing = false; edu(ok); if (ok) { for (let i=0;i<5;i++) { grid.pop(); grid.unshift(Array(CW).fill(0)); } banner = {t:1.6,txt:'SECOND CHANCE',sub:'Five rows cleared'}; if (!fits(cur.m,cur.x,cur.y)) die(); } else die(); }); }
+    if (!fits(cur.m,cur.x,cur.y) && A.immortal) { for (let i=0;i<8;i++) { grid.pop(); grid.unshift(Array(CW).fill(0)); } say('IMMORTAL','Eight rows cleared'); }
+    if (!fits(cur.m,cur.x,cur.y)) { const die = () => { st = 'dead'; A.sfx('over'); stat(api,'stackLines',lines); endRun(); /* 40e */ api.over(score); };
+      if (A.learnOn() && chances>0) { chances--; quizzing = true; quizDie = true; A.quiz(host,'STACKED OUT: ANSWER FOR A SECOND CHANCE',ok=>{ quizzing = false; quizDie = false; edu(ok); if (ok) { for (let i=0;i<5;i++) { grid.pop(); grid.unshift(Array(CW).fill(0)); } say('SECOND CHANCE','Five rows cleared'); if (!fits(cur.m,cur.x,cur.y)) die(); } else die(); }); }
       else die(); } };
-  const reset = () => { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); score = 0; lines = 0; level = 1; saws = 1+A.U('saw'); hold = null; canHold = true; bag = []; next = [draw7(),draw7(),draw7()]; resumed = false; spawnP(); api.score(0); };
+  const reset = () => { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); score = 0; lines = 0; level = 1; saws = 1+A.U('saw'); hold = null; canHold = true; bag = []; next = [draw7(),draw7(),draw7()]; resumed = false;
+    rf = 0; re = 0; rs = 0; newSk = ''; pb0 = rn('bs'); saidBest = false; ban = null; banQ = []; pops = []; parts = []; flashes = []; trail = null; lockFx = null; sawFx = 0; sawMsgT = 0;
+    spawnP(); api.score(0); };
   const clearLines = () => { const full = []; for (let r=0;r<CH;r++) if (grid[r].every(v=>v)) full.push(r); if (!full.length) return;
     full.forEach(r=>{ grid.splice(r,1); grid.unshift(Array(CW).fill(0)); }); const n = full.length, before = lines; lines += n;
-    score += [0,100,300,500,800][Math.min(4,n)]*level; if (n>=4) banner = {t:1.6,txt:'TIMBER!',sub:'Four lines at once'};
-    const nl = 1 + Math.floor(lines/10); if (nl>level) { level = nl; banner = {t:1.6,txt:'LEVEL '+level,sub:level==2?'Ember blocks appear — they burn a 3×3 hole':'Faster drops'}; }
-    if (A.learnOn() && Math.floor(lines/5) > Math.floor(before/5)) { quizzing = true; A.quiz(host,'BONUS · ANSWER FOR A SAW',ok=>{ quizzing = false; edu(ok); if (ok) { saws++; banner = {t:1.2,txt:'+1 SAW'}; } }); }
-    const gained = Math.floor(lines/10) - Math.floor(before/10); if (gained>0) { chances += gained; saws += gained; setTimeout(()=>banner = {t:1.4,txt:'+1 SAW',sub:'Press X to saw off the bottom row'},900); }
-    stat(api,'stackMulti',n); stat(api,'stackLines',lines); api.score(score); A.sfx(n>=4?'win':'point'); };
+    const pts = [0,100,300,500,800][Math.min(4,n)]*level; score += pts; if (n>=4) say('TIMBER!','Four lines at once');
+    const nl = 1 + Math.floor(lines/10); if (nl>level) { level = nl; say('LEVEL '+level, level==2?'Ember blocks appear: they burn a 3 by 3 hole':'Faster drops'); }
+    if (A.learnOn() && Math.floor(lines/5) > Math.floor(before/5)) { quizzing = true; A.quiz(host,'BONUS: ANSWER FOR A SAW',ok=>{ quizzing = false; edu(ok); if (ok) { saws++; say('+1 SAW'); } }); }
+    const gained = Math.floor(lines/10) - Math.floor(before/10); if (gained>0) { chances += gained; saws += gained; sawMsgT = .9; /* 40e: was a timer that also ran after the game was closed */ }
+    stat(api,'stackMulti',n); stat(api,'stackLines',lines); api.score(score); A.sfx(n>=4?'win':'point'); onClear(full, n, pts); onScore(); /* 40e */ };
   const lock = () => { const ember = cur.k=='B';
-    cur.m.forEach((row,r)=>row.forEach((v,c)=>{ if (v && cur.y+r>=0) grid[cur.y+r][cur.x+c] = cur.k; }));
+    lockFx = {cells:[], t:.16}; cur.m.forEach((row,r)=>row.forEach((v,c)=>{ if (v && cur.y+r>=0) { grid[cur.y+r][cur.x+c] = cur.k; lockFx.cells.push([cur.x+c, cur.y+r]); } }));
     if (ember) { let n = 0; for (let r=cur.y-1;r<=cur.y+1;r++) for (let c=cur.x-1;c<=cur.x+1;c++) if (r>=0 && r<CH && c>=0 && c<CW && grid[r][c]) { grid[r][c] = 0; n++; }
-      score += n*15*level; api.score(score); A.tone(90,.25,'sawtooth',.07); banner = {t:1,txt:'EMBER BURN',sub:n+' blocks burned'}; }
+      score += n*15*level; api.score(score); A.tone(90,.25,'sawtooth',.07); say('EMBER BURN', n+' blocks burned');
+      lockFx = null; re += n; inc('em', n); pop(BX + cur.x*S + S/2, BY + cur.y*S, '+' + A.fmt(n*15*level), '#F2A65A'); spark(BX + cur.x*S + S/2, BY + cur.y*S + S/2, 14, '#F2A65A'); if (!low()) shT = .18; onScore(); /* 40e */ }
     else A.sfx('blip');
     clearLines(); canHold = true; spawnP(); };
   const move = dx => { if (fits(cur.m,cur.x+dx,cur.y)) { cur.x += dx; lockT = Math.min(lockT,.25); } };
   const turn = d => { const m2 = d>0 ? rot(cur.m) : rotL(cur.m); for (const k of [0,-1,1,-2,2]) if (fits(m2,cur.x+k,cur.y)) { cur.m = m2; cur.x += k; lockT = Math.min(lockT,.25); A.sfx('flip'); return; } };
-  const soft = () => { if (fits(cur.m,cur.x,cur.y+1)) { cur.y++; score += 1; api.score(score); dropT = 0; } };
-  const hard = () => { let n = 0; while (fits(cur.m,cur.x,cur.y+1)) { cur.y++; n++; } score += n*2; api.score(score); lock(); };
-  const doHold = () => { if (!canHold) return; const k = cur.k; if (hold) spawnP(hold); else spawnP(); hold = k; canHold = false; A.sfx('flip'); };
-  const saw = () => { if (saws<=0) return A.sfx('bad'); saws--; grid.pop(); grid.unshift(Array(CW).fill(0)); while (!fits(cur.m,cur.x,cur.y) && cur.y>-2) cur.y--; score += 50*level; api.score(score); A.tone(300,.2,'sawtooth',.05); banner = {t:.9,txt:'SAWED'}; };
-  const tick = dt => { if (banner) banner.t -= dt; dropT += dt; const iv = Math.max(.05,.8*Math.pow(.84,level-1))*A.D(1.25,1,.8);
+  const soft = () => { if (fits(cur.m,cur.x,cur.y+1)) { cur.y++; score += 1; api.score(score); dropT = 0; onScore(); } };
+  const hard = () => { let n = 0; const y0 = cur.y; while (fits(cur.m,cur.x,cur.y+1)) { cur.y++; n++; } score += n*2; api.score(score);
+    if (n > 1 && !low()) { trail = {k:cur.k, t:.2, cols:[]}; cur.m[0].forEach((_, cc) => { let top = -1; cur.m.forEach((row, r) => { if (row[cc] && top < 0) top = r; }); if (top >= 0) trail.cols.push([cur.x + cc, y0 + top, cur.y + top]); }); shT = Math.max(shT, .07); }   /* 40e */
+    onScore(); lock(); };
+  const doHold = () => { if (!canHold) return A.sfx('bad'); const k = cur.k; if (hold) spawnP(hold); else spawnP(); hold = k; canHold = false; A.sfx('flip'); };
+  const saw = () => { if (saws<=0) { pop(BX + CW*S/2, BY + CH*S - 30, 'No saws left', '#F2B0A0'); return A.sfx('bad'); } saws--; grid.pop(); grid.unshift(Array(CW).fill(0)); while (!fits(cur.m,cur.x,cur.y) && cur.y>-2) cur.y--; score += 50*level; api.score(score); A.tone(300,.2,'sawtooth',.05); say('SAWED', saws + (saws == 1 ? ' saw left' : ' saws left'));
+    rs++; inc('sw'); sawFx = .42; lockFx = null; pop(BX + CW*S/2, BY + CH*S - 30, '+' + A.fmt(50*level)); for (let i = 0; i < 6; i++) spark(BX + (i*2 - 1)*S + S, BY + CH*S - 6, 2, '#E8C98A'); onScore(); /* 40e */ };
+  const tick = dt => { dropT += dt; const iv = Math.max(.05,.8*Math.pow(.84,level-1))*A.D(1.25,1,.8);
+    if (sawMsgT > 0) { sawMsgT -= dt; if (sawMsgT <= 0) say('+1 SAW', TOUCH ? 'The Saw button cuts off the bottom row' : 'Press X to saw off the bottom row'); }
+    if (dbgHold) return;
     if (dropT>=iv) { dropT = 0; if (fits(cur.m,cur.x,cur.y+1)) cur.y++; }
     if (!fits(cur.m,cur.x,cur.y+1)) { lockT += dt; if (lockT>.5) lock(); } else lockT = 0; };
-  const cell = (x,y,k,ghost) => { const col = COL[k]; if (ghost) { g.strokeStyle = col; g.globalAlpha = .45; g.lineWidth = 2; g.strokeRect(x+2,y+2,S-4,S-4); g.globalAlpha = 1; return; }
-    g.fillStyle = col; rrect(g,x+1,y+1,S-2,S-2,4); g.fill(); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(x+4,y+8,S-8,2); g.fillRect(x+6,y+14,S-12,2);
-    if (k=='B') { g.fillStyle = C.gold; g.font = '700 14px '+A.font; g.textAlign = 'center'; A.FT(g, '✹',x+S/2,y+S/2+5); } };
-  const mini = (k,x,y) => { const m = SH[k], s = 14; m.forEach((row,r)=>row.forEach((v,c)=>{ if (v) { g.fillStyle = COL[k]; rrect(g,x+c*s,y+r*s,s-2,s-2,3); g.fill(); } })); };
-  const draw = () => { g.fillStyle = C.ink; g.fillRect(0,0,w,h);
-    g.fillStyle = '#1d2a24'; g.fillRect(BX,BY,CW*S,CH*S); g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 1;
-    for (let x=0;x<=CW;x++) { g.beginPath(); g.moveTo(BX+x*S,BY); g.lineTo(BX+x*S,BY+CH*S); g.stroke(); }
-    for (let r=0;r<CH;r++) for (let c=0;c<CW;c++) if (grid[r][c]) cell(BX+c*S,BY+r*S,grid[r][c]);
+
+  // ---- drawing ----
+  const starAt = (q, x, y, R) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r = i % 2 ? R*.45 : R; q.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); } q.closePath(); };
+  // one timber block, 22 by 22 at x,y (sc scales it for the small pictures). The look changes the wood, never the colour or the shape.
+  const cellAt = (q, x, y, k, sk, sc) => { q.save(); q.translate(x, y); if (sc) q.scale(sc, sc); const col = COL[k] || '#999';
+    q.fillStyle = INK; rr(q, 0, 0, 22, 22, 4.5); q.fill();
+    if (k == 'B') { q.fillStyle = col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill(); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 1.3;
+      q.fillStyle = '#E8823F'; q.beginPath(); q.moveTo(11, 3.2); q.quadraticCurveTo(17.5, 9.5, 16.4, 14.2); q.quadraticCurveTo(15.6, 18.8, 11, 18.8); q.quadraticCurveTo(6.2, 18.8, 5.6, 14.2); q.quadraticCurveTo(5.2, 11.4, 7.6, 9.2); q.quadraticCurveTo(8.2, 11.6, 9.4, 11); q.quadraticCurveTo(9, 6.6, 11, 3.2); q.closePath(); q.fill(); q.stroke();
+      q.fillStyle = '#F6D45A'; q.beginPath(); q.moveTo(11.2, 10.4); q.quadraticCurveTo(14, 13.4, 13.4, 15.4); q.quadraticCurveTo(12.8, 17.4, 11, 17.4); q.quadraticCurveTo(8.8, 17.4, 8.6, 15.2); q.quadraticCurveTo(8.6, 13.2, 11.2, 10.4); q.closePath(); q.fill(); q.restore(); return; }
+    q.fillStyle = sk == 'birch' ? mix(col, '#FBF7EE', .5) : col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill();
+    q.fillStyle = 'rgba(255,255,255,.3)'; q.fillRect(3.6, 3.2, 14.8, 2.4); q.fillStyle = 'rgba(0,0,0,.13)'; q.fillRect(1.6, 16.6, 18.8, 3.4);
+    if (sk == 'birch') { q.fillStyle = col; q.fillRect(1.6, 17, 18.8, 3.2); q.fillStyle = 'rgba(43,42,38,.7)'; q.fillRect(4, 8, 6, 1.8); q.fillRect(12.5, 11.6, 5.5, 1.8); q.fillRect(6, 14, 3.4, 1.6); }
+    else if (sk == 'moss') { q.fillStyle = 'rgba(0,0,0,.16)'; q.fillRect(4, 11.4, 14, 1.8); q.fillRect(6, 15, 10, 1.6); q.fillStyle = '#4F8A4A'; q.beginPath(); q.moveTo(1.6, 1.6 + 3); q.lineTo(1.6, 7.4); q.quadraticCurveTo(4.5, 9.6, 7.2, 7.2); q.quadraticCurveTo(10.6, 9.8, 13.6, 7.2); q.quadraticCurveTo(17, 9.6, 20.4, 7.2); q.lineTo(20.4, 4.6); q.quadraticCurveTo(20.4, 1.6, 17.4, 1.6); q.lineTo(4.6, 1.6); q.quadraticCurveTo(1.6, 1.6, 1.6, 4.6); q.closePath(); q.fill(); q.fillStyle = '#7DB878'; q.fillRect(4.4, 3, 5, 1.6); q.fillRect(12.6, 3.4, 4, 1.5); }
+    else if (sk == 'gold') { q.strokeStyle = '#F6D45A'; q.lineWidth = 1.7; rr(q, 3.1, 3.1, 15.8, 15.8, 2.4); q.stroke(); q.fillStyle = '#FBF7EE'; starAt(q, 11, 11.3, 4.2); q.fill(); }
+    else { q.fillStyle = 'rgba(0,0,0,.16)'; q.fillRect(4, 8.4, 14, 1.8); q.fillRect(6, 13, 10, 1.8); }
+    q.restore(); };
+  // a round saw blade
+  const sawAt = (q, x, y, R, a) => { q.save(); q.translate(x, y); q.rotate(a || 0); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = Math.max(1.4, R*.14); q.fillStyle = '#C9CCD1'; q.beginPath(); for (let i = 0; i < 20; i++) { const an = i*Math.PI/10, r = i % 2 ? R*.76 : R; q.lineTo(Math.cos(an + (i % 2 ? 0 : .2))*r, Math.sin(an + (i % 2 ? 0 : .2))*r); } q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = '#EDEFF1'; q.beginPath(); q.arc(0, 0, R*.5, 0, 7); q.fill(); q.fillStyle = '#9A6A3A'; q.beginPath(); q.arc(0, 0, R*.22, 0, 7); q.fill(); q.stroke(); q.restore(); };
+  const mini = (q, k, x, y, s, sk) => { const m = SH[k]; m.forEach((row, r) => row.forEach((v, cc) => { if (v) cellAt(q, x + cc*s, y + r*s, k, sk, s/22); })); };
+  const box = (q, x, y, W, H, label) => { q.fillStyle = INK; rr(q, x - 2.5, y - 2.5, W + 5, H + 5, 11.5); q.fill(); q.fillStyle = '#FBF7EE'; rr(q, x, y, W, H, 9); q.fill(); if (label) { q.fillStyle = '#015640'; q.font = '700 11px ' + A.font; q.textAlign = 'left'; q.fillText(label, x + 9, y + 16); } };
+  const PX = 256, PW = 210;
+  // the still parts are drawn once: dusk backdrop with pines, the wooden frame of the board, the paper panels
+  const bg = document.createElement('canvas'); { const dpr = window.devicePixelRatio || 1; bg.width = w*dpr; bg.height = h*dpr; const q = bg.getContext('2d'); q.scale(dpr, dpr);
+    const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3D6455'); gr.addColorStop(1, '#27443A'); q.fillStyle = gr; q.fillRect(0, 0, w, h);
+    q.fillStyle = '#2F5043'; for (let i = 0; i < 9; i++) { const x = 6 + i*60, hh = 120 + (i*47) % 70, wd = hh*.3; q.beginPath(); q.moveTo(x, h - hh); q.lineTo(x + wd, h); q.lineTo(x - wd, h); q.closePath(); q.fill(); }
+    q.fillStyle = INK; rr(q, BX - 9, BY - 9, CW*S + 18, CH*S + 18, 9); q.fill(); q.fillStyle = '#9A6A3A'; rr(q, BX - 6.5, BY - 6.5, CW*S + 13, CH*S + 13, 7); q.fill();
+    q.fillStyle = 'rgba(255,255,255,.16)'; q.fillRect(BX - 4, BY - 5.5, CW*S + 8, 1.6); q.fillStyle = INK; q.fillRect(BX - 2, BY - 2, CW*S + 4, CH*S + 4);
+    for (let x = 0; x < CW; x++) { q.fillStyle = x % 2 ? '#2A3A33' : '#26352F'; q.fillRect(BX + x*S, BY, S, CH*S); }
+    q.fillStyle = 'rgba(255,255,255,.035)'; for (let r = 1; r < CH; r++) q.fillRect(BX, BY + r*S - .5, CW*S, 1);
+    box(q, PX, 14, 100, 178, 'NEXT'); box(q, PX + 110, 14, 100, 84, TOUCH ? 'HOLD' : 'HOLD (C)'); box(q, PX + 110, 108, 100, 84, TOUCH ? 'SAWS' : 'SAWS (X)'); box(q, PX, 202, PW, 104, ''); box(q, PX, 376, PW, 90, '');
+    q.fillStyle = '#015640'; q.font = '600 11.5px ' + A.font; q.textAlign = 'left';
+    (TOUCH ? ['Swipe left or right: move', 'Tap the board or swipe up: turn', 'Swipe down: lower', 'Buttons below: drop, hold, saw'] : ['Arrows or A / D: move', 'Up or W: turn, Z: turn back', 'Down or S: lower, Space: drop', 'C or Shift: hold, X: saw']).forEach((s, i) => q.fillText(s, PX + 10, 396 + i*19, PW - 18)); }
+  const overlay = (big, list, col) => { g.fillStyle = 'rgba(1,62,48,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px ' + A.font; const y0 = h/2 - 70 - list.length*11; A.FT(g, big, w/2, y0);
+    g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; list.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 24));
+    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 23); };
+  const draw = () => { g.save(); if (shT > 0 && !low()) g.translate((Math.random() - .5)*6*shT/.3, (Math.random() - .5)*6*shT/.3);
+    g.drawImage(bg, 0, 0, w, h);
+    // the stack, the outline where the piece will land, the piece
+    for (let r=0;r<CH;r++) for (let cc=0;cc<CW;cc++) if (grid[r][cc]) cellAt(g, BX+cc*S, BY+r*S, grid[r][cc], skin);
+    if (st == 'dead') { g.fillStyle = 'rgba(38,53,47,.45)'; g.fillRect(BX, BY, CW*S, CH*S); }
+    if (trail && trail.t > 0) { g.globalAlpha = trail.t/.2*.35; g.fillStyle = '#FBF7EE'; trail.cols.forEach(q => { const ya = BY + Math.max(0, q[1])*S, yb = BY + q[2]*S; if (yb > ya) g.fillRect(BX + q[0]*S + 3, ya, S - 6, yb - ya); }); g.globalAlpha = 1; }
     if (cur && st!='dead') { let gy = cur.y; while (fits(cur.m,cur.x,gy+1)) gy++;
-      cur.m.forEach((row,r)=>row.forEach((v,c)=>{ if (v && gy+r>=0) cell(BX+(cur.x+c)*S,BY+(gy+r)*S,cur.k,true); }));
-      cur.m.forEach((row,r)=>row.forEach((v,c)=>{ if (v && cur.y+r>=0) cell(BX+(cur.x+c)*S,BY+(cur.y+r)*S,cur.k); })); }
-    const X = 262; g.textAlign = 'left'; g.fillStyle = C.lime; g.font = '700 12px '+A.font; A.FT(g, 'NEXT',X,34);
-    next.slice(0,3).forEach((k,i)=>mini(k,X,44+i*48));
-    g.fillStyle = C.lime; A.FT(g, 'HOLD · C',X+120,34); if (hold) mini(hold,X+120,44);
-    const rows = [['SCORE',A.fmt(score)],['LINES',lines],['LEVEL',level],['SAWS · X','×'+saws]];
-    rows.forEach(([a,b],i)=>{ g.fillStyle = '#9fb8ad'; g.font = '700 11px '+A.font; A.FT(g, a,X,210+i*44); g.fillStyle = '#fff'; g.font = '700 20px '+A.font; A.FT(g, String(b),X,232+i*44); });
-    g.fillStyle = '#9fb8ad'; g.font = '500 11px '+A.font; ['← → move   ↑ rotate   Z rotate back','↓ soft drop   Space hard drop'].forEach((t,i)=>A.FT(g, t,X,404+i*16));
-    if (banner && banner.t>0) { g.globalAlpha = Math.min(1,banner.t); g.fillStyle = 'rgba(1,86,64,.9)'; rrect(g,BX+10,180,CW*S-20,banner.sub?70:44,12); g.fill(); g.fillStyle = C.lime; g.textAlign = 'center'; g.font = '700 22px '+A.font; A.FT(g, banner.txt,BX+CW*S/2,210); if (banner.sub) { g.fillStyle = '#fff'; g.font = '500 11px '+A.font; A.FT(g, banner.sub,BX+CW*S/2,234,CW*S-30); } g.globalAlpha = 1; }
-    if (st=='ready') A.overlayText(g,w,h,resumed?'PAUSED':'TIMBER STACK',resumed?'Lines '+lines+' · Space to keep stacking':'Clear lines · every 10 earns a saw · Space');
-    if (st=='dead') A.overlayText(g,w,h,'STACKED OUT','Lines '+lines+' · score '+A.fmt(score)+' · Space to replay');
-  };
+      g.strokeStyle = mix(COL[cur.k], '#FBF7EE', .45); g.lineWidth = 2; g.setLineDash([4, 3]); cur.m.forEach((row,r)=>row.forEach((v,cc)=>{ if (v && gy+r>=0 && gy != cur.y) { rr(g, BX+(cur.x+cc)*S+2.5, BY+(gy+r)*S+2.5, S-5, S-5, 3); g.stroke(); } })); g.setLineDash([]);
+      cur.m.forEach((row,r)=>row.forEach((v,cc)=>{ if (v && cur.y+r>=0) cellAt(g, BX+(cur.x+cc)*S, BY+(cur.y+r)*S, cur.k, skin); })); }
+    if (lockFx && lockFx.t > 0) { g.globalAlpha = lockFx.t/.16*.5; g.fillStyle = '#FBF7EE'; lockFx.cells.forEach(q => { rr(g, BX + q[0]*S + 1.5, BY + q[1]*S + 1.5, S - 3, S - 3, 3); g.fill(); }); g.globalAlpha = 1; }
+    flashes.forEach(f => { g.globalAlpha = Math.max(0, f.t/.38)*.8; g.fillStyle = '#FBF7EE'; f.rows.forEach(r => g.fillRect(BX, BY + r*S + 2, CW*S, S - 4)); }); g.globalAlpha = 1;
+    if (sawFx > 0 && !low()) { const k = 1 - sawFx/.42; sawAt(g, BX - 10 + k*(CW*S + 20), BY + CH*S - 6, 15, k*14); }
+    // the stack is close to the top: the top edge of the board blinks (looks only)
+    if (st == 'play' && grid[3].some(v => v)) { g.globalAlpha = .35 + .3*Math.sin(tm*8); g.fillStyle = '#D9624F'; g.fillRect(BX, BY, CW*S, 4); g.globalAlpha = 1; }
+    parts.forEach(p => { g.globalAlpha = Math.max(0, Math.min(1, p.t*3)); g.fillStyle = INK; g.beginPath(); g.arc(p.x, p.y, p.r + 1.1, 0, 7); g.fill(); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+    g.textAlign = 'center'; pops.forEach(q => { g.globalAlpha = Math.min(1, q.t*2.5); g.font = '700 16px ' + A.font; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.c; g.fillText(q.txt, q.x, q.y); }); g.globalAlpha = 1;
+    // the panel: next three, hold, saws, numbers, banner
+    next.slice(0,3).forEach((k,i)=>mini(g, k, PX + 50 - SH[k][0].length*8, 30 + i*50 + (SH[k].length == 1 ? 8 : 0), 16, skin));
+    if (hold) { g.globalAlpha = canHold ? 1 : .4; mini(g, hold, PX + 160 - SH[hold][0].length*8, 44 + (SH[hold].length == 1 ? 8 : 0), 16, skin); g.globalAlpha = 1; }
+    if (saws <= 0) { g.globalAlpha = .28; sawAt(g, PX + 160, 154, 15, 0); g.globalAlpha = 1; } else if (saws <= 3) for (let i = 0; i < saws; i++) sawAt(g, PX + 160 + (i - (saws - 1)/2)*29, 154, 12.5, tm*.6);
+    else { sawAt(g, PX + 138, 154, 13, tm*.6); g.textAlign = 'left'; g.fillStyle = '#015640'; g.font = '700 17px ' + A.font; g.fillText('x ' + saws, PX + 158, 160); }
+    g.textAlign = 'left'; g.fillStyle = '#5E7A6E'; g.font = '700 10.5px ' + A.font; g.fillText('SCORE', PX + 10, 219); g.fillText('LINES', PX + 10, 262); g.fillText('LEVEL', PX + 76, 262); g.fillText('NEXT LEVEL', PX + 132, 262);
+    g.fillStyle = '#015640'; g.font = '700 22px ' + A.font; g.fillText(String(A.fmt(score)), PX + 10, 242, 118); g.font = '700 17px ' + A.font; g.fillText(String(lines), PX + 10, 282); g.fillText(String(level), PX + 76, 282);
+    const left = 10 - lines % 10; g.font = '700 12.5px ' + A.font; g.fillText(left + (left == 1 ? ' line' : ' lines'), PX + 132, 280);
+    g.fillStyle = INK; rr(g, PX + 9, 290, PW - 18, 9, 4.5); g.fill(); g.fillStyle = '#EDE9D8'; rr(g, PX + 10.5, 291.5, PW - 21, 6, 3); g.fill(); if (lines % 10) { g.fillStyle = '#8FBF5A'; rr(g, PX + 10.5, 291.5, (PW - 21)*(lines % 10)/10, 6, 3); g.fill(); }
+    if (rn('bs') > 0) { g.textAlign = 'right'; g.fillStyle = '#5E7A6E'; g.font = '700 10.5px ' + A.font; g.fillText('BEST', PX + PW - 10, 219); g.fillStyle = '#015640'; g.font = '700 14px ' + A.font; g.fillText(String(A.fmt(Math.max(rn('bs'), A.immortal ? 0 : score))), PX + PW - 10, 238, 70); }
+    if (ban) { const a = Math.min(1, ban.t*3, (ban.d - ban.t)*5); g.globalAlpha = Math.max(0, a); g.fillStyle = INK; rr(g, PX - 2.5, 316 - 2.5, PW + 5, 55, 14); g.fill(); g.fillStyle = '#F6D45A'; rr(g, PX, 316, PW, 50, 11.5); g.fill(); g.textAlign = 'center'; g.fillStyle = INK; g.font = '700 17px ' + A.font; g.fillText(ban.txt, PX + PW/2, ban.sub ? 337 : 347, PW - 16); if (ban.sub) { g.font = '600 11px ' + A.font; g.fillText(ban.sub, PX + PW/2, 355, PW - 14); } g.globalAlpha = 1; }
+    g.restore();
+    if (st=='ready') overlay(resumed ? 'PAUSED' : 'TIMBER STACK', resumed ? ['Lines ' + lines + ', level ' + level + ', score ' + A.fmt(score), TOUCH ? 'Tap to keep stacking' : 'Space or a click to keep stacking'] : ['Fit the falling timber together.', 'A full row is cleared and pays points.', 'Every 10 lines: faster, and one more saw.', TOUCH ? 'Tap to start' : 'Space or a click to start']);
+    if (st=='dead' && overT <= 0) overlay('STACKED OUT', ['Score ' + A.fmt(score) + ', best ' + A.fmt(Math.max(rn('bs'), score)), 'Lines ' + lines + ', level ' + level + ', most lines ever ' + A.fmt(Math.max(rn('bl'), lines)), 'Four at once: ' + rf + ', blocks burned: ' + re + ', saws used: ' + rs].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to stack again' : 'Space or a click to stack again']), '#F6D45A');
+    g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); };
+  const fx = dt => { tm += dt; overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); sawFx = Math.max(0, sawFx - dt); if (trail) { trail.t -= dt; if (trail.t <= 0) trail = null; } if (lockFx) { lockFx.t -= dt; if (lockFx.t <= 0) lockFx = null; }
+    flashes.forEach(f => { f.t -= dt; }); flashes = flashes.filter(f => f.t > 0); pops.forEach(q => { q.t -= dt; q.y -= 26*dt; }); pops = pops.filter(q => q.t > 0);
+    parts.forEach(p => { p.t -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 620*dt; }); parts = parts.filter(p => p.t > 0);
+    if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && banQ.length) { const b = banQ.shift(); ban = {txt:b.txt, sub:b.sub, t:banQ.length ? 1.1 : 1.7, d:banQ.length ? 1.1 : 1.7}; } };
+
+  // ---- the How to play card ----
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  const openHelp = () => { if (helpOpen || st == 'play' || quizzing) return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    const pic = (W, H, fn, css) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;' + (css || 'display:block;margin:0 auto'); const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'ts-card';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:462px;max-height:472px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    const line = (hd, txt, icon) => { const d = mk('div', 'font-size:12.5px;line-height:1.26;margin:0 0 3px'); if (icon) d.appendChild(icon); d.append(mk('b', '', hd + ' '), document.createTextNode(txt)); card.appendChild(d); };
+    const head = s => card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:5px 0 3px', s));
+    const ic = 'display:inline-block;vertical-align:-4px;margin-right:4px';
+    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 3px', 'How to play'));
+    line('Stack.', TOUCH ? 'Swipe left or right to move the falling timber, tap the board or swipe up to turn it, swipe down to lower it. The Drop button drops it. The dashed outline shows where it lands.' : 'The arrow keys or A / D move the falling timber, Up or W turns it (Z turns it back), Down or S lowers it, Space drops it. The dashed outline shows where it lands.');
+    line('Lines.', 'A row with no gaps is cleared: 100 for one, 300 for two, 500 for three, four at once 800, times the level.');
+    line('Levels.', 'Every 10 lines the timber falls faster and you get one more saw.');
+    line('Saw.', (TOUCH ? 'The Saw button' : 'X') + ' cuts off the bottom row for 50 times the level.', pic(18, 18, q => sawAt(q, 9, 9, 8, 0), ic));
+    line('Hold.', (TOUCH ? 'The Hold button' : 'C or Shift') + ' puts the piece aside and brings back the one put there before. Once for every piece.');
+    line('Ember.', 'From level 2 an ember block falls now and then. It burns itself and every block touching it, corners too, for 15 times the level each.', pic(18, 18, q => cellAt(q, 0, 0, 'B', 'pine', 18/22), ic));
+    head('Your records on this device');
+    const grid2 = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center'); grid2.dataset.gp = 'ts-rec';
+    [['Best score', 'bs'], ['Most lines in a game', 'bl'], ['Top level', 'lv'], ['Lines cleared', 'ln'], ['Four at once', 'f4'], ['Blocks burned', 'em'], ['Saws used', 'sw'], ['Games', 'g']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 1px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), mk('div', 'font-size:9.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid2.appendChild(d); });
+    card.appendChild(grid2);
+    head('Timber (clear more lines in one game to earn more)');
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const now = skNow();
+    SK.forEach(e => { const open = rn('bl') >= e.need, bt = mk('button', 'border:'+(now == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(now == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(72, 42, q => { mini(q, 'T', 6, 3, 18, e.k); cellAt(q, 48, 21, 'L', e.k, 18/22); }), mk('div', '', open ? e.n : e.need + ' lines')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'ts-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(Arrow\w+|[adwszxcADWSZXC]|Shift)$/.test(e.key)) { e.stopPropagation(); e.stopImmediatePropagation(); } };
+  window.addEventListener('keydown', helpKey, true);
+
   reset();
-  const R = api.resume; if (R && R.grid) { grid = R.grid; score = R.score; lines = R.lines; level = R.level; saws = R.saws; hold = R.hold || null; next = R.next && R.next.length ? R.next.slice() : next; spawnP(); api.score(score); resumed = true; }
-  const offK = A.keys(e=>{ const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
-    if (st!='play') { if (k==' ' || k=='Enter') { if (st=='dead') reset(); st = 'play'; } return; }
-    if (k=='ArrowLeft' || k=='a') move(-1); else if (k=='ArrowRight' || k=='d') move(1); else if (k=='ArrowUp' || k=='w') turn(1); else if (k=='z') turn(-1);
-    else if (k=='ArrowDown' || k=='s') soft(); else if (k==' ') hard(); else if (k=='c' || k=='Shift') doHold(); else if (k=='x') saw(); });
-  const offL = A.loop(dt=>{ if (st=='play' && !quizzing) tick(dt); draw(); });
-  api.snap && api.snap(()=> st=='play' || (st=='ready' && resumed) ? {grid,score,lines,level,saws,hold,next} : null);
-  return ()=>{ offK(); offL(); };
+  // ---- save & resume. 40e: the falling piece, the hold lock and the second chances are in the save now; a save that cannot be read is refused and handed back untouched ----
+  { const R = api.resume; if (R && typeof R == 'object') { try { const G = R.grid; if (!Array.isArray(G) || G.length != CH || G.some(r => !Array.isArray(r) || r.length != CW || r.some(v => v && !(typeof v == 'string' && COL[v])))) throw new Error('bad grid');
+      const num = (v, lo) => { const n = Math.floor(Number(v)); if (!(n === n) || n < lo || n > 1e15) throw new Error('bad number'); return n; };
+      const sc = num(R.score, 0), ln = num(R.lines, 0), lv = num(R.level, 1), sw = num(R.saws, 0);
+      grid = G.map(r => r.map(v => v || 0)); score = sc; lines = ln; level = lv; saws = sw; hold = SH[R.hold] ? R.hold : null; const nx = Array.isArray(R.next) ? R.next.filter(k => SH[k]) : []; if (nx.length) next = nx.slice();
+      if (R.ch != null) chances = Math.max(0, Math.min(99, R.ch | 0)); rf = Math.max(0, R.rf | 0); re = Math.max(0, R.re | 0); rs = Math.max(0, R.rs | 0);
+      const P = R.cur; let put = false;
+      if (P && SH[P.k] && Array.isArray(P.m) && P.m.length >= 1 && P.m.length <= 4 && P.m.every(r => Array.isArray(r) && r.length == P.m[0].length && r.length >= 1 && r.length <= 4) && P.m.reduce((a, r) => a + r.filter(v => v).length, 0) == SH[P.k].reduce((a, r) => a + r.filter(v => v).length, 0)) { const m = P.m.map(r => r.map(v => v ? 1 : 0)), x = P.x | 0, y = P.y | 0; if (y >= -2 && fits(m, x, y)) { while (next.length < 3) next.push(draw7()); cur = {k:P.k, m, x, y}; lockT = 0; dropT = 0; canHold = R.can !== 0; put = true; } }
+      if (!put) spawnP();
+      api.score(score); resumed = true; } catch(e) { console.error('[save] stack resume failed', e); badSave = R; reset(); } } }
+  const begin = () => { if (overT > 0 || helpOpen || quizzing) return; if (st == 'dead') reset(); badSave = null; st = 'play'; };
+  // keys: a held key moves and lowers, but it is one turn, one drop, one hold, one saw, and it never starts a game. Keys do nothing while a question is up.
+  const offK = A.keys(e=>{ if (helpOpen || quizzing) return; const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
+    if (st!='play') { if ((k==' ' || k=='Enter') && !e.repeat) begin(); return; }
+    if (k=='ArrowLeft' || k=='a') move(-1); else if (k=='ArrowRight' || k=='d') move(1); else if (k=='ArrowDown' || k=='s') soft(); else if (e.repeat) return;
+    else if (k=='ArrowUp' || k=='w') turn(1); else if (k=='z') turn(-1); else if (k==' ') hard(); else if (k=='c' || k=='Shift') doHold(); else if (k=='x') saw(); });
+  // pointer: a click or tap starts or opens the card; during play a finger tap on the board turns the piece (swipes come from the arcade)
+  const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX - r.left)*w/r.width, y:(e.clientY - r.top)*h/r.height}; };
+  const onDown = e => { if (helpOpen || quizzing) return; const q = pt(e); if (st != 'play') { pd = null; if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { if (overT <= 0) openHelp(); return; } begin(); return; } pd = {x:e.clientX, y:e.clientY, id:e.pointerId, tp:e.pointerType}; };
+  const onUp = e => { if (!pd || pd.id != e.pointerId) return; const d = Math.max(Math.abs(e.clientX - pd.x), Math.abs(e.clientY - pd.y)), tp = pd.tp; pd = null; if (st == 'play' && !quizzing && !helpOpen && tp == 'touch' && d < 14 && pt(e).x < BX + CW*S + 12) turn(1); };
+  c.addEventListener('pointerdown', onDown); c.addEventListener('pointerup', onUp);
+  const offL = A.loop(dt=>{ if (st=='play' && !quizzing) tick(dt); fx(dt); draw(); });
+  api.snap && api.snap(()=> st=='play' || (st=='ready' && resumed) ? {grid,score,lines,level,saws,hold,next,cur:cur ? {k:cur.k, m:cur.m, x:cur.x, y:cur.y} : null,can:canHold ? 1 : 0,ch:chances + (quizDie ? 1 : 0),rf,re,rs} : (st=='ready' && badSave) ? badSave : null);
+  A._dbg = A._dbg || {}; A._dbg.stack = { gp:() => ({st, score, lines, level, saws, hold, canHold, next:next.slice(), cur:cur && {k:cur.k, x:cur.x, y:cur.y, m:cur.m.map(r => r.slice())}, grid:grid.map(r => r.join('').replace(/0/g, '.')), skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, resumed, quizzing, chances, bad:!!badSave, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banSub:ban ? ban.sub : '', banQ:banQ.map(q => q.txt), said:saidLog.slice(), parts:parts.length, shT, flashes:flashes.length, trail:!!trail, sawFx, run:[rf, re, rs]}),
+    help:() => openHelp(), hold:v => { dbgHold = !!v; }, snap:() => JSON.parse(JSON.stringify({grid,score,lines,level,saws,hold,next,cur:{k:cur.k, m:cur.m, x:cur.x, y:cur.y},can:canHold ? 1 : 0,ch:chances,rf,re,rs})),
+    set:o => { if (o.grid) grid = o.grid; if (o.rows) { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); flashes = []; } if (o.rows) o.rows.forEach((s, i) => { grid[CH - o.rows.length + i] = s.split('').map(ch => ch == '.' ? 0 : ch); }); if (o.piece) { cur = {k:o.piece, m:SH[o.piece].map(r => r.slice()), x:o.x != null ? o.x : 3, y:o.y || 0}; lockT = 0; dropT = 0; } if (o.score != null) { score = o.score; api.score(score); } if (o.lines != null) lines = o.lines; if (o.level != null) level = o.level; if (o.saws != null) saws = o.saws; if (o.overT != null) overT = o.overT; if (o.next) next = o.next.slice(); } };
+  return ()=>{ offK(); offL(); c.removeEventListener('pointerdown', onDown); c.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.stack; } catch(e) {} };
 }});
 })();
