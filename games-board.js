@@ -201,11 +201,34 @@ A.register('2048', { mount(host, api){
   reset(); return offK;
 }});
 
+/* 40d Games Polish lap 1: Tic-Tac-Toe. The rule lines (the four boards, the CPU, the score, the streak, the Learning question, tttStreak, the snapshot) are the old ones; drawing, keys, the card, records and looks are new. */
 A.register('tictactoe', { mount(host, api){
-  const b = board(host, C.cream); let wins=0, to;
-  let hintFn=()=>false; const hints=A.hinter(api,()=>hintFn());
-  // Variants: Classic is free; 4×4, 5×5 and Misère are unlocked in the Upgrade Workshop.
-  const VARS={classic:{n:3,k:3,t:'Classic',m:1}, misere:{n:3,k:3,t:'Misère',mis:1,m:1.5,u:'misere'}, big4:{n:4,k:4,t:'4×4',m:2,u:'big4'}, big5:{n:5,k:4,t:'5×5',m:3,u:'big5'}};
+  const INK='#2B2A26', PAPER='#FBF7EE', GOLD='#E9B33B', RED='#C9543F', TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+  const wrap=el('div',{width:'480px',height:'480px',margin:'0 auto',position:'relative'}); wrap.dataset.gp='ttt-wrap'; host.appendChild(wrap);
+  const b=el('div',{width:'480px',height:'480px',boxSizing:'border-box',backgroundColor:'#EADFC4',backgroundImage:'repeating-linear-gradient(0deg,rgba(201,84,63,.13) 0 24px,transparent 24px 48px),repeating-linear-gradient(90deg,rgba(201,84,63,.13) 0 24px,transparent 24px 48px)',border:'3px solid '+INK,borderRadius:'12px',position:'relative',fontFamily:A.font,overflow:'hidden',userSelect:'none',color:C.forest}); wrap.appendChild(b);
+  let wins=0; let hintFn=()=>false; const hints=A.hinter(api,()=>hintFn());
+  let dead=false; const tos=new Set(), later=(fn,ms)=>{ const id=setTimeout(()=>{ tos.delete(id); if(!dead)fn(); },ms); tos.add(id); return id; }, stopAll=()=>{ tos.forEach(clearTimeout); tos.clear(); };
+  // ---- drawn marks: every look keeps an X shape and an O shape ----
+  const svg=(inner)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="100%" height="100%" style="display:block;overflow:visible" fill="none" stroke-linecap="round" stroke-linejoin="round">'+inner+'</svg>';
+  const two=(d,col,w)=>'<path d="'+d+'" stroke="'+INK+'" stroke-width="'+(w+4.4)+'"/><path d="'+d+'" stroke="'+col+'" stroke-width="'+w+'"/>';
+  const ring=(r,col,w,extra)=>'<circle cx="24" cy="24" r="'+r+'" stroke="'+INK+'" stroke-width="'+(w+4.4)+'"/><circle cx="24" cy="24" r="'+r+'" stroke="'+col+'" stroke-width="'+w+'"/>'+(extra||'');
+  const flipX=x=>'<g transform="translate(48,0) scale(-1,1)">'+x+'</g>';
+  const oar=two('M12 37 L31 18','#C98A4B',3)+'<ellipse cx="34.5" cy="14.5" rx="4.6" ry="8" transform="rotate(45 34.5 14.5)" fill="#E2B56E" stroke="'+INK+'" stroke-width="2.4"/>';
+  const arrow=two('M11 37 L33 15','#C98A4B',2.8)+'<path d="M40 8 L29 11.5 L36.5 19 Z" fill="#A9A59A" stroke="'+INK+'" stroke-width="2.4"/><path d="M15 33 l-6.5 -.5 M15 33 l.5 6.5" stroke="'+INK+'" stroke-width="2.6"/>';
+  const rays=[0,1,2,3,4,5,6,7].map(i=>{ const a=i/8*6.2832+.3927, c=Math.cos(a), s=Math.sin(a); return '<path d="M'+(24+c*19.5).toFixed(1)+' '+(24+s*19.5).toFixed(1)+' L'+(24+c*22.5).toFixed(1)+' '+(24+s*22.5).toFixed(1)+'" stroke="'+INK+'" stroke-width="2.6"/>'; }).join('');
+  const LOOKS=[
+    {k:'twig',n:'Twigs',need:0,X:two('M11 11 L37 37 M37 11 L11 37','#A9713F',5)+'<path d="M18 18 l-1 -7 M30 18 l7 -1 M30 30 l1 7" stroke="'+INK+'" stroke-width="2.6"/>',O:ring(13,'#6FA85F',5,'<circle cx="24" cy="24" r="13" stroke="#2F6B3C" stroke-width="4" stroke-dasharray="2.5 7.71"/>')},
+    {k:'oar',n:'Oars',need:3,X:oar+flipX(oar),O:ring(13,'#F4EFE2',6,'<circle cx="24" cy="24" r="13" stroke="'+RED+'" stroke-width="6" stroke-dasharray="10.21 10.21" stroke-linecap="butt"/>')},
+    {k:'arrow',n:'Arrows',need:8,X:arrow+flipX(arrow),O:'<circle cx="24" cy="24" r="16" fill="#F4EFE2" stroke="'+INK+'" stroke-width="2.6"/><circle cx="24" cy="24" r="10.5" fill="'+RED+'" stroke="'+INK+'" stroke-width="2.2"/><circle cx="24" cy="24" r="5" fill="#F4EFE2" stroke="'+INK+'" stroke-width="2.2"/>'},
+    {k:'star',n:'Gold Star',need:15,X:'<path d="M9 9 L24 17 L39 9 L31 24 L39 39 L24 31 L9 39 L17 24 Z" fill="'+GOLD+'" stroke="'+INK+'" stroke-width="2.8"/>',O:ring(11.5,GOLD,5)+rays}];
+  const lockArt='<svg viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-1px;margin-right:3px" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" fill-opacity=".25"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  // ---- records on this device (they only ever grow; a file that cannot be read is left alone) ----
+  const RK='wl-ttt-rec'; let REC={w:0,l:0,d:0,g:0,bs:0,v:{},lk:'twig'}, recBad=false;
+  try{ const t=localStorage.getItem(RK); if(t){ const o=JSON.parse(t); if(o&&typeof o=='object'&&!Array.isArray(o)){ REC=Object.assign(REC,o); if(!REC.v||typeof REC.v!='object')REC.v={}; } else recBad=true; } }catch(e){ recBad=true; }
+  const recSave=()=>{ if(recBad)return; try{ localStorage.setItem(RK,JSON.stringify(REC)); }catch(e){} };
+  const earned=l=>(REC.w||0)>=l.need, lookNow=()=>{ const l=LOOKS.find(x=>x.k==REC.lk); return l&&earned(l)?l:LOOKS[0]; };
+  // Variants: Classic is free; 4x4, 5x5 and Misere are unlocked in the Upgrade Workshop.
+  const VARS={classic:{n:3,k:3,t:'Classic',m:1}, misere:{n:3,k:3,t:'Mis\u00e8re',mis:1,m:1.5,u:'misere'}, big4:{n:4,k:4,t:'4 by 4',m:2,u:'big4'}, big5:{n:5,k:4,t:'5 by 5',m:3,u:'big5'}};
   let vid='classic'; try{ vid=localStorage.getItem('wl-ttt-var')||'classic'; }catch(e){} if(!VARS[vid]||(VARS[vid].u&&!A.U(VARS[vid].u)))vid='classic';
   let V, LINES, NN;
   const setVar=id=>{ V=VARS[id]; vid=id; NN=V.n*V.n; LINES=[]; const n=V.n,k=V.k;
@@ -227,35 +250,125 @@ A.register('tictactoe', { mount(host, api){
         for(const i of ord){ s[i]=who; const v=-nega(s,who=='O'?'X':'O',d-1,-1e9,1e9)+Math.random()*.01; s[i]=null; if(v>best){best=v;bp=i;} }
         pick=bp; if(best>=99000)break; } }catch(e){ if(e!==ABORT)throw e; }
     return pick; };
-  let cur=null; if(api.resume&&api.resume.wins)wins=api.resume.wins;
+  let cur=null, G=null, helpEl=null, kb=false; if(api.resume&&api.resume.wins)wins=api.resume.wins;
   api.snap&&api.snap(()=>{ const live=cur&&!winner(cur)&&cur.some(Boolean); return (wins||live)?{wins,vid,s:live?cur.slice():null}:null; });
-  const start=(R)=>{ if(R&&R.vid&&VARS[R.vid]&&R.s&&R.s.length==VARS[R.vid].n**2)setVar(R.vid); b.innerHTML=''; const s=R&&R.s&&R.s.length==NN?R.s.slice():Array(NN).fill(null); cur=s; let busy=false;
-    const bar=el('div',{display:'flex',justifyContent:'center',gap:'4px',padding:'10px 10px 0',flexWrap:'wrap'}); b.appendChild(bar);
-    Object.entries(VARS).forEach(([id,v])=>{ const locked=v.u&&!A.U(v.u); const x=el('button',{border:'none',borderRadius:'999px',padding:'5px 12px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:locked?'default':'pointer',background:id==vid?C.forest:'rgba(1,86,64,.12)',color:id==vid?'#fff':locked?'#8a8a8a':C.forest},(locked?'🔒 ':'')+v.t+(v.m>1?' ×'+v.m:''));
-      x.onclick=()=>{ if(locked){ info.textContent='Unlock '+v.t+' in the Upgrade Workshop'; A.sfx('bad'); return; } if(id==vid)return; try{localStorage.setItem('wl-ttt-var',id);}catch(e){} setVar(id); wins=0; clearTimeout(to); A.sfx('blip'); start(); }; bar.appendChild(x); });
-    const info=el('div',{textAlign:'center',fontWeight:700,fontSize:'18px',color:C.forest,padding:'8px 10px 10px'},(V.mis?'Misère: DON’T make '+V.k+' in a row · ':V.n>3?'Get '+V.k+' in a row · ':'')+'You are X · streak '+wins); b.appendChild(info);
-    const SZ=V.n==3?360:380, fs=V.n==3?72:V.n==4?52:40;
-    const grid=el('div',{display:'grid',gridTemplateColumns:'repeat('+V.n+',1fr)',gap:'7px',width:SZ+'px',height:SZ+'px',margin:'0 auto',background:V.mis?C.pink:C.forest,padding:'8px',borderRadius:'14px'}); b.appendChild(grid);
-    const cs=s.map((_,i)=>{const c=el('div',{background:C.cream,borderRadius:'8px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:fs+'px',fontWeight:700,cursor:'pointer',transition:'transform .12s'});c.onclick=()=>play(i);grid.appendChild(c);return c;});
-    hintFn=()=>{ if(busy||winner(s))return false; const old=A.diff; A.diff='hard'; const m=ai(s,'X'); A.diff=old; if(m<0)return false; A.pulse(cs[m],C.gold); }; hints.reset();
-    const put=(i,p)=>{s[i]=p;cs[i].textContent=p=='X'?'✕':'◯';cs[i].style.color=p=='X'?C.green:C.pink;cs[i].style.transform='scale(1.12)';setTimeout(()=>cs[i].style.transform='',120);};
-    const glow=()=>{ for(const l of LINES){ const p=s[l[0]]; if(p&&l.every(i=>s[i]==p)){ l.forEach(i=>{cs[i].style.background=V.mis?'#ffd0e0':'#e4f7a8';}); return; } } };
-    if(R&&R.s){ s.forEach((p,i)=>p&&put(i,p)); const nx=s.filter(v=>v=='X').length, no=s.filter(v=>v=='O').length; if(nx>no){ const m=ai(s); if(m>=0)put(m,'O'); } }
-    const end=w=>{ glow(); if(w=='X'){wins++;A.sfx('win');api.stat&&api.stat('tttStreak',wins);}else if(w=='O'){A.sfx('over');}else A.sfx('blip');
-      const sc=Math.round((w=='X'?wins*100:w=='D'?50:0)*V.m); if(w=='X')api.perfect&&api.perfect(); api.score(sc); api.over(sc); if(w=='O')wins=0;
-      to=setTimeout(()=>splash(b,w=='X'?'YOU WIN':w=='O'?'CPU WINS':'DRAW',w=='X'?'Streak: '+wins+'. Keep it going.':w=='O'?'Streak reset.':'Nobody blinks.','Next round',start),700); };
-    const cpu=()=>{ busy=true; info.textContent='CPU thinking…'; to=setTimeout(()=>{ const m=ai(s); if(m>=0&&!s[m])put(m,'O'); A.sfx('flip'); busy=false; info.textContent='Your move · streak '+wins; const w2=winner(s); if(w2)end(w2); },350); };
+  const start=(R)=>{ stopAll(); helpEl=null;
+    if(R&&R.vid&&VARS[R.vid]&&R.s&&R.s.length==VARS[R.vid].n**2)setVar(R.vid);
+    let RS=R&&R.s&&R.s.length==NN&&R.s.every(v=>v==null||v=='X'||v=='O')?R.s.slice():null; if(RS&&winner(RS))RS=null;   // a saved board that is already decided is not played (or paid) again
+    b.innerHTML=''; const s=RS||Array(NN).fill(null); cur=s; const n=V.n, look0=()=>lookNow();
+    let busy=false, over=false, quizUp=false, ov=null, overT=0, lastO=-1, kc=n*(n>>1)+(n>>1), armed=null, armT=0;
+    const bar=el('div',{display:'flex',justifyContent:'center',gap:'4px',padding:'8px 6px 0',flexWrap:'nowrap'}); bar.dataset.gp='ttt-bar'; b.appendChild(bar);
+    Object.entries(VARS).forEach(([id,v])=>{ const locked=v.u&&!A.U(v.u); const x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'3px 10px',fontFamily:A.font,fontWeight:700,fontSize:'12.5px',whiteSpace:'nowrap',cursor:locked?'default':'pointer',background:id==vid?C.forest:PAPER,color:id==vid?'#fff':locked?'#8a8a8a':C.forest});
+      x.innerHTML=(locked?lockArt:'')+v.t+(v.m>1?' <span style="opacity:.75">x'+v.m+'</span>':''); x.dataset.var=id; x.dataset.locked=locked?1:0;
+      x.onclick=()=>{ x.blur(); if(ov||quizUp)return; if(locked){ say('Unlock '+v.t+' in the Upgrade Workshop'); A.sfx('bad'); return; } if(id==vid)return;
+        const now=performance.now(); if((wins>0||s.some(Boolean))&&!(armed==id&&now<armT)){ armed=id; armT=now+4000; say(wins>0?'Tap '+v.t+' again: your streak of '+wins+' starts over':'Tap '+v.t+' again: this round is dropped'); A.sfx('blip'); return; }
+        try{localStorage.setItem('wl-ttt-var',id);}catch(e){} setVar(id); wins=0; A.sfx('blip'); start(); }; bar.appendChild(x); });
+    const info=el('div',{textAlign:'center',fontWeight:700,fontSize:'16px',lineHeight:'26px',height:'26px',whiteSpace:'nowrap',overflow:'hidden',color:C.forest,padding:'0 8px'}); info.dataset.gp='ttt-info'; b.appendChild(info);
+    const say=t=>{ info.textContent=t; }; say('You are X · streak '+wins);
+    const SZ=336, grid=el('div',{position:'relative',display:'grid',gridTemplateColumns:'repeat('+n+',1fr)',gridTemplateRows:'repeat('+n+',1fr)',gap:n>3?'5px':'6px',width:SZ+'px',height:SZ+'px',boxSizing:'border-box',margin:'2px auto 0',background:V.mis?'#8A4B6B':'#9A6B3F',backgroundImage:'repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 3px,transparent 3px 19px)',border:'3px solid '+INK,padding:'8px',borderRadius:'14px',boxShadow:'0 5px 0 rgba(43,42,38,.28)'}); grid.dataset.gp='ttt-grid'; b.appendChild(grid);
+    const ms=[], cs=s.map((_,i)=>{ const c=el('div',{position:'relative',background:PAPER,border:'2.5px solid '+INK,borderRadius:'9px',cursor:'pointer',boxSizing:'border-box',transition:'background .2s'}); c.dataset.gp='ttt-cell'; c.dataset.i=i;
+      const m=el('div',{position:'absolute',inset:'11%',pointerEvents:'none'}); m.dataset.gp='ttt-mark'; c.appendChild(m); ms.push(m);
+      c.onclick=()=>{ if(kb){ kb=false; } kc=i; deco(); play(i); };
+      c.addEventListener('pointerenter',e=>{ if(e.pointerType!='mouse'||s[i]||busy||over||quizUp)return; m.innerHTML=svg(look0().X); m.style.opacity='.22'; m.dataset.ghost=1; });
+      c.addEventListener('pointerleave',()=>{ if(!s[i]&&m.dataset.ghost){ m.innerHTML=''; delete m.dataset.ghost; } });
+      grid.appendChild(c); return c; });
+    const lineSvg=document.createElementNS('http://www.w3.org/2000/svg','svg'); lineSvg.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2'); lineSvg.dataset.gp='ttt-line'; grid.appendChild(lineSvg);
+    const rule=el('div',{textAlign:'center',fontSize:'12px',fontWeight:600,lineHeight:'16px',margin:'10px 0 0',padding:'0 8px',whiteSpace:'nowrap',overflow:'hidden'},(V.mis?'Mis\u00e8re: whoever makes '+V.k+' in a row LOSES. ':'Get '+V.k+' in a row to win. ')+(TOUCH?'Tap a square.':'Click a square, or arrows / W A S D and Space.')); rule.dataset.gp='ttt-rule'; b.appendChild(rule);
+    const foot=el('div',{display:'flex',alignItems:'center',justifyContent:'center',gap:'10px',margin:'6px 0 0',padding:'0 8px'}); b.appendChild(foot);
+    const recL=el('div',{fontSize:'11.5px',fontWeight:700,letterSpacing:'.03em',background:PAPER,border:'2px solid '+INK,borderRadius:'999px',padding:'3px 11px',whiteSpace:'nowrap'}); recL.dataset.gp='ttt-rec'; foot.appendChild(recL);
+    const recLine=()=>{ recL.textContent='WINS '+(REC.w||0)+' · STREAK '+wins+' · BEST STREAK '+Math.max(REC.bs||0,wins); }; recLine();
+    const helpB=el('button',{fontFamily:A.font,fontWeight:700,fontSize:'12.5px',padding:'4px 14px',borderRadius:'999px',border:'2px solid '+INK,background:C.lime,color:C.forest,cursor:'pointer',whiteSpace:'nowrap'},'How to play'); helpB.dataset.gp='ttt-help'; helpB.onclick=e=>{ e.stopPropagation(); helpB.blur(); openHelp(); }; foot.appendChild(helpB);
+    const deco=()=>{ cs.forEach((c,i)=>{ const sh=[]; if(i==lastO&&!over)sh.push('inset 0 0 0 3px #E9A23B'); if(kb&&i==kc&&!over&&!ov)sh.push('0 0 0 4px '+C.gold); c.style.boxShadow=sh.join(','); c.style.zIndex=(kb&&i==kc&&!over)?1:0; }); };
+    hintFn=()=>{ if(busy||over||winner(s))return false; const old=A.diff; A.diff='hard'; const m=ai(s,'X'); A.diff=old; if(m<0)return false; A.pulse(cs[m],C.gold); }; hints.reset();
+    const put=(i,p,anim)=>{ s[i]=p; const m=ms[i]; delete m.dataset.ghost; m.innerHTML=svg(p=='X'?look0().X:look0().O); m.style.opacity='1'; m.dataset.p=p; cs[i].style.cursor='default';
+      if(anim&&!A.lowFx){ m.style.transition='none'; m.style.transform='scale(.35) rotate(-25deg)'; void m.offsetWidth; m.style.transition='transform .17s cubic-bezier(.3,1.7,.6,1)'; m.style.transform=''; } };
+    const relook=()=>{ s.forEach((p,i)=>{ if(p)ms[i].innerHTML=svg(p=='X'?look0().X:look0().O); else { ms[i].innerHTML=''; delete ms[i].dataset.ghost; } }); };
+    const madeLine=()=>{ for(const l of LINES){ const p=s[l[0]]; if(p&&l.every(i=>s[i]==p))return l; } return null; };
+    const mid=i=>[cs[i].offsetLeft+cs[i].offsetWidth/2, cs[i].offsetTop+cs[i].offsetHeight/2];
+    const strike=(l,mine)=>{ const [x1,y1]=mid(l[0]), [x2,y2]=mid(l[l.length-1]), len=Math.hypot(x2-x1,y2-y1), ex=(x2-x1)/len*cs[0].offsetWidth*.3, ey=(y2-y1)/len*cs[0].offsetWidth*.3, L=len+2*Math.hypot(ex,ey);
+      l.forEach(i=>{ cs[i].style.background=mine?'#EEF3C9':'#F6D9CF'; cs[i].dataset.win=1; });
+      [[INK,11],[mine?GOLD:RED,5.5]].forEach(([col,w])=>{ const p=document.createElementNS('http://www.w3.org/2000/svg','line'); p.setAttribute('x1',x1-ex); p.setAttribute('y1',y1-ey); p.setAttribute('x2',x2+ex); p.setAttribute('y2',y2+ey); p.setAttribute('stroke',col); p.setAttribute('stroke-width',w); p.setAttribute('stroke-linecap','round'); lineSvg.appendChild(p);
+        if(!A.lowFx){ p.style.strokeDasharray=L; p.style.strokeDashoffset=L; void p.getBoundingClientRect(); p.style.transition='stroke-dashoffset .32s ease-out'; p.style.strokeDashoffset=0; } });
+      if(mine){ l.forEach((i,j)=>{ A.tone(523+j*131,.14,'triangle',.05,j*.09); }); if(!A.lowFx)l.forEach((i,j)=>later(()=>sparks(i),j*90)); } };
+    const sparks=i=>{ const [cx,cy]=mid(i); for(let j=0;j<7;j++){ const a=j/7*6.283+.4, d=30+Math.random()*16, q=el('div',{position:'absolute',left:(cx-4)+'px',top:(cy-4)+'px',width:'8px',height:'8px',borderRadius:'50%',background:GOLD,border:'1.5px solid '+INK,pointerEvents:'none',zIndex:3,transition:'transform .45s ease-out, opacity .45s ease-in'}); q.dataset.gp='ttt-spark'; grid.appendChild(q); void q.offsetWidth; q.style.transform='translate('+(Math.cos(a)*d).toFixed(0)+'px,'+(Math.sin(a)*d).toFixed(0)+'px) scale(.4)'; q.style.opacity='0'; later(()=>q.remove(),480); } };
+    if(RS){ s.forEach((p,i)=>p&&put(i,p)); }
+    const end=w=>{ over=true; busy=false; const l=madeLine(), mine=w=='X'; if(l)strike(l,mine); deco();
+      if(w=='X'){wins++;A.sfx('win');api.stat&&api.stat('tttStreak',wins);}else if(w=='O'){A.sfx('over');}else A.sfx('blip');
+      const sc=Math.round((w=='X'?wins*100:w=='D'?50:0)*V.m); if(w=='X')api.perfect&&api.perfect(); api.score(sc); api.over(sc);
+      const lostStreak=w=='O'?wins:0; if(w=='O')wins=0;
+      const news=[], had=LOOKS.filter(earned).length; REC.g=(REC.g||0)+1; const key=w=='X'?'w':w=='O'?'l':'d'; REC[key]=(REC[key]||0)+1;
+      const rv=REC.v[vid]=(REC.v[vid]&&typeof REC.v[vid]=='object')?REC.v[vid]:{}; rv[key]=(rv[key]||0)+1;
+      if(wins>(REC.bs||0)){ REC.bs=wins; if(wins>1)news.push('New best streak: '+wins); }
+      const now=LOOKS.filter(earned); if(now.length>had){ const nl=now[now.length-1]; REC.lk=nl.k; news.push('New marks: '+nl.n); }
+      recSave(); recLine(); say(w=='X'?'You win! +'+sc+' points':w=='O'?'The CPU wins this round':'A draw: +'+sc+' points');
+      if(w=='O'&&!A.lowFx&&b.animate)b.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:260});
+      later(()=>endScreen(w,sc,lostStreak,news),A.lowFx?700:950); };
+    const endScreen=(w,sc,lostStreak,news)=>{ overT=performance.now()+300; ov=el('div',{position:'absolute',inset:0,background:'rgba(1,60,45,.26)',display:'flex',alignItems:'flex-end',justifyContent:'center',padding:'0 0 8px',boxSizing:'border-box',zIndex:5}); ov.dataset.gp='ttt-end';   // the card sits low so the board and the struck line stay in view
+      const card=el('div',{background:PAPER,border:'3px solid '+INK,borderRadius:'16px',padding:'8px 12px 8px 16px',width:'446px',boxSizing:'border-box',display:'flex',alignItems:'center',gap:'10px',boxShadow:'0 5px 0 rgba(43,42,38,.35)'});
+      const left=el('div',{flex:'1',textAlign:'left',minWidth:0}), right=el('div',{flex:'none',display:'flex',flexDirection:'column',alignItems:'stretch',gap:'5px',textAlign:'center'}); card.append(left,right);
+      left.appendChild(el('div',{fontSize:'25px',fontWeight:700,color:w=='O'?'#A8442F':C.forest,lineHeight:1.1},w=='X'?'YOU WIN':w=='O'?'CPU WINS':'DRAW'));
+      const ln=t=>left.appendChild(el('div',{fontSize:'13px',fontWeight:600,margin:'3px 0 0',lineHeight:1.25},t));
+      if(V.mis&&w!='D')ln(w=='X'?'The CPU had to make '+V.k+' in a row.':'You made '+V.k+' in a row.');
+      if(w=='X'){ ln('Streak '+wins+' · +'+sc+' points'); ln('The next win in a row pays '+Math.round((wins+1)*100*V.m)+'.'); }
+      else if(w=='O')ln(lostStreak>0?'Your streak of '+lostStreak+' is over.':'No streak yet. Try again.');
+      else ln('A draw pays '+sc+' and keeps your streak of '+wins+'.');
+      news.forEach(t=>{ const d=ln(t); d.style.color='#8A5A00'; d.dataset.gp='ttt-news'; });
+      const nb=btn('Next round',next); nb.style.padding='8px 18px'; nb.style.fontSize='15px'; nb.style.border='2px solid '+INK; nb.dataset.gp='ttt-next';
+      const hb=el('button',{fontFamily:A.font,fontWeight:700,fontSize:'12.5px',padding:'5px 12px',borderRadius:'999px',border:'2px solid '+INK,background:PAPER,color:C.forest,cursor:'pointer'},'How to play'); hb.onclick=()=>{ hb.blur(); openHelp(); };
+      right.append(nb,hb); if(!TOUCH)right.appendChild(el('div',{fontSize:'10px',opacity:.7},'Space or Enter: next'));
+      ov.appendChild(card); b.appendChild(ov); deco(); };
+    function next(){ if(!ov||performance.now()<overT)return; start(); }
+    const cpu=()=>{ busy=true; say('The CPU is thinking'); later(()=>{ const m=ai(s); if(m>=0&&!s[m]){ put(m,'O',1); lastO=m; } A.sfx('flip'); busy=false; say('Your move · streak '+wins); deco(); const w2=winner(s); if(w2)end(w2); },350); };
     const learn=!!(A.edu&&A.edu.on);
-    function play(i){ if(busy||s[i]||winner(s))return; if(learn) return quiz(i); doPlay(i); }
-    function quiz(i){ busy=true; const p=A.problem(); const o=el('div',{position:'absolute',inset:0,background:'rgba(1,86,64,.94)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'14px',zIndex:5,color:'#fff',textAlign:'center',padding:'20px',boxSizing:'border-box'});
+    function play(i){ if(busy||over||quizUp||s[i]||winner(s))return; armed=null; if(learn) return quiz(i); doPlay(i); }
+    function quiz(i){ busy=true; quizUp=true; const p=A.problem(); const o=el('div',{position:'absolute',inset:0,background:'rgba(1,86,64,.94)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'14px',zIndex:5,color:'#fff',textAlign:'center',padding:'20px',boxSizing:'border-box'}); o.dataset.gp='ttt-quiz';
       o.append(el('div',{fontSize:'13px',fontWeight:700,letterSpacing:'.1em',color:C.lime},'ANSWER TO CLAIM THE SQUARE'), el('div',{fontSize:'34px',fontWeight:700},A.qText(p)));
       const row=el('div',{display:'flex',gap:'10px',flexWrap:'wrap',justifyContent:'center'});
-      p.choices.forEach(v=>{ const x=btn(String(v),()=>{ o.remove(); busy=false; const ok=v===p.a; try{api.edu&&api.edu(ok);}catch(e){}
-        if(ok){ doPlay(i); return; } A.sfx('bad'); info.textContent='Not quite — '+A.solved(p)+'. CPU’s turn.'; cpu(); });
+      p.choices.forEach(v=>{ const x=btn(String(v),()=>{ o.remove(); busy=false; quizUp=false; const ok=v===p.a; try{api.edu&&api.edu(ok);}catch(e){}
+        if(ok){ doPlay(i); return; } A.sfx('bad'); cpu(); say('Not quite: '+A.solved(p)+'. The CPU moves.'); });
         x.style.minWidth='84px'; x.style.fontSize='22px'; row.appendChild(x); });
       o.appendChild(row); b.appendChild(o); }
-    function doPlay(i){ if(s[i])return; put(i,'X'); A.sfx('blip'); const w=winner(s); if(w)return end(w); cpu(); }
+    function doPlay(i){ if(s[i])return; put(i,'X',1); A.sfx('blip'); A.tone(620,.07,'triangle',.04); const w=winner(s); if(w)return end(w); cpu(); }
+    // ---- How to play: rules, records, marks to earn ----
+    const closeHelp=()=>{ if(helpEl){ helpEl.remove(); helpEl=null; } };
+    const openHelp=()=>{ if(helpEl||quizUp)return;
+      helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,60,45,.6)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:9}); helpEl.dataset.gp='ttt-card'; helpEl.onclick=closeHelp;
+      const card=el('div',{background:PAPER,border:'3px solid '+INK,borderRadius:'16px',padding:'7px 14px 8px',width:'456px',maxHeight:'470px',boxSizing:'border-box',overflowY:'auto',color:C.forest,textAlign:'left'}); card.onclick=e=>e.stopPropagation(); helpEl.appendChild(card);
+      card.appendChild(el('div',{fontSize:'19px',fontWeight:700,textAlign:'center',margin:'0 0 4px'},'How to play'));
+      const line=(h,t)=>{ const d=el('div',{fontSize:'12px',lineHeight:1.28,margin:'0 0 3px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); return d; };
+      line('Goal.','You are X and you move first. Get 3 of your marks in a row: across, down or corner to corner. If the board fills up first, it is a draw.');
+      line('Points.','A win pays 100 times your streak (wins in a row). A draw pays 50 and keeps the streak. A loss pays nothing and ends the streak.');
+      line('Boards.','Mis\u00e8re turns it around: whoever makes 3 in a row loses (pays x1.5). 4 by 4 needs 4 in a row (x2). 5 by 5 needs 4 in a row (x3). They open in the Upgrade Workshop. A new board starts your streak over, so the game asks twice.');
+      line('Controls.',TOUCH?'Tap an empty square. The gold edge shows where the CPU just moved.':'Click an empty square, or move the gold frame with the arrows or W A S D and press Space or Enter. The gold edge shows where the CPU just moved.');
+      line('Tip.','Two threats at once cannot both be blocked. The Hint button shows a strong move.');
+      if(learn)line('Learning.','Answer a question to claim your square. A wrong answer gives the CPU the turn.');
+      const r1=line('On this device:','wins '+(REC.w||0)+' · draws '+(REC.d||0)+' · losses '+(REC.l||0)+' · rounds '+(REC.g||0)+' · best streak '+Math.max(REC.bs||0,wins)+'. By board (W won, D draw, L lost):'); r1.dataset.gp='ttt-recs'; r1.style.margin='6px 0 3px';
+      const tb=el('div',{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'4px',fontSize:'11px',lineHeight:1.25,margin:'0 0 6px',textAlign:'center'}); tb.dataset.gp='ttt-table';
+      Object.entries(VARS).forEach(([id,v])=>{ const q=REC.v[id]||{}; const d=el('div',{border:'1.5px solid '+INK,borderRadius:'8px',padding:'2px 2px',background:'#F1EAD6'}); d.innerHTML='<b>'+v.t+'</b><br>W <span data-rec="'+id+'-w">'+(q.w||0)+'</span> · D '+(q.d||0)+' · L '+(q.l||0); tb.appendChild(d); }); card.appendChild(tb);
+      card.appendChild(el('div',{fontSize:'12px',fontWeight:700,margin:'0 0 3px'},'Marks. Win rounds on any board to earn new ones, then pick one here.'));
+      const sr=el('div',{display:'flex',gap:'6px',margin:'0 0 8px'}); card.appendChild(sr);
+      const paint=()=>{ sr.innerHTML=''; LOOKS.forEach(l=>{ const ok=earned(l), on=lookNow().k==l.k; const x=el('button',{flex:'1',fontFamily:A.font,fontSize:'10.5px',fontWeight:700,padding:'4px 2px 3px',borderRadius:'10px',border:(on?'3px':'2px')+' solid '+(on?'#B8860B':INK),background:on?'#FFF3C4':PAPER,color:C.forest,cursor:ok?'pointer':'default',opacity:ok?1:.5,lineHeight:1.2});
+          x.dataset.look=l.k; x.dataset.have=ok?1:0; x.dataset.on=on?1:0; x.innerHTML='<div style="display:flex;justify-content:center;gap:5px;margin:0 0 2px"><div style="width:30px;height:30px">'+svg(l.X)+'</div><div style="width:30px;height:30px">'+svg(l.O)+'</div></div>'+l.n+'<br><span style="font-weight:600">'+(ok?(on?'In use':'Earned'):l.need+' wins')+'</span>';
+          x.onclick=()=>{ x.blur(); if(!ok){ A.sfx('bad'); return; } REC.lk=l.k; recSave(); relook(); A.sfx('blip'); paint(); }; sr.appendChild(x); }); }; paint();
+      const gb=btn('Got it',closeHelp); gb.style.padding='6px 22px'; gb.style.fontSize='14px'; gb.style.display='block'; gb.style.margin='0 auto'; gb.style.border='2px solid '+INK; gb.dataset.gp='ttt-ok'; card.appendChild(gb);
+      b.appendChild(helpEl); };
+    const key=e=>{ if(e.ctrlKey||e.metaKey||e.altKey)return false; const k=e.key.length==1?e.key.toLowerCase():e.key;
+      if(ov){ if(k==' '||k=='Enter'){ e.preventDefault(); if(!e.repeat)next(); return; } return false; }
+      if(quizUp)return false;
+      const d={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0],a:[0,-1],d:[0,1],w:[-1,0],s:[1,0]}[k];
+      if(d){ kb=true; const r=Math.max(0,Math.min(n-1,(kc/n|0)+d[0])), c=Math.max(0,Math.min(n-1,kc%n+d[1])); kc=r*n+c; deco(); return; }
+      if(k==' '||k=='Enter'){ e.preventDefault(); if(e.repeat)return; kb=true; deco(); if(s[kc]&&!busy&&!over){ A.tone(180,.06,'square',.03); return; } play(kc); return; }
+      return false; };
+    G={key,closeHelp,openHelp,dbg:()=>({vid,n,k:V.k,s:s.slice(),wins,busy,over,quiz:quizUp,kc,kb,end:!!ov,help:!!helpEl,rec:REC,look:lookNow().k,lastO}),
+      set:(arr,w)=>{ if(over||ov)return false; stopAll(); busy=false; lastO=-1; if(w!=null)wins=w; arr.forEach((p,i)=>{ s[i]=null; ms[i].innerHTML=''; cs[i].style.cursor='pointer'; if(p)put(i,p); }); recLine(); say('Your move · streak '+wins); deco(); return true; }};
+    deco();
+    if(RS){ const nx=s.filter(v=>v=='X').length, no=s.filter(v=>v=='O').length; if(nx>no)cpu(); else say('Your move · streak '+wins); }
   };
-  start(api.resume); return ()=>clearTimeout(to);
+  const offK=A.keys(e=>{ if(helpEl||!G)return false; return G.key(e); });
+  const kd=e=>{ if(!helpEl)return; e.stopPropagation(); e.stopImmediatePropagation(); if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); if(!e.repeat||e.key=='Escape')G.closeHelp(); } };
+  window.addEventListener('keydown',kd,true);
+  A._dbg=A._dbg||{}; A._dbg.ttt=()=>Object.assign(G.dbg(),{set:G.set});
+  start(api.resume);
+  return ()=>{ dead=true; stopAll(); offK(); window.removeEventListener('keydown',kd,true); if(A._dbg)delete A._dbg.ttt; };
 }});
 })();
