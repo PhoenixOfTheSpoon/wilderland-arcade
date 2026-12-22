@@ -71,8 +71,8 @@ const L = require('./lib.js');
  // another board has its own record and goal; base 3 badge stages
  await p.evaluate(() => { localStorage.removeItem('wl-2048-rec'); });
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(400); await p.evaluate(app+`.open('2048')`); await p.waitForTimeout(1300);
- await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => q.textContent == '3s'); x.click(); }); await p.waitForTimeout(300);
- await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => q.textContent == '6' ); x.click(); }); await p.waitForTimeout(300);
+ await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => q.textContent == '3s'); x.click(); if (document.querySelector('[data-gp=note]')) x.click(); }); await p.waitForTimeout(300);
+ await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => q.textContent == '6' ); x.click(); if (document.querySelector('[data-gp=note]')) x.click(); }); await p.waitForTimeout(300);
  r = await G('return {size:g.size, base:g.base, goalV:g.goalV, key:g.recKey, n:g.tiles.length}');
  ok('6 x 6 base 3: goal 2187, its own record key', r.size == 6 && r.base == 3 && r.goalV == 2187 && r.key == '6x3' && r.n == 3, r);
  await G('g.set([[0,0,729],[0,1,729],[5,5,3]])'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(250);

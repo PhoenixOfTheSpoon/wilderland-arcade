@@ -10,26 +10,26 @@ A.register('2048', { mount(host, api){
   let cfg={size:4,base:2,mode:'smooth'}; try{Object.assign(cfg,JSON.parse(localStorage.getItem('wl-2048-cfg'))||{});}catch(e){}
   const saveCfg=()=>{try{localStorage.setItem('wl-2048-cfg',JSON.stringify(cfg));}catch(e){}};
   const segs=[];
-  const seg=(label,key,opts,host,onChange)=>{ const wrap=el('div',{display:'flex',alignItems:'center',gap:'6px',flexShrink:0});
+  const seg=(label,key,opts,host,onChange,guard)=>{ const wrap=el('div',{display:'flex',alignItems:'center',gap:'6px',flexShrink:0});
     const s=el('div',{display:'flex',background:'rgba(1,86,64,.15)',borderRadius:'999px',padding:'3px',gap:'2px'});
     const bs=opts.map(([v,t])=>{const x=el('button',{border:'none',borderRadius:'999px',padding:'4px 8px',fontFamily:A.font,fontWeight:700,fontSize:'12px',cursor:'pointer',whiteSpace:'nowrap'},t);
-      x.onclick=()=>{ if(cfg[key]===v)return; cfg[key]=v; saveCfg(); paint(); x.blur(); A.sfx('blip'); onChange&&onChange(); }; s.appendChild(x); return [v,x];});
+      x.onclick=()=>{ if(cfg[key]===v)return; if(guard&&!guard(key+v)){ x.blur(); return; } cfg[key]=v; saveCfg(); paint(); x.blur(); A.sfx('blip'); onChange&&onChange(); }; s.appendChild(x); return [v,x];});
     const paint=()=>bs.forEach(([v,x])=>{const on=cfg[key]===v;x.style.background=on?C.forest:'transparent';x.style.color=on?'#fff':C.forest;});
     segs.push(paint); wrap.append(el('div',{fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.1em',whiteSpace:'nowrap'},label),s); host.appendChild(wrap); paint(); };
   const row1=el('div',{position:'absolute',top:'8px',left:'16px',right:'16px',display:'flex',justifyContent:'space-between',alignItems:'center'});
   const row2=el('div',{position:'absolute',top:'38px',left:'16px',right:'16px',display:'flex',justifyContent:'space-between',alignItems:'center'});
   b.append(row1,row2);
   const goal=el('div',{fontSize:'12px',fontWeight:700,color:C.forest,whiteSpace:'nowrap'});
-  seg('SIZE','size',[[3,'3'],[4,'4'],[5,'5'],[6,'6']],row1,()=>reset());
+  seg('SIZE','size',[[3,'3'],[4,'4'],[5,'5'],[6,'6']],row1,()=>reset(),k=>guardNew(k));
   seg('MOVE','mode',[['crawl','Crawl'],['glide','Glide'],['smooth','Smooth'],['fast','Fast']],row1);
-  seg('BASE','base',[[2,'2s'],[3,'3s'],[4,'4s'],[5,'5s']],row2,()=>reset());
+  seg('BASE','base',[[2,'2s'],[3,'3s'],[4,'4s'],[5,'5s']],row2,()=>reset(),k=>guardNew(k));
   row2.appendChild(goal);
   const S=388, top=68, left=46;   /* 38p: 388 (was 400) so the bottom line has its own strip */
-  const area=el('div',{position:'absolute',left:left+'px',top:top+'px',width:S+'px',height:S+'px',background:'rgba(1,86,64,.12)',borderRadius:'14px',overflow:'hidden'}); area.dataset.gp='area'; b.appendChild(area);
+  const area=el('div',{position:'absolute',left:left+'px',top:top+'px',width:S+'px',height:S+'px',background:'#B79A6E',borderRadius:'14px',overflow:'hidden',boxShadow:'inset 0 0 0 2px #221E1F, inset 0 0 0 5px #A8683A, inset 0 0 0 6.5px #221E1F',touchAction:'none'}); area.dataset.gp='area'; b.appendChild(area);
   let N, P, G, CELL, at, tiles=[], score=0, over=false, pending=null, movedAny=false, chances=3, hist=[], undos=0, goalV=2048, goalDone=false, helpOpen=false;
   const U2=k=>(A.upg&&A.upg[k])||0;
   const undoB=el('button',{border:'none',borderRadius:'999px',padding:'4px 10px',fontFamily:A.font,fontWeight:700,fontSize:'12px',cursor:'pointer',background:C.forest,color:'#fff',marginLeft:'8px',display:U2('undo')?'':'none'});
-  const paintUndo=()=>{undoB.textContent='↶ Undo · '+undos; undoB.style.opacity=undos&&hist.length?1:.5;};
+  const paintUndo=()=>{undoB.innerHTML=''; const ic=el('span',{display:'inline-block',width:'13px',height:'13px',verticalAlign:'-2px',marginRight:'4px'}); ic.innerHTML=UNDO_ART; undoB.append(ic,document.createTextNode('Undo '+undos)); undoB.style.opacity=undos&&hist.length?1:.5;};
   const undo=()=>{ if(!undos||!hist.length)return; settle(); const h=hist.pop(); undos--; tiles.forEach(t=>t.el.remove()); tiles=[]; h.cells.forEach(x=>make(x.r,x.c,x.v)); score=h.score; over=false; api.score(score); [...b.children].forEach(x=>{ if(x.dataset&&x.dataset.splash)x.remove(); }); A.sfx('flip'); paintUndo(); };
   undoB.onclick=e=>{e.stopPropagation();undo();undoB.blur();}; row2.appendChild(undoB);
   // ---- 38p (Games Polish, lap 1): growth badges, merge feel, the goal moment, best tiles and a How to play card ----
@@ -60,19 +60,57 @@ A.register('2048', { mount(host, api){
     setTimeout(()=>ban.style.opacity=0,2800); setTimeout(()=>ban.remove(),3400);
     if(!A.lowFx){ const cx=at(t.c)+CELL/2, cy=at(t.r)+CELL/2; for(let i=0;i<14;i++){ const a=i/14*6.283, d=CELL*(.8+Math.random()*.6), s2=el('div',{position:'absolute',left:(cx-4)+'px',top:(cy-4)+'px',width:'8px',height:'8px',borderRadius:i%2?'50%':'2px',background:i%2?C.gold:'#FBF7EE',border:'1.5px solid '+INK,zIndex:7,pointerEvents:'none',transition:'transform .7s cubic-bezier(.2,.7,.3,1), opacity .7s ease-in'});
         area.appendChild(s2); requestAnimationFrame(()=>{ s2.style.transform='translate('+Math.round(Math.cos(a)*d)+'px,'+Math.round(Math.sin(a)*d)+'px) rotate(140deg)'; s2.style.opacity=0; }); setTimeout(()=>s2.remove(),800); } } };
+  // ---- 40y (Games Polish, lap 2): a garden backdrop, mouse drag, ask twice before a new board, and the Seed Sprint (its own best score, pays nothing) ----
+  const UNDO_ART='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3"/></svg>';
+  { const pine=(x,y,k)=>'<g transform="translate('+x+' '+y+') scale('+k+')"><path d="M-2.5 0v-7h5v7z" fill="#A8683A"/><path d="M0 -22l11 15h-22z" fill="#2F7D55"/><path d="M0 -34l8.5 13h-17z" fill="#3F8F5F"/></g>';
+    const tuft=(x,y)=>'<path d="M'+(x-5)+' '+y+'l2-7 2 6 2-9 2 9 2-6 2 7" fill="#8FBF5A"/>';
+    const flower=(x,y,c)=>'<path d="M'+x+' '+y+'v-8" fill="none"/><circle cx="'+x+'" cy="'+(y-10)+'" r="3.4" fill="'+c+'"/>';
+    const bg=el('div',{position:'absolute',inset:0,pointerEvents:'none',zIndex:0}); bg.dataset.gp='bg';
+    bg.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="100%" height="100%" preserveAspectRatio="none" stroke="#221E1F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'
+      +pine(23,150,.95)+tuft(22,196)+flower(14,258,'#F9BF01')+flower(30,266,'#FBF7EE')+tuft(24,322)+pine(22,410,1.1)+tuft(24,448)
+      +pine(458,236,1.1)+tuft(457,122)+flower(450,300,'#FBF7EE')+flower(465,310,'#E58BB0')+tuft(456,372)+pine(457,440,.9)+'</svg>';
+    b.insertBefore(bg,b.firstChild); }
+  let noteEl=null, noteTo=0;
+  const note=m=>{ if(noteEl)noteEl.remove(); clearTimeout(noteTo); noteEl=el('div',{position:'absolute',left:'50%',bottom:'12px',transform:'translateX(-50%)',background:'#FBF7EE',color:INK,border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',fontSize:'13px',fontWeight:700,whiteSpace:'nowrap',zIndex:9,pointerEvents:'none'},m); noteEl.dataset.gp='note'; area.appendChild(noteEl); const mine=noteEl; noteTo=setTimeout(()=>{ mine.remove(); if(noteEl===mine)noteEl=null; },2400); };
+  let sureK='', sureAt=0;
+  const sure=(k,m)=>{ const now=Date.now(); if(sureK===k&&now-sureAt<3000){ sureK=''; return true; } sureK=k; sureAt=now; note(m); A.sfx('blip'); return false; };
+  const guardNew=k=>{ if(sprint){ note('End the sprint first'); return false; } if(!movedAny||over||score<=0)return true; return sure(k,'Tap again to start a new board'); };
+  const goalTxt=()=>cfg.base+'+'+cfg.base+'='+(cfg.base*cfg.base)+' · goal '+goalV;
+  // mouse or pen drag on the board is a swipe (fingers already swipe through the arcade)
+  let drag=null;
+  area.addEventListener('pointerdown',e=>{ if(e.pointerType=='touch'||e.button)return; drag={id:e.pointerId,x:e.clientX,y:e.clientY}; });
+  const dragUp=e=>{ if(!drag||e.pointerId!==drag.id)return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag=null; if(e.type!='pointerup'||Math.max(Math.abs(dx),Math.abs(dy))<24)return; move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U')); };
+  window.addEventListener('pointerup',dragUp,true); window.addEventListener('pointercancel',dragUp,true);
+  // Seed Sprint: 60 moves on the board you have picked. It calls no score, over, stat or edu hook and is never the saved game.
+  const SPN=60; let sprint=false, spLeft=0, kept=null, spEnd=null, spEndAt=0;
+  const spOpen=()=>Object.keys(REC).some(k=>REC[k]&&REC[k].t>=64);
+  const clearEnd=()=>{ if(spEnd){ spEnd.remove(); spEnd=null; } };
+  const paintSprint=()=>{ if(sprint){ hint.textContent=spLeft+(spLeft==1?' MOVE':' MOVES')+' LEFT'; hint.style.color=spLeft<=5?'#B23A2E':C.forest; goal.textContent='SPRINT SCORE '+Math.floor(score); const r=REC[rk()]; bestL.textContent='SPRINT BEST '+((r&&r.sp)||0); endB.style.display=''; undoB.style.display='none'; }
+    else { hint.textContent=HINT_TXT; hint.style.color=C.forest; goal.textContent=goalTxt(); paintBest(); endB.style.display='none'; undoB.style.display=U2('undo')?'':'none'; } };
+  const newSprint=()=>{ clearEnd(); if(pending){clearTimeout(pending.to);pending=null;} tiles.forEach(t=>t.el.remove()); tiles=[]; score=0; over=false; hist=[]; undos=0; spLeft=SPN; spawn(); spawn(); if(N>=5)spawn(); paintSprint(); note('SEED SPRINT: '+SPN+' moves'); A.sfx('blip'); };
+  const startSprint=()=>{ if(sprint||!spOpen())return; if(pending)settle(); if(over)return; closeHelp();
+    kept={score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v]),hist,undos,chances,movedAny,goalDone}; sprint=true; newSprint(); };
+  const leaveSprint=()=>{ if(!sprint)return; clearEnd(); if(pending){clearTimeout(pending.to);pending=null;} tiles.forEach(t=>t.el.remove()); tiles=[]; const k=kept; kept=null; sprint=false;
+    k.vals.forEach(([r,c,v])=>make(r,c,v)); score=k.score; hist=k.hist; undos=k.undos; chances=k.chances; movedAny=k.movedAny; goalDone=k.goalDone; over=false; paintUndo(); paintSprint(); note('Back on your own board'); };
+  const endSprint=()=>{ over=true; const sc=Math.floor(score), used=SPN-spLeft, k=rk(), r=REC[k]||(REC[k]={t:0}), old=r.sp||0, nb=sc>old; if(nb)r.sp=sc; r.sn=(r.sn||0)+1; saveRec(); paintSprint(); A.sfx(nb?'win':'over'); spEndAt=Date.now();
+    spEnd=el('div',{position:'absolute',left:'8px',right:'8px',bottom:'8px',background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'14px',padding:'9px 10px 10px',zIndex:10,textAlign:'center',color:C.forest,boxShadow:'0 4px 0 rgba(0,0,0,.25)'}); spEnd.dataset.gp='sp-done';
+    spEnd.append(el('div',{fontSize:'17px',fontWeight:700},nb?'NEW BEST SPRINT':'SPRINT DONE'), el('div',{fontSize:'13px',fontWeight:700,margin:'3px 0 7px'},sc+' points in '+used+' moves'+(spLeft>0?' (the board filled up)':'')+(nb?(old?', was '+old:''):', best '+old)));
+    const mk=(t,gp,bgc,fg,fn)=>{ const x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',margin:'0 4px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:'pointer',background:bgc,color:fg},t); x.dataset.gp=gp; x.onclick=e=>{ e.stopPropagation(); if(Date.now()-spEndAt<700)return; fn(); }; return x; };
+    spEnd.append(mk('Sprint again','sp-again',C.gold,INK,newSprint), mk('Back to my board','sp-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
   let helpEl=null;
   const closeHelp=()=>{ helpOpen=false; if(helpEl){helpEl.remove();helpEl=null;} };
   const openHelp=()=>{ if(helpOpen)return; if(pending)settle(); helpOpen=true;
     helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,40,30,.55)',zIndex:30,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'inherit'}); helpEl.dataset.gp='card';
-    const card=el('div',{background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'16px',padding:'12px 14px',width:'448px',maxHeight:'464px',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'});
+    const card=el('div',{background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'16px',padding:'10px 14px',width:'456px',maxHeight:'470px',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'});
     card.onclick=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
     const line=(h,t)=>{ const d=el('div',{fontSize:'12.5px',lineHeight:1.3,margin:'0 0 5px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
     card.appendChild(el('div',{fontSize:'17px',fontWeight:700,margin:'0 0 6px'},'How to play'));
-    line('Move.',(TOUCH?'Swipe the board, or use the arrow keys or I J K L.':'Use the arrow keys or I J K L. On a touch screen, swipe the board.')+' Every tile slides as far as it can.');
+    line('Move.',(TOUCH?'Swipe the board, or use the arrow keys or I J K L.':'Arrow keys, I J K L, or drag the board with the mouse (swipe on a touch screen).')+' Tiles slide as far as they can.');
     line('Merge.','Two tiles with the same number that bump together become one tile, '+cfg.base+' times as big. Each merge scores a tenth of the new tile.');
     line('Goal.','Make the goal tile shown at the top right, then keep going. The game ends when the board is full and nothing can merge.');
     line('Boards.','SIZE and BASE start a new board (small is harder). MOVE only changes how fast the tiles slide.');
-    line('Growing.','The little picture on a tile grows from a seed into a pine. The goal tile is a golden pine.');
+    line('Growing.','The picture on a tile grows from a seed into a golden pine.');
+    { const r=REC[rk()]; line('Seed Sprint.',SPN+' moves, as many points as you can. Own best score, no tickets. Your board waits for you.'+(r&&r.sp?' Your best here: '+r.sp+'.':'')+(spOpen()?'':' It opens when you make a 64 tile or bigger.')); }
     card.appendChild(el('div',{fontSize:'12.5px',fontWeight:700,margin:'6px 0 4px'},'Your best tile on each board (golden pine = goal reached)'));
     const grid=el('div',{display:'grid',gridTemplateColumns:'44px repeat(4,1fr)',gap:'4px',fontSize:'12px',fontWeight:700,textAlign:'center',alignItems:'center'});
     grid.appendChild(el('div')); [3,4,5,6].forEach(n=>grid.appendChild(el('div',{},n+' x '+n)));
@@ -80,7 +118,9 @@ A.register('2048', { mount(host, api){
       const c=el('div',{background:r&&r.g?'#F6E3A1':'#EDE9D8',border:(here?'2.5px':'1.5px')+' solid '+INK,borderRadius:'8px',height:'24px',display:'flex',alignItems:'center',justifyContent:'center',gap:'3px'}); c.dataset.rec=n+'x'+bs;
       if(r&&r.g){ const ic=el('div',{width:'16px',height:'16px'}); ic.innerHTML=GROW(6); c.appendChild(ic); } c.appendChild(el('span',{},r&&r.t?String(r.t):'-')); grid.appendChild(c); }); });
     card.appendChild(grid);
-    const ok=el('button',{display:'block',margin:'9px auto 0',border:'none',borderRadius:'999px',padding:'6px 22px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:'pointer',background:C.forest,color:'#fff'},'Got it'); ok.dataset.gp='ok'; ok.onclick=closeHelp; card.appendChild(ok);
+    const ok=el('button',{display:'block',margin:'9px auto 0',border:'none',borderRadius:'999px',padding:'6px 22px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:'pointer',background:C.forest,color:'#fff'},'Got it'); ok.dataset.gp='ok'; ok.onclick=closeHelp;
+    { const can=spOpen()&&!over&&!sprint, sb=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'4px 16px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:can?'pointer':'default',background:can?C.gold:'#EDE9D8',color:INK,opacity:can?1:.6},sprint?'Sprint is on':!spOpen()?'Sprint: locked':over?'Sprint: start a new board first':'Start a Seed Sprint'); sb.dataset.gp='sp-start'; sb.dataset.can=can?1:0; sb.onclick=()=>{ if(can)startSprint(); };
+      const rw=el('div',{display:'flex',justifyContent:'center',alignItems:'center',gap:'10px',margin:'8px 0 0'}); ok.style.margin='0'; rw.append(ok,sb); card.appendChild(rw); }
     helpEl.appendChild(card); b.appendChild(helpEl); };
   const lvl=v=>Math.round(Math.log(v)/Math.log(cfg.base));
   const look=t=>{const L=lvl(t.v),digits=String(t.v).length;t.num.textContent=t.v;t.inner.style.background=PAL[Math.min(L-1,PAL.length-1)];t.inner.style.color=L>=5?'#fff':C.forest;
@@ -100,10 +140,10 @@ A.register('2048', { mount(host, api){
   const settle=()=>{ if(!pending)return; clearTimeout(pending.to); const {merged}=pending; pending=null;
     tiles.filter(t=>t.dead).forEach(t=>t.el.remove()); tiles=tiles.filter(t=>!t.dead);
     merged.forEach(t=>{t.v*=cfg.base;look(t);bump(t,1.22);t.el.style.zIndex=2;});
-    if(merged.length){ const mL=Math.max(...merged.map(t=>lvl(t.v))); mergeSound(mL); api.stat&&api.stat('tileLvl',mL); merged.forEach(popUp); noteBest(Math.max(...merged.map(t=>t.v))); const gt=merged.find(t=>t.v>=goalV); if(gt&&!goalDone){ goalDone=true; goalParty(gt); } }
-    spawn(); api.score(score);
+    if(merged.length){ const mL=Math.max(...merged.map(t=>lvl(t.v))); mergeSound(mL); merged.forEach(popUp); if(!sprint){ api.stat&&api.stat('tileLvl',mL); noteBest(Math.max(...merged.map(t=>t.v))); const gt=merged.find(t=>t.v>=goalV); if(gt&&!goalDone){ goalDone=true; goalParty(gt); } } }
+    spawn(); if(sprint){ paintSprint(); if(spLeft<=0||!canMove())endSprint(); return; } api.score(score);
     if(!canMove()&&A.learnOn()&&chances>0){ chances--; over=true; A.quiz(b,'STUCK! ANSWER TO CLEAR YOUR TWO SMALLEST TILES',ok=>{ try{api.edu&&api.edu(ok);}catch(e){} if(ok){ tiles.filter(t=>!t.dead).sort((a,c)=>a.v-c.v).slice(0,2).forEach(t=>{t.dead=true;t.el.remove();}); tiles=tiles.filter(t=>!t.dead); over=false; } else { A.sfx('over'); api.over(score); setTimeout(()=>splash(b,'NO MOVES LEFT','Score '+score,'New board',reset),300); } }); return; }
-    if(!canMove()&&undos>0&&hist.length&&!A.learnOn()){ over=true; A.ui.choice(b,'STUCK!','Spend an undo? You have '+undos+' left.',[['↶ Undo',()=>undo()],['End game',()=>{ over=false; endNow(); }]]); return; }
+    if(!canMove()&&undos>0&&hist.length&&!A.learnOn()){ over=true; A.ui.choice(b,'STUCK!','Spend an undo? You have '+undos+' left.',[['Undo',()=>undo()],['End game',()=>{ over=false; endNow(); }]]); return; }
     endNow(); };
   const endNow=()=>{
     if(!canMove()){over=true;A.sfx('over');if(tiles.some(t=>!t.dead&&t.v>=2048))api.perfect&&api.perfect();api.over(score);setTimeout(()=>splash(b,'NO MOVES LEFT','Score '+Math.floor(score)+' · best tile '+Math.max(...tiles.map(t=>t.v)),'New board',reset),400);} };
@@ -117,7 +157,7 @@ A.register('2048', { mount(host, api){
           run[0].el.style.zIndex=3; merged.push(run[0]); score=Math.min(2e6, score+run[0].v*cfg.base/10); moved=true; i+=n; }
         else { const x=list[i]; if(x.r!=nr||x.c!=nc)moved=true; x.r=nr;x.c=nc; i++; }
         t++; } }
-    if(!moved)return; movedAny=true; hist.push({cells:snapB,score:scB}); if(hist.length>30)hist.shift(); paintUndo();
+    if(!moved)return; if(sprint){ spLeft--; paintSprint(); } else { movedAny=true; hist.push({cells:snapB,score:scB}); if(hist.length>30)hist.shift(); paintUndo(); }
     tiles.forEach(t=>place(t,D)); A.sfx('blip');
     pending={merged,to:setTimeout(settle,D)}; };
   const simMove=(V,d)=>{ const n=2; let gain=0, moved=false; const out=V.map(r=>r.slice());
@@ -126,7 +166,7 @@ A.register('2048', { mount(host, api){
       while(i<vals.length){ const run=vals.slice(i,i+n); if(run.length==n&&run.every(x=>x==run[0])){res.push(run[0]*cfg.base);gain+=run[0]*cfg.base;i+=n;} else {res.push(vals[i]);i++;} }
       line.forEach(([r,c],j)=>{const v=res[j]||0; if(out[r][c]!=v)moved=true; out[r][c]=v;}); }
     return {out,gain,moved}; };
-  const showArrow=d=>{ const a=el('div',{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:'160px',fontWeight:700,color:C.forest,opacity:0,zIndex:6,pointerEvents:'none',transition:'opacity .25s'},{U:'↑',D:'↓',L:'←',R:'→'}[d]); area.appendChild(a); requestAnimationFrame(()=>a.style.opacity=.6); setTimeout(()=>a.style.opacity=0,900); setTimeout(()=>a.remove(),1300); };
+  const showArrow=d=>{ const a=el('div',{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',opacity:0,zIndex:6,pointerEvents:'none',transition:'opacity .25s'}); a.dataset.gp='arrow'; { const w=el('div',{width:'170px',height:'170px',transform:'rotate('+({U:0,R:90,D:180,L:270}[d])+'deg)'}); w.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 2.5l8 9h-5v10H9v-10H4z" fill="#F9BF01" stroke="#221E1F" stroke-width="1.6" stroke-linejoin="round"/></svg>'; a.appendChild(w); } area.appendChild(a); requestAnimationFrame(()=>a.style.opacity=.6); setTimeout(()=>a.style.opacity=0,900); setTimeout(()=>a.remove(),1300); };
   const hints=A.hinter(api,()=>{ if(over||pending)return false; const V=[...Array(N)].map((_,r)=>[...Array(N)].map((_,c)=>{const t=cellAt(r,c);return t?t.v:0;}));
     let best=null; for(const d of ['U','L','R','D']){ const m=simMove(V,d); if(!m.moved)continue; const flat=m.out.flat(), mx=Math.max(...flat);
       const corner=[m.out[0][0],m.out[0][N-1],m.out[N-1][0],m.out[N-1][N-1]].includes(mx)?mx:0; let look=0;
@@ -136,11 +176,12 @@ A.register('2048', { mount(host, api){
   const reset=()=>{ if(pending){clearTimeout(pending.to);pending=null;} tiles.forEach(t=>t.el.remove()); tiles=[]; score=0; over=false; movedAny=false; chances=3; hist=[]; undos=U2('undo'); paintUndo();
     [...area.children].forEach(x=>x.remove());
     N=cfg.size; P=N>=5?7:10; G=N>=5?7:10; CELL=(S-2*P-(N-1)*G)/N; at=i=>P+i*(CELL+G);
-    for(let r=0;r<N;r++)for(let c=0;c<N;c++)area.appendChild(el('div',{position:'absolute',left:at(c)+'px',top:at(r)+'px',width:CELL+'px',height:CELL+'px',borderRadius:N>=5?'8px':'10px',background:'rgba(255,255,255,.35)'}));
-    { let gv=cfg.base; while(gv<2000)gv*=cfg.base; goalV=gv; goalDone=false; goal.textContent=cfg.base+'+'+cfg.base+'='+(cfg.base*cfg.base)+' · goal '+gv; paintBest(); }
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++)area.appendChild(el('div',{position:'absolute',left:at(c)+'px',top:at(r)+'px',width:CELL+'px',height:CELL+'px',borderRadius:N>=5?'8px':'10px',background:'rgba(251,247,238,.42)',boxShadow:'inset 0 0 0 1.5px rgba(34,30,31,.28)'}));
+    { let gv=cfg.base; while(gv<2000)gv*=cfg.base; goalV=gv; goalDone=false; goal.textContent=goalTxt(); paintBest(); }
     spawn(); spawn(); if(N>=5)spawn(); api.score(0); hints.reset(); };
   const kmap={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',j:'L',l:'R',i:'U',k:'D'};
   const kd=e=>{ if(helpOpen){ if(e.key=='Escape'||e.key=='Enter'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(kmap[e.key.length==1?e.key.toLowerCase():e.key]){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } return; }
+    if(sprint&&over){ if(e.key=='Enter'||e.key=='Escape'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(e.repeat||Date.now()-spEndAt<700)return; if(e.key=='Enter')newSprint(); else leaveSprint(); } return; }
     if(e.metaKey||e.ctrlKey||e.altKey)return; const d=kmap[e.key.length==1?e.key.toLowerCase():e.key]; if(!d)return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(!e.repeat||(cfg.mode!='glide'&&cfg.mode!='crawl'))move(d); };
   window.addEventListener('keydown',kd,true);
@@ -149,14 +190,17 @@ A.register('2048', { mount(host, api){
   const hint=el('div',{flex:'1',textAlign:'center',fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.08em',whiteSpace:'nowrap'},TOUCH?'SWIPE OR ARROW KEYS':'ARROW KEYS OR I J K L');
   const helpB=el('button',{border:'none',borderRadius:'999px',padding:'3px 10px',fontFamily:A.font,fontWeight:700,fontSize:'11px',cursor:'pointer',background:C.forest,color:'#fff',whiteSpace:'nowrap',flexShrink:0},'How to play');
   helpB.dataset.gp='help'; helpB.onclick=e=>{e.stopPropagation();helpB.blur();openHelp();};
-  bestL.style.minWidth='96px'; row3.append(bestL,hint,helpB); b.appendChild(row3);
-  api.snap&&api.snap(()=>{ if(over||!movedAny)return null; if(pending)settle(); return over?null:{size:N,base:cfg.base,score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v])}; });
+  const HINT_TXT=hint.textContent;
+  const endB=el('button',{border:'none',borderRadius:'999px',padding:'3px 10px',fontFamily:A.font,fontWeight:700,fontSize:'11px',cursor:'pointer',background:'#A8683A',color:'#fff',whiteSpace:'nowrap',flexShrink:0,display:'none'},'End sprint'); endB.dataset.gp='sp-end';
+  endB.onclick=e=>{ e.stopPropagation(); endB.blur(); if(!sprint)return; if(over||spLeft>=SPN||sure('end','Tap again to end the sprint'))leaveSprint(); };
+  bestL.style.minWidth='96px'; row3.append(bestL,hint,endB,helpB); b.appendChild(row3);
+  api.snap&&api.snap(()=>{ if(sprint)return kept&&kept.movedAny?{size:N,base:cfg.base,score:kept.score,vals:kept.vals}:null; if(over||!movedAny)return null; if(pending)settle(); return over?null:{size:N,base:cfg.base,score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v])}; });
   const RS=api.resume;
   if(RS&&RS.vals){ cfg.size=RS.size; cfg.base=RS.base; segs.forEach(p=>p()); reset(); tiles.forEach(t=>t.el.remove()); tiles=[]; RS.vals.forEach(([r,c,v])=>make(r,c,v)); score=RS.score; api.score(score); movedAny=true; goalDone=tiles.some(t=>t.v>=goalV); if(tiles.length)noteBest(Math.max(...tiles.map(t=>t.v))); }
   else reset();
-  A._dbg=A._dbg||{}; A._dbg.g2048=()=>({size:N,base:cfg.base,score,over,goalV,goalDone,helpOpen,rec:REC,recKey:rk(),tiles:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v,t.st]),
+  A._dbg=A._dbg||{}; A._dbg.g2048=()=>({size:N,base:cfg.base,score,over,goalV,goalDone,helpOpen,rec:REC,recKey:rk(),sprint,spLeft,spOpen:spOpen(),movedAny,setLeft:n=>{ spLeft=n; paintSprint(); },move:d=>move(d),tiles:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v,t.st]),
     set:vals=>{ if(pending)settle(); tiles.forEach(t=>t.el.remove()); tiles=[]; vals.forEach(([r,c,v])=>make(r,c,v)); over=false; movedAny=true; }});
-  return ()=>{window.removeEventListener('keydown',kd,true); if(pending)clearTimeout(pending.to); if(A._dbg)delete A._dbg.g2048;};
+  return ()=>{window.removeEventListener('keydown',kd,true); window.removeEventListener('pointerup',dragUp,true); window.removeEventListener('pointercancel',dragUp,true); if(pending)clearTimeout(pending.to); if(A._dbg)delete A._dbg.g2048;};
 }});
 
 // ---------- Connect 4 ----------
