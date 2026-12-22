@@ -407,7 +407,8 @@ A.register('fishing', { mount(host, api){
     if (p != 'bands' && p != 'koi') { g.globalAlpha = .55; g.fillStyle = C.belly; g.beginPath(); g.ellipse(s*.05, H*.75, s*.85, H*.55, 0, 0, TAU); g.fill(); }
     g.globalAlpha = .25; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(s*.15, -H*.45, s*.5, H*.18, -.1, 0, TAU); g.fill(); g.restore(); };
   // draw one creature facing right at (0,0); s = half its length
-  const drawLook = (f, s, ph, gold, simple) => { const L = f.look, C = gold ? golden : L, wag = Math.sin(t*8 + ph)*.22, sw = Math.sin(t*5 + ph);
+  const FA = window.WLFish || {draw:() => false, has:() => false, ready:() => false};   /* 39t fish-art.js: Jonah's painted fish; false = no picture (yet), draw by code */ setTimeout(() => { try { FA.waters && FA.waters.forEach(FA.ask); } catch(e) {} }, 1200);   /* all nine sheets are 570 KB together, so the fish book has its pictures too */
+  const drawLook = (f, s, ph, gold, simple) => { if (FA.draw(g, f, s, ph, gold, simple, t)) return; const L = f.look, C = gold ? golden : L, wag = Math.sin(t*8 + ph)*.22, sw = Math.sin(t*5 + ph);
     g.lineJoin = 'round'; g.lineCap = 'round';
     switch (L.shape) {
       case 'eel': case 'dragon': { const segs = 12, len = s*2.6, wd = s*.32; const pts = []; for (let k = 0; k <= segs; k++) { const x = s - k*len/segs; pts.push([x, Math.sin(k*.7 - t*6 + ph)*s*.18*(k/segs + .2)]); }
@@ -599,10 +600,11 @@ A.register('fishing', { mount(host, api){
     // near wing
     wingB(-s*.05, -s*.1, s*(P.wing == 'long' ? 1.45 : P.wing == 'round' ? .95 : 1.25), s*(P.wing == 'round' ? .5 : .45), fl, rb(4) || wingCol, P.wing, T == 'sea' && !K.storm ? '#121313' : T == 'parrot' ? acc : null);
     g.globalAlpha = 1; };
-  const iconCache = {}; const fishIcon = f => { if (iconCache[f.k]) return iconCache[f.k]; const cv = document.createElement('canvas'); cv.width = 112; cv.height = 72; const g0 = g; try { g = cv.getContext('2d'); g.translate(56, 36);
+  const iconCache = {}; const fishIcon = f => { if (iconCache[f.k]) return iconCache[f.k]; const cv = document.createElement('canvas'); cv.width = 112; cv.height = 72; const g0 = g, pic = FA.has(f), done = !pic || FA.ready(f); try { g = cv.getContext('2d'); g.translate(56, 36);
+      if (pic && FA.draw(g, f, 24, 0, false, true, 0)) {} else
       if (f.junk) { g.fillStyle = f.col; rr(g, -14, -18, 16, 26, 4); g.fill(); rr(g, -14, 2, 32, 12, 4); g.fill(); } else if (f.chest) { g.fillStyle = '#8D5B1D'; rr(g, -22, -14, 44, 28, 4); g.fill(); g.fillStyle = '#F9BF01'; g.fillRect(-22, -3, 44, 5); }
       else if (f.bird) { g.save(); g.translate(8, 6); drawBird(f, 22, .7 - t*10); g.restore(); }   // wings up in the picture, tails fit
-      else { const sz = ['eel', 'dragon'].includes(f.look.shape) ? 16 : ['whale', 'sword', 'shark'].includes(f.look.shape) ? 22 : ['seahorse', 'octo', 'crab', 'star', 'angler', 'puffer'].includes(f.look.shape) ? 24 : 27; drawLook(f, sz, 0, false, false); } } catch(e) {} g = g0; return (iconCache[f.k] = cv.toDataURL()); };
+      else { const sz = ['eel', 'dragon'].includes(f.look.shape) ? 16 : ['whale', 'sword', 'shark'].includes(f.look.shape) ? 22 : ['seahorse', 'octo', 'crab', 'star', 'angler', 'puffer'].includes(f.look.shape) ? 24 : 27; drawLook(f, sz, 0, false, false); } } catch(e) {} g = g0; const url = cv.toDataURL(); if (done) iconCache[f.k] = url; return url; };   /* 39t: an old drawing made while the picture was still loading is not kept */
   const FISH = {}; LOCS.forEach(L => { FISH[L.k] = L.fish.map((row, z) => row.split('|').map((it, i) => { const p = it.split(':'), n = p[1] || p[0], k = p[1] ? p[0] : L.k+'-'+z+'-'+i;
     return {k, n, z, i, loc:L.k, r:Math.min(5, i + (z >= 4 ? 1 : 0) + (z >= 7 ? 1 : 0)), look:mkLook(n, z, i), get col(){ return this.look.col; }, s:0}; })); });
   Object.values(FISH).forEach(rows => rows.forEach(row => row.forEach(f => { f.s = (9 + f.i*2 + f.z*.7) * ({whale:1.3, shark:1.2, dragon:1.05, squid:1.1, sword:1.1, ray:1.1, crab:.85, shrimp:.75, seahorse:.9, puffer:.9, star:.85, eel:.95}[f.look.shape] || 1); })));
@@ -1136,6 +1138,7 @@ A.register('fishing', { mount(host, api){
   const styl = (s, glow, fn) => { if (artT !== t) { artT = t; artN = 0; } const g1 = g;
     A.charAnim(g1, 0, 0, {seed:s*.37, box:[-s*2, -s*1.5, s*3.6, s*3], feet:s*.6, fast:1, plain:low() || artN++ >= 12, noOutline:glow}, t, g2 => { if (glow) { g2.shadowColor = g1.shadowColor; g2.shadowBlur = g1.shadowBlur; } g = g2; try { fn(); } finally { g = g1; } }); };
   const drawFish = (o, x, y) => { const f = o.f, s = f.s, dir = o.vx < 0 ? -1 : 1; g.save(); g.translate(x, y); g.scale(dir, 1);
+    if ((f.junk || f.chest) && FA.ready(f)) { FA.draw(g, f, f.chest ? 14 : 12, 0, false, true, t); g.restore(); return; }
     if (f.junk) { g.fillStyle = f.col; rr(g, -9, -10, 10, 16, 3); g.fill(); rr(g, -9, 2, 20, 8, 3); g.fill(); g.restore(); return; }
     if (f.bird) { if (f.special == 'birdmax') { const hh = (t*140) % 360; f.look.col = 'hsl(' + hh + ',95%,60%)'; f.look.dark = 'hsl(' + ((hh + 180) % 360) + ',95%,45%)';
         for (let k = 0; k < 5; k++) { g.strokeStyle = 'hsla(' + ((t*200 + k*72) % 360) + ',95%,60%,.8)'; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, s*1.25 + k*14 + Math.sin(t*3 + k)*8, s*.8 + k*10, 0, 0, TAU); g.stroke(); }
@@ -1144,7 +1147,7 @@ A.register('fishing', { mount(host, api){
       styl(s, g.shadowBlur > 0, () => drawBird(f, s, o.ph)); g.shadowBlur = 0; g.restore(); return; }
     if (f.chest) { g.fillStyle = '#8D5B1D'; rr(g, -14, -9, 28, 18, 3); g.fill(); g.fillStyle = '#F9BF01'; g.fillRect(-14, -2, 28, 3); g.fillRect(-2, -4, 4, 7); if (!low()) { g.fillStyle = 'rgba(255,233,120,' + (.4 + .3*Math.sin(t*4 + o.ph)) + ')'; g.beginPath(); g.arc(0, 0, 20, 0, TAU); g.fill(); } g.restore(); return; }
     if ((f.r >= 3 || o.gold) && !low()) { g.shadowColor = o.gold ? '#FFD700' : f.look.acc; g.shadowBlur = f.r >= 4 ? 16 : 10; }
-    styl(s, g.shadowBlur > 0, () => drawLook(f, s, o.ph, o.gold, low())); g.shadowBlur = 0;
+    if (FA.ready(f)) drawLook(f, s, o.ph, o.gold, low()); else styl(s, g.shadowBlur > 0, () => drawLook(f, s, o.ph, o.gold, low())); g.shadowBlur = 0;
     if (f.look && f.look.rainbow) { const hh = (t*140) % 360; f.look.col = 'hsl(' + hh + ',95%,60%)'; f.look.acc = 'hsl(' + ((hh + 180) % 360) + ',95%,60%)'; }
     if (f.special == 'fishmax') { for (let k = 0; k < 5; k++) { g.strokeStyle = 'hsla(' + ((t*200 + k*72) % 360) + ',95%,60%,.8)'; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, s*1.25 + k*14 + Math.sin(t*3 + k)*8, s*.8 + k*10, 0, 0, TAU); g.stroke(); }
       g.save(); g.scale(o.vx < 0 ? -1 : 1, 1); g.font = '900 48px ' + A.font; g.textAlign = 'center'; g.lineWidth = 8; g.strokeStyle = '#121313'; g.strokeText('FISH!!', 0, -s*.75); g.fillStyle = 'hsl(' + ((t*300) % 360) + ',95%,70%)'; A.FT(g, 'FISH!!', 0, -s*.75); g.restore(); }
