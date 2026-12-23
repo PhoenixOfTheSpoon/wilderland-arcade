@@ -1,4 +1,4 @@
-// 25c: Sugar Siege: choose your character (sugar-heroes.js): the card, the four heroes, saving, a reload, the Sorcerer untouched
+// 25c: Sugar Siege: choose your character (sugar-heroes.js): the card, the eight heroes, saving, a reload, the Sorcerer untouched
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:768}}}); let fails = 0; const ok = (n, c, v) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (v !== undefined ? ' → ' + JSON.stringify(v).slice(0, 320) : '')); };
  await p.evaluate(app + '.openSugar()'); await p.waitForTimeout(800); await p.evaluate('window.WLSugar.pw && (window.WLSugar.pw.chance = 0)');   /* 29m: no random power-up drops in this test */ await p.waitForTimeout(3000);
@@ -7,7 +7,7 @@ const L = require('./lib.js');
  ok('a new run starts as the Sugar Sorcerer with 2 hearts', !r.hero && r.hp == 2 && r.max == 2, r);
  await p.keyboard.press('Space'); await p.waitForTimeout(250);
  r = await p.evaluate(() => { const c = document.querySelector('.ss-card'); const d = window.WLSugar._dbg(); return {txt:c ? c.innerText.slice(0, 60) : null, names:['Sugar Sorcerer', 'Donut Lord', 'Knight of the Gumdrop Order', 'Royal Guard Mau Mau'].every(n => c && c.innerText.includes(n)), pics:c ? c.querySelectorAll('canvas').length : 0, phase:d.R.phase, emoji:c ? /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(c.innerText) : null}; });
- ok('Space in the build phase opens the card with four heroes and their portraits; the wave has not started; no emoji on the card', /Who fights this wave/.test(r.txt) && r.names && r.pics == 4 && r.phase == 'build' && r.emoji === false, r);
+ ok('Space in the build phase opens the card with eight heroes and their portraits; the wave has not started; no emoji on the card', /Who fights this wave/.test(r.txt) && r.names && r.pics == 8 && r.phase == 'build' && r.emoji === false, r);
  await p.keyboard.press('3'); await p.waitForTimeout(250);
  r = await S(`return {hero:d.R.hero, phase:d.R.phase, hp:d.hero.hp, max:d.hmax(), snap:d.R.snap && d.R.snap.hero, saved:d.SV.run && d.SV.run.hero, panel:!!d.panel()}`);
  ok('pressing 3: the Knight, 4 hearts, the wave starts, and the hero is in the saved run before the wave began', r.hero == 'knight' && r.phase == 'wave' && r.hp == 4 && r.max == 4 && r.snap == 'knight' && r.saved == 'knight' && !r.panel, r);
