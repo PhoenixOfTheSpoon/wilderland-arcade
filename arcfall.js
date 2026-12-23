@@ -139,6 +139,7 @@ WL.open = api => { if (closer) return;
 if (!document.getElementById('wlarc-css')) { const st = document.createElement('style'); st.id = 'wlarc-css'; st.textContent = CSS; document.head.appendChild(st); }
 const root = document.createElement('div'); root.id = 'wlarc'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Arcfall Kingdom'); root.innerHTML = HTML; document.body.appendChild(root);
 const offs = [], on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); offs.push(() => t.removeEventListener(ev, fn, o)); }; let dead = false;
+{ const iv = setInterval(() => autosave(false), 5000); offs.push(() => clearInterval(iv)); on(document, 'visibilitychange', () => { if (document.hidden) autosave(true); }); on(window, 'pagehide', () => autosave(true), true); on(window, 'wl-force-reload', () => autosave(true), true); }
 closer = () => { dead = true; try { if (running) { S.hp = Math.max(1, P.hp); save(); } } catch (e) {} offs.forEach(f => { try { f(); } catch (e) {} }); root.remove(); WL._dbg = null; try { api.closed && api.closed(); } catch (e) {} };
 // ---------- helpers ----------
 const TAU = Math.PI*2, TS = 40, CH = 16, OX = 96, OW = 192, OH = 144, WW = 392, WH = 240;   /* the old 192 x 144 map lies inside the new world, OX tiles from the left: its tiles, camps, chests and shrines never move against each other */
@@ -239,7 +240,9 @@ let S = fresh(), hadSave = false;
 try { const c = api.cloud.get(); if (c && c.up) { S = Object.assign(fresh(), c); if (!c.wv) { S.x += OX; S.wv = 2; }   /* saves from before the big world */ S.up = Object.assign(fresh().up, c.up); hadSave = true;
   if (!Array.isArray(c.shr)) { S.shr = [0]; POI.shrines.forEach(q => { if (q.r && ((S.x == q.x && S.y == q.y) || S.bosses.includes(q.r) || POI.camps.some(k => k.r == q.r && S.camps.includes(k.id)))) S.shr.push(q.r); }); }   /* older saves: the shrine you rested at last and every land where you have cleared something */
   if (!S.rem || typeof S.rem != 'object') S.rem = {}; } } catch (e) {}
-const save = () => { try { api.cloud.set(S); } catch (e) {} };
+const save = () => { savedK = progK(); savedT = Date.now(); try { api.cloud.set(S); } catch (e) {} }; let savedK = '', savedT = Date.now(); const progK = () => [S.coins, S.ore, S.cut, JSON.stringify(S.q || 0), JSON.stringify(S.bag || 0), S.bt ? S.bt.p : 0, S.chests.length, S.camps.length].join();
+// 41a: it saves by itself every 25 seconds when something changed, and when the page is hidden or closed (it used to save only at shrines, camps, chests and shops, so a reload lost the coins since then)
+const autosave = now => { if (!running || dead) return; if (!now && Date.now() - savedT < 25000) return; if (progK() == savedK) { savedT = Date.now(); return; } S.hp = Math.max(1, P.hp); save(); };
 const applySave = () => { POI.chests.forEach(c => { if (S.chests.includes(c.id)) obj[I(c.x, c.y)] = 0; }); };
 applySave();
 
