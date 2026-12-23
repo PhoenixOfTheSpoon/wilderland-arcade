@@ -1,0 +1,121 @@
+// Games Polish, lap 2: Beat Hopper (41b). Pause and the count-in, the saved song kept until it is continued, an unreadable save left alone, the Song Book (three written songs, stars, own records) and the Hopper's hats.
+const L = require('./lib.js');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.rhythm, g = h.gp(); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2];
+ const wn = q => q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(e => /^Let.s play!$/.test(e.textContent.trim())); if (x) x.click(); });   // the What's new card of this very build comes up once in a test page
+ const open = async (q, a) => { await wn(q); await q.evaluate(a+`.open('rhythm')`); await q.waitForTimeout(1500); await wn(q); await q.waitForTimeout(200); };
+ const reopen = async () => { await open(p, app); for (let i=0;i<4;i++){ const hasRes = await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent)); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await p.waitForTimeout(300); } await p.waitForTimeout(900); await wn(p); await p.waitForTimeout(200); };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=bh-wrap]'), r = w.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/480}; });
+ const at = (B, x, y) => [B.x + x*B.k, B.y + y*B.k], clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h});
+ const bookCard = q => q.evaluate(() => { const c = document.querySelector('[data-gp=bh-book]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=bh-ok]').getBoundingClientRect(); return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, iw:innerWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, emoji:/\p{Extended_Pictographic}/u.test(k.textContent), songs:[...k.querySelectorAll('[data-bk]')].map(x => x.dataset.bk + (x.dataset.open || '')).join(), stars:[...k.querySelectorAll('[data-stars]')].map(x => x.dataset.stars).join(), hats:[...k.querySelectorAll('[data-ht]')].map(x => x.dataset.ht + x.dataset.open).join()}; });
+ const live = () => p.evaluate(app+'.state.liveScore');
+ const saved = () => p.evaluate(`JSON.stringify((${app}.P.saves||{})['rhythm'] || null)`);
+ const mid = (r, B) => at(B, r.x + r.w/2, r.y + r.h/2);
+ await open(p, app);
+ let B = await box(p), r = await H('return g');
+ ok('start screen: two buttons side by side inside the stage', r.st == 'ready' && r.HB.x >= 8 && r.HB.x + r.HB.w <= r.SBB.x && r.SBB.x + r.SBB.w <= 472, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
+ await p.mouse.click(...mid(r.SBB, B)); await p.waitForTimeout(250); r = await bookCard(p);
+ ok('Song Book button opens its card: three locked songs, only No hat open, it fits, no emoji', r && /Song Book/.test(r.txt) && /Dance one endless song to open it/.test(r.txt) && r.songs == '10,20,30,0' && r.stars == '0,0,0' && r.hats == 'none1,straw0,flower0,crown0' && r.sh <= r.ch + 1 && !r.emoji, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
+ await p.click('[data-bk="1"]', {force:true}); await p.waitForTimeout(150); await p.click('[data-ht=crown]', {force:true}); await p.waitForTimeout(150);
+ r = await H('return g'); ok('a locked song and a locked hat cannot be picked', r.st == 'ready' && r.book == 0 && r.hat == 'none' && !r.rec.ht, r);
+ ok('the debug start of a locked song is refused too', (await H('return h.book(1)')) === false && (await H('return h.book(2)')) === false);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+ ok('Escape closes the Song Book card first, the game stays open', !(await bookCard(p)) && (await p.evaluate(app+'.state.game')) == 'rhythm' && (await H('return g.st')) == 'ready');
+ // pause and the count-in
+ await p.keyboard.press(' '); await p.waitForTimeout(300); await H('h.clear(); return 1'); r = await H('return g');
+ ok('Space starts the endless song with no count-in', r.st == 'play' && r.cntT == 0 && !r.paused && r.book == 0, r);
+ await p.mouse.click(...at(B, r.PB.x, r.PB.y)); await p.waitForTimeout(120); const t0 = (await H('return g')).songT; await p.waitForTimeout(600); r = await H('return g');
+ ok('the round button pauses: the song stands still, no lane was tapped', r.paused && r.songT == t0 && r.judge == '' && r.combo == 0, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
+ await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(100); r = await H('return g');
+ ok('an arrow ends the pause and starts the count-in, it is not a tap', !r.paused && r.cntT > 1 && r.songT == t0 && r.judge == '', r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
+ await H('h.put(2, 0); return 1'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(60); r = await H('return g');
+ ok('during the count-in the song waits and arrows do nothing', r.score == 0 && r.combo == 0 && r.songT == t0, r);
+ await p.waitForTimeout(1700); r = await H('return g'); ok('after the count-in the song goes on', r.cntT == 0 && r.songT > t0, r);
+ await H('h.clear(); return 1'); await p.waitForTimeout(700); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await p.waitForTimeout(100);
+ ok('looking away pauses the song', (await H('return g.paused')) === true);
+ await p.keyboard.press(' '); await p.waitForTimeout(100); r = await H('return g'); ok('Space ends the pause (count-in again)', !r.paused && r.cntT > 1 && r.st == 'play', r);
+ await p.waitForTimeout(1700);
+ for (let i = 0; i < 3; i++) { await H('h.put('+i+', 0); return 1'); await p.keyboard.press(['ArrowLeft','ArrowDown','ArrowUp'][i]); await p.waitForTimeout(40); }
+ r = await H('return g'); ok('hits count as before after a pause', r.score == 300 && r.combo == 3 && (await live()) == 300, {r, live:await live()});
+ // the saved song is kept until it is continued
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(700); const s1 = await saved();
+ await reopen(); B = await box(p); r = await H('return g'); ok('the saved song loads to the start screen', r.st == 'ready' && r.score == 300 && r.pend && (await H('return h.snapNow()')) == 'pend', r);
+ await p.mouse.click(...mid(r.SBB, B)); await p.waitForTimeout(250); let c = await bookCard(p);
+ ok('with a saved song waiting the Song Book says to continue it first and no song can start', c && /Continue your saved song first/.test(c.txt) && c.songs == '10,20,30,0' && c.sh <= c.ch + 1, c);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(700); const s2 = await saved();
+ ok('loaded and closed again without playing: the save is still there, unchanged', s1 && s1 != 'null' && s2 == s1, {s1:String(s1).slice(0,120), s2:String(s2).slice(0,120)});
+ await reopen(); await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g');
+ ok('Space continues it with a count-in', r.st == 'play' && r.score == 300 && r.combo == 3 && r.cntT > 1 && !r.pend, r);
+ await p.waitForTimeout(1700); await H('h.clear(); h.set({miss:g.maxMiss - 1}); h.put(1, -.3); return 1'); await p.waitForTimeout(300); r = await H('return g');
+ ok('the endless song ends as before (1 song danced)', r.st == 'over' && r.rec.sg == 1 && r.score == 300, r);
+ // the Song Book
+ await p.waitForTimeout(1000); await p.mouse.click(...mid(r.SBB, B)); await p.waitForTimeout(250); c = await bookCard(p);
+ ok('after one endless song, Song 1 is open', c && c.songs == '11,20,30,0' && /92 beats a minute/.test(c.txt), c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
+ const live0 = await live();
+ await p.click('[data-bk="1"]'); await p.waitForTimeout(300); r = await H('return g');
+ ok('Play starts Song 1: its own notes, no stamina end, card closed', r.st == 'play' && r.book == 1 && r.bkTotal == 60 && r.notes == 60 && r.score == 0 && !(await bookCard(p)) && /POND HOP/.test(r.banTxt), r);
+ ok('a Song Book song is not saved', (await H('return h.snapNow()')) === null);
+ await p.waitForTimeout(1400); if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
+ await H('h.set({miss:99}); return 1'); await p.waitForTimeout(200); ok('many misses do not end a Song Book song', (await H('return g.st')) == 'play');
+ await H('let n = 0; while (h.hitNext()) n++; return n'); r = await H('return g');
+ ok('every note hit: 60 hits', r.perf + r.good == 60 && r.best == 60, r);
+ await p.waitForTimeout(2600); r = await H('return g');
+ ok('the song ends by itself: 3 stars, own record, the Straw hat is earned and put on', r.st == 'over' && r.bkStars == 3 && r.rec.sb[1].s == 3 && r.rec.sb[1].p == r.score && r.bkNew && r.bkHat == 'Straw hat' && r.hat == 'straw' && r.stars == 3, r);
+ ok('the arcade score and the songs danced are untouched by the Song Book', (await live()) == live0 && r.rec.sg == 1 && r.rec.bd == 1, {live:await live(), live0});
+ await p.waitForTimeout(1000); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
+ const p1 = r.score;
+ await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g'); ok('Space plays the same song again from 0', r.st == 'play' && r.book == 1 && r.score == 0 && r.notes == 60, r);
+ await H('for (let i = 0; i < 40; i++) h.hitNext(); h.set({songT:g.bkEnd}); return 1'); await p.waitForTimeout(300); r = await H('return g');
+ ok('a weaker run (40 of 60): 1 star now, the record keeps 3 stars and the best points', r.st == 'over' && r.bkStars == 1 && r.rec.sb[1].s == 3 && r.rec.sb[1].p == p1 && !r.bkNew && r.rec.bd == 2, r);
+ await p.waitForTimeout(1000); if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
+ await p.mouse.click(...mid(r.SBB, B)); await p.waitForTimeout(250); c = await bookCard(p);
+ ok('card: Song 2 is open now, 3 stars on Song 1, the Straw hat is open, it still fits', c && c.songs == '11,21,30,0' && c.stars == '3,0,0' && c.hats == 'none1,straw1,flower0,crown0' && c.sh <= c.ch + 1 && /best /.test(c.txt), c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
+ await p.click('[data-ht=none]'); await p.waitForTimeout(200); ok('a hat can be taken off, the card stays', (await H('return g.hat')) == 'none' && !!(await bookCard(p)));
+ await p.click('[data-ht=straw]'); await p.waitForTimeout(200); ok('and put on again', (await H('return g.hat')) == 'straw');
+ await p.click('[data-bk="2"]'); await p.waitForTimeout(300); r = await H('return g'); ok('Song 2 starts (100 notes)', r.st == 'play' && r.book == 2 && r.bkTotal == 100, r);
+ await H('for (let i = 0; i < 85; i++) h.hitNext(); h.set({songT:g.bkEnd}); return 1'); await p.waitForTimeout(300); r = await H('return g');
+ ok('85 of 100: 2 stars, 5 stars in all, the Flower crown is earned', r.st == 'over' && r.bkStars == 2 && r.stars == 5 && r.hat == 'flower' && r.bkHat == 'Flower crown', r);
+ await p.waitForTimeout(1000); await H('h.book(3); return 1'); await p.waitForTimeout(200); r = await H('return g'); ok('Song 3 opens after a star in Song 2 (138 notes)', r.st == 'play' && r.book == 3 && r.bkTotal == 138, r);
+ await p.mouse.click(...at(B, r.PB.x, r.PB.y)); await p.waitForTimeout(150); ok('pause works in a Song Book song', (await H('return g.paused')) === true);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(700); ok('closing in a Song Book song leaves no save', (await saved()) == 'null', await saved());
+ await open(p, app); r = await H('return g'); ok('reopened: start screen, stars and hat kept', r.st == 'ready' && r.stars == 5 && r.hat == 'flower' && !r.pend, r);
+ await p.mouse.click(...mid(r.SBB, B)); await p.waitForTimeout(250); await p.click('[data-bk="0"]'); await p.waitForTimeout(300); r = await H('return g');
+ ok('the Endless song button starts the endless song', r.st == 'play' && r.book == 0 && r.score == 0 && !(await bookCard(p)), r);
+ await H('h.clear(); h.put(0, 0); return 1'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(60); ok('and it feeds the arcade score again', (await live()) == 100, await live());
+ // a save that cannot be read is left alone
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(700);
+ const broke = await p.evaluate(`(()=>{ const s = (${app}.P.saves||{})['rhythm']; const walk = o => { if (!o || typeof o != 'object') return 0; let n = 0; if ('songT' in o && 'nextBeat' in o) { o.notes = 'x'; n++; } for (const k in o) n += walk(o[k]); return n; }; return walk(s); })()`);
+ const s3 = await saved(); await reopen(); r = await H('return g');
+ ok('a save that cannot be read is refused: start screen, nothing half loaded', broke == 1 && r.st == 'ready' && r.bad && !r.pend && r.score == 0 && (await H('return h.snapNow()')) == 'bad', {broke, r});
+ await p.waitForTimeout(400); await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(700); ok('and it is handed back untouched', (await saved()) == s3 && /"notes":"x"/.test(s3), {s3:String(s3).slice(0,160), now:String(await saved()).slice(0,160)});
+ // records survive a reload
+ await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(1500); await p.reload(); await p.waitForTimeout(5500); await reopen(); r = await H('return g');
+ ok('after a reload: stars, best points and the hat are still there', r.stars == 5 && r.hat == 'flower' && r.rec.sb[1].p == p1 && r.rec.sg == 1, r);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(400);
+ // an unreadable record file is never written over
+ await p.evaluate(() => { localStorage.setItem('wl-rhythm-rec', '{not json'); }); await open(p, app); r = await H('return g');
+ ok('unreadable record file: the Song Book is simply closed, nothing is written', r.recBad && r.stars == 0 && (await H('return h.book(1)')) === false && (await p.evaluate(() => localStorage.getItem('wl-rhythm-rec'))) == '{not json', r);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(300); await p.evaluate(() => { localStorage.removeItem('wl-rhythm-rec'); });
+ // a phone with touch
+ { const {devices} = require('playwright'); const ph = await L.start({ctx:{...devices['iPhone 12']}}); const q = ph.p; await q.evaluate(() => { localStorage.setItem('wl-rhythm-rec', JSON.stringify({sg:2, sb:{1:{s:3, p:5000}}, ht:'straw'})); }); await open(q, ph.app); const HQ = mk(q);
+   const P = await box(q); let t = await HQ('return g');
+   await q.touchscreen.tap(...mid(t.SBB, P)); await q.waitForTimeout(300); let k = await bookCard(q);
+   ok('phone: a tap on Song Book opens the card and it fits', k && k.l >= -1 && k.r <= k.iw + 1 && k.okVis && k.sh <= k.ch + 1 && k.songs == '11,21,30,0', k);
+   if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
+   await q.tap('[data-bk="1"]'); await q.waitForTimeout(300); t = await HQ('return g'); ok('phone: a tap on Play starts Song 1 with the hat on', t.st == 'play' && t.book == 1 && t.hat == 'straw', t);
+   await q.touchscreen.tap(...at(P, t.PB.x, t.PB.y)); await q.waitForTimeout(150); ok('phone: a tap on the round button pauses', (await HQ('return g.paused')) === true);
+   if (shot) await q.screenshot({path:shot.replace('.png','-11.png')});
+   await q.touchscreen.tap(...at(P, 60, 254)); await q.waitForTimeout(150); t = await HQ('return g'); ok('phone: a tap goes on (count-in), it is not a miss tap', !t.paused && t.cntT > 1 && t.judge == '', t);
+   const e3 = ph.errs.filter(e => !/Failed to load resource|ERR_|net::/.test(e)); ok('phone: no page errors', e3.length == 0, e3.slice(0,5)); await ph.b.close(); }
+ const e2 = errs.filter(e => !/Failed to load resource|ERR_|net::/.test(e));
+ ok('no page errors', e2.length == 0, e2.slice(0,5));
+ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0); })();

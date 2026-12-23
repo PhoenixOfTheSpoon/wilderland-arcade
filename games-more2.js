@@ -1634,7 +1634,7 @@ A.register('rhythm', { mount(host, api){
   let st = 'ready', notes, score, combo, best, miss, songT, bpm, beat, nextBeat, t = 0, flash = [0,0,0,0], judge = '', judgeT = 0, quiz = false, song = 0;
 
   // ---- 38r (Games Polish, lap 1): drawn stage and Hopper, hit feel, stamina bar, song summary, records, note shapes, How to play card ----
-  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:CX - 72, y:h - 84, w:144, h:36};
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:CX - 150, y:h - 84, w:144, h:36};
   // records live on this device only (like wl-2048-rec and wl-hockey-rec). They only ever go up.
   let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-rhythm-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
   const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
@@ -1643,6 +1643,28 @@ A.register('rhythm', { mount(host, api){
   const shNow = () => { const e = SH.find(q => q.k == REC.sh); return e && rn('bc') >= e.need ? e.k : 'tile'; };
   let perf = 0, good = 0, missAll = 0, judgeLane = 0, judgePts = 0, hopT = 0, hopLane = 0, sadT = 0, banT = 0, banTxt = '', overT = 0, newSh = '', newBest = false, helpOpen = false, helpEl = null, shape = shNow();
   const parts = [], rings = [];
+  // ---- 41b (Games Polish, lap 2): a pause button and a count-in, the saved song kept until it is continued, the Song Book (three written songs with stars) and hats for the Hopper ----
+  let paused = false, cntT = 0, pend = null, badSnap = null, book = 0, bkTotal = 0, bkEnd = 0, bkStars = 0, bkNew = false, bkHat = '';
+  const PB = {x:w - 30, y:h - 56, r:15}, SBB = {x:CX + 6, y:h - 84, w:144, h:36};
+  // a written song: one character is half a beat. L D U R = one note from that side, 1 = left and right together, 2 = up and down together, a dot = a rest
+  const SONGS = [null,
+    {n:'Pond Hop', bpm:92, s:'L...R...L...R...U...D...U...D...L.R.L.R.U.D.U.D.L...U...R...D...L.L.R.R.U.U.D.D.L.U.R.D.L.U.R.D.L.R.U.D.R.L.D.U.L.L.U.U.R.R.D.D.L.U.R.D.1...2...'},
+    {n:'Reed Shuffle', bpm:108, s:'L.R.L.R.U.DDU.D.L.RRL.R.U.D.U.D.LURD....RDLU....L.U.R.D.LLRRUUDDL.RRL.R.U.DDU.D.LURD....RDLU....L.L.R.R.UDUD....R.LLR.L.D.UUD.U.LURDRDLUL.U.R.D.LLRRUUDD1...2...1.......'},
+    {n:'Firefly Reel', bpm:124, s:'L.R.U.D.LRLRU.D.UDUDL.R.1...2...LURDLURDU.U.DD..L.L.RR..1.LR2.UDLRLRU.D.UDUDL.R.RDLURDLU1.2.1.2.L.RRL.RRU.DDU.DDLURDRDLU1.LR2.UDLRLRUDUDLURDLURD1.2.1.2.LLRRUUDD1.2.1.......'}];
+  const HATS = [{k:'none', n:'No hat', need:0}, {k:'straw', n:'Straw hat', need:2}, {k:'flower', n:'Flower crown', need:5}, {k:'crown', n:'Gold crown', need:8}];
+  const bkRec = i => { const o = REC.sb && typeof REC.sb == 'object' ? REC.sb[i] : null, s0 = o ? Math.floor(Number(o.s)) : 0, p0 = o ? Math.floor(Number(o.p)) : 0; return {s: s0 > 0 ? Math.min(3, s0) : 0, p: p0 > 0 && p0 < 1e12 ? p0 : 0}; };
+  const starsAll = () => bkRec(1).s + bkRec(2).s + bkRec(3).s, bkOpen = i => i == 1 ? rn('sg') >= 1 : i > 1 && i < SONGS.length && bkRec(i - 1).s >= 1;
+  const hatNow = () => { const e = HATS.find(q => q.k == REC.ht); return e && starsAll() >= e.need ? e.k : 'none'; };
+  const bkLen = S => 4*60/S.bpm + S.s.length*30/S.bpm;
+  const setPause = on => { if (on) { if (st != 'play' || quiz || paused) return; paused = true; } else { if (!paused) return; paused = false; cntT = 1.5; } };
+  const beginBook = i => { const S = SONGS[i]; if (!S || quiz || st == 'play' || overT > 0 || __skip || !bkOpen(i)) return false; closeHelp();
+    newSh = ''; newBest = false; parts.length = 0; rings.length = 0; judgeT = 0; paused = false; cntT = 0; book = i; bpm = S.bpm; beat = 60/bpm; notes = []; const t0 = 4*beat;
+    for (let j = 0; j < S.s.length; j++) { const ch = S.s[j], at = t0 + j*beat/2, L = 'LDUR'.indexOf(ch); if (L >= 0) notes.push({lane:L, at, hit:false}); else if (ch == '1') notes.push({lane:0, at, hit:false}, {lane:3, at, hit:false}); else if (ch == '2') notes.push({lane:2, at, hit:false}, {lane:1, at, hit:false}); }
+    bkTotal = notes.length; bkEnd = t0 + S.s.length*beat/2 + .8; score = 0; combo = 0; best = 0; miss = 0; songT = 0; nextBeat = 1e9; perf = 0; good = 0; missAll = 0; tick.b = -1; bkStars = 0; bkNew = false; bkHat = ''; banT = 2.2; banTxt = 'SONG ' + i + '  \u00b7  ' + S.n.toUpperCase(); st = 'play'; return true; };
+  // a Song Book song is over: stars by the share of its notes you hit. Nothing here reaches the arcade score, the tickets or the achievement stat.
+  const endBook = () => { st = 'over'; overT = .9; paused = false; const hits = perf + good, pct = bkTotal ? hits/bkTotal : 0; bkStars = pct >= .95 ? 3 : pct >= .8 ? 2 : pct >= .6 ? 1 : 0;
+    const was = bkRec(book), all0 = starsAll(), sc = Math.round(score); bkNew = sc > was.p; if (!REC.sb || typeof REC.sb != 'object' || Array.isArray(REC.sb)) REC.sb = {}; REC.sb[book] = {s:Math.max(was.s, bkStars), p:Math.max(was.p, sc)}; REC.bd = rn('bd') + 1;
+    const nh = HATS.filter(e => e.need > all0 && e.need <= starsAll()).pop(); if (nh) { REC.ht = nh.k; bkHat = nh.n; } saveRec(); A.sfx(bkStars ? 'win' : 'over'); };
   const maxMissNow = () => A.D(14, 10, 7) + 2*A.U('life'), multNow = () => 1 + Math.floor((combo||0)/10)*.5;
   const burst = (x, y, n, sp, col) => { for (let i = 0; i < n; i++) { const a = Math.random()*TAU, v = sp*(.4 + Math.random()*.6); parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, l:.45, m:.45, c:col, r:2 + Math.random()*2}); } };
   const fxStep = dt => { hopT = Math.max(0, hopT - dt); sadT = Math.max(0, sadT - dt); banT = Math.max(0, banT - dt); overT = Math.max(0, overT - dt);
@@ -1656,17 +1678,19 @@ A.register('rhythm', { mount(host, api){
   const endSong = () => { quiz = false; st = 'over'; overT = .9; A.sfx('over'); stat(api,'rhythmCombo',best,'max');
     REC.sg = rn('sg') + 1; if (perf > rn('bp')) REC.bp = perf; if (Math.floor(songT) > rn('bt')) REC.bt = Math.floor(songT); saveRec(); api.over(Math.round(score)); };
 
-  const reset = () => { newSh = ''; newBest = false; parts.length = 0; rings.length = 0; banT = 0; judgeT = 0; if (__skip) { __skip = false; return; } notes = []; score = 0; combo = 0; best = 0; miss = 0; songT = 0; bpm = A.D(96,116,136); beat = 60/bpm; nextBeat = 1.5; song++; perf = 0; good = 0; missAll = 0; api.score(0); };
+  const reset = () => { newSh = ''; newBest = false; parts.length = 0; rings.length = 0; banT = 0; judgeT = 0; book = 0; if (__skip) { __skip = false; return; } notes = []; score = 0; combo = 0; best = 0; miss = 0; songT = 0; bpm = A.D(96,116,136); beat = 60/bpm; nextBeat = 1.5; song++; perf = 0; good = 0; missAll = 0; api.score(0); };
   const fallT = () => A.D(2.2, 1.8, 1.45) / (1 + .06*A.U('slow') * -1 + 0);
   const spawn = () => { const pat = ((song*31) + Math.floor(nextBeat/beat)) % 7, lane = (Math.floor(nextBeat/beat*3 + song) % 4 + (pat > 4 ? 2 : 0)) % 4;
     notes.push({lane, at:nextBeat, hit:false}); if (pat == 2 && nextBeat > 8) notes.push({lane:(lane+2)%4, at:nextBeat, hit:false}); if (pat == 5 && nextBeat > 16) notes.push({lane:(lane+1)%4, at:nextBeat + beat/2, hit:false}); };
-  const begin = () => { if (quiz || helpOpen || overT > 0) return; reset(); st = 'play'; };   /* 38r: the end screen stays for a moment, so the last arrow of a song cannot skip it */
-  const tap = lane => { if (st != 'play') { begin(); return; } flash[lane] = .15; const win = .18 + .02*A.U('timing');
+  const begin = () => { if (quiz || helpOpen || overT > 0) return; if (book && st == 'over') { beginBook(book); return; } const ws = __skip; reset(); st = 'play'; paused = false; cntT = ws ? 1.5 : 0; if (ws) pend = null; else badSnap = null; };   /* 41b: a continued song counts in first; a Song Book song plays again */   /* 38r: the end screen stays for a moment, so the last arrow of a song cannot skip it */
+  const tap = lane => { if (st != 'play') { begin(); return; } if (paused) { setPause(false); return; } if (cntT > 0) return; flash[lane] = .15; const win = .18 + .02*A.U('timing');
     let bestN = null, bd = 9; for (const n of notes) { if (n.hit || n.lane != lane) continue; const d = Math.abs(n.at - songT); if (d < bd) { bd = d; bestN = n; } }
-    if (bestN && bd < win) { bestN.hit = true; combo++; best = Math.max(best, combo); const perfect = bd < win*.4, pts = (perfect ? 100 : 50) * (1 + Math.floor(combo/10)*.5); score += pts; api.score(Math.round(score)); judge = perfect ? 'PERFECT' : 'GOOD'; judgeT = .4; A.tone(NOTE_F[lane] * (perfect ? 2 : 1), .12, 'triangle', .06); onHit(lane, perfect, pts); }
+    if (bestN && bd < win) { bestN.hit = true; combo++; best = Math.max(best, combo); const perfect = bd < win*.4, pts = (perfect ? 100 : 50) * (1 + Math.floor(combo/10)*.5); score += pts; if (!book) api.score(Math.round(score)); judge = perfect ? 'PERFECT' : 'GOOD'; judgeT = .4; A.tone(NOTE_F[lane] * (perfect ? 2 : 1), .12, 'triangle', .06); onHit(lane, perfect, pts); }
     else { combo = 0; judge = 'MISS'; judgeT = .4; onMiss(lane, true); } };
-  const offK = A.keys(e => { if (e.type != 'keydown' || e.repeat) return; const j = ALT.indexOf(e.key); if (j >= 0) { e.preventDefault && e.preventDefault(); tap(j); } else if ((e.key == ' ' || e.key == 'Enter') && st != 'play') begin(); });
-  c.addEventListener('pointerdown', e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play' && q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } tap(SIDE(q.x, q.y)); });
+  const offK = A.keys(e => { if (e.type != 'keydown' || e.repeat) return; const j = ALT.indexOf(e.key); if (j >= 0) { e.preventDefault && e.preventDefault(); tap(j); } else if (e.key == ' ' || e.key == 'Enter') { if (st != 'play') begin(); else if (paused) { e.preventDefault && e.preventDefault(); setPause(false); } } });
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play' && q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } if (st != 'play' && q.x >= SBB.x && q.x <= SBB.x + SBB.w && q.y >= SBB.y && q.y <= SBB.y + SBB.h) { openBook(); return; }
+    if (st == 'play' && !paused && !quiz && Math.hypot(q.x - PB.x, q.y - PB.y) <= PB.r + 7) { setPause(true); return; } tap(SIDE(q.x, q.y)); });
+  const onBlur = () => setPause(true); window.addEventListener('blur', onBlur);
 
   // ---- drawing ----
   const arrow = (q, x, y, a, sz, col, lw) => { q.save(); q.translate(x, y); q.rotate(a); q.strokeStyle = col; q.lineWidth = lw; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(-sz, 0); q.lineTo(sz, 0); q.moveTo(sz*.2, -sz*.75); q.lineTo(sz, 0); q.lineTo(sz*.2, sz*.75); q.stroke(); q.restore(); };
@@ -1678,12 +1702,18 @@ A.register('rhythm', { mount(host, api){
     else { rr(q, -17, -17, 34, 34, 9); q.fill(); q.stroke(); }
     arrow(q, 0, kind == 'acorn' ? 4 : kind == 'star' ? 1 : 0, ARW[lane], kind == 'star' ? 6.5 : 8, 'rgba(43,42,38,.85)', 3.5); q.restore(); };
   // the Hopper: a small drawn frog on the pad. It leans to the side you hit, bobs with the beat and frowns at a missed note.
-  const frog = (x, y, lean, sq, sad) => { const [lx, ly] = lean; g.save(); g.translate(x + lx*5, y + ly*5 + 1); g.scale(1 + sq*.14, 1 - sq*.14); g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round';
-    g.lineWidth = 2; g.fillStyle = '#4F8F3F'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s*12, 13, 6.5, 3.6, 0, 0, TAU); g.fill(); g.stroke(); }
-    g.lineWidth = 2.5; g.fillStyle = '#6FAE4E'; g.beginPath(); g.ellipse(0, 3, 15.5, 12, 0, 0, TAU); g.fill(); g.stroke();
-    g.fillStyle = '#CFE3A0'; g.beginPath(); g.ellipse(0, 8.5, 8, 5, 0, 0, TAU); g.fill();
-    for (const s of [-1, 1]) { g.fillStyle = '#6FAE4E'; g.lineWidth = 2.5; g.beginPath(); g.arc(s*8, -9, 6.2, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(s*8, -9, 3.7, 0, TAU); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(s*8 + lx*1.4, -9 + ly*1.4, 1.9, 0, TAU); g.fill(); }
-    g.lineWidth = 2; g.beginPath(); if (sad) g.arc(0, 5.5, 4.5, Math.PI*1.2, Math.PI*1.8); else g.arc(0, -1, 5, Math.PI*.2, Math.PI*.8); g.stroke(); g.restore(); };
+  const frog = (q, x, y, lean, sq, sad, hat) => { const [lx, ly] = lean; q.save(); q.translate(x + lx*5, y + ly*5 + 1); q.scale(1 + sq*.14, 1 - sq*.14); q.strokeStyle = INK; q.lineJoin = 'round'; q.lineCap = 'round';
+    q.lineWidth = 2; q.fillStyle = '#4F8F3F'; for (const s of [-1, 1]) { q.beginPath(); q.ellipse(s*12, 13, 6.5, 3.6, 0, 0, TAU); q.fill(); q.stroke(); }
+    q.lineWidth = 2.5; q.fillStyle = '#6FAE4E'; q.beginPath(); q.ellipse(0, 3, 15.5, 12, 0, 0, TAU); q.fill(); q.stroke();
+    q.fillStyle = '#CFE3A0'; q.beginPath(); q.ellipse(0, 8.5, 8, 5, 0, 0, TAU); q.fill();
+    for (const s of [-1, 1]) { q.fillStyle = '#6FAE4E'; q.lineWidth = 2.5; q.beginPath(); q.arc(s*8, -9, 6.2, 0, TAU); q.fill(); q.stroke(); q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(s*8, -9, 3.7, 0, TAU); q.fill(); q.fillStyle = INK; q.beginPath(); q.arc(s*8 + lx*1.4, -9 + ly*1.4, 1.9, 0, TAU); q.fill(); }
+    q.lineWidth = 2; q.beginPath(); if (sad) q.arc(0, 5.5, 4.5, Math.PI*1.2, Math.PI*1.8); else q.arc(0, -1, 5, Math.PI*.2, Math.PI*.8); q.stroke(); 
+    if (hat == 'straw') { q.lineWidth = 2; q.fillStyle = '#E3C16F'; q.beginPath(); q.ellipse(0, -14.5, 14, 3.6, 0, 0, TAU); q.fill(); q.stroke(); q.beginPath(); q.moveTo(-7.5, -15); q.quadraticCurveTo(-7, -25, 0, -25); q.quadraticCurveTo(7, -25, 7.5, -15); q.closePath(); q.fill(); q.stroke(); q.strokeStyle = '#B5533C'; q.lineWidth = 2.4; q.beginPath(); q.moveTo(-6.6, -17.2); q.lineTo(6.6, -17.2); q.stroke(); }
+    else if (hat == 'flower') { q.lineWidth = 1.6; [[-9, -15, '#E88FA6'], [9, -15, '#8FB7E8'], [0, -18, '#F6E3A1']].forEach(([fx, fy, fc]) => { q.fillStyle = fc; q.beginPath(); q.arc(fx, fy, 4.4, 0, TAU); q.fill(); q.stroke(); q.fillStyle = '#B5533C'; q.beginPath(); q.arc(fx, fy, 1.5, 0, TAU); q.fill(); }); }
+    else if (hat == 'crown') { q.lineWidth = 2; q.fillStyle = '#E8B33A'; q.beginPath(); q.moveTo(-9.5, -13.5); q.lineTo(-11, -24); q.lineTo(-5, -19); q.lineTo(0, -26.5); q.lineTo(5, -19); q.lineTo(11, -24); q.lineTo(9.5, -13.5); q.closePath(); q.fill(); q.stroke(); q.fillStyle = '#B5533C'; q.beginPath(); q.arc(0, -17.5, 1.7, 0, TAU); q.fill(); }
+    q.restore(); };
+  const starAt = (q, x, y, r, on) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr2 = i % 2 ? r*.5 : r; q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*rr2, y + Math.sin(a)*rr2); } q.closePath(); q.lineJoin = 'round'; q.fillStyle = on ? '#E8B33A' : 'rgba(120,112,100,.35)'; q.fill(); q.strokeStyle = INK; q.lineWidth = Math.max(1.5, r*.14); q.stroke(); };
+
   const STARS = [[58,70],[128,150],[92,398],[40,300],[410,64],[352,140],[438,330],[380,420],[150,440],[330,404],[150,60],[436,180]];
   const stage = pulse => { g.fillStyle = '#2E2440'; g.fillRect(0, 0, w, h);
     g.lineWidth = 2; for (let i = 0; i < 3; i++) { const r = 118 + i*52 + (A.lowFx ? 0 : pulse*(3 + i)); g.strokeStyle = 'rgba(246,227,161,'+(.07 - i*.015 + (A.lowFx ? 0 : pulse*.04))+')'; rr(g, CX - r, CY - r, r*2, r*2, 26 + i*8); g.stroke(); }   // rings that thump out from the pad
@@ -1694,7 +1724,7 @@ A.register('rhythm', { mount(host, api){
       g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + nx, y0 + ny); g.lineTo(x1 + nx, y1 + ny); g.moveTo(x0 - nx, y0 - ny); g.lineTo(x1 - nx, y1 - ny); g.stroke(); } };
   const btn = (b, label) => { g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, b.x, b.y, b.w, b.h, 18); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; g.textAlign = 'center'; A.FT(g, label, b.x + b.w/2, b.y + b.h/2 + 5); };
   const overlay = (big, lines, col) => { g.fillStyle = 'rgba(28,20,44,.86)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px '+A.font; const y0 = CY - 44 - lines.length*11; A.FT(g, big, w/2, y0);
-    g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 36)); btn(HB, 'How to play'); };
+    g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 36)); btn(HB, 'How to play'); btn(SBB, 'Song Book'); return y0; };
   const mmss = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0');
   const draw = () => { const ph = songT && beat ? (songT % beat) / beat : 0, pulse = st == 'play' ? Math.max(0, 1 - ph*4) : 0; stage(pulse);
     if (notes) { const ft = fallT(); for (const n of notes) { if (n.hit) continue; const d = HD + (n.at - songT) / ft * (FAR - HD); if (d < BOX || d > FAR + 40) continue; const [dx, dy] = DIRS[n.lane]; g.globalAlpha = n.missed ? .4 : 1; noteAt(g, shape, CX + dx*d, CY + dy*d, n.lane, 1); g.globalAlpha = 1; } }
@@ -1703,19 +1733,25 @@ A.register('rhythm', { mount(host, api){
     for (const r of rings) { const k = 1 - r.l/r.m, [dx, dy] = DIRS[r.lane], x = CX + dx*HD, y = CY + dy*HD, s = 21 + k*(r.big ? 20 : 12); g.globalAlpha = 1 - k; g.strokeStyle = r.big ? '#F6E3A1' : COLS[r.lane]; g.lineWidth = r.big ? 4 : 3; rr(g, x - s, y - s, s*2, s*2, 11 + k*6); g.stroke(); g.globalAlpha = 1; }
     for (const p of parts) { g.globalAlpha = Math.max(0, p.l/p.m); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); } g.globalAlpha = 1;
     { const sz = BOX + (A.lowFx ? 0 : pulse*3); g.fillStyle = '#2F6B4F'; rr(g, CX - sz, CY - sz, sz*2, sz*2, 14); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(207,227,160,.35)'; g.lineWidth = 2; rr(g, CX - sz + 6, CY - sz + 6, sz*2 - 12, sz*2 - 12, 9); g.stroke();   // the pad in the middle, thumping with the beat
-      const hk = hopT > 0 ? Math.sin((1 - hopT/.2)*Math.PI) : 0; frog(CX, CY, hopT > 0 ? [DIRS[hopLane][0]*hk, DIRS[hopLane][1]*hk] : [0, 0], A.lowFx ? 0 : (hk ? -hk*.6 : pulse*.5), sadT > 0); }
+      const hk = hopT > 0 ? Math.sin((1 - hopT/.2)*Math.PI) : 0; frog(g, CX, CY, hopT > 0 ? [DIRS[hopLane][0]*hk, DIRS[hopLane][1]*hk] : [0, 0], A.lowFx ? 0 : (hk ? -hk*.6 : pulse*.5), sadT > 0, hatNow()); }
     // score, combo and the bonus it pays, stamina
     g.fillStyle = '#fff'; g.font = '700 18px '+A.font; g.textAlign = 'left'; A.FT(g, A.fmt(Math.round(score||0)), 12, 26); g.textAlign = 'right'; A.FT(g, 'Combo '+(combo||0), w-12, 26);
     if (st == 'play') { const m = multNow(); g.font = '600 12px '+A.font; g.fillStyle = m > 1 ? '#F6E3A1' : 'rgba(255,255,255,.55)'; A.FT(g, m > 1 ? 'x'+m+' points' : (10 - (combo||0) % 10)+' more for a bonus', w-12, 43);
+      if (book) { const S = SONGS[book], k2 = Math.min(1, songT/bkEnd), bx = 12, by = h - 24, bw = 132; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.75)'; A.FT(g, 'SONG '+book+'  '+mmss(Math.min(songT, bkEnd))+' / '+mmss(bkEnd), bx, by - 6); g.fillStyle = '#1C142C'; rr(g, bx, by, bw, 12, 6); g.fill(); g.fillStyle = '#E8B33A'; rr(g, bx, by, Math.max(12, bw*k2), 12, 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; rr(g, bx, by, bw, 12, 6); g.stroke(); } else {
       const mm = maxMissNow(), left = Math.max(0, mm - (miss||0)), k = left/mm, bx = 12, by = h - 24, bw = 132; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.75)'; A.FT(g, 'STAMINA  '+left+' / '+mm, bx, by - 6);
-      g.fillStyle = '#1C142C'; rr(g, bx, by, bw, 12, 6); g.fill(); if (k > 0) { g.fillStyle = k > .5 ? '#4FA862' : k > .25 ? '#E8B33A' : '#E0563F'; rr(g, bx, by, Math.max(12, bw*k), 12, 6); g.fill(); } g.strokeStyle = INK; g.lineWidth = 2; rr(g, bx, by, bw, 12, 6); g.stroke();
+      g.fillStyle = '#1C142C'; rr(g, bx, by, bw, 12, 6); g.fill(); if (k > 0) { g.fillStyle = k > .5 ? '#4FA862' : k > .25 ? '#E8B33A' : '#E0563F'; rr(g, bx, by, Math.max(12, bw*k), 12, 6); g.fill(); } g.strokeStyle = INK; g.lineWidth = 2; rr(g, bx, by, bw, 12, 6); g.stroke(); }
+      if (!paused) { g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.arc(PB.x, PB.y, PB.r, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#015640'; rr(g, PB.x - 6, PB.y - 6.5, 4.2, 13, 1.5); g.fill(); rr(g, PB.x + 1.8, PB.y - 6.5, 4.2, 13, 1.5); g.fill(); }   // 41b: the pause button
       if (rn('bc')) { g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.55)'; A.FT(g, 'Best combo '+rn('bc'), w - 12, h - 14); } }
     if (judgeT > 0 && st == 'play') { const [dx, dy] = DIRS[judgeLane], jx = CX + (dx ? dx*142 : 96), jy = CY + (dy ? dy*128 : -44), pop = A.lowFx ? 1 : 1 + Math.max(0, judgeT - .3)*2; g.save(); g.translate(jx, jy); g.scale(pop, pop); g.globalAlpha = Math.min(1, judgeT*5); g.textAlign = 'center';
       g.fillStyle = judge == 'MISS' ? '#FF8A7A' : judge == 'PERFECT' ? '#F6E3A1' : '#D5F367'; g.font = '800 20px '+A.font; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(judge, 0, 0); A.FT(g, judge, 0, 0); if (judgePts && judge != 'MISS') { g.font = '700 13px '+A.font; g.strokeText('+'+judgePts, 0, 17); A.FT(g, '+'+judgePts, 0, 17); } g.restore(); }
     if (banT > 0 && st == 'play') { const k = Math.min(1, banT*4, (banT > 1 ? 1 : 1)); g.globalAlpha = k; g.font = '800 14px '+A.font; const bw = g.measureText(banTxt).width + 28; g.fillStyle = '#F6E3A1'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, CX - bw/2, 50, bw, 28, 14); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; A.FT(g, banTxt, CX, 69); g.globalAlpha = 1; }
+    if (st == 'play' && paused) { g.fillStyle = 'rgba(28,20,44,.8)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = '#D5F367'; g.font = '700 34px '+A.font; A.FT(g, 'PAUSED', w/2, CY - 96); g.fillStyle = '#fff'; g.font = '500 15px '+A.font; A.FT(g, TOUCH ? 'Tap to go on' : 'Tap or press Space to go on', w/2, CY - 66); }
+    else if (st == 'play' && cntT > 0) { const nn = Math.min(3, Math.ceil(cntT/.5)), kk = A.lowFx ? 1 : 1 + ((cntT/.5) % 1)*.25; g.save(); g.translate(CX, CY - 132); g.scale(kk, kk); g.textAlign = 'center'; g.font = '800 44px '+A.font; g.lineWidth = 6; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(String(nn), 0, 14); g.fillStyle = '#F6E3A1'; A.FT(g, String(nn), 0, 14); g.restore(); }
     g.strokeStyle = INK; g.lineWidth = 3; rr(g, 1.5, 1.5, w - 3, h - 3, 11); g.stroke();
     if (st == 'ready') overlay('BEAT HOPPER', __skip ? ['Saved game', TOUCH ? 'Tap to continue' : 'Tap or press Space to continue'] : ['Notes fly at the pad from all four sides.', TOUCH ? 'Tap a side as its note reaches the outlined square.' : 'Press the arrow for a side as its note', TOUCH ? 'Hit them in time and keep the combo going.' : 'reaches the outlined square (or tap that side).', TOUCH ? 'Tap to start' : 'Press an arrow or Space to start']);
-    if (st == 'over') { const hits = perf + good, all = hits + missAll; overlay('SONG OVER', [A.fmt(Math.round(score))+' points  ·  best combo '+best + (newBest ? '  (your best yet)' : ''), 'Perfect '+perf+'  ·  Good '+good+'  ·  Missed '+missAll, all ? 'On the beat: '+Math.round(hits/all*100)+'%  ·  song length '+mmss(songT) : '', newSh ? 'New note shape: '+newSh+'!' : '', overT > 0 ? '' : (TOUCH ? 'Tap to dance again' : 'Tap or press Space to dance again')].filter(Boolean), newSh || newBest ? '#F6E3A1' : null); } };
+    if (st == 'over' && book) { const hits = perf + good, S = SONGS[book], y0 = overlay(bkStars ? 'SONG DONE' : 'SO CLOSE', ['Song '+book+'  \u00b7  '+S.n, A.fmt(Math.round(score))+' points' + (bkNew ? '  (your best here)' : '') + '  \u00b7  best combo '+best, 'Perfect '+perf+'  \u00b7  Good '+good+'  \u00b7  hit '+hits+' of '+bkTotal+' notes', bkHat ? 'New hat for the Hopper: '+bkHat+'!' : bkStars < 3 ? (bkStars == 2 ? '95' : bkStars == 1 ? '80' : '60')+'% of the notes earns '+(bkStars ? 'the next star' : 'a star') : 'Every star earned!', overT > 0 ? '' : (TOUCH ? 'Tap to dance it again' : 'Tap or press Space to dance it again')].filter(Boolean), bkStars ? '#F6E3A1' : null);
+      for (let i = 0; i < 3; i++) starAt(g, CX - 46 + i*46, y0 - 58 - (i == 1 ? 6 : 0), 19, i < bkStars); }
+    else if (st == 'over') { const hits = perf + good, all = hits + missAll; overlay('SONG OVER', [A.fmt(Math.round(score))+' points  ·  best combo '+best + (newBest ? '  (your best yet)' : ''), 'Perfect '+perf+'  ·  Good '+good+'  ·  Missed '+missAll, all ? 'On the beat: '+Math.round(hits/all*100)+'%  ·  song length '+mmss(songT) : '', newSh ? 'New note shape: '+newSh+'!' : '', overT > 0 ? '' : (TOUCH ? 'Tap to dance again' : 'Tap or press Space to dance again')].filter(Boolean), newSh || newBest ? '#F6E3A1' : null); } };
 
   // ---- How to play card (rules, records, note shapes) ----
   const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
@@ -1728,7 +1764,7 @@ A.register('rhythm', { mount(host, api){
     line('Hit the notes.', 'Notes fly at the pad from all four sides. ' + (TOUCH ? 'Tap that side of the screen' : 'Press the arrow key for that side (or tap that side)') + ' just as the note sits inside its outlined square.');
     line('Points.', 'A hit is 50 points; right on the beat is PERFECT and pays 100. Every 10 hits in a row adds half again: x1.5, x2, x2.5 and up.');
     line('Stamina.', 'A note that slips past costs 1 stamina and ends your combo. A tap with no note there only ends the combo. The song speeds up as you last and ends when stamina runs out.');
-    line('Tip.', 'Notes land on the low thump. Watch the squares, not the edges.');
+    line('Also.', 'A round button pauses. The Song Book has stars to earn.');
     card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:7px 0 4px', 'Your records on this device'));
     const grid = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center'); grid.dataset.gp = 'bh-rec';
     [['Best combo', rn('bc'), 'bc'], ['Most Perfects in a song', rn('bp'), 'bp'], ['Longest song', mmss(rn('bt')), 'bt'], ['Notes hit in all', A.fmt(rn('n')), 'n'], ['Perfects in all', A.fmt(rn('pn')), 'pn'], ['Songs danced', rn('sg'), 'sg']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div', 'font-size:17px;font-weight:700;line-height:1.1', String(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
@@ -1741,26 +1777,54 @@ A.register('rhythm', { mount(host, api){
     card.appendChild(row);
     const ok = mk('button', 'display:block;margin:9px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'bh-ok'; ok.onclick = closeHelp; card.appendChild(ok);
     helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // 41b: the Song Book card (the three written songs, their stars and best points, the Hopper's hats). It uses the same open flag as the How to play card.
+  const openBook = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    helpEl = mk('div', 'position:absolute;inset:0;background:rgba(28,20,44,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'bh-book';
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:11px 14px;width:452px;max-height:468px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    card.appendChild(mk('div', 'font-size:18px;font-weight:700;margin:0 0 4px', 'Song Book'));
+    card.appendChild(mk('div', 'font-size:12.5px;line-height:1.28;margin:0 0 6px', 'Three written songs. Each has an end and no stamina: hit 6 of every 10 notes for one star, 8 for two, nearly all for three. Points here are kept apart from the endless song and do not count for the arcade score.'));
+    if (__skip) card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:0 0 6px;color:#B5533C', 'Continue your saved song first. The Song Book opens after it.'));
+    const btnCss = on => 'border:none;border-radius:999px;padding:6px 14px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:'+(on ? 'pointer' : 'default')+';background:'+(on ? '#015640' : '#B9B4A2')+';color:#fff;white-space:nowrap';
+    for (let i = 1; i < SONGS.length; i++) { const S = SONGS[i], R = bkRec(i), open = bkOpen(i) && !__skip, rowE = mk('div', 'display:flex;align-items:center;gap:8px;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:10px;padding:5px 8px;margin:0 0 5px;opacity:'+(bkOpen(i) ? 1 : .6));
+      const tx = mk('div', 'flex:1;min-width:0'); tx.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.15', 'Song '+i+'  \u00b7  '+S.n), mk('div', 'font-size:11px;font-weight:600;line-height:1.2', bkOpen(i) ? S.bpm+' beats a minute  \u00b7  '+mmss(bkLen(S))+(R.p ? '  \u00b7  best '+A.fmt(R.p) : '') : (i == 1 ? 'Dance one endless song to open it' : 'Earn a star in Song '+(i - 1)+' to open it')));
+      const cv = document.createElement('canvas'); cv.width = 132; cv.height = 44; cv.style.cssText = 'width:66px;height:22px;flex:none'; cv.dataset.stars = R.s; const q = cv.getContext('2d'); q.scale(2, 2); for (let j = 0; j < 3; j++) starAt(q, 11 + j*22, 11.5, 9, j < R.s);
+      const bt = mk('button', btnCss(open), 'Play'); bt.dataset.bk = i; bt.dataset.open = open ? '1' : '0'; if (open) bt.onclick = () => { helpOpen = false; if (!beginBook(i)) helpOpen = true; };
+      rowE.append(tx, cv, bt); card.appendChild(rowE); }
+    { const rowE = mk('div', 'display:flex;align-items:center;gap:8px;padding:1px 8px 0;margin:0 0 2px'); rowE.append(mk('div', 'flex:1;font-size:12px;font-weight:600', 'The endless song is the one that counts for the arcade.')); const bt = mk('button', btnCss(true), __skip ? 'Continue it' : 'Endless song'); bt.dataset.bk = 0; bt.onclick = () => { closeHelp(); if (st == 'over') book = 0; begin(); }; rowE.appendChild(bt); card.appendChild(rowE); }
+    card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:6px 0 4px', 'Hats for the Hopper (you have ' + starsAll() + ' of 9 stars)'));
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'), cur = hatNow();
+    HATS.forEach(e => { const open = starsAll() >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.ht = e.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'); cv.width = 104; cv.height = 96; cv.style.cssText = 'width:52px;height:48px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); frog(q, 26, 30, [0, 0], 0, false, e.k);
+      bt.append(cv, mk('div', '', open ? e.n : e.need + ' stars')); if (open) bt.onclick = () => { REC.ht = e.k; saveRec(); closeHelp(); openBook(); }; row.appendChild(bt); });
+    card.appendChild(row);
+    const ok = mk('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'bh-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a song under it
   const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^Arrow/.test(e.key)) { e.stopPropagation(); e.stopImmediatePropagation(); } };
   window.addEventListener('keydown', helpKey, true);
 
-  const offL = A.loop(dt => { t += dt; for (let i = 0; i < 4; i++) flash[i] = Math.max(0, flash[i] - dt); judgeT = Math.max(0, judgeT - dt); fxStep(dt);
-    if (st == 'play' && !quiz) { songT += dt; while (nextBeat < songT + 3) { spawn(); nextBeat += beat; if (Math.floor(nextBeat/beat) % 32 == 0) { bpm += A.D(4,6,8); beat = 60/bpm; } }
+  const offL = A.loop(dt => { t += dt; for (let i = 0; i < 4; i++) flash[i] = Math.max(0, flash[i] - dt); judgeT = Math.max(0, judgeT - dt); fxStep(dt); if (st == 'play' && !paused && !quiz && cntT > 0) cntT = Math.max(0, cntT - dt); else if (st != 'play') { cntT = 0; paused = false; }
+    if (st == 'play' && !quiz && !paused && cntT <= 0) { songT += dt; while (nextBeat < songT + 3) { spawn(); nextBeat += beat; if (Math.floor(nextBeat/beat) % 32 == 0) { bpm += A.D(4,6,8); beat = 60/bpm; } }
       // backing beat
       const bi = Math.floor(songT / beat); if (bi !== tick.b) { tick.b = bi; if (!A.muted) { A.tone(bi % 4 == 0 ? 90 : 140, .06, 'sine', .07); if (bi % 2) A.tone(1800, .02, 'square', .01); } }
       for (const n of notes) if (!n.hit && !n.missed && songT - n.at > .25) { n.missed = true; combo = 0; miss++; judge = 'MISS'; judgeT = .4; onMiss(n.lane, false); }
       notes = notes.filter(n => songT - n.at < 1);
       const maxMiss = maxMissNow();
-      if (miss >= maxMiss) { miss = 0; quiz = learn2(host, api, 'TOO MANY MISSES! ANSWER TO KEEP DANCING', () => { quiz = false; }, endSong); } }
+      if (book) { if (songT >= bkEnd) endBook(); }
+      else if (miss >= maxMiss) { miss = 0; quiz = learn2(host, api, 'TOO MANY MISSES! ANSWER TO KEEP DANCING', () => { quiz = false; }, endSong); } }
     draw(); });
   const tick = {b:-1};
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, notes, score, combo, best, miss, songT, bpm, beat, nextBeat, song, perf, good, missAll} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({notes, score, combo, best, miss, songT, bpm, beat, nextBeat, song} = R0); perf = Math.max(0, Math.floor(Number(R0.perf)) || 0); good = Math.max(0, Math.floor(Number(R0.good)) || 0); missAll = Math.max(0, Math.floor(Number(R0.missAll)) || 0); tick.b = -1; api.score(Math.round(score)); __skip = true; st = 'ready'; } catch(e) { console.error('[save] rhythm resume failed', e); } } }
-  A._dbg = A._dbg || {}; A._dbg.rhythm = { gp: () => ({st, score:Math.round(score||0), combo, best, miss, maxMiss:maxMissNow(), songT, perf, good, missAll, judge, judgeT, banT, banTxt, overT, parts:parts.length, rings:rings.length, helpOpen, HB, rec:REC, recBad, shape, newSh, notes:notes ? notes.length : 0, hopT, sadT}),
-    put: (lane, d) => { notes.push({lane, at:songT + (d||0), hit:false}); }, clear: () => { if (notes) notes.length = 0; nextBeat = songT + 60; }, set: o => { if (o.miss != null) miss = o.miss; if (o.combo != null) combo = o.combo; if (o.overT != null) overT = o.overT; }, help: () => openHelp() };
-  return () => { offK(); offL(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); };
+  /* 41b: a loaded song is handed back unchanged until it is continued; a save that cannot be read is handed back untouched until a new endless song is being played; a Song Book song is never saved */
+  api.snap && api.snap(() => (st == 'play' && !book) ? {v:1, notes, score, combo, best, miss, songT, bpm, beat, nextBeat, song, perf, good, missAll} : (__skip && pend) ? pend : badSnap);
+  { const R0 = api.resume; if (R0) { const F = v => typeof v == 'number' && v === v && v >= 0 && v < 1e12, okN = R0.v == 1 && Array.isArray(R0.notes) && R0.notes.length < 600 && R0.notes.every(n => n && typeof n == 'object' && (n.lane === 0 || n.lane === 1 || n.lane === 2 || n.lane === 3) && typeof n.at == 'number' && n.at === n.at);
+      if (okN && F(R0.score) && F(R0.combo) && F(R0.best) && F(R0.miss) && F(R0.songT) && F(R0.bpm) && R0.bpm >= 30 && R0.bpm < 2000 && F(R0.beat) && R0.beat > .01 && F(R0.nextBeat) && F(R0.song)) { pend = R0; ({score, combo, best, miss, songT, bpm, beat, nextBeat, song} = R0); notes = R0.notes.map(n => Object.assign({}, n)); perf = Math.max(0, Math.floor(Number(R0.perf)) || 0); good = Math.max(0, Math.floor(Number(R0.good)) || 0); missAll = Math.max(0, Math.floor(Number(R0.missAll)) || 0); tick.b = -1; api.score(Math.round(score)); __skip = true; st = 'ready'; }
+      else { badSnap = R0; console.warn('[save] rhythm: a saved song could not be read; it is kept as it is'); } } }
+  A._dbg = A._dbg || {}; A._dbg.rhythm = { gp: () => ({st, score:Math.round(score||0), combo, best, miss, maxMiss:maxMissNow(), songT, perf, good, missAll, judge, judgeT, banT, banTxt, overT, paused, cntT, book, bkTotal, bkEnd, bkStars, bkNew, bkHat, hat:hatNow(), stars:starsAll(), PB, SBB, pend:!!pend, bad:!!badSnap, parts:parts.length, rings:rings.length, helpOpen, HB, rec:REC, recBad, shape, newSh, notes:notes ? notes.length : 0, hopT, sadT}),
+    put: (lane, d) => { notes.push({lane, at:songT + (d||0), hit:false}); }, clear: () => { if (notes) notes.length = 0; nextBeat = songT + 60; }, set: o => { if (o.miss != null) miss = o.miss; if (o.combo != null) combo = o.combo; if (o.overT != null) overT = o.overT; if (o.songT != null) songT = o.songT; if (o.cntT != null) cntT = o.cntT; if (o.rec) { REC = o.rec; saveRec(); shape = shNow(); } }, help: () => openHelp(),
+    pause: on => setPause(on), bookCard: () => openBook(), book: i => beginBook(i), hitNext: () => { const n = notes && notes.find(x => !x.hit && !x.missed); if (!n) return false; songT = n.at; tap(n.lane); return true; }, snapNow: () => (st == 'play' && !book) ? 'live' : (__skip && pend) ? 'pend' : badSnap ? 'bad' : null };
+  return () => { offK(); offL(); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', onBlur); closeHelp(); saveRec(); };
 }});
 
 // =====================================================================================================

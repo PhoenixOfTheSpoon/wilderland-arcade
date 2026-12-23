@@ -62,7 +62,7 @@ const L = require('./lib.js');
  await p.waitForTimeout(1200); B = await box(p);
  r = await H('return g'); ok('after a reload the song comes back (points, combo, stamina, hit counts), the records and the Leaf too', r.st == 'ready' && r.score == mid.score && r.combo == mid.combo && r.miss == 4 && r.perf == mid.perf && r.good == 1 && r.missAll == 4 && r.best == 15 && r.rec.bc == 15 && r.shape == 'leaf' && r.rec.n == mid.rec.n, {r, mid});
  if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
- await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g'); ok('Space continues the saved song', r.st == 'play' && r.score == mid.score && r.miss == 4, r);
+ await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g'); ok('Space continues the saved song', r.st == 'play' && r.score == mid.score && r.miss == 4, r); await p.waitForTimeout(1700);   /* 41b: a continued song counts 3, 2, 1 first */
  // the song ends when stamina runs out: summary, records, and the end screen cannot be skipped by the last arrow
  await H('h.set({miss:g.maxMiss - 1}); h.put(1, -.3); return 1'); await p.waitForTimeout(120); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(100);
  r = await H('return g'); ok('stamina gone: the song ends and an arrow pressed right then does not skip the end screen', r.st == 'over' && r.overT > 0 && r.score == mid.score && r.rec.sg == 1 && r.rec.bp == mid.perf && r.missAll == 5, r);
@@ -81,7 +81,7 @@ const L = require('./lib.js');
  r = await H('return g'); ok('a save in the old format (no hit counts) loads with its points and combo', stripped == 1 && r.st == 'ready' && r.score == 100 && r.combo == 1 && r.perf == 0 && r.good == 0 && r.missAll == 0, {stripped, r});
  // an unreadable record file is never written over
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(500); await p.evaluate(() => { localStorage.setItem('wl-rhythm-rec', '{not json'); });
- await open(p, app); await p.waitForTimeout(300); await p.keyboard.press(' '); await p.waitForTimeout(300); await H('h.clear(); return 1'); for (let i = 0; i < 10; i++) { await hit(p, H, i % 4, 0); await p.waitForTimeout(30); }
+ await open(p, app); await p.waitForTimeout(300); await p.keyboard.press(' '); await p.waitForTimeout(1900);   /* 41b: the saved song from the step above is kept now, so this continues it after the count-in */ await H('h.clear(); return 1'); for (let i = 0; i < 10; i++) { await hit(p, H, i % 4, 0); await p.waitForTimeout(30); }
  await H('h.set({miss:g.maxMiss - 1}); h.put(1, -.3); return 1'); await p.waitForTimeout(300);
  r = await H('return g'); ok('an unreadable record file is left alone and the song still plays and ends normally', r.st == 'over' && r.recBad && r.best >= 10 && await p.evaluate(() => localStorage.getItem('wl-rhythm-rec')) == '{not json', r);
  await p.evaluate(() => { localStorage.removeItem('wl-rhythm-rec'); }); await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(400);
