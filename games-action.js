@@ -581,22 +581,53 @@ A.register('flappy', { mount(host, api){
   const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
   const saveRec=()=>{ if(recBad)return; try{ localStorage.setItem('wl-flappy-rec',JSON.stringify(REC)); }catch(e){} };
   const up=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, inc=k=>{ REC[k]=rn(k)+1; };
-  const SK=[{k:'plain',n:'Sunny',need:0},{k:'blue',n:'Bluebird',need:10},{k:'red',n:'Redbird',need:25},{k:'gold',n:'Gold Star',need:50}];   // looks, earned by the most logs passed in one flight
-  const SKC={plain:['#E8B83F','#F6E3A1','#D98A3A'],blue:['#6FA8CF','#EAF1F2','#4F86AD'],red:['#D9624F','#F2D2B8','#B8473A'],gold:['#E0B84A','#FBF7EE','#F6D45A']};
-  const skNow=()=>{ const e=SK.find(q=>q.k==REC.sk); return e&&rn('bs')>=e.need?e.k:'plain'; };
+  const SK=[{k:'plain',n:'Sunny',need:0},{k:'blue',n:'Bluebird',need:10},{k:'red',n:'Redbird',need:25},{k:'gold',n:'Gold Star',need:50},{k:'glow',n:'Glow Wing',night:15}];   // looks, earned by the most logs passed in one flight
+  const SKC={plain:['#E8B83F','#F6E3A1','#D98A3A'],blue:['#6FA8CF','#EAF1F2','#4F86AD'],red:['#D9624F','#F2D2B8','#B8473A'],gold:['#E0B84A','#FBF7EE','#F6D45A'],glow:['#5B5578','#F6E58A','#3F3A5C']};
+  const skOpen=e=>e.night?rn('nb')>=e.night:rn('bs')>=e.need;   /* 41p: the fifth look is earned in Firefly Night */
+  const skNow=()=>{ const e=SK.find(q=>q.k==REC.sk); return e&&skOpen(e)?e.k:'plain'; };
   let skin=skNow(), helpOpen=false, helpEl=null, overT=0, pops=[], shT=0, newSk='', runFlaps=0, runSaves=0, pb0=0, saidBest=false, ban=null, banQ=[], lastFlap=0, duskT=0, nightT=0, dbgFloat=false;
+  // ---- 41p (Games Polish, lap 2): FIREFLY NIGHT (a second course with its own score), pause, checked save, card tabs ----
+  // mode 'c' is Flapper as it always was. Mode 'n' never reaches api.score / api.over, pays nothing and is never the saved flight.
+  let mode='c', flies=[], runFlies=0, nLogs=0, nSeen=0, tm=0, badSnap=null, paused=false, helpAt=0, helpPage=0;
+  const NEED_N=10, NB={x:w/2-72,y:h-84,w:144,h:36}, PB={x:w/2+74,y:40,r:15};
+  const nightOpen=()=>rn('bs')>=NEED_N, sc=v=>{ if(mode=='c')api.score(v); }, fresh=()=>performance.now()-helpAt<350;
+  const inB=(B,qx,qy)=>qx>=B.x&&qx<=B.x+B.w&&qy>=B.y&&qy<=B.y+B.h;
+  const showNB=()=>state!='play'&&!(state=='ready'&&resumed)&&!(state=='dead'&&overT>0);
   const clouds=[...Array(6)].map((_,i)=>({x:i*95+Math.random()*40,y:30+Math.random()*120,s:.6+Math.random()*.6}));
   const stars=[...Array(26)].map((_,i)=>({x:(i*73+31)%472+4,y:(i*47+13)%210+8,r:1+(i%3)*.5,p:i*1.7}));
-  const reset=()=>{y=h/2;vy=0;pipes=[];score=0;t=0;resumed=false;shields=U('shield');inv=0;parts=[];api.score(0);runFlaps=0;runSaves=0;newSk='';pb0=rn('bs');saidBest=false;ban=null;banQ=[];pops=[];};reset();
-  if(api.resume&&api.resume.pipes){y=api.resume.y;pipes=api.resume.pipes;score=api.resume.score;shields=api.resume.shields??U('shield');runFlaps=Math.max(0,api.resume.fl|0);runSaves=Math.max(0,api.resume.sv|0);api.score(score);resumed=true;}
-  api.snap&&api.snap(()=>state=='play'||(state=='ready'&&resumed)?{y,pipes:pipes.map(p=>({...p})),score,shields,fl:runFlaps,sv:runSaves}:null);
+  const reset=()=>{y=h/2;vy=0;pipes=[];score=0;t=0;resumed=false;shields=U('shield');inv=0;parts=[];sc(0);runFlaps=0;runSaves=0;newSk='';pb0=rn(mode=='n'?'nb':'bs');flies=[];runFlies=0;nLogs=0;nSeen=0;tm=0;paused=false;saidBest=false;ban=null;banQ=[];pops=[];};reset();
+  // 41p: a save is checked before it is used. One that fails is never played and never thrown away: it is handed back as it was until a new Flapper flight starts.
+  const okSnap=o=>{ if(!o||typeof o!='object'||Array.isArray(o))return false; const f=v=>typeof v=='number'&&v===v&&Math.abs(v)<1e7;
+    if(!f(o.y)||o.y<-60||o.y>h+60)return false; if(!f(o.score)||o.score<0||o.score!=Math.floor(o.score))return false; if(o.shields!=null&&(!f(o.shields)||o.shields<0||o.shields>99))return false;
+    return Array.isArray(o.pipes)&&o.pipes.length<=40&&o.pipes.every(p=>p&&typeof p=='object'&&f(p.x)&&f(p.gy)); };
+  if(api.resume){ if(okSnap(api.resume)){ const R=api.resume; y=R.y;pipes=R.pipes.map(p=>({x:p.x,gy:p.gy,p:p.p?1:0}));score=R.score;shields=R.shields??U('shield');runFlaps=Math.max(0,R.fl|0);runSaves=Math.max(0,R.sv|0);api.score(score);resumed=true; } else badSnap=api.resume; }
+  const snapFn=()=>mode!='c'?(badSnap||null):badSnap?badSnap:state=='play'||(state=='ready'&&resumed)?{y,pipes:pipes.map(p=>({x:p.x,gy:p.gy,p:p.p})),score,shields,fl:runFlaps,sv:runSaves}:null;
+  api.snap&&api.snap(snapFn);
   const pop=(x,py,txt,col)=>{ pops.push({x:Math.max(40,Math.min(w-40,x)),y:py,txt,c:col||'#FBF7EE',t:.9}); if(pops.length>12)pops.shift(); };
   const say=txt=>{ if(banQ.length<3)banQ.push(txt); };
   const flap=()=>{ if(helpOpen||overT>0)return; const now=performance.now(); if(now-lastFlap<45)return; lastFlap=now;   /* one press is one flap, even when a tap also arrives as a key */
-    if(state=='dead'){reset();state='ready';return;}state='play';resumed=false;vy=-300;flapT=.18;runFlaps++;inc('fl');A.sfx('flip');for(let i=0;i<4;i++)parts.push({x:BX-10,y:y+6,vx:-60-Math.random()*60,vy:30+Math.random()*60,t:.4,c:'rgba(255,255,255,.8)',r:3});};
-  const offK=A.keys(e=>{ if(e.key==' '||e.key=='ArrowUp'||e.key=='w'||e.key=='W'){ if(e.repeat&&state!='play')return; flap(); } });   /* a held key never starts or restarts a flight */
+    if(state=='dead'){reset();state='ready';return;}if(state!='play'&&mode=='c')badSnap=null;state='play';resumed=false;paused=false;vy=-300;flapT=.18;runFlaps++;if(mode=='c')inc('fl');A.sfx('flip');for(let i=0;i<4;i++)parts.push({x:BX-10,y:y+6,vx:-60-Math.random()*60,vy:30+Math.random()*60,t:.4,c:'rgba(255,255,255,.8)',r:3});};
+  const offK=A.keys(e=>{ if(e.key==' '||e.key=='ArrowUp'||e.key=='w'||e.key=='W'){ if(e.repeat)return; flap(); } });   /* a held key never starts or restarts a flight, and (41p) it is one flap, not a stream of them */
   const md=e=>{ if(helpOpen)return; const b=c.getBoundingClientRect(), qx=(e.clientX-b.left)*w/b.width, qy=(e.clientY-b.top)*h/b.height;
-    if(state!='play'&&qx>=HB.x&&qx<=HB.x+HB.w&&qy>=HB.y&&qy<=HB.y+HB.h){ openHelp(); return; } flap(); };
+    if(state=='play'&&Math.hypot(qx-PB.x,qy-PB.y)<=PB.r+7){ pause(); return; }
+    if(state!='play'&&inB(HB,qx,qy)){ openHelp(mode=='n'?1:0); return; }
+    if(showNB()&&inB(NB,qx,qy)){ nbPress(); return; } flap(); };
+  // 41p: pause (the PAUSED screen a loaded flight already had). The button, or leaving the window or the tab, pauses; the next press goes on after 0.35 s.
+  const pause=()=>{ if(state!='play')return false; state='ready'; resumed=true; paused=true; overT=.35; return true; };
+  const onBlur=()=>{ pause(); }, onVis=()=>{ if(document.hidden)pause(); };
+  window.addEventListener('blur',onBlur); document.addEventListener('visibilitychange',onVis);
+  // 41p: Firefly Night. Both are refused in a flight, in the end screen's wait, under the card, or while a paused or loaded flight waits.
+  const nightStart=()=>{ if(state=='play'||overT>0||helpOpen||resumed||!nightOpen())return false; mode='n'; reset(); state='ready'; duskT=1; nightT=1; return true; };
+  const nightBack=()=>{ if(state=='play'||overT>0||helpOpen||resumed||mode!='n')return false; mode='c'; reset(); state='ready'; duskT=0; nightT=0; return true; };
+  const nbPress=()=>{ if(mode=='n')nightBack(); else if(nightOpen())nightStart(); else openHelp(1); };
+  const mkN=()=>{ const n=nSeen++, a=n<2?0:Math.min(46,10+n*3), room=Math.max(0,GROUND-GAP-120-2*a), g0=70+a+Math.random()*room;   /* the first two pairs stand still */
+    flies.push({x:w+PW/2+A.D(120,150,185)*.7,y:Math.max(64,Math.min(GROUND-64,g0+GAP/2+(Math.random()-.5)*150)),ph:Math.random()*7});
+    return {x:w,gy:g0,g0,a,ph:Math.random()*7,p:0}; };
+  const nGain=()=>{ if(A.immortal)return; const pb=rn('nb'), e=SK[4]; up('nb',score); if(score>=e.night&&pb<e.night){ REC.sk=e.k; skin=e.k; newSk=e.n; say('NEW LOOK: '+e.n.toUpperCase()); saveRec(); }
+    if(pb0>0&&score>pb0&&!saidBest){ saidBest=true; say('NEW NIGHT BEST'); } };
+  const onPassN=()=>{ nLogs++; pop(BX+34,y-30,'+1'); try{ A.tone(440+(nLogs%10)*40,.06,'triangle',.04); }catch(e){} nGain(); };
+  const onFly=f=>{ runFlies++; score+=2; if(!A.immortal)inc('nf'); pop(f.x,f.y-16,'+2','#F6E58A'); try{ A.tone(880,.07,'sine',.05); A.tone(1175,.09,'sine',.04); }catch(e){}
+    if(!A.lowFx)for(let i=0;i<9;i++){ const an=Math.random()*7, s2=50+Math.random()*90; parts.push({x:f.x,y:f.y,vx:Math.cos(an)*s2,vy:Math.sin(an)*s2-40,t:.5,c:'#F6E58A',r:2+Math.random()*2}); } nGain(); };
   c.addEventListener('pointerdown',md);   /* pointer events: a finger flaps the moment it lands (was mousedown) */
   const burst=(col,n)=>{for(let i=0;i<n;i++){const a=Math.random()*7,sp=80+Math.random()*160;parts.push({x:BX,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:.6,c:col,r:2+Math.random()*3});}};
   // the hooks the old rule lines call: they only count, draw and make sound
@@ -604,14 +635,15 @@ A.register('flappy', { mount(host, api){
     pop(BX+34,y-30,'+1'); try{ A.tone(520+(score%10)*44,.06,'triangle',.04); }catch(e){}
     if(score%10==0)say(score+' LOGS'); if(!A.immortal&&pb0>0&&score>pb0&&!saidBest){ saidBest=true; say('NEW BEST'); }
     if(got){ REC.sk=got.k; skin=got.k; newSk=got.n; say('NEW LOOK: '+got.n.toUpperCase()); saveRec(); } };
-  const onShield=()=>{ runSaves++; inc('sv'); pop(BX+40,y-34,'SHIELD! '+shields+' left','#BFE3F5'); if(!A.lowFx)shT=.2; };
-  const endRun=()=>{ overT=.7; inc('g'); saveRec(); if(!A.lowFx)shT=.3; vy=-170; };
+  const onShield=()=>{ runSaves++; if(mode=='c')inc('sv'); pop(BX+40,y-34,'SHIELD! '+shields+' left','#BFE3F5'); if(!A.lowFx)shT=.2; };
+  const endRun=()=>{ overT=.7; inc(mode=='c'?'g':'ng'); saveRec(); if(!A.lowFx){ shT=.3; for(let i=0;i<7;i++)parts.push({x:BX,y,vx:(Math.random()-.5)*220,vy:-60-Math.random()*150,t:.9,c:SKC[skin][2],r:5,f:1+Math.random()*5}); } vy=-170; };   /* 41p: feathers fly off */
   function hit(){ if(inv>0)return; if(shields>0){shields--;inv=1.3;vy=-220;burst('#9fd8ff',22);A.sfx('hit');onShield();return;} die(); }
-  function die(){if(state!='play')return;if(A.immortal){if(y>GROUND-16){y=GROUND-16;vy=-300;}if(y<0){y=1;vy=0;}return;}state='dead';burst(SKC[skin][0],26);A.sfx('over');endRun();api.over(score);}
+  function die(){if(state!='play')return;if(A.immortal){if(y>GROUND-16){y=GROUND-16;vy=-300;}if(y<0){y=1;vy=0;}return;}state='dead';burst(SKC[skin][0],26);A.sfx('over');endRun();if(mode=='c')api.over(score);}
   const mix=(a,b,k)=>{ const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16), ch=s=>Math.round(((pa>>s)&255)+(((pb>>s)&255)-((pa>>s)&255))*k); return '#'+((1<<24)|(ch(16)<<16)|(ch(8)<<8)|ch(0)).toString(16).slice(1); };
   const starAt=(q,x,py,R)=>{ q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=i%2?R*.45:R; q.lineTo(x+Math.cos(a)*r,py+Math.sin(a)*r); } q.closePath(); };
   // the bird, drawn at 0,0 facing right (the card uses it too)
   const birdAt=(q,sk,wing,down)=>{ const [body,belly,wg]=SKC[sk]||SKC.plain; q.lineJoin='round'; q.lineCap='round'; q.strokeStyle=INK; q.lineWidth=2.5;
+    if(sk=='glow'){ q.fillStyle='rgba(246,229,138,.3)'; q.beginPath(); q.arc(0,3,23,0,7); q.fill(); }
     q.fillStyle=wg; q.beginPath(); q.moveTo(-13,-3); q.lineTo(-26,-8); q.lineTo(-23,0); q.lineTo(-27,6); q.lineTo(-13,5); q.closePath(); q.fill(); q.stroke();
     if(sk=='red'){ q.fillStyle=body; q.beginPath(); q.moveTo(-6,-11); q.lineTo(-9,-22); q.lineTo(-1,-17); q.lineTo(2,-23); q.lineTo(6,-11); q.closePath(); q.fill(); q.stroke(); }
     q.fillStyle=body; q.beginPath(); q.ellipse(0,0,16,14,0,0,7); q.fill(); q.stroke();
@@ -623,6 +655,13 @@ A.register('flappy', { mount(host, api){
     if(sk=='gold'){ q.fillStyle='#FBF7EE'; q.lineWidth=1.3; starAt(q,-1,-15,6.5); q.fill(); q.stroke(); }
     if(sk=='blue'){ q.fillStyle='#EAF1F2'; q.beginPath(); q.arc(-1,-12.5,2.2,0,7); q.arc(4,-13,1.6,0,7); q.fill(); } };
   const bubbleAt=(q,x,py,r)=>{ q.fillStyle='rgba(191,227,245,.5)'; q.strokeStyle=INK; q.lineWidth=2; q.beginPath(); q.arc(x,py,r,0,7); q.fill(); q.stroke(); q.strokeStyle='#fff'; q.lineWidth=1.6; q.beginPath(); q.arc(x,py,r-3.5,3.5,4.6); q.stroke(); };
+  // 41p art: a firefly (drawn at 0,0), the two arrows that mark a sliding log, the pause button
+  const flyAt=(q,gl)=>{ q.lineJoin='round'; q.fillStyle='rgba(246,229,138,'+(.16+.14*gl)+')'; q.beginPath(); q.arc(-3,2,17+3*gl,0,7); q.fill(); q.fillStyle='rgba(246,229,138,'+(.25+.2*gl)+')'; q.beginPath(); q.arc(-4,2,10,0,7); q.fill();
+    q.strokeStyle=INK; q.lineWidth=1.8; q.fillStyle='rgba(234,241,242,.85)'; q.beginPath(); q.ellipse(-2,-7,7,3.6,-.5,0,7); q.fill(); q.stroke(); q.beginPath(); q.ellipse(4,-7,6,3.2,.4,0,7); q.fill(); q.stroke();
+    q.lineWidth=2; q.fillStyle='#F6E58A'; q.beginPath(); q.ellipse(-5,2,6.5,5,0,0,7); q.fill(); q.stroke(); q.fillStyle='#5A4636'; q.beginPath(); q.ellipse(3,1,6,4.6,0,0,7); q.fill(); q.stroke();
+    q.fillStyle=INK; q.beginPath(); q.arc(9.5,0,3.4,0,7); q.fill(); q.fillStyle='#fff'; q.beginPath(); q.arc(10.6,-.8,1.1,0,7); q.fill(); };
+  const arrows=(q,x,py)=>{ q.strokeStyle=INK; q.lineWidth=5.5; q.lineCap='round'; q.lineJoin='round'; for(let k=0;k<2;k++){ q.strokeStyle=k?'#F6E58A':INK; q.lineWidth=k?2.6:6; q.beginPath(); q.moveTo(x-7,py-5); q.lineTo(x,py-12); q.lineTo(x+7,py-5); q.moveTo(x-7,py+5); q.lineTo(x,py+12); q.lineTo(x+7,py+5); q.stroke(); } };
+  const lockAt=(q,x,py)=>{ q.strokeStyle='#015640'; q.lineWidth=2.2; q.beginPath(); q.arc(x,py-3,4,Math.PI,0); q.stroke(); q.fillStyle='#015640'; rr(q,x-6,py-3,12,9,2); q.fill(); };
   const tree=(x,y0,y1,top)=>{ // an outlined log with bark and a mossy cap
     g.fillStyle=INK; g.fillRect(x+1.5,y0-4,PW-3,y1-y0+8); g.fillStyle='#9A6A3A'; g.fillRect(x+4.5,y0-4,PW-9,y1-y0+8); g.fillStyle='#B58350'; g.fillRect(x+8,y0-4,7,y1-y0+8); g.fillStyle='#7C532B'; g.fillRect(x+PW-15,y0-4,10.5,y1-y0+8);
     g.strokeStyle='#6E4622'; g.lineWidth=2; g.lineCap='round'; g.beginPath(); for(let k=y0+16;k<y1-6;k+=26){ g.moveTo(x+20,k); g.lineTo(x+29,k+7); g.moveTo(x+PW-24,k+13); g.lineTo(x+PW-18,k+18); } g.stroke();
@@ -631,16 +670,39 @@ A.register('flappy', { mount(host, api){
     g.fillStyle='#4F8A4A'; [9,25,42].forEach((o,i)=>{ g.beginPath(); g.arc(x+o,cy+(top?5:13),4+i%2,0,7); g.fill(); }); };
   const overlay=(big,lines,col)=>{ g.fillStyle='rgba(1,62,48,.8)'; g.fillRect(0,0,w,h); g.textAlign='center'; g.fillStyle=col||'#D5F367'; g.font='700 34px '+A.font; const y0=h/2-70-lines.length*11; A.FT(g,big,w/2,y0);
     g.fillStyle='#fff'; g.font='500 15px '+A.font; lines.forEach((s,i)=>A.FT(g,s,w/2,y0+34+i*23,w-24));
-    g.fillStyle=INK; rr(g,HB.x-2.5,HB.y-2.5,HB.w+5,HB.h+5,20); g.fill(); g.fillStyle='#FBF7EE'; rr(g,HB.x,HB.y,HB.w,HB.h,18); g.fill(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,'How to play',w/2,HB.y+23); };
+    g.fillStyle=INK; rr(g,HB.x-2.5,HB.y-2.5,HB.w+5,HB.h+5,20); g.fill(); g.fillStyle='#FBF7EE'; rr(g,HB.x,HB.y,HB.w,HB.h,18); g.fill(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,'How to play',w/2,HB.y+23);
+    if(showNB()){ const lk=mode=='c'&&!nightOpen(); g.fillStyle=INK; rr(g,NB.x-2.5,NB.y-2.5,NB.w+5,NB.h+5,20); g.fill(); g.fillStyle=mode=='n'?'#FBF7EE':lk?'#C9C6B4':'#F6E58A'; rr(g,NB.x,NB.y,NB.w,NB.h,18); g.fill(); g.fillStyle='#015640'; g.font='700 15px '+A.font;
+      A.FT(g,mode=='n'?'Back to Flapper':'Firefly Night',w/2+(lk?9:0),NB.y+23); if(lk)lockAt(g,NB.x+22,NB.y+19); } };
   const closeHelp=()=>{ if(!helpOpen)return; helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=()=>{ if(helpOpen||state=='play')return; helpOpen=true; const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
+  const openHelp=(pg,t0)=>{ if(helpOpen||state=='play')return; helpOpen=true; helpPage=pg?1:0; helpAt=t0||performance.now(); const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
     const pic=(W,H,fn)=>{ const cv=document.createElement('canvas'); cv.width=W*2; cv.height=H*2; cv.style.cssText='width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q=cv.getContext('2d'); q.scale(2,2); fn(q); return cv; };
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='fl-card';
     const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:10px 14px;width:452px;max-height:472px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
+    card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=()=>{ if(!fresh())closeHelp(); };   /* 41p: the card ignores presses for its first 0.35 s (the tap that opened it) */
     const line=(hd,tx)=>{ const d=mk('div','font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
     const head=s=>card.appendChild(mk('div','font-size:13px;font-weight:700;margin:6px 0 3px',s));
-    card.appendChild(mk('div','font-size:17px;font-weight:700;margin:0 0 4px','How to play'));
+    const top=mk('div','display:flex;align-items:center;gap:6px;margin:0 0 4px'); top.appendChild(mk('div','font-size:17px;font-weight:700;flex:1','How to play'));
+    ['Flapper','Firefly Night'].forEach((n,i)=>{ const tb=mk('button','border:'+(helpPage==i?'3px':'1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage==i?'#F6E3A1':'#EDE9D8')+';padding:2px 10px;font-family:'+A.font+';font-weight:700;font-size:12px;color:#015640;cursor:pointer',n); tb.dataset.gp='fl-tab'+i; tb.onclick=()=>{ if(helpPage==i)return; const t0=helpAt; closeHelp(); openHelp(i,t0); }; top.appendChild(tb); });
+    card.appendChild(top);
+    const okBtn=()=>{ const ok=mk('button','display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='fl-ok'; ok.onclick=()=>{ if(!fresh())closeHelp(); }; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    if(helpPage==1){
+      card.appendChild(pic(420,70,q=>{ const sk2=q.createLinearGradient(0,0,0,70); sk2.addColorStop(0,'#27314F'); sk2.addColorStop(1,'#6A6488'); q.fillStyle=INK; rr(q,0,0,420,70,10); q.fill(); q.save(); rr(q,2.5,2.5,415,65,8); q.clip(); q.fillStyle=sk2; q.fillRect(0,0,420,70); q.translate(0,-13);
+        q.fillStyle='#FBF7EE'; [[30,18],[88,40],[150,14],[236,30],[300,12],[352,44],[398,22]].forEach(([sx,sy])=>{ q.beginPath(); q.arc(sx,sy,1.4,0,7); q.fill(); }); q.fillStyle=INK; q.beginPath(); q.arc(380,36,15.5,0,7); q.fill(); q.fillStyle='#F4EBCB'; q.beginPath(); q.arc(380,36,13,0,7); q.fill();
+        [[250,0,28],[250,70,96]].forEach(([lx,ya,yb])=>{ q.fillStyle=INK; q.fillRect(lx,ya,34,yb-ya); q.fillStyle='#9A6A3A'; q.fillRect(lx+2.5,ya,29,yb-ya); q.fillStyle='#7C532B'; q.fillRect(lx+22,ya,9.5,yb-ya); const cy=ya?ya:yb-10; q.fillStyle=INK; rr(q,lx-5,cy-2,44,13,6); q.fill(); q.fillStyle='#6FA65A'; rr(q,lx-3,cy,40,9,4.5); q.fill(); });
+        arrows(q,222,48); q.save(); q.translate(70,50); q.rotate(-.15); birdAt(q,'glow',-6,false); q.restore(); q.save(); q.translate(160,40); flyAt(q,1); q.restore(); q.save(); q.translate(330,58); flyAt(q,.3); q.restore(); q.restore(); }));
+      card.lastChild.dataset.gp='fl-npic'; card.lastChild.style.margin='2px auto 5px';
+      line('Firefly Night.','A second course under the moon. It opens when you pass '+NEED_N+' logs in one flight of Flapper.');
+      line('Sliding gaps.','From the third pair of logs on, the gap slides up and down. Two small arrows on a log mean it moves. Watch it for a moment before you fly in.');
+      line('Fireflies.','One waits between every two pairs of logs. Fly into it for 2 points. A pair of logs is 1 point. Missing a firefly costs nothing.');
+      line('Kept apart.','Firefly Night has its own best score. It gives no tickets, it is not saved when you leave, and it does not count for your Flapper records. Reach '+SK[4].night+' points there for the Glow Wing bird.');
+      head('Your Firefly Night records on this device');
+      const g2=mk('div','display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center'); g2.dataset.gp='fl-nrec';
+      [['Best score',rn('nb'),'nb'],['Fireflies caught',rn('nf'),'nf'],['Night flights',rn('ng'),'ng']].forEach(([n,v,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div','font-size:15px;font-weight:700;line-height:1.15',A.fmt(v)),mk('div','font-size:10px;font-weight:600',n)); d.firstChild.dataset.nrec=k; g2.appendChild(d); });
+      card.appendChild(g2);
+      const op=nightOpen(), wait=resumed, nt=mk('div','font-size:12.5px;font-weight:600;text-align:center;margin:5px 0 0',!op?'Locked. Pass '+NEED_N+' logs in one flight of Flapper to open it. Most so far: '+A.fmt(rn('bs'))+'.':wait?'Continue or finish your waiting flight first.':mode=='n'?'You are on Firefly Night now.':'Open. It is also on the start screen.'); nt.dataset.gp='fl-nnote'; card.appendChild(nt);
+      const go=mk('button','display:block;margin:6px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:5px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;background:'+(op&&!wait?'#F6E58A':'#C9C6B4')+';color:#015640;cursor:'+(op&&!wait?'pointer':'default')+';opacity:'+(op&&!wait?1:.6),mode=='n'?'Back to Flapper':'Fly Firefly Night'); go.dataset.gp='fl-nstart'; go.dataset.open=op&&!wait?'1':'0';
+      go.onclick=()=>{ if(fresh()||!op||wait)return; const back=mode=='n'; closeHelp(); if(back)nightBack(); else nightStart(); }; card.appendChild(go);
+      okBtn(); return; }
     line('Flap.',(TOUCH?'Every tap is one wing beat.':'Space, W, the up arrow or a click is one wing beat.')+' Stop flapping and the bird sinks. Short, steady flaps keep it level.');
     line('Logs.','Fly through the gap between each pair of logs. Every pair you pass is one point. Touch a log or the ground and the flight is over.');
     line('Bubble Shield.','If you own this upgrade, each bubble saves you from one crash. The bubbles at the top left show how many are left.');
@@ -650,23 +712,23 @@ A.register('flappy', { mount(host, api){
     [['Most logs',A.fmt(rn('bs')),'bs'],['Logs passed',A.fmt(rn('lg')),'lg'],['Flights',A.fmt(rn('g')),'g'],['Flaps',A.fmt(rn('fl')),'fl'],['Shield saves',A.fmt(rn('sv')),'sv']].forEach(([n,v,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div','font-size:15px;font-weight:700;line-height:1.15',String(v)),mk('div','font-size:10px;font-weight:600',n)); d.firstChild.dataset.rec=k; grid.appendChild(d); });
     card.appendChild(grid);
     head('Bird (pass more logs in one flight to earn more)');
-    const row=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur=skNow();
-    SK.forEach(e=>{ const open=rn('bs')>=e.need, bt=mk('button','border:'+(cur==e.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==e.k?'#F6E3A1':'#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=e.k; bt.dataset.open=open?'1':'0';
-      bt.append(pic(70,52,q=>{ q.translate(36,29); birdAt(q,e.k,0,false); }),mk('div','',open?e.n:e.need+' logs')); if(open)bt.onclick=()=>{ REC.sk=e.k; skin=e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    const row=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); const cur=skNow();
+    SK.forEach(e=>{ const open=skOpen(e), bt=mk('button','border:'+(cur==e.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==e.k?'#F6E3A1':'#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=e.k; bt.dataset.open=open?'1':'0';
+      bt.append(pic(66,52,q=>{ q.translate(34,29); birdAt(q,e.k,0,false); }),mk('div','',open?e.n:e.night?e.night+' at night':e.need+' logs')); if(open)bt.onclick=()=>{ if(fresh())return; const t0=helpAt; REC.sk=e.k; skin=e.k; saveRec(); closeHelp(); openHelp(0,t0); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok=mk('button','display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='fl-ok'; ok.onclick=closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    okBtn(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a flight under it
   const helpKey=e=>{ if(!helpOpen)return; if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(e.key=='ArrowUp'||e.key=='w'||e.key=='W')e.stopPropagation(); };
   window.addEventListener('keydown',helpKey,true);
   const fx=dt=>{ overT=Math.max(0,overT-dt); shT=Math.max(0,shT-dt); pops.forEach(q=>{ q.t-=dt; q.y-=30*dt; }); pops=pops.filter(q=>q.t>0);
     if(ban){ ban.t-=dt; if(ban.t<=0)ban=null; } if(!ban&&banQ.length)ban={txt:banQ.shift(),t:1.7};
-    const d1=score>=15?1:0, d2=score>=30?1:0; duskT+=Math.max(-dt*.5,Math.min(dt*.5,d1-duskT)); nightT+=Math.max(-dt*.5,Math.min(dt*.5,d2-nightT)); };
+    const d1=mode=='n'||score>=15?1:0, d2=mode=='n'||score>=30?1:0; duskT+=Math.max(-dt*.5,Math.min(dt*.5,d1-duskT)); nightT+=Math.max(-dt*.5,Math.min(dt*.5,d2-nightT)); };
   const offL=A.loop(dt=>{
     const sp=A.D(120,150,185);
     if(state=='play'){ if(dbgFloat){ const p=pipes.find(q=>q.x+PW>BX-14); y=p?p.gy+GAP/2:h/2; vy=0; }
-      vy+=900*dt;y+=vy*dt;t+=dt;inv=Math.max(0,inv-dt);if(t>1.4){t=0;pipes.push({x:w,gy:70+Math.random()*(GROUND-GAP-120),p:0});}
-      pipes.forEach(p=>{p.x-=sp*dt;if(!p.p&&p.x+PW<BX-14){p.p=1;score++;api.score(score);A.sfx('point');onPass();}
+      vy+=900*dt;y+=vy*dt;t+=dt;inv=Math.max(0,inv-dt);if(t>1.4){t=0;pipes.push(mode=='n'?mkN():{x:w,gy:70+Math.random()*(GROUND-GAP-120),p:0});}
+      if(mode=='n'){ tm+=dt; pipes.forEach(p=>{ if(p.a)p.gy=p.g0+p.a*Math.sin(p.ph+tm*1.5); }); flies.forEach(f=>{ f.x-=sp*dt; if(!f.got&&Math.hypot(f.x-BX,f.y+Math.sin(tm*3+f.ph)*5-y)<28){ f.got=1; onFly(f); } }); flies=flies.filter(f=>!f.got&&f.x>-40); }
+      pipes.forEach(p=>{p.x-=sp*dt;if(!p.p&&p.x+PW<BX-14){p.p=1;score++;A.sfx('point');if(mode=='c'){api.score(score);onPass();}else onPassN();}
         if(p.x<BX+14&&p.x+PW>BX-14&&(y-13<p.gy||y+13>p.gy+GAP))hit();});
       pipes=pipes.filter(p=>p.x>-70);if(y>GROUND-14){if(shields>0||inv>0||A.immortal){y=GROUND-14;vy=-320;if(!inv&&!A.immortal)hit();}else die();}if(y<0){y=0;vy=Math.max(vy,0);}}
     else if(state=='dead'&&y<GROUND-13){ vy+=900*dt; y=Math.min(GROUND-13,y+vy*dt); }   /* the bird drops to the grass (drawing only) */
@@ -682,7 +744,8 @@ A.register('flappy', { mount(host, api){
     clouds.forEach(cl=>{const x=((cl.x-scroll*.15*cl.s)%(w+120)+w+120)%(w+120)-60; const blob=o=>{ g.beginPath(); g.arc(x,cl.y,18*cl.s+o,0,7); g.arc(x+20*cl.s,cl.y-8*cl.s,22*cl.s+o,0,7); g.arc(x+42*cl.s,cl.y,16*cl.s+o,0,7); g.fill(); }; g.fillStyle=co; blob(2); g.fillStyle=cc; blob(0); });
     // hills (parallax), the nearer one with an ink ridge
     [[.25,mix(mix('#9CC7AE','#C9A37E',duskT),'#3E4D66',nightT),140,.012,0],[.5,mix(mix('#4F8A6A','#7A6A54',duskT),'#28364A',nightT),90,.02,1]].forEach(([par,col,amp,f,ink])=>{g.fillStyle=col;g.beginPath();g.moveTo(-8,GROUND);for(let x=-12;x<=w+12;x+=12){const X=x+scroll*par;g.lineTo(x,GROUND-40-amp*(.5+.5*Math.sin(X*f))*(.6+.4*Math.sin(X*f*.37)));}g.lineTo(w+8,GROUND);g.closePath();g.fill();if(ink){g.strokeStyle=INK;g.lineWidth=2.5;g.lineJoin='round';g.stroke();}});
-    pipes.forEach(p=>{tree(p.x,0,p.gy,true);tree(p.x,p.gy+GAP,GROUND,false);});
+    pipes.forEach(p=>{tree(p.x,0,p.gy,true);tree(p.x,p.gy+GAP,GROUND,false);if(p.a){ if(p.gy>70)arrows(g,p.x+PW/2,p.gy-42); if(GROUND-p.gy-GAP>70)arrows(g,p.x+PW/2,p.gy+GAP+42); }});
+    if(mode=='n')flies.forEach(f=>{ g.save(); g.translate(f.x,f.y+Math.sin(tm*3+f.ph)*5); flyAt(g,.5+.5*Math.sin(now*5+f.ph)); g.restore(); });
     // ground
     g.fillStyle='#9A6A3A';g.fillRect(-8,GROUND,w+16,h-GROUND+8);g.fillStyle='#6FA65A';g.fillRect(-8,GROUND,w+16,9);g.fillStyle=INK;g.fillRect(-8,GROUND-1.5,w+16,3);g.fillRect(-8,GROUND+9,w+16,2);
     g.fillStyle='#6E4622';for(let x=-(scroll%28);x<w;x+=28)rr(g,x,GROUND+18,14,4,2),g.fill();
@@ -693,21 +756,26 @@ A.register('flappy', { mount(host, api){
     birdAt(g,skin,state=='dead'?6:flapT>0?-10:Math.sin(now*11)*4,state=='dead');g.globalAlpha=1;
     g.restore();
     if(shields>0||inv>0){ g.save(); g.globalAlpha=inv>0?.9:.75; g.setLineDash([6,5]); g.lineDashOffset=-now*14; g.strokeStyle='#EAF6FB'; g.lineWidth=3; g.beginPath(); g.arc(BX,y,25,0,7); g.stroke(); g.restore(); }
-    parts.forEach(p=>{g.globalAlpha=Math.max(0,p.t*2);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();});g.globalAlpha=1;
+    parts.forEach(p=>{g.globalAlpha=Math.max(0,Math.min(1,p.t*2));g.fillStyle=p.c;g.beginPath();if(p.f){g.ellipse(p.x,p.y,7,3,p.f+p.t*5,0,7);g.fill();g.strokeStyle=INK;g.lineWidth=1.6;g.stroke();}else{g.arc(p.x,p.y,p.r,0,7);g.fill();}});g.globalAlpha=1;
     g.textAlign='center'; pops.forEach(q=>{ g.globalAlpha=Math.min(1,q.t*2.5); g.font='700 16px '+A.font; g.lineWidth=4; g.strokeStyle=INK; g.lineJoin='round'; g.strokeText(q.txt,q.x,q.y); g.fillStyle=q.c; A.FT(g,q.txt,q.x,q.y); }); g.globalAlpha=1;
     g.restore();
     // HUD: score pill, best, bubbles, banner, frame
     const sw=score>99?96:76; g.fillStyle=INK; rr(g,w/2-sw/2-2.5,15.5,sw+5,49,24); g.fill(); g.fillStyle='#FBF7EE'; rr(g,w/2-sw/2,18,sw,44,22); g.fill(); g.textAlign='center'; g.font='700 30px '+A.font; g.fillStyle='#015640'; A.FT(g,score,w/2,51);
-    if(rn('bs')>0){ g.fillStyle=INK; rr(g,w-102.5,17.5,89,27,13); g.fill(); g.fillStyle='#F6E3A1'; rr(g,w-100,20,84,22,11); g.fill(); g.font='700 12px '+A.font; g.fillStyle='#015640'; A.FT(g,'BEST '+A.fmt(rn('bs')),w-58,35.5,78); }
+    const bk=mode=='n'?'nb':'bs'; if(rn(bk)>0){ g.fillStyle=INK; rr(g,w-102.5,17.5,89,27,13); g.fill(); g.fillStyle='#F6E3A1'; rr(g,w-100,20,84,22,11); g.fill(); g.font='700 12px '+A.font; g.fillStyle='#015640'; A.FT(g,'BEST '+A.fmt(rn(bk)),w-58,35.5,78); }
+    if(mode=='n'){ g.fillStyle=INK; rr(g,11.5,51.5,72,29,14); g.fill(); g.fillStyle='#3F3A5C'; rr(g,14,54,67,24,12); g.fill(); g.save(); g.translate(31,66); g.scale(.78,.78); flyAt(g,.6); g.restore(); g.textAlign='left'; g.font='700 13px '+A.font; g.fillStyle='#F6E58A'; A.FT(g,'x '+runFlies,46,70.5); g.textAlign='center'; }
+    if(state=='play'){ g.fillStyle=INK; g.beginPath(); g.arc(PB.x,PB.y,PB.r+2.5,0,7); g.fill(); g.fillStyle='#FBF7EE'; g.beginPath(); g.arc(PB.x,PB.y,PB.r,0,7); g.fill(); g.fillStyle='#015640'; rr(g,PB.x-6,PB.y-7,4.5,14,1.5); g.fill(); rr(g,PB.x+1.5,PB.y-7,4.5,14,1.5); g.fill(); }
     if(U('shield'))for(let i=0;i<Math.min(shields,8);i++)bubbleAt(g,26+i*24,31,9);
     if(ban){ const a=Math.min(1,ban.t*3,(1.7-ban.t)*5); g.globalAlpha=Math.max(0,a); g.font='700 17px '+A.font; const bw=Math.min(w-40,g.measureText(ban.txt).width+36); g.fillStyle=INK; rr(g,w/2-bw/2-2.5,79.5,bw+5,37,18); g.fill(); g.fillStyle='#F6D45A'; rr(g,w/2-bw/2,82,bw,32,16); g.fill(); g.fillStyle=INK; A.FT(g,ban.txt,w/2,104,bw-16); g.globalAlpha=1; }
-    if(state=='ready')overlay(resumed?'PAUSED':'FLAPPER',resumed?[score+(score==1?' log':' logs')+' so far'+(shields?', '+shields+(shields==1?' bubble':' bubbles'):''),TOUCH?'Tap to continue':'Space or click to continue']:['Fly through the gaps between the logs.',TOUCH?'Every tap is one wing beat.':'Space, W, the up arrow or a click flaps.','Touch a log or the ground and it is over.',TOUCH?'Tap to start':'Space or click to start']);
-    if(state=='dead'&&overT<=0)overlay('GROUNDED',['Logs '+A.fmt(score)+', most ever '+A.fmt(rn('bs')),'Flaps '+A.fmt(runFlaps)+(runSaves?', shield saves '+runSaves:'')].concat(newSk?['New bird: '+newSk]:[],[TOUCH?'Tap to go again':'Space or click to go again']),'#F6D45A');
+    if(mode=='n'&&state=='ready')overlay(resumed?'PAUSED':'FIREFLY NIGHT',resumed?[score+(score==1?' point':' points')+' so far',TOUCH?'Tap to continue':'Space or click to continue']:['The gaps slide up and down here.','A firefly is 2 points, a pair of logs is 1.','Own best score. No tickets on this course.',TOUCH?'Tap to start':'Space or click to start'],resumed?null:'#F6E58A');
+    else if(mode=='n'&&state=='dead'&&overT<=0)overlay('GROUNDED',['Points '+A.fmt(score)+', best '+A.fmt(rn('nb')),'Logs '+A.fmt(nLogs)+', fireflies '+A.fmt(runFlies)].concat(newSk?['New bird: '+newSk]:[],[TOUCH?'Tap to go again':'Space or click to go again']),'#F6E58A');
+    else if(mode=='n'){}
+    else if(state=='ready')overlay(resumed?'PAUSED':'FLAPPER',resumed?[score+(score==1?' log':' logs')+' so far'+(shields?', '+shields+(shields==1?' bubble':' bubbles'):''),TOUCH?'Tap to continue':'Space or click to continue']:['Fly through the gaps between the logs.',TOUCH?'Every tap is one wing beat.':'Space, W, the up arrow or a click flaps.','Touch a log or the ground and it is over.',TOUCH?'Tap to start':'Space or click to start']);
+    if(mode=='c'&&state=='dead'&&overT<=0)overlay('GROUNDED',['Logs '+A.fmt(score)+', most ever '+A.fmt(rn('bs')),'Flaps '+A.fmt(runFlaps)+(runSaves?', shield saves '+runSaves:'')].concat(newSk?['New bird: '+newSk]:[],[TOUCH?'Tap to go again':'Space or click to go again']),'#F6D45A');
     g.strokeStyle=INK; g.lineWidth=4; rr(g,2,2,w-4,h-4,11); g.stroke();
   });
-  A._dbg=A._dbg||{}; A._dbg.flappy={ gp:()=>({st:state,score,y,vy,shields,inv,skin,newSk,rec:REC,recBad,HB,touch:TOUCH,helpOpen,overT,resumed,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,shT,duskT,nightT,pipes:pipes.map(p=>({x:p.x,gy:p.gy,p:p.p})),GAP,GROUND,BX,run:[runFlaps,runSaves]}),
-    help:()=>openHelp(), float:v=>{ dbgFloat=!!v; }, pipe:(x,gy)=>pipes.push({x,gy,p:0}), set:o=>{ if(o.score!=null){score=o.score;api.score(score);} if(o.y!=null)y=o.y; if(o.vy!=null)vy=o.vy; if(o.overT!=null)overT=o.overT; if(o.shields!=null)shields=o.shields; if(o.inv!=null)inv=o.inv; if(o.t!=null)t=o.t; if(o.pipes)pipes=o.pipes; } };
-  return()=>{offK();offL();c.removeEventListener('pointerdown',md);window.removeEventListener('keydown',helpKey,true);closeHelp();saveRec();if(A._dbg)delete A._dbg.flappy;};
+  A._dbg=A._dbg||{}; A._dbg.flappy={ gp:()=>({st:state,score,y,vy,shields,inv,skin,newSk,rec:REC,recBad,HB,touch:TOUCH,helpOpen,overT,resumed,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,feath:parts.filter(q=>q.f).length,shT,duskT,nightT,pipes:pipes.map(p=>({x:p.x,gy:p.gy,p:p.p,a:p.a||0})),GAP,GROUND,BX,run:[runFlaps,runSaves],mode,flies:flies.map(f=>({x:f.x,y:f.y})),nLogs,runFlies,paused,bad:!!badSnap,NB,PB,helpPage,open:nightOpen(),showNB:showNB()}),
+    help:pg=>openHelp(pg), night:()=>nightStart(), back:()=>nightBack(), pause:()=>pause(), snapNow:()=>snapFn(), fly:(x,fy)=>flies.push({x,y:fy,ph:0}), float:v=>{ dbgFloat=!!v; }, pipe:(x,gy,a)=>pipes.push(a?{x,gy,g0:gy,a,ph:0,p:0}:{x,gy,p:0}), set:o=>{ if(o.score!=null){score=o.score;sc(score);} if(o.y!=null)y=o.y; if(o.vy!=null)vy=o.vy; if(o.overT!=null)overT=o.overT; if(o.shields!=null)shields=o.shields; if(o.inv!=null)inv=o.inv; if(o.t!=null)t=o.t; if(o.pipes)pipes=o.pipes; if(o.rec)Object.assign(REC,o.rec); if(o.flies)flies=o.flies; } };
+  return()=>{offK();offL();window.removeEventListener('blur',onBlur);document.removeEventListener('visibilitychange',onVis);c.removeEventListener('pointerdown',md);window.removeEventListener('keydown',helpKey,true);closeHelp();saveRec();if(A._dbg)delete A._dbg.flappy;};
 }});
 
 A.register('pong', { mount(host, api){

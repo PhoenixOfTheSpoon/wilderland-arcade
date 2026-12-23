@@ -20,7 +20,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, birds, no emoji', r && /How to play/.test(r.txt) && /one wing beat/.test(r.txt) && /sunset after 15 logs/.test(r.txt) && r.recs == '0,0,0,0,0' && r.sks == 'plain1,blue0,red0,gold0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, birds, no emoji', r && /How to play/.test(r.txt) && /one wing beat/.test(r.txt) && /sunset after 15 logs/.test(r.txt) && r.recs == '0,0,0,0,0' && r.sks == 'plain1,blue0,red0,gold0,glow0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the card did not start a flight', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -83,8 +83,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('a held Space goes back to the start screen once and does not start a flight', (await H('return g.st')) == 'ready' && (await H('return g.score')) == 0);
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(600);
  // pick a bird in the card
- await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records and the earned birds', r && r.sks == 'plain1,blue1,red1,gold0' && /^32,/.test(r.recs), r);
+ await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(450); r = await card(p);
+ ok('the card shows the records and the earned birds', r && r.sks == 'plain1,blue1,red1,gold0,glow0' && /^32,/.test(r.recs), r);
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('picking a bird puts it on and keeps it', (await H('return g.skin')) == 'plain' && JSON.parse(await p.evaluate(() => localStorage.getItem('wl-flappy-rec'))).sk == 'plain' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
  const rec1 = await p.evaluate(() => localStorage.getItem('wl-flappy-rec'));
@@ -101,7 +101,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: a snapshot from before this build loads unchanged', r.st == 'ready' && r.resumed && r.score == 7 && r.pipes.length == 1 && r.run.join() == '0,0', r);
  ok('phone: the game fits the screen and says tap', r.touch && B.x >= -1 && B.x + B.w <= B.iw + 1, B);
  if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
- await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(300); r = await card(q);
+ await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(450); r = await card(q);
  ok('phone: the card opens by tap, sits inside the screen, speaks of taps', r && r.l >= -1 && r.r <= r.iw + 1 && /Every tap is one wing beat/.test(r.txt), r);
  if (shot) await q.screenshot({path:shot.replace('.png','-11.png')});
  await q.evaluate(() => document.querySelector('[data-gp=fl-ok]').click()); await q.waitForTimeout(200);
