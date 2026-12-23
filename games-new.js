@@ -313,7 +313,7 @@ A.register('crossing', { mount(host, api){
   const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:480px;height:480px;margin:0 auto'; wrap.dataset.gp = 'cx-wrap'; host.appendChild(wrap);
   const {c,g,w,h} = A.canvas(wrap, 480, 480), T = 40; c.style.touchAction = 'none';
   const DENX = [48,144,240,336,432];
-  const learn = !!(A.edu && A.edu.on); let prob = null, denLab = [];
+  const learn0 = !!(A.edu && A.edu.on); let learn = learn0, prob = null, denLab = [];   /* 41o: no questions on Train Tracks */
   const newProb = () => { if (!learn) return; prob = A.problem(); const open = [0,1,2,3,4].filter(i=>!dens[i]);
     const opts = [prob.a, ...A.moreChoices(prob,8).filter(x=>x!==prob.a)].slice(0,open.length).sort(()=>Math.random()-.5); denLab = []; open.forEach((d,k)=>denLab[d]=opts[k]); };
   let st='ready', level=1, score=0, lives=3, dens=[0,0,0,0,0], px=240, pr=11, furthest=11, lanes=[], deadT=0, deadMsg='', time=0, shieldN=0, slowT=0, pickup=null, fly=null, flyT=4, resumed=false, banner=null, hopA=0;
@@ -325,34 +325,46 @@ A.register('crossing', { mount(host, api){
   let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-cross-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
   const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-cross-rec', JSON.stringify(REC)); } catch(e) {} };
-  const SK = [{k:'plain', n:'Green', need:0}, {k:'spots', n:'Spotted', need:1000}, {k:'lily', n:'Lily Hat', need:3000}, {k:'star', n:'Gold Star', need:7000}];   /* critter looks, earned by your best score */
-  const skNow = () => { const e = SK.find(x => x.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'plain'; };
+  const SK = [{k:'plain', n:'Green', need:0}, {k:'spots', n:'Spotted', need:1000}, {k:'lily', n:'Lily Hat', need:3000}, {k:'star', n:'Gold Star', need:7000}, {k:'cap', n:'Conductor', need:0, rail:1}];   /* critter looks, earned by your best score (41o: Conductor by finishing a Train Tracks level) */
+  const skOpen = e => e.rail ? rn('rv') >= 1 : rn('bs') >= e.need;
+  const skNow = () => { const e = SK.find(x => x.k == REC.sk); return e && skOpen(e) ? e.k : 'plain'; };
   let pops = [], sparks = [], banQ = [], shT = 0, overT = 0, crossed = 0, flies = 0, lostN = 0, newSk = '', newBest = false, best0 = 0, helpOpen = false, helpEl = null, bgC = null, face = 0, hox = 0, hoy = 0, resp = false, dfx = null, denT = [0,0,0,0,0];
+  // ---- 41o (Games Polish, lap 2): Train Tracks (a second map, own records, never reaches the arcade score), a pause, a checked save, splashes and dust ----
+  let mode = 'c', paused = false, badSnap = null, helpPage = 0, warnT = {}, puffs = [], bgKind = '';
+  const RB = {x:w/2 - 78, y:h/2 + 122, w:156, h:40};       /* the Train Tracks button under How to play */
+  const PB = {x:140, y:11*T + 7, w:26, h:26};             /* the pause button next to the score */
+  const railOpen = () => rn('lv') >= 1 || rn('bl') >= 2;  /* level 1 of Critter Crossing finished once */
+  const bk = () => mode == 'r' ? 'rb' : 'bs';
+  const sc = () => { if (mode == 'c') api.score(score); };
+  const showRB = () => st == 'dead' || (st == 'ready' && !resumed);
   const say = (txt, sub, t) => { const b = {t:t || 1.4, txt, sub}; if (banner && banner.t > 0) { if (banQ.length < 3) banQ.push(b); } else banner = b; };
   const pop = (x, y, txt, col, life, big) => { pops.push({x:Math.max(40, Math.min(w - 40, x)), y:Math.max(16, y), txt, col:col || CREAM, life:life || .9, big:!!big}); if (pops.length > 8) pops.shift(); };
-  const track = () => { if (level > rn('bl')) REC.bl = level;
+  const track = () => { if (mode == 'r') { if (level > rn('rl')) REC.rl = level; if (score > rn('rb')) { REC.rb = score; if (best0 > 0 && !newBest) { newBest = true; say('NEW BEST SCORE'); } else if (!best0) newBest = true; } return; }
+    if (level > rn('bl')) REC.bl = level;
     if (score > rn('bs')) { const b4 = rn('bs'); REC.bs = score; if (best0 > 0 && !newBest) { newBest = true; say('NEW BEST SCORE'); } else if (!best0) newBest = true;
-      const ne = SK.filter(e => e.need > b4 && e.need <= score).pop(); if (ne) { REC.sk = ne.k; newSk = ne.n; say('NEW LOOK: ' + ne.n.toUpperCase()); saveRec(); } } };
+      const ne = SK.filter(e => !e.rail && e.need > b4 && e.need <= score).pop(); if (ne) { REC.sk = ne.k; newSk = ne.n; say('NEW LOOK: ' + ne.n.toUpperCase()); saveRec(); } } };
   // the hooks below are called from the old rule lines. They only count, draw and play a sound.
   const onShield = () => { pop(px, pr*T + 6, 'SHIELD POPPED', '#BFE3EE', 1.1); };
-  const onLost = m => { lostN++; dfx = {x:px, r:pr, m, t:0}; if (!A.lowFx && (m == 'SPLAT' || m == 'CHOMP')) shT = .3; if (pr >= 1 && pr <= 5) A.tone(150, .16, 'sine', .05);
+  const onLost = m => { lostN++; dfx = {x:px, r:pr, m, t:0}; if (!A.lowFx && (m == 'SPLAT' || m == 'CHOMP' || m == 'TOOT TOOT')) shT = .3;
+    if (!A.lowFx && pr >= 1 && pr <= 5) for (let k = 0; k < 8; k++) sparks.push({x:px, y:pr*T + T/2, vx:(Math.random() - .5)*130, vy:-50 - Math.random()*80, g:330, t:.55, col:'#BFE3EE'}); if (pr >= 1 && pr <= 5) A.tone(150, .16, 'sine', .05);
     if (lives > 0) pop(w - 70, 11*T - 2, lives == 1 ? 'LAST LIFE' : lives + ' LIVES LEFT', '#F3C2B8', 1.5); saveRec(); };
-  const onDen = (i, bonus) => { crossed++; REC.d = rn('d') + 1; denT[i] = .6; pop(DENX[i], 58, '+' + A.fmt(bonus), GOLD, 1.1, true); A.tone(520 + dens.filter(Boolean).length*70, .1, 'triangle', .05);
+  const onDen = (i, bonus) => { crossed++; if (mode == 'r') REC.rd = rn('rd') + 1; else REC.d = rn('d') + 1; denT[i] = .6; pop(DENX[i], 58, '+' + A.fmt(bonus), GOLD, 1.1, true); A.tone(520 + dens.filter(Boolean).length*70, .1, 'triangle', .05);
     if (!A.lowFx) for (let k = 0; k < 10; k++) { const a = k/10*TAU; sparks.push({x:DENX[i], y:24, vx:Math.cos(a)*70, vy:Math.sin(a)*50 + 20, t:.5, col:k % 2 ? GOLD : CREAM}); } };
-  const onFly = () => { flies++; REC.f = rn('f') + 1; };
-  const onLevel = () => { REC.lv = rn('lv') + 1; track(); saveRec(); };
-  const onPick = kind => { REC.p = rn('p') + 1; pop(px, 6*T - 4, kind == 'shield' ? 'SHIELD' : 'SLOW', '#BFE3EE', 1); };
-  const endRun = () => { REC.g = rn('g') + 1; track(); saveRec(); overT = .7; };
+  const onFly = () => { flies++; if (mode == 'c') REC.f = rn('f') + 1; };
+  const onLevel = () => { if (mode == 'r') { REC.rv = rn('rv') + 1; if (rn('rv') == 1) { REC.sk = 'cap'; newSk = 'Conductor'; say('NEW LOOK: CONDUCTOR'); } } else { REC.lv = rn('lv') + 1; if (rn('lv') == 1) say('TRAIN TRACKS OPEN', 'A new map: find it on the start screen', 2.6); } track(); saveRec(); };
+  const onPick = kind => { if (mode == 'c') REC.p = rn('p') + 1; pop(px, 6*T - 4, kind == 'shield' ? 'SHIELD' : 'SLOW', '#BFE3EE', 1); };
+  const endRun = () => { if (mode == 'r') REC.rg = rn('rg') + 1; else REC.g = rn('g') + 1; track(); saveRec(); overT = .7; };
 
   const mkLanes = () => { const s = (1 + (level-1)*.14) * A.D(.8,1,1.2), L = [];
     const defs = [
       {r:1,dir:1,sp:45,kind:'log',len:3,gap:1.1}, {r:2,dir:-1,sp:58,kind:'turtle',len:3,gap:.9}, {r:3,dir:1,sp:76,kind:'log',len:2,gap:1.4},
       {r:4,dir:-1,sp:40,kind:level>=3?'gator':'log',len:4,gap:1.0}, {r:5,dir:1,sp:54,kind:'turtle',len:2,gap:1.2},
-      {r:7,dir:-1,sp:70,kind:'truck',len:2,gap:2.6}, {r:8,dir:1,sp:95,kind:'car',len:1,gap:3.2}, {r:9,dir:-1,sp:50,kind:'tractor',len:1.5,gap:2.4}, {r:10,dir:1,sp:135,kind:'racer',len:1,gap:5.5}];
-    defs.forEach(d=>{ const lane = Object.assign({},d,{sp:d.sp*s*(.9+Math.random()*.2),objs:[]}); const span = (d.len + d.len*d.gap)*T, n = Math.ceil((w + d.len*T)/span) + 1, off = Math.random()*span;
+      ...(mode == 'r' ? [{r:7,dir:-1,sp:250,kind:'train',len:7,gap:4.6}, {r:8,dir:1,sp:215,kind:'train',len:6,gap:5.5}] : [{r:7,dir:-1,sp:70,kind:'truck',len:2,gap:2.6}, {r:8,dir:1,sp:95,kind:'car',len:1,gap:3.2}]), {r:9,dir:-1,sp:50,kind:'tractor',len:1.5,gap:2.4}, {r:10,dir:1,sp:135,kind:'racer',len:1,gap:5.5}];
+    defs.forEach(d=>{ const lane = Object.assign({},d,{sp:d.sp*(d.kind == 'train' ? Math.min(s, 1.8) : s)*(.9+Math.random()*.2),objs:[]});   /* 41o: trains stop getting faster at 1.8x, so the lamp always leaves time */ const span = (d.len + d.len*d.gap)*T, n = Math.ceil((w + d.len*T)/span) + 1, off = Math.random()*span;
       for (let i=0;i<n;i++) lane.objs.push({x:i*span+off-span,len:d.len,ph:Math.random()*6.28,dive:i%2==0}); lane.wrap = n*span; L.push(lane); }); return L; };
-  const reset = () => { level = 1; score = 0; lives = A.lives(A.D(5,4,3)+A.U('life')); dens = [0,0,0,0,0]; shieldN = A.U('shield'); slowT = 0; pickup = null; fly = null; resumed = false; lanes = mkLanes(); respawn(); api.score(0); newProb();
-    crossed = 0; flies = 0; lostN = 0; newSk = ''; newBest = false; best0 = rn('bs'); pops.length = 0; sparks.length = 0; banQ.length = 0; banner = null; shT = 0; dfx = null; deadT = 0; denT = [0,0,0,0,0]; };
+  const reset = () => { level = 1; score = 0; lives = A.lives(A.D(5,4,3)+A.U('life')); dens = [0,0,0,0,0]; shieldN = A.U('shield'); slowT = 0; pickup = null; fly = null; resumed = false; lanes = mkLanes(); respawn(); sc(); newProb();
+    paused = false; puffs.length = 0; warnT = {};
+    crossed = 0; flies = 0; lostN = 0; newSk = ''; newBest = false; best0 = rn(bk()); pops.length = 0; sparks.length = 0; banQ.length = 0; banner = null; shT = 0; dfx = null; deadT = 0; denT = [0,0,0,0,0]; };
   const respawn = () => { px = 240; pr = 11; furthest = 11; resp = true; face = 0; };
   const submerged = o => level>=2 && o.dive && Math.sin(time*1.1+o.ph) < -.55;
   const sinking = o => level>=2 && o.dive && Math.sin(time*1.1+o.ph) < -.2;
@@ -360,24 +372,27 @@ A.register('crossing', { mount(host, api){
   const die = m => { if (deadT>0 || st!='play') return;
     if (shieldN>0) { shieldN--; onShield(); say('SHIELD POPPED', 'Back to the start, no life lost'); A.sfx('blip'); respawn(); return; }
     if (!A.immortal) lives--; deadT = .9; deadMsg = m; A.sfx('bad'); onLost(m);
-    if (lives<=0) { st = 'dead'; A.sfx('over'); endRun(); api.over(score); } };
+    if (lives<=0) { st = 'dead'; A.sfx('over'); endRun(); if (mode == 'c') api.over(score); } };
   const hop0 = (dx,dy) => { if (st!='play' || deadT>0) return; pr = Math.max(0,Math.min(11,pr+dy)); px = Math.max(20,Math.min(w-20,px+dx*T)); hopA = 1; A.sfx('step');
-    if (pr<furthest) { furthest = pr; score += 10; api.score(score); track(); }
+    if (pr<furthest) { furthest = pr; score += 10; sc(); track(); }
     if (pr==0) { const i = DENX.findIndex(x=>Math.abs(px-x)<24);
       if (i<0 || dens[i]) return die(i<0 ? 'HEDGE' : 'DEN TAKEN');
       if (learn && denLab[i]!==prob.a) { try { api.edu && api.edu(false); } catch(e){} say('WRONG DEN', A.solved(prob), 2.4); return die('WRONG'); }
       if (learn) { try { api.edu && api.edu(true); } catch(e){} }
       dens[i] = 1; let bonus = 100*level; if (fly && fly.i==i) { bonus += 200; fly = null; onFly(); say('FIREFLY BONUS +200'); }
-      score += bonus; api.score(score); A.sfx('point'); onDen(i, bonus);
-      if (dens.every(Boolean)) { score += 500*level; level++; lives = A.addLife(lives, api); dens = [0,0,0,0,0]; lanes = mkLanes(); A.sfx('win');
+      score += bonus; sc(); A.sfx('point'); onDen(i, bonus);
+      if (dens.every(Boolean)) { score += 500*level; level++; lives = A.addLife(lives, mode == 'c' ? api : null); dens = [0,0,0,0,0]; lanes = mkLanes(); A.sfx('win');
         say('LEVEL '+level+'  ·  +'+A.fmt(500*(level-1)), (level==2?'Some turtles dive now':level==3?'Gators! Ride the back, not the jaws':'Everything is faster')+'  ·  +1 life', 2);
-        api.score(score); stat(api,'crossLevel',level); onLevel(); }
+        sc(); if (mode == 'c') stat(api,'crossLevel',level); onLevel(); }
       track(); saveRec(); newProb(); respawn(); } };
   // 39f: the hop itself is the old rule (hop0). This only adds which way the critter looks and a short slide from where it was.
   const hop = (dx,dy) => { if (st!='play' || deadT>0 || helpOpen) return; const x0 = px, r0 = pr; resp = false; hop0(dx,dy);
-    if (!resp && deadT<=0 && st=='play') { face = dx>0 ? Math.PI/2 : dx<0 ? -Math.PI/2 : dy>0 ? Math.PI : 0; hox = x0 - px; hoy = (r0 - pr)*T; } else { hox = hoy = 0; } };
+    if (!resp && deadT<=0 && st=='play') { face = dx>0 ? Math.PI/2 : dx<0 ? -Math.PI/2 : dy>0 ? Math.PI : 0; hox = x0 - px; hoy = (r0 - pr)*T;
+      if (!A.lowFx && r0 >= 6) { for (const sd of [-1, 1]) puffs.push({x:x0 + sd*7, y:r0*T + T/2 + 11, vx:sd*30, t:.35}); if (puffs.length > 12) puffs.splice(0, puffs.length - 12); } } else { hox = hoy = 0; } };
   const tick = dt => { time += dt; if (slowT>0) slowT -= dt; const m = (slowT>0 ? .5 : 1) * (1 - .1*A.U('slow')); hopA = Math.max(0,hopA-dt*8);
     lanes.forEach(l=>l.objs.forEach(o=>{ o.x += l.dir*l.sp*m*dt; if (l.dir>0 && o.x>w) o.x -= l.wrap; if (l.dir<0 && o.x+o.len*T<0) o.x += l.wrap; }));
+    // 41o: a lamp and a bell 1.4 s before a train comes onto the board
+    if (mode == 'r') lanes.forEach(l => { if (l.kind != 'train') return; const v = l.sp*m; let due = false; l.objs.forEach(o => { const d = l.dir > 0 ? -(o.x + o.len*T) : o.x - w; if (d > 0 && d < v*1.4) due = true; }); if (due && !warnT[l.r]) A.tone(l.r == 7 ? 880 : 740, .09, 'square', .03); warnT[l.r] = due; });
     flyT -= dt; if (flyT<=0) { flyT = 6+Math.random()*4; const free = [0,1,2,3,4].filter(i=>!dens[i]); fly = free.length && Math.random()<.75 ? {i:free[Math.random()*free.length|0],t:5} : null; }
     if (fly) { fly.t -= dt; if (fly.t<=0) fly = null; }
     if (!pickup && Math.random()<dt*.07) pickup = {x:40+40*(Math.random()*11|0),kind:Math.random()<.5?'shield':'slow',t:9};
@@ -386,13 +401,14 @@ A.register('crossing', { mount(host, api){
     if (pr>=1 && pr<=5) { const l = laneOf(pr), o = l.objs.find(o=>px>o.x+4 && px<o.x+o.len*T-4 && !(l.kind=='turtle' && submerged(o)));
       if (!o) return die('SPLASH'); px += l.dir*l.sp*m*dt; if (px<6 || px>w-6) return die('SWEPT AWAY');
       if (l.kind=='gator' && (l.dir>0 ? px>o.x+(o.len-1)*T : px<o.x+T)) return die('CHOMP'); }
-    if (pr>=7 && pr<=10) { const l = laneOf(pr); if (l.objs.some(o=>px+12>o.x+3 && px-12<o.x+o.len*T-3)) return die('SPLAT'); }
+    if (pr>=7 && pr<=10) { const l = laneOf(pr); if (l.objs.some(o=>px+12>o.x+3 && px-12<o.x+o.len*T-3)) return die(l.kind == 'train' ? 'TOOT TOOT' : 'SPLAT'); }
     if (pickup && pr==6 && Math.abs(px-pickup.x)<24) { if (pickup.kind=='shield') { shieldN++; say('SHIELD', 'Survives one hit', 1.2); } else { slowT = 6; say('SLOW', 'Traffic and river at half speed', 1.2); } onPick(pickup.kind); pickup = null; A.sfx('coin'); } };
   const fxStep = dt => { if (shT > 0) shT -= dt; if (overT > 0) overT -= dt; if (dfx) { dfx.t += dt; if (dfx.t > .9 && st != 'dead') dfx = null; }
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = banQ.length ? banQ.shift() : null; }
     for (let i = 0; i < 5; i++) if (denT[i] > 0) denT[i] -= dt;
     for (let i = pops.length - 1; i >= 0; i--) { pops[i].life -= dt; pops[i].y -= 18*dt; if (pops[i].life <= 0) pops.splice(i, 1); }
-    for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t -= dt; s.x += s.vx*dt; s.y += s.vy*dt; if (s.t <= 0) sparks.splice(i, 1); } };
+    for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t -= dt; if (s.g) s.vy += s.g*dt; s.x += s.vx*dt; s.y += s.vy*dt; if (s.t <= 0) sparks.splice(i, 1); }
+    for (let i = puffs.length - 1; i >= 0; i--) { puffs[i].t -= dt; if (puffs[i].t <= 0) puffs.splice(i, 1); } };
 
   // ---------- 39f: drawn art, house style (ink outlines, flat muted colours) ----------
   const rr = (q, x, y, bw, bh, r) => { q.beginPath(); if (q.roundRect) q.roundRect(x, y, bw, bh, r); else q.rect(x, y, bw, bh); };
@@ -415,6 +431,7 @@ A.register('crossing', { mount(host, api){
     if (look == 'spots') { q.fillStyle = dark; [[-4.5, 3, 2.3], [4, 6, 2], [2.5, -.5, 1.6], [-2, 8, 1.4]].forEach(d => { q.beginPath(); q.arc(d[0], d[1], d[2], 0, TAU); q.fill(); }); }
     if (look == 'lily') { q.lineWidth = 1.3; q.fillStyle = '#F3C2B8'; for (let k = 0; k < 5; k++) { const a = k/5*TAU - Math.PI/2; q.beginPath(); q.ellipse(Math.cos(a)*3.4, 4 + Math.sin(a)*3.4, 2.8, 1.9, a, 0, TAU); q.fill(); q.stroke(); } q.fillStyle = GOLD; q.beginPath(); q.arc(0, 4, 1.9, 0, TAU); q.fill(); q.stroke(); q.lineWidth = 2.2; }
     if (look == 'star') { q.lineWidth = 1.3; q.fillStyle = CREAM; starPath(q, 0, 4.5, 4.6); q.fill(); q.stroke(); q.lineWidth = 2.2; }
+    if (look == 'cap') { q.lineWidth = 1.4; q.fillStyle = '#5E8FB0'; rr(q, -6.5, -1, 13, 9.5, 3); q.fill(); q.stroke(); q.fillStyle = INK; q.fillRect(-7.5, -2.6, 15, 2.8); q.fillStyle = GOLD; q.beginPath(); q.arc(0, 4, 1.8, 0, TAU); q.fill(); q.stroke(); q.lineWidth = 2.2; }
     q.fillStyle = CREAM; q.lineWidth = 1.8; for (const s of [-1, 1]) { q.beginPath(); q.arc(s*6.2, -8, 4.5, 0, TAU); q.fill(); q.stroke(); }
     if (mood == 2) { q.lineWidth = 1.6; for (const s of [-1, 1]) { q.beginPath(); q.moveTo(s*6.2 - 2, -10); q.lineTo(s*6.2 + 2, -6); q.moveTo(s*6.2 + 2, -10); q.lineTo(s*6.2 - 2, -6); q.stroke(); } }
     else if (mood == 1) { q.lineWidth = 1.6; for (const s of [-1, 1]) { q.beginPath(); q.moveTo(s*6.2 - 2.6, -8); q.lineTo(s*6.2 + 2.6, -8); q.stroke(); } }
@@ -456,8 +473,26 @@ A.register('crossing', { mount(host, api){
     g.fillStyle = '#6E8F5E'; rr(g, mx, y + 6 - open, T, 12, 5); g.fill(); g.stroke(); rr(g, mx, y + 22 + open*.5, T, 11, 5); g.fill(); g.stroke();
     g.fillStyle = CREAM; g.lineWidth = 1.2; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(mx + 5 + k*8, y + 18 - open); g.lineTo(mx + 11 + k*8, y + 18 - open); g.lineTo(mx + 8 + k*8, y + 23 - open); g.closePath(); g.fill(); g.stroke(); }
     const ex = dir > 0 ? mx + 7 : mx + T - 7; g.fillStyle = GOLD; g.lineWidth = 1.5; g.beginPath(); g.arc(ex, y + 9 - open, 3.6, 0, TAU); g.fill(); g.stroke(); g.fillStyle = INK; g.fillRect(ex - 1, y + 7 - open, 2, 4.5); };
+  // 41o: the train (engine at the front, cars behind) and the track lamp, on any canvas
+  const wheelTo = (q, x, y, r) => { q.fillStyle = INK; q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill(); q.fillStyle = '#B8B2A2'; q.beginPath(); q.arc(x, y, r*.42, 0, TAU); q.fill(); };
+  const trainTo = (q, x, y, L, dir, idx, tm) => { const f = dir > 0 ? 1 : -1, LW = 62, n = Math.max(1, Math.round((L - LW)/54)), cw = (L - LW)/n, lx = dir > 0 ? x + L - LW : x, c0 = dir > 0 ? x : x + LW, win = '#CFE6EE'; q.lineJoin = 'round'; q.strokeStyle = INK;
+    q.fillStyle = 'rgba(43,42,38,.25)'; rr(q, x + 4, y + 32, L - 8, 5, 3); q.fill();
+    q.lineWidth = 4; q.beginPath(); q.moveTo(x + 10, y + 26); q.lineTo(x + L - 10, y + 26); q.stroke(); q.lineWidth = 2.5;
+    for (let k = 0; k < n; k++) { const cx = c0 + k*cw; q.fillStyle = ['#D9705F', '#6FB6D9', '#E2B84A', '#7FA66B'][(k + idx) % 4]; rr(q, cx + 3, y + 7, cw - 6, 24, 5); q.fill(); q.stroke();
+      q.fillStyle = win; q.lineWidth = 1.5; for (let j = 0; j < 3; j++) { rr(q, cx + 9 + j*(cw - 28)/2, y + 11, 10, 8, 2); q.fill(); q.stroke(); } q.lineWidth = 2.5; wheelTo(q, cx + 13, y + 33, 4.5); wheelTo(q, cx + cw - 13, y + 33, 4.5); }
+    const cabX = dir > 0 ? lx + 3 : lx + LW - 25, stX = dir > 0 ? lx + LW - 24 : lx + 16, front = dir > 0 ? x + L - 2 : x + 2;
+    q.fillStyle = '#5B6770'; rr(q, lx + 3, y + 12, LW - 6, 19, 7); q.fill(); q.stroke();
+    q.fillStyle = INK; q.fillRect(stX, y + 3, 8, 10); q.fillRect(stX - 2, y + 2, 12, 3.5);
+    q.fillStyle = '#D9705F'; rr(q, cabX, y + 3, 22, 28, 4); q.fill(); q.stroke(); q.fillStyle = win; q.lineWidth = 1.5; rr(q, cabX + 5, y + 7, 12, 9, 2); q.fill(); q.stroke(); q.lineWidth = 2.5;
+    q.fillStyle = GOLD; q.beginPath(); q.moveTo(front, y + 32); q.lineTo(front - f*12, y + 32); q.lineTo(front - f*12, y + 21); q.closePath(); q.fill(); q.stroke();
+    wheelTo(q, lx + 15, y + 32, 6); wheelTo(q, lx + LW/2, y + 32, 6); wheelTo(q, lx + LW - 15, y + 32, 6);
+    q.fillStyle = '#F6E3A1'; q.strokeStyle = INK; q.lineWidth = 1.2; q.beginPath(); q.arc(front - f*4, y + 17, 3, 0, TAU); q.fill(); q.stroke();
+    if (tm != null) for (let k = 0; k < 3; k++) { const a2 = (tm*1.6 + k/3) % 1; q.fillStyle = 'rgba(251,247,238,'+(.6*(1 - a2)).toFixed(2)+')'; q.beginPath(); q.arc(stX + 4 - f*a2*26, y - 1 - a2*8, 3 + a2*5, 0, TAU); q.fill(); } };
+  const lampTo = (q, x, y, lit) => { q.lineJoin = 'round'; if (lit) { q.fillStyle = 'rgba(217,112,95,.32)'; q.beginPath(); q.arc(x, y - 5, 13, 0, TAU); q.fill(); }
+    q.fillStyle = INK; q.fillRect(x - 2, y - 2, 4, 16); q.fillStyle = CREAM; q.strokeStyle = INK; q.lineWidth = 2; q.beginPath(); q.arc(x, y - 5, 8, 0, TAU); q.fill(); q.stroke();
+    q.fillStyle = lit ? '#D9705F' : '#6B6558'; q.lineWidth = 1.3; q.beginPath(); q.arc(x, y - 5, 4.6, 0, TAU); q.fill(); q.stroke(); };
   // the ground is drawn once: hedge with five den notches, river, grass strip, road, start lawn
-  const mkBg = () => { const b = document.createElement('canvas'); b.width = w*2; b.height = h*2; const q = b.getContext('2d'); q.scale(2, 2); q.lineJoin = 'round'; q.lineCap = 'round';
+  const mkBg = rl => { const RT = rl ? 9 : 7, b = document.createElement('canvas'); b.width = w*2; b.height = h*2; const q = b.getContext('2d'); q.scale(2, 2); q.lineJoin = 'round'; q.lineCap = 'round';
     let sd = 2311; const rnd = () => (sd = (sd*16807) % 2147483647) / 2147483647;
     q.fillStyle = '#6FA3B5'; q.fillRect(0, 0, w, 6*T); q.fillStyle = 'rgba(251,247,238,.08)'; for (let r = 1; r <= 5; r += 2) q.fillRect(0, r*T, w, T);
     q.strokeStyle = 'rgba(251,247,238,.3)'; q.lineWidth = 2; for (let i = 0; i < 30; i++) { const x = rnd()*w, y = T + 8 + rnd()*(5*T - 16); q.beginPath(); q.moveTo(x, y); q.quadraticCurveTo(x + 6, y - 3, x + 12, y); q.stroke(); }
@@ -474,19 +509,24 @@ A.register('crossing', { mount(host, api){
     q.strokeStyle = '#5E8A5A'; q.lineWidth = 1.8; for (let i = 0; i < 44; i++) { const x = rnd()*w, y = 6*T + 9 + rnd()*24; q.beginPath(); q.moveTo(x - 3, y - 4); q.lineTo(x, y + 2); q.lineTo(x + 3, y - 5); q.stroke(); }
     for (let i = 0; i < 9; i++) { const x = 14 + rnd()*(w - 28), y = 6*T + 9 + rnd()*22; q.fillStyle = [CREAM, GOLD, '#F3C2B8'][i % 3]; q.strokeStyle = INK; q.lineWidth = 1.2; q.beginPath(); q.arc(x, y, 3, 0, TAU); q.fill(); q.stroke(); }
     // road
-    q.fillStyle = '#5F5E63'; q.fillRect(0, 7*T, w, 4*T); for (let i = 0; i < 120; i++) { q.fillStyle = i % 2 ? 'rgba(251,247,238,.06)' : 'rgba(43,42,38,.14)'; q.fillRect(rnd()*w, 7*T + 5 + rnd()*(4*T - 12), 2.5, 2.5); }
-    q.fillStyle = 'rgba(251,247,238,.78)'; for (let r = 8; r <= 10; r++) for (let x = 6; x < w; x += 40) { rr(q, x, r*T - 2, 22, 4, 2); q.fill(); }
-    q.fillStyle = '#D8D2BF'; q.fillRect(0, 7*T, w, 4); q.fillRect(0, 11*T - 4, w, 4);
+    q.fillStyle = '#5F5E63'; q.fillRect(0, RT*T, w, (11 - RT)*T); for (let i = 0; i < 120; i++) { q.fillStyle = i % 2 ? 'rgba(251,247,238,.06)' : 'rgba(43,42,38,.14)'; q.fillRect(rnd()*w, RT*T + 5 + rnd()*((11 - RT)*T - 12), 2.5, 2.5); }
+    q.fillStyle = 'rgba(251,247,238,.78)'; for (let r = RT + 1; r <= 10; r++) for (let x = 6; x < w; x += 40) { rr(q, x, r*T - 2, 22, 4, 2); q.fill(); }
+    q.fillStyle = '#D8D2BF'; q.fillRect(0, RT*T, w, 4); q.fillRect(0, 11*T - 4, w, 4);
+    // 41o: Train Tracks has a gravel bed with two tracks in rows 7 and 8
+    if (rl) { q.fillStyle = '#B9AE94'; q.fillRect(0, 7*T, w, 2*T); for (let i = 0; i < 90; i++) { q.fillStyle = i % 2 ? 'rgba(251,247,238,.3)' : 'rgba(43,42,38,.18)'; q.fillRect(rnd()*w, 7*T + 3 + rnd()*(2*T - 8), 2.5, 2.5); }
+      for (let r = 7; r <= 8; r++) { q.fillStyle = '#8A6A4A'; q.strokeStyle = INK; q.lineWidth = 1.5; for (let x = 4; x < w; x += 20) { rr(q, x, r*T + 5, 8, T - 10, 2); q.fill(); q.stroke(); }
+        for (const yy of [r*T + 11, r*T + T - 11]) { q.strokeStyle = INK; q.lineWidth = 5; q.beginPath(); q.moveTo(-4, yy); q.lineTo(w + 4, yy); q.stroke(); q.strokeStyle = '#C9C4B6'; q.lineWidth = 2; q.beginPath(); q.moveTo(-4, yy); q.lineTo(w + 4, yy); q.stroke(); } } }
     // start lawn
     q.fillStyle = '#7FA66B'; q.fillRect(0, 11*T, w, T); q.strokeStyle = '#5E8A5A'; q.lineWidth = 1.8; for (let i = 0; i < 30; i++) { const x = rnd()*w, y = 11*T + 9 + rnd()*24; q.beginPath(); q.moveTo(x - 3, y - 4); q.lineTo(x, y + 2); q.lineTo(x + 3, y - 5); q.stroke(); }
-    q.strokeStyle = INK; q.lineWidth = 3; [6*T, 7*T, 11*T].forEach(y => { q.beginPath(); q.moveTo(0, y); q.lineTo(w, y); q.stroke(); });
+    q.strokeStyle = INK; q.lineWidth = 3; (rl ? [6*T, 7*T, 9*T, 11*T] : [6*T, 7*T, 11*T]).forEach(y => { q.beginPath(); q.moveTo(0, y); q.lineTo(w, y); q.stroke(); });
     return b; };
   const pill = (x, y, pw2, ph, fill) => { g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, x, y, pw2, ph, ph/2); g.fill(); g.stroke(); };
   const inkText = (s, x, y, col, mw) => { g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 4; g.strokeText(s, x, y, mw); g.fillStyle = col; A.FT(g, s, x, y, mw); };
   const overlay = (big, lines, tint) => { g.fillStyle = 'rgba(1,86,64,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 34px '+A.font; A.FT(g, big, w/2, h/2 - 84, w - 24);
     g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, w/2, h/2 - 48 + i*23, w - 28));
-    g.fillStyle = CREAM; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 20); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25); };
-  const draw = () => { const lo = !!A.lowFx, look = skNow(); if (!bgC) bgC = mkBg();
+    g.fillStyle = CREAM; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 20); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25);
+    if (showRB()) { const open = mode == 'r' || railOpen(); g.fillStyle = open ? '#F6E3A1' : '#D8D2BF'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, RB.x, RB.y, RB.w, RB.h, 20); g.fill(); g.stroke(); g.globalAlpha = open ? 1 : .6; g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, mode == 'r' ? 'Back to the road' : 'Train Tracks', w/2, RB.y + 25); g.globalAlpha = 1; } };
+  const draw = () => { const lo = !!A.lowFx, look = skNow(); if (!bgC || bgKind != mode) { bgC = mkBg(mode == 'r'); bgKind = mode; }
     g.save(); if (shT > 0 && !lo) g.translate((Math.random() - .5)*7*shT/.3, (Math.random() - .5)*7*shT/.3);
     g.drawImage(bgC, 0, 0, w, h);
     // moving ripples on the river
@@ -496,11 +536,15 @@ A.register('crossing', { mount(host, api){
       if (dens[i]) { const k = denT[i] > 0 && !lo ? 1 + .25*Math.sin(denT[i]/.6*Math.PI) : 1; g.save(); g.translate(x, 22); g.scale(k*.82, k*.82); g.rotate(Math.PI); frogTo(g, look, 0, 1); g.restore(); }
       else if (learn && denLab[i] != null) { g.font = '700 '+(String(denLab[i]).length > 2 ? 13 : 17)+'px '+A.font; inkText(denLab[i], x, 23, CREAM, 40); }
       if (fly && fly.i == i) fireflyTo(g, x + (lo ? 0 : Math.sin(time*3)*4), 16 + (lo ? 0 : Math.sin(time*5)*2), 5, lo || Math.sin(time*9) > -.3); });
+    if (mode == 'r') lanes.forEach(l => { if (l.kind != 'train') return; const y = l.r*T, on = !!warnT[l.r];
+      if (on) { g.strokeStyle = 'rgba(226,184,74,.6)'; g.lineWidth = 3; g.setLineDash([10, 8]); g.lineDashOffset = lo ? 0 : -l.dir*time*60; g.beginPath(); g.moveTo(0, y + T/2); g.lineTo(w, y + T/2); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; }
+      lampTo(g, l.dir > 0 ? 13 : w - 13, y + T/2, on && (lo || Math.sin(time*16) > -.2)); });
     lanes.forEach(l => { const y = l.r*T; l.objs.forEach((o, oi) => { const L = o.len*T; if (o.x > w + 40 || o.x + L < -40) return;
       if (l.kind == 'log') { if (!lo) { g.strokeStyle = 'rgba(251,247,238,.4)'; g.lineWidth = 2; g.beginPath(); const bx = l.dir > 0 ? o.x - 4 : o.x + L + 4; g.moveTo(bx, y + 12); g.lineTo(bx - l.dir*7, y + 12); g.moveTo(bx, y + 28); g.lineTo(bx - l.dir*9, y + 28); g.stroke(); } log(o.x, y, L); }
       else if (l.kind == 'turtle') { const sub = submerged(o), sk = sinking(o); g.globalAlpha = sub ? .2 : sk ? .55 : 1; for (let k = 0; k < o.len; k++) turtle(o.x + k*T + T/2, y + T/2, k, o.ph, l.dir); g.globalAlpha = 1;
         if (sk && !sub) { g.strokeStyle = 'rgba(251,247,238,.75)'; g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.ellipse(o.x + L/2, y + T/2, L/2, 15, 0, 0, TAU); g.stroke(); g.setLineDash([]); } }
       else if (l.kind == 'gator') gator(o.x, y, L, l.dir, o.ph);
+      else if (l.kind == 'train') trainTo(g, o.x, y, L, l.dir, oi, lo ? null : time + oi);
       else vehicle(l.kind, o.x, y, L, l.dir, oi); }); });
     if (pickup) { const bob = lo ? 0 : Math.sin(time*5)*2; if (pickup.t < 2 && Math.sin(time*18) > .2) g.globalAlpha = .45; token(g, pickup.kind, pickup.x, 6*T + 20 + bob, 12); g.globalAlpha = 1; }
     // banners sit on the grass strip, under the critter, so they never hide the road or the river
@@ -508,10 +552,12 @@ A.register('crossing', { mount(host, api){
       if (banner.sub) { g.font = '800 13px '+A.font; A.FT(g, banner.txt, w/2, 6*T + 17, 316); g.font = '600 11px '+A.font; A.FT(g, banner.sub, w/2, 6*T + 31, 316); } else { g.font = '800 15px '+A.font; A.FT(g, banner.txt, w/2, 6*T + 25, 316); } g.globalAlpha = 1; }
     // score and level on the left, lives (and shield, slow time) on the right
     g.textAlign = 'center'; g.font = '700 14px '+A.font; pill(6, 11*T + 7, 128, 26, CREAM); g.fillStyle = INK; A.FT(g, 'Lv '+level+'  ·  '+A.fmt(score), 70, 11*T + 25, 114);
+    if (st == 'play') { g.fillStyle = CREAM; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.arc(PB.x + 13, PB.y + 13, 13, 0, TAU); g.fill(); g.stroke(); g.fillStyle = INK; g.fillRect(PB.x + 7.5, PB.y + 7, 4, 12); g.fillRect(PB.x + 14.5, PB.y + 7, 4, 12); }
     { const n = Math.max(0, lives), last = st == 'play' && n == 1, items = []; if (last) items.push(['t', 'LAST LIFE', 74]); else if (n <= 3) for (let i = 0; i < n; i++) items.push([0, '', 19]); else items.push([0, 'x '+n, 22 + String(n).length*9 + 14]);
       if (shieldN > 0) items.push([1, ''+shieldN, 34]); if (slowT > 0) items.push([2, ''+Math.ceil(slowT), 34]);
       const tw = items.reduce((a, it) => a + it[2], 0) + 16; let x = w - 6 - tw; pill(x, 11*T + 7, tw, 26, last ? GOLD : CREAM); x += 8; g.font = '700 13px '+A.font;
       items.forEach(it => { if (it[0] === 't') { g.textAlign = 'center'; g.fillStyle = INK; A.FT(g, it[1], x + it[2]/2, 11*T + 25); } else { sign(g, it[0], x + 9, 11*T + 20, it[0] == 0 ? 6.5 : 6); if (it[1]) { g.textAlign = 'left'; g.fillStyle = INK; A.FT(g, it[1], x + 20, 11*T + 25); } } x += it[2]; }); }
+    for (const u of puffs) { const k = 1 - u.t/.35; g.globalAlpha = .65*(1 - k); g.fillStyle = CREAM; g.beginPath(); g.arc(u.x + u.vx*k*.35, u.y - k*6, 3 + k*6, 0, TAU); g.fill(); } g.globalAlpha = 1;
     // the critter (or what happened to it)
     if (dfx && (deadT > 0 || st == 'dead')) { const y = dfx.r*T + T/2, wet = dfx.r >= 1 && dfx.r <= 5, k = Math.min(1, dfx.t/.6);
       if (wet) { g.strokeStyle = 'rgba(251,247,238,'+(1 - k).toFixed(2)+')'; g.lineWidth = 2.5; for (let i = 0; i < 2; i++) { g.beginPath(); g.ellipse(dfx.x, y, 8 + k*22 - i*6, 4 + k*10 - i*3, 0, 0, TAU); g.stroke(); } }
@@ -527,17 +573,37 @@ A.register('crossing', { mount(host, api){
     g.restore();
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke();
     const go = TOUCH ? 'Tap or press Space' : 'Click or press Space';
-    if (st == 'ready') overlay(resumed ? 'PAUSED' : 'CRITTER CROSSING', resumed ? ['Level '+level+'  ·  '+A.fmt(score)+' points', go+' to keep crossing'] : ['Hop over the road and across the river', TOUCH ? 'Swipe to hop  ·  tap to hop forward' : 'Arrow keys or W A S D hop', 'Reach all 5 dens at the top', go+' to start']);
-    if (st == 'dead') overlay(newBest && score > 0 ? 'NEW BEST!' : 'OUT OF LIVES', [A.fmt(score)+' points  ·  level '+level, crossed+(crossed == 1 ? ' den' : ' dens')+' reached'+(flies ? '  ·  '+flies+(flies == 1 ? ' firefly' : ' fireflies') : ''), 'Best score: '+A.fmt(rn('bs')), newSk ? 'New look: '+newSk+'!' : '', go+' to try again'].filter(Boolean), newBest && score > 0 ? GOLD : null);
+    if (st == 'ready') overlay(resumed ? 'PAUSED' : 'CRITTER CROSSING', resumed ? [(mode == 'r' ? 'Train Tracks  ·  ' : '')+'Level '+level+'  ·  '+A.fmt(score)+' points', go+' to keep crossing'] : ['Hop over the road and across the river', TOUCH ? 'Swipe to hop  ·  tap to hop forward' : 'Arrow keys or W A S D hop', 'Reach all 5 dens at the top', go+' to start']);
+    if (st == 'dead') overlay(newBest && score > 0 ? 'NEW BEST!' : 'OUT OF LIVES', [(mode == 'r' ? 'Train Tracks  ·  ' : '')+A.fmt(score)+' points  ·  level '+level, crossed+(crossed == 1 ? ' den' : ' dens')+' reached'+(flies ? '  ·  '+flies+(flies == 1 ? ' firefly' : ' fireflies') : ''), 'Best score: '+A.fmt(rn(bk())), newSk ? 'New look: '+newSk+'!' : '', go+' to try again'].filter(Boolean), newBest && score > 0 ? GOLD : null);
   };
   const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  // 41o: the card has two pages (How to play, Train Tracks) and ignores presses for its first 0.35 s (the tap that opened it must not press what lands under the finger)
+  const openHelp = (pg, t0) => { if (helpOpen || st == 'play') return; helpOpen = true; helpPage = pg == 1 ? 1 : 0; const born = t0 || performance.now(), live = () => performance.now() - born > 350;
+    const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'cx-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:8px 12px;width:462px;max-height:470px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = () => { if (live()) closeHelp(); };
     const line = (hd, tx) => { const d = mk('div', 'font-size:11.5px;line-height:1.24;margin:0 0 3px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
-    card.appendChild(mk('div', 'font-size:16px;font-weight:700;margin:0 0 3px', 'How to play'));
-    line('Hop.', 'Arrow keys or W A S D hop one step. On a touch screen swipe the way you want to go, or tap to hop forward.');
+    const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 3px'); ['How to play', 'Train Tracks'].forEach((n, i) => { const bt = mk('button', 'flex:1;border:'+(i == helpPage ? '3px' : '1.5px')+' solid '+INK+';border-radius:999px;background:'+(i == helpPage ? '#F6E3A1' : '#EDE9D8')+';padding:0 4px;height:21px;line-height:1;box-sizing:border-box;font-family:'+A.font+';font-weight:700;font-size:12.5px;color:#015640;cursor:pointer', n); bt.dataset.gp = 'cx-tab'+i; bt.onclick = () => { if (i == helpPage || !live()) return; closeHelp(); openHelp(i, born); }; tabs.appendChild(bt); }); card.appendChild(tabs);
+    if (helpPage == 1) {
+      line('A second crossing.', 'Two train tracks, then two road lanes, then the river. Dens, levels, lives and pickups work the same as on the road.');
+      line('Trains.', 'A train is long and fast. Before one comes, the lamp at the edge of its track blinks red and a bell rings. Wait for it, then hop over both tracks.');
+      line('Points.', 'The same points as on the road, kept on their own: Train Tracks has its own best score. It gives no tickets and no questions, and a run is not saved if you close the game.');
+      line('New look.', 'Finish one Train Tracks level and your critter can wear the Conductor cap.');
+      const pic = mk('div', 'display:flex;align-items:center;gap:8px;margin:4px 0 2px'); pic.dataset.gp = 'cx-rpic';
+      const tc = document.createElement('canvas'); tc.width = 480; tc.height = 96; tc.style.cssText = 'width:240px;height:48px;display:block;flex:none'; { const q = tc.getContext('2d'); q.scale(2, 2); trainTo(q, 4, 8, 232, 1, 0, .2); } pic.appendChild(tc);
+      [[false, 'Lamp off: the track is clear'], [true, 'Lamp red: a train is coming']].forEach(([on, tx]) => { const d = mk('div', 'font-size:10.5px;font-weight:600;line-height:1.15;display:flex;align-items:center;gap:3px'), cv = document.createElement('canvas'); cv.width = 60; cv.height = 64; cv.style.cssText = 'width:30px;height:32px;display:block;flex:none'; const q = cv.getContext('2d'); q.scale(2, 2); lampTo(q, 15, 20, on); d.append(cv, document.createTextNode(tx)); pic.appendChild(d); });
+      card.appendChild(pic);
+      card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:4px 0 2px', 'Your Train Tracks records on this device'));
+      const grid = mk('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'cx-rrec';
+      [['Best score', 'rb'], ['Highest level', 'rl'], ['Dens reached', 'rd'], ['Levels finished', 'rv'], ['Games finished', 'rg']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:1px 2px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.1', A.fmt(rn(k))), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.rrec = k; grid.appendChild(d); });
+      card.appendChild(grid);
+      const busy = st == 'ready' && resumed, can = (mode == 'r' || railOpen()) && !busy;
+      const note = mk('div', 'font-size:11.5px;font-weight:700;text-align:center;margin:6px 0 0;min-height:14px', !railOpen() && mode != 'r' ? 'Locked: finish level 1 of Critter Crossing to open Train Tracks.' : busy ? 'Finish the game you are in first.' : ''); note.dataset.gp = 'cx-rnote'; card.appendChild(note);
+      const go = mk('button', 'display:block;margin:5px auto 0;border:3px solid '+INK+';border-radius:999px;padding:5px 22px;font-family:'+A.font+';font-weight:700;font-size:13.5px;background:#F6E3A1;color:#015640;cursor:'+(can ? 'pointer' : 'default')+';opacity:'+(can ? 1 : .5), mode == 'r' ? 'Back to the road' : 'Start Train Tracks'); go.dataset.gp = 'cx-rstart'; go.dataset.open = can ? '1' : '0';
+      go.onclick = () => { if (!can || !live()) return; closeHelp(); if (mode == 'r') railBack(); else railStart(); }; card.appendChild(go);
+    } else {
+    line('Hop.', 'Arrow keys or W A S D hop one step. On a touch screen swipe, or tap to hop forward. The round button by your score pauses the game.');
     line('Road and river.', 'Wait for a gap in the traffic. You cannot swim: ride the logs and the turtles, and hop off before the edge.');
     line('Dens.', 'Hop into an empty den at the top. The hedge and a taken den cost a life. Reach all 5 to finish the level.');
     line('Levels.', 'From level 2 some turtles dive (a dashed ring warns you). From level 3 gators swim: ride the back, never the jaws. Every level is faster.');
@@ -552,42 +618,59 @@ A.register('crossing', { mount(host, api){
     [['Best score', rn('bs'), 'bs'], ['Highest level', rn('bl'), 'bl'], ['Dens reached', rn('d'), 'd'], ['Fireflies', rn('f'), 'f'], ['Levels finished', rn('lv'), 'lv'], ['Games finished', rn('g'), 'g']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:1px 2px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
     card.appendChild(grid);
     card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:4px 0 2px', 'Your critter (a better best score earns more)'));
-    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
-    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = skOpen(e), bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
       const cv = document.createElement('canvas'); cv.width = 68; cv.height = 64; cv.style.cssText = 'width:34px;height:32px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); q.translate(17, 16); frogTo(q, e.k, 0, 0);
-      bt.append(cv, mk('div', '', open ? e.n : e.need.toLocaleString('en-US')+' points')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+      bt.append(cv, mk('div', '', open ? e.n : e.rail ? 'A train level' : e.need.toLocaleString('en-US')+' points')); if (open) bt.onclick = () => { if (!live()) return; REC.sk = e.k; saveRec(); closeHelp(); openHelp(0, born); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:13.5px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'cx-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    }
+    const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:13.5px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'cx-ok'; ok.onclick = () => { if (live()) closeHelp(); }; card.appendChild(ok);
     helpEl.appendChild(card); wrap.appendChild(helpEl); };
+  // 41o: Train Tracks starts from the start or end screen only (never over a waiting game), and goes back the same way
+  const railStart = () => { if (st == 'play' || overT > 0 || helpOpen || (st == 'ready' && resumed) || !railOpen()) return false; mode = 'r'; learn = false; prob = null; denLab = []; reset(); st = 'play'; best0 = rn('rb'); track(); say('TRAIN TRACKS', 'A lamp blinks before a train comes', 2.6); return true; };
+  const railBack = () => { if (st == 'play' || overT > 0 || helpOpen || mode != 'r' || (st == 'ready' && resumed)) return false; mode = 'c'; learn = learn0; reset(); st = 'ready'; return true; };
+  const rbPress = () => { if (overT > 0) return; if (mode == 'r') railBack(); else if (railOpen()) railStart(); else openHelp(1); };
+  // 41o: a pause is the PAUSED screen the game already had for a loaded save (nothing moves, the next press goes on)
+  const pause = () => { if (st != 'play' || helpOpen) return false; st = 'ready'; resumed = true; paused = true; pd = null; overT = .35; return true; };
+  const onBlur = () => { pause(); }, onVis = () => { if (document.hidden) pause(); };
+  window.addEventListener('blur', onBlur); document.addEventListener('visibilitychange', onVis);
+  // 41o: a save is checked before it is used. One that fails is never loaded and is handed back as it was until a new Critter Crossing game starts.
+  const okSnap = o => !!o && typeof o == 'object' && Number.isFinite(o.level) && o.level >= 1 && o.level < 1e5 && Number.isFinite(o.score) && o.score >= 0 && o.score < 1e13 && Number.isFinite(o.lives) && o.lives >= 1;
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
   const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
   window.addEventListener('keydown', helpKey, true);
 
   reset();
-  const R = api.resume; if (R && R.level) { level = R.level; score = R.score; lives = R.lives; dens = R.dens || [0,0,0,0,0]; shieldN = R.shieldN||0; lanes = mkLanes(); respawn(); api.score(score); resumed = true; newProb();
+  const R = api.resume; if (R && typeof R == 'object' && R.level && !okSnap(R)) badSnap = R;
+  else if (R && R.level) { level = Math.floor(R.level); score = Math.floor(R.score); lives = Math.max(1, A.lives(R.lives)); dens = Array.isArray(R.dens) && R.dens.length == 5 ? R.dens.map(v => v ? 1 : 0) : [0,0,0,0,0]; if (dens.every(Boolean)) dens = [0,0,0,0,0]; shieldN = Math.max(0, Math.floor(+R.shieldN || 0)); lanes = mkLanes(); respawn(); api.score(score); resumed = true; newProb();
     const n0 = k => Math.max(0, Math.floor(+R[k] || 0)); crossed = n0('crossed'); flies = n0('flies'); lostN = n0('lostN'); }
   // a game starts (or a saved one goes on) unless the card is open or the end screen has only just appeared (0.7 s)
-  const begin = () => { if (helpOpen || overT > 0 || st == 'play') return; if (st == 'dead') reset(); st = 'play'; best0 = rn('bs'); track(); };
+  const begin = () => { if (helpOpen || overT > 0 || st == 'play') return; const fresh = st == 'dead' || !resumed; if (st == 'dead') reset(); if (fresh && mode == 'c') badSnap = null; st = 'play'; paused = false; best0 = rn(bk()); track(); };
   const offK = A.keys(e=>{ if (helpOpen) return; const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
     if (st!='play') { if ((k==' ' || k=='Enter') && !e.repeat) begin(); return; }
     const m = {ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[k]; if (m && !e.repeat) hop(m[0],m[1]); });
   // 39f: a press on the start or end screen starts (or opens the card); in play a tap hops forward and a mouse drag hops the way it went (a finger swipe comes from the arcade as an arrow key)
   const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX - r.left)*w/r.width, y:(e.clientY - r.top)*h/r.height}; };
   let pd = null;
-  c.addEventListener('pointerdown', e => { if (helpOpen) return; if (st != 'play') { const q = pt(e); if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } begin(); return; } pd = {x:e.clientX, y:e.clientY, t:performance.now()}; });
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; const q = pt(e), inb = (B2, pad) => q.x >= B2.x - pad && q.x <= B2.x + B2.w + pad && q.y >= B2.y - pad && q.y <= B2.y + B2.h + pad;
+    if (st != 'play') { if (inb(HB, 0)) { openHelp(0); return; } if (showRB() && inb(RB, 0)) { rbPress(); return; } begin(); return; }
+    if (inb(PB, 6)) { pause(); return; }
+    pd = {x:e.clientX, y:e.clientY, t:performance.now()}; });
   c.addEventListener('pointerup', e => { if (!pd) return; const dx = e.clientX - pd.x, dy = e.clientY - pd.y, d = Math.hypot(dx, dy), ms = performance.now() - pd.t; pd = null; if (st != 'play' || helpOpen) return;
     if (d < 14 && ms < 450) hop(0, -1); else if (d >= 28 && e.pointerType == 'mouse') { if (Math.abs(dx) > Math.abs(dy)) hop(dx > 0 ? 1 : -1, 0); else hop(0, dy > 0 ? 1 : -1); } });
   c.addEventListener('pointercancel', () => { pd = null; });
   const offL = A.loop(dt=>{ A.mood(() => ({danger: st=="play" && lives==1, boss: false})); if (st=='play') tick(dt); fxStep(dt); draw(); });
   // 39f: the snapshot gained this game's three counters (dens reached, fireflies, misses); an old one without them loads with zeros
-  api.snap && api.snap(()=> st=='play' || (st=='ready' && resumed) ? {level,score,lives,dens,shieldN,crossed,flies,lostN} : null);
-  A._dbg = A._dbg || {}; A._dbg.cross = { gp: () => ({st, level, score, lives, dens:dens.slice(), px, pr, furthest, shieldN, slowT, deadT, deadMsg, overT, crossed, flies, lostN, pops:pops.map(q => q.txt), sparks:sparks.length, shT, ban:banner && banner.t > 0 ? banner.txt : '', banSub:banner && banner.t > 0 ? banner.sub || '' : '', banQ:banQ.map(q => q.txt), helpOpen, HB, rec:REC, recBad, look:skNow(), newSk, newBest, resumed, face, hopA, pickup:pickup && {x:pickup.x, kind:pickup.kind}, fly:fly ? fly.i : -1, isTouch:TOUCH, lanes:lanes.map(l => [l.r, l.kind, l.objs.length, l.sp])}),
-    help: () => openHelp(),
-    set: o => { if (o.px != null) px = o.px; if (o.pr != null) { pr = o.pr; furthest = Math.min(furthest, pr); } if (o.lives != null) lives = o.lives; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.level != null) { level = o.level; lanes = mkLanes(); } if (o.shieldN != null) shieldN = o.shieldN; if (o.dens) dens = o.dens.slice(); if (o.pickup !== undefined) pickup = o.pickup; if (o.fly !== undefined) { fly = o.fly == null ? null : {i:o.fly, t:5}; flyT = 99; } if (o.time != null) time = o.time; },
+  // 41o: a Train Tracks run is never the saved game; a save that failed its check is handed back instead of being dropped
+  const snapFn = () => mode == 'c' && (st=='play' || (st=='ready' && resumed)) ? {level,score,lives,dens:dens.slice(),shieldN,crossed,flies,lostN} : badSnap;
+  api.snap && api.snap(snapFn);
+  A._dbg = A._dbg || {}; A._dbg.cross = { gp: () => ({st, level, score, lives, dens:dens.slice(), px, pr, furthest, shieldN, slowT, deadT, deadMsg, overT, crossed, flies, lostN, pops:pops.map(q => q.txt), sparks:sparks.length, shT, ban:banner && banner.t > 0 ? banner.txt : '', banSub:banner && banner.t > 0 ? banner.sub || '' : '', banQ:banQ.map(q => q.txt), helpOpen, HB, rec:REC, recBad, look:skNow(), newSk, newBest, resumed, face, hopA, pickup:pickup && {x:pickup.x, kind:pickup.kind}, fly:fly ? fly.i : -1, isTouch:TOUCH, mode, paused, railOpen:railOpen(), helpPage, bad:!!badSnap, warn:Object.assign({}, warnT), puffs:puffs.length, PB, RB, showRB:showRB(), time, lanes:lanes.map(l => [l.r, l.kind, l.objs.length, l.sp])}),
+    help: pg => openHelp(pg), rail: () => railStart(), back: () => railBack(), pause: () => pause(), snapNow: () => snapFn(), objs: r => { const l = laneOf(r); return l ? l.objs.map(o => ({x:o.x, len:o.len})) : null; }, laneSet: (r, list) => { const l = laneOf(r); l.objs = list.map(o => ({x:o.x, len:o.len || l.len, ph:0, dive:false})); },
+    set: o => { if (o.px != null) px = o.px; if (o.pr != null) { pr = o.pr; furthest = Math.min(furthest, pr); } if (o.lives != null) lives = o.lives; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.level != null) { level = o.level; lanes = mkLanes(); } if (o.shieldN != null) shieldN = o.shieldN; if (o.dens) dens = o.dens.slice(); if (o.pickup !== undefined) pickup = o.pickup; if (o.fly !== undefined) { fly = o.fly == null ? null : {i:o.fly, t:5}; flyT = 99; } if (o.time != null) time = o.time; if (o.rec) { Object.assign(REC, o.rec); saveRec(); } if (o.sp) { const l = laneOf(o.sp[0]); if (l) l.sp = o.sp[1]; } },
     // stop every lane; put things in lane r at these x places (an empty list clears the lane)
     still: () => { lanes.forEach(l => { l.sp = 0; }); }, lane: (r, xs) => { const l = laneOf(r); l.objs = xs.map(x => ({x, len:l.len, ph:0, dive:false})); },
     snap: () => ({level,score,lives,dens,shieldN,crossed,flies,lostN}) };
-  return ()=>{ offK(); offL(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.cross; } catch(e) {} };
+  return ()=>{ offK(); offL(); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', onBlur); document.removeEventListener('visibilitychange', onVis); closeHelp(); saveRec(); try { delete A._dbg.cross; } catch(e) {} };
 }});
 
 // ================= TIMBER STACK (falling blocks) =================
