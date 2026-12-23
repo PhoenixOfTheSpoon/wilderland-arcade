@@ -35,40 +35,67 @@ A.register('sokoban', { mount(host, api){
     ['#########','#   #   #','# $ . $ #','#  .@.  #','# $ . $ #','#   #   #','#########'],
     ['##########','#    #   #','# $$ # . #','#  $   . #','## @ $ . #','#  ### . #','#        #','##########'],
   ];
+  // 41m (Games Polish, lap 2): NIGHT CAMP, a second set of 8 hand-made levels. Each one is checked with the same solver (dev-tests/gp-sokoban-lap2.js runs it on all of them).
+  // It pays no points and no tickets and never reaches api.score / api.over / the level unlock: it only lights lanterns in the record file.
+  const LV2 = [
+    [' ######','##    #','#  ## #','# $ $ #','#. @ .#','#######'],
+    ['#######','#  .  #','# $#$ #','#  @  #','#  .  #','#######'],
+    ['  ##### ','###   # ','#. $# ##','#. $   #','#. $ @ #','########'],
+    ['  ######','###    #','#  $## #','# #  . #','#  $ #.#','## @   #',' #######'],
+    ['########','#.  #  #','#  $   #','# #$## #','#  $  .#','#@   #.#','########'],
+    ['  #####  ','###   ###','#  $ $  #','# #.#.# #','#  $ $  #','###.@.###','  #####  '],
+    ['#########','#   #   #','# $ # ..#','# $   . #','# $ #   #','#  @#####','#####    '],
+    ['##########','#   ##   #','# $    $ #','#  #..#  #','## #..# ##','#  $  $  #','#   @    #','##########'],
+  ];
+  const NEED_N = 4;   /* different Crate Camp levels solved before Night Camp opens */
+  let helpAt = 0, mode = 'c', keep = null, badSnap = null, helpPage = 0, oneT = 0, nbNote = 0, nDone = 0, quizUp = false, prKey = '', PR = [];
+  const LVS = () => mode == 'n' ? LV2 : LV;
   let lvl = 0, map, P, moves, hist, score = 0, solved = 0, st = 'ready', t = 0, swipe = null, quizUsed = false;
   // ---- 39c: records on this device (they only ever get better), camper looks, effects ----
   let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-crate-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o) && (o.bm == null || (typeof o.bm == 'object' && !Array.isArray(o.bm)))) REC = o; else recBad = true; } } catch(e) { recBad = true; }
   const rn = k => +REC[k] || 0, bmOf = i => { const b = REC.bm ? +REC.bm[i] : 0; return b > 0 ? b : 0; }, doneN = () => { let n = 0; for (let i = 0; i < LV.length; i++) if (bmOf(i)) n++; return n; };
+  const nbOf = i => { const b = REC.nb && typeof REC.nb == 'object' ? +REC.nb[i] : 0; return b > 0 ? b : 0; }, nightN = () => { let n = 0; for (let i = 0; i < LV2.length; i++) if (nbOf(i)) n++; return n; }, nightOpen = () => doneN() >= NEED_N, nlOpen = i => nightOpen() && i >= 0 && i < LV2.length && (i == 0 || nbOf(i - 1) > 0);
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-crate-rec', JSON.stringify(REC)); } catch(e) {} };
-  const SK = [{k:'plain', n:'Plain', need:0}, {k:'scarf', n:'Scarf', need:3}, {k:'hat', n:'Ranger Hat', need:6}, {k:'star', n:'Gold Star', need:12}];
-  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && doneN() >= e.need ? e.k : 'plain'; };
+  const SK = [{k:'plain', n:'Plain', need:0}, {k:'scarf', n:'Scarf', need:3}, {k:'hat', n:'Ranger Hat', need:6}, {k:'star', n:'Gold Star', need:12}, {k:'lamp', n:'Lantern', need:0, night:1}];
+  const skOpen = e => e.night ? nightN() >= LV2.length : doneN() >= e.need;
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && skOpen(e) ? e.k : 'plain'; };
   let won = false, loadTk = 0, face = [0, 1], aP = null, aC = null, pops = [], parts = [], pulses = [], banT = 0, banTxt = '', banQ = [], overT = 0, finT = 0, bumpT = 0, newSk = '', helpOpen = false, helpEl = null, pushes = 0;
   const HB = {x:w/2 - 78, y:h/2 + 62, w:156, h:40};    /* the How to play button on the start and end screens */
+  const NB = {x:w/2 - 98, y:h/2 + 156, w:196, h:36};   /* 41m: Night Camp (opens the card on its Night Camp page) */
   const OB = {x:w/2 - 98, y:h/2 + 112, w:196, h:36};   /* Start at level 1 (only shown when there is a later level to continue from) */
   const inB = (b, q) => q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h;
   const burst = (x, y, n, sp, cols) => { if (A.lowFx) return; for (let i = 0; i < n; i++) { const a = Math.random()*TAU, v = sp*(.35 + Math.random()*.65); parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.45 + Math.random()*.35, col:cols[i % cols.length], sz:2 + Math.random()*2.5}); } if (parts.length > 90) parts.splice(0, parts.length - 90); };
   const banner = s2 => { if (banT > 0) { if (banQ.length < 3) banQ.push(s2); } else { banTxt = s2; banT = 1.7; } };
-  const load = () => { if (__skip) { __skip = false; return; } try { if (typeof hints != 'undefined' && hints) hints.reset(); } catch(e){} map = LV[lvl].map(r => r.padEnd(Math.max(...LV[lvl].map(x => x.length)), ' ').split('')); moves = 0; hist = []; quizUsed = false;
+  const load = () => { if (__skip) { __skip = false; return; } try { if (typeof hints != 'undefined' && hints) hints.reset(); } catch(e){} map = LVS()[lvl].map(r => r.padEnd(Math.max(...LVS()[lvl].map(x => x.length)), ' ').split('')); moves = 0; hist = []; quizUsed = false;
     map.forEach((row, y) => row.forEach((ch, x) => { if (ch == '@' || ch == '+') { P = {x, y}; row[x] = ch == '+' ? '.' : ' '; } })); aP = aC = null; face = [0, 1]; };
   const isCrate = ch => ch == '$' || ch == '*', isTgt = ch => ch == '.' || ch == '*';
   const geo = () => { const S = cellSize(); return {S, ox:(w - map[0].length*S)/2, oy:50 + Math.max(0, Math.floor((h - 110 - map.length*S)/2))}; };
   // 39c: what the player sees and hears around a move (the rules themselves are in move())
   const onBump = (dx, dy) => { face = [dx, dy]; if (bumpT > 0) return; bumpT = .22; A.tone(110, .05, 'sine', .04); if (!A.lowFx) aP = {bump:1, dx, dy, t:0}; };
   const onStep = (dx, dy) => { face = [dx, dy]; aP = A.lowFx ? null : {dx, dy, t:0}; };
-  const onPush = (bx, by, dx, dy, home) => { pushes++; REC.pu = rn('pu') + 1; aC = A.lowFx ? null : {x:bx, y:by, dx, dy, t:0};
+  const onPush = (bx, by, dx, dy, home) => { pushes++; if (mode == 'n') REC.np = rn('np') + 1; else REC.pu = rn('pu') + 1; aC = A.lowFx ? null : {x:bx, y:by, dx, dy, t:0};
     if (home) { const G = geo(), X = G.ox + bx*G.S + G.S/2, Y = G.oy + by*G.S + G.S/2, left = map.flat().filter(c2 => c2 == '$').length; A.tone(520 + 70*Math.min(6, map.flat().filter(c2 => c2 == '*').length), .09, 'triangle', .05); pulses.push({x:bx, y:by, t:0}); burst(X, Y, 10, 120, ['#F6D365', '#8FCB8A', '#FBF7EE']); if (left) pops.push({x:X, y:Y - G.S*.5, txt:left + ' to go', t:0}); } };
   const onSolved = (i, mv, gain) => { const old = bmOf(i), had = doneN(), sk0 = skNow(); if (!REC.bm || typeof REC.bm != 'object') REC.bm = {}; if (!old || mv < old) REC.bm[i] = mv; REC.n = rn('n') + 1; if (score > rn('bs')) REC.bs = score;
     banner('LEVEL ' + (i + 1) + ' DONE  ·  ' + mv + ' moves  ·  +' + A.fmt(gain)); if (old && mv < old) banner('NEW BEST: ' + mv + ' moves (was ' + old + ')');
     const got = SK.filter(e => e.need > had && e.need <= doneN()).pop(); if (got) { if (REC.sk == null || REC.sk == sk0) REC.sk = got.k; newSk = got.n; banner('NEW LOOK: ' + got.n.toUpperCase()); }
     saveRec(); burst(w/2, 120, 26, 220, ['#F6D365', '#8FCB8A', '#E7A04A', '#FBF7EE']); };
+  // 41m: a solved night level only writes the record file (fewest moves, lanterns); the next one comes after the same 0.9 s wait
+  const nightSolved = () => { const i = lvl, old = nbOf(i), had = nightN(), sk0 = skNow(); if (!REC.nb || typeof REC.nb != 'object' || Array.isArray(REC.nb)) REC.nb = {}; if (!old || moves < old) REC.nb[i] = moves; REC.nn = rn('nn') + 1; nDone++; A.sfx('win');
+    banner('NIGHT ' + (i + 1) + ' DONE  ·  ' + moves + ' moves' + (old ? '' : '  ·  LANTERN LIT')); if (old && moves < old) banner('NEW BEST: ' + moves + ' moves (was ' + old + ')');
+    if (had < LV2.length && nightN() >= LV2.length) { if (REC.sk == null || REC.sk == sk0) REC.sk = 'lamp'; newSk = 'Lantern'; banner('NEW LOOK: LANTERN'); }
+    saveRec(); burst(w/2, 120, 26, 220, ['#F6D365', '#FBF7EE', '#E7A04A', '#9FB8D8']);
+    if (lvl + 1 >= LV2.length) { st = 'over'; overT = .7; finT = 0; } else { won = true; const tk = ++loadTk; setTimeout(() => { if (tk != loadTk) return; won = false; lvl++; load(); }, 900); } };
+  const nightStart = i => { if (st == 'play' || overT > 0 || __skip || quizUp || !nlOpen(i)) return false; closeHelp(); loadTk++; won = false; newSk = ''; pops.length = 0; parts.length = 0; pulses.length = 0; banT = 0; banQ.length = 0; finT = 0; oneT = 0; pushes = 0; nDone = 0; mode = 'n'; lvl = i; st = 'play'; load(); A.sfx('blip'); return true; };
+  const backToClassic = () => { if (mode != 'n' || st == 'play' || overT > 0 || helpOpen) return; loadTk++; won = false; mode = 'c'; st = 'ready'; newSk = ''; banT = 0; banQ.length = 0; lvl = startLvl(); load(); overT = .3; };
   const endRun = () => { REC.g = rn('g') + 1; if (score > rn('bs')) REC.bs = score; saveRec(); overT = .7; finT = 0; };
   const move = (dx, dy) => { if (st != 'play' || won) return; let pushed = false; const nx = P.x+dx, ny = P.y+dy, ch = map[ny][nx]; if (ch == '#') { if (!hintBusy) onBump(dx, dy); return; }
     if (isCrate(ch)) { const bx = nx+dx, by = ny+dy, bc = map[by][bx]; if (bc == '#' || isCrate(bc)) { if (!hintBusy) onBump(dx, dy); return; } hist.push({P:{...P}, m:map.map(r => r.slice())}); map[by][bx] = bc == '.' ? '*' : '$'; map[ny][nx] = ch == '*' ? '.' : ' '; A.tone(220,.05,'square',.04);  pushed = true; onPush(bx, by, dx, dy, bc == '.'); }
     else hist.push({P:{...P}, m:map.map(r => r.slice())});
     P.x = nx; P.y = ny; moves++; A.sfx('step'); onStep(dx, dy);
     if (pushed && !hintBusy) { try { if (solveFrom(map, P, 1).dead) { hintMsg = 'That crate is stuck now · ' + (TOUCH ? 'tap Undo' : 'press Undo (Z)') + ' or ask for a Hint'; hintT = 3.5; A.sfx('bad'); } } catch(e){} }
+    if (mode == 'n') { if (!map.some(r => r.includes('$'))) nightSolved(); return; }
     if (!map.some(r => r.includes('$'))) { const par = LV[lvl].join('').split('').filter(c2 => c2 == '$' || c2 == '*').length * 8 + 6; const gain = Math.max(50, 300 + (par - moves)*10) * (1 + lvl*.25);
-      score += Math.round(gain); solved++; api.score(score); A.sfx('win'); onSolved(lvl, moves, Math.round(gain)); try { const gd = api.gdata ? api.gdata() : {}; if (lvl+2 > (gd.unlocked||1)) api.setGdata && api.setGdata({unlocked: Math.min(LV.length, lvl+2)}); } catch(e){} if (A.learnOn && A.learnOn()) learn2(host, api, 'LEVEL DONE! BONUS QUESTION FOR +150', () => { score += 150; api.score(score); }, () => {}); stat(api,'sokoLevel',lvl+1,'max'); lvl++; if (lvl >= LV.length) { st = 'over'; endRun(); api.over(score); }
+      score += Math.round(gain); solved++; api.score(score); A.sfx('win'); onSolved(lvl, moves, Math.round(gain)); try { const gd = api.gdata ? api.gdata() : {}; if (lvl+2 > (gd.unlocked||1)) api.setGdata && api.setGdata({unlocked: Math.min(LV.length, lvl+2)}); } catch(e){} if (A.learnOn && A.learnOn()) quizUp = learn2(host, api, 'LEVEL DONE! BONUS QUESTION FOR +150', () => { quizUp = false; score += 150; api.score(score); }, () => { quizUp = false; }); stat(api,'sokoLevel',lvl+1,'max'); lvl++; if (lvl >= LV.length) { st = 'over'; endRun(); api.over(score); }
       else { /* 39c: nothing moves until the next level is on the table (a key in this gap used to count the level again) */ won = true; const tk = ++loadTk; setTimeout(() => { if (tk != loadTk) return; won = false; load(); }, 900); } } };
   // ---- hints: a real solver works out the best next push from wherever you are, then walks you there and does it ----
   const solveFrom = (m, p0, limit) => { const Hh = m.length, Ww = m[0].length, D4 = [[1,0],[-1,0],[0,1],[0,-1]];
@@ -109,17 +136,24 @@ A.register('sokoban', { mount(host, api){
   // 39c: Undo, Restart and Finish only act on a level that is being played (R on the start screen used to throw a saved game away)
   const undoKey = () => { if (st != 'play' || won || hintBusy) return; if (hist.length) A.tone(300, .04, 'sine', .03); undo(); };
   const restart = () => { if (st != 'play' || won || hintBusy) return; load(); };
-  const finish = () => { if (st != 'play') return; if (finT > 0) { st = 'over'; endRun(); api.over(score); } else { finT = 3; A.tone(420, .05, 'sine', .03); } };   /* asks once, so a stray tap cannot end the game */
+  const finish = () => { if (st != 'play') return; if (mode == 'n') { if (finT > 0) { loadTk++; won = false; st = 'over'; overT = .7; finT = 0; } else { finT = 3; A.tone(420, .05, 'sine', .03); } return; } if (finT > 0) { st = 'over'; endRun(); api.over(score); } else { finT = 3; A.tone(420, .05, 'sine', .03); } };   /* asks once, so a stray tap cannot end the game */
   // a game starts (or a saved one goes on) unless the card is open or the end screen has only just appeared (0.7 s)
-  const begin = one => { if (helpOpen || overT > 0) return; loadTk++; won = false; newSk = ''; pops.length = 0; parts.length = 0; pulses.length = 0; banT = 0; banQ.length = 0; finT = 0; pushes = 0;
+  const begin = one => { if (helpOpen || overT > 0) return; if (mode == 'n') { backToClassic(); return; }
+    if (one && __skip && oneT <= 0) { oneT = 3; A.tone(420, .05, 'sine', .03); return; }   /* 41m: Start at level 1 asks once more when it would drop a saved game */
+    oneT = 0; keep = null; badSnap = null; loadTk++; won = false; newSk = ''; pops.length = 0; parts.length = 0; pulses.length = 0; banT = 0; banQ.length = 0; finT = 0; pushes = 0;
     if (one) { __skip = false; lvl = 0; score = 0; solved = 0; } else if (!__skip) { lvl = startLvl(); score = 0; solved = 0; } st = 'play'; load(); api.score(score); };
-  const showOne = () => st != 'play' && (__skip || startLvl() > 0);
+  const showOne = () => st != 'play' && mode == 'c' && (__skip || startLvl() > 0);
+  const nbPress = () => { if (__skip) nbNote = 3; openHelp(1); };
   const offK = A.keys(e => { if (e.type != 'keydown') return; if (helpOpen) return false; const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; const m = {ArrowLeft:[-1,0], a:[-1,0], ArrowRight:[1,0], d:[1,0], ArrowUp:[0,-1], w:[0,-1], ArrowDown:[0,1], s:[0,1]}[k];
     if (st != 'play' && k == '1') { begin(true); return; }
     if (st != 'play' && (k == ' ' || k == 'Enter')) { if (!e.repeat) begin(false); return; } if (m) move(...m); if (k == 'z' || k == 'u' || k == 'Backspace') undoKey(); if (k == 'r') restart(); if (k == 'n' && st == 'play' && !e.repeat) finish(); });
-  c.addEventListener('pointerdown', e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play') { if (inB(HB, q)) { openHelp(); return; } if (showOne() && inB(OB, q)) { begin(true); return; } begin(false); return; }
-    if (q.y > h - 48) { if (q.x < w/3) undoKey(); else if (q.x < 2*w/3) restart(); else finish(); return; } swipe = q; try { c.setPointerCapture(e.pointerId); } catch(e2) {} });
-  c.addEventListener('pointerup', e => { if (!swipe) return; const q = pt(c, e, w, h), dx = q.x - swipe.x, dy = q.y - swipe.y; swipe = null;
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play') { if (inB(HB, q)) { openHelp(); return; } if (showOne() && inB(OB, q)) { begin(true); return; } if (inB(NB, q)) { nbPress(); return; } begin(false); return; }
+    if (q.y > h - 48) { if (q.x < w/3) undoKey(); else if (q.x < 2*w/3) restart(); else finish(); return; } swipe = {x:q.x, y:q.y, cx:q.x, cy:q.y, t0:performance.now(), n:0, last:0, stop:false}; try { c.setPointerCapture(e.pointerId); } catch(e2) {} });
+  // 41m: swipe and keep the finger down to keep walking (a quick swipe is still one step; a held walk stops at a wall and after one push)
+  c.addEventListener('pointermove', e => { if (!swipe) return; const q = pt(c, e, w, h); swipe.cx = q.x; swipe.cy = q.y; });
+  const holdWalk = () => { if (!swipe || swipe.stop || st != 'play' || won || hintBusy || helpOpen) return; const now = performance.now(), dx = swipe.cx - swipe.x, dy = swipe.cy - swipe.y; if (Math.hypot(dx, dy) < 15 || now - swipe.t0 < 350 || now - swipe.last < 170) return;
+    const m0 = moves, p0 = pushes; if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy)); swipe.n++; swipe.last = now; if (moves == m0 || pushes != p0) swipe.stop = true; };
+  c.addEventListener('pointerup', e => { if (!swipe) return; const walked = swipe.n > 0; const q = pt(c, e, w, h), dx = q.x - swipe.x, dy = q.y - swipe.y; swipe = null; if (walked) return;
     if (Math.hypot(dx, dy) < 15) { const G = geo(), S = G.S, tx = (q.x - G.ox)/S - .5 - P.x, ty = (q.y - G.oy)/S - .5 - P.y; if (Math.abs(tx) < .5 && Math.abs(ty) < .5) return;   /* 39c: a tap on the camper itself is not a move (it used to count one) */ if (Math.abs(tx) > Math.abs(ty)) move(Math.sign(tx), 0); else move(0, Math.sign(ty)); }
     else if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy)); });
   c.addEventListener('pointercancel', () => { swipe = null; });
@@ -138,7 +172,27 @@ A.register('sokoban', { mount(host, api){
     const ex = f[0]*S*.07, ey = f[1]*S*.06 - S*.04; q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(-S*.11 + ex, ey, S*.085, 0, TAU); q.arc(S*.11 + ex, ey, S*.085, 0, TAU); q.fill(); q.fillStyle = INK; q.beginPath(); q.arc(-S*.11 + ex*1.5, ey + f[1]*S*.02 + S*.01, S*.042, 0, TAU); q.arc(S*.11 + ex*1.5, ey + f[1]*S*.02 + S*.01, S*.042, 0, TAU); q.fill();
     if (look == 'scarf') { q.fillStyle = '#C8503C'; q.beginPath(); q.moveTo(-S*.24, S*.17); q.lineTo(S*.24, S*.17); q.lineTo(0, S*.4); q.closePath(); q.fill(); q.stroke(); }
     if (look == 'hat' || look == 'star') { q.fillStyle = look == 'star' ? '#3F6E55' : '#7A5A36'; rr(q, -S*.19, -S*.5, S*.38, S*.24, 4); q.fill(); q.stroke(); q.beginPath(); q.ellipse(0, -S*.27, S*.36, S*.075, 0, 0, TAU); q.fill(); q.stroke(); }
+    if (look == 'lamp') lampTo(q, S*.37, S*.16, S/72, true);
     if (look == 'star') { q.fillStyle = '#F2C230'; q.lineWidth = 2; star5(q, 0, -S*.385, S*.11); q.fill(); q.stroke(); } };
+  // 41m: a lantern (Night Camp), and the camp around the board: a tent, a fire, pines and a log pile, each drawn only where the board leaves room
+  const lampTo = (q, x, y, k, lit) => { q.save(); q.translate(x, y); q.scale(k, k); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2.5; q.beginPath(); q.arc(0, -11, 6, Math.PI, 0); q.stroke();
+    q.fillStyle = '#7A5A36'; rr(q, -7, -12, 14, 5, 2); q.fill(); q.stroke(); q.fillStyle = lit ? '#F6D365' : '#A9A496'; rr(q, -9, -7, 18, 17, 4); q.fill(); q.stroke();
+    if (lit) { q.fillStyle = '#E7833A'; q.beginPath(); q.moveTo(0, -3); q.quadraticCurveTo(5, 3, 0, 7); q.quadraticCurveTo(-5, 3, 0, -3); q.fill(); }
+    q.fillStyle = '#7A5A36'; rr(q, -10, 10, 20, 5, 2); q.fill(); q.stroke(); q.restore(); };
+  const tentTo = (q, x, y) => { q.lineJoin = 'round'; q.lineCap = 'round'; q.strokeStyle = INK; q.lineWidth = 2.5; q.beginPath(); q.moveTo(x, y - 24); q.lineTo(x, y - 31); q.stroke();
+    q.fillStyle = '#D9A441'; q.beginPath(); q.moveTo(x - 40, y + 24); q.lineTo(x, y - 24); q.lineTo(x + 40, y + 24); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = '#C8843A'; q.beginPath(); q.moveTo(x + 40, y + 24); q.lineTo(x, y - 24); q.lineTo(x + 16, y + 24); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = '#5A4028'; q.beginPath(); q.moveTo(x - 12, y + 24); q.lineTo(x, y - 2); q.lineTo(x + 12, y + 24); q.closePath(); q.fill(); q.stroke(); q.lineCap = 'butt'; };
+  const fireTo = (q, x, y, tt) => { const k = A.lowFx ? 1 : 1 + .09*Math.sin(tt*9) + .05*Math.sin(tt*14.3); q.lineJoin = 'round'; q.lineCap = 'round';
+    for (let i = 0; i < 7; i++) { const a2 = i*TAU/7; q.fillStyle = i % 2 ? '#8E897C' : '#A9A496'; q.strokeStyle = INK; q.lineWidth = 2; q.beginPath(); q.arc(x + Math.cos(a2)*20, y + 10 + Math.sin(a2)*9, 5, 0, TAU); q.fill(); q.stroke(); }
+    [[-13, 14, 13, 4], [13, 14, -13, 4]].forEach(([x1, y1, x2, y2]) => { q.strokeStyle = INK; q.lineWidth = 9; q.beginPath(); q.moveTo(x + x1, y + y1); q.lineTo(x + x2, y + y2); q.stroke(); q.strokeStyle = '#8D5B1D'; q.lineWidth = 4.5; q.stroke(); });
+    const fl = (hh, ww, col, line) => { q.fillStyle = col; q.beginPath(); q.moveTo(x, y + 8 - hh*k); q.quadraticCurveTo(x + ww*1.5, y + 2, x, y + 10); q.quadraticCurveTo(x - ww*1.5, y + 2, x, y + 8 - hh*k); q.closePath(); q.fill(); if (line) { q.strokeStyle = INK; q.lineWidth = 2.5; q.stroke(); } };
+    fl(30, 11, '#E7833A', true); fl(17, 6, '#F6D365', false); q.lineCap = 'butt'; };
+  const pineTo = (q, x, y) => { q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2.5; q.fillStyle = '#7A5A36'; rr(q, x - 4, y + 16, 8, 13, 2); q.fill(); q.stroke();
+    [[20, 20, 2], [16, 6, -12], [12, -7, -24]].forEach(([hw, by, ty], i) => { q.fillStyle = i == 1 ? '#57915F' : '#4F8A5B'; q.beginPath(); q.moveTo(x - hw, y + by); q.lineTo(x, y + ty); q.lineTo(x + hw, y + by); q.closePath(); q.fill(); q.stroke(); }); };
+  const logsTo = (q, x, y) => { q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2.5; [[-30, 2, 52], [-18, -13, 46]].forEach(([dx, dy, ln]) => { q.fillStyle = '#9A6B3A'; rr(q, x + dx, y + dy, ln, 14, 7); q.fill(); q.stroke(); q.fillStyle = '#D9B37A'; q.beginPath(); q.ellipse(x + dx + ln - 6, y + dy + 7, 4.5, 6, 0, 0, TAU); q.fill(); q.stroke(); }); };
+  const PROPS = [['tent', 62, 82, 44, 32], ['fire', 420, 84, 28, 30], ['pine', 38, 432, 22, 32], ['logs', 422, 446, 34, 18], ['pine', 32, 258, 22, 32], ['pine', 448, 250, 22, 32], ['pine', 92, 440, 22, 32]];
+  const setProps = () => { const G = geo(), x0 = G.ox - 8, y0 = G.oy - 8, x1 = G.ox + map[0].length*G.S + 8, y1 = G.oy + map.length*G.S + 8; PR = PROPS.filter(([k, x, y, hw, hh]) => x + hw < x0 || x - hw > x1 || y + hh < y0 || y - hh > y1); };
   const pill = (x, y, ww, hh, fill) => { g.fillStyle = fill || 'rgba(20,32,24,.62)'; g.strokeStyle = INK; g.lineWidth = 2; rr(g, x, y, ww, hh, hh/2); g.fill(); g.stroke(); };
   const TUFT = (() => { let s = 4242; const r = () => (s = (s*16807) % 2147483647) / 2147483647; return Array.from({length:46}, () => ({x:r()*w, y:r()*h, k:r()})); })();
   const icon = (i, x, y, col) => { g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -149,18 +203,20 @@ A.register('sokoban', { mount(host, api){
   const overlay = (big, lines, tint) => { g.fillStyle = 'rgba(1,86,64,.86)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, big, w/2, h/2 - 92, w - 24);
     g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, w/2, h/2 - 56 + i*23, w - 28));
     g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 20); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25);
-    if (showOne()) { g.fillStyle = '#F6E3A1'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, OB.x, OB.y, OB.w, OB.h, 18); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 14px '+A.font; A.FT(g, 'Start at level 1' + (TOUCH ? '' : ' (press 1)'), w/2, OB.y + 23); } };
-  const fxStep = dt => { if (overT > 0) overT -= dt; if (finT > 0) finT -= dt; if (bumpT > 0) bumpT -= dt; if (hintT > 0) hintT -= dt;
+    if (showOne()) { g.fillStyle = '#F6E3A1'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, OB.x, OB.y, OB.w, OB.h, 18); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 14px '+A.font; A.FT(g, oneT > 0 ? 'Again: the saved game is dropped' : 'Start at level 1' + (TOUCH ? '' : ' (press 1)'), w/2, OB.y + 23, OB.w - 14); }
+    { const op = nightOpen(); g.fillStyle = op ? '#22344A' : '#EDE9D8'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, NB.x, NB.y, NB.w, NB.h, 18); g.fill(); g.stroke(); lampTo(g, NB.x + 24, NB.y + 18, .7, op); g.fillStyle = op ? '#F6E3A1' : '#015640'; g.font = '700 14px '+A.font; g.textAlign = 'center'; A.FT(g, op ? 'Night Camp  ·  ' + nightN() + '/' + LV2.length + ' lit' : 'Night Camp (locked)', w/2 + 10, NB.y + 23, NB.w - 60); } };
+  const fxStep = dt => { if (oneT > 0) oneT -= dt; if (nbNote > 0) nbNote -= dt; if (overT > 0) overT -= dt; if (finT > 0) finT -= dt; if (bumpT > 0) bumpT -= dt; if (hintT > 0) hintT -= dt;
     if (aP && (aP.t += dt) >= (aP.bump ? .14 : .09)) aP = null; if (aC && (aC.t += dt) >= .09) aC = null;
     for (let i = pops.length - 1; i >= 0; i--) if ((pops[i].t += dt) > .9) pops.splice(i, 1);
     for (let i = pulses.length - 1; i >= 0; i--) if ((pulses[i].t += dt) > .45) pulses.splice(i, 1);
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt; }
     if (banT > 0) { banT -= dt; if (banT <= 0 && banQ.length) { banTxt = banQ.shift(); banT = 1.7; } } };
-  const offL = A.loop(dt => { t += dt; fxStep(dt);
-    g.fillStyle = '#2F4A38'; g.fillRect(0,0,w,h);
-    g.lineCap = 'round'; g.lineWidth = 2; TUFT.forEach(q => { g.strokeStyle = q.k < .5 ? '#3E6149' : '#27402F'; g.beginPath(); g.moveTo(q.x - 4, q.y); g.lineTo(q.x - 2, q.y - 6 - q.k*3); g.moveTo(q.x, q.y); g.lineTo(q.x, q.y - 8 - q.k*3); g.moveTo(q.x + 4, q.y); g.lineTo(q.x + 2.5, q.y - 6 - q.k*3); g.stroke(); }); g.lineCap = 'butt';
+  const offL = A.loop(dt => { t += dt; fxStep(dt); holdWalk(); const NT = mode == 'n';
+    g.fillStyle = NT ? '#22323C' : '#2F4A38'; g.fillRect(0,0,w,h);
+    g.lineCap = 'round'; g.lineWidth = 2; TUFT.forEach(q => { g.strokeStyle = NT ? (q.k < .5 ? '#2E4450' : '#1A2830') : q.k < .5 ? '#3E6149' : '#27402F'; g.beginPath(); g.moveTo(q.x - 4, q.y); g.lineTo(q.x - 2, q.y - 6 - q.k*3); g.moveTo(q.x, q.y); g.lineTo(q.x, q.y - 8 - q.k*3); g.moveTo(q.x + 4, q.y); g.lineTo(q.x + 2.5, q.y - 6 - q.k*3); g.stroke(); }); g.lineCap = 'butt';
+    if (map) { const pk = mode + lvl + ':' + map.length + 'x' + map[0].length; if (pk != prKey) { prKey = pk; setProps(); } PR.forEach(([k, x, y]) => { if (k == 'tent') tentTo(g, x, y); else if (k == 'fire') fireTo(g, x, y, t); else if (k == 'pine') pineTo(g, x, y); else logsTo(g, x, y); }); }
     if (map) { const G = geo(), S = G.S, ox = G.ox, oy = G.oy;
-      map.forEach((row, y) => row.forEach((ch, x) => { if (ch == '#' || (ch == ' ' && !inside(x, y))) return; const X = ox + x*S, Y = oy + y*S; g.fillStyle = (x + y) % 2 ? '#D9C28A' : '#D1B97E'; g.fillRect(X, Y, S, S); }));
+      map.forEach((row, y) => row.forEach((ch, x) => { if (ch == '#' || (ch == ' ' && !inside(x, y))) return; const X = ox + x*S, Y = oy + y*S; g.fillStyle = NT ? ((x + y) % 2 ? '#C4B48C' : '#BBAA82') : (x + y) % 2 ? '#D9C28A' : '#D1B97E'; g.fillRect(X, Y, S, S); }));
       map.forEach((row, y) => row.forEach((ch, x) => { const X = ox + x*S, Y = oy + y*S; if (ch == '#') { wallTo(g, X, Y, S, x, y); return; } if (isTgt(ch)) markTo(g, X, Y, S); }));
       pulses.forEach(q => { const k = q.t/.45; g.strokeStyle = 'rgba(246,211,101,' + (1 - k) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(ox + q.x*S + S/2, oy + q.y*S + S/2, S*(.3 + k*.45), 0, TAU); g.stroke(); });
       map.forEach((row, y) => row.forEach((ch, x) => { if (!isCrate(ch)) return; let X = ox + x*S, Y = oy + y*S; if (aC && aC.x == x && aC.y == y) { const k = 1 - aC.t/.09; X -= aC.dx*S*k; Y -= aC.dy*S*k; } crateTo(g, X, Y, S, ch == '*'); }));
@@ -171,26 +227,42 @@ A.register('sokoban', { mount(host, api){
         g.fillStyle = '#F9BF01'; g.beginPath(); const ax = HX + hintMark.dx*S*.75, ay = HY + hintMark.dy*S*.75; g.moveTo(ax + hintMark.dx*10, ay + hintMark.dy*10); g.lineTo(ax - hintMark.dy*9, ay + hintMark.dx*9); g.lineTo(ax + hintMark.dy*9, ay - hintMark.dx*9); g.fill(); }
       parts.forEach(p => { g.globalAlpha = Math.min(1, p.life*3); g.fillStyle = p.col; g.fillRect(p.x - p.sz/2, p.y - p.sz/2, p.sz, p.sz); }); g.globalAlpha = 1;
       pops.forEach(q => { g.globalAlpha = Math.min(1, (0.9 - q.t)*3); g.font = '700 14px '+A.font; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(q.txt, q.x, q.y - q.t*26); g.fillStyle = '#FBF7EE'; g.fillText(q.txt, q.x, q.y - q.t*26); }); g.globalAlpha = 1; }
-    { const bm = bmOf(lvl), fl = map ? map.flat() : [], home = fl.filter(c2 => c2 == '*').length, all = home + fl.filter(c2 => c2 == '$').length;
+    if (NT && map && P) { /* night: one soft pool of lantern light around the camper */ const G = geo(), cx = G.ox + (P.x + .5)*G.S, cy = G.oy + (P.y + .5)*G.S, gr = g.createRadialGradient(cx, cy, 50, cx, cy, 300); gr.addColorStop(0, 'rgba(14,22,44,0)'); gr.addColorStop(1, 'rgba(14,22,44,.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+    { const bm = NT ? nbOf(lvl) : bmOf(lvl), fl = map ? map.flat() : [], home = fl.filter(c2 => c2 == '*').length, all = home + fl.filter(c2 => c2 == '$').length;
       pill(8, 8, 104, 30); pill(118, 8, 232, 30); pill(356, 8, 116, 30); g.fillStyle = '#FBF7EE'; g.font = '700 14px '+A.font; g.textAlign = 'center';
-      A.FT(g, 'Level '+Math.min(lvl+1, LV.length)+'/'+LV.length, 60, 28, 96); A.FT(g, 'Moves '+(moves||0)+(bm ? '  ·  Best '+bm : '')+'  ·  Home '+home+'/'+all, 234, 28, 220); g.fillStyle = '#F6D365'; A.FT(g, A.fmt(score||0), 414, 28, 104); }
-    [TOUCH ? 'Undo' : 'Undo (Z)', TOUCH ? 'Restart' : 'Restart (R)', finT > 0 ? (TOUCH ? 'Tap again' : 'Again to finish') : 'Finish, cash in'].forEach((tx, i) => { const hot = i == 2 && finT > 0; pill(8 + i*w/3, h-42, w/3-16, 34, hot ? '#F6D365' : 'rgba(20,32,24,.62)'); const col = hot ? INK : '#FBF7EE'; g.font = '700 13px '+A.font; g.textAlign = 'left'; const tw = g.measureText(tx).width, x0 = i*w/3 + w/6 - (tw + 24)/2; icon(i, x0 + 8, h-25, col); g.fillStyle = col; A.FT(g, tx, x0 + 24, h-20); });
+      A.FT(g, (NT ? 'Night ' : 'Level ')+Math.min(lvl+1, LVS().length)+'/'+LVS().length, 60, 28, 96); A.FT(g, 'Moves '+(moves||0)+(bm ? '  ·  Best '+bm : '')+'  ·  Home '+home+'/'+all, 234, 28, 220); g.fillStyle = '#F6D365'; A.FT(g, NT ? 'Lit ' + nightN() + '/' + LV2.length : A.fmt(score||0), 414, 28, 104); }
+    [TOUCH ? 'Undo' : 'Undo (Z)', TOUCH ? 'Restart' : 'Restart (R)', finT > 0 ? (TOUCH ? 'Tap again' : NT ? 'Again to leave' : 'Again to finish') : NT ? 'Back to camp' : 'Finish, cash in'].forEach((tx, i) => { const hot = i == 2 && finT > 0; pill(8 + i*w/3, h-42, w/3-16, 34, hot ? '#F6D365' : 'rgba(20,32,24,.62)'); const col = hot ? INK : '#FBF7EE'; g.font = '700 13px '+A.font; g.textAlign = 'left'; const tw = g.measureText(tx).width, x0 = i*w/3 + w/6 - (tw + 24)/2; icon(i, x0 + 8, h-25, col); g.fillStyle = col; A.FT(g, tx, x0 + 24, h-20); });
     if (hintT > 0) { g.fillStyle = 'rgba(0,0,0,.75)'; rr(g, 10, h - 84, w - 20, 34, 10); g.fill(); g.fillStyle = '#F9BF01'; g.textAlign = 'center'; let fs = 14; do { g.font = '700 ' + fs + 'px '+A.font; fs--; } while (fs > 9 && g.measureText(hintMsg).width > w - 36); A.FT(g, hintMsg, w/2, h - 62); }
     if (banT > 0 && st == 'play') { const k = Math.min(1, banT*4, (1.7 - banT)*6); g.globalAlpha = k; g.font = '700 15px '+A.font; const bw = Math.min(w - 24, g.measureText(banTxt).width + 36); pill(w/2 - bw/2, 46, bw, 34, '#F6E3A1'); g.fillStyle = '#015640'; g.textAlign = 'center'; A.FT(g, banTxt, w/2, 68, bw - 20); g.globalAlpha = 1; }
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke();
     if (st == 'ready') overlay('CRATE CAMP', __skip ? ['Saved game: level '+(lvl+1)+', '+(moves||0)+' moves made.', (TOUCH ? 'Tap' : 'Tap or press Space')+' to go on.'] : ['Push every crate onto a red circle.', 'You can push, never pull. One crate at a time.', TOUCH ? 'Swipe, or tap beside the camper.' : 'Arrow keys or W A S D. Z takes a move back.', (TOUCH ? 'Tap' : 'Tap or press Space')+' to '+(startLvl() > 0 ? 'go on from level '+(startLvl()+1)+'.' : 'start.')]);
-    if (st == 'over') overlay(solved >= LV.length ? 'ALL CRATES CAMPED!' : 'NICE PUSHING', [A.fmt(score||0)+' points  ·  '+solved+' level'+(solved == 1 ? '' : 's')+' this game', 'Crates ever pushed: '+A.fmt(rn('pu'))+'  ·  Levels ever solved: '+doneN()+'/'+LV.length, newSk ? 'New look earned: '+newSk+'!' : (score > 0 && score >= rn('bs') ? 'That is your best score here.' : 'Best score here: '+A.fmt(rn('bs'))), (TOUCH ? 'Tap' : 'Tap or press Space')+' to play again.'], solved >= LV.length ? '#F6D365' : null); });
+    if (st == 'over' && NT) overlay(nightN() >= LV2.length ? 'ALL LANTERNS LIT!' : 'NIGHT CAMP', [nDone + ' night level' + (nDone == 1 ? '' : 's') + ' solved this visit', 'Lanterns lit: ' + nightN() + '/' + LV2.length, newSk ? 'New look earned: ' + newSk + '!' : 'Night Camp pays no points and no tickets.', (TOUCH ? 'Tap' : 'Tap or press Space') + ' to go back to Crate Camp.'], '#F6D365');
+    else if (st == 'over') overlay(solved >= LV.length ? 'ALL CRATES CAMPED!' : 'NICE PUSHING', [A.fmt(score||0)+' points  ·  '+solved+' level'+(solved == 1 ? '' : 's')+' this game', 'Crates ever pushed: '+A.fmt(rn('pu'))+'  ·  Levels ever solved: '+doneN()+'/'+LV.length, newSk ? 'New look earned: '+newSk+'!' : (score > 0 && score >= rn('bs') ? 'That is your best score here.' : 'Best score here: '+A.fmt(rn('bs'))), (TOUCH ? 'Tap' : 'Tap or press Space')+' to play again.'], solved >= LV.length ? '#F6D365' : null); });
   const inside = (x, y) => { let l = false, r2 = false; for (let i = 0; i < x; i++) if (map[y][i] == '#') l = true; for (let i = x+1; i < map[y].length; i++) if (map[y][i] == '#') r2 = true; return l && r2; };
   // ---- 39c: How to play card (rules, the pieces, best moves for every level, records, camper looks) ----
   const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const openHelp = pg => { if (helpOpen || st == 'play') return; helpOpen = true; helpPage = pg == 1 ? 1 : 0; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'cc-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:460px;max-height:510px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpAt = performance.now(); const fresh = () => performance.now() - helpAt < 350; helpEl.onclick = () => { if (!fresh()) closeHelp(); };   /* 41m: on a phone the tap that opened the card also clicks whatever the card put under the finger: nothing in the card listens for the first 0.35 s */
     const line = (hd, tx) => { const d = mk('div', 'font-size:12px;line-height:1.27;margin:0 0 4px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
-    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 4px', 'How to play'));
+    { const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 3px'); ['How to play', 'Night Camp'].forEach((nm, i) => { const on = i == helpPage, tb = mk('button', 'flex:1;border:'+(on ? '2px' : '1.5px')+' solid '+INK+';border-radius:999px;padding:0 6px;line-height:1.2;font-family:'+A.font+';font-weight:700;font-size:'+(on ? 14 : 13)+'px;cursor:pointer;color:#015640;background:'+(on ? '#F6E3A1' : '#EDE9D8'), nm); tb.dataset.gp = 'cc-tab' + i; tb.onclick = () => { if (i == helpPage || fresh()) return; closeHelp(); openHelp(i); helpAt = 0; }; tabs.appendChild(tb); }); card.appendChild(tabs); }
+    const okBtn = () => { const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'cc-ok'; ok.onclick = () => { if (!fresh()) closeHelp(); }; card.appendChild(ok); helpEl.appendChild(card); wrapEl.appendChild(helpEl); };
+    if (helpPage == 1) { const op = nightOpen(), lit = nightN();
+      line('Night Camp.', LV2.length + ' more levels, played by lantern light. The rules are the same.');
+      line('No points.', 'Night Camp pays no points and no tickets, and it is not saved in the middle of a level. Each level you solve lights a lantern and keeps your fewest moves.');
+      line('Open.', 'Solve ' + NEED_N + ' different Crate Camp levels to open it. Each night level opens the next one.');
+      line('Lantern camper.', 'Light all ' + LV2.length + ' lanterns to earn the Lantern look for your camper.');
+      if (!op) { const d = mk('div', 'font-size:12.5px;font-weight:700;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:4px 8px;margin:4px 0', 'Locked: ' + doneN() + ' of ' + NEED_N + ' different levels solved so far.'); d.dataset.gp = 'cc-nlock'; card.appendChild(d); }
+      else if (__skip) { const d = mk('div', 'font-size:12.5px;font-weight:700;background:'+(nbNote > 0 ? '#F6D365' : '#F6E3A1')+';border:1.5px solid '+INK+';border-radius:8px;padding:4px 8px;margin:4px 0', 'A saved game is waiting. Go on with it or finish it first, then come back here.'); d.dataset.gp = 'cc-nwait'; card.appendChild(d); }
+      const tot = mk('div', 'font-size:13px;font-weight:700;margin:4px 0 3px', 'Lanterns lit: ' + lit + '/' + LV2.length); tot.dataset.gp = 'cc-ntot'; card.appendChild(tot);
+      const ng = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px'); ng.dataset.gp = 'cc-night';
+      LV2.forEach((_, i) => { const b = nbOf(i), can = nlOpen(i) && !__skip && !quizUp, bt = mk('button', 'border:1.5px solid '+INK+';border-radius:10px;background:'+(b ? '#DCEBD0' : can ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:12px;color:#015640;cursor:'+(can ? 'pointer' : 'default')+';opacity:'+(nlOpen(i) ? 1 : .55)); bt.dataset.nl = i; bt.dataset.open = nlOpen(i) ? '1' : '0'; bt.dataset.best = b;
+        const cv = document.createElement('canvas'); cv.width = 72; cv.height = 72; cv.style.cssText = 'width:36px;height:36px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); lampTo(q, 18, 19, 1, b > 0);
+        bt.append(cv, mk('div', '', 'Night ' + (i + 1)), mk('div', 'font-size:10.5px;font-weight:600', b ? 'Best ' + b + ' moves' : nlOpen(i) ? 'Play' : 'Locked')); if (can) bt.onclick = () => { if (!fresh()) nightStart(i); }; ng.appendChild(bt); });
+      card.appendChild(ng); okBtn(); return; }
     line('Goal.', 'Push every crate onto a red circle. A crate on a circle turns green and gets a tick.');
-    line('Move.', TOUCH ? 'Swipe the way you want to go, or tap beside the camper.' : 'Arrow keys or W A S D. On a touch screen: swipe, or tap beside the camper.');
+    line('Move.', TOUCH ? 'Swipe, or tap beside the camper. Hold a swipe to keep walking.' : 'Arrow keys or W A S D. With a finger: swipe (hold it to keep walking) or tap beside the camper.');
     line('Push.', 'Walk into a crate to push it. You can never pull, and never push two at once. A crate in a corner with no circle is stuck.');
     line('Undo.', (TOUCH ? 'Undo' : 'Z')+' takes back one move (it still counts as a move). '+(TOUCH ? 'Restart' : 'R')+' starts the level again. Hint walks you to the next right push.');
     line('Score.', 'Fewer moves is more points, and later levels are worth more. Finish ends the game and cashes in; it asks twice.');
@@ -205,24 +277,31 @@ A.register('sokoban', { mount(host, api){
     [['Best score', rn('bs'), 'bs'], ['Levels solved', rn('n'), 'n'], ['Crates pushed', rn('pu'), 'pu'], ['Games finished', rn('g'), 'g']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 2px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
     card.appendChild(grid);
     card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:4px 0 2px', 'Your camper (solve more different levels to earn more)'));
-    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur = skNow(), dn = doneN();
-    SK.forEach(e => { const open = dn >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); const cur = skNow(), dn = doneN();
+    SK.forEach(e => { const open = skOpen(e), bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
       const cv = document.createElement('canvas'); cv.width = 72; cv.height = 72; cv.style.cssText = 'width:36px;height:36px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); q.translate(18, 21); camperTo(q, 32, e.k, [0, 1]);
-      bt.append(cv, mk('div', '', open ? e.n : e.need+' levels')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+      bt.append(cv, mk('div', '', open ? e.n : e.night ? 'Night Camp' : e.need+' levels')); if (open) bt.onclick = () => { if (fresh()) return; REC.sk = e.k; saveRec(); closeHelp(); openHelp(); helpAt = 0; }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'cc-ok'; ok.onclick = closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrapEl.appendChild(helpEl); };
+    okBtn(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
   const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
   window.addEventListener('keydown', helpKey, true);
   load(); A._dbg = A._dbg || {}; A._dbg.crate = { s: () => ({st, lvl, moves, left: map ? map.flat().filter(c2 => c2 == '$').length : -1, busy: hintBusy, msg: hintMsg}), hint: () => runHint(false), solve: () => solveFrom(map, P, 250000), go: n => { loadTk++; won = false; lvl = n; st = 'play'; load(); }, move: (dx, dy) => move(dx, dy),
-    gp: () => ({st, lvl, moves, score, solved, won, P:{...P}, face, map:map.map(r => r.join('')), hist:hist.length, pops:pops.map(q => q.txt), parts:parts.length, pulses:pulses.length, aP:!!aP, aC:!!aC, ban:banT > 0 ? banTxt : '', banQ:banQ.slice(), helpOpen, HB, OB, one:showOne(), rec:REC, recBad, look:skNow(), newSk, overT, finT, pushes, hintT, skip:__skip, touch:TOUCH, geo:geo()}),
-    help: () => openHelp(), set: o => { if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.finT != null) finT = o.finT; if (o.moves != null) moves = o.moves; } };
+    gp: () => ({st, lvl, moves, score, solved, won, P:{...P}, face, map:map.map(r => r.join('')), hist:hist.length, pops:pops.map(q => q.txt), parts:parts.length, pulses:pulses.length, aP:!!aP, aC:!!aC, ban:banT > 0 ? banTxt : '', banQ:banQ.slice(), helpOpen, HB, OB, NB, mode, nDone, helpPage, oneT, nbNote:nbNote > 0, keep:!!keep, bad:!!badSnap, nightOpen:nightOpen(), nightN:nightN(), props:PR.map(q => q[0]).join(), swipe:swipe ? swipe.n : -1, quizUp, one:showOne(), rec:REC, recBad, look:skNow(), newSk, overT, finT, pushes, hintT, skip:__skip, touch:TOUCH, geo:geo()}),
+    help: pg => { openHelp(pg); helpAt = 0; }, night: i => nightStart(i), back: () => backToClassic(), snapNow: () => snapFn(), lv2: () => LV2.map(r => r.slice()), solveLv: L => { const W = Math.max(...L.map(x => x.length)), m = L.map(r => r.padEnd(W, ' ').split('')); let p = null; m.forEach((row, y) => row.forEach((ch, x) => { if (ch == '@' || ch == '+') { p = {x, y}; row[x] = ch == '+' ? '.' : ' '; } })); const f = m.flat(); return {cr:f.filter(c2 => c2 == '$' || c2 == '*').length, tg:f.filter(c2 => c2 == '.' || c2 == '*').length, sol:solveFrom(m, p, 250000)}; }, set: o => { if (o.rec) { Object.assign(REC, o.rec); saveRec(); } if (o.oneT != null) oneT = o.oneT; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.finT != null) finT = o.finT; if (o.moves != null) moves = o.moves; } };
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
   // 39c: in the short gap after a solved level the save holds the NEXT level, fresh (it used to hold the solved board under the next level's number)
-  api.snap && api.snap(() => { if (st != 'play') return null; if (!won) return {v:1, lvl, score, solved, map, P, moves};
-    const m = LV[lvl].map(r => r.padEnd(Math.max(...LV[lvl].map(x => x.length)), ' ').split('')); let p = {x:1, y:1}; m.forEach((row, y) => row.forEach((ch, x) => { if (ch == '@' || ch == '+') { p = {x, y}; row[x] = ch == '+' ? '.' : ' '; } })); return {v:1, lvl, score, solved, map:m, P:p, moves:0}; });
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({lvl, score, solved, map, P, moves} = R0); hist = []; api.score(score); { const f = map.flat(), cr = f.filter(c2 => c2 == '$' || c2 == '*').length, tg = f.filter(c2 => c2 == '.' || c2 == '*').length; if (cr != tg || !LV[lvl] || !f.includes('$')) { lvl = Math.min(lvl, LV.length-1); load(); } } __skip = true; st = 'ready'; } catch(e) { console.error('[save] sokoban resume failed', e); } } }
+  // 41m: a saved game that waits on the start screen is handed back as it was loaded (it used to be dropped there); a save that fails the check is never loaded and is handed back until a new game starts; Night Camp is not saved
+  const okSnap = o => !!o && typeof o == 'object' && o.v == 1 && Number.isInteger(o.lvl) && o.lvl >= 0 && o.lvl <= LV.length && Number.isFinite(o.score) && o.score >= 0 && Number.isFinite(o.solved) && o.solved >= 0 && Number.isFinite(o.moves) && o.moves >= 0;
+  const okMap = o => { const L = LV[o.lvl]; if (!L || !Array.isArray(o.map) || o.map.length != L.length || !o.P || !Number.isInteger(o.P.x) || !Number.isInteger(o.P.y)) return false; const W = Math.max(...L.map(x => x.length));
+    for (let y = 0; y < L.length; y++) { const r = o.map[y]; if (!Array.isArray(r) || r.length != W) return false; for (let x = 0; x < W; x++) { const ch = r[x]; if (typeof ch != 'string' || ch.length != 1 || !'# .$*'.includes(ch) || (ch == '#') != ((L[y][x] || ' ') == '#')) return false; } }
+    const pc = o.map[o.P.y] && o.map[o.P.y][o.P.x]; return pc == ' ' || pc == '.'; };
+  const snapFn = () => { if (mode == 'n') return badSnap || null; if (__skip && keep) return keep; if (st != 'play') return badSnap || null; if (!won) return {v:1, lvl, score, solved, map, P, moves};
+    const m = LV[lvl].map(r => r.padEnd(Math.max(...LV[lvl].map(x => x.length)), ' ').split('')); let p = {x:1, y:1}; m.forEach((row, y) => row.forEach((ch, x) => { if (ch == '@' || ch == '+') { p = {x, y}; row[x] = ch == '+' ? '.' : ' '; } })); return {v:1, lvl, score, solved, map:m, P:p, moves:0}; };
+  api.snap && api.snap(snapFn);
+  { const R0 = api.resume; if (R0 != null && !okSnap(R0)) badSnap = R0; else if (R0 && R0.v == 1) { try { keep = JSON.parse(JSON.stringify(R0)); const cp = JSON.parse(JSON.stringify(R0)); lvl = cp.lvl; score = cp.score; solved = cp.solved; hist = []; api.score(score); let good = false;
+      if (okMap(cp)) { const f = cp.map.flat(), cr = f.filter(c2 => c2 == '$' || c2 == '*').length, tg = f.filter(c2 => c2 == '.' || c2 == '*').length; if (cr == tg && f.includes('$')) { map = cp.map; P = {x:cp.P.x, y:cp.P.y}; moves = cp.moves; aP = aC = null; good = true; } }
+      if (!good) { lvl = Math.min(lvl, LV.length-1); load(); } __skip = true; st = 'ready'; } catch(e) { console.error('[save] sokoban resume failed', e); } } }
   return () => { loadTk++; offK(); offL(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.crate; } catch(e) {} };
 }});
 
