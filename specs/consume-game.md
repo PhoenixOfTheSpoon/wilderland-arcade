@@ -32,5 +32,13 @@ first playable with one vault.
 - Save: + open (1-5), vault 0-4, up.luck / turbo / jam / feet. Art: art/consume/*.webp (26 pictures from consume-game-complete-art.zip); XTRA cards may now have `img`.
 - BALANCE NOTE: at Auto-Vac level 10 one 8-hour night in Copper pays about 1 million loot, enough for the Silver, Gold and Crystal doors at once.
 
+## Done: 42b 25 VAULTS IN FIVE WORLDS (Jonah, Dec 22-23: "way way way more vault", "25 vaults and prompt for assets"; all numbers first guesses)
+- Worlds: Metal (the first five), Deep Sea, Candy, Haunted, Space; five vaults each. The table is WORLDS in consume.js (name, picture, treasure, colours, hazards); scenery is DECO, treasure shapes SH.
+- Hazards: Sea whirlpool W (drags the nozzle within 2.6 m, its middle pauses 2.6 s), Candy syrup Y (nozzle speed 9 -> 1.6 m/s, never pauses), Haunted ghosts G (1.25 m/s after the nozzle, 3 s), Space meteors M (red ring 1.7 s before, radius 1.3 m, 2.8 s). Later vaults mix them with lasers, robots, cameras, plates.
+- Upgrades, two a world: Heavy Anchor, Treasure Map (+10% worth a level), Slick Nozzle, Sweet Tooth (gems +25%), Ghost Lamp, Ghost Helpers (Auto-Vac +10%), Meteor Shield, Treasure Rain (6 + level special pieces every 48 - 3 x level s). Base price = 1 or 2 minutes of a level 10 Auto-Vac in the vault they open with.
+- PACE: worth x3 a vault; door = 2 h (rising by 0.9 h a vault to 19 h) of a level 10 Auto-Vac in the vault before it. Unopened old doors went up: Gold 25,000 -> 60,000, Crystal 300,000 -> 1,500,000, Star 4 M -> 10 M (one maxed night in Copper opened three doors). Open doors stay open. Worked out, not played: two hours of play and 8 h away a day opens vault 25 on about day 27.
+- Save: + top (the most vaults ever open), because a tab with the older game cuts `open` to 5.
+- ART: specs/consume-art-list-2.md (58 pictures, sent to Jonah). Until they come, doors and icons are drawn as svg and treasure pictures are taken from the 3D shapes. When they arrive: pack to art/consume/<name without consume->.webp, add the names to ART, put the world banners behind the world names in vaultCard().
+
 ## Next (waiting for Jonah)
-- Balance of the Auto-Vac against the door prices; a leaderboard; music.
+- His pictures; a Clockwork world; a leaderboard; music.
