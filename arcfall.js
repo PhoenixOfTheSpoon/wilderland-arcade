@@ -38,6 +38,8 @@ const CSS = `#wlarc{--ink:#1b1626;--panel:#241d33;--line:#3b3052;--text:#f3ecff;
 
 #wlarc .ov{position:fixed;inset:0;background:rgba(15,11,24,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
 #wlarc .card{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:22px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+#wlarc .go{position:sticky;bottom:-22px;margin:10px -22px -22px;padding:4px 22px 14px;background:var(--panel);border-top:2px solid var(--line)}
+#wlarc #af-titleImg{max-height:30vh;object-fit:cover}
 #wlarc .card h1{margin:0 0 4px;font-size:34px;letter-spacing:.02em;color:var(--gold)}
 #wlarc .card h2{margin:0 0 10px;font-size:22px}
 #wlarc .card p{margin:6px 0;color:var(--dim);font-weight:500}
@@ -89,8 +91,7 @@ const HTML = `<canvas id="af-cv"></canvas>
     <b>Dash</b><span>Space or L. You cannot be hurt while dashing. The shrine sells Phase dash, which goes through trees, rocks and houses.</span>
     <b>Shrines</b><span>E to rest: heal, save, and spend coins on upgrades.</span>
   </div>
-  <button class="big" id="af-bPlay">Play</button><button class="ghost" id="af-bHelp0">How to play</button><button class="ghost" id="af-bQuit0">Leave</button>
-  <p id="af-saveNote" style="font-size:13px"></p>
+  <div class="go"><p id="af-saveNote" style="font-size:13px"></p><button class="big" id="af-bPlay">Play</button><button class="ghost" id="af-bHelp0">How to play</button><button class="ghost" id="af-bQuit0">Leave</button></div>
 </div></div>
 <div class="ov" id="af-oShrine"><div class="card">
   <h2>Shrine</h2><p>You are healed and your journey is saved. You come back here if you fall.</p>
@@ -285,7 +286,7 @@ const corners = (x, y, fn) => { const q = P.r*.8; return fn(x - q, y - q) && fn(
 const thruOK = (x, y) => { const tx = Math.floor(x/TS), ty = Math.floor(y/TS); if (!inb(tx, ty)) return false; const i = I(tx, ty), t = terr[i], o = obj[i]; return t != 5 && t < 20 && o != 6 && (o != 7 || !!S.gate); };
 const phase = () => { if (P.thru) { P.x = P.thru.x; P.y = P.thru.y; P.thru = null; } if (!gear.phase) return; const L = P.dash*560, at = d => [P.x + P.dvx*d, P.y + P.dvy*d]; let last = 0, end = -1, met = false; for (let d = 4; d <= L + 170; d += 4) { const [x, y] = at(d); if (!corners(x, y, thruOK)) break; if (corners(x, y, walk)) { last = d; if (d >= L) { end = d; break; } } else met = true; } if (!met) return; if (end < 0) end = last; if (end < 8) return; const [x, y] = at(end); P.thru = {x, y}; P.dash = end/560; P.inv = Math.max(P.inv, P.dash + .12); };
 const dash = () => { if (!running || paused || (P.thru && P.dash > 0)) return; if (P.dashCd > 0) { if (!gear.dash2 || !P.second) return; P.second = false; } else P.second = true; let dx = P.dx, dy = P.dy; if (!dx && !dy) { dx = Math.cos(P.face); dy = Math.sin(P.face); } const n = Math.hypot(dx, dy) || 1; P.dvx = dx/n; P.dvy = dy/n; P.dash = .2*(1 + (gear.dashlen || 0)); P.dashCd = .75*(1 - (gear.dash || 0)); P.inv = Math.max(P.inv, P.dash + .08); phase(); };
-on(window, 'keydown', e => { if (typing(e)) return; e.stopPropagation(); if (e.repeat) { if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); return; } const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = true; if (k == ' ' || k == 'l') { e.preventDefault(); dash(); } if (k == 'j') swordDown(); if (k == 'k' || k == 'f' || k == 'Shift') bowDown(); if (k == 'h') toggleHelp(); if (k == 'e') use(); mod('key', k); if (k == 'm') toggleMap(); if (k == 'p' || k == 'Escape') togglePause(); if (k.startsWith('Arrow')) e.preventDefault(); }, true);
+on(window, 'keydown', e => { if (typing(e)) return; e.stopPropagation(); if (e.key == 'Enter' && !e.repeat && !running && $('oTitle').style.display != 'none' && $('oHelp').style.display != 'flex') { e.preventDefault(); $('bPlay').click(); return; } if (e.repeat) { if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); return; } const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = true; if (k == ' ' || k == 'l') { e.preventDefault(); dash(); } if (k == 'j') swordDown(); if (k == 'k' || k == 'f' || k == 'Shift') bowDown(); if (k == 'h') toggleHelp(); if (k == 'e') use(); mod('key', k); if (k == 'm') toggleMap(); if (k == 'p' || k == 'Escape') togglePause(); if (k.startsWith('Arrow')) e.preventDefault(); }, true);
 on(window, 'keyup', e => { if (typing(e)) return; e.stopPropagation(); const k = e.key.length == 1 ? e.key.toLowerCase() : e.key; keys[k] = false; if (k == 'j') swordUp(); if (k == 'k' || k == 'f' || k == 'Shift') bowUp(); }, true);
 cv.addEventListener('pointermove', e => { if (e.pointerType != 'touch') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; } });
 cv.addEventListener('pointerdown', e => { if (e.pointerType == 'touch') { setTouch(); return; } mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; if (e.button == 0) swordDown(); if (e.button == 2) bowDown(); });
