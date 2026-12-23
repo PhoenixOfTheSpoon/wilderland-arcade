@@ -544,8 +544,11 @@ A.register('gems', { mount(host, api){
 // =====================================================================================================
 A.register('maze', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
-  const MAP = ['###################','#........#........#','#o##.###.#.###.##o#','#.................#','#.##.#.#####.#.##.#','#....#...#...#....#','####.### # ###.####','   #.#   G   #.#   ','####.# ##-## #.####','#......#   #......#','####.# ##### #.####','   #.#       #.#   ','####.# ##### #.####','#........#........#','#.##.###.#.###.##.#','#o.#.....P.....#.o#','##.#.#.#####.#.#.##','#....#...#...#....#','#.######.#.######.#','#.................#','###################'];
-  const CW = 24, R = MAP.length, Cn = MAP[0].length;
+  const CLASSIC = ['###################','#........#........#','#o##.###.#.###.##o#','#.................#','#.##.#.#####.#.##.#','#....#...#...#....#','####.### # ###.####','   #.#   G   #.#   ','####.# ##-## #.####','#......#   #......#','####.# ##### #.####','   #.#       #.#   ','####.# ##### #.####','#........#........#','#.##.###.#.###.##.#','#o.#.....P.....#.o#','##.#.#.#####.#.#.##','#....#...#...#....#','#.######.#.######.#','#.................#','###################'];
+  const MAP = CLASSIC, CW = 24, R = MAP.length, Cn = MAP[0].length;
+  // 41s (Games Polish, lap 2): the Orchard Maze, a second maze of the same size with two real side paths. CUR is the maze being played.
+  const MAP2 = ['###################','#o...#.......#...o#','#.##.#.#####.#.##.#','#.................#','#.#.###.#.#.###.#.#','#.#.....#.#.....#.#','#.#####.....#####.#','#......  G  ......#','###.##.##-##.##.###','.....#.#   #.#.....','###.##.#####.##.###','#.................#','#.##.###.#.###.##.#','#..#.....#.....#..#','##.#.#.#####.#.#.##','#....#...P...#....#','#.####.#####.####.#','#o.......#.......o#','#.###.##.#.##.###.#','#.................#','###################'];
+  const O_NEED = 2, BL_NEED = 8, FR = [9, 11], OFULL = MAP2.join('').replace(/[^.o]/g, '').length; let CUR = MAP, orch = false;
   // 39l (Games Polish, lap 1): the canvas sits in a wrapper that also holds the How to play card
   const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:' + (Cn*CW) + 'px;height:' + (R*CW + 34) + 'px;margin:0 auto'; wrap.dataset.gp = 'mz-wrap'; host.appendChild(wrap);
   const {c,g,w,h} = A.canvas(wrap, Cn*CW, R*CW + 34); c.style.touchAction = 'none';
@@ -558,38 +561,53 @@ A.register('maze', { mount(host, api){
   const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-maze-rec', JSON.stringify(REC)); } catch(e) {} };
   const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = k => { REC[k] = rn(k) + 1; };
-  const SK = [{k:'plain', n:'Muncher', need:0}, {k:'cap', n:'Acorn Cap', need:2000}, {k:'fox', n:'Fox Ears', need:6000}, {k:'gold', n:'Gold Star', need:15000}];   // looks, earned by best score
-  const MC = {plain:'#E8B83F', cap:'#E8B83F', fox:'#D9824A', gold:'#F2CF5B'}, GC = ['#C9584A', '#D98FA8', '#6FA8CF', '#E0A84A'];
-  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'plain'; };
-  let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', runDots = 0, runGh = 0, runLost = 0, pb0 = rn('bs'), saidBest = false, ban = null, banQ = [], dazed = 0, hurtT = 0, face = 0, waka = 0, dbgHold = false;
+  const SK = [{k:'plain', n:'Muncher', need:0}, {k:'cap', n:'Acorn Cap', need:2000}, {k:'fox', n:'Fox Ears', need:6000}, {k:'gold', n:'Gold Star', need:15000}, {k:'blossom', n:'Blossom', fr:BL_NEED}];   // looks, earned by best score
+  const MC = {plain:'#E8B83F', cap:'#E8B83F', fox:'#D9824A', gold:'#F2CF5B', blossom:'#E8B83F'}, GC = ['#C9584A', '#D98FA8', '#6FA8CF', '#E0A84A'];
+  const skOpen = e => e.fr ? rn('of') >= e.fr : rn('bs') >= e.need, oOpen = () => rn('bl') >= O_NEED;
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && skOpen(e) ? e.k : 'plain'; };
+  let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', runDots = 0, runGh = 0, runLost = 0, pb0 = rn('bs'), saidBest = false, ban = null, banQ = [], dazed = 0, hurtT = 0, face = 0, waka = 0, dbgHold = false, paused = false, goT = 0, padT = 0, heldSave = null, fruit = null, lvDots = 0, runFr = 0, cardAt = 0, ob0 = rn('ob');
+  const OB = {x:w/2 - 88, y:HB.y + 46, w:176, h:36}, PB = {x:w - 15, y:14}, sc = () => { if (!orch) api.score(score); };
   const pop = (x, y, txt, col) => { pops.push({x:Math.max(40, Math.min(w - 40, x)), y:Math.max(34, y), txt, c:col || '#FBF7EE', t:.9}); if (pops.length > 10) pops.shift(); };
   const say = txt => { if (banQ.length < 3) banQ.push(txt); };
   const cxy = o => [(o.x + o.dx*o.prog)*CW + CW/2, (o.y + o.dy*o.prog)*CW + CW/2];
   // the hooks the old rule lines call: they only count, draw and make sound
-  const track = () => { if (A.immortal) return; const pb = rn('bs'); let got = null; up('bs', score); for (const e of SK) if (e.need && score >= e.need && pb < e.need) got = e;
+  const track = () => { if (A.immortal) return; if (orch) { up('ob', score); if (ob0 > 0 && score > ob0 && !saidBest) { saidBest = true; say('NEW ORCHARD BEST'); } return; } const pb = rn('bs'); let got = null; up('bs', score); for (const e of SK) if (e.need && score >= e.need && pb < e.need) got = e;
     if (pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST SCORE'); }
     if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; say('NEW LOOK: ' + got.n.toUpperCase()); saveRec(); } };
-  const onDot = (o, big) => { inc('dt'); runDots++; waka = 1 - waka; if (big) { pop(o.x*CW + CW/2, o.y*CW + 4, '+50', '#F6E3A1'); if (!low()) for (let i = 0; i < 6; i++) { const a = i*TAU/6; parts.push({x:o.x*CW + CW/2, y:o.y*CW + CW/2, vx:Math.cos(a)*70, vy:Math.sin(a)*70, t:.4, c:'#C9584A', r:2.5}); } } track(); };
-  const onGhost = (gx, gy) => { inc('gh'); runGh++; pop(gx*CW + CW/2, gy*CW + 2, '+200', '#F6D45A'); if (!low()) for (let i = 0; i < 8; i++) { const a = i*TAU/8; parts.push({x:gx*CW + CW/2, y:gy*CW + CW/2, vx:Math.cos(a)*110, vy:Math.sin(a)*110, t:.45, c:i % 2 ? '#FBF7EE' : '#8FA3D9', r:2.6}); } track(); };
+  const onDot = (o, big) => { if (!orch) inc('dt'); runDots++; lvDots++; if (orch && (lvDots == 40 || lvDots == 100) && !fruit) { fruit = {x:FR[0], y:FR[1], t:9}; say('A PEAR IS RIPE'); A.tone(880, .08, 'triangle', .04); } waka = 1 - waka; if (big) { pop(o.x*CW + CW/2, o.y*CW + 4, '+50', '#F6E3A1'); if (!low()) for (let i = 0; i < 6; i++) { const a = i*TAU/6; parts.push({x:o.x*CW + CW/2, y:o.y*CW + CW/2, vx:Math.cos(a)*70, vy:Math.sin(a)*70, t:.4, c:'#C9584A', r:2.5}); } } track(); };
+  const onGhost = (gx, gy) => { if (!orch) inc('gh'); runGh++; pop(gx*CW + CW/2, gy*CW + 2, '+200', '#F6D45A'); if (!low()) for (let i = 0; i < 8; i++) { const a = i*TAU/8; parts.push({x:gx*CW + CW/2, y:gy*CW + CW/2, vx:Math.cos(a)*110, vy:Math.sin(a)*110, t:.45, c:i % 2 ? '#FBF7EE' : '#8FA3D9', r:2.6}); } track(); };
   const onHurt = () => { hurtT = .8; dazed = 1; runLost++; const [px, py] = cxy(pac); pop(px, py - 16, lives == 1 ? 'LAST LIFE' : lives + ' LIVES LEFT', '#F2A48F'); if (!low()) shT = .3; };
-  const onLevel = () => { inc('lv'); up('bl', level); say('LEVEL ' + level + ': +500'); if (thOf(level) != thOf(level - 1)) say(TH[thOf(level)].n); track(); saveRec(); };
-  const endRun = () => { overT = .7; dazed = 1; inc('g'); track(); saveRec(); if (!low()) shT = .3; };
+  const onLevel = () => { fruit = null; lvDots = 0; if (orch) { if (!A.immortal) up('ol', level); say('LEVEL ' + level + ': +500'); track(); saveRec(); return; }
+    const was = rn('bl'); inc('lv'); up('bl', level); say('LEVEL ' + level + ': +500'); if (thOf(level) != thOf(level - 1)) say(TH[thOf(level)].n); if (was < O_NEED && rn('bl') >= O_NEED) say('THE ORCHARD MAZE IS OPEN'); track(); saveRec(); };
+  const onFruit = () => { score += 300; runFr++; const fx0 = fruit.x*CW + CW/2, fy0 = fruit.y*CW + CW/2; fruit = null; A.sfx('coin'); A.tone(1040, .09, 'triangle', .05); pop(fx0, fy0 - 8, '+300', '#F6D45A'); if (!low()) for (let i = 0; i < 10; i++) { const a = i*TAU/10; parts.push({x:fx0, y:fy0, vx:Math.cos(a)*120, vy:Math.sin(a)*120, t:.5, c:i % 2 ? '#D8C24E' : '#FBF7EE', r:2.6}); }
+    if (!A.immortal) { inc('of'); if (rn('of') == BL_NEED) { REC.sk = 'blossom'; skin = 'blossom'; newSk = 'Blossom'; say('NEW LOOK: BLOSSOM'); } } track(); saveRec(); };
+  const endRun = () => { overT = .7; dazed = 1; inc(orch ? 'og' : 'g'); track(); saveRec(); if (!low()) shT = .3; };
 
   // ---- the rules (unchanged) ----
   const wall = (x, y) => { if (x < 0 || x >= Cn) return false; const ch = (grid[y]||'')[x]; return ch == '#' || ch == '-'; };
-  const setup = keepScore => { if (__skip && !keepScore) { __skip = false; return; } grid = MAP.map(r => r.split('')); dots = 0; ghosts = [];
+  const setup = keepScore => { if (__skip && !keepScore) { __skip = false; return; } fruit = null; lvDots = 0; grid = CUR.map(r => r.split('')); dots = 0; ghosts = [];
     for (let y=0;y<R;y++) for (let x=0;x<Cn;x++) { const ch = grid[y][x]; if (ch == '.' || ch == 'o') dots++; if (ch == 'P') { pac = {x, y, px:x, py:y, dx:0, dy:0, prog:0}; grid[y][x] = ' '; } if (ch == 'G') { grid[y][x] = ' '; [0,1,2,3].forEach(i => ghosts.push({x:x-1+i%3, y, sx:x-1+i%3, sy:y, dx:0, dy:0, prog:0, col:['#FF4539','#ff8fd0','#64CDF5','#F9BF01'][i], wait:i*2.5, dead:0})); } }
-    if (!keepScore) { score = 0; lives = A.lives(3 + A.U('life')); level = 1; } power = 0; api.score(score); };
+    if (!keepScore) { score = 0; lives = A.lives(3 + A.U('life')); level = 1; } power = 0; sc(); };
   const resetPos = () => { pac.x = pac.px; pac.y = pac.py; pac.dx = pac.dy = 0; pac.prog = 0; ghosts.forEach((q,i) => { q.x = q.sx; q.y = q.sy; q.prog = 0; q.dx = q.dy = 0; q.wait = i*2; q.dead = 0; }); };
   // a new or continued game: never under the card, never in the 0.7 s after a game ended
-  const begin = () => { if (helpOpen || overT > 0 || st == 'play' || st == 'quiz') return; const cont = __skip; setup(false); st = 'play'; dazed = 0; hurtT = 0;
-    if (!cont) { runDots = 0; runGh = 0; runLost = 0; newSk = ''; saidBest = false; ban = null; banQ = []; pops = []; parts = []; face = 0; want = null; } pb0 = rn('bs'); if (!A.immortal) up('bl', level); };
+  const begin = oMode => { if (helpOpen || overT > 0 || st == 'play' || st == 'quiz') return; if (oMode && (__skip || !oOpen())) return; const cont = __skip; orch = !!oMode; CUR = orch ? MAP2 : MAP; setup(false); st = 'play'; dazed = 0; hurtT = 0; paused = false; goT = 0; ob0 = rn('ob');
+    if (!cont) { if (!orch) heldSave = null; runFr = 0; runDots = 0; runGh = 0; runLost = 0; newSk = ''; saidBest = false; ban = null; banQ = []; pops = []; parts = []; face = 0; want = null; } pb0 = rn('bs'); if (!A.immortal && !orch) up('bl', level); };
+  // 41s: pause. Space, the round button at the top right, or leaving the window. The press that goes on does not steer for 0.6 s (GET READY).
+  const pause = () => { if (st != 'play' || paused) return; paused = true; swipe = null; padT = performance.now(); };
+  const resume = () => { if (!paused || performance.now() - padT < 350) return; paused = false; goT = .6; };
+  const onBlur = () => pause(), onVis = () => { if (document.hidden) pause(); }; window.addEventListener('blur', onBlur); document.addEventListener('visibilitychange', onVis);
+  // back from the Orchard Maze's end screen to the start screen of Maze Muncher
+  const toStart = () => { if (st != 'over' || overT > 0) return; orch = false; CUR = MAP; __skip = false; setup(false); st = 'ready'; dazed = 0; ban = null; banQ = []; pops = []; parts = []; face = 0; want = null; };
   // keys: capital letters work (Caps Lock); a held Space or Enter never starts a game
   const KM = {ArrowLeft:[-1,0], a:[-1,0], A:[-1,0], ArrowRight:[1,0], d:[1,0], D:[1,0], ArrowUp:[0,-1], w:[0,-1], W:[0,-1], ArrowDown:[0,1], s:[0,1], S:[0,1]};
-  const offK = A.keys(e => { const m = KM[e.key]; if (m) want = m; if (!e.repeat && (e.key == ' ' || e.key == 'Enter')) begin(); });
+  const offK = A.keys(e => { const m = KM[e.key]; if (st == 'play' && paused) { if (!e.repeat && (m || e.key == ' ' || e.key == 'Enter')) { if (m) want = m; resume(); } return; }
+    if (m) want = m; if (!e.repeat && e.key == ' ' && st == 'play') { pause(); return; } if (!e.repeat && (e.key == ' ' || e.key == 'Enter')) begin(orch && st == 'over'); });
+  const inB = (q, b) => q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h;
   // pointer: slide a finger (or drag the mouse) to turn at once, or tap a side of the muncher
   const dirOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx),0] : [0,Math.sign(dy)];
-  const pd = e => { if (helpOpen || st == 'quiz') return; const q = pt(c, e, w, h); if (st != 'play') { if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { if (overT <= 0) openHelp(); return; } begin(); return; }
+  const pd = e => { if (helpOpen || st == 'quiz') return; const q = pt(c, e, w, h); if (st != 'play') { if (inB(q, HB)) { if (overT <= 0) openHelp(0); return; }
+      if (inB(q, OB)) { if (overT > 0) return; if (st == 'over' && orch) { toStart(); return; } if (oOpen() && !__skip) begin(true); else openHelp(1); return; } begin(orch && st == 'over'); return; }
+    if (paused) { resume(); return; } if (goT > 0) return; if (Math.hypot(q.x - PB.x, q.y - PB.y) <= 18) { pause(); return; }
     swipe = {x:q.x, y:q.y, moved:false}; try { c.setPointerCapture(e.pointerId); } catch(_) {} };
   const pm = e => { if (!swipe || st != 'play') return; const q = pt(c, e, w, h), dx = q.x - swipe.x, dy = q.y - swipe.y; if (Math.hypot(dx, dy) >= 18) { want = dirOf(dx, dy); swipe = {x:q.x, y:q.y, moved:true}; } };
   const pu = e => { if (!swipe) return; const q = pt(c, e, w, h), dx = q.x - swipe.x, dy = q.y - swipe.y, s0 = swipe; swipe = null; if (st != 'play') return;
@@ -604,6 +622,9 @@ A.register('maze', { mount(host, api){
   const heartAt = (q, x, y, s) => { q.save(); q.translate(x, y); q.scale(s, s); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2.2; q.fillStyle = '#D9624F'; q.beginPath(); q.moveTo(0, 8); q.bezierCurveTo(-12, -1, -8, -10, 0, -4); q.bezierCurveTo(8, -10, 12, -1, 0, 8); q.closePath(); q.fill(); q.stroke(); q.fillStyle = 'rgba(255,255,255,.45)'; q.beginPath(); q.arc(-4, -3, 1.8, 0, 7); q.fill(); q.restore(); };
   const berryAt = (q, x, y, r) => { q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2; q.fillStyle = '#C9584A'; q.beginPath(); q.arc(x, y + 1, r, 0, 7); q.fill(); q.stroke(); q.fillStyle = 'rgba(255,255,255,.4)'; q.beginPath(); q.arc(x - r*.35, y + 1 - r*.35, r*.28, 0, 7); q.fill();
     q.fillStyle = '#6FA65A'; q.lineWidth = 1.5; q.beginPath(); q.ellipse(x + 3, y - r, 4.2, 2.3, -.5, 0, 7); q.fill(); q.stroke(); };
+  const pearAt = (q, x, y, s) => { q.save(); q.translate(x, y); q.scale(s, s); q.lineJoin = 'round'; q.lineCap = 'round'; q.strokeStyle = INK; q.lineWidth = 2; q.fillStyle = '#D8C24E'; q.beginPath(); q.moveTo(0, -7); q.bezierCurveTo(4, -7, 3, -2, 6, 1); q.bezierCurveTo(9, 5, 5, 9, 0, 9); q.bezierCurveTo(-5, 9, -9, 5, -6, 1); q.bezierCurveTo(-3, -2, -4, -7, 0, -7); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = 'rgba(255,255,255,.4)'; q.beginPath(); q.arc(-2.5, 2, 1.8, 0, 7); q.fill(); q.lineWidth = 1.8; q.beginPath(); q.moveTo(0, -7); q.lineTo(1.5, -10.5); q.stroke(); q.fillStyle = '#6FA65A'; q.lineWidth = 1.3; q.beginPath(); q.ellipse(4.8, -9.2, 3.6, 1.9, -.5, 0, 7); q.fill(); q.stroke(); q.restore(); };
+  const lockAt = (q, x, y) => { q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2; q.beginPath(); q.arc(x, y - 3, 4, Math.PI, 0); q.stroke(); q.fillStyle = '#E0A84A'; rr(q, x - 6, y - 3, 12, 9, 2); q.fill(); q.stroke(); };
   // the muncher, drawn around 0,0 (the card uses it too). ang: where it looks, mo: how wide the mouth is, mood 1 = caught
   const muncherAt = (q, sk, ang, mo, mood) => { const body = MC[sk] || MC.plain, pol = (a, r) => [Math.cos(a)*r, Math.sin(a)*r]; q.save(); q.rotate(ang); if (Math.cos(ang) < -.01) q.scale(1, -1); q.lineJoin = 'round'; q.lineCap = 'round'; q.strokeStyle = INK; q.lineWidth = 2.2;
     if (sk == 'fox') { q.fillStyle = body; [-1.45, -2.45].forEach(a => { q.beginPath(); q.moveTo(...pol(a, 15.5)); q.lineTo(...pol(a - .36, 8)); q.lineTo(...pol(a + .36, 8)); q.closePath(); q.fill(); q.stroke(); }); }
@@ -611,6 +632,7 @@ A.register('maze', { mount(host, api){
     if (sk == 'fox') { q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(-3.5, 4.5, 3, 0, 7); q.fill(); }
     if (sk == 'cap') { q.fillStyle = '#8A5A33'; q.beginPath(); q.arc(0, 0, 10.6, -2.95, -1.2); q.closePath(); q.fill(); q.stroke(); q.lineWidth = 2.6; q.beginPath(); q.moveTo(...pol(-2.1, 10.5)); q.lineTo(...pol(-2.1, 14)); q.stroke(); q.lineWidth = 2.2; }
     if (sk == 'gold') { q.fillStyle = '#FBF7EE'; q.lineWidth = 1.3; starAt(q, -4.5, -8.5, 5.2); q.fill(); q.stroke(); q.lineWidth = 2.2; }
+    if (sk == 'blossom') { const [bx, by] = pol(-2.05, 9.5); q.lineWidth = 1.2; q.fillStyle = '#E8A9B5'; for (let i = 0; i < 5; i++) { const a = i*TAU/5; q.beginPath(); q.arc(bx + Math.cos(a)*3, by + Math.sin(a)*3, 2.3, 0, 7); q.fill(); q.stroke(); } q.fillStyle = '#F6D45A'; q.beginPath(); q.arc(bx, by, 1.9, 0, 7); q.fill(); q.stroke(); q.lineWidth = 2.2; }
     const [ex, ey] = pol(-1.15, 5);
     if (mood) { q.lineWidth = 1.6; q.beginPath(); q.moveTo(ex - 2, ey - 2); q.lineTo(ex + 2, ey + 2); q.moveTo(ex + 2, ey - 2); q.lineTo(ex - 2, ey + 2); q.stroke(); } else { q.fillStyle = INK; q.beginPath(); q.arc(ex, ey, 1.8, 0, 7); q.fill(); }
     q.restore(); };
@@ -623,44 +645,61 @@ A.register('maze', { mount(host, api){
   // the garden changes every two levels (looks only): garden, autumn from level 3, snow from 5, moonlight from 7
   const TH = [{n:'', bg:'#2E2838', leaf:'#4F8A6A', hi:'#6FA97F', lo:'#3F7458', fl:'#E8A9B5'}, {n:'AUTUMN GARDEN', bg:'#30262E', leaf:'#C0803F', hi:'#DDA25A', lo:'#9A5F30', fl:'#C9584A'}, {n:'SNOWY GARDEN', bg:'#26303F', leaf:'#B9CCD6', hi:'#E6EEF0', lo:'#93AAB8', fl:'#FBF7EE'}, {n:'MOONLIT GARDEN', bg:'#1F2238', leaf:'#6A5F96', hi:'#8C81B8', lo:'#4F4678', fl:'#F6D45A'}];
   const thOf = lv => Math.max(0, Math.min(TH.length - 1, Math.floor((lv - 1)/2))), hedges = [];
-  const hedgeFor = ti => { if (hedges[ti]) return hedges[ti]; const T = TH[ti], hedge = document.createElement('canvas'); hedge.width = w*2; hedge.height = MH*2; hedges[ti] = hedge;
+  const OT = {n:'', bg:'#2C2A22', leaf:'#7C9A4E', hi:'#A6BF6C', lo:'#5E7C3C', fl:'#F2B8C6', more:1}; let hedgeO = null;
+  const hedgeFor = ti => { if (ti == 'o' ? hedgeO : hedges[ti]) return ti == 'o' ? hedgeO : hedges[ti]; const T = ti == 'o' ? OT : TH[ti], MAP = ti == 'o' ? MAP2 : CLASSIC, hedge = document.createElement('canvas'); hedge.width = w*2; hedge.height = MH*2; if (ti == 'o') hedgeO = hedge; else hedges[ti] = hedge;
     const q = hedge.getContext('2d'); q.scale(2, 2); q.fillStyle = T.bg; q.fillRect(0, 0, w, MH); const W = (x, y) => x >= 0 && x < Cn && y >= 0 && y < R && MAP[y][x] == '#';
     q.fillStyle = 'rgba(255,255,255,.035)'; for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) if (!W(x, y) && (x + y) % 2) q.fillRect(x*CW, y*CW, CW, CW);
     const pass = (ins, rad, col) => { q.fillStyle = col; for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) { if (!W(x, y)) continue; rr(q, x*CW + ins, y*CW + ins, CW - ins*2, CW - ins*2, rad); q.fill();
       if (W(x + 1, y)) q.fillRect(x*CW + CW/2, y*CW + ins, CW, CW - ins*2); if (W(x, y + 1)) q.fillRect(x*CW + ins, y*CW + CW/2, CW - ins*2, CW); if (W(x + 1, y) && W(x, y + 1) && W(x + 1, y + 1)) q.fillRect(x*CW + CW/2, y*CW + CW/2, CW, CW); } };
     pass(1.5, 7, INK); pass(4.5, 5, T.leaf);
-    for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) { if (!W(x, y)) continue; const k = (x*7 + y*13) % 5; q.fillStyle = T.hi; q.beginPath(); q.arc(x*CW + 8 + k, y*CW + 9, 2.2, 0, 7); q.fill(); q.fillStyle = T.lo; q.beginPath(); q.arc(x*CW + 15 - k*.6, y*CW + 15, 2, 0, 7); q.fill(); if (k == 2) { q.fillStyle = T.fl; q.beginPath(); q.arc(x*CW + 16, y*CW + 8, 1.8, 0, 7); q.fill(); } }
+    for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) { if (!W(x, y)) continue; const k = (x*7 + y*13) % 5; q.fillStyle = T.hi; q.beginPath(); q.arc(x*CW + 8 + k, y*CW + 9, 2.2, 0, 7); q.fill(); q.fillStyle = T.lo; q.beginPath(); q.arc(x*CW + 15 - k*.6, y*CW + 15, 2, 0, 7); q.fill(); if (k == 2 || (T.more && k == 4)) { q.fillStyle = T.fl; q.beginPath(); q.arc(x*CW + 16, y*CW + 8, 1.8, 0, 7); q.fill(); } }
     for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) if (MAP[y][x] == '-') { q.fillStyle = INK; rr(q, x*CW - 3, y*CW + CW/2 - 5, CW + 6, 10, 4); q.fill(); q.fillStyle = '#B58350'; rr(q, x*CW - .5, y*CW + CW/2 - 2.5, CW + 1, 5, 2); q.fill(); } return hedge; };
   const pill = (x, y, W, H, col) => { g.fillStyle = INK; rr(g, x - 2.5, y - 2.5, W + 5, H + 5, H/2 + 2.5); g.fill(); g.fillStyle = col; rr(g, x, y, W, H, H/2); g.fill(); };
   const overlay = (big, lines, col) => { g.fillStyle = 'rgba(1,62,48,.82)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px ' + A.font; const y0 = h/2 - 90 - lines.length*11; A.FT(g, big, w/2, y0);
     g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 24));
-    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 23); };
+    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 23);
+    const lab = st == 'over' && orch ? 'Maze Muncher' : 'Orchard Maze', lock = !(st == 'over' && orch) && !oOpen(); g.fillStyle = INK; rr(g, OB.x - 2.5, OB.y - 2.5, OB.w + 5, OB.h + 5, 20); g.fill(); g.fillStyle = lock ? '#D9D4C0' : '#F6D45A'; rr(g, OB.x, OB.y, OB.w, OB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, lab, w/2 + (lock ? 10 : 0), OB.y + 23); if (lock) lockAt(g, w/2 - g.measureText(lab).width/2 - 6, OB.y + 18); };
   const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = () => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const openHelp = (tab, keepT) => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; tab = tab ? 1 : 0; if (!keepT) cardAt = performance.now(); const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'mz-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:10px 13px;width:432px;max-height:528px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation();
+    // 41s: the card ignores presses for its first 0.35 s (the tap that opened it), and only a press that began on the backdrop closes it
+    let backDown = false; helpEl.onpointerdown = e => { backDown = e.target == helpEl; }; helpEl.onclick = e => { if (e.target == helpEl && backDown && performance.now() - cardAt >= 350) closeHelp(); backDown = false; };
+    helpEl.addEventListener('click', e => { if (performance.now() - cardAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
     const line = (hd, txt) => { const d = mk('div', 'font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b', '', hd + ' '), document.createTextNode(txt)); card.appendChild(d); };
     const head = s => card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:6px 0 3px', s));
-    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 4px', 'How to play'));
+    const tabs = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 7px'); ['How to play', 'Orchard Maze'].forEach((n, i) => { const tb = mk('button', 'border:'+(tab == i ? '3px' : '1.5px')+' solid '+INK+';border-radius:999px;background:'+(tab == i ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:13.5px;color:#015640;cursor:pointer', n); tb.dataset.tab = i; tb.onclick = () => { if (tab == i) return; closeHelp(); openHelp(i, true); }; tabs.appendChild(tb); }); card.appendChild(tabs);
+    const okBt = () => { const ok = mk('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'mz-ok'; ok.onclick = closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    if (tab == 1) { card.dataset.page = 'orchard';
+      const top = mk('div', 'display:flex;gap:10px;align-items:center;margin:0 0 6px'); top.append(pic(152, 168, q => { q.drawImage(hedgeFor('o'), 0, 0, 152, 168); q.strokeStyle = INK; q.lineWidth = 3; q.strokeRect(1.5, 1.5, 149, 165); pearAt(q, 76, 96, 1.1); }), (() => { const d = mk('div', 'flex:1'); const l2 = (hd, txt) => { const e = mk('div', 'font-size:13px;line-height:1.28;margin:0 0 5px'); e.append(mk('b', '', hd + ' '), document.createTextNode(txt)); d.appendChild(e); };
+        l2('A second maze.', 'It has two side paths: leave on the left and you come back on the right.'); l2('Pears.', 'A pear ripens under the middle after 40 and after 100 seeds of a level. It waits 9 seconds and is worth 300 points.'); return d; })()); top.firstChild.style.margin = '0'; card.appendChild(top);
+      line('Ghosts.', 'Each one has its own habit here: one chases, one cuts you off, one wanders and one keeps its distance.');
+      line('Just for fun.', 'The Orchard Maze has its own best score. It gives no arcade points or tickets, asks no questions and is not saved. Seeds, berries, ghosts and a cleared level score as in Maze Muncher.');
+      head('Your Orchard Maze records on this device');
+      const og = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center'); [['Best score', 'ob'], ['Top level', 'ol'], ['Pears', 'of'], ['Games', 'og']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.orec = k; og.appendChild(d); }); card.appendChild(og);
+      const note = mk('div', 'font-size:13px;line-height:1.28;margin:7px 0 0;font-weight:600', rn('of') >= BL_NEED ? 'You earned the Blossom look. Pick it on the first page.' : 'Eat ' + BL_NEED + ' pears in all for the Blossom look (' + rn('of') + ' so far).'); note.dataset.gp = 'mz-onote'; card.appendChild(note);
+      if (!oOpen()) { const d = mk('div', 'font-size:13.5px;font-weight:700;margin:8px 0 0;color:#8A4B2D', 'Locked. Clear level 1 of Maze Muncher to open it.'); d.dataset.gp = 'mz-olock'; card.appendChild(d); }
+      else if (__skip) { const d = mk('div', 'font-size:13.5px;font-weight:700;margin:8px 0 0;color:#8A4B2D', 'Continue or finish your saved game first.'); d.dataset.gp = 'mz-olock'; card.appendChild(d); }
+      else { const pl = mk('button', 'display:block;margin:8px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#F6D45A;color:#015640', 'Play the Orchard Maze'); pl.dataset.gp = 'mz-oplay'; pl.onclick = () => { closeHelp(); if (st == 'over') { overT = 0; } begin(true); }; card.appendChild(pl); }
+      okBt(); return; }
     line('Move.', TOUCH ? 'Slide a finger the way you want to go. You can also tap beside the muncher. It turns at the next opening and keeps going.' : 'Arrow keys or W A S D. You can also drag the mouse, or click beside the muncher. It turns at the next opening and keeps going.');
     line('Seeds.', 'Every seed is 10 points. Eat them all to clear the level: 500 points, and the next level is faster.');
     line('Ghosts.', 'A ghost that touches you costs a life. The hearts at the bottom right show your lives.');
     line('Power berries.', 'The four red berries are 50 points, and for a few seconds the ghosts turn blue and run away. Eat a blue ghost for 200 points. They turn pale just before the time is up: watch the bar at the bottom.');
-    line('Side paths.', 'The two paths that leave the maze on the left and right lead to the other side.');
+    line('Pause.', (TOUCH ? 'Tap the round button at the top right.' : 'Space, or the round button at the top right.') + ' The game also pauses when you leave the window.');
     line('The garden.', 'It changes every two levels: autumn at level 3, snow at level 5, moonlight at level 7. Only the look changes.');
     head('Your records on this device');
     const grd = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center'); grd.dataset.gp = 'mz-rec';
     [['Best score', 'bs'], ['Top level', 'bl'], ['Seeds', 'dt'], ['Ghosts', 'gh'], ['Levels', 'lv'], ['Games', 'g']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.rec = k; grd.appendChild(d); });
     card.appendChild(grd);
     head('Muncher (a higher best score earns more)');
-    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
-    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
-      bt.append(pic(64, 46, q => { q.translate(32, 26); q.scale(1.5, 1.5); muncherAt(q, e.k, 0, .5, 0); }), mk('div', '', open ? e.n : A.fmt(e.need) + ' points')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = skOpen(e), bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(64, 46, q => { q.translate(32, 26); q.scale(1.5, 1.5); muncherAt(q, e.k, 0, .5, 0); }), mk('div', '', open ? e.n : e.fr ? e.fr + ' pears' : A.fmt(e.need) + ' points')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(0, true); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok = mk('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'mz-ok'; ok.onclick = closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    okBt(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key steers under it
   const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (KM[e.key]) e.stopPropagation(); };
   window.addEventListener('keydown', helpKey, true);
@@ -670,28 +709,32 @@ A.register('maze', { mount(host, api){
 
   const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && lives==1, boss: false})); t += dt; fx(dt);
     // 39l: after a ghost catches you the maze holds still for 0.8 s, then everyone goes back to their places (it used to happen in the same instant)
-    if (st == 'play' && hurtT > 0) { hurtT -= dt; if (hurtT <= 0) { hurtT = 0; dazed = 0; resetPos(); } }
+    if (st == 'play' && (paused || goT > 0)) { if (!paused) goT = Math.max(0, goT - dt); }
+    else if (st == 'play' && hurtT > 0) { hurtT -= dt; if (hurtT <= 0) { hurtT = 0; dazed = 0; resetPos(); } }
     else if (st == 'play') { const sp = 6.2 + level*.25;
       step(pac, sp, dt, o => { if (want && !wall(o.x+want[0], o.y+want[1])) { o.dx = want[0]; o.dy = want[1]; } if (wall(o.x+o.dx, o.y+o.dy)) { o.dx = 0; o.dy = 0; }
-        const ch = grid[o.y][o.x]; if (ch == '.' || ch == 'o') { grid[o.y][o.x] = ' '; dots--; score += ch == 'o' ? 50 : 10; api.score(score); if (ch == 'o') { power = 7 - Math.min(4, level*.5) + A.U('power'); A.sfx('win'); } else A.tone(waka ? 620 : 700,.03,'square',.02); onDot(o, ch == 'o'); } });
+        const ch = grid[o.y][o.x]; if (ch == '.' || ch == 'o') { grid[o.y][o.x] = ' '; dots--; score += ch == 'o' ? 50 : 10; sc(); if (ch == 'o') { power = 7 - Math.min(4, level*.5) + A.U('power'); A.sfx('win'); } else A.tone(waka ? 620 : 700,.03,'square',.02); onDot(o, ch == 'o'); } });
       power = Math.max(0, power - dt);
+      if (fruit) { fruit.t -= dt; if (Math.hypot(pac.x + pac.dx*pac.prog - fruit.x, pac.y + pac.dy*pac.prog - fruit.y) < .6) onFruit(); else if (fruit.t <= 0) fruit = null; }
       ghosts.forEach(q => { if (q.wait > 0) { q.wait -= dt; return; } const gs = dbgHold ? 0 : (q.dead ? 12 : power > 0 ? 3.6 : 4.6 + level*.3) * (q.dead ? 1 : 1 - .06*A.U('slow'));
         step(q, gs, dt, o => { const opts = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy]) => !wall(o.x+dx, o.y+dy) && !(dx == -o.dx && dy == -o.dy && (o.dx||o.dy)));
-          const tx = o.dead ? o.sx : pac.x, ty = o.dead ? o.sy : pac.y; if (o.dead && o.x == o.sx && o.y == o.sy) o.dead = 0;
+          let tx = o.dead ? o.sx : pac.x, ty = o.dead ? o.sy : pac.y; if (o.dead && o.x == o.sx && o.y == o.sy) o.dead = 0;
+          const hab = orch && !o.dead ? ghosts.indexOf(o) : 0; if (hab == 1) { tx += pac.dx*3; ty += pac.dy*3; } else if (hab == 3 && Math.hypot(o.x - pac.x, o.y - pac.y) < 5) { tx = 1; ty = R - 2; }   // Orchard Maze only: each ghost has a habit
           if (!opts.length) { o.dx = -o.dx; o.dy = -o.dy; return; }
-          opts.sort((a, b) => Math.hypot(o.x+a[0]-tx, o.y+a[1]-ty) - Math.hypot(o.x+b[0]-tx, o.y+b[1]-ty)); const pick = (power > 0 && !o.dead) ? opts[opts.length-1] : Math.random() < .2 ? opts[Math.floor(Math.random()*opts.length)] : opts[0]; o.dx = pick[0]; o.dy = pick[1]; });
+          opts.sort((a, b) => Math.hypot(o.x+a[0]-tx, o.y+a[1]-ty) - Math.hypot(o.x+b[0]-tx, o.y+b[1]-ty)); const pick = (power > 0 && !o.dead) ? opts[opts.length-1] : Math.random() < (hab == 2 ? .55 : .2) ? opts[Math.floor(Math.random()*opts.length)] : opts[0]; o.dx = pick[0]; o.dy = pick[1]; });
         const gx = q.x + q.dx*q.prog, gy = q.y + q.dy*q.prog, px = pac.x + pac.dx*pac.prog, py = pac.y + pac.dy*pac.prog;
         // 39l: `st == 'play' && hurtT <= 0`: two ghosts that reach you in the same frame are ONE catch (it could cost two lives, or end the game twice)
-        if (!q.dead && st == 'play' && hurtT <= 0 && Math.hypot(gx-px, gy-py) < .7) { if (power > 0) { q.dead = 1; score += 200; A.sfx('coin'); api.score(score); onGhost(gx, gy); } else if (!A.immortal) { lives--; A.sfx('bad'); if (lives <= 0) { st = 'quiz'; dazed = 1; learn2(host, api, 'CAUGHT! ANSWER TO KEEP A LIFE', () => { lives = 1; resetPos(); st = 'play'; dazed = 0; }, () => { st = 'over'; A.sfx('over'); stat(api,'mazeLevel',level,'max'); endRun(); api.over(score); }); } else onHurt(); } } });
+        if (!q.dead && st == 'play' && hurtT <= 0 && Math.hypot(gx-px, gy-py) < .7) { if (power > 0) { q.dead = 1; score += 200; A.sfx('coin'); sc(); onGhost(gx, gy); } else if (!A.immortal) { lives--; A.sfx('bad'); if (lives <= 0 && orch) { st = 'over'; A.sfx('over'); endRun(); } else if (lives <= 0) { st = 'quiz'; dazed = 1; learn2(host, api, 'CAUGHT! ANSWER TO KEEP A LIFE', () => { lives = 1; resetPos(); st = 'play'; dazed = 0; }, () => { st = 'over'; A.sfx('over'); stat(api,'mazeLevel',level,'max'); endRun(); api.over(score); }); } else onHurt(); } } });
       if (dots <= 0 && st == 'play') { level++; score += 500; A.sfx('win'); onLevel(); setup(true); } }
     // draw
     const now = performance.now()/1000;
-    const ti = thOf(level); g.fillStyle = TH[ti].bg; g.fillRect(0, 0, w, h);
+    const ti = thOf(level); g.fillStyle = (orch ? OT : TH[ti]).bg; g.fillRect(0, 0, w, h);
     g.save(); if (shT > 0 && !low()) g.translate((Math.random() - .5)*6*shT/.3, (Math.random() - .5)*6*shT/.3);
-    g.drawImage(hedgeFor(ti), 0, 0, w, MH);
+    g.drawImage(hedgeFor(orch ? 'o' : ti), 0, 0, w, MH);
     if (grid) for (let y=0;y<R;y++) { const row = grid[y]; for (let x=0;x<Cn;x++) { const ch = row[x];
       if (ch == '.') { g.fillStyle = '#F6E3A1'; g.beginPath(); g.arc(x*CW+CW/2, y*CW+CW/2, 2.7, 0, TAU); g.fill(); }
       else if (ch == 'o') berryAt(g, x*CW+CW/2, y*CW+CW/2, 6 + Math.sin(t*6)*1.2); } }
+    if (fruit && (fruit.t > 2 || Math.floor(now*7) % 2)) pearAt(g, fruit.x*CW + CW/2, fruit.y*CW + CW/2 + 1, 1 + Math.sin(t*5)*.05);
     if (pac && grid) { if (pac.dx || pac.dy) face = Math.atan2(pac.dy, pac.dx); const [px, py] = cxy(pac), mo = dazed ? .06 : (pac.dx || pac.dy) ? .12 + .42*Math.abs(Math.sin(t*12)) : .38;
       g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(px, py + 10, 8, 2.6, 0, 0, 7); g.fill();
       A.charAnim(g, px, py, {seed:13, box:[-CW*.7, -CW*.7, CW*1.4, CW*1.4], feet:CW*.42}, now, q => muncherAt(q, skin, face, mo, dazed));   /* ART 5: muncher + ghosts */
@@ -707,25 +750,31 @@ A.register('maze', { mount(host, api){
     if (power > 0 && st != 'ready') { const full = Math.max(.01, 7 - Math.min(4, level*.5) + A.U('power')), k = Math.max(0, Math.min(1, power/full)); pill(242, hy + 3, 78, 14, '#EDE9D8'); g.fillStyle = power < 2 ? (Math.floor(now*6) % 2 ? '#D9624F' : '#E88A6B') : '#7F93CF'; rr(g, 242, hy + 3, Math.max(14, 78*k), 14, 7); g.fill(); }
     const lv = Math.max(0, lives); if (lv <= 5) for (let i = 0; i < lv; i++) heartAt(g, w - 18 - i*22, hy + 10, .95); else { heartAt(g, w - 60, hy + 10, .95); g.font = '700 14px ' + A.font; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText('x ' + lv, w - 46, hy + 15); g.fillStyle = '#FBF7EE'; g.fillText('x ' + lv, w - 46, hy + 15); g.textAlign = 'center'; }
     if (ban) { const a = Math.min(1, ban.t*3, (1.7 - ban.t)*5); g.globalAlpha = Math.max(0, a); g.font = '700 13px ' + A.font; const bw = Math.min(w - 40, g.measureText(ban.txt).width + 30); pill(w/2 - bw/2, 3, bw, 18, '#F6D45A'); g.fillStyle = INK; A.FT(g, ban.txt, w/2, 16.5, bw - 14); g.globalAlpha = 1; }
+    if (st == 'play' && !paused) { g.fillStyle = INK; g.beginPath(); g.arc(PB.x, PB.y, 11, 0, 7); g.fill(); g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(PB.x, PB.y, 8.6, 0, 7); g.fill(); g.fillStyle = INK; rr(g, PB.x - 4.2, PB.y - 4.5, 3, 9, 1); g.fill(); rr(g, PB.x + 1.2, PB.y - 4.5, 3, 9, 1); g.fill(); }
+    if (st == 'play' && paused) { g.fillStyle = 'rgba(1,62,48,.82)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = '#D5F367'; g.font = '700 34px ' + A.font; A.FT(g, 'PAUSED', w/2, h/2 - 40); g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; A.FT(g, A.fmt(score) + ' points, level ' + level + (orch ? ', Orchard Maze' : ''), w/2, h/2 - 6, w - 24); A.FT(g, TOUCH ? 'Tap to go on' : 'Space or a click to go on', w/2, h/2 + 17); }
+    else if (st == 'play' && goT > 0) { g.textAlign = 'center'; g.font = '700 13px ' + A.font; pill(w/2 - 58, MH/2 - 11, 116, 20, '#F6D45A'); g.fillStyle = INK; A.FT(g, 'GET READY', w/2, MH/2 + 3.5); }
     if (st == 'ready') overlay(__skip ? 'PAUSED' : 'MAZE MUNCHER', __skip ? [A.fmt(score) + ' points so far, level ' + level, lives + (lives == 1 ? ' life left' : ' lives left'), TOUCH ? 'Tap to continue' : 'Space or a click to continue'] : ['Eat every seed in the hedge maze.', 'A ghost that touches you costs a life.', 'A red berry turns the ghosts blue: eat them.', TOUCH ? 'Slide a finger to steer. Tap to start' : 'Arrow keys or W A S D. Space or a click to start']);
-    if (st == 'over' && overT <= 0) overlay('CAUGHT!', ['Score ' + A.fmt(score) + ', best ' + A.fmt(Math.max(rn('bs'), 0)), 'Level ' + level + ', seeds ' + A.fmt(runDots) + ', ghosts ' + runGh].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to play again' : 'Space or a click to play again']), '#F6D45A');
+    if (st == 'over' && overT <= 0) overlay('CAUGHT!', [(orch ? 'Orchard score ' : 'Score ') + A.fmt(score) + ', best ' + A.fmt(Math.max(rn(orch ? 'ob' : 'bs'), 0)), 'Level ' + level + ', seeds ' + A.fmt(runDots) + ', ghosts ' + runGh + (orch ? ', pears ' + runFr : '')].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to play again' : 'Space or a click to play again']), '#F6D45A');
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); });
   setup(false); st = 'ready';
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
   // 39l: a loaded game that has not been continued yet is still saved (it was dropped before); the snapshot gained rd, rg, rl
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz' || (st == 'ready' && __skip)) ? {v:1, grid, dots, pac, ghosts, score, lives, level, power, rd:runDots, rg:runGh, rl:runLost} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { const num = v => typeof v == 'number' && v === v, inMap = o => o && num(o.x) && num(o.y) && o.x >= 0 && o.x < Cn && o.y >= 0 && o.y < R && num(o.dx) && num(o.dy) && num(o.prog);
-      if (!Array.isArray(R0.grid) || R0.grid.length != R || R0.grid.some(r => !Array.isArray(r) || r.length != Cn)) throw new Error('bad grid');
+  // 41s: the Orchard Maze is never the saved game; a save that cannot be read is handed back as it was until a new Maze Muncher game starts; the snapshot holds copies
+  api.snap && api.snap(() => orch ? heldSave : (st == 'play' || st == 'quiz' || (st == 'ready' && __skip)) ? {v:1, grid:grid.map(r => r.slice()), dots, pac:{...pac}, ghosts:ghosts.map(q => ({...q})), score, lives, level, power, rd:runDots, rg:runGh, rl:runLost} : heldSave);
+  { const R0 = api.resume; if (R0 != null) { try { if (typeof R0 != 'object' || R0.v !== 1) throw new Error('not a version 1 save'); const num = v => typeof v == 'number' && v === v, inMap = o => o && num(o.x) && num(o.y) && o.x >= 0 && o.x < Cn && o.y >= 0 && o.y < R && num(o.dx) && num(o.dy) && num(o.prog);
+      if (!Array.isArray(R0.grid) || R0.grid.length != R || R0.grid.some((r, y) => !Array.isArray(r) || r.length != Cn || r.some((ch, x) => typeof ch != 'string' || ch.length != 1 || ' .o#-'.indexOf(ch) < 0 || (ch == '#') != (MAP[y][x] == '#')))) throw new Error('bad grid');
+      if (!num(R0.score) || R0.score < 0 || R0.score > 1e9 || !num(R0.lives) || R0.lives < 0 || R0.lives > 999 || !num(R0.level) || R0.level < 1 || R0.level > 9999) throw new Error('bad numbers');
       if (!inMap(R0.pac) || !num(R0.pac.px) || !num(R0.pac.py) || !Array.isArray(R0.ghosts) || R0.ghosts.some(q => !inMap(q) || !num(q.sx) || !num(q.sy))) throw new Error('bad places');
       let n = 0; R0.grid.forEach(r => r.forEach(ch => { if (ch == '.' || ch == 'o') n++; }));
-      ({grid, pac, ghosts, score, lives, level, power} = R0); dots = n; score = Math.max(0, Math.floor(Number(score) || 0)); lives = Math.max(1, Math.floor(Number(lives) || 1)); level = Math.max(1, Math.floor(Number(level) || 1)); power = Math.max(0, Number(power) || 0);
+      ({score, lives, level, power} = R0); grid = R0.grid.map(r => r.slice()); pac = {...R0.pac}; ghosts = R0.ghosts.map(q => ({...q})); dots = n; score = Math.max(0, Math.floor(Number(score) || 0)); lives = Math.max(1, Math.floor(Number(lives) || 1)); level = Math.max(1, Math.floor(Number(level) || 1)); power = Math.max(0, Number(power) || 0);
       runDots = Math.max(0, R0.rd | 0); runGh = Math.max(0, R0.rg | 0); runLost = Math.max(0, R0.rl | 0);
-      api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] maze resume failed', e); } } }
-  A._dbg = A._dbg || {}; A._dbg.maze = { gp:() => ({st, score, lives, level, power, dots, want, pac:pac && {...pac}, ghosts:ghosts.map(q => ({...q})), skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, hurtT, theme:thOf(level), hedges:hedges.map(x => !!x), dazed, resumed:__skip, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, shT, run:[runDots, runGh, runLost]}),
-    help:() => openHelp(), hold:v => { dbgHold = !!v; }, cell:(x, y) => grid[y][x],
-    set:o => { if (o.pac) Object.assign(pac, o.pac); if (o.ghosts) o.ghosts.forEach((q, i) => ghosts[i] && Object.assign(ghosts[i], q)); if (o.power != null) power = o.power; if (o.lives != null) lives = o.lives; if (o.level != null) level = o.level; if (o.score != null) { score = o.score; api.score(score); } if (o.overT != null) overT = o.overT; if (o.want !== undefined) want = o.want;
+      api.score(score); __skip = true; st = 'ready'; } catch(e) { heldSave = R0; console.warn('[save] maze: the saved game cannot be read, it is kept as it is', e && e.message); } } }
+  A._dbg = A._dbg || {}; A._dbg.maze = { gp:() => ({st, score, lives, level, power, dots, want, pac:pac && {...pac}, ghosts:ghosts.map(q => ({...q})), skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, hurtT, theme:thOf(level), hedges:hedges.map(x => !!x), dazed, resumed:__skip, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, shT, run:[runDots, runGh, runLost], orch, paused, goT, fruit:fruit && {...fruit}, lvDots, runFr, held:!!heldSave, OB, PB, oOpen:oOpen(), ofull:OFULL, map2:MAP2}),
+    orchard:() => begin(true), pause, resume, toStart, blur:onBlur,
+    help:tab => openHelp(tab), hold:v => { dbgHold = !!v; }, cell:(x, y) => grid[y][x],
+    set:o => { if (o.pac) Object.assign(pac, o.pac); if (o.ghosts) o.ghosts.forEach((q, i) => ghosts[i] && Object.assign(ghosts[i], q)); if (o.power != null) power = o.power; if (o.lives != null) lives = o.lives; if (o.level != null) level = o.level; if (o.score != null) { score = o.score; sc(); } if (o.overT != null) overT = o.overT; if (o.want !== undefined) want = o.want; if (o.fruit !== undefined) fruit = o.fruit; if (o.lvDots != null) lvDots = o.lvDots; if (o.goT != null) goT = o.goT; if (o.padT != null) padT = o.padT; if (o.cardAt != null) cardAt = o.cardAt;
       if (o.only) { for (let y = 0; y < R; y++) for (let x = 0; x < Cn; x++) if (grid[y][x] == '.' || grid[y][x] == 'o') grid[y][x] = ' '; o.only.forEach(([x, y, ch]) => { grid[y][x] = ch || '.'; }); dots = o.only.length; } } };
-  return () => { offK(); offL(); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', pu); c.removeEventListener('pointercancel', pc); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.maze; } catch(e) {} };
+  return () => { offK(); offL(); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', pu); c.removeEventListener('pointercancel', pc); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', onBlur); document.removeEventListener('visibilitychange', onVis); closeHelp(); saveRec(); try { delete A._dbg.maze; } catch(e) {} };
 }});
 
 // =====================================================================================================
