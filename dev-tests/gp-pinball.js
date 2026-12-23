@@ -22,7 +22,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, balls, no emoji', r && /How to play/.test(r.txt) && /Hold Space or the down arrow/.test(r.txt) && /Mushroom bumper/.test(r.txt) && /up to x5/.test(r.txt) && /Every second set/.test(r.txt) && r.recs == '0|0|0|0|0|0' && r.sks == 'steel1,marble0,acorn0,gold0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, balls, no emoji', r && /How to play/.test(r.txt) && /Hold Space or the down arrow/.test(r.txt) && /Mushroom bumper/.test(r.txt) && /up to x5/.test(r.txt) && /Every second set/.test(r.txt) && r.recs == '0|0|0|0|0|0' && r.sks == 'steel1,marble0,acorn0,gold0,moon0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -98,8 +98,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('a fresh Space starts a new game', r.st == 'play' && r.score == 0 && r.ballsLeft == balls0 && r.mult == 1 && r.run.join() == '0,0,0' && r.balls[0].inLane, r);
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(600);
  // the card: records and balls
- await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p); const rk = await lsRec(p);
- ok('the card shows the records and the earned ball', r && r.sks == 'steel1,marble1,acorn0,gold0' && r.recs == ['bs','bm','tg','ts','mb','g'].map(k => (rk[k] || 0).toLocaleString('en-US')).join('|') && rk.bs >= mid.score && rk.g == 1 && rk.mb >= 1, {r, rk});
+ await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(450); r = await card(p); const rk = await lsRec(p);
+ ok('the card shows the records and the earned ball', r && r.sks == 'steel1,marble1,acorn0,gold0,moon0' && r.recs == ['bs','bm','tg','ts','mb','g'].map(k => (rk[k] || 0).toLocaleString('en-US')).join('|') && rk.bs >= mid.score && rk.g == 1 && rk.mb >= 1, {r, rk});
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(await box(p))});
  await p.click('[data-sk=steel]'); await p.waitForTimeout(200); ok('picking a ball puts it on and keeps it', (await H('return g.skin')) == 'steel' && (await lsRec(p)).sk == 'steel' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
@@ -117,7 +117,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: a snapshot from before this build loads unchanged', r.st == 'ready' && r.skip && r.score == 1234 && r.ballsLeft == 2 && r.lights == 1 && r.targets == '1011' && r.run.join() == '0,0,0', r);
  ok('phone: the game fits the screen', r.sawTouch && B.x >= -1 && B.x + B.w <= B.iw + 1, B);
  if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
- await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(300); r = await card(q);
+ await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(450); r = await card(q);
  ok('phone: the card opens by tap, sits inside the screen, speaks of fingers and thumbs', r && r.l >= -1 && r.r <= r.iw + 1 && /Hold a finger/.test(r.txt) && /Two thumbs/.test(r.txt), r);
  if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
  await q.evaluate(() => document.querySelector('[data-gp=pb-ok]').click()); await q.waitForTimeout(200);
