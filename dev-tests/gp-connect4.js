@@ -59,7 +59,7 @@ const L = require('./lib.js');
  // the card
  await p.click('[data-gp=help]'); await p.waitForTimeout(250);
  r = await p.evaluate(() => { const c = document.querySelector('[data-gp=card]'); if (!c) return null; const k = c.firstChild; return {txt:c.textContent, sh:k.scrollHeight, ch:k.clientHeight, w:c.querySelector('[data-rec=w]').textContent, fast:c.querySelector('[data-rec=fast]').textContent, looks:[...c.querySelectorAll('[data-look]')].map(x => x.dataset.look + x.dataset.have), svgs:c.querySelectorAll('[data-look] svg').length, emoji:/\p{Extended_Pictographic}/u.test(c.textContent)}; });
- ok('How to play opens with the rules, the records and four discs (Leaf and Acorn earned)', r && /How to play/.test(r.txt) && /Goal\./.test(r.txt) && /Wins3/.test(r.w) && /4 moves/.test(r.fast) && r.looks.join() == 'leaf1,acorn1,pine0,star0' && r.svgs == 4 && !r.emoji, r);
+ ok('How to play opens with the rules, the records and five discs (Leaf and Acorn earned)', r && /How to play/.test(r.txt) && /Goal\./.test(r.txt) && /Wins3/.test(r.w) && /4 moves/.test(r.fast) && r.looks.join() == 'leaf1,acorn1,pine0,star0,shroom0' && r.svgs == 5 && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:{x:380,y:40,width:610,height:760}});
  const aim1 = await G('return g.aim'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press(' '); await p.waitForTimeout(300);
