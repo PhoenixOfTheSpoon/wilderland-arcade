@@ -55,7 +55,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('2,000 points: the Red Scarf is earned, put on and written to this device', r.score == 2000 && r.skin == 'scarf' && r.rec.sk == 'scarf' && /NEW LOOK: RED SCARF/.test(r.ban + r.banQ.join()) && (await lsRec(p)).bs == 2000, r);
  // spikes
  await p.waitForTimeout(700); await H('h.set({inv:0, x:11*28 + 4, y:6*28, vx:0, vy:0}); return 1'); await p.waitForTimeout(150); r = await H('return g');
- ok('spikes cost one life, the level starts again, a line says how many are left, the screen shakes', r.st == 'play' && r.lives == 2 && r.lvl == 1 && r.coins == 0 && r.p.x < 200 && /2 LIVES LEFT/.test(r.ban + r.banQ.join()) && r.shT > 0, r);
+ ok('spikes cost one life, a line says how many are left, the screen shakes', r.st == 'play' && r.lives == 2 && r.lvl == 1 && /2 LIVES LEFT/.test(r.ban + r.banQ.join()) && r.shT > 0, r);
+ await p.waitForTimeout(650); r = await H('return g'); ok('after the dazed half second (41v) the level starts again', r.coins == 0 && r.p.x < 200 && r.lives == 2, r);
  await p.evaluate(() => { window.Arcade.lowFx = true; }); await p.waitForTimeout(500);
  await H('h.set({inv:0, y:400}); return 1'); await p.waitForTimeout(150); r = await H('return g');
  ok('with Animations off a fall into the stream costs a life without a shake', r.lives == 1 && r.shT == 0 && r.parts == 0 && /LAST LIFE/.test(r.ban + r.banQ.join()) && r.st == 'play', r);
