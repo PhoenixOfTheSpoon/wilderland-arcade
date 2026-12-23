@@ -31,13 +31,22 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
   const coNow = () => { const e = CO.find(q => q.k == REC.cs); return e && rn('bs') >= e.need ? e.k : 'none'; };
   let top = 0, springs = 0, saves = 0, overT = 0, banT = 0, banTxt = '', chuteT = 0, bestLine = 0, passed = false, newBest = false, newCo = '', band = 0, mark = 0, bs0 = 0, helpOpen = false, helpEl = null, costume = coNow(), coN = coCount();
   const pops = [];
+  // ---- 41d (Games Polish, lap 2): kept save, pause and count-in, one finger steers, trails, SKY DASH (60 seconds, its own best, pays nothing) ----
+  let paused = false, cntT = 0, pid = null, pend = null, badSnap = null, dash = false, dashT = 0, dashOver = false, newTr = '', newDash = false, d10 = false, helpPage = 0, trailT = 0; const trail = [];
+  const DASH_NEED = 200, DASH_T = 60, PB = {x:w - 34, y:h - 34, r:21}, DB = {x:w/2 - 120, y:h - 104, w:240, h:36};
+  const TR = [{k:'none', n:'No trail', need:0}, {k:'leaf', n:'Leaves', need:120}, {k:'spark', n:'Sparks', need:280}, {k:'star', n:'Star dust', need:450}];   // trails, earned by your best Sky Dash height
+  const trCount = () => { let n = 0; for (const e of TR) if (rn('db') >= e.need) n++; return n; };
+  const trNow = () => { const e = TR.find(q => q.k == REC.tr); return e && rn('db') >= e.need ? e.k : 'none'; };
+  let trailK = trNow(), trN = trCount();
+  const dashOpen = () => rn('bh') >= DASH_NEED;
+  const setPause = on => { if (st != 'play') return; on = !!on; if (on == paused) return; paused = on; if (on) { dragX = null; pid = null; keys = {}; } else cntT = 1.5; };
   const hgt = () => p ? Math.max(0, Math.floor((h - 80 - p.y)/10)) : 0;
   const banQ = [], banner = (s, tone, now) => { if (banT > 0 && !now) { if (banQ.length < 3) banQ.push([s, tone]); return; } banTxt = s; banT = now ? 2.2 : 1.8; if (tone) { A.tone(660, .08, 'triangle', .05); A.tone(880, .12, 'triangle', .04); } };
   const BANDS = [[750, 'SUNSET SKY'], [1400, 'STARRY SKY']];   // names only: the sky changes colour, the game does not
   const runStart = () => { top = 0; springs = 0; saves = 0; chuteT = 0; banT = 0; banQ.length = 0; pops.length = 0; bestLine = rn('bh'); bs0 = rn('bs'); passed = false; newBest = false; newCo = ''; band = 0; mark = 0; };
-  const onBounce = q => { if (q.kind == 's') { springs++; inc('sp'); q.sq = .3; } else q.sq = .18; };
+  const onBounce = q => { if (q.kind == 's') { springs++; if (!dash) inc('sp'); q.sq = .3; } else q.sq = .18; };
   const onBreak = q => { if (low()) return; for (let i = 0; i < 2; i++) parts.push({x:q.x + q.w*(i ? .72 : .22), y:q.y + 6, vx:(i ? 60 : -60), vy:-40, t:.7, plank:q.w*(i ? .5 : .4), rot:0, vr:(i ? 4 : -4)}); };
-  const onCoin = q => { inc('c'); pops.push({x:q.x + q.w/2, y:q.y - 26, t:.8, s:'+25'}); if (!low()) for (let i = 0; i < 6; i++) { const a = i/6*TAU; parts.push({x:q.x + q.w/2, y:q.y - 22, vx:Math.cos(a)*90, vy:Math.sin(a)*90 - 40, t:.35, col:'#F6E3A1'}); } };
+  const onCoin = q => { if (dash) dashT += 1; else inc('c'); pops.push({x:q.x + q.w/2, y:q.y - 26, t:.8, s:dash ? '+1 s' : '+25'}); if (!low()) for (let i = 0; i < 6; i++) { const a = i/6*TAU; parts.push({x:q.x + q.w/2, y:q.y - 22, vx:Math.cos(a)*90, vy:Math.sin(a)*90 - 40, t:.35, col:'#F6E3A1'}); } };
   const onChute = () => { saves++; inc('sv'); chuteT = 1.3; banner(chutes > 0 ? 'PARACHUTE!  ' + chutes + ' left' : 'PARACHUTE!  That was the last one', false, true); };
   // called every frame of play, after the score: maxima, height marks, the best line, sky names, costumes
   const track = () => { const H0 = hgt(); if (H0 > top) top = H0; up('bs', score); up('bh', top); up('bc', coins);
@@ -46,17 +55,34 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
     const m = Math.floor(top/500); if (m > mark) { mark = m; saveRec(); }
     const n = coCount(); if (n > coN) { coN = n; const e = CO[n - 1]; REC.cs = e.k; costume = e.k; newCo = e.n; banner('NEW COSTUME: ' + e.n.toUpperCase(), true); saveRec(); } };
   const endRun = () => { st = 'over'; overT = .7; newBest = bs0 > 0 && score > bs0; best = Math.max(best, score); A.sfx('over'); stat(api,'bounceBest',score,'max'); inc('r'); saveRec(); api.over(score); };
-  const begin = () => { if (helpOpen || overT > 0) return; reset(); st = 'play'; };
+  // 41d: a continued run counts 3, 2, 1 first; after a Sky Dash the same press dashes again
+  const begin = () => { if (helpOpen || overT > 0) return; if (dashOver) { beginDash(); return; } const cont = __skip; dash = false; reset(); st = 'play'; paused = false; cntT = cont ? 1.5 : 0; trail.length = 0; pend = null; badSnap = null; };
 
-  const reset = () => { if (__skip) { __skip = false; return; } p = {x:w/2, y:h-80, vx:0, vy:-560, face:1}; chutes = A.U('life'); const J = 1 + .05*A.U('spring'); jumpN = -580*J; jumpS = -980*J; plats = []; camY = 0; score = 0; coins = 0; parts = []; runStart();
-    for (let i = 0; i < 12; i++) addPlat(h - 40 - i*50); plats[0].x = w/2 - 40; plats[0].kind = 'n'; api.score(0); };
+  const fresh = () => { p = {x:w/2, y:h-80, vx:0, vy:-560, face:1}; chutes = A.U('life'); const J = 1 + .05*A.U('spring'); jumpN = -580*J; jumpS = -980*J; plats = []; camY = 0; score = 0; coins = 0; parts = []; runStart();
+    for (let i = 0; i < 12; i++) addPlat(h - 40 - i*50); plats[0].x = w/2 - 40; plats[0].kind = 'n'; };
+  const reset = () => { if (__skip) { __skip = false; return; } fresh(); api.score(0); };
+  // SKY DASH: the same sky and the same hopper, 60 seconds, no Parachutes and no question. It never calls api.score, api.over, the stat or the Learning quiz, and it is never the saved game.
+  const beginDash = () => { if (helpOpen || overT > 0 || __skip || st == 'play' || st == 'quiz' || !dashOpen()) return false; fresh(); chutes = 0; bestLine = rn('db'); passed = false; dash = true; dashOver = false; dashT = DASH_T; d10 = false; newTr = ''; newDash = false; paused = false; cntT = 0; trail.length = 0; st = 'play'; return true; };
+  const endDash = () => { st = 'over'; dashOver = true; overT = .7; paused = false; const b0 = rn('db'); newDash = b0 > 0 && top > b0; up('db', top); inc('dn'); const n = trCount(); if (n > trN) { trN = n; const e = TR[n - 1]; REC.tr = e.k; trailK = e.k; newTr = e.n; } saveRec(); A.tone(520, .1, 'triangle', .05); A.tone(780, .16, 'triangle', .04); };
+  const backToClimb = () => { if (helpOpen || overT > 0 || !dashOver) return; dashOver = false; dash = false; reset(); st = 'ready'; };
+  const trackDash = () => { const H0 = hgt(); if (H0 > top) top = H0; if (!passed && bestLine >= 50 && top > bestLine) { passed = true; banner('NEW BEST DASH', true); } if (band < BANDS.length && top >= BANDS[band][0]) { banner(BANDS[band][1], true); band++; }
+    if (!d10 && dashT <= 10) { d10 = true; banner('10 SECONDS LEFT', true, true); } };
+  const dashFall = () => { dashT -= 3; p.y = camY + h - 20; p.vy = jumpS*1.2; p.vx = 0; pops.push({x:Math.max(40, Math.min(w - 40, p.x)), y:p.y - 60, t:1, s:'-3 s'}); A.tone(200, .12, 'sawtooth', .04); };
   const addPlat = y => { const lvl = Math.max(0, -y)/1500, r = Math.random(); const kind = r < Math.min(.25, .05+lvl*.04) ? 'm' : r < Math.min(.4, .1+lvl*.05) ? 'b' : r < .5 ? 's' : 'n';
     plats.push({x: 20 + Math.random()*(w-120), y, w: Math.max(52, 84 - lvl*6), kind, vx: kind=='m' ? (60+lvl*20)*(Math.random()<.5?-1:1) : 0, broke:false, coin: Math.random() < .18}); };
-  const offK = A.keys(e => { if (e.type == 'keydown') { keys[e.key] = true; if (st != 'play' && st != 'quiz' && (e.key==' '||e.key=='Enter')) begin(); } });
+  const offK = A.keys(e => { if (e.type == 'keydown') { keys[e.key] = true; if (e.key.length == 1) keys[e.key.toLowerCase()] = true;   /* 41d: A and D work with Caps Lock on */
+    if (e.repeat) return;   /* a held key never starts, pauses or goes on */ const sp = e.key == ' ' || e.key == 'Enter';
+    if (st == 'play') { if (e.key == ' ') setPause(!paused); else if (paused && e.key == 'Enter') setPause(false); return; }
+    if (st != 'quiz') { if (sp) begin(); else if ((e.key == 'x' || e.key == 'X') && !helpOpen && !__skip) { if (dashOver) backToClimb(); else beginDash(); } } } });
   const ku = e => { keys[e.key] = false; if (e.key.length == 1) keys[e.key.toLowerCase()] = keys[e.key.toUpperCase()] = false; }; window.addEventListener('keyup', ku);
-  c.addEventListener('pointerdown', e => { if (st == 'quiz' || helpOpen) return; const q = pt(c, e, w, h); if (st != 'play') { if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } begin(); return; } dragX = q.x; });
-  c.addEventListener('pointermove', e => { if (dragX != null) dragX = pt(c, e, w, h).x; });
-  const upP = () => { dragX = null; }; c.addEventListener('pointerup', upP); c.addEventListener('pointercancel', upP);
+  c.addEventListener('pointerdown', e => { if (st == 'quiz' || helpOpen) return; const q = pt(c, e, w, h), inB = R => q.x >= R.x && q.x <= R.x + R.w && q.y >= R.y && q.y <= R.y + R.h;
+    if (st != 'play') { if (inB(HB)) { openHelp(0); return; } if (!__skip && inB(DB)) { if (dashOver) backToClimb(); else beginDash(); return; } begin(); return; }
+    if (paused) { setPause(false); return; } if (Math.hypot(q.x - PB.x, q.y - PB.y) <= PB.r + 6) { setPause(true); return; }
+    if (pid != null && e.pointerId != pid) return;   /* 41d: one finger steers; a second finger does not take over and lifting it changes nothing */
+    pid = e.pointerId; try { c.setPointerCapture(pid); } catch(_) {} dragX = q.x; });
+  c.addEventListener('pointermove', e => { if (dragX != null && e.pointerId == pid) dragX = pt(c, e, w, h).x; });
+  const upP = e => { if (e && e.pointerId != pid) return; dragX = null; pid = null; }; c.addEventListener('pointerup', upP); c.addEventListener('pointercancel', upP);
+  const onBlur = () => { keys = {}; dragX = null; pid = null; if (st == 'play') setPause(true); }; window.addEventListener('blur', onBlur);
 
   // ---- drawing ----
   const mixC = (a, b, k) => 'rgb(' + Math.round(a[0] + (b[0]-a[0])*k) + ',' + Math.round(a[1] + (b[1]-a[1])*k) + ',' + Math.round(a[2] + (b[2]-a[2])*k) + ')';
@@ -76,6 +102,12 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
   const canopy = (G, x, y, s) => { G.fillStyle = '#E0563F'; G.beginPath(); G.arc(x, y, 12*s, Math.PI, 0); G.closePath(); G.fill(); outline(G, 2); G.fillStyle = '#FBF7EE'; G.beginPath(); G.moveTo(x - 4*s, y); G.quadraticCurveTo(x, y - 20*s, x + 4*s, y); G.closePath(); G.fill(); outline(G, 1.5);
     G.strokeStyle = INK; G.lineWidth = 1.5; G.beginPath(); G.moveTo(x - 12*s, y); G.lineTo(x - 3*s, y + 11*s); G.moveTo(x + 12*s, y); G.lineTo(x + 3*s, y + 11*s); G.moveTo(x, y); G.lineTo(x, y + 11*s); G.stroke(); };
   const star5 = (G, x, y, r) => { G.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, q = i % 2 ? r*.45 : r; G.lineTo(x + Math.cos(a)*q, y + Math.sin(a)*q); } G.closePath(); };
+  // 41d: one dab of a trail (leaf, four-point spark, star), in the house style
+  const trailAt = (G, k, x, y, a, s) => { G.save(); G.translate(x, y); G.rotate(a); G.scale(s, s);
+    if (k == 'leaf') { G.fillStyle = '#7AAE68'; G.beginPath(); G.moveTo(-7, 0); G.quadraticCurveTo(0, -7, 7, 0); G.quadraticCurveTo(0, 7, -7, 0); G.closePath(); G.fill(); outline(G, 1.6); G.beginPath(); G.moveTo(-4, 0); G.lineTo(4, 0); outline(G, 1); }
+    if (k == 'spark') { G.fillStyle = '#F2C230'; G.beginPath(); for (let i = 0; i < 8; i++) { const a2 = i*Math.PI/4, r2 = i % 2 ? 2.2 : 7; G.lineTo(Math.cos(a2)*r2, Math.sin(a2)*r2); } G.closePath(); G.fill(); outline(G, 1.6); }
+    if (k == 'star') { G.fillStyle = '#FBF7EE'; star5(G, 0, 0, 6.5); G.fill(); outline(G, 1.6); }
+    G.restore(); };
   // the costume is drawn over the hopper (facing right; the caller flips it)
   const costumeAt = (G, k, tt) => { const fl = low() ? 0 : Math.sin(tt*10)*2.5;
     if (k == 'scarf') { G.fillStyle = '#E0563F'; G.beginPath(); G.moveTo(-12, 1); G.lineTo(-27, 2 + fl); G.lineTo(-25, 9 + fl); G.lineTo(-12, 6); G.closePath(); G.fill(); outline(G, 2); rr(G, -14.5, 0, 29, 6, 3); G.fill(); outline(G, 2); }
@@ -85,7 +117,8 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
       G.fillStyle = '#fff'; G.beginPath(); G.arc(-4, -7, 5, 0, TAU); G.arc(7, -7, 5, 0, TAU); G.fill(); G.fillStyle = '#121313'; G.beginPath(); G.arc(-2.5, -7, 2.4, 0, TAU); G.arc(8.5, -7, 2.4, 0, TAU); G.fill(); };
   const overlay = (big, lines, col) => { g.fillStyle = 'rgba(1,62,48,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px '+A.font; const y0 = h/2 - 60 - lines.length*11; A.FT(g, big, w/2, y0);
     g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23));
-    g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); outline(g, 2.5); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 23); };
+    g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); outline(g, 2.5); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 23);
+    if (!__skip) { const op = dashOver || dashOpen(); g.globalAlpha = op ? 1 : .6; g.fillStyle = op ? '#F6E3A1' : '#EDE9D8'; rr(g, DB.x, DB.y, DB.w, DB.h, 18); g.fill(); outline(g, 2.5); g.fillStyle = INK; g.font = '700 14px '+A.font; A.FT(g, dashOver ? 'Back to the climb' + (TOUCH ? '' : ' (X)') : op ? 'Sky Dash: 60 seconds' + (TOUCH ? '' : ' (X)') : 'Sky Dash opens at height ' + DASH_NEED, w/2, DB.y + 23); g.globalAlpha = 1; } };
   const draw = () => { const H0 = Math.max(0, -camY/10), nightK = Math.max(0, Math.min(1, (H0 - 950)/650)); let si = 0; while (si < SKY.length - 2 && H0 > SKY[si + 1][0]) si++; const sa = SKY[si], sb = SKY[si + 1], sk = Math.max(0, Math.min(1, (H0 - sa[0])/(sb[0] - sa[0])));
     const sky = g.createLinearGradient(0,0,0,h); sky.addColorStop(0, mixC(sa[1], sb[1], sk)); sky.addColorStop(1, mixC(sa[2], sb[2], sk)); g.fillStyle = sky; g.fillRect(0,0,w,h);
     if (nightK > 0) { g.globalAlpha = nightK; g.fillStyle = '#F6E3A1'; g.beginPath(); g.arc(w - 70, 78, 24, 0, TAU); g.fill(); outline(g, 2.5); g.fillStyle = '#E4CC7E'; g.beginPath(); g.arc(w - 78, 72, 5, 0, TAU); g.arc(w - 62, 86, 3.5, 0, TAU); g.fill();
@@ -102,6 +135,7 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
     for (const q of plats) { if (q.broke) continue; platAt(g, q, t);
       if (q.coin) coinAt(g, q.x + q.w/2, q.y - 22 + Math.sin(t*4 + q.x)*3); }
     for (const q of parts) { g.globalAlpha = Math.min(1, q.t*2); if (q.plank) { g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.fillStyle = '#C9A77A'; rr(g, -q.plank/2, -6, q.plank, 12, 4); g.fill(); outline(g, 2); g.restore(); } else { g.fillStyle = q.col; g.fillRect(q.x, q.y, 3, 3); } } g.globalAlpha = 1;
+    if (trail.length) { for (const q of trail) { g.globalAlpha = Math.min(1, q.t*2.5); trailAt(g, trailK, q.x, q.y, q.r, .55 + q.t*.8); } g.globalAlpha = 1; }
     if (p) { g.save(); g.translate(p.x, p.y); if (chuteT > 0) { g.globalAlpha = Math.min(1, chuteT*3); canopy(g, 0, -36, 1.5); g.globalAlpha = 1; } g.scale(p.face, 1); const sq = Math.max(.8, Math.min(1.2, 1 - p.vy/3000));
       g.scale(1/sq, sq); A.charAnim(g, 0, 0, {seed:14, box:[-20, -22, 40, 40], feet:14}, performance.now()/1000, hopperAt);   /* ART 5 */
       if (costume != 'none') costumeAt(g, costume, t); g.restore(); }
@@ -109,23 +143,32 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
     for (const q of pops) { g.globalAlpha = Math.min(1, q.t*3); g.lineWidth = 3.5; g.strokeStyle = INK; g.strokeText(q.s, q.x, q.y); g.fillStyle = '#F6E3A1'; A.FT(g, q.s, q.x, q.y); } g.globalAlpha = 1;
     g.restore();
     // HUD: score, coins, parachutes left
-    g.fillStyle = 'rgba(251,247,238,.86)'; g.font = '700 18px '+A.font; g.textAlign = 'left'; { const s0 = A.fmt(score)+'  ·  ', tw = g.measureText(s0 + '     ' + coins).width; rr(g, 6, 6, tw + 14, 28, 14); g.fill(); outline(g, 2); g.fillStyle = INK; A.FT(g, s0+'     '+coins, 13, 26); coinAt(g, 13 + g.measureText(s0).width + 9, 20); }
+    if (dash) { const tl = Math.max(0, dashT), s0 = 'DASH  ' + Math.ceil(tl) + ' s  \u00b7  height ' + A.fmt(top); g.font = '700 18px '+A.font; g.textAlign = 'left'; const tw = g.measureText(s0).width; g.fillStyle = 'rgba(251,247,238,.86)'; rr(g, 6, 6, tw + 16, 28, 14); g.fill(); outline(g, 2); g.fillStyle = INK; A.FT(g, s0, 14, 26);
+      const red = tl <= 10 && (low() || Math.sin(t*10) > 0); g.fillStyle = 'rgba(251,247,238,.86)'; rr(g, 6, 40, 150, 10, 5); g.fill(); g.fillStyle = red ? '#E0563F' : '#E8B33A'; rr(g, 6, 40, Math.max(10, 150*Math.min(1, tl/DASH_T)), 10, 5); g.fill(); rr(g, 6, 40, 150, 10, 5); outline(g, 2); }
+    else { g.fillStyle = 'rgba(251,247,238,.86)'; g.font = '700 18px '+A.font; g.textAlign = 'left'; { const s0 = A.fmt(score)+'  ·  ', tw = g.measureText(s0 + '     ' + coins).width; rr(g, 6, 6, tw + 14, 28, 14); g.fill(); outline(g, 2); g.fillStyle = INK; A.FT(g, s0+'     '+coins, 13, 26); coinAt(g, 13 + g.measureText(s0).width + 9, 20); } }
     for (let i = 0; i < Math.min(chutes, 6); i++) canopy(g, w - 22 - i*26, 24, .8);
+    if (st == 'play' && !paused) { g.fillStyle = 'rgba(251,247,238,.86)'; g.beginPath(); g.arc(PB.x, PB.y, PB.r, 0, TAU); g.fill(); outline(g, 2.5); g.fillStyle = INK; rr(g, PB.x - 8, PB.y - 9, 6, 18, 2); g.fill(); rr(g, PB.x + 2, PB.y - 9, 6, 18, 2); g.fill(); }   /* 41d: the pause button */
     if (banT > 0 && st == 'play') { g.globalAlpha = Math.min(1, banT*4); g.font = '800 14px '+A.font; const bw = g.measureText(banTxt).width + 28; g.fillStyle = '#F6E3A1'; rr(g, w/2 - bw/2, 74, bw, 28, 14); g.fill(); outline(g); g.fillStyle = INK; g.textAlign = 'center'; A.FT(g, banTxt, w/2, 93);   /* below the arcade's own toasts */ g.globalAlpha = 1; }
+    if (st == 'play' && paused) { g.fillStyle = 'rgba(1,62,48,.72)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = '#D5F367'; g.font = '700 34px '+A.font; A.FT(g, 'PAUSED', w/2, h/2 - 20); g.fillStyle = '#fff'; g.font = '500 15px '+A.font; A.FT(g, TOUCH ? 'Tap to go on' : 'Tap or press Space to go on', w/2, h/2 + 14); }
+    else if (st == 'play' && cntT > 0) { g.textAlign = 'center'; g.font = '800 72px '+A.font; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = INK; const n = String(Math.max(1, Math.ceil(cntT/.5))); g.strokeText(n, w/2, h/2 - 40); g.fillStyle = '#F6E3A1'; A.FT(g, n, w/2, h/2 - 40); }
     rr(g, 1.5, 1.5, w - 3, h - 3, 11); outline(g, 3);
+    if (st == 'over' && dashOver) { overlay('TIME IS UP', ['Height ' + A.fmt(top) + (newDash ? '  (your best dash yet)' : ''), 'Best dash ' + A.fmt(rn('db')) + '  \u00b7  ' + coins + (coins == 1 ? ' coin' : ' coins'), newTr ? 'New trail: ' + newTr + '!' : '', overT > 0 ? '' : (TOUCH ? 'Tap to dash again' : 'Tap or press Space to dash again')].filter(Boolean), newTr || newDash ? '#F6E3A1' : null); return; }
     if (st == 'ready') overlay('BOUNCE UP', __skip ? ['Saved game', TOUCH ? 'Tap to continue' : 'Tap or press Space to continue'] : ['The hopper bounces by itself.', TOUCH ? 'Hold a finger where you want it to go.' : 'Steer with the arrow keys or A and D,', TOUCH ? 'Climb as high as you can and grab the coins.' : 'or hold the mouse where you want it to go.', TOUCH ? 'Tap to start' : 'Tap or press Space to start']);
     if (st == 'over') overlay('YOU FELL!', [A.fmt(score)+' points' + (newBest ? '  (your best yet)' : ''), 'Height '+A.fmt(top)+'  ·  '+coins+(coins == 1 ? ' coin' : ' coins')+'  ·  '+springs+(springs == 1 ? ' spring' : ' springs'), newCo ? 'New costume: '+newCo+'!' : '', overT > 0 ? '' : (TOUCH ? 'Tap to bounce again' : 'Tap or press Space to bounce again')].filter(Boolean), newCo || newBest ? '#F6E3A1' : null); };
 
   // ---- How to play card (rules, platforms, records, costumes) ----
   const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = () => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const openHelp = pg => { if (helpOpen || st == 'play' || st == 'quiz') return; if (pg != null) helpPage = pg; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'bu-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:11px 14px;width:452px;max-height:548px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
-    const line = (hd, tx) => { const d = mk('div', 'font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
-    const head = s => card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:7px 0 4px', s));
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); { let armed = false; helpEl.onpointerdown = () => { armed = true; }; helpEl.onclick = () => { if (armed) closeHelp(); }; }   /* 41d: the tap that opened the card cannot close it again (the first page is shorter now) */
+    // 41d: the card has two pages (both are in the DOM, one is hidden)
+    const pg0 = mk('div', helpPage == 0 ? '' : 'display:none'), pg1 = mk('div', helpPage == 1 ? '' : 'display:none'); pg0.dataset.gp = 'bu-pg0'; pg1.dataset.gp = 'bu-pg1'; let pgc = pg0;
+    const line = (hd, tx) => { const d = mk('div', 'font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); pgc.appendChild(d); };
+    const head = s => pgc.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:7px 0 4px', s));
     card.appendChild(mk('div', 'font-size:18px;font-weight:700;margin:0 0 6px', 'How to play'));
+    { const tabs = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px'); ['Rules', 'Records and looks'].forEach((n, i) => { const tb = mk('button', 'border:'+(helpPage == i ? '3px' : '1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage == i ? '#F6E3A1' : '#EDE9D8')+';padding:5px 4px;font-family:'+A.font+';font-weight:700;font-size:13px;color:#015640;cursor:pointer', n); tb.dataset.gp = 'bu-tab' + i; tb.onclick = () => { closeHelp(); openHelp(i); }; tabs.appendChild(tb); }); card.append(tabs, pg0, pg1); }
     line('Steer.', 'The hopper bounces by itself. ' + (TOUCH ? 'Hold a finger on the screen and it drifts toward your finger.' : 'Steer with the arrow keys or A and D, or hold the mouse down and it drifts toward the pointer.') + ' Leave one side of the screen and you come back on the other.');
     line('Points.', 'Every step higher is a point, and every coin adds 25. Platforms get smaller and further apart the higher you go.');
     line('Falling.', 'Fall off the bottom and a Parachute lifts you back up, if you have one (they come from Upgrades and are shown at the top right). With none left, the run ends.');
@@ -133,16 +176,28 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
     const prow = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center'); prow.dataset.gp = 'bu-plats';
     [['n', 'Cloud', 'A normal bounce'], ['s', 'Spring', 'A very high bounce'], ['m', 'Glider', 'Slides side to side'], ['b', 'Cracked plank', 'Breaks: no bounce']].forEach(([k, n, d]) => { const b = mk('div', 'background:#CFE9F7;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); b.dataset.pl = k;
       b.append(pic(96, 34, q => platAt(q, {x:22, y:17, w:52, kind:k}, 0)), mk('div', 'font-size:11.5px;font-weight:700;line-height:1.1', n), mk('div', 'font-size:10px;font-weight:600;line-height:1.15', d)); prow.appendChild(b); });
-    card.appendChild(prow);
+    pg0.appendChild(prow);
+    pg0.appendChild(mk('div', 'height:6px'));
+    line('Pause.', (TOUCH ? 'Tap the round button at the bottom right.' : 'Press Space or the round button at the bottom right.') + ' The run also pauses when you look at another window. It counts 3, 2, 1 before it goes on.');
+    line('Sky Dash.', 'Opens when your best height is ' + DASH_NEED + '. You get 60 seconds to climb as high as you can. A coin adds 1 second. A fall takes 3 seconds and puts you back in the sky. It keeps its own best, pays no tickets and is never the saved game.');
+    pgc = pg1;
     head('Your records on this device');
     const grid = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center'); grid.dataset.gp = 'bu-rec';
     [['Best score', A.fmt(rn('bs')), 'bs'], ['Best height', A.fmt(rn('bh')), 'bh'], ['Most coins in a run', rn('bc'), 'bc'], ['Coins in all', A.fmt(rn('c')), 'c'], ['Springs hit', A.fmt(rn('sp')), 'sp'], ['Runs', A.fmt(rn('r')), 'r']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div', 'font-size:17px;font-weight:700;line-height:1.1', String(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
-    card.appendChild(grid);
+    pg1.appendChild(grid);
+    { const g2 = mk('div', 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;text-align:center;margin-top:5px'); g2.dataset.gp = 'bu-drec';
+      [['Best Sky Dash height', A.fmt(rn('db')), 'db'], ['Sky Dashes', A.fmt(rn('dn')), 'dn']].forEach(([n, v, k]) => { const d = mk('div', 'background:#F6E3A1;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div', 'font-size:17px;font-weight:700;line-height:1.1', String(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.drec = k; g2.appendChild(d); }); pg1.appendChild(g2); }
     head('Costume (reach a bigger score to earn more)');
     const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur = coNow();
     CO.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.co = e.k; bt.dataset.open = open ? '1' : '0';
       bt.append(pic(64, 48, q => { q.translate(36, 28); q.fillStyle = INK; rr(q, -16, -18, 32, 34, 13); q.fill(); hopperAt(q); costumeAt(q, e.k, 0); }), mk('div', '', open ? e.n : 'Score ' + A.fmt(e.need))); if (open) bt.onclick = () => { REC.cs = e.k; costume = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
-    card.appendChild(row);
+    pg1.appendChild(row);
+    head('Trail (climb higher in a Sky Dash to earn more; it shows with Animations on)');
+    { const row2 = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const curT = trNow();
+      TR.forEach(e => { const open = rn('db') >= e.need, bt = mk('button', 'border:'+(curT == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(curT == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.tr = e.k; bt.dataset.open = open ? '1' : '0';
+        bt.append(pic(64, 34, q => { q.fillStyle = '#CFE9F7'; rr(q, 2, 2, 60, 30, 8); q.fill(); if (e.k == 'none') { q.strokeStyle = INK; q.lineWidth = 2; q.setLineDash([4, 4]); q.beginPath(); q.moveTo(14, 17); q.lineTo(50, 17); q.stroke(); q.setLineDash([]); } else [[14, 21, .7, -.5], [31, 14, 1, .3], [49, 20, 1.25, 1]].forEach(([x, y, sc, a]) => trailAt(q, e.k, x, y, a, sc)); }), mk('div', '', open ? e.n : 'Dash ' + A.fmt(e.need)));
+        if (open) bt.onclick = () => { REC.tr = e.k; trailK = e.k; saveRec(); closeHelp(); openHelp(); }; row2.appendChild(bt); });
+      pg1.appendChild(row2); }
     const ok = mk('button', 'display:block;margin:9px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'bu-ok'; ok.onclick = closeHelp; card.appendChild(ok);
     helpEl.appendChild(card); wrap.appendChild(helpEl); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a run under it
@@ -152,7 +207,9 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
   const offL = A.loop(dt => { t += dt; banT = Math.max(0, banT - dt); if (banT <= 0 && banQ.length && st == 'play') { const q = banQ.shift(); banner(q[0], q[1]); } overT = Math.max(0, overT - dt); chuteT = Math.max(0, chuteT - dt);
     for (const q of pops) { q.t -= dt; q.y -= 40*dt; } for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
     if (plats) for (const q of plats) if (q.sq > 0) q.sq = Math.max(0, q.sq - dt);
-    if (st == 'play') { const ax = (keys.ArrowLeft||keys.a ? -1 : 0) + (keys.ArrowRight||keys.d ? 1 : 0);
+    if (cntT > 0 && !paused) cntT = Math.max(0, cntT - dt);
+    for (const q of trail) q.t -= dt; while (trail.length && trail[0].t <= 0) trail.shift();
+    if (st == 'play' && !paused && cntT <= 0) { const ax = (keys.ArrowLeft||keys.a ? -1 : 0) + (keys.ArrowRight||keys.d ? 1 : 0);
       if (dragX != null) p.vx += Math.max(-1, Math.min(1, (dragX - p.x)/60)) * 2600*dt; else p.vx += ax * 2200*dt;
       p.vx *= Math.pow(.02, dt); p.vx = Math.max(-420, Math.min(420, p.vx)); if (p.vx) p.face = Math.sign(p.vx);
       p.x += p.vx*dt; if (p.x < -14) p.x = w+14; if (p.x > w+14) p.x = -14;
@@ -163,22 +220,30 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
           p.vy = q.kind == 's' ? jumpS : jumpN; A.tone(q.kind=='s'?700:420,.06,'triangle',.04); onBounce(q); if (!low()) for (let i=0;i<6;i++) parts.push({x:p.x, y:q.y, vx:(Math.random()-.5)*160, vy:-Math.random()*80, t:.4, col:'#fff'}); } }
       for (const q of plats) if (q.coin && Math.hypot(p.x-(q.x+q.w/2), p.y-(q.y-22)) < 22 + 14*A.U('magnet')) { q.coin = false; coins++; A.sfx('coin'); onCoin(q); }
       if (p.y < camY + h*.4) camY = p.y - h*.4;
-      score = Math.max(score, Math.floor((h-80 - p.y)/10) + coins*25); api.score(score); track();
+      if (dash) trackDash(); else { score = Math.max(score, Math.floor((h-80 - p.y)/10) + coins*25); api.score(score); track(); }
+      if (trailK != 'none' && !low()) { trailT -= dt; if (trailT <= 0) { trailT = .055; trail.push({x:p.x - p.face*4, y:p.y + 6, t:.6, r:(trail.length*1.7) % TAU}); } }
       plats = plats.filter(q => q.y < camY + h + 40); while (plats.length < 14) addPlat(Math.min(...plats.map(q=>q.y)) - (46 + Math.random()*22 + Math.min(30, -camY/500)));
       if (p.y > camY + h + 40 && chutes > 0) { chutes--; p.y = camY + h - 20; p.vy = jumpS*1.2; A.sfx('win'); onChute(); }
-      if (p.y > camY + h + 40) { st = 'quiz'; learn2(host, api, 'YOU FELL! ANSWER TO BOUNCE BACK UP', () => { p.y = camY + h - 20; p.vy = jumpS*1.2; st = 'play'; }, endRun); } }
+      if (dash) { if (p.y > camY + h + 40) dashFall(); dashT -= dt; if (dashT <= 0) endDash(); }
+      else if (p.y > camY + h + 40) { st = 'quiz'; learn2(host, api, 'YOU FELL! ANSWER TO BOUNCE BACK UP', () => { p.y = camY + h - 20; p.vy = jumpS*1.2; st = 'play'; }, endRun); } }
     for (const q of parts) { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += (q.plank ? 900 : 300)*dt; if (q.plank) q.rot += q.vr*dt; } parts = parts.filter(q => q.t > 0);
     draw(); });
   reset(); st = 'ready';
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz') ? {v:1, p, plats, camY, score, coins, chutes, jumpN, jumpS, top, springs, saves} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { ({p, plats, camY, score, coins, chutes, jumpN, jumpS} = R0); const n0 = k => Math.max(0, Math.floor(Number(R0[k])) || 0); runStart(); top = Math.max(n0('top'), hgt()); springs = n0('springs'); saves = n0('saves'); while (band < BANDS.length && top >= BANDS[band][0]) band++; mark = Math.floor(top/500); passed = bestLine < 50 || top >= bestLine; api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] bounce resume failed', e); } } }
-  A._dbg = A._dbg || {}; A._dbg.bounce = { gp: () => ({st, score, coins, chutes, top, springs, saves, hgt:hgt(), camY, p:p && {x:p.x, y:p.y, vy:p.vy}, overT, banT, banTxt, banQ:banQ.map(q => q[0]), chuteT, parts:parts.length, planks:parts.filter(q => q.plank).length, pops:pops.map(q => q.s), helpOpen, HB, rec:REC, recBad, costume, newCo, newBest, bestLine, skip:__skip, plats:plats.length, kinds:plats.map(q => q.kind).join('')}),
+  // 41d: a loaded run is handed back unchanged until it is continued (it used to be lost when the game was closed on the saved screen); a save that cannot be read is refused and handed back untouched until a new climb starts; a Sky Dash is never saved
+  const snapFn = () => dash ? (badSnap || null) : (st == 'play' || st == 'quiz') ? {v:1, p, plats, camY, score, coins, chutes, jumpN, jumpS, top, springs, saves} : (__skip && pend) ? pend : (badSnap || null);
+  api.snap && api.snap(snapFn);
+  { const R0 = api.resume; const Fn = v => typeof v == 'number' && v === v && Math.abs(v) < 1e9;
+    const good = R0 && R0.v == 1 && R0.p && Fn(R0.p.x) && Fn(R0.p.y) && Fn(R0.p.vx) && Fn(R0.p.vy) && Array.isArray(R0.plats) && R0.plats.length > 0 && R0.plats.length < 200 && R0.plats.every(q => q && Fn(q.x) && Fn(q.y) && Fn(q.w) && typeof q.kind == 'string' && q.kind.length == 1 && 'nsmb'.includes(q.kind)) && Fn(R0.camY) && Fn(R0.score) && R0.score >= 0 && Fn(R0.coins) && R0.coins >= 0 && Fn(R0.chutes) && Fn(R0.jumpN) && R0.jumpN < 0 && Fn(R0.jumpS) && R0.jumpS < 0;
+    if (R0 && R0.v == 1 && !good) { badSnap = R0; console.warn('[save] bounce: the saved run could not be read; it is kept untouched'); }
+    if (good) { try { pend = R0; ({p, plats, camY, score, coins, chutes, jumpN, jumpS} = JSON.parse(JSON.stringify(R0))); if (p.face !== 1 && p.face !== -1) p.face = 1; plats.forEach(q => { if (!Fn(q.vx)) q.vx = 0; }); const n0 = k => Math.max(0, Math.floor(Number(R0[k])) || 0); runStart(); top = Math.max(n0('top'), hgt()); springs = n0('springs'); saves = n0('saves'); while (band < BANDS.length && top >= BANDS[band][0]) band++; mark = Math.floor(top/500); passed = bestLine < 50 || top >= bestLine; api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] bounce resume failed', e); pend = null; badSnap = R0; __skip = false; fresh(); } } }
+  A._dbg = A._dbg || {}; A._dbg.bounce = { gp: () => ({st, score, coins, chutes, top, springs, saves, hgt:hgt(), camY, p:p && {x:p.x, y:p.y, vy:p.vy}, overT, banT, banTxt, banQ:banQ.map(q => q[0]), chuteT, parts:parts.length, planks:parts.filter(q => q.plank).length, pops:pops.map(q => q.s), helpOpen, HB, DB, PB, paused, cntT, pid, dash, dashT, dashOver, newTr, newDash, trailK, trail:trail.length, helpPage, pend:!!pend, bad:!!badSnap, dashOpen:dashOpen(), bestLine2:bestLine, rec:REC, recBad, costume, newCo, newBest, bestLine, skip:__skip, plats:plats.length, kinds:plats.map(q => q.kind).join('')}),
     // test hooks only: stand the hopper just above a platform of one kind / lift the whole run to a height / drop it off the bottom
     on: (kind, coin) => { const q = {x:p.x - 40, y:p.y + 30, w:80, kind, vx:0, broke:false, coin:false}; plats = plats.filter(o => o.y < p.y - 260); plats.push(q); if (coin) plats.push({x:p.x - 40, y:p.y + 6, w:80, kind:'n', vx:0, broke:true, coin:true}); p.vy = 200; p.vx = 0; return q; },
     warp: H1 => { p.y = h - 80 - H1*10; p.vy = 0; p.vx = 0; camY = Math.min(camY, p.y - h*.4); plats = []; for (let i = 0; i < 14; i++) addPlat(p.y + 40 - i*50); plats.forEach(q => { q.coin = false; }); plats.forEach((q, i) => { if (i && q.y > p.y - 220) q.broke = true; }); plats[0].x = p.x - 40; plats[0].kind = 'n'; plats[0].w = 84; },
-    fall: () => { p.y = camY + h + 60; p.vy = 300; }, set: o => { if (o.chutes != null) chutes = o.chutes; if (o.overT != null) overT = o.overT; }, help: () => openHelp() };
-  return () => { offK(); offL(); window.removeEventListener('keyup', ku); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); if (A._dbg && A._dbg.bounce) delete A._dbg.bounce; };
+    fall: () => { p.y = camY + h + 60; p.vy = 300; }, set: o => { if (o.chutes != null) chutes = o.chutes; if (o.overT != null) overT = o.overT; if (o.dashT != null) dashT = o.dashT; if (o.cntT != null) cntT = o.cntT; if (o.rec) { Object.assign(REC, o.rec); saveRec(); coN = coCount(); costume = coNow(); trN = trCount(); trailK = trNow(); } }, help: pg => openHelp(pg == null ? 0 : pg),
+    dash: () => beginDash(), back: () => backToClimb(), pause: on => setPause(on), snapNow: () => snapFn() };
+  return () => { offK(); offL(); window.removeEventListener('keyup', ku); window.removeEventListener('blur', onBlur); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); if (A._dbg && A._dbg.bounce) delete A._dbg.bounce; };
 }});
 
 // =====================================================================================================
