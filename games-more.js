@@ -1000,18 +1000,22 @@ A.register('lumber', { mount(host, api){
   const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:420px;height:540px;margin:0 auto'; wrap.dataset.gp = 'lj-wrap'; host.appendChild(wrap);
   const {c,g,w,h} = A.canvas(wrap, 420, 540); c.style.touchAction = 'none';
   let hats = 0; let st = 'ready', side = -1, logs = [], score = 0, time = 1, t = 0, chopT = 0, flying = [];
+  // 41r (Games Polish, lap 2): Golden Grove (a second tree with its own score; it never reaches the arcade score, tickets or the save), a pause button, a checked save, the hop
+  let mode = 'c', exs = [], gPts = 0, gNest = 0, gGold = 0, paused = false, badSnap = null, hopT = 0, hopFrom = 0, helpPage = 0, helpAt = 0, backDown = false, birds = [];
+  const NEED_G = 40, NEED_F = 60;   // logs in one Lumber Jump game that open Golden Grove; grove points that earn the Autumn Plaid look
 
   // ---- 39k (Games Polish, lap 1): drawn forest, tree and lumberjack, chop feel, helmet icons, records, looks, How to play card ----
-  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:w/2 - 72, y:h - 150, w:144, h:36};
+  const INK = '#2B2A26', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0), HB = {x:w/2 - 72, y:h - 150, w:144, h:36}, GB = {x:w/2 - 96, y:h - 106, w:192, h:34}, PB = {x:w - 30, y:62, r:15};
   const GY = h - 60, TW = 70, tx = w/2 - TW/2, LH = 56;
   // records live on this device only (like wl-flappy-rec, wl-gems-rec). They only ever go up.
   let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-lumber-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
   const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-lumber-rec', JSON.stringify(REC)); } catch(e) {} };
   const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = k => { REC[k] = rn(k) + 1; };
-  const SK = [{k:'plain', n:'Red Plaid', need:0}, {k:'green', n:'Forest Plaid', need:30}, {k:'hat', n:'Ranger Hat', need:75}, {k:'gold', n:'Gold Axe', need:150}];   // looks, earned by the most logs chopped in one game
-  const SKC = {plain:['#C9584A', '#7E2F2A', '#4F8A6A'], green:['#5E9A62', '#2F5B3C', '#C9584A'], hat:['#C98A4A', '#7C532B', '#8A6A3F'], gold:['#6FA8CF', '#3F6F96', '#E0B84A']};   // shirt, stripes, cap
-  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'plain'; };
+  const SK = [{k:'plain', n:'Red Plaid', need:0}, {k:'green', n:'Forest Plaid', need:30}, {k:'hat', n:'Ranger Hat', need:75}, {k:'gold', n:'Gold Axe', need:150}, {k:'fall', n:'Autumn Plaid', grove:NEED_F}];   // looks, earned by the most logs chopped in one game
+  const SKC = {plain:['#C9584A', '#7E2F2A', '#4F8A6A'], green:['#5E9A62', '#2F5B3C', '#C9584A'], hat:['#C98A4A', '#7C532B', '#8A6A3F'], gold:['#6FA8CF', '#3F6F96', '#E0B84A'], fall:['#D98A3F', '#8A4A22', '#B5532E']};   // shirt, stripes, cap
+  const skOpen = e => e.grove ? rn('gb') >= e.grove : rn('bs') >= e.need;
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && skOpen(e) ? e.k : 'plain'; };
   let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', runSaves = 0, pb0 = rn('bs'), saidBest = false, ban = null, banQ = [], dazed = 0, dropT = 0, why = '', duskT = 0, nightT = 0, dbgHold = false;
   const pop = (x, y, txt, col) => { pops.push({x:Math.max(50, Math.min(w - 50, x)), y, txt, c:col || '#FBF7EE', t:.9}); if (pops.length > 10) pops.shift(); };
   const say = txt => { if (banQ.length < 3) banQ.push(txt); };
@@ -1023,20 +1027,53 @@ A.register('lumber', { mount(host, api){
     if (!A.immortal && pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST'); }
     if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; say('NEW LOOK: ' + got.n.toUpperCase()); saveRec(); } };
   const onHat = () => { runSaves++; inc('sv'); pop(jx(), GY - 104, 'HARD HAT! ' + hats + ' left', '#F6E3A1'); if (!low()) { shT = .2; parts.push({x:jx(), y:GY - 78, vx:side*150, vy:-260, t:.7, c:'#E8B83F', r:7}); } };
-  const endRun = () => { overT = .7; dazed = 1; inc('g'); saveRec(); if (!low()) shT = .3; };
+  const endRun = () => { overT = .7; dazed = 1; inc(mode == 'g' ? 'gg' : 'g'); saveRec(); if (!low()) shT = .3; };
+  // 41r: Golden Grove. sc() is the only way a score reaches the arcade, and only Lumber Jump uses it.
+  const sc = v => { if (mode == 'c') api.score(v); };
+  const groveOpen = () => rn('bs') >= NEED_G;
+  const canSwitch = () => st != 'play' && st != 'quiz' && overT <= 0 && !__skip;
+  const showGB = () => st != 'play' && st != 'quiz' && !__skip;
+  const onChopG = x0 => { let add = 1; const cx = side < 0 ? tx : tx + TW;
+    if (x0 == 1) { add = 3; time = 1; gGold++; inc('gd'); pop(w/2, GY - 118, 'GOLDEN LOG +3', '#F6D45A'); try { A.tone(988, .12, 'triangle', .05); } catch(e) {}
+      if (!low()) for (let i = 0; i < 8; i++) parts.push({x:w/2 + (Math.random() - .5)*TW, y:GY - 30 - Math.random()*20, vx:(Math.random() - .5)*260, vy:-120 - Math.random()*180, t:.55, c:i % 2 ? '#F6D45A' : '#FBF7EE', r:2 + Math.random()*2}); }
+    else if (x0 >= 2) { const ns = x0 == 2 ? -1 : 1, bx = (ns < 0 ? tx : tx + TW) + ns*18, safe = ns != side;
+      if (safe) { add = 5; gNest++; inc('gs'); pop(bx, GY - 96, 'BIRD SAFE +5', '#CFE6F2'); try { A.tone(1175, .1, 'sine', .05); } catch(e) {} } else pop(bx, GY - 96, 'It flew off', '#FBF7EE');
+      if (!low()) birds.push({x:bx, y:GY - LH*.45 - 9, vx:ns*(safe ? 30 : 170), vy:safe ? -210 : -150, d:ns, t:.9}); }
+    gPts += add;
+    if (!low()) { dropT = .07; for (let i = 0; i < 5; i++) parts.push({x:cx, y:GY - 18 - Math.random()*22, vx:side*(60 + Math.random()*150), vy:-60 - Math.random()*150, t:.45, c:i % 2 ? '#E8C98A' : '#B58350', r:2 + Math.random()*2.5}); }
+    if (!A.immortal) { const pb = rn('gb'); up('gb', gPts); if (pb < NEED_F && gPts >= NEED_F) { REC.sk = 'fall'; skin = 'fall'; newSk = 'Autumn Plaid'; say('NEW LOOK: AUTUMN PLAID'); saveRec(); }
+      if (pb0 > 0 && gPts > pb0 && !saidBest) { saidBest = true; say('NEW GROVE BEST'); } } };
+  const tree = () => { logs = [0,0,0]; exs = [0,0,0]; while (logs.length < 9) logs.push(mode == 'g' ? newLogG() : newLog()); };
+  const swap = m => { mode = m; st = 'ready'; paused = false; dazed = 0; why = ''; score = 0; gPts = 0; gNest = 0; gGold = 0; time = 1; side = -1; hats = 0; flying = []; pops = []; birds = []; ban = null; banQ = []; newSk = ''; runSaves = 0; tree(); };
+  // both are refused in a game, during the quiz, in the 0.7 s of an end screen and while a paused or loaded game waits
+  const groveStart = () => { if (!canSwitch() || !groveOpen() || mode == 'g') return false; closeHelp(); swap('g'); return true; };
+  const groveBack = () => { if (!canSwitch() || mode != 'g') return false; closeHelp(); swap('c'); return true; };
+  const gbPress = () => { if (mode == 'g') groveBack(); else if (groveOpen()) groveStart(); else openHelp(1); };
+  const pause = () => { if (st != 'play') return false; st = 'ready'; __skip = true; paused = true; overT = .35; return true; };
+  const onBlur = () => { pause(); }, onVis = () => { if (document.hidden) pause(); };
+  window.addEventListener('blur', onBlur); document.addEventListener('visibilitychange', onVis);
 
   // ---- the rules (unchanged) ----
   const newLog = () => { const prev = logs.length ? logs[logs.length-1] : 0; const r = Math.random(); return prev ? 0 : r < .35 ? -1 : r < .7 ? 1 : 0; };
-  const reset = () => { if (__skip) { __skip = false; return; } logs = [0,0,0]; while (logs.length < 9) logs.push(newLog()); score = 0; time = 1; side = -1; hats = A.U('helmet'); api.score(0);
-    runSaves = 0; newSk = ''; pb0 = rn('bs'); saidBest = false; ban = null; banQ = []; pops = []; flying = []; };
-  const chop = s => { if (st == 'quiz' || helpOpen || overT > 0) return; if (st != 'play') { reset(); st = 'play'; dazed = 0; why = ''; return; } side = s; if (logs[0] == side) return die();
-    flying.push({side, t:0, b:logs[0]}); logs.shift(); logs.push(newLog()); chopT = .1; score++; api.score(score); time = Math.min(1, time + .06*(1 + .15*A.U('chop'))); A.tone(240 + (score%5)*30, .05, 'square', .04); onChop();
+  // Golden Grove's own tree: the same branch chances; a bare log may be golden (about 1 in 8) or carry a bird (about 1 in 9); the log above a bird is always bare
+  const newLogG = () => { const pe = exs.length ? exs[exs.length-1] : 0, b = pe >= 2 ? 0 : newLog(); let x = 0; if (!b && pe < 2 && logs.length > 4) { const r = Math.random(); if (r < .12) x = 1; else if (r < .23) x = Math.random() < .5 ? 2 : 3; } exs.push(x); return b; };
+  const reset = () => { if (__skip) { __skip = false; return; } tree(); score = 0; time = 1; side = -1; hats = A.U('helmet'); sc(0);
+    runSaves = 0; newSk = ''; pb0 = rn(mode == 'g' ? 'gb' : 'bs'); saidBest = false; ban = null; banQ = []; pops = []; flying = []; birds = []; gPts = 0; gNest = 0; gGold = 0; if (mode == 'c') badSnap = null; };
+  const chop = s => { if (st == 'quiz' || helpOpen || overT > 0) return; if (st != 'play') { reset(); st = 'play'; paused = false; dazed = 0; why = ''; return; } if (s != side && !low()) { hopFrom = jx(); hopT = .09; } side = s; if (logs[0] == side) return die();
+    const x0 = mode == 'g' ? (exs.shift() || 0) : 0;
+    flying.push({side, t:0, b:logs[0], x:x0}); logs.shift(); logs.push(mode == 'g' ? newLogG() : newLog()); chopT = .1; score++; sc(score); time = Math.min(1, time + .06*(1 + .15*A.U('chop'))); A.tone(240 + (score%5)*30, .05, 'square', .04); if (mode == 'g') onChopG(x0); else onChop();
     if (logs[0] == side) die(); };
-  const die = () => { const late = time <= 0; if (hats > 0) { hats--; A.sfx('bad'); logs[0] = 0; time = Math.max(time, .4); onHat(); return; } st = 'quiz'; dazed = 1; why = late ? 'The timer ran out' : 'Bonked by a branch';
+  const die = () => { const late = time <= 0; if (hats > 0) { hats--; A.sfx('bad'); logs[0] = 0; time = Math.max(time, .4); onHat(); return; }
+    if (mode == 'g') { st = 'over'; dazed = 1; why = late ? 'The timer ran out' : 'Bonked by a branch'; A.sfx('over'); endRun(); return; }   // Golden Grove: no question, no arcade score, no tickets
+    st = 'quiz'; dazed = 1; why = late ? 'The timer ran out' : 'Bonked by a branch';
     learn2(host, api, 'BONK! ANSWER TO KEEP CHOPPING', () => { logs[0] = 0; time = Math.max(time, .5); st = 'play'; dazed = 0; }, () => { st = 'over'; A.sfx('over'); stat(api,'lumberBest',score,'max'); endRun(); api.over(score); }); };
   // keys: a held key is one chop and never starts a game; capital letters work (Caps Lock)
   const offK = A.keys(e => { if (e.repeat) return; if (e.key == 'ArrowLeft' || e.key == 'a' || e.key == 'A') chop(-1); else if (e.key == 'ArrowRight' || e.key == 'd' || e.key == 'D') chop(1); else if ((e.key == ' ' || e.key == 'Enter') && st != 'play' && st != 'quiz') chop(side); });
-  const md = e => { if (helpOpen) return; const q = pt(c, e, w, h); if (st != 'play' && st != 'quiz' && q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { if (overT <= 0) openHelp(); return; } chop(q.x < w/2 ? -1 : 1); };
+  const inB = (q, b) => q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h;
+  const md = e => { if (helpOpen) return; const q = pt(c, e, w, h);
+    if (st == 'play') { if (Math.hypot(q.x - PB.x, q.y - PB.y) <= PB.r + 7) { pause(); return; } }
+    else if (st != 'quiz') { if (inB(q, HB)) { if (overT <= 0) openHelp(0); return; } if (showGB() && inB(q, GB)) { if (overT <= 0) gbPress(); return; } }
+    chop(q.x < w/2 ? -1 : 1); };
   c.addEventListener('pointerdown', md);
 
   // ---- drawing ----
@@ -1065,38 +1102,75 @@ A.register('lumber', { mount(host, api){
   const branch = (b, y) => { const x0 = b < 0 ? tx - 84 : tx + TW - 4, lx = b < 0 ? x0 + 8 : x0 + 80, ly = y + LH*.3 + 7;
     g.fillStyle = INK; rr(g, x0 - 2.5, y + LH*.3 - 2.5, 93, 19, 8); g.fill(); g.fillStyle = '#7C532B'; rr(g, x0, y + LH*.3, 88, 14, 6); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; rr(g, x0 + 6, y + LH*.3 + 2, 76, 3, 1.5); g.fill();
     const blob = o => { [[0, 0, 15], [-b*13, -9, 11], [-b*14, 8, 10]].forEach(q => { g.beginPath(); g.arc(lx + q[0], ly + q[1], q[2] + o, 0, 7); g.fill(); }); };
-    g.fillStyle = INK; blob(2.5); g.fillStyle = '#5E9A62'; blob(0); g.fillStyle = '#7DB878'; g.beginPath(); g.arc(lx - 3, ly - 5, 5, 0, 7); g.fill(); };
-  const seg = (y, i) => { g.fillStyle = i % 2 ? '#A5743F' : '#9A6A3A'; g.fillRect(tx, y, TW, LH + 1); g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(tx + 6, y, 9, LH + 1); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(tx + TW - 16, y, 16, LH + 1);
+    g.fillStyle = INK; blob(2.5); g.fillStyle = mode == 'g' ? '#D98A3F' : '#5E9A62'; blob(0); g.fillStyle = mode == 'g' ? '#EDB85C' : '#7DB878'; g.beginPath(); g.arc(lx - 3, ly - 5, 5, 0, 7); g.fill(); };
+  // 41r: a small bird (Golden Grove), drawn facing right; d flips it
+  const birdAt = (q, x, y, d, flap) => { q.save(); q.translate(x, y); q.scale(d, 1); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 2;
+    q.fillStyle = '#E8A05A'; q.beginPath(); q.moveTo(7, -3); q.lineTo(14, 0); q.lineTo(7, 3); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = '#6FA8CF'; q.beginPath(); q.arc(0, 0, 8.5, 0, 7); q.fill(); q.stroke(); q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(1.5, 2.5, 4.6, .1, Math.PI - .1); q.fill();
+    q.fillStyle = '#3F6F96'; q.lineWidth = 1.5; q.beginPath(); q.ellipse(-3.5, flap ? -6 : 1, 5.5, 3.2, flap ? -.9 : .35, 0, 7); q.fill(); q.stroke();
+    q.fillStyle = INK; q.beginPath(); q.arc(4, -2.6, 1.4, 0, 7); q.fill(); q.restore(); };
+  const goldTo = (q, x, y, W, H) => { q.fillStyle = '#E0B84A'; q.fillRect(x, y, W, H); q.fillStyle = 'rgba(255,255,255,.4)'; q.fillRect(x + W*.09, y, W*.13, H); q.fillStyle = 'rgba(0,0,0,.13)'; q.fillRect(x + W*.77, y, W*.23, H);
+    q.strokeStyle = INK; q.lineWidth = 2; q.lineCap = 'butt'; q.beginPath(); q.moveTo(x, y + 1); q.lineTo(x + W, y + 1); q.moveTo(x, y + H - 1); q.lineTo(x + W, y + H - 1); q.stroke();
+    q.fillStyle = '#FBF7EE'; q.lineWidth = 1.5; q.lineJoin = 'round'; starAt(q, x + W/2, y + H/2, Math.min(W, H)*.2); q.fill(); q.stroke(); };
+  const perch = (x, y) => { const ns = x == 2 ? -1 : 1, e = ns < 0 ? tx : tx + TW, py = y + LH*.55; g.fillStyle = INK; rr(g, ns < 0 ? e - 31 : e - 3, py - 2.5, 34, 10, 5); g.fill(); g.fillStyle = '#7C532B'; rr(g, ns < 0 ? e - 28.5 : e - 1, py, 29.5, 5, 2.5); g.fill(); birdAt(g, e + ns*18, py - 9, ns, 0); };
+  const lockTo = (q, x, y) => { q.strokeStyle = INK; q.lineWidth = 2; q.lineJoin = 'round'; q.beginPath(); q.arc(x, y - 3, 4, Math.PI, 0); q.stroke(); q.fillStyle = '#C9A24A'; rr(q, x - 6, y - 3, 12, 9, 2); q.fill(); q.stroke(); };
+  const seg = (y, i, x) => { if (x == 1) { goldTo(g, tx, y, TW, LH + 1); return; } g.fillStyle = i % 2 ? '#A5743F' : '#9A6A3A'; g.fillRect(tx, y, TW, LH + 1); g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(tx + 6, y, 9, LH + 1); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(tx + TW - 16, y, 16, LH + 1);
     g.strokeStyle = '#6E4622'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx + 24, y + 14); g.lineTo(tx + 33, y + 21); g.moveTo(tx + 40, y + 36); g.lineTo(tx + 47, y + 42); g.moveTo(tx + 4, y + LH); g.lineTo(tx + TW - 4, y + LH); g.stroke(); };
   const pill = (x, y, W, H, col) => { g.fillStyle = INK; rr(g, x - 2.5, y - 2.5, W + 5, H + 5, H/2 + 2.5); g.fill(); g.fillStyle = col; rr(g, x, y, W, H, H/2); g.fill(); };
   const overlay = (big, lines, col) => { g.fillStyle = 'rgba(1,62,48,.8)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px ' + A.font; const y0 = h/2 - 90 - lines.length*11; A.FT(g, big, w/2, y0);
     g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 24));
-    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 23); };
+    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 23);
+    if (showGB()) { const op = mode == 'g' || groveOpen(), lab = mode == 'g' ? 'Back to Lumber Jump' : 'Golden Grove'; g.fillStyle = INK; rr(g, GB.x - 2.5, GB.y - 2.5, GB.w + 5, GB.h + 5, 19.5); g.fill(); g.fillStyle = mode == 'g' ? '#EDE9D8' : op ? '#F6D45A' : '#D9D4C0'; rr(g, GB.x, GB.y, GB.w, GB.h, 17); g.fill();
+      g.fillStyle = op ? '#015640' : '#5E5A4E'; g.font = '700 15px ' + A.font; A.FT(g, lab, w/2 + (op ? 0 : 9), GB.y + 22); if (!op) lockTo(g, w/2 - g.measureText(lab).width/2 - 5, GB.y + 17); } };
   const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = () => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  // 41r: the card has two pages (How to play, Golden Grove). It ignores presses for its first 0.35 s, so the tap that opened it cannot press what it puts under the finger.
+  const fresh = () => performance.now() - helpAt < 350;
+  const openHelp = (pg, keepT) => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; helpPage = pg ? 1 : 0; if (!keepT) helpAt = performance.now(); backDown = false; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'lj-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:10px 13px;width:400px;max-height:530px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onpointerdown = e => { backDown = e.target == helpEl; }; helpEl.onclick = e => { if (e.target != helpEl || !backDown || fresh()) return; closeHelp(); };
+    const go = pg2 => { if (fresh()) return; closeHelp(); openHelp(pg2, 1); };
     const line = (hd, txt) => { const d = mk('div', 'font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b', '', hd + ' '), document.createTextNode(txt)); card.appendChild(d); };
     const head = s => card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:6px 0 3px', s));
-    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 4px', 'How to play'));
+    const tabs = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 5px');
+    ['How to play', 'Golden Grove'].forEach((n, i) => { const bt = mk('button', 'border:'+(helpPage == i ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(helpPage == i ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:13.5px;color:#015640;cursor:pointer', n); bt.dataset.gp = 'lj-tab' + i; bt.onclick = () => { if (helpPage != i) go(i); }; tabs.appendChild(bt); });
+    card.appendChild(tabs);
+    const okBt = () => { const ok = mk('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'lj-ok'; ok.onclick = () => { if (!fresh()) closeHelp(); }; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    if (helpPage == 1) {
+      line('Golden Grove.', 'A second tree, in autumn colours. The chopping, the branches, the timer and your Hard Hats work just as in Lumber Jump.');
+      const two = mk('div', 'display:grid;grid-template-columns:84px 1fr;gap:6px 8px;align-items:center;margin:6px 0');
+      const tx2 = (hd, txt) => { const d = mk('div', 'font-size:13px;line-height:1.28'); d.append(mk('b', '', hd + ' '), document.createTextNode(txt)); return d; };
+      const p1 = pic(84, 50, q => { q.fillStyle = INK; q.fillRect(19.5, 5.5, 45, 39); goldTo(q, 22, 8, 40, 34); }); p1.dataset.gp = 'lj-gpic';
+      const p2 = pic(84, 50, q => { q.fillStyle = INK; q.fillRect(5.5, 5.5, 35, 39); q.fillStyle = '#9A6A3A'; q.fillRect(8, 8, 30, 34); q.fillStyle = INK; rr(q, 35, 27.5, 32, 10, 5); q.fill(); q.fillStyle = '#7C532B'; rr(q, 37, 30, 27.5, 5, 2.5); q.fill(); birdAt(q, 56, 21, 1, 0); });
+      two.append(p1, tx2('A golden log', 'fills the timer to the top and is worth 3 points.'), p2, tx2('A bird', 'sits beside some logs. Chop that log from the other side: the bird flutters off safely and you get 5 points. Chop it from the bird\'s side and it is 1 point as usual. The log above a bird never has a branch.'));
+      card.appendChild(two);
+      line('Score.', 'Golden Grove has its own best score. It gives no tickets, does not count for your Lumber Jump records and is not saved when you leave.');
+      line('New look.', 'Reach ' + NEED_F + ' points here to earn the Autumn Plaid lumberjack.');
+      head('Golden Grove records on this device');
+      const gg = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center'); gg.dataset.gp = 'lj-grec';
+      [['Best points', 'gb'], ['Games', 'gg'], ['Golden logs', 'gd'], ['Birds safe', 'gs']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.grec = k; gg.appendChild(d); });
+      card.appendChild(gg);
+      const op = groveOpen(), wait = __skip, inG = mode == 'g';
+      const note = mk('div', 'font-size:12.5px;font-weight:600;margin:8px 0 0;text-align:center', inG ? 'You are in Golden Grove.' : !op ? 'Locked. Chop ' + NEED_G + ' logs in one game of Lumber Jump to open it. Your most so far: ' + A.fmt(rn('bs')) + '.' : wait ? 'Finish or continue your waiting game first.' : 'Open. Have fun!'); note.dataset.gp = 'lj-gnote'; card.appendChild(note);
+      const can = inG ? !wait : op && !wait, sb = mk('button', 'display:block;margin:6px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:'+(can ? 'pointer' : 'default')+';background:'+(can ? '#F6D45A' : '#D9D4C0')+';color:'+(can ? '#015640' : '#5E5A4E')+';opacity:'+(can ? 1 : .7), inG ? 'Back to Lumber Jump' : 'Play Golden Grove'); sb.dataset.gp = 'lj-gstart'; sb.dataset.open = can ? '1' : '0';
+      sb.onclick = () => { if (fresh() || !can) return; if (inG) groveBack(); else groveStart(); }; card.appendChild(sb);
+      okBt(); return; }
     line('Chop.', (TOUCH ? 'Tap the left half of the screen to chop from the left, the right half to chop from the right.' : 'The left arrow or A chops from the left, the right arrow or D from the right. A click on either half works too.') + ' Every chop is one log and one point.');
     line('Branches.', 'The tree drops one log with every chop. A branch that comes down on your side bonks you. Look one log up and switch sides in time.');
     line('The timer.', 'The bar at the top runs down all the time, and faster the more logs you have. Every chop fills it a little. When it is empty the game is over.');
     line('Hard Hat.', 'If you own this upgrade, each hat saves you from one bonk. The hats at the top left show how many are left.');
-    line('The sky.', 'It turns to sunset after 40 logs and to night after 90.');
+    line('The sky and pause.', 'It turns to sunset after 40 logs and to night after 90. The round button under BEST pauses the game.');
     head('Your records on this device');
     const grid = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'lj-rec';
     [['Most logs', 'bs'], ['Logs chopped', 'lg'], ['Games', 'g'], ['Hard hat saves', 'sv']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), mk('div', 'font-size:10px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
     card.appendChild(grid);
     head('Lumberjack (chop more logs in one game to earn more)');
-    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
-    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
-      bt.append(pic(76, 92, q => { q.translate(30, 90); jackAt(q, e.k, 0, 0); }), mk('div', '', open ? e.n : e.need + ' logs')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = skOpen(e), bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 0;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(66, 74, q => { q.translate(27, 72); q.scale(.8, .8); jackAt(q, e.k, 0, 0); }), mk('div', '', open ? e.n : e.grove ? 'Grove ' + e.grove : e.need + ' logs')); if (open) bt.onclick = () => { if (fresh()) return; REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(0, 1); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok = mk('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'lj-ok'; ok.onclick = closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    okBt(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key chops under it
   const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(ArrowLeft|ArrowRight|a|d|A|D)$/.test(e.key)) e.stopPropagation(); };
   window.addEventListener('keydown', helpKey, true);
@@ -1105,7 +1179,8 @@ A.register('lumber', { mount(host, api){
   const fx = dt => { overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); dropT = Math.max(0, dropT - dt); pops.forEach(q => { q.t -= dt; q.y -= 30*dt; }); pops = pops.filter(q => q.t > 0);
     parts.forEach(p => { p.t -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 700*dt; }); parts = parts.filter(p => p.t > 0);
     if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && banQ.length) ban = {txt:banQ.shift(), t:1.7};
-    const d1 = score >= 40 ? 1 : 0, d2 = score >= 90 ? 1 : 0; duskT += Math.max(-dt*.5, Math.min(dt*.5, d1 - duskT)); nightT += Math.max(-dt*.5, Math.min(dt*.5, d2 - nightT)); };
+    hopT = Math.max(0, hopT - dt); birds.forEach(q => { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; }); birds = birds.filter(q => q.t > 0);
+    const d1 = (mode == 'g' || score >= 40) ? 1 : 0, d2 = score >= 90 ? 1 : 0; duskT += Math.max(-dt*.5, Math.min(dt*.5, d1 - duskT)); nightT += Math.max(-dt*.5, Math.min(dt*.5, d2 - nightT)); };
 
   const offL = A.loop(dt => { t += dt; chopT = Math.max(0, chopT - dt);
     if (st == 'play' && !dbgHold) { time -= dt * (.14 + Math.min(.5, score*.004)) * (1 - .08*A.U('slow')); if (time <= 0) die(); }
@@ -1128,37 +1203,48 @@ A.register('lumber', { mount(host, api){
     const off = low() ? 0 : -LH*dropT/.07;
     g.fillStyle = INK; g.fillRect(tx - 2.5, -8, TW + 5, GY + 8); g.fillStyle = '#9A6A3A'; g.fillRect(tx, -8, TW, GY + 8);
     g.save(); g.beginPath(); g.rect(-8, -8, w + 16, GY + 8); g.clip();
-    logs.forEach((b, i) => seg(GY - (i + 1)*LH + off, i + score)); logs.forEach((b, i) => { if (b) branch(b, GY - (i + 1)*LH + off); });
+    logs.forEach((b, i) => seg(GY - (i + 1)*LH + off, i + score, mode == 'g' ? exs[i] : 0)); logs.forEach((b, i) => { if (b) branch(b, GY - (i + 1)*LH + off); else if (mode == 'g' && exs[i] >= 2) perch(exs[i], GY - (i + 1)*LH + off); });
     g.restore();
     g.fillStyle = '#7C532B'; g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round'; [-1, 1].forEach(d => { const x0 = d < 0 ? tx : tx + TW; g.beginPath(); g.moveTo(x0, GY - 15); g.lineTo(x0 + d*13, GY + 1); g.lineTo(x0, GY + 1); g.closePath(); g.fill(); g.stroke(); });
-    for (const f of flying) { const y = GY - LH + f.t*60, x = tx + f.side*-1*f.t*500; g.save(); g.globalAlpha = Math.min(1, (.6 - f.t)*5); g.translate(x + TW/2, y + LH/2); g.rotate(f.side*-f.t*6); g.fillStyle = INK; g.fillRect(-TW/2 - 2.5, -LH/2 - 2.5, TW + 5, LH + 5); g.fillStyle = '#A5743F'; g.fillRect(-TW/2, -LH/2, TW, LH); g.fillStyle = '#E8C98A'; g.fillRect(-TW/2, -LH/2, TW, 6); g.fillRect(-TW/2, LH/2 - 6, TW, 6); g.restore(); }
+    for (const f of flying) { const y = GY - LH + f.t*60, x = tx + f.side*-1*f.t*500; g.save(); g.globalAlpha = Math.min(1, (.6 - f.t)*5); g.translate(x + TW/2, y + LH/2); g.rotate(f.side*-f.t*6); g.fillStyle = INK; g.fillRect(-TW/2 - 2.5, -LH/2 - 2.5, TW + 5, LH + 5); g.fillStyle = f.x == 1 ? '#E0B84A' : '#A5743F'; g.fillRect(-TW/2, -LH/2, TW, LH); g.fillStyle = f.x == 1 ? '#F6E3A1' : '#E8C98A'; g.fillRect(-TW/2, -LH/2, TW, 6); g.fillRect(-TW/2, LH/2 - 6, TW, 6); g.restore(); }
     // the lumberjack
-    const lx = jx(); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(lx, GY + 2, 20, 5, 0, 0, 7); g.fill();
-    g.save(); g.translate(lx, GY); g.scale(side < 0 ? 1 : -1, 1);
+    let lx = jx(), ly = GY; if (hopT > 0 && !low()) { const k = 1 - hopT/.09; lx = hopFrom + (lx - hopFrom)*k; ly = GY - Math.sin(k*Math.PI)*18; }   // 41r: a short hop to the other side
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(lx, GY + 2, 20, 5, 0, 0, 7); g.fill();
+    g.save(); g.translate(lx, ly); g.scale(side < 0 ? 1 : -1, 1);
     A.charAnim(g, 0, 0, {seed:12, box:[-26, -92, 86, 102], feet:0, flash:0}, now, q => jackAt(q, skin, chopT > 0 ? 1 : 0, dazed));   /* ART 5 */
     g.restore();
     if (dazed) for (let i = 0; i < 3; i++) { const a = now*4 + i*2.1; g.fillStyle = '#F6D45A'; g.strokeStyle = INK; g.lineWidth = 1.4; starAt(g, lx + Math.cos(a)*17, GY - 86 + Math.sin(a)*5, 5); g.fill(); g.stroke(); }
+    birds.forEach(q => { g.globalAlpha = Math.max(0, Math.min(1, q.t*3)); birdAt(g, q.x, q.y, q.d, Math.floor(now*14) % 2); }); g.globalAlpha = 1;
     parts.forEach(p => { g.globalAlpha = Math.max(0, Math.min(1, p.t*3)); g.fillStyle = INK; g.beginPath(); g.arc(p.x, p.y, p.r + 1.2, 0, 7); g.fill(); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
     g.textAlign = 'center'; pops.forEach(q => { g.globalAlpha = Math.min(1, q.t*2.5); g.font = '700 16px ' + A.font; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.c; A.FT(g, q.txt, q.x, q.y); }); g.globalAlpha = 1;
     g.restore();
     // HUD: timer bar, score pill, best, hard hats, banner, frame
     const tm = Math.max(0, Math.min(1, time)), lowT = st == 'play' && tm <= .3;
     pill(w/2 - 100, 13, 200, 16, '#EDE9D8'); if (tm > 0) { g.fillStyle = lowT ? (Math.floor(now*6) % 2 ? '#D9624F' : '#E88A6B') : '#8FBF5A'; rr(g, w/2 - 100, 13, Math.max(16, 200*tm), 16, 8); g.fill(); }
-    const sw = score > 99 ? 96 : 76; pill(w/2 - sw/2, 40, sw, 44, '#FBF7EE'); g.textAlign = 'center'; g.font = '700 30px ' + A.font; g.fillStyle = '#015640'; A.FT(g, String(score), w/2, 73);
-    if (rn('bs') > 0) { pill(w - 96, 11, 84, 20, '#F6E3A1'); g.font = '700 12px ' + A.font; g.fillStyle = '#015640'; A.FT(g, 'BEST ' + A.fmt(rn('bs')), w - 54, 25.5, 78); }
+    const shown = mode == 'g' ? gPts : score, bk = mode == 'g' ? 'gb' : 'bs', sw = shown > 99 ? 96 : 76; pill(w/2 - sw/2, 40, sw, 44, mode == 'g' ? '#F6E3A1' : '#FBF7EE'); g.textAlign = 'center'; g.font = '700 30px ' + A.font; g.fillStyle = '#015640'; A.FT(g, String(shown), w/2, 73);
+    if (rn(bk) > 0) { pill(w - 96, 11, 84, 20, '#F6E3A1'); g.font = '700 12px ' + A.font; g.fillStyle = '#015640'; A.FT(g, 'BEST ' + A.fmt(rn(bk)), w - 54, 25.5, 78); }
+    if (mode == 'g') { pill(12, 44, 62, 18, '#F6D45A'); g.font = '700 11px ' + A.font; g.fillStyle = INK; A.FT(g, 'GROVE', 43, 57); }
+    if (st == 'play') { g.fillStyle = INK; g.beginPath(); g.arc(PB.x, PB.y, PB.r + 2.5, 0, 7); g.fill(); g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(PB.x, PB.y, PB.r, 0, 7); g.fill(); g.fillStyle = '#015640'; rr(g, PB.x - 6, PB.y - 7, 4.5, 14, 1.5); g.fill(); rr(g, PB.x + 1.5, PB.y - 7, 4.5, 14, 1.5); g.fill(); }
     if (hats > 0) { if (hats <= 4) for (let i = 0; i < hats; i++) helmetAt(g, 21 + i*23, 21, .9); else { helmetAt(g, 21, 21, .9); g.font = '700 14px ' + A.font; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText('x ' + hats, 37, 27); g.fillStyle = '#FBF7EE'; g.fillText('x ' + hats, 37, 27); g.textAlign = 'center'; } }
     if (ban) { const a = Math.min(1, ban.t*3, (1.7 - ban.t)*5); g.globalAlpha = Math.max(0, a); g.font = '700 17px ' + A.font; const bw = Math.min(w - 40, g.measureText(ban.txt).width + 36); pill(w/2 - bw/2, 98, bw, 32, '#F6D45A'); g.fillStyle = INK; A.FT(g, ban.txt, w/2, 120, bw - 16); g.globalAlpha = 1; }
-    if (st == 'ready') overlay(__skip ? 'PAUSED' : 'LUMBER JUMP', __skip ? [score + (score == 1 ? ' log' : ' logs') + ' so far' + (hats ? ', ' + hats + (hats == 1 ? ' hard hat' : ' hard hats') : ''), TOUCH ? 'Tap to continue' : 'Space or a click to continue'] : ['Chop the tree from the left or the right.', 'A branch on your side bonks you: switch sides.', 'Every chop fills the timer. Do not stop.', TOUCH ? 'Tap the left or right half to chop' : 'Arrow keys, A / D or a click to chop']);
-    if (st == 'over' && overT <= 0) overlay('TIMBER!', ['Logs ' + A.fmt(score) + ', most ever ' + A.fmt(rn('bs')), why + (runSaves ? ', hard hat saves ' + runSaves : '')].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to chop again' : 'Space or a click to chop again']), '#F6D45A');
+    if (st == 'ready' && mode == 'g') overlay(__skip ? 'PAUSED' : 'GOLDEN GROVE', __skip ? [gPts + (gPts == 1 ? ' point' : ' points') + ' so far', TOUCH ? 'Tap to continue' : 'Space or a click to continue'] : ['The same chopping, on an autumn tree.', 'A golden log fills the timer: 3 points.', 'A bird: chop from the other side for 5.', 'Its own best score. No tickets here.', TOUCH ? 'Tap the left or right half to chop' : 'Arrow keys, A / D or a click to chop'], '#F6D45A');
+    else if (st == 'over' && overT <= 0 && mode == 'g') overlay('TIMBER!', ['Points ' + A.fmt(gPts) + ', grove best ' + A.fmt(rn('gb')), 'Golden logs ' + gGold + ', birds safe ' + gNest, why + (runSaves ? ', hard hat saves ' + runSaves : '')].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to chop again' : 'Space or a click to chop again']), '#F6D45A');
+    else if (st == 'ready') overlay(__skip ? 'PAUSED' : 'LUMBER JUMP', __skip ? [score + (score == 1 ? ' log' : ' logs') + ' so far' + (hats ? ', ' + hats + (hats == 1 ? ' hard hat' : ' hard hats') : ''), TOUCH ? 'Tap to continue' : 'Space or a click to continue'] : ['Chop the tree from the left or the right.', 'A branch on your side bonks you: switch sides.', 'Every chop fills the timer. Do not stop.', TOUCH ? 'Tap the left or right half to chop' : 'Arrow keys, A / D or a click to chop']);
+    else if (st == 'over' && overT <= 0) overlay('TIMBER!', ['Logs ' + A.fmt(score) + ', most ever ' + A.fmt(rn('bs')), why + (runSaves ? ', hard hat saves ' + runSaves : '')].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to chop again' : 'Space or a click to chop again']), '#F6D45A');
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); });
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
   // 39k: a loaded game that has not been continued yet is still saved (it was dropped before); the snapshot gained sv
-  api.snap && api.snap(() => (st == 'play' || st == 'quiz' || (st == 'ready' && __skip)) ? {v:1, logs, score, time, side, hats, sv:runSaves} : null);
-  { const R0 = api.resume; if (R0 && R0.v == 1) { try { if (!Array.isArray(R0.logs) || R0.logs.length < 1 || R0.logs.some(b => b !== 0 && b !== 1 && b !== -1)) throw new Error('bad logs');
+  // 41r: a paused game is saved the same way; Golden Grove is never the saved game; the game plays from a copy of the saved tree.
+  // A save that fails the check is never played and never written over: it is handed back as it was until a new Lumber Jump game starts.
+  const okSnap = o => !!o && typeof o == 'object' && o.v == 1 && Array.isArray(o.logs) && o.logs.length >= 1 && o.logs.length <= 40 && !o.logs.some(b => b !== 0 && b !== 1 && b !== -1) && typeof o.score == 'number' && o.score === o.score && o.score >= 0 && o.score <= 1e7 && (o.hats == null || (Number(o.hats) >= 0 && Number(o.hats) <= 999));
+  const snapFn = () => (mode == 'c' && (st == 'play' || st == 'quiz' || (st == 'ready' && __skip))) ? {v:1, logs:logs.slice(), score, time, side, hats, sv:runSaves} : badSnap;
+  api.snap && api.snap(snapFn);
+  { const R0 = api.resume; if (R0 != null && !(R0 && R0.v == 1)) badSnap = R0; if (R0 && R0.v == 1) { try { if (!okSnap(R0)) throw new Error('bad save');
       logs = R0.logs.slice(); while (logs.length < 9) logs.push(newLog()); score = Math.max(0, Math.floor(Number(R0.score) || 0)); time = Math.max(.05, Math.min(1, Number(R0.time) || 1)); side = R0.side > 0 ? 1 : -1; hats = Math.max(0, Math.floor(Number(R0.hats) || 0)); runSaves = Math.max(0, R0.sv | 0);
-      api.score(score); __skip = true; st = 'ready'; } catch(e) { console.error('[save] lumber resume failed', e); } } }
-  A._dbg = A._dbg || {}; A._dbg.lumber = { gp:() => ({st, score, time, side, hats, logs:logs.slice(), skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, resumed:__skip, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, shT, dropT, dazed, why, duskT, nightT, flying:flying.length, run:[runSaves]}),
-    help:() => openHelp(), hold:v => { dbgHold = !!v; }, set:o => { if (o.logs) logs = o.logs; if (o.score != null) { score = o.score; api.score(score); } if (o.time != null) time = o.time; if (o.overT != null) overT = o.overT; if (o.hats != null) hats = o.hats; if (o.side != null) side = o.side; } };
-  return () => { offK(); offL(); c.removeEventListener('pointerdown', md); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.lumber; } catch(e) {} };
+      exs = logs.map(() => 0); api.score(score); __skip = true; st = 'ready'; } catch(e) { badSnap = R0; console.error('[save] lumber resume failed', e); } } }
+  A._dbg = A._dbg || {}; A._dbg.lumber = { gp:() => ({st, score, time, side, hats, logs:logs.slice(), skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, resumed:__skip, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, shT, dropT, dazed, why, duskT, nightT, flying:flying.length, run:[runSaves], mode, gPts, gNest, gGold, exs:exs.slice(), paused, PB, GB, showGB:showGB(), open:groveOpen(), helpPage, bad:badSnap != null, hopT, birds:birds.length}),
+    grove:() => groveStart(), back:() => groveBack(), pause:() => pause(), snapNow:() => snapFn(),
+    help:pg => openHelp(pg), hold:v => { dbgHold = !!v; }, set:o => { if (o.logs) logs = o.logs; if (o.score != null) { score = o.score; api.score(score); } if (o.time != null) time = o.time; if (o.overT != null) overT = o.overT; if (o.hats != null) hats = o.hats; if (o.side != null) side = o.side; if (o.exs) exs = o.exs; if (o.gPts != null) gPts = o.gPts; if (o.helpAt != null) helpAt = o.helpAt; if (o.rec) { Object.assign(REC, o.rec); saveRec(); skin = skNow(); } } };
+  return () => { offK(); offL(); c.removeEventListener('pointerdown', md); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', onBlur); document.removeEventListener('visibilitychange', onVis); closeHelp(); saveRec(); try { delete A._dbg.lumber; } catch(e) {} };
 }});
 })();
