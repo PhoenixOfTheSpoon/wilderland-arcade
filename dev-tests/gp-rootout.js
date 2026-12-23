@@ -24,7 +24,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, B, 1);
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, an empty field guide, bases, no symbols', r && /How to play/.test(r.txt) && /Root out\./.test(r.txt) && /Kudzu King/.test(r.txt) && r.recs == '0,0,0,0,0' && r.sks == 'soil1,log0,stone0,gold0' && /0 of 24 met/.test(r.met) && r.known == 0 && r.chips == 24 && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, an empty field guide, bases, no symbols', r && /How to play/.test(r.txt) && /Root out\./.test(r.txt) && /Kudzu King/.test(r.txt) && r.recs == '0,0,0,0,0' && r.sks == 'soil1,log0,stone0,gold0,book0' && /0 of 24 met/.test(r.met) && r.known == 0 && r.chips == 24 && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  ok('opening the card did not start a game', (await H('return g.state')) == 'ready');
  await pic(p, B, 2);
@@ -101,7 +101,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(900); await pic(p, B, 11);
  await p.evaluate(() => { for (let i = 0; i < 3; i++) window.dispatchEvent(new KeyboardEvent('keydown', {key:' ', repeat:true, bubbles:true, cancelable:true})); }); await p.waitForTimeout(80); ok('a held Space does not start the next game', (await H('return g.state')) == 'dead');
  await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records, the earned base and the species met', r && r.sks == 'soil1,log1,stone0,gold0' && r.recs.startsWith('12,') && r.recs.endsWith(',1,1') && r.known == 24 && /24 of 24 met/.test(r.met) && r.sh <= r.ch + 1, r);
+ ok('the card shows the records, the earned base and the species met', r && r.sks == 'soil1,log1,stone0,gold0,book0' && r.recs.startsWith('12,') && r.recs.endsWith(',1,1') && r.known == 24 && /24 of 24 met/.test(r.met) && r.sh <= r.ch + 1, r);
  await p.click('[data-sp][data-known="1"]'); await p.waitForTimeout(150); r = await card(p); ok('a met species can be read in the field guide', r && /\((native|invasive)\)\. /.test(r.read) && r.read.length > 60 && r.sh <= r.ch + 1, r && r.read);
  await pic(p, B, 12);
  await p.click('[data-sk=soil]'); await p.waitForTimeout(200); ok('picking a base puts it on and keeps it', (await H('return g.skin')) == 'soil' && JSON.parse(await lsRec(p)).pk == 'soil' && (await hasCard(p)));

@@ -395,6 +395,7 @@ A.ROOT_SPECIES = SPECIES;
 
 A.register('rootout', { mount(host, api){
   // 39w (Games Polish, lap 1): drawn scene, pointer input, own start and end screens, How to play card with a field guide, records, bases to earn.
+  // 42a (lap 2): pause (Enter, the round button, leaving the window), Field Check (a practice mode: no score, no tickets, own records), a two-page card, the Field Notebook base.
   // The rules are the old ones: species chances, speeds, landing, perfects, corruption, the Kudzu King, every score line, the snapshot (it gained boss).
   const wrap = el('div',{width:'480px',margin:'0 auto',fontFamily:A.font,userSelect:'none',position:'relative'}); wrap.dataset.gp = 'ro-wrap'; host.appendChild(wrap);
   const {c,g,w,h} = A.canvas(wrap,480,420); c.style.borderRadius = '12px 12px 0 0'; c.style.touchAction = 'manipulation'; c.style.cursor = 'pointer';
@@ -413,10 +414,16 @@ A.register('rootout', { mount(host, api){
   const rn = k => { const v = Number(REC[k]); return v===v && v>0 && v<1e15 ? Math.floor(v) : 0; };
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-root-rec',JSON.stringify(REC)); } catch(e){} };
   const upR = (k,v) => { if (!A.immortal && v > rn(k)) REC[k] = Math.floor(v); }, inc = k => { if (!A.immortal) REC[k] = rn(k)+1; };
-  const SK = [{k:'soil',n:'Healthy Soil',need:0},{k:'log',n:'Mossy Log',need:12},{k:'stone',n:'River Stone',need:25},{k:'gold',n:'Gold Star',need:45}];   // bases, earned by the tallest tower
-  const skNow = () => { const s = SK.find(x=>x.k==REC.pk); return s && rn('bh') >= s.need ? s.k : 'soil'; };
+  const SK = [{k:'soil',n:'Healthy Soil',need:0},{k:'log',n:'Mossy Log',need:12},{k:'stone',n:'River Stone',need:25},{k:'gold',n:'Gold Star',need:45},{k:'book',n:'Field Notebook',need:12,m:1}];   // bases, earned by the tallest tower (m: by the best Field Check round)
+  const has = s => (s.m ? rn('qb') : rn('bh')) >= s.need;
+  const skNow = () => { const s = SK.find(x=>x.k==REC.pk); return s && has(s) ? s.k : 'soil'; };
   let layers, cur, score, health, pulls, perfects, state='ready', resumed=false, camY=0, banner=null, spreadT=0, fx=[], seen={}, rooted=0, flash=0, boss=null, seeds=0;
   let t=0, overT=0, shT=0, parts=[], pops=[], frags=[], landT=0, bossHit=0, newSk='', why='', fresh=false, badSnap=null, helpOpen=false, helpEl=null, bgP=null;
+  // 42a: mode 'c' = the tower, 'q' = Field Check. The tower's own state is left alone while Field Check is up.
+  let mode='c', paused=false, padT=0, qs='ready', qList=[], qi=0, qRight=0, qMarks=[], qAns=null, qT=0, qSk='', helpPage=0;
+  const NEED_Q = 2, QN = 12, PB = {x:25,y:h-25,r:15}, MB = {x:w/2-72,y:346,w:144,h:32}, QA = {x:42,y:318,w:190,h:50}, QB = {x:248,y:318,w:190,h:50};
+  const qOpen = () => rn('g') >= NEED_Q, inB = (q,b) => q.x>=b.x && q.x<=b.x+b.w && q.y>=b.y && q.y<=b.y+b.h;
+  const showMB = () => mode=='q' ? (qs=='ready' || qs=='done') : !paused && (state=='dead' || (state=='ready' && !resumed));
   const level = () => 1 + Math.floor(layers.length/8);
   const tagsVisible = () => A.diff=='easy' || level()<=2;
   const top = () => layers[layers.length-1];
@@ -427,11 +434,14 @@ A.register('rootout', { mount(host, api){
   const pickSpecies = () => { const pInv = Math.min(boss ? .62 : .5, .28 + level()*.025 + (boss ? .15 : 0)); const inv = Math.random()<pInv ? 1 : 0, pool = SPECIES.filter(s=>s.inv===inv); return pool[Math.random()*pool.length|0]; };
   const spawn = () => { const tp = top(); const sp = pickSpecies(); const speed = (130 + level()*18) * A.D(.8,1,1.2);
     cur = {sp:SPECIES.indexOf(sp), w:tp.w, x: Math.random()<.5 ? -tp.w : w, dir: 1, speed, fall:null}; cur.dir = cur.x<0 ? 1 : -1; };
-  const showFact = (s, verdict, good) => { fact.innerHTML = ''; const head = el('div',{display:'flex',alignItems:'center',gap:'8px',marginBottom:'3px'});
+  const showFact = (s, verdict, good, quiet) => { fact.innerHTML = ''; const head = el('div',{display:'flex',alignItems:'center',gap:'8px',marginBottom:'3px'});
     head.append(el('span',{fontWeight:700,fontSize:'14px',color:C.forest},s.n), el('span',{fontSize:'10px',fontWeight:700,letterSpacing:'.08em',padding:'2px 7px',borderRadius:'999px',background:s.inv?'#7a3fa0':'#00B451',color:'#fff'},s.inv?'INVASIVE':'NATIVE'));
     if (verdict) head.append(el('span',{marginLeft:'auto',fontSize:'12px',fontWeight:700,color:good?'#007a37':'#B3001B'},verdict));
-    fact.append(head, el('div',{fontWeight:500},s.f)); if (!seen[s.n]) { seen[s.n] = 1; stat(api,'rootSpecies',Object.keys(seen).length); } if (!REC.seen[s.n]) { REC.seen[s.n] = 1; saveRec(); } };
-  const paintBtns = () => { plantB.textContent = (state=='dead' ? 'Play again' : state=='ready' ? (resumed ? 'Continue' : 'Start') : 'Plant') + (TOUCH ? '' : '  (Space)'); rootB.textContent = 'Root out' + (TOUCH ? '' : '  (R)');
+    fact.append(head, el('div',{fontWeight:500},s.f)); if (!quiet && !seen[s.n]) { seen[s.n] = 1; stat(api,'rootSpecies',Object.keys(seen).length); } if (!REC.seen[s.n]) { REC.seen[s.n] = 1; saveRec(); } };
+  const paintBtns = () => { const K = TOUCH ? '' : '  (Space)';
+    if (mode=='q') { plantB.textContent = (qs=='ask' ? 'Native' : qs=='shown' ? (qi+1 >= QN ? 'Finish' : 'Next') : qs=='done' ? 'Again' : 'Start') + K; rootB.textContent = 'Invasive' + (TOUCH ? '' : '  (R)'); rootB.style.opacity = qs=='ask' ? 1 : .5;
+      pullB.textContent = qs=='ready' ? QN+' names' : Math.min(qi+1,QN)+' of '+QN; pullB.style.opacity = .5; return; }
+    rootB.style.opacity = 1; plantB.textContent = (paused ? 'Go on' : state=='dead' ? 'Play again' : state=='ready' ? (resumed ? 'Continue' : 'Start') : 'Plant') + (TOUCH ? '' : '  (Space)'); rootB.textContent = 'Root out' + (TOUCH ? '' : '  (R)');
     pullB.textContent = 'Weed puller: '+pulls+(TOUCH ? '' : '  (W)'); pullB.style.opacity = pulls ? 1 : .5; };
   const guide = () => { fact.innerHTML = ''; fact.append(el('div',{fontWeight:700,color:C.forest,marginBottom:'3px'},'Field guide'), el('div',{fontWeight:500},'Plant native species to grow the tower. Root out invasive ones before they land. If one lands, its corruption spreads down the tower. How to play has the rules and your field guide.')); };
   const reset = () => { layers = [{x:(w-BASEW)/2, w:BASEW, sp:-1, inf:0}]; score = 0; health = A.D(5,3,2)+A.U('health'); pulls = 1+A.U('pull'); perfects = 0; boss = null; seeds = 0; camY = 0; spreadT = 0; fx = []; rooted = 0; resumed = false; banner = null; api.score(0); spawn();
@@ -444,17 +454,21 @@ A.register('rootout', { mount(host, api){
   function drop(){ if (state=='ready') { state = 'play'; resumed = false; paintBtns(); return; } if (state!='play' || !cur || cur.fall) return; cur.fall = {y:0}; A.sfx('flip'); }
   // one press: Space, Enter, the Plant button, or a click or tap on the board
   function press(q){ if (helpOpen) return;
-    if (q && state!='play' && q.x>=HB.x && q.x<=HB.x+HB.w && q.y>=HB.y && q.y<=HB.y+HB.h) { openHelp(); return; }
+    if (mode=='q') { qPress(q); return; }
+    if (paused) { if (q && inB(q,HB)) { openHelp(0); return; } resume(); return; }
+    if (q && state=='play' && Math.hypot(q.x-PB.x,q.y-PB.y) <= PB.r+8) { pause(); return; }
+    if (q && state!='play' && showMB() && inB(q,MB)) { mbPress(); return; }
+    if (q && state!='play' && q.x>=HB.x && q.x<=HB.x+HB.w && q.y>=HB.y && q.y<=HB.y+HB.h) { openHelp(0); return; }
     if (q) { const LB = listBox(); if (q.x>=LB.x && q.x<=LB.x+LB.w && q.y>=LB.y && q.y<=LB.y+LB.h && state=='play') { toggleList(); return; } }
     if (state=='dead') { if (overT > 0) return; reset(); state = 'play'; paintBtns(); return; } drop(); }
   const listBox = () => showList ? {x:w-124, y:106, w:118, h:24} : {x:w-96, y:106, w:90, h:20};
   const toggleList = () => { showList = !showList; try { localStorage.setItem('wl-root-list', showList ? '1' : '0'); } catch(e){} };
-  function root(){ if (helpOpen || state!='play' || !cur || cur.fall) return; const s = SPECIES[cur.sp]; fresh = true;
+  function root(){ if (mode=='q') { qPick(1); return; } if (paused || helpOpen || state!='play' || !cur || cur.fall) return; const s = SPECIES[cur.sp]; fresh = true;
     if (s.inv) { const pts = 30*level(); say('ROOTED OUT!','+'+pts,C.lime); const beat = hitBoss(1); score += pts; api.score(score); rooted++; inc('r'); if (rooted % 20 == 0) { seeds += 3; if (!beat) say('SUPER SEEDS: 3','Your next 3 plantings land perfectly'); } stat(api,'rootPulled',1,'add'); edu(api,true); A.sfx('coin'); showFact(s,'Good call',true);
       fx.push({x:cur.x,y:LANE,w:cur.w,sp:cur.sp,t:.5}); pop(cur.x+cur.w/2,LANE-4,'+'+pts,'#D5F367'); burst(cur.x+cur.w/2,LANE+LH/2,12,170,['#C9A3E0','#7a3fa0','#FBF7EE']); }
     else { edu(api,false); showFact(s,'That one was native',false); pop(cur.x+cur.w/2,LANE-4,'NATIVE!','#FFB4A8'); loseHealth('THAT WAS NATIVE!'); }
     if (state=='play') spawn(); }
-  function pull(){ if (helpOpen || state!='play' || pulls<=0) return; const has = layers.some(l=>l.inf); if (!has) { say('NO CORRUPTION','Save your weed puller',C.gold); return; }
+  function pull(){ if (mode=='q' || paused || helpOpen || state!='play' || pulls<=0) return; const has = layers.some(l=>l.inf); if (!has) { say('NO CORRUPTION','Save your weed puller',C.gold); return; }
     pulls--; fresh = true; const before = layers.length; layers.forEach((l,i)=>{ if (i && l.inf) burst(l.x+l.w/2, GROUND-(i+1)*LH+camY+LH/2, 7, 150, ['#C9A3E0','#7a3fa0','#9CC63A']); });
     layers = layers.filter((l,i)=>i==0 || !(l.inf && SPECIES[l.sp] && SPECIES[l.sp].inv)); layers.forEach(l=>{ l.inf = 0; });
     const removed = before - layers.length; score += 40*removed; api.score(score); A.sfx('win'); say('CORRUPTION PULLED','Removed '+removed+' invasive layer'+(removed==1?'':'s')+', tower healed'); if (removed) pop(w/2,topY()-10,'+'+40*removed,'#D5F367'); if (cur && !cur.fall) cur.w = Math.min(cur.w, top().w); paintBtns(); }
@@ -469,10 +483,31 @@ A.register('rootout', { mount(host, api){
     else { score += 10*level(); edu(api,true); showFact(s,'Planted',true); if (!perfect) { A.sfx('hit'); pop(nx+nw/2,ly-6,'+'+10*level()); } }
     api.score(score); stat(api,'rootHeight',layers.length-1);
     if (layers.length % 20 == 0 && !boss) { const hp = 4 + level(); boss = {hp, max:hp, t:8}; say('THE KUDZU KING ARRIVES','Root out invasives and land perfect blocks to beat him',C.lavender); A.sfx('bad'); }
-    if (layers.length%10==1 && layers.length>1) { pulls++; say('LEVEL '+level(),tagsVisible()?'+1 weed puller':'+1 weed puller. Labels are hidden now: trust what you learned'); saveRec(); }
-    { const was = rn('bh'); upR('bh',layers.length-1); const now = rn('bh'); SK.forEach(k=>{ if (k.need && was < k.need && now >= k.need) { REC.pk = k.k; newSk = k.n; say('NEW BASE: '+k.n.toUpperCase(),'Bases are picked in How to play',C.gold); saveRec(); } }); }
+    if (layers.length%10==1 && layers.length>1) { pulls++; say('HEIGHT '+(layers.length-1),tagsVisible()?'+1 weed puller':'+1 weed puller. Labels are hidden now: trust what you learned'); saveRec(); }
+    { const was = rn('bh'); upR('bh',layers.length-1); const now = rn('bh'); SK.forEach(k=>{ if (!k.m && k.need && was < k.need && now >= k.need) { REC.pk = k.k; newSk = k.n; say('NEW BASE: '+k.n.toUpperCase(),'Bases are picked in How to play',C.gold); saveRec(); } }); }
     if (beat && kingMsg) say(kingMsg[0],kingMsg[1],C.gold);
     paintBtns(); spawn(); };
+  // 42a: pause. A paused game is still state 'play', so it is saved like a running one. Going on slides the block in again from the side (a pause cannot be used to line up a drop).
+  const pause = () => { if (mode!='c' || state!='play' || paused || helpOpen) return false; paused = true; padT = .35; paintBtns(); return true; };
+  const resume = () => { if (!paused || padT > 0) return false; paused = false; if (cur && !cur.fall) cur.x = cur.dir > 0 ? -cur.w : w; paintBtns(); return true; };
+  // 42a: Field Check. Twelve names, native or invasive, no clock. It never calls api.score, api.over, edu or stat.
+  const shuf = a => { for (let i=a.length-1;i>0;i--) { const j = Math.random()*(i+1)|0, x = a[i]; a[i] = a[j]; a[j] = x; } return a; };
+  const qGuide = () => { fact.innerHTML = ''; fact.append(el('div',{fontWeight:700,color:C.forest,marginBottom:'3px'},'Field Check'), el('div',{fontWeight:500}, qs=='done' ? 'You knew '+qRight+' of '+QN+'. Every name you met is in your field guide in How to play. A round with all '+QN+' right earns the Field Notebook base.' : 'Practice for the tower. A name comes up: say if it is native or invasive, then read about it. No clock, no score and no tickets here.')); };
+  const qStart = () => { const nat = shuf(SPECIES.map((s,i)=>s.inv ? -1 : i).filter(i=>i>=0)), inv = shuf(SPECIES.map((s,i)=>s.inv ? i : -1).filter(i=>i>=0)), k = Math.min(inv.length, 4 + (Math.random()*5|0));
+    qList = shuf(inv.slice(0,k).concat(nat.slice(0,QN-k))); qi = 0; qRight = 0; qMarks = []; qAns = null; qSk = ''; qs = 'ask'; paintBtns(); qGuide(); };
+  const qPick = v => { if (mode!='q' || qs!='ask' || helpOpen) return; const s = SPECIES[qList[qi]], good = (s.inv ? 1 : 0) == v; qAns = {ok:good, v}; qMarks.push(good ? 1 : 0);
+    if (good) { qRight++; A.sfx('coin'); burst(w/2,150,12,170,['#F0C94A','#9CC63A','#FBF7EE']); } else { A.sfx('bad'); shake(.12); }
+    showFact(s, good ? 'Right' : 'Not this time', good, true); qs = 'shown'; qT = .35; paintBtns(); };
+  const qEnd = () => { qs = 'done'; overT = .7; const was = rn('qb'); inc('qg'); upR('qb',qRight); if (qRight >= QN) inc('qp'); if (was < QN && rn('qb') >= QN) { REC.pk = 'book'; qSk = 'Field Notebook'; } saveRec(); A.sfx(qRight >= 9 ? 'win' : 'point'); paintBtns(); qGuide(); };
+  const qNext = () => { if (qs!='shown' || qT > 0) return; if (qi+1 >= QN) { qEnd(); return; } qi++; qAns = null; qs = 'ask'; paintBtns(); };
+  function qPress(q){ if (qs=='ready' || qs=='done') { if (q && inB(q,HB)) { openHelp(1); return; } if (q && inB(q,MB)) { mbPress(); return; } if (overT > 0) return; qStart(); return; }
+    if (qs=='shown') { qNext(); return; }
+    if (q) { if (inB(q,QA)) qPick(0); else if (inB(q,QB)) qPick(1); return; } qPick(0); }
+  // the way in and out: never during a tower game, over a waiting saved tower, or in the 0.7 s of an end screen
+  const swap = m => { if (m==mode || helpOpen || overT > 0) return false;
+    if (m=='q') { if (state=='play' || resumed || !qOpen()) return false; mode = 'q'; qs = 'ready'; qAns = null; parts = []; pops = []; banner = null; paintBtns(); qGuide(); return true; }
+    if (m!='c' || qs=='ask' || qs=='shown') return false; mode = 'c'; parts = []; paintBtns(); guide(); return true; };
+  const mbPress = () => { if (overT > 0) return; if (mode=='c' && !qOpen()) { openHelp(1); return; } swap(mode=='c' ? 'q' : 'c'); };
   const tick = dt => { if (banner && banner.t<90) banner.t -= dt;
     if (boss) { boss.t -= dt; if (boss.t <= 0) { boss.t = A.D(10,8,6); const idx = layers.map((l,i)=>i>0 && !l.inf ? i : -1).filter(i=>i>0); if (idx.length) { const i = idx[idx.length-1]; layers[i].inf = 1; layers[i].pt = .6; say('THE KUDZU KING STRIKES','He corrupted a native layer',C.lavender); A.tone(90,.25,'sawtooth',.06); } } } flash = Math.max(0,flash-dt); fx.forEach(f=>f.t-=dt); fx = fx.filter(f=>f.t>0);
     const targetCam = Math.max(0,(layers.length-SHOWN)*LH); camY += (targetCam-camY)*Math.min(1,dt*6);
@@ -498,6 +533,7 @@ A.register('rootout', { mount(host, api){
     if (look=='log') { rrect(q,x,y,bw,LH,9); q.fillStyle = '#8A5E36'; q.fill(); q.stroke(); q.save(); rrect(q,x,y,bw,LH,9); q.clip(); q.fillStyle = '#7FA84A'; q.fillRect(x,y,bw,7); q.restore(); rrect(q,x,y,bw,LH,9); q.stroke(); q.lineWidth = 1.6; [x+11,x+bw-11].forEach(cx=>{ q.beginPath(); q.ellipse(cx,y+LH/2+3,5,7,0,0,TAU); q.fillStyle = '#D9B98A'; q.fill(); q.stroke(); q.beginPath(); q.ellipse(cx,y+LH/2+3,2,3,0,0,TAU); q.stroke(); }); }
     else if (look=='stone') { rrect(q,x,y,bw,LH,11); q.fillStyle = '#9AA39A'; q.fill(); q.stroke(); q.fillStyle = '#7E877E'; [[.12,.7],[.3,.3],[.72,.72],[.88,.35]].forEach(k=>{ q.beginPath(); q.arc(x+bw*k[0],y+LH*k[1],2.2,0,TAU); q.fill(); }); }
     else if (look=='gold') { rrect(q,x,y,bw,LH,6); q.fillStyle = '#E3B93C'; q.fill(); q.stroke(); [x+13,x+bw-13].forEach(cx=>{ q.beginPath(); for (let i=0;i<10;i++) { const a = -Math.PI/2+i*TAU/10, r = i%2 ? 3.2 : 7.5; q.lineTo(cx+Math.cos(a)*r,y+LH/2+Math.sin(a)*r); } q.closePath(); q.fillStyle = '#FBF2C0'; q.fill(); q.lineWidth = 1.6; q.stroke(); }); }
+    else if (look=='book') { rrect(q,x,y,bw,LH,5); q.fillStyle = '#F3E9CC'; q.fill(); q.stroke(); q.fillStyle = '#B5523B'; q.fillRect(x+1.5,y+1.5,10,LH-3); q.fillRect(x+bw-11.5,y+1.5,10,LH-3); q.lineWidth = 1.8; q.beginPath(); q.moveTo(x+11.5,y); q.lineTo(x+11.5,y+LH); q.moveTo(x+bw-11.5,y); q.lineTo(x+bw-11.5,y+LH); q.stroke(); q.strokeStyle = '#C9B88A'; q.beginPath(); q.moveTo(x+20,y+23.5); q.lineTo(x+bw-20,y+23.5); q.moveTo(x+20,y+5.5); q.lineTo(x+bw-20,y+5.5); q.stroke(); q.strokeStyle = INK; rrect(q,x,y,bw,LH,5); q.lineWidth = 2.5; q.stroke(); }
     else { rrect(q,x,y,bw,LH,6); q.fillStyle = '#3d6b4f'; q.fill(); q.stroke(); q.lineWidth = 1.6; q.strokeStyle = '#9CC63A'; [x+12,x+bw-12].forEach(cx=>{ q.beginPath(); q.moveTo(cx,y+LH-6); q.lineTo(cx,y+9); q.moveTo(cx,y+14); q.quadraticCurveTo(cx+6,y+12,cx+6,y+7); q.moveTo(cx,y+17); q.quadraticCurveTo(cx-6,y+15,cx-6,y+10); q.stroke(); }); }
     txt(q,'HEALTHY SOIL',x+bw/2,y+18,12,look=='soil'?'#fff':INK,'center',bw-50); };
   const drawBlock = (x,y,bw,spi,inf,showTag,al) => { const s = SPECIES[spi], hide = !showTag;
@@ -516,8 +552,15 @@ A.register('rootout', { mount(host, api){
   const STARS = [[40,60],[120,30],[200,84],[262,44],[330,96],[420,50],[452,150],[30,170],[150,140],[300,170]];
   const overlay = (big, lines, tint) => { g.fillStyle = tint||'rgba(1,60,45,.82)'; g.fillRect(0,0,w,h); let y = 150 - (big.length-1)*17; big.forEach(b=>{ g.lineWidth = 6; g.strokeStyle = INK; g.lineJoin = 'round'; g.font = '700 30px '+A.font; g.textAlign = 'center'; g.strokeText(b,w/2,y); g.fillStyle = '#D5F367'; g.fillText(b,w/2,y); y += 36; });
     y += 2; lines.forEach(s=>{ txt(g,s,w/2,y,15,'#fff','center',440,500); y += 23; });
-    rrect(g,HB.x,HB.y,HB.w,HB.h,16); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); txt(g,'How to play',HB.x+HB.w/2,HB.y+21,14,'#015640'); };
-  const view = () => state=='ready' ? (resumed ? [['SAVED TOWER'],['Height '+(layers.length-1)+', score '+A.fmt(score), TOUCH ? 'Tap to continue' : 'Space or click to continue']] : [['ROOT OUT','THE CORRUPTION'],['Plant natives to grow the tower.','Root out invasives before they land.', TOUCH ? 'Tap to start' : 'Space or click to start']])
+    rrect(g,HB.x,HB.y,HB.w,HB.h,16); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); txt(g,'How to play',HB.x+HB.w/2,HB.y+21,14,'#015640');
+    if (showMB()) { const lock = mode=='c' && !qOpen(); rrect(g,MB.x,MB.y,MB.w,MB.h,16); g.fillStyle = lock ? '#DAD5C2' : '#F6E3A1'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); if (lock) lockAt(g,MB.x+22,MB.y+17); txt(g,mode=='q' ? 'Back to the tower' : 'Field Check',MB.x+MB.w/2+(lock?8:0),MB.y+21,14,'#015640','center',MB.w-20); } };
+  const lockAt = (q,x,y) => { q.lineWidth = 2; q.strokeStyle = INK; q.beginPath(); q.arc(x,y-3,4,Math.PI,0); q.stroke(); rrect(q,x-6,y-3,12,9,2.5); q.fillStyle = '#C9A24A'; q.fill(); q.stroke(); };
+  const pauseAt = (q,x,y,r) => { q.beginPath(); q.arc(x,y,r,0,TAU); q.fillStyle = '#FBF7EE'; q.fill(); q.lineWidth = 2.5; q.strokeStyle = INK; q.stroke(); q.fillStyle = INK; q.fillRect(x-5.5,y-6,4,12); q.fillRect(x+1.5,y-6,4,12); };
+  const markAt = (q,x,y,r,good) => { q.beginPath(); q.arc(x,y,r,0,TAU); q.fillStyle = good ? '#7FB86A' : '#E0655A'; q.fill(); q.lineWidth = 2.5; q.strokeStyle = INK; q.stroke(); q.lineWidth = r*.32; q.lineCap = 'round'; q.lineJoin = 'round'; q.strokeStyle = '#FBF7EE'; q.beginPath(); if (good) { q.moveTo(x-r*.45,y+r*.05); q.lineTo(x-r*.1,y+r*.4); q.lineTo(x+r*.5,y-r*.35); } else { q.moveTo(x-r*.38,y-r*.38); q.lineTo(x+r*.38,y+r*.38); q.moveTo(x+r*.38,y-r*.38); q.lineTo(x-r*.38,y+r*.38); } q.stroke(); q.lineCap = 'butt'; };
+  const view = () => mode=='q' ? (qs=='ready' ? [['FIELD CHECK'],['Native or invasive? '+QN+' names, no clock.','Practice only: no score and no tickets.', TOUCH ? 'Tap to start' : 'Space or click to start']]
+      : qs=='done' ? [[qRight >= QN ? 'ALL '+QN+' RIGHT' : 'FIELD CHECK DONE'],['You knew '+qRight+' of '+QN, 'Best round: '+rn('qb')+' of '+QN].concat(qSk ? ['New base earned: '+qSk] : []).concat([overT > 0 ? '' : TOUCH ? 'Tap to go again' : 'Space or click to go again'])] : null)
+    : paused ? [['PAUSED'],['Height '+(layers.length-1)+'    Score '+A.fmt(score), health==1 ? 'Last health' : health+' health left', TOUCH ? 'Tap to go on' : 'Enter, Space or click to go on']]
+    : state=='ready' ? (resumed ? [['SAVED TOWER'],['Height '+(layers.length-1)+', score '+A.fmt(score), TOUCH ? 'Tap to continue' : 'Space or click to continue']] : [['ROOT OUT','THE CORRUPTION'],['Plant natives to grow the tower.','Root out invasives before they land.', TOUCH ? 'Tap to start' : 'Space or click to start']])
     : state=='dead' ? [[why||'GAME OVER'],['Height '+(layers.length-1)+'    Score '+A.fmt(score), 'Invasives rooted out: '+rooted, 'Tallest tower ever: '+Math.max(rn('bh'),0)].concat(newSk ? ['New base earned: '+newSk] : []).concat([overT > 0 ? '' : TOUCH ? 'Tap to play again' : 'Space or click to play again'])] : null;
   const draw = () => { const lo = !!A.lowFx, H = layers.length-1, sun = Math.max(0,Math.min(1,(H-15)/12)), night = Math.max(0,Math.min(1,(H-35)/12));
     g.save(); if (shT > 0 && !lo) g.translate((Math.random()-.5)*8*shT/.25,(Math.random()-.5)*8*shT/.25);
@@ -556,21 +599,56 @@ A.register('rootout', { mount(host, api){
     // banners sit between the lane and the top of the tower
     if (banner && banner.t>0 && state=='play') { g.globalAlpha = Math.min(1,banner.t*2); g.fillStyle = 'rgba(1,70,52,.93)'; rrect(g,52,102,376,banner.sub?46:30,13); g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); txt(g,banner.txt,w/2,123,17,banner.col||C.lime,'center',356); if (banner.sub) txt(g,banner.sub,w/2,140,11,'#fff','center',356,500); g.globalAlpha = 1; }
     if (flash>0) { g.fillStyle = 'rgba(255,69,57,'+flash*.6+')'; g.fillRect(-8,-8,w+16,h+16); }
-    const v = view(); if (v) overlay(v[0],v[1],state=='dead' ? 'rgba(40,24,52,.84)' : null);
+    if (state=='play' && !paused) pauseAt(g,PB.x,PB.y,PB.r);
+    const v = view(); if (v) overlay(v[0],v[1],state=='dead' && !paused ? 'rgba(40,24,52,.84)' : null);
+    g.restore(); g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(2.5,h); g.lineTo(2.5,13); g.quadraticCurveTo(2.5,2.5,13,2.5); g.lineTo(w-13,2.5); g.quadraticCurveTo(w-2.5,2.5,w-2.5,13); g.lineTo(w-2.5,h); g.stroke(); };
+  // 42a: the Field Check board: a clipboard with one name on it, and two big answers
+  const drawQ = () => { const lo = !!A.lowFx; g.save(); if (shT > 0 && !lo) g.translate((Math.random()-.5)*6*shT/.12,(Math.random()-.5)*6*shT/.12);
+    const sky = g.createLinearGradient(0,0,0,h); sky.addColorStop(0,'#BFE6F7'); sky.addColorStop(1,'#EAF6E3'); g.fillStyle = sky; g.fillRect(-8,-8,w+16,h+16);
+    g.lineWidth = 2.5; g.strokeStyle = INK; g.beginPath(); g.arc(64,150,17,0,TAU); g.fillStyle = '#F6D860'; g.fill(); g.stroke();
+    if (!bgP) paint(); g.drawImage(bgP,0,GROUND-226,w,240); g.fillStyle = '#7A5230'; g.fillRect(-8,GROUND,w+16,h); g.fillStyle = '#5E9A4A'; g.fillRect(-8,GROUND-3,w+16,7); g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-8,GROUND-3); g.lineTo(w+8,GROUND-3); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.moveTo(-8,GROUND+4); g.lineTo(w+8,GROUND+4); g.stroke();
+    g.fillStyle = 'rgba(18,19,19,.74)'; rrect(g,8,8,w-16,30,15); g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); txt(g,'FIELD CHECK',20,28,13,'#fff','left'); txt(g,'RIGHT '+qRight+' OF '+QN,w-20,28,13,'#D5F367','right');
+    for (let i=0;i<QN;i++) { const px = w/2-(QN-1)*8+i*16; g.beginPath(); g.arc(px,54,5.5,0,TAU); g.fillStyle = i < qMarks.length ? (qMarks[i] ? '#7FB86A' : '#E0655A') : (i==qi && qs=='ask' ? '#F6E3A1' : 'rgba(251,247,238,.75)'); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke(); }
+    if (qs=='ask' || qs=='shown') { const s = SPECIES[qList[qi]];
+      g.fillStyle = 'rgba(0,0,0,.18)'; rrect(g,90,80,308,230,14); g.fill(); rrect(g,86,74,308,230,14); g.fillStyle = '#B98A54'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
+      rrect(g,98,90,284,202,8); g.fillStyle = '#FBF7EE'; g.fill(); g.stroke(); rrect(g,w/2-36,66,72,24,7); g.fillStyle = '#9AA39A'; g.fill(); g.stroke(); g.beginPath(); g.arc(w/2,78,4,0,TAU); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 1.8; g.stroke();
+      txt(g,'NAME '+(qi+1)+' OF '+QN,w/2,112,11,'#6E6A5E','center');
+      g.beginPath(); g.arc(w/2,156,30,0,TAU); g.fillStyle = '#EDE9D8'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); g.save(); g.translate(w/2,156); g.scale(2.6,2.6); drawIcon(g,s.k,0,0,INK); g.restore();
+      txt(g,s.n,w/2,220,24,INK,'center',264);
+      if (qs=='ask') { txt(g,'Native or invasive?',w/2,252,14,'#015640','center',null,600);
+        [[QA,'#7FB86A','NATIVE',TOUCH ? 'belongs here' : 'Space'],[QB,'#9A6BB8','INVASIVE',TOUCH ? 'crowds others out' : 'R']].forEach(k=>{ const q = k[0]; g.fillStyle = 'rgba(0,0,0,.2)'; rrect(g,q.x+2,q.y+4,q.w,q.h,14); g.fill(); rrect(g,q.x,q.y,q.w,q.h,14); g.fillStyle = k[1]; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(); txt(g,k[2],q.x+q.w/2,q.y+24,18,'#fff'); txt(g,k[3],q.x+q.w/2,q.y+41,11,'#fff','center',q.w-16,600); }); }
+      else { const col = s.inv ? '#7a3fa0' : '#007a37'; g.save(); g.translate(w/2,256); if (!lo) g.rotate(-.05); rrect(g,-78,-17,156,32,7); g.lineWidth = 3; g.strokeStyle = col; g.stroke(); txt(g,s.inv ? 'INVASIVE' : 'NATIVE',0,6,19,col); g.restore();
+        markAt(g,354,118,15,qAns && qAns.ok); txt(g,qAns && qAns.ok ? 'You had it.' : 'You said '+(qAns && qAns.v ? 'invasive' : 'native')+'.',w/2,284,12,'#6E6A5E','center',null,600);
+        g.fillStyle = 'rgba(18,19,19,.74)'; rrect(g,70,324,340,36,18); g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); txt(g,'Read about it below.  '+(TOUCH ? 'Tap' : 'Space or click')+(qi+1 >= QN ? ' to finish' : ' for the next name'),w/2,347,13,'#fff','center',320); } }
+    parts.forEach(p=>{ g.globalAlpha = Math.min(1,p.life*3); g.fillStyle = p.col; g.fillRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz); }); g.globalAlpha = 1;
+    const v = view(); if (v) overlay(v[0],v[1],null);
     g.restore(); g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(2.5,h); g.lineTo(2.5,13); g.quadraticCurveTo(2.5,2.5,13,2.5); g.lineTo(w-13,2.5); g.quadraticCurveTo(w-2.5,2.5,w-2.5,13); g.lineTo(w-2.5,h); g.stroke(); };
   // ---- How to play card (with the field guide) ----
-  const canHelp = () => state != 'play';
+  const canHelp = () => mode=='q' ? (qs=='ready' || qs=='done') : (state != 'play' || paused);
   const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = (pick) => { if (helpOpen || !canHelp()) return; helpOpen = true; const mk = (tag,css,tx) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (tx != null) e.textContent = tx; return e; };
+  const openHelp = (pg) => { if (helpOpen || !canHelp()) return; helpOpen = true; helpPage = pg==1 ? 1 : pg==0 ? 0 : (mode=='q' ? 1 : 0); const mk = (tag,css,tx) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (tx != null) e.textContent = tx; return e; };
     helpEl = mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'ro-card';
     const card = mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:7px 12px;width:462px;max-height:'+(wrap.offsetHeight-10)+'px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick = e=>e.stopPropagation(); card.onpointerdown = e=>e.stopPropagation(); helpEl.onclick = closeHelp;
     const line = (hd,tx) => { const d = mk('div','font-size:11.5px;line-height:1.25;margin:0 0 3px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
-    card.appendChild(mk('div','font-size:16px;font-weight:700;margin:0 0 3px','How to play'));
+    const tabs = mk('div','display:flex;gap:6px;margin:0 0 4px'); [['How to play',0],['Field Check',1]].forEach(tb=>{ const on = helpPage==tb[1], bt = mk('button','flex:1;border:2px solid '+INK+';border-radius:999px;padding:2px 6px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:'+(on?'#015640':'#EDE9D8')+';color:'+(on?'#fff':'#015640'),tb[0]); bt.dataset.tab = String(tb[1]); bt.dataset.on = on ? '1' : '0'; bt.onclick = e=>{ e.stopPropagation(); if (on) return; closeHelp(); openHelp(tb[1]); }; tabs.appendChild(bt); }); card.appendChild(tabs);
+    if (helpPage==1) { card.style.fontSize = '12px';
+      const big = (hd,tx) => { const d = mk('div','font-size:12.5px;line-height:1.35;margin:0 0 6px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
+      big('Field Check.','Practice for the tower. '+QN+' names come up, one at a time. '+(TOUCH ? 'Tap Native or Invasive' : 'Press Space or click Native, press R or click Invasive')+', then read about the plant or animal.');
+      big('No clock.','Nothing is timed and nothing can be lost. Field Check gives no score and no tickets, and it does not change your tower records.');
+      big('Reward.','A round with all '+QN+' right earns the Field Notebook base for your tower. Every name you meet goes into your field guide.');
+      card.appendChild(mk('div','font-size:12px;font-weight:700;margin:6px 0 3px','Your Field Check records on this device'));
+      const qg = mk('div','display:grid;grid-template-columns:repeat(3,1fr);gap:6px');
+      [['Best round',rn('qb')+' of '+QN],['Rounds played',rn('qg')],['Rounds with all right',rn('qp')]].forEach(r=>{ const d = mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:5px 2px;text-align:center'); const v = mk('div','font-size:15px;font-weight:700',String(r[1])); v.dataset.qrec = '1'; d.append(v,mk('div','font-size:10.5px;line-height:1.1',r[0])); qg.appendChild(d); }); card.appendChild(qg);
+      const can = qOpen() && (mode=='q' || (state!='play' && !resumed));
+      const note = mk('div','font-size:12.5px;line-height:1.35;margin:9px 0 0;text-align:center;font-weight:600', !qOpen() ? 'Locked. Field Check opens after '+NEED_Q+' tower games: '+Math.min(rn('g'),NEED_Q)+' of '+NEED_Q+' played.' : !can ? 'Finish the tower you have going first.' : mode=='q' ? 'You are in Field Check now.' : 'Field Check is open.'); note.dataset.gp = 'ro-qlock'; card.appendChild(note);
+      const go = mk('button','display:block;margin:8px auto 4px;border:2.5px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:'+(can?'pointer':'default')+';background:#F6E3A1;color:#015640;opacity:'+(can?1:.5), mode=='q' ? 'Back to the tower' : 'Play Field Check'); go.dataset.gp = 'ro-qgo'; go.dataset.open = can ? '1' : '0';
+      go.onclick = e=>{ e.stopPropagation(); if (!can) return; closeHelp(); swap(mode=='q' ? 'c' : 'q'); }; card.appendChild(go); } else {
     line('Plant.','If the plant or animal sliding by is NATIVE, '+(TOUCH ? 'tap Plant or the board' : 'press Space or click')+' to drop it. A perfect drop scores +25 and keeps the tower wide.');
     line('Root out.','If it is INVASIVE, '+(TOUCH ? 'tap Root out' : 'press R')+' before it lands. Rooting out a native, or missing the tower, costs 1 health.');
     line('Corruption.','A landed invasive turns purple and spreads down. '+(TOUCH ? 'Tap Weed puller' : 'Press W')+' to clear it. '+MAXINF+' purple layers end the game.');
     line('Later.','From level 3 the colours are hidden (not on Easy). Every 20 layers the Kudzu King comes: root out invasives and land perfect drops to beat him.');
+    line('Pause.',(TOUCH ? 'Tap the round button' : 'Press Enter or the round button')+'. The block slides in again when you go on.');
     card.appendChild(mk('div','font-size:12px;font-weight:700;margin:4px 0 2px','Your records on this device'));
     const grid = mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:4px');
     [['Tallest tower',rn('bh')],['Best score',A.fmt(rn('bs'))],['Rooted out',rn('r')],['Kings beaten',rn('k')],['Games',rn('g')]].forEach(r=>{ const d = mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px;text-align:center'); const v = mk('div','font-size:13px;font-weight:700',String(r[1])); v.dataset.rec = '1'; d.append(v,mk('div','font-size:9.5px;line-height:1.1',r[0])); grid.appendChild(d); });
@@ -582,11 +660,11 @@ A.register('rootout', { mount(host, api){
       bt.onclick = e=>{ e.stopPropagation(); if (known) read(s); }; fg.appendChild(bt); });
     card.append(fg,fbox); read(null);
     card.appendChild(mk('div','font-size:12px;font-weight:700;margin:4px 0 2px','Your base (a taller tallest tower earns more)'));
-    const row = mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'), now = skNow();
-    SK.forEach(s=>{ const open = rn('bh') >= s.need, bt = mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk = s.k; bt.dataset.open = open ? '1' : '0';
-      const cv = document.createElement('canvas'), d = window.devicePixelRatio||1; cv.width = 100*d; cv.height = 31*d; cv.style.cssText = 'width:100px;height:31px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(d,d); q.globalAlpha = open ? 1 : .5; q.save(); q.translate(4,1.5); q.scale(.92,1); drawBase(q,0,0,100,s.k); q.restore();
-      bt.append(cv,mk('div','',s.n),mk('div','font-weight:500;font-size:9.5px',open?(now==s.k?'On':'Pick'):'Height '+s.need)); bt.onclick = e=>{ e.stopPropagation(); if (!open) return; REC.pk = s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
-    card.appendChild(row);
+    const row = mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:4px'), now = skNow();
+    SK.forEach(s=>{ const open = has(s), bt = mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 0;font-family:'+A.font+';font-weight:700;font-size:10px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk = s.k; bt.dataset.open = open ? '1' : '0';
+      const cv = document.createElement('canvas'), d = window.devicePixelRatio||1; cv.width = 80*d; cv.height = 31*d; cv.style.cssText = 'width:80px;height:31px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(d,d); q.globalAlpha = open ? 1 : .5; q.save(); q.translate(3,1.5); q.scale(.74,1); drawBase(q,0,0,100,s.k); q.restore();
+      bt.append(cv,mk('div','',s.n),mk('div','font-weight:500;font-size:9.5px',open?(now==s.k?'On':'Pick'):s.m?'Field Check':'Height '+s.need)); bt.onclick = e=>{ e.stopPropagation(); if (!open) return; REC.pk = s.k; saveRec(); closeHelp(); openHelp(0); }; row.appendChild(bt); });
+    card.appendChild(row); }
     const ok = mk('button','display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp = 'ro-ok'; ok.onclick = closeHelp; card.appendChild(ok);
     helpEl.appendChild(card); wrap.appendChild(helpEl); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
@@ -602,15 +680,20 @@ A.register('rootout', { mount(host, api){
   const pd = e => { if (e.isPrimary === false || (e.pointerType=='mouse' && e.button)) return; e.preventDefault(); const r = c.getBoundingClientRect(); press({x:(e.clientX-r.left)*w/r.width, y:(e.clientY-r.top)*h/r.height}); };
   c.addEventListener('pointerdown',pd);
   const offK = A.keys(e=>{ if (helpOpen) return false; const k = e.key.length==1 ? e.key.toLowerCase() : e.key; if (e.repeat) return (k==' ' || k=='ArrowDown') ? undefined : false;
-    if (k==' ' || k=='ArrowDown' || k=='Enter') press(null);
-    else if (k=='r' || k=='x') root(); else if (k=='p' || k=='w') pull(); else if (k=='l') toggleList(); else return false; });
+    if (k=='Enter' && mode=='c' && state=='play') { if (paused) resume(); else pause(); }
+    else if (k==' ' || k=='ArrowDown' || k=='Enter') press(null);
+    else if (k=='r' || k=='x') root(); else if (k=='p' || k=='w') pull(); else if (k=='l' && mode=='c') toggleList(); else return false; });
+  const onBlur = () => { pause(); }, onVis = () => { if (document.hidden) pause(); };
+  window.addEventListener('blur',onBlur); document.addEventListener('visibilitychange',onVis);
   const offL = A.loop(dt=>{ A.mood(() => ({danger: false, boss: !!(boss && boss.hp>0)})); t += dt; if (overT > 0) { overT -= dt; if (overT <= 0) paintBtns(); } shT = Math.max(0,shT-dt); landT = Math.max(0,landT-dt); bossHit = Math.max(0,bossHit-dt);
     parts.forEach(p=>{ p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 420*dt; }); parts = parts.filter(p=>p.life>0); pops.forEach(p=>p.t-=dt); pops = pops.filter(p=>p.t>0); frags.forEach(f=>{ f.t -= dt; f.vy += 900*dt; f.y += f.vy*dt; }); frags = frags.filter(f=>f.t>0); layers.forEach(l=>{ if (l.pt > 0) l.pt -= dt; });
-    if (state=='play') tick(dt); draw(); });
-  api.snap && api.snap(()=> (badSnap && !fresh) ? badSnap : (state=='play' || (state=='ready' && resumed)) ? {layers:layers.map(l=>({x:l.x,w:l.w,sp:l.sp,inf:l.inf})), score, health, pulls, perfects, rooted, seen, seeds, boss: boss ? {hp:boss.hp,max:boss.max,t:boss.t} : null} : null);
-  A._dbg = A._dbg || {}; A._dbg.rootout = { gp:()=>({state,H:layers.length-1,layers:layers.map(l=>({x:l.x,w:l.w,sp:l.sp,inf:l.inf})),score,health,pulls,seeds,perfects,rooted,boss:boss?{hp:boss.hp,max:boss.max,t:boss.t}:null,cur:cur?{sp:cur.sp,n:SPECIES[cur.sp].n,inv:SPECIES[cur.sp].inv,x:cur.x,w:cur.w,fall:!!cur.fall}:null,overT,shT,helpOpen,HB,LB:listBox(),touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,why,pops:pops.map(q=>q.txt),parts:parts.length,frags:frags.length,banner:banner&&banner.t>0?[banner.txt,banner.sub]:null,bad:!!badSnap,showList,camY,topY:topY(),view:view(),btns:[plantB.textContent,rootB.textContent,pullB.textContent],MAXINF,BASEW,level:level(),tags:tagsVisible()}),
-    help:()=>openHelp(), fact:i=>{ showFact(SPECIES[i],'It took root!',false); return [fact.scrollHeight,fact.clientHeight,wrap.offsetHeight]; }, press:()=>press(null), root:()=>root(), pull:()=>pull(), land:()=>{ if (cur && !cur.fall) { cur.fall = {y:9999}; } },
-    set:o=>{ if (o.sp != null && cur) cur.sp = o.sp; if (o.x != null && cur) cur.x = o.x; if (o.speed != null && cur) cur.speed = o.speed; if (o.health != null) health = o.health; if (o.pulls != null) { pulls = o.pulls; paintBtns(); } if (o.seeds != null) seeds = o.seeds; if (o.overT != null) overT = o.overT; if (o.spreadT != null) spreadT = o.spreadT; if (o.boss !== undefined) boss = o.boss; if (o.layers) layers = o.layers; if (o.score != null) { score = o.score; api.score(score); } } };
-  return () => { stat(api,'rootHeight',layers.length-1); offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); closeHelp(); saveRec(); if (A._dbg) delete A._dbg.rootout; };
+    if (padT > 0) padT -= dt; if (qT > 0) qT -= dt;
+    if (mode=='q') { drawQ(); return; } if (state=='play' && !paused) tick(dt); draw(); });
+  const snapFn = ()=> (badSnap && !fresh) ? badSnap : (state=='play' || (state=='ready' && resumed)) ? {layers:layers.map(l=>({x:l.x,w:l.w,sp:l.sp,inf:l.inf})), score, health, pulls, perfects, rooted, seen, seeds, boss: boss ? {hp:boss.hp,max:boss.max,t:boss.t} : null} : null;
+  api.snap && api.snap(snapFn);
+  A._dbg = A._dbg || {}; A._dbg.rootout = { gp:()=>({state,H:layers.length-1,layers:layers.map(l=>({x:l.x,w:l.w,sp:l.sp,inf:l.inf})),score,health,pulls,seeds,perfects,rooted,boss:boss?{hp:boss.hp,max:boss.max,t:boss.t}:null,cur:cur?{sp:cur.sp,n:SPECIES[cur.sp].n,inv:SPECIES[cur.sp].inv,x:cur.x,w:cur.w,fall:!!cur.fall}:null,overT,shT,helpOpen,HB,LB:listBox(),touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,why,pops:pops.map(q=>q.txt),parts:parts.length,frags:frags.length,banner:banner&&banner.t>0?[banner.txt,banner.sub]:null,bad:!!badSnap,showList,camY,topY:topY(),view:view(),btns:[plantB.textContent,rootB.textContent,pullB.textContent],MAXINF,BASEW,level:level(),tags:tagsVisible(),mode,paused,padT,qs,qi,qRight,qMarks:qMarks.slice(),qAns,qT,qSk,qList:qList.map(i=>({i,n:SPECIES[i].n,inv:SPECIES[i].inv})),helpPage,qOpen:qOpen(),showMB:showMB(),MB,PB,QA,QB,QN,NEED_Q,factTxt:fact.textContent}),
+    help:pg=>openHelp(pg), pause:()=>pause(), resume:()=>resume(), blur:()=>onBlur(), swap:m=>swap(m), mb:()=>mbPress(), pick:v=>qPick(v), next:()=>qNext(), snapNow:()=>snapFn(), fact:i=>{ showFact(SPECIES[i],'It took root!',false); return [fact.scrollHeight,fact.clientHeight,wrap.offsetHeight]; }, press:()=>press(null), root:()=>root(), pull:()=>pull(), land:()=>{ if (cur && !cur.fall) { cur.fall = {y:9999}; } },
+    set:o=>{ if (o.padT != null) padT = o.padT; if (o.qT != null) qT = o.qT; if (o.rec) { Object.assign(REC,o.rec); saveRec(); } if (o.sp != null && cur) cur.sp = o.sp; if (o.x != null && cur) cur.x = o.x; if (o.speed != null && cur) cur.speed = o.speed; if (o.health != null) health = o.health; if (o.pulls != null) { pulls = o.pulls; paintBtns(); } if (o.seeds != null) seeds = o.seeds; if (o.overT != null) overT = o.overT; if (o.spreadT != null) spreadT = o.spreadT; if (o.boss !== undefined) boss = o.boss; if (o.layers) layers = o.layers; if (o.score != null) { score = o.score; api.score(score); } } };
+  return () => { stat(api,'rootHeight',layers.length-1); offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVis); closeHelp(); saveRec(); if (A._dbg) delete A._dbg.rootout; };
 }});
 })();
