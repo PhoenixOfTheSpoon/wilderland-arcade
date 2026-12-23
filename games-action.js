@@ -794,9 +794,23 @@ A.register('pong', { mount(host, api){
   const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
   const saveRec=()=>{ if(recBad)return; try{ localStorage.setItem('wl-pong-rec',JSON.stringify(REC)); }catch(e){} };
   const upR=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, inc=k=>{ REC[k]=rn(k)+1; };
-  const SK=[{k:'plain',n:'Plain',need:0},{k:'log',n:'Log',need:1},{k:'moss',n:'Mossy Stone',need:3},{k:'gold',n:'Gold Star',need:7}];   // paddles, earned by matches won
-  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&rn('w')>=s.need?s.k:'plain'; };
+  const SK=[{k:'plain',n:'Plain',need:0},{k:'log',n:'Log',need:1},{k:'moss',n:'Mossy Stone',need:3},{k:'gold',n:'Gold Star',need:7},{k:'birch',n:'Birch',need:25,m:1}];   // paddles, earned by matches won
+  const has=s=>(s.m?rn('wb'):rn('w'))>=s.need;   // 41y: the Birch paddle is earned on the wall (m), the others by matches won
+  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'plain'; };
   let t=0, serveT=0, overT=0, rally=0, shT=0, hitMe=-9, hitAi=-9, parts=[], pops=[], ban=null, newSk='', helpOpen=false, helpEl=null, ptrDown=false, badSnap=null, lastSp=0, mRally=0, mpT=0;
+  // ---- 41y (Games Polish, lap 2): Wall Rally (its own best in wl-pong-rec, never a save, no arcade score), pause, card tabs, Birch paddle ----
+  let mode='c', paused=false, padT=0, helpPage=0, wHits=0, wBalls=3, wBells=0, bellY=h/2, bellT=-9, wallT=-9, wNew=false, wSk='';
+  const NEED_W=2, WX=w-22, BELL=30, MB={x:w/2-72,y:h/2+114,w:144,h:36}, PB={x:w/2,y:46,r:14};
+  const wOpen=()=>rn('g')>=NEED_W, showMB=()=>!paused&&!resumed, cap=()=>A.D(400,500,600)+(mode=='w'?Math.min(160,wHits*2):0);
+  const newBell=()=>{ let y; do{ y=WALL+BELL+14+Math.random()*(h-2*WALL-2*BELL-28); }while(Math.abs(y-bellY)<90); bellY=y; };
+  const lockAt=(q,x,y)=>{ q.strokeStyle=INK; q.lineWidth=2.2; q.beginPath(); q.arc(x,y-3,4,Math.PI,0); q.stroke(); q.fillStyle='#E2B84A'; q.lineWidth=2; rr(q,x-6,y-3,12,10,2.5); q.fill(); q.stroke(); q.fillStyle=INK; q.fillRect(x-1,y,2,4); };
+  const pauseAt=(q,x,y,r)=>{ q.fillStyle='#FBF7EE'; q.strokeStyle=INK; q.lineWidth=2.5; q.beginPath(); q.arc(x,y,r,0,TAU); q.fill(); q.stroke(); q.fillStyle='#015640'; rr(q,x-5.5,y-6,4,12,1.5); q.fill(); rr(q,x+1.5,y-6,4,12,1.5); q.fill(); };
+  const bellAt=(q,x,y,s)=>{ q.lineJoin='round'; q.fillStyle='#E2B84A'; q.strokeStyle=INK; q.lineWidth=2; q.beginPath(); q.moveTo(x-s,y+s*.6); q.quadraticCurveTo(x-s*.7,y+s*.2,x-s*.7,y-s*.2); q.quadraticCurveTo(x-s*.7,y-s,x,y-s); q.quadraticCurveTo(x+s*.7,y-s,x+s*.7,y-s*.2); q.quadraticCurveTo(x+s*.7,y+s*.2,x+s,y+s*.6); q.closePath(); q.fill(); q.stroke(); q.fillStyle='#8A5A3C'; q.beginPath(); q.arc(x,y+s*.85,s*.28,0,TAU); q.fill(); q.stroke(); };
+  // the wooden wall on the right (Wall Rally): planks, knots, an ink edge, and the gold bell plate that moves after every ring
+  const wallAt=()=>{ const k=t-wallT<.1&&!A.lowFx?2:0, X=WX+k; g.fillStyle='rgba(43,42,38,.2)'; g.fillRect(X-4,WALL,6,h-2*WALL); g.fillStyle='#8A5A3C'; g.fillRect(X,WALL,w-X,h-2*WALL); g.strokeStyle='#5E3B26'; g.lineWidth=1.5;
+    for(let y=WALL+38;y<h-WALL-8;y+=38){ g.beginPath(); g.moveTo(X+1,y); g.lineTo(w-3,y); g.stroke(); } g.fillStyle='#5E3B26'; for(let i=0;i<6;i++){ g.beginPath(); g.arc(X+7+(i%2)*7,WALL+24+i*74,2.2,0,TAU); g.fill(); }
+    g.strokeStyle=INK; g.lineWidth=3; g.beginPath(); g.moveTo(X,WALL); g.lineTo(X,h-WALL); g.stroke();
+    const lit=t-bellT<.25; g.fillStyle=lit?'#FBF7EE':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=2.5; rr(g,X-5,bellY-BELL,12,BELL*2,5); g.fill(); g.stroke(); bellAt(g,X+11,bellY,7); };
   const burst=(x,y,n,sp,cols,dir)=>{ if(A.lowFx)return; for(let i=0;i<n;i++){ const a=dir==null?Math.random()*TAU:dir+(Math.random()-.5)*2, v=sp*(.35+Math.random()*.65); parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.35+Math.random()*.3,col:cols[i%cols.length],sz:2+Math.random()*2}); } if(parts.length>80)parts.splice(0,parts.length-80); };
   const pop=(x,y,txt,col)=>{ pops.push({x,y,txt,col:col||'#FBF7EE',life:.9}); if(pops.length>6)pops.shift(); };
   const banner=(txt,sub,mine)=>{ ban={txt,sub,mine,t:1.1}; };
@@ -804,12 +818,13 @@ A.register('pong', { mount(host, api){
   // a paddle: x is its left edge (10 wide in the rules, drawn 12 wide with an ink outline), y its middle, H its height
   const bat=(q,x,y,H,look,kick)=>{ const X=x-1+(kick||0), Y=y-H/2; q.lineJoin='round';
     q.fillStyle='rgba(43,42,38,.2)'; rr(q,X+3,Y+4,12,H,5); q.fill();
-    const fill={plain:'#3F9B5B',log:'#8A5A3C',moss:'#9A9A8C',gold:'#E2B84A',cpu:'#8E6BAE'}[look]||'#3F9B5B';
+    const fill={plain:'#3F9B5B',log:'#8A5A3C',moss:'#9A9A8C',gold:'#E2B84A',cpu:'#8E6BAE',birch:'#EFE6CF'}[look]||'#3F9B5B';
     q.fillStyle=fill; q.strokeStyle=INK; q.lineWidth=2.5; rr(q,X,Y,12,H,5); q.fill(); q.stroke();
     q.save(); rr(q,X,Y,12,H,5); q.clip(); q.lineWidth=1.5;
     if(look=='plain'||look=='cpu'){ q.fillStyle='rgba(255,255,255,.35)'; q.fillRect(X+2.5,Y+5,2.5,H-10); }
     else if(look=='log'){ q.strokeStyle='#5E3B26'; for(let i=10;i<H-4;i+=13){ q.beginPath(); q.moveTo(X+2,Y+i); q.lineTo(X+7,Y+i+3); q.stroke(); } q.fillStyle='#E9D3A6'; q.fillRect(X,Y,12,5); q.fillRect(X,Y+H-5,12,5); }
     else if(look=='moss'){ q.fillStyle='#5E8F4E'; q.beginPath(); q.arc(X+2,Y+H*.2,6,0,TAU); q.fill(); q.beginPath(); q.arc(X+11,Y+H*.55,6,0,TAU); q.fill(); q.beginPath(); q.arc(X+3,Y+H*.85,5,0,TAU); q.fill(); q.strokeStyle='#6E6E62'; q.beginPath(); q.moveTo(X+8,Y+H*.3); q.lineTo(X+4,Y+H*.42); q.stroke(); }
+    else if(look=='birch'){ q.strokeStyle=INK; q.lineWidth=1.6; for(let i=7;i<H-4;i+=9){ const L=(i/9|0)%2; q.beginPath(); q.moveTo(X+(L?1:6),Y+i); q.lineTo(X+(L?6:11),Y+i); q.stroke(); } q.fillStyle='#5E3B26'; q.beginPath(); q.arc(X+6,Y+H*.5,1.8,0,TAU); q.fill(); }
     else if(look=='gold'){ q.fillStyle='rgba(255,255,255,.45)'; q.fillRect(X+2.5,Y+5,2.5,H-10); q.fillStyle='#FBF7EE'; q.strokeStyle=INK; q.lineWidth=1.2; star(q,X+6,y,4.5); q.fill(); q.stroke(); }
     q.restore(); q.strokeStyle=INK; q.lineWidth=2.5; rr(q,X,Y,12,H,5); q.stroke(); };
   const paint=()=>{ const dpr=window.devicePixelRatio||1; bgP=document.createElement('canvas'); bgP.width=w*dpr; bgP.height=h*dpr; const x=bgP.getContext('2d'); x.scale(dpr,dpr);
@@ -823,100 +838,137 @@ A.register('pong', { mount(host, api){
     x.strokeStyle=INK; x.lineWidth=4; rr(x,2,2,w-4,h-4,11); x.stroke(); };
   const overlay=(big,lines,tint)=>{ g.fillStyle='rgba(1,86,64,.84)'; g.fillRect(0,0,w,h); g.textAlign='center'; g.fillStyle=tint||'#D5F367'; g.font='700 36px '+A.font; A.FT(g,big,w/2,h/2-70);
     g.fillStyle='#fff'; g.font='500 15px '+A.font; lines.forEach((s2,i)=>A.FT(g,s2,w/2,h/2-36+i*23,w-28));
-    g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,'How to play',w/2,HB.y+23); };
+    g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,'How to play',w/2,HB.y+23);
+    if(showMB()){ const open=mode=='w'||wOpen(); g.fillStyle=mode=='w'?'#FBF7EE':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; g.textAlign='center'; A.FT(g,mode=='w'?'Back to Pong':'Wall Rally',w/2+(open?0:9),MB.y+23); if(!open)lockAt(g,w/2-50,MB.y+18); } };
   const digit=(n,x,col)=>{ g.font='800 44px '+A.font; g.textAlign='center'; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=6; g.strokeText(String(n),x,60); g.fillStyle=col; g.fillText(String(n),x,60);
     for(let i=0;i<5;i++){ g.beginPath(); g.arc(x-24+i*12,74,4,0,TAU); g.fillStyle=i<n?col:'rgba(251,247,238,.25)'; g.fill(); g.lineWidth=1.8; g.stroke(); } };
   const draw=()=>{ const lo=!!A.lowFx; if(!bgP)paint(); g.save(); if(shT>0&&!lo)g.translate((Math.random()-.5)*7*shT/.25,(Math.random()-.5)*7*shT/.25);
     g.drawImage(bgP,0,0,w,h);
     if(mpT>.01){ g.fillStyle='rgba(38,30,66,'+(.34*mpT)+')'; g.fillRect(0,0,w,h); for(const y of [WALL+4,h-WALL-4]){ g.fillStyle='rgba(246,227,161,'+(.4*mpT)+')'; g.beginPath(); g.arc(w/2,y,30,0,TAU); g.fill(); g.fillStyle='rgba(246,227,161,'+(.9*mpT)+')'; g.strokeStyle=INK; g.lineWidth=2; g.beginPath(); g.arc(w/2,y,5,0,TAU); g.fill(); g.stroke(); } }   // match point: the evening lamps on the net posts come on (looks only)
-    digit(me,w/2-60,'#CFE58A'); digit(ai,w/2+60,'#CDB6E6');
+    if(mode=='c'){ digit(me,w/2-60,'#CFE58A'); digit(ai,w/2+60,'#CDB6E6'); }
+    else { g.font='800 44px '+A.font; g.textAlign='center'; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=6; g.strokeText(String(wHits),w/2-70,60); g.fillStyle='#CFE58A'; g.fillText(String(wHits),w/2-70,60);
+      g.font='700 12px '+A.font; g.fillStyle='#FBF7EE'; A.FT(g,'BEST '+Math.max(wHits,rn('wb')),w/2+70,40);
+      for(let i=0;i<3;i++){ g.beginPath(); g.arc(w/2+52+i*18,58,6,0,TAU); g.fillStyle=i<wBalls?'#FBF7EE':'rgba(251,247,238,.22)'; g.strokeStyle=INK; g.lineWidth=2; g.fill(); g.stroke(); } }
     if(state=='play'&&rally>=4){ g.font='700 12px '+A.font; g.textAlign='center'; g.fillStyle='#FBF7EE'; A.FT(g,'RALLY '+rally,w/2,h-WALL-22); }
     else if(state=='play'&&(me==4||ai==4)){ g.font='800 13px '+A.font; g.textAlign='center'; g.fillStyle='#F6E3A1'; A.FT(g,'MATCH POINT',w/2,h-WALL-22); }
-    bat(g,18,py,PH,skNow(),t-hitMe<.1&&!lo?-2:0); bat(g,w-28,ay,PH,'cpu',t-hitAi<.1&&!lo?2:0);
+    bat(g,18,py,PH,skNow(),t-hitMe<.1&&!lo?-2:0); if(mode=='c')bat(g,w-28,ay,PH,'cpu',t-hitAi<.1&&!lo?2:0); else wallAt();
     if(!lo)trail.forEach((q,i)=>{ g.globalAlpha=i/trail.length*.28; g.fillStyle='#FBF7EE'; g.beginPath(); g.arc(q.x,q.y,3+i*.35,0,TAU); g.fill(); }); g.globalAlpha=1;
     g.fillStyle='rgba(43,42,38,.22)'; g.beginPath(); g.arc(ball.x+2,ball.y+4,7,0,TAU); g.fill();
     g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=2.5; g.beginPath(); g.arc(ball.x,ball.y,7,0,TAU); g.fill(); g.stroke(); g.fillStyle='#E2B84A'; g.beginPath(); g.arc(ball.x-2,ball.y-2,2,0,TAU); g.fill();
+    if(state=='play'&&!paused&&!quizzing)pauseAt(g,PB.x,PB.y,PB.r);
     if(state=='play'&&serveT>0&&!quizzing){ g.globalAlpha=Math.min(1,serveT*3); g.strokeStyle='#E2B84A'; g.lineWidth=3; g.beginPath(); g.arc(ball.x,ball.y,12+serveT*18,0,TAU); g.stroke();
       const d=Math.sign(ball.vx)||1; g.fillStyle='#E2B84A'; g.strokeStyle=INK; g.lineWidth=2; g.beginPath(); g.moveTo(ball.x+d*40,ball.y); g.lineTo(ball.x+d*28,ball.y-8); g.lineTo(ball.x+d*28,ball.y+8); g.closePath(); g.fill(); g.stroke(); g.globalAlpha=1; }   // the arrow shows which way the serve will go
     for(const q of parts){ g.globalAlpha=Math.min(1,q.life/.25); g.fillStyle=q.col; g.strokeStyle=INK; g.lineWidth=1; g.beginPath(); g.rect(q.x-q.sz,q.y-q.sz,q.sz*2,q.sz*2); g.fill(); g.stroke(); } g.globalAlpha=1;
     for(const q of pops){ g.globalAlpha=Math.min(1,q.life/.3); g.font='800 15px '+A.font; g.textAlign='center'; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=4; const yy=q.y-(0.9-q.life)*26; g.strokeText(q.txt,q.x,yy); g.fillStyle=q.col; g.fillText(q.txt,q.x,yy); } g.globalAlpha=1;
-    if(ban&&state=='play'){ const k=Math.min(1,(1.1-ban.t)/.12), a2=Math.min(1,ban.t/.25); g.globalAlpha=a2; g.fillStyle=ban.mine?'#E2B84A':'#F3EBD2'; g.strokeStyle=INK; g.lineWidth=3; rr(g,w/2-115*k,112,230*k,58,14); g.fill(); g.stroke();
+    if(ban&&state=='play'&&!paused){ const k=Math.min(1,(1.1-ban.t)/.12), a2=Math.min(1,ban.t/.25); g.globalAlpha=a2; g.fillStyle=ban.mine?'#E2B84A':'#F3EBD2'; g.strokeStyle=INK; g.lineWidth=3; rr(g,w/2-115*k,112,230*k,58,14); g.fill(); g.stroke();
       if(k>=1){ g.fillStyle=INK; g.textAlign='center'; g.font='800 23px '+A.font; A.FT(g,ban.txt,w/2,138); g.font='700 13px '+A.font; A.FT(g,ban.sub,w/2,158); } g.globalAlpha=1; }
     g.restore();
+    if(state=='play'&&paused)overlay('PAUSED',[mode=='w'?wHits+(wHits==1?' point, ':' points, ')+wBalls+(wBalls==1?' ball left':' balls left'):'You '+me+', CPU '+ai,TOUCH?'Tap to go on':'Click or press Space or Enter to go on']);
+    if(mode=='w'){ if(state=='ready')overlay('WALL RALLY',['Send the ball back off the wooden wall','Every return is 1 point, the gold bell adds 2','You have 3 balls and the ball keeps getting faster',TOUCH?'Tap to start':'Click or press Space to start']);
+      if(state=='dead')overlay(wNew?'NEW BEST!':'WALL RALLY',[wHits+(wHits==1?' point':' points')+' - your best: '+Math.max(wHits,rn('wb')),'Bells rung: '+wBells,wSk?'New paddle: '+wSk+'!':'',TOUCH?'Tap to play again':'Click or press Space to play again'].filter(Boolean),wNew?'#E2B84A':null); return; }
     if(state=='ready')overlay(resumed?'SAVED GAME':'PONG',resumed?['You '+me+', CPU '+ai,TOUCH?'Tap to continue':'Click or press Space to continue']:[TOUCH?'Slide a finger up and down to move your paddle':'Your paddle on the left follows the mouse','or use W and S or the arrow '+(TOUCH?'buttons':'keys'),'First to 5 points wins',TOUCH?'Tap to start':'Click or press Space to start']);
     if(state=='dead')overlay(me>=5?'YOU WIN!':'CPU WINS',['You '+me+', CPU '+ai+' - '+A.fmt(me*100+(me>=5?300:0))+' points',me>=5?'Win streak '+rn('s')+', '+rn('w')+(rn('w')==1?' win':' wins')+' in all':'',newSk?'New paddle: '+newSk+'!':'','Longest rally: '+mRally+(mRally==1?' hit':' hits')+' (your best: '+Math.max(mRally,rn('br'))+')',TOUCH?'Tap for a rematch':'Click or press Space for a rematch'].filter(Boolean),me>=5?'#E2B84A':null); };
   const closeHelp=()=>{ helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=()=>{ if(helpOpen||state=='play')return; helpOpen=true; const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
+  const openHelp=pg=>{ if(helpOpen||(state=='play'&&!paused))return; if(pg==0||pg==1)helpPage=pg; helpOpen=true; const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='pg-card';
-    const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:11px 14px;width:452px;max-height:464px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 14px;width:452px;max-height:464px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
     const line=(hd,tx)=>{ const d=mk('div','font-size:13px;line-height:1.3;margin:0 0 5px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
-    card.appendChild(mk('div','font-size:18px;font-weight:700;margin:0 0 6px','How to play'));
+    { const tabs=mk('div','display:flex;gap:6px;margin:0 0 7px'); ['How to play','Wall Rally'].forEach((n,i)=>{ const tb=mk('button','flex:1;border:'+(helpPage==i?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(helpPage==i?'#F6E3A1':'#EDE9D8')+';padding:5px 2px;font-family:'+A.font+';font-weight:700;font-size:14px;color:#015640;cursor:pointer',n); tb.dataset.tab=String(i); tb.onclick=()=>{ if(helpPage!=i){ closeHelp(); openHelp(i); } }; tabs.appendChild(tb); }); card.appendChild(tabs); }
+    const okBtn=()=>{ const ok=mk('button','display:block;margin:9px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='pg-ok'; ok.onclick=closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    if(helpPage==1){ const open=wOpen();
+      line('Wall Rally.','A practice game against a wooden wall. There is no rival: keep the ball going as long as you can.');
+      line('Points.','Every time your paddle sends the ball back is 1 point. Hit the gold bell plate on the wall for 2 more. The bell moves after every ring.');
+      line('Balls.','You have 3 balls. A ball that gets past you is gone. The ball gets faster with every hit, and faster still as your points grow.');
+      line('Apart from Pong.','Wall Rally has its own best score. It gives no arcade points and no tickets, and it is never a saved game. Your Pong matches and records stay as they are.');
+      line('Birch paddle.','Reach 25 points in one Wall Rally game to earn it.');
+      card.appendChild(mk('div','font-size:13px;font-weight:700;margin:7px 0 4px','Your Wall Rally records on this device'));
+      const grid=mk('div','display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center'); grid.dataset.gp='pg-wrec';
+      [['Best score','wb'],['Games','wg'],['Bells rung','wl']].forEach(([n,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div','font-size:17px;font-weight:700;line-height:1.1',String(rn(k))),mk('div','font-size:10px;font-weight:600;line-height:1.1',n)); d.firstChild.dataset.wrec=k; grid.appendChild(d); }); card.appendChild(grid);
+      if(!open){ const nt=mk('div','font-size:13px;font-weight:700;margin:8px 0 0;background:#F6E3A1;border:1.5px solid '+INK+';border-radius:8px;padding:6px 8px','Locked: finish '+NEED_W+' Pong matches to open Wall Rally ('+Math.min(rn('g'),NEED_W)+' of '+NEED_W+' so far). Winning or losing both count.'); nt.dataset.gp='pg-wlock'; card.appendChild(nt); }
+      else if(state!='play'&&!resumed){ const go=mk('button','display:block;margin:9px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:6px 20px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#F6E3A1;color:#015640',mode=='w'?'Back to Pong':'Play Wall Rally'); go.dataset.gp='pg-wgo'; go.onclick=()=>{ closeHelp(); swap(mode=='w'?'c':'w'); }; card.appendChild(go); }
+      okBtn(); return; }
     line('Move.',TOUCH?'Slide a finger up and down anywhere on the table and your paddle on the left follows it. The arrow buttons work too.':'Your paddle on the left follows the mouse. W and S or the up and down arrow keys work too.');
-    line('Score.','Get the ball past the CPU paddle on the right. The first to 5 points wins.');
-    line('Points.','Every point you win is 100. Winning the match adds 300.');
-    line('Angles.','Where the ball meets your paddle sets its angle: the middle sends it straight back, the tip sends it off steeply. Every paddle hit makes the ball a little faster.');
-    line('Serve.','After a point the ball waits in a gold ring. The arrow shows which way it will go. At match point the evening lamps come on.');
+    line('Score.','Get the ball past the CPU paddle on the right. The first to 5 points wins. Every point you win is 100. Winning the match adds 300.');
+    line('Angles.','Where the ball meets your paddle sets its angle: the middle sends it straight back, the tip steeply. Every hit makes the ball faster.');
+    line('Serve.','After a point the ball waits in a gold ring and an arrow shows which way it will go. At match point the evening lamps come on.');
+    line('Pause.',TOUCH?'Tap the round button at the top of the table.':'Press Enter or the round button at the top of the table.');
     if(A.learnOn&&A.learnOn())line('Learning.','When the ball gets past you, a right answer blocks the point.');
     card.appendChild(mk('div','font-size:13px;font-weight:700;margin:7px 0 4px','Your records on this device'));
     const grid=mk('div','display:grid;grid-template-columns:repeat(6,1fr);gap:5px;text-align:center'); grid.dataset.gp='pg-rec';
-    [['Wins','w'],['Losses','l'],['Win streak','s'],['Best streak','bs'],['Longest rally','br'],['5 to 0 wins','so']].forEach(([n,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div','font-size:17px;font-weight:700;line-height:1.1',String(rn(k))),mk('div','font-size:10px;font-weight:600;line-height:1.1',n)); d.firstChild.dataset.rec=k; grid.appendChild(d); });
+    [['Wins','w'],['Losses','l'],['Win streak','s'],['Best streak','bs'],['Best rally','br'],['5 to 0 wins','so']].forEach(([n,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div','font-size:17px;font-weight:700;line-height:1.1',String(rn(k))),mk('div','font-size:10px;font-weight:600;line-height:1.1',n)); d.firstChild.dataset.rec=k; grid.appendChild(d); });
     card.appendChild(grid);
     card.appendChild(mk('div','font-size:13px;font-weight:700;margin:7px 0 4px','Your paddle (win matches to earn more)'));
-    const row=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur=skNow();
-    SK.forEach(s=>{ const open=rn('w')>=s.need, bt=mk('button','border:'+(cur==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==s.k?'#F6E3A1':'#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+    const row=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:5px'); const cur=skNow();
+    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(cur==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==s.k?'#F6E3A1':'#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
       const cv=document.createElement('canvas'); cv.width=56; cv.height=96; cv.style.cssText='width:28px;height:48px;display:block;margin:0 auto 2px'; const q=cv.getContext('2d'); q.scale(2,2); bat(q,8,23,38,s.k,0);
-      bt.append(cv,mk('div','',open?s.n:s.need+(s.need==1?' win':' wins'))); if(open)bt.onclick=()=>{ REC.pk=s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+      bt.append(cv,mk('div','',open?s.n:s.m?'Wall: '+s.need:s.need+(s.need==1?' win':' wins'))); if(open)bt.onclick=()=>{ REC.pk=s.k; saveRec(); closeHelp(); openHelp(0); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok=mk('button','display:block;margin:9px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='pg-ok'; ok.onclick=closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    okBtn(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a match under it
   const helpKey=e=>{ if(!helpOpen)return; if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(/^(Arrow|[wsWS]$)/.test(e.key)){ e.stopPropagation(); e.stopImmediatePropagation(); } };
   window.addEventListener('keydown',helpKey,true);
-  const reset=()=>{py=ay=h/2;me=ai=0;resumed=false;rally=0;mRally=0;newSk='';ban=null;parts.length=0;pops.length=0;trail.length=0;serve(1);api.score(0);};reset();
+  const reset=()=>{py=ay=h/2;me=ai=0;resumed=false;rally=0;mRally=0;newSk='';ban=null;parts.length=0;pops.length=0;trail.length=0;serve(1);wHits=0;wBalls=3;wBells=0;wNew=false;wSk='';paused=false;if(mode=='c')api.score(0);};reset();
   // a saved game: only whole scores from 0 to 4 are a real game; anything else is left in the save untouched
-  { const R0=api.resume; if(R0&&R0.me!=null){ const okN=v=>typeof v=='number'&&v===Math.floor(v)&&v>=0&&v<5; if(okN(R0.me)&&okN(R0.ai)){ me=R0.me;ai=R0.ai;api.score(me*100);resumed=true; } else { badSnap=R0; console.error('[save] pong: saved game not readable, left untouched'); } } }
-  api.snap&&api.snap(()=>state=='dead'?null:(!resumed&&me+ai==0)?(badSnap||null):{me,ai});
+  { const R0=api.resume; if(R0&&R0.me!=null){ const okN=v=>typeof v=='number'&&v===Math.floor(v)&&v>=0&&v<5; if(okN(R0.me)&&okN(R0.ai)){ me=R0.me;ai=R0.ai;api.score(me*100);resumed=true; if(typeof R0.mr=='number'&&R0.mr===Math.floor(R0.mr)&&R0.mr>0&&R0.mr<1e6)mRally=R0.mr; } else { badSnap=R0; console.error('[save] pong: saved game not readable, left untouched'); } } }
+  // 41y: the snapshot gained `mr` (the longest rally of this match so far); Wall Rally is never a save, so there a save that could not be read is still handed back
+  const snapFn=()=>mode=='w'?(badSnap||null):state=='dead'?null:(!resumed&&me+ai==0)?(badSnap||null):{me,ai,mr:Math.max(mRally,rally)};
+  api.snap&&api.snap(snapFn);
+  const swap=m=>{ if(m==mode||(m!='c'&&m!='w')||state=='play'||helpOpen||overT>0||resumed||(m=='w'&&!wOpen()))return false; mode=m; state='ready'; reset(); bellY=h/2; return true; };
+  const mbPress=()=>{ if(mode=='w')swap('c'); else if(wOpen())swap('w'); else openHelp(1); };
+  const pause=()=>{ if(state!='play'||paused||quizzing||helpOpen)return; paused=true; padT=.35; up=dn=0; ptrDown=false; };
+  const resume=()=>{ if(!paused||padT>0||helpOpen)return; paused=false; up=dn=0; serveT=Math.max(serveT,.6); };
+  const vis=()=>{ if(document.hidden)pause(); };
+  document.addEventListener('visibilitychange',vis);
   const start=()=>{ if(helpOpen||state=='play'||overT>0)return; if(state=='dead')reset(); state='play'; serveT=.6; up=dn=0; };
-  const offK=A.keys(e=>{ if((e.key==' '||e.key=='Enter')&&state!='play'&&!e.repeat)start(); });
+  const offK=A.keys(e=>{ if(e.repeat||(e.key!=' '&&e.key!='Enter'))return; if(state!='play')start(); else if(paused)resume(); else if(e.key=='Enter')pause(); });
   // W / S also with Caps Lock on; keys never stick after the window loses focus
   const kd=e=>{ const k=e.key, on=e.type=='keydown'; if(k=='ArrowUp'||k=='w'||k=='W')up=on; if(k=='ArrowDown'||k=='s'||k=='S')dn=on; };
-  const blur=()=>{ up=dn=0; ptrDown=false; };
+  const blur=()=>{ up=dn=0; ptrDown=false; pause(); };
   window.addEventListener('keydown',kd); window.addEventListener('keyup',kd); window.addEventListener('blur',blur);
   // mouse: the paddle follows it; finger: slide anywhere on the table (it used to be mouse only)
   const pos=e=>{ const b=c.getBoundingClientRect(); return {x:(e.clientX-b.left)*w/b.width,y:(e.clientY-b.top)*h/b.height}; };
-  const pd=e=>{ if(helpOpen)return; const q=pos(e); if(state!='play'){ if(q.x>=HB.x&&q.x<=HB.x+HB.w&&q.y>=HB.y&&q.y<=HB.y+HB.h){ openHelp(); return; } start(); return; } ptrDown=true; py=clampY(q.y); try{ c.setPointerCapture(e.pointerId); }catch(_){} };
-  const pm=e=>{ if(state=='play'&&!quizzing&&(e.pointerType=='mouse'||ptrDown))py=clampY(pos(e).y); };
+  const inB=(q,B)=>q.x>=B.x&&q.x<=B.x+B.w&&q.y>=B.y&&q.y<=B.y+B.h;
+  const pd=e=>{ if(helpOpen)return; const q=pos(e); if(state!='play'||paused){ if(inB(q,HB)){ openHelp(); return; } if(showMB()&&inB(q,MB)){ mbPress(); return; } if(paused)resume(); else start(); return; } if(!quizzing&&Math.hypot(q.x-PB.x,q.y-PB.y)<=PB.r+7){ pause(); return; } ptrDown=true; py=clampY(q.y); try{ c.setPointerCapture(e.pointerId); }catch(_){} };
+  const pm=e=>{ if(state=='play'&&!quizzing&&!paused&&(e.pointerType=='mouse'||ptrDown))py=clampY(pos(e).y); };
   const pu=()=>{ ptrDown=false; };
   c.addEventListener('pointerdown',pd); c.addEventListener('pointermove',pm); c.addEventListener('pointerup',pu); c.addEventListener('pointercancel',pu);
   const finish=()=>{ state='dead'; overT=.7; ban=null; const won=me>=5;
     if(won&&ai==0){ if(api.stat)api.stat('pongShutout',1,'add'); api.perfect&&api.perfect(); }
-    if(!A.immortal){ inc('g'); if(won){ inc('w'); REC.s=rn('s')+1; upR('bs',REC.s); if(ai==0)inc('so'); const ne=SK.find(k=>k.need&&k.need==rn('w')); if(ne){ REC.pk=ne.k; newSk=ne.n; } } else { inc('l'); REC.s=0; } saveRec(); }
+    if(!A.immortal){ inc('g'); if(won){ inc('w'); REC.s=rn('s')+1; upR('bs',REC.s); if(ai==0)inc('so'); const ne=SK.find(k=>k.need&&!k.m&&k.need==rn('w')); if(ne){ REC.pk=ne.k; newSk=ne.n; } } else { inc('l'); REC.s=0; } saveRec(); }
     won?A.sfx('win'):A.sfx('over'); if(won)burst(w/2,h/2-70,36,340,['#E2B84A','#FBF7EE','#3F9B5B']); api.over(me*100+(won?300:0)); };
+  const finishW=()=>{ state='dead'; overT=.7; ban=null; const was=rn('wb'); wNew=wHits>was;
+    if(!A.immortal){ inc('wg'); upR('wb',wHits); REC.wl=rn('wl')+wBells; if(was<25&&wHits>=25){ REC.pk='birch'; wSk='Birch'; } saveRec(); }
+    wNew?A.sfx('win'):A.sfx('over'); if(wNew)burst(w/2,h/2-70,36,340,['#E2B84A','#FBF7EE','#3F9B5B']); };
   const rallyPop=()=>{ if(rally%10==0){ pop(w/2,h/2-84,'RALLY '+rally+'!','#E2B84A'); A.tone(880,.08,'square',.05,.05); A.tone(1175,.1,'square',.05,.13); } };
   const endRally=()=>{ if(rally>mRally)mRally=rally; if(!A.immortal&&rally>rn('br')){ REC.br=rally; saveRec(); } rally=0; trail.length=0; };
-  const offL=A.loop(dt=>{ t+=dt; if(overT>0)overT-=dt; if(shT>0)shT-=dt; if(ban){ ban.t-=dt; if(ban.t<=0)ban=null; } mpT+=((state=='play'&&(me==4||ai==4)?1:0)-mpT)*Math.min(1,dt*2.5);
-    if(state=='play'&&!quizzing){py+=((dn?1:0)-(up?1:0))*380*dt;py=clampY(py);
-      ay+=Math.sign(ball.y-ay)*Math.min(Math.abs(ball.y-ay),A.D(160,250,360)*(1-.08*A.U('slowai'))*dt);ay=clampY(ay);
+  const offL=A.loop(dt=>{ t+=dt; if(padT>0)padT-=dt; if(overT>0)overT-=dt; if(shT>0)shT-=dt; if(ban){ ban.t-=dt; if(ban.t<=0)ban=null; } mpT+=((state=='play'&&(me==4||ai==4)?1:0)-mpT)*Math.min(1,dt*2.5);
+    if(state=='play'&&!quizzing&&!paused){py+=((dn?1:0)-(up?1:0))*380*dt;py=clampY(py);
+      if(mode=='c')ay+=Math.sign(ball.y-ay)*Math.min(Math.abs(ball.y-ay),A.D(160,250,360)*(1-.08*A.U('slowai'))*dt);ay=clampY(ay);
       if(serveT>0)serveT-=dt;
       else{ // the same rules as before, taken in small steps so a fast ball on a slow computer cannot jump through a paddle
         const N=Math.min(12,Math.max(1,Math.ceil(Math.max(Math.abs(ball.vx),Math.abs(ball.vy))*dt/6))), sdt=dt/N;
-        for(let i=0;i<N;i++){ ball.x+=ball.vx*sdt;ball.y+=ball.vy*sdt;ball.vx=Math.sign(ball.vx)*Math.min(Math.abs(ball.vx),A.D(400,500,600));ball.vy=Math.max(-Math.abs(ball.vx)*.8,Math.min(Math.abs(ball.vx)*.8,ball.vy));
+        for(let i=0;i<N;i++){ ball.x+=ball.vx*sdt;ball.y+=ball.vy*sdt;ball.vx=Math.sign(ball.vx)*Math.min(Math.abs(ball.vx),cap());ball.vy=Math.max(-Math.abs(ball.vx)*.8,Math.min(Math.abs(ball.vx)*.8,ball.vy));
           if(ball.y<WALL+6){ball.y=WALL+6;ball.vy=Math.abs(ball.vy);A.sfx('blip');} if(ball.y>h-WALL-6){ball.y=h-WALL-6;ball.vy=-Math.abs(ball.vy);A.sfx('blip');}
-          if(ball.x<30&&ball.x>18&&Math.abs(ball.y-py)<PH/2+6&&ball.vx<0){ball.vx=-ball.vx*1.06;ball.vy+=(ball.y-py)*5;rally++;rallyPop();hitMe=t;lastSp=Math.abs(ball.vx);A.tone(300+Math.min(420,lastSp*.7),.07,'square',.05);burst(30,ball.y,5+Math.min(5,Math.floor(lastSp/120)),150,['#FBF7EE','#3F9B5B'],0);}
-          if(ball.x>w-30&&ball.x<w-18&&Math.abs(ball.y-ay)<PH/2+6&&ball.vx>0){ball.vx=-ball.vx*1.04;ball.vy+=(ball.y-ay)*4;rally++;rallyPop();hitAi=t;lastSp=Math.abs(ball.vx);A.tone(260+Math.min(420,lastSp*.7),.07,'square',.05);burst(w-30,ball.y,5+Math.min(5,Math.floor(lastSp/120)),150,['#FBF7EE','#8E6BAE'],Math.PI);}
+          if(ball.x<30&&ball.x>18&&Math.abs(ball.y-py)<PH/2+6&&ball.vx<0){ball.vx=-ball.vx*1.06;ball.vy+=(ball.y-py)*5;if(mode=='w'){wHits++;if(wHits%10==0){pop(w/2,h/2-84,wHits+' POINTS!','#E2B84A');A.tone(880,.08,'square',.05,.05);}}else{rally++;rallyPop();}hitMe=t;lastSp=Math.abs(ball.vx);A.tone(300+Math.min(420,lastSp*.7),.07,'square',.05);burst(30,ball.y,5+Math.min(5,Math.floor(lastSp/120)),150,['#FBF7EE','#3F9B5B'],0);}
+          if(mode=='c'&&ball.x>w-30&&ball.x<w-18&&Math.abs(ball.y-ay)<PH/2+6&&ball.vx>0){ball.vx=-ball.vx*1.04;ball.vy+=(ball.y-ay)*4;rally++;rallyPop();hitAi=t;lastSp=Math.abs(ball.vx);A.tone(260+Math.min(420,lastSp*.7),.07,'square',.05);burst(w-30,ball.y,5+Math.min(5,Math.floor(lastSp/120)),150,['#FBF7EE','#8E6BAE'],Math.PI);}
+          if(mode=='w'&&ball.x>WX-7&&ball.vx>0){ ball.x=WX-7; ball.vx=-ball.vx; wallT=t;
+            if(Math.abs(ball.y-bellY)<=BELL+5){ wHits+=2; wBells++; bellT=t; pop(WX-46,Math.max(40,Math.min(h-30,ball.y)),'BELL! +2','#E2B84A'); A.tone(1319,.09,'triangle',.06); A.tone(1760,.14,'triangle',.05,.07); burst(WX-8,ball.y,10,200,['#E2B84A','#FBF7EE'],Math.PI); newBell(); }
+            else { A.sfx('blip'); burst(WX-8,ball.y,4,130,['#E9D3A6','#8A5A3C'],Math.PI); } }
+          if(mode=='w'&&ball.x<0){ const yy=ball.y; trail.length=0; if(!A.immortal)wBalls--; A.sfx('bad'); serve(1); serveT=.9; if(!A.lowFx)shT=.25; burst(4,yy,10,220,['#F3EBD2','#8A5A3C'],0); if(wBalls>0)banner('MISSED',wBalls+(wBalls==1?' ball left':' balls left'),false); break; }
           if(ball.x<0){ const yy=ball.y; endRally();
             if(A.learnOn()){ quizzing=true; serve(1); A.quiz(host,'ANSWER TO BLOCK THE POINT',ok=>{ quizzing=false; edu(ok); serveT=.9; if(!ok){ai++;A.sfx('bad');banner('CPU SCORES',ai==4?'Match point for the CPU':'CPU '+ai+', you '+me,false);} else banner('BLOCKED!','No point for the CPU',true); }); }
             else { if(!A.immortal)ai++;A.sfx('bad');serve(1);serveT=.9;if(!A.lowFx)shT=.25;burst(4,yy,10,220,['#F3EBD2','#8E6BAE'],0);banner('CPU SCORES',ai==4?'Match point for the CPU':'CPU '+ai+', you '+me,false); }
             break; }
           if(ball.x>w){ const yy=ball.y; endRally(); me++;api.score(me*100);A.sfx('point');serve(-1);serveT=.9;burst(w-4,yy,16,260,['#E2B84A','#FBF7EE','#3F9B5B'],Math.PI);pop(w-70,Math.max(40,Math.min(h-30,yy)),'+100','#E2B84A');banner('POINT!',me==4?'Match point for you':'You '+me+', CPU '+ai,true); break; } }
         if(!A.lowFx&&serveT<=0){ trail.push({x:ball.x,y:ball.y}); if(trail.length>10)trail.shift(); } }
-      if(state=='play'&&!quizzing&&(me>=5||ai>=5))finish(); }
+      if(state=='play'&&!quizzing&&mode=='c'&&(me>=5||ai>=5))finish();
+      if(state=='play'&&mode=='w'&&wBalls<=0)finishW(); }
     for(let i=parts.length-1;i>=0;i--){ const q=parts[i]; q.life-=dt; if(q.life<=0){ parts.splice(i,1); continue; } q.x+=q.vx*dt; q.y+=q.vy*dt; q.vx*=Math.pow(.04,dt); q.vy*=Math.pow(.04,dt); }
     for(let i=pops.length-1;i>=0;i--){ pops[i].life-=dt; if(pops[i].life<=0)pops.splice(i,1); }
     draw(); });
-  A._dbg=A._dbg||{}; A._dbg.pong={ gp:()=>({st:state,me,ai,py,ay,PH,ball:{...ball},serveT,overT,rally,shT,resumed,quizzing,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,ban:ban?ban.txt+'|'+ban.sub:'',pops:pops.map(q=>q.txt),parts:parts.length,trail:trail.length,up:!!up,dn:!!dn,bad:!!badSnap,mRally,mpT}),
-    help:()=>openHelp(), start:()=>start(), set:o=>{ if(o.me!=null){me=o.me;api.score(me*100);} if(o.ai!=null)ai=o.ai; if(o.py!=null)py=o.py; if(o.ay!=null)ay=o.ay; if(o.ball)Object.assign(ball,o.ball); if(o.serveT!=null)serveT=o.serveT; if(o.overT!=null)overT=o.overT; if(o.rally!=null)rally=o.rally; } };
-  return()=>{offK();offL();window.removeEventListener('keydown',kd);window.removeEventListener('keyup',kd);window.removeEventListener('blur',blur);window.removeEventListener('keydown',helpKey,true);c.removeEventListener('pointerdown',pd);c.removeEventListener('pointermove',pm);c.removeEventListener('pointerup',pu);c.removeEventListener('pointercancel',pu);closeHelp();saveRec();if(A._dbg)delete A._dbg.pong;};
+  A._dbg=A._dbg||{}; A._dbg.pong={ gp:()=>({st:state,me,ai,py,ay,PH,ball:{...ball},serveT,overT,rally,shT,resumed,quizzing,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,ban:ban?ban.txt+'|'+ban.sub:'',pops:pops.map(q=>q.txt),parts:parts.length,trail:trail.length,up:!!up,dn:!!dn,bad:!!badSnap,mRally,mpT,mode,paused,padT,helpPage,wHits,wBalls,wBells,bellY,wNew,wSk,wOpen:wOpen(),showMB:showMB(),MB,PB,WX,BELL,cap:cap()}),
+    help:pg=>openHelp(pg), start:()=>start(), pause:()=>pause(), resume:()=>resume(), blur:()=>blur(), swap:m=>swap(m), mb:()=>mbPress(), snapNow:()=>snapFn(), set:o=>{ if(o.me!=null){me=o.me;api.score(me*100);} if(o.ai!=null)ai=o.ai; if(o.py!=null)py=o.py; if(o.ay!=null)ay=o.ay; if(o.ball)Object.assign(ball,o.ball); if(o.serveT!=null)serveT=o.serveT; if(o.overT!=null)overT=o.overT; if(o.rally!=null)rally=o.rally; if(o.padT!=null)padT=o.padT; if(o.wHits!=null)wHits=o.wHits; if(o.wBalls!=null)wBalls=o.wBalls; if(o.bellY!=null)bellY=o.bellY; if(o.rec){ Object.assign(REC,o.rec); saveRec(); } } };
+  return()=>{offK();offL();window.removeEventListener('keydown',kd);window.removeEventListener('keyup',kd);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',vis);window.removeEventListener('keydown',helpKey,true);c.removeEventListener('pointerdown',pd);c.removeEventListener('pointermove',pm);c.removeEventListener('pointerup',pu);c.removeEventListener('pointercancel',pu);closeHelp();saveRec();if(A._dbg)delete A._dbg.pong;};
 }});
 })();

@@ -21,7 +21,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, paddles, no emoji', r && /How to play/.test(r.txt) && /first to 5 points wins/.test(r.txt) && /adds 300/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,log0,moss0,gold0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, paddles, no emoji', r && /How to play/.test(r.txt) && /first to 5 points wins/.test(r.txt) && /adds 300/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,log0,moss0,gold0,birch0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  ok('opening the card did not start a match', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -40,7 +40,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.set({serveT:5, py:240}); return 1');
  await p.keyboard.down('W'); await p.waitForTimeout(250); await p.keyboard.up('W'); r = await H('return g'); ok('a capital W moves the paddle up (Caps Lock), and it stops on key up', r.py < 200 && !r.up, r);
  await p.keyboard.down('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.up('ArrowDown'); const r1 = await H('return g'); ok('the down arrow moves it down', r1.py > r.py + 50, [r.py, r1.py]);
- await p.keyboard.down('s'); await p.waitForTimeout(60); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); r = await H('return g'); await p.keyboard.up('s'); ok('a key does not stick when the window loses focus', !r.dn, r);
+ await p.keyboard.down('s'); await p.waitForTimeout(60); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); r = await H('return g'); await p.keyboard.up('s'); await H('h.set({padT:0}); h.resume(); h.set({serveT:5}); return 1'); /* 41y: losing focus also pauses now */ ok('a key does not stick when the window loses focus', !r.dn, r);
  await p.mouse.move(...at(B, 300, 150)); await p.waitForTimeout(80); r = await H('return g'); ok('the paddle follows the mouse', Math.abs(r.py - 150) < 3, r.py);
  // a paddle hit
  await H('h.set({serveT:0, rally:0, ball:{x:60, y:150, vx:-300, vy:0}}); return 1'); await p.waitForTimeout(260); r = await H('return g');
@@ -79,13 +79,13 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // save and reload in the middle
  await H('h.set({me:3, ai:2}); return 1'); await p.waitForTimeout(100);
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800);
- let snap = await saved(p, app); ok('the snapshot is the old one: {me, ai}', snap == '{"me":3,"ai":2}', snap);
+ let snap = await saved(p, app); ok('the snapshot is the old one plus mr (41y): {me, ai, mr}', /^\{"me":3,"ai":2,"mr":\d+\}$/.test(snap), snap);
  ok('closing the game removed its test hook', await p.evaluate(() => !window.Arcade._dbg.pong));
  await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
  await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); B = await box(p);
  r = await H('return g'); ok('after a reload the match comes back (3 to 2) on a saved-game screen', r.st == 'ready' && r.resumed && r.me == 3 && r.ai == 2, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
- await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); snap = await saved(p, app); ok('a loaded match that is closed again without playing is still saved', snap == '{"me":3,"ai":2}', snap);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); snap = await saved(p, app); ok('a loaded match that is closed again without playing is still saved', /^\{"me":3,"ai":2,"mr":\d+\}$/.test(snap), snap);
  await open(p, app); await resume(p); await p.waitForTimeout(800); B = await box(p);
  await p.mouse.click(...at(B, 240, 150)); await p.waitForTimeout(150); r = await H('return g'); ok('a click continues the saved match', r.st == 'play' && r.me == 3 && r.ai == 2, r);
  // win 5 to 0: records, the Log paddle, the end screen guard
@@ -103,7 +103,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  // the card: records and paddles
  await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records and the earned paddle', r && r.sks == 'plain1,log1,moss0,gold0' && r.recs == '1,1,0,1,30,1', r);
+ ok('the card shows the records and the earned paddle', r && r.sks == 'plain1,log1,moss0,gold0,birch0' && r.recs == '1,1,0,1,30,1', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('picking a paddle puts it on and keeps it', (await H('return g.skin')) == 'plain' && JSON.parse(await lsRec(p)).pk == 'plain' && (await hasCard(p)));
  await p.click('[data-sk=log]'); await p.waitForTimeout(200); await p.keyboard.press('Enter'); await p.waitForTimeout(150); ok('Enter closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.st')) == 'dead');
