@@ -66,7 +66,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
    if (shot && (id == 'vault' || id == 'cave')) await q.screenshot({path:shot + '-phone-' + id + '.png'});
    await click(q, '[data-gp=se-close]'); }
  r = await G(q, 'const bs = [...document.querySelectorAll("button[data-sec]")].filter(e => e.dataset.sec).map(e => Math.round(e.getBoundingClientRect().width)); return {bs, marks:$$("se-mark").length};'); ok('phone: every secret in the attic is at least 26 px wide to tap, the found one has its star', r.bs.length == 3 && Math.min(...r.bs) >= 26 && r.marks == 1, r);
- await q.tap('[data-gp=se-help]'); await q.waitForTimeout(150); r = await G(q, 'const c = $("se-card"); return {txt:c.textContent.slice(0, 700), fitW:c.scrollWidth <= c.clientWidth + 1, st};'); ok('phone: the card opens by tap, fits, and says tap', r.st.card && /Tap things/.test(r.txt) && /Tap the text/.test(r.txt) && !/Escape/.test(r.txt) && r.fitW, r);
+ await q.tap('[data-gp=se-help]'); await q.waitForTimeout(150); r = await G(q, 'const c = $("se-card"); return {txt:c.textContent.slice(0, 1000), fitW:c.scrollWidth <= c.clientWidth + 1, st};'); ok('phone: the card opens by tap, fits, and says tap', r.st.card && /Tap things/.test(r.txt) && /Tap the text/.test(r.txt) && !/Escape/.test(r.txt) && r.fitW, r);
  if (shot) await q.screenshot({path:shot + '-phone-card.png'});
  await q.evaluate(() => document.querySelector('[data-gp=se-ok]').scrollIntoView()); await q.tap('[data-gp=se-ok]'); r = await G(q, 'return st;'); ok('phone: Got it closes the card', !r.card, r);
  const e2 = M.errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors (phone)', e2.length == 0, e2.slice(0, 3)); await M.b.close();
