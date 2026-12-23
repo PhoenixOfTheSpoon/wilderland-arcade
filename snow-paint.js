@@ -1,4 +1,6 @@
 // Wilderland Arcade · SNOWBALL SHOWDOWN painted pictures (snow-paint.js, 40i): EVERYTHING in the snow part of Jonah's Wilderland-Giant-V2 pack, for the arcade waves and the Snow Kingdom.
+// 41e NOT LOADED ANY MORE (Jonah, Dec 22: "now its ugly", "you never fixed it", and about the new Mau Mau: "I liked the original mau mau in snowball showdown DO NOT KEEP THIS"). Without window.WLSnow every place in the game draws its original
+// drawing. Do not put this file back into the load list of the html unless he asks for it; new art has to be in the ORIGINAL style.
 // LOOK ONLY: no health, damage, size, speed or price is changed here. Pictures are in art/kingdom/ (names in snow-paint-data.js), each file is fetched the first time it is needed, and until
 // then (or if it fails) every function answers false and the game draws what it always drew. The pack draws many names with the same picture, so the sheets hold each picture once.
 //   <kind>-<id>.webp  one moving figure: rows walk 8, attack 8, idle 4 + hurt 4, falling over 6, special 8 (bosses). f- Kingdom foe, b- boss, r- raid boss, a- arcade foe, ab- arcade boss, c- class, m- teammate, o- outfit
