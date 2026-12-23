@@ -27,7 +27,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, three special pictures, records, looks, no emoji', r && /How to play/.test(r.txt) && /lines up 3 or more/.test(r.txt) && /rainbow ring/.test(r.txt) && /arrows or W A S D/.test(r.txt) && r.sp == 3 && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,frost0,carved0,gold0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, three special pictures, records, looks, no emoji', r && /How to play/.test(r.txt) && /lines up 3 or more/.test(r.txt) && /rainbow ring/.test(r.txt) && /arrows or W A S D/.test(r.txt) && r.sp == 3 && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,frost0,carved0,gold0,facet0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -127,7 +127,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(600);
  // pick a look in the card
  await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records and the earned looks', r && r.sks == 'plain1,frost1,carved0,gold0' && r.recs.startsWith(endScore.toLocaleString('en-US') + ',2,'), r && [r.sks, r.recs]);
+ ok('the card shows the records and the earned looks', r && r.sks == 'plain1,frost1,carved0,gold0,facet0' && r.recs.startsWith(endScore.toLocaleString('en-US') + ',2,'), r && [r.sks, r.recs]);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('picking a look puts it on and keeps it', (await H('return g.skin')) == 'plain' && JSON.parse(await p.evaluate(() => localStorage.getItem('wl-gems-rec'))).sk == 'plain' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
@@ -146,7 +146,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: a snapshot from before this build loads unchanged', r.st == 'ready' && r.skip && r.score == 700 && r.moves == 12 && JSON.stringify(r.k) == JSON.stringify(three()) && r.run.sw == 0, {st:r.st, skip:r.skip, s:r.score});
  ok('phone: the game fits the screen and says tap', r.touch && B.x >= -1 && B.x + B.w <= B.iw + 1, B);
  if (shot) await q.screenshot({path:shot.replace('.png','-13.png')});
- await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(300); r = await card(q);
+ await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(450); r = await card(q);   /* 41q: the card ignores presses for its first 0.35 s */
  ok('phone: the card opens by tap, sits inside the screen, speaks of taps and slides', r && r.l >= -1 && r.r <= r.iw + 1 && /Tap a gem, then a gem beside it\. Or slide/.test(r.txt), r);
  if (shot) await q.screenshot({path:shot.replace('.png','-14.png')});
  await q.evaluate(() => document.querySelector('[data-gp=gm-ok]').click()); await q.waitForTimeout(200);
