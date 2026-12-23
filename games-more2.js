@@ -2178,6 +2178,7 @@ A.register('platformer', { mount(host, api){
 
 // =====================================================================================================
 // PINECONE RALLY - top-down racing on a looping forest track against 3 rivals. 4 laps. (39q: Games Polish lap 1)
+// 41x (Games Polish, lap 2): the Time Trial (alone, 3 laps, boost arrows, puddles, the ghost of your best run, the Pond Blue car), pause, a save with another version is kept, card tabs.
 // =====================================================================================================
 A.register('racing', { mount(host, api){
   let __skip = false;   // set when a saved game was restored: the next start continues it instead of resetting
@@ -2203,41 +2204,74 @@ A.register('racing', { mount(host, api){
   const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = k => { REC[k] = rn(k) + 1; };
   const lower = (k, sec) => { const v = Math.max(1, Math.round(sec*100)); if (!rn(k) || v < rn(k)) { REC[k] = v; return true; } return false; };   // times are kept in hundredths of a second
   const tm = s => (Math.round(s*10)/10).toFixed(1) + ' s', recT = k => rn(k) ? tm(rn(k)/100) : '-', ord = n => n + (['st','nd','rd','th'][n-1] || 'th');
-  const SK = [{k:'red',n:'Red Racer',need:0},{k:'stripe',n:'Striped',need:1},{k:'buggy',n:'Pine Buggy',need:3},{k:'gold',n:'Gold Star',need:8}];   // car looks, earned by races won
-  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('w') >= e.need ? e.k : 'red'; };
+  const SK = [{k:'red',n:'Red Racer',need:0},{k:'stripe',n:'Striped',need:1},{k:'buggy',n:'Pine Buggy',need:3},{k:'gold',n:'Gold Star',need:8},{k:'pond',n:'Pond Blue',need:3,t:1}];   // car looks, earned by races won (41x: the fifth by finished Time Trials)
+  const has = e => rn(e.t ? 'tg' : 'w') >= e.need;
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && has(e) ? e.k : 'red'; };
+  // ---- 41x (Games Polish, lap 2): Time Trial, pause ----
+  // The Time Trial is its own mode: one car, 3 laps, no rivals. It never calls api.score / api.over / a stat / a Learning question, pays nothing and is never the saved race.
+  const NEED_T = 2, TL = 3, MB = {x:w/2-72, y:442, w:144, h:34}, PB = {x:w - 24, y:52, r:13};
+  let paused = false, padT = 0, trial = false, LP = LAPS, helpTab = 0, run = [], tNew = false, tJust = false, padCd = 0, pudT = 0, nPad = 0, nPud = 0;
+  const spot = (i, off) => { const p = TR[((START + i) % N + N) % N]; return {x:p.x + p.nx*off, y:p.y + p.ny*off, a:Math.atan2(p.ty, p.tx)}; };
+  const PADS = [spot(45, 0), spot(165, 0)], PUDS = [spot(75, 14), spot(135, -14), spot(200, 13)];
+  const tOpen = () => rn('r') >= NEED_T;
+  // the ghost: the car's place ten times a second in your best Time Trial (this device only). A file that cannot be read is left alone.
+  let GH = null, ghBad = false; try { const raw = localStorage.getItem('wl-rally-ghost'); if (raw) { const o = JSON.parse(raw); if (o && Array.isArray(o.p) && o.p.length >= 6 && o.p.length <= 9300 && o.p.length % 3 == 0 && o.p.every(v => typeof v == 'number' && v === v)) GH = o; else ghBad = true; } } catch(e) { ghBad = true; }
   let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], marks = [], shT = 0, newSk = '', ban = null, banQ = [], sawTouch = TOUCH, finT = 0, place0 = 0, placeT = 0, lapT0 = 0, lapOK = true, runBL = 0, lapTs = [], wrongT = 0, goT = 0, bumpT = 0, dustT = 0, endPlace = 0, endSc = 0, endFin = false, endWhy = '', newRec = [], keepRaw = null, steerId = null, prevDir = 0, bg = null, nowPlace = 0;
   const pop = (x, y, txt, col) => { pops.push({x:clamp(x, 40, w - 40), y:Math.max(60, y), txt, c:col || '#FBF7EE', t:1.1}); if (pops.length > 10) pops.shift(); };
   const say = txt => { if (banQ.length < 3) banQ.push(txt); };
   const burst = (x, y, col, n) => { if (A.lowFx) return; for (let i = 0; i < n; i++) { const a = Math.random()*7, sp = 40 + Math.random()*110; parts.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, t:.5, c:col, r:2 + Math.random()*2.5}); } if (parts.length > 110) parts.splice(0, parts.length - 110); };
   // the hooks the old rule lines call: they only count, draw and make sound
   const onGate = car => { pop(car.x, car.y - 30, car.cp == 0 ? 'FINISH LINE' : 'GATE ' + car.cp, '#F6D45A'); };
-  const onLap = car => { const lt = raceT - lapT0; lapT0 = raceT; inc('lp'); let rec = false;
+  const onLap = car => { const lt = raceT - lapT0; lapT0 = raceT;
+    if (trial) { lapTs.push(lt); if (!runBL || lt < runBL) runBL = lt; const had = rn('tl'); if (lower('tl', lt) && had > 0) say('BEST TRIAL LAP: ' + tm(lt));
+      if (car.lap < LP) say(car.lap == LP - 1 ? 'FINAL LAP' : 'LAP ' + (car.lap + 1) + ' OF ' + LP); else { burst(car.x, car.y, '#F6D45A', 16); try { A.tone(784, .12, 'triangle', .05); } catch(e) {} } saveRec(); return; }
+    inc('lp'); let rec = false;
     if (lapOK) { lapTs.push(lt); if (!runBL || lt < runBL) runBL = lt; const had = rn('bl'); rec = lower('bl', lt) && had > 0; } lapOK = true;
     if (car.lap < LAPS) say(car.lap == LAPS - 1 ? 'FINAL LAP' : 'LAP ' + (car.lap + 1) + ' OF ' + LAPS); else { burst(car.x, car.y, '#F6D45A', 16); try { A.tone(784, .12, 'triangle', .05); } catch(e) {} }
     if (rec) { say('BEST LAP: ' + tm(lt)); if (newRec.indexOf('Best lap') < 0) newRec.push('Best lap'); } saveRec(); };
   const onRespawn = car => { pop(car.x, car.y - 20, car.last == 0 ? 'Back at the start line' : 'Back at gate ' + car.last, '#FBF7EE'); wrongT = 0; };
   const onBump = (x, y) => { if (bumpT > 0) return; bumpT = .35; try { A.tone(150, .05, 'square', .04); } catch(e) {} if (!A.lowFx) shT = .12; burst(x, y, '#FBF7EE', 4); };
   const onEnd = (place, sc) => { overT = .7; endPlace = place; endSc = sc; endFin = !!cars[0].done; endWhy = endFin ? '' : raceT > 300 ? 'The 5 minutes ran out.' : finish.length >= 3 ? 'All 3 rivals finished before you.' : 'A rival finished and the 25 seconds ran out.'; steerX = null; steerId = null;
-    const w0 = rn('w'); inc('r'); up('bs', sc);
+    const w0 = rn('w'), r0 = rn('r'); inc('r'); up('bs', sc); tJust = r0 < NEED_T && rn('r') >= NEED_T;
     if (place == 1 && endFin) { inc('w'); REC.sn = rn('sn') + 1; up('sb', rn('sn')); burst(w/2, 150, '#F6D45A', 26); burst(w/2 - 90, 190, '#D9624F', 14); burst(w/2 + 90, 190, '#6FA8CF', 14); } else REC.sn = 0;
     if (endFin) { const had = rn('bt'); if (lower('bt', raceT) && had > 0) newRec.push('Fastest race'); }
-    let got = null; for (const e of SK) if (e.need && rn('w') >= e.need && w0 < e.need) got = e; if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; }
+    let got = null; for (const e of SK) if (!e.t && e.need && rn('w') >= e.need && w0 < e.need) got = e; if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; }
     saveRec(); };
   const mk = (i, me) => { const idx = (START - 6 - Math.floor(i/2)*7 + N) % N, p = TR[idx], off = i % 2 ? 15 : -15; return {x:p.x + p.nx*off, y:p.y + p.ny*off, dir:Math.atan2(p.ty, p.tx), sp:0, me:!!me, lap:0, cp:1, last:0, near:idx, off:0, inv:0, col:['#FF4539','#64CDF5','#F9BF01','#b48cff'][i], aiSkill:A.D(.8,.88,.97) - i*.025, done:false, lane:off*.8, boost:0}; };
   const reset = () => { if (__skip) { __skip = false; return; } cars = [mk(0, true), mk(1), mk(2), mk(3)]; raceT = 0; countdown = 3; finish = []; endT = 0; api.score(0); lapT0 = 0; lapOK = true; runBL = 0; lapTs = []; };
+  const resetT = () => { cars = [mk(0, true)]; raceT = 0; countdown = 3; finish = []; endT = 0; lapT0 = 0; lapOK = true; runBL = 0; lapTs = []; run = []; nPad = 0; nPud = 0; };
+  const pause = () => { if (st != 'play' || paused || countdown > 3) return; paused = true; padT = .35; steerX = null; steerId = null; };
+  const resume = () => { if (!paused || padT > 0 || helpOpen) return; paused = false; countdown = Math.max(countdown, 1); };   /* a short count before the cars move again */
+  const showMB = () => st != 'play' && !__skip;
+  const swap = m => { if (st == 'play' || __skip || overT > 0 || helpOpen) return false; trial = !!m; if (trial) resetT(); else reset(); LP = trial ? TL : LAPS; st = 'ready'; pops = []; parts = []; marks = []; ban = null; banQ = []; newRec = []; newSk = ''; tJust = false; return true; };
+  const mbPress = () => { if (!trial && !tOpen()) { openHelp(1); return; } swap(!trial); };
+  const onPad = car => { nPad++; pop(car.x, car.y - 26, 'BOOST', '#F6D45A'); try { A.tone(880, .07, 'triangle', .04); } catch(e) {} burst(car.x, car.y, '#F6D45A', 6); };
+  const onPud = (car, dt) => { pudT -= dt; if (pudT > 0) return; pudT = .09; nPud++; if (nPud % 6 == 1) { try { A.tone(240, .05, 'sine', .03); } catch(e) {} } if (!A.lowFx) for (let i = 0; i < 2; i++) parts.push({x:car.x, y:car.y, vx:(Math.random() - .5)*90, vy:(Math.random() - .5)*90, t:.4, c:'#DCEBF2', r:2 + Math.random()*2}); };
+  // boost arrows give a push, a puddle only slows (it never spins or stops the car); Time Trial only
+  const strip = (car, dt) => { padCd = Math.max(0, padCd - dt); if (padCd <= 0) for (const q of PADS) if (Math.hypot(q.x - car.x, q.y - car.y) < 17) { padCd = .8; car.boost = Math.max(car.boost, 1.1); car.sp += 70; onPad(car); break; }
+    for (const q of PUDS) if (Math.hypot(q.x - car.x, q.y - car.y) < 14) { car.sp *= Math.pow(.2, dt); onPud(car, dt); return .55; } return 1; };
+  const endTrial = () => { if (st != 'play') return; const me = cars[0]; st = 'over'; overT = .7; paused = false; endFin = !!me.done; endWhy = endFin ? '' : 'The 5 minutes ran out.'; steerX = null; steerId = null; tNew = false; try { A.sfx(endFin ? 'win' : 'coin'); } catch(e) {}
+    if (endFin) { const g0 = rn('tg'), had = rn('tt'); inc('tg');
+      if (lower('tt', raceT)) { tNew = had > 0; if (!ghBad) { GH = {v:1, t:rn('tt'), p:run.slice()}; try { localStorage.setItem('wl-rally-ghost', JSON.stringify(GH)); } catch(e) {} } }
+      burst(w/2, 150, '#F6D45A', 22); burst(w/2 - 90, 190, '#6FA8CF', 12); burst(w/2 + 90, 190, '#6FA8CF', 12);
+      let got = null; for (const e of SK) if (e.t && rn('tg') >= e.need && g0 < e.need) got = e; if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; } }
+    saveRec(); };
   // a press that starts a race: never under the card, never in the 0.7 s after the race ended, never from a held key
-  const startRace = () => { if (helpOpen || overT > 0 || st == 'play') return; const cont = __skip; reset(); st = 'play'; keepRaw = null; steerX = null; steerId = null; finT = 0; wrongT = 0; place0 = 0; placeT = 0; goT = 0; pops = []; parts = []; marks = []; ban = null; banQ = []; newSk = ''; newRec = []; prevDir = cars[0].dir;
+  const startRace = () => { if (helpOpen || overT > 0 || st == 'play') return; const cont = __skip; if (trial) resetT(); else { reset(); keepRaw = null; } LP = trial ? TL : LAPS; st = 'play'; paused = false; tNew = false; tJust = false; padCd = 0; steerX = null; steerId = null; finT = 0; wrongT = 0; place0 = 0; placeT = 0; goT = 0; pops = []; parts = []; marks = []; ban = null; banQ = []; newSk = ''; newRec = []; prevDir = cars[0].dir;
     if (cont && countdown < 2) countdown = 2;   /* a continued race counts down again, so the cars do not leap off under the tap */
-    if (A.learnOn && A.learnOn()) { countdown = 99; A.quiz(host, 'ANSWER FOR A HEAD START', ok => { try { api.edu && api.edu(ok); } catch(e){} countdown = 3; if (ok) cars[0].boost = 3; }); } };
-  const offK = A.keys(e => { if ((e.key == ' ' || e.key == 'Enter') && st != 'play') { if (e.repeat) return; startRace(); } });
+    if (!trial && A.learnOn && A.learnOn()) { countdown = 99; A.quiz(host, 'ANSWER FOR A HEAD START', ok => { try { api.edu && api.edu(ok); } catch(e){} countdown = 3; if (ok) cars[0].boost = 3; }); } };
+  const offK = A.keys(e => { if ((e.key != ' ' && e.key != 'Enter') || e.repeat) return; if (st != 'play') { startRace(); return; } if (paused) { resume(); return; } if (e.key == 'Enter') pause(); });   /* 41x: Enter pauses; Enter or Space goes on */
   // steering by finger or mouse: the pointer is captured, so a finger that slides off the board still steers and lifting it always lets go
   const pd = e => { if (helpOpen) return; if (e.pointerType == 'touch') sawTouch = true; const q = pt(c, e, w, h);
-    if (st != 'play') { if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; } startRace(); return; }
+    if (st != 'play' || paused) { if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(); return; }
+      if (showMB() && q.x >= MB.x && q.x <= MB.x + MB.w && q.y >= MB.y && q.y <= MB.y + MB.h) { mbPress(); return; }
+      if (paused) resume(); else startRace(); return; }
+    if (countdown <= 3 && Math.hypot(q.x - PB.x, q.y - PB.y) <= PB.r + 7) { pause(); return; }
     try { c.setPointerCapture(e.pointerId); } catch(err) {} steerId = e.pointerId; steerX = q; };
   const pm = e => { if (steerX && (steerId == null || e.pointerId === steerId)) steerX = pt(c, e, w, h); };
   const pu = e => { if (steerId == null || e.pointerId === steerId) { steerX = null; steerId = null; } };
-  const blur = () => { steerX = null; steerId = null; };
-  c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu); window.addEventListener('blur', blur);
+  const blur = () => { steerX = null; steerId = null; pause(); }, onVis = () => { if (document.hidden) pause(); };
+  c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu); window.addEventListener('blur', blur); document.addEventListener('visibilitychange', onVis);
   const top = () => 270 * (1 + .04*A.U('engine'));
   const progress = car => car.done ? 1e6 - finish.indexOf(car) : car.lap*CPN + ((car.cp - 1 + CPN) % CPN) + (1 - Math.min(1, Math.hypot(TR[CP[car.cp]].x - car.x, TR[CP[car.cp]].y - car.y)/200))*.9;
   const respawn = car => { const p = TR[CP[car.last]]; car.x = p.x; car.y = p.y; car.dir = Math.atan2(p.ty, p.tx); car.sp = 0; car.off = 0; car.inv = 1.2; car.near = CP[car.last]; if (car.me) { A.tone(220,.2,'triangle',.05); onRespawn(car); } };
@@ -2248,11 +2282,12 @@ A.register('racing', { mount(host, api){
   const starAt = (q, x, y, R) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r = i % 2 ? R*.45 : R; q.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); } q.closePath(); };
   // a car seen from above, nose to the right, drawn around 0,0
   const carAt = (q, col, look) => { q.lineJoin = 'round'; q.fillStyle = INK; [[-10, -9.5], [4, -9.5], [-10, 6], [4, 6]].forEach(([x, y]) => { rr(q, x, y, 6.5, 3.5, 1.2); q.fill(); });
-    rr(q, -13.6, -8.1, 27.2, 16.2, 5.2); q.fill(); q.fillStyle = look == 'buggy' ? '#6FA65A' : look == 'gold' ? '#E8C24A' : col; rr(q, -11.8, -6.3, 23.6, 12.6, 3.8); q.fill();
+    rr(q, -13.6, -8.1, 27.2, 16.2, 5.2); q.fill(); q.fillStyle = look == 'buggy' ? '#6FA65A' : look == 'gold' ? '#E8C24A' : look == 'pond' ? '#5B9BB8' : look == 'ghost' ? '#FBF7EE' : col; rr(q, -11.8, -6.3, 23.6, 12.6, 3.8); q.fill();
     q.fillStyle = 'rgba(251,247,238,.28)'; rr(q, -10.5, -5.3, 21, 2.6, 1.3); q.fill();
     if (look == 'stripe') { q.fillStyle = '#FBF7EE'; q.fillRect(-11.8, -2.6, 23.6, 1.9); q.fillRect(-11.8, .7, 23.6, 1.9); }
     q.fillStyle = INK; rr(q, 1.2, -5.3, 6, 10.6, 1.8); q.fill(); q.fillStyle = '#DCEBF2'; rr(q, 2.2, -4.3, 4, 8.6, 1.2); q.fill();
     q.fillStyle = 'rgba(43,42,38,.45)'; rr(q, -9.2, -4.2, 2.8, 8.4, 1); q.fill();
+    if (look == 'pond') { q.strokeStyle = '#DCEBF2'; q.lineWidth = 1.7; q.lineCap = 'round'; q.beginPath(); q.moveTo(-9.5, 1.2); q.quadraticCurveTo(-7.3, -2.2, -5, 1.2); q.quadraticCurveTo(-2.7, 4.6, -.4, 1.2); q.stroke(); q.lineCap = 'butt'; }
     if (look == 'buggy') { q.fillStyle = INK; rr(q, -6, -4.6, 6.6, 9.2, 1.6); q.fill(); q.fillStyle = '#B58350'; rr(q, -5, -3.6, 4.6, 7.2, 1); q.fill(); q.fillStyle = INK; q.fillRect(-3.1, -3.6, .9, 7.2); }
     else if (look == 'gold') { q.fillStyle = INK; starAt(q, -2.8, 0, 4.9); q.fill(); q.fillStyle = '#FBF1C8'; starAt(q, -2.8, 0, 3.3); q.fill(); }
     q.fillStyle = '#FBF1C8'; q.fillRect(10.4, -5.2, 1.6, 2.4); q.fillRect(10.4, 2.8, 1.6, 2.4); };
@@ -2260,6 +2295,10 @@ A.register('racing', { mount(host, api){
     q.strokeStyle = INK; q.lineWidth = 2; q.fillStyle = '#7C532B'; q.beginPath(); q.rect(x - s*.09, y, s*.18, s*.28); q.fill(); q.stroke();
     for (let k = 2; k >= 0; k--) { const yy = y - s*.9 + k*s*.36, hw = s*(.3 + k*.13); q.beginPath(); q.moveTo(x, yy - s*.42); q.lineTo(x + hw, yy + s*.2); q.lineTo(x - hw, yy + s*.2); q.closePath(); q.fillStyle = k % 2 ? '#3F6B45' : '#4A7A4E'; q.fill(); q.stroke(); } };
   const postAt = (q, x, y) => { q.fillStyle = INK; q.beginPath(); q.arc(x, y, 4.6, 0, 7); q.fill(); q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(x, y, 2.8, 0, 7); q.fill(); };
+  const padAt = (q, o) => { q.save(); q.translate(o.x, o.y); q.rotate(o.a); q.fillStyle = INK; rr(q, -15, -13, 30, 26, 6); q.fill(); q.fillStyle = '#55504A'; rr(q, -13, -11, 26, 22, 4.5); q.fill(); q.strokeStyle = '#F6D45A'; q.lineWidth = 3.4; q.lineCap = 'round'; q.lineJoin = 'round'; for (const x of [-7.5, .5]) { q.beginPath(); q.moveTo(x, -6.5); q.lineTo(x + 6.5, 0); q.lineTo(x, 6.5); q.stroke(); } q.lineCap = 'butt'; q.restore(); };
+  const pudAt = (q, o) => { q.save(); q.translate(o.x, o.y); q.rotate(o.a); q.fillStyle = INK; q.beginPath(); q.ellipse(0, 0, 17.5, 13, 0, 0, 7); q.fill(); q.fillStyle = '#6FA8CF'; q.beginPath(); q.ellipse(0, 0, 15.3, 10.8, 0, 0, 7); q.fill(); q.strokeStyle = '#DCEBF2'; q.lineWidth = 2; q.lineCap = 'round'; q.beginPath(); q.moveTo(-8, -3.5); q.lineTo(-1, -3.5); q.moveTo(2, 3.5); q.lineTo(9, 3.5); q.stroke(); q.lineCap = 'butt'; q.restore(); };
+  const pauseAt = (q, x, y, r) => { q.fillStyle = INK; q.beginPath(); q.arc(x, y, r + 2.5, 0, 7); q.fill(); q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); q.fillStyle = INK; rr(q, x - 5.5, y - 6, 4, 12, 1.3); q.fill(); rr(q, x + 1.5, y - 6, 4, 12, 1.3); q.fill(); };
+  const lockAt = (q, x, y) => { q.strokeStyle = INK; q.lineWidth = 2.6; q.beginPath(); q.arc(x, y - 3, 4.6, Math.PI, 0); q.stroke(); q.fillStyle = INK; rr(q, x - 7, y - 3, 14, 11, 2.5); q.fill(); q.fillStyle = '#E8C24A'; rr(q, x - 5, y - 1, 10, 7, 1.5); q.fill(); };
   const loopPath = q => { q.beginPath(); TR.forEach((p, i) => i ? q.lineTo(p.x, p.y) : q.moveTo(p.x, p.y)); q.closePath(); };
   // the whole track is drawn once into a picture; every frame only stamps it
   const buildBg = () => { const cv = document.createElement('canvas'); cv.width = w*2; cv.height = h*2; const q = cv.getContext('2d'); q.scale(2, 2); q.lineJoin = 'round';
@@ -2288,16 +2327,35 @@ A.register('racing', { mount(host, api){
   const inkText = (txt, x, y, col, size) => { g.font = '700 ' + (size || 15) + 'px ' + A.font; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(txt, x, y); g.fillStyle = col || '#FBF7EE'; A.FT(g, txt, x, y); };
   const overlay = (big, lines, col) => { g.fillStyle = 'rgba(1,62,48,.86)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 32px ' + A.font; const y0 = 222 - lines.length*11; A.FT(g, big, w/2, y0);
     g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*22, w - 24));
-    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 17); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 22); };
+    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 17); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 22);
+    if (showMB()) { const lk = !trial && !tOpen(); g.fillStyle = INK; rr(g, MB.x - 2.5, MB.y - 2.5, MB.w + 5, MB.h + 5, 20); g.fill(); g.fillStyle = lk ? '#D9D3BF' : '#F6E3A1'; rr(g, MB.x, MB.y, MB.w, MB.h, 17); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; g.textAlign = 'center'; A.FT(g, trial ? 'Race the rivals' : 'Time Trial', w/2 + (lk ? 9 : 0), MB.y + 22); if (lk) lockAt(g, w/2 - 42, MB.y + 16); } };
   const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = () => { if (helpOpen || st == 'play') return; helpOpen = true; const mk2 = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const openHelp = tab => { if (helpOpen || (st == 'play' && !paused)) return; helpOpen = true; helpTab = tab ? 1 : 0; const mk2 = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
     helpEl = mk2('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'rc-card';
-    const card = mk2('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 12px;width:504px;max-height:512px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    const card = mk2('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:6px 12px;width:504px;max-height:512px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
     const line = (hd, tx) => { const d = mk2('div', 'font-size:12.5px;line-height:1.3;margin:0 0 4px'); d.append(mk2('b', '', hd + ' '), document.createTextNode(tx)); card.appendChild(d); };
     const head = s => card.appendChild(mk2('div', 'font-size:12.5px;font-weight:700;margin:6px 0 3px', s));
-    card.appendChild(mk2('div', 'font-size:17px;font-weight:700;margin:0 0 3px', 'How to play'));
+    { const hr = mk2('div', 'display:flex;align-items:center;gap:6px;margin:0 0 3px'); hr.appendChild(mk2('div', 'font-size:17px;font-weight:700;flex:1', 'How to play'));
+      ['Pinecone Rally', 'Time Trial'].forEach((n, i) => { const tb = mk2('button', 'border:1.5px solid '+INK+';border-radius:999px;padding:1px 11px;font-family:'+A.font+';font-weight:700;font-size:11.5px;cursor:pointer;color:'+(helpTab == i ? '#fff' : '#015640')+';background:'+(helpTab == i ? '#015640' : '#EDE9D8'), n); tb.dataset.tab = i; tb.onclick = () => { closeHelp(); openHelp(i); }; hr.appendChild(tb); }); card.appendChild(hr); }
+    if (helpTab == 1) {
+      line('Time Trial.', 'Three laps alone against the clock. No rivals. Every gate still counts.');
+      const leg = mk2('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:5px 0 4px'); leg.dataset.gp = 'rc-tleg';
+      [[q => { q.fillStyle = '#6F6A66'; q.fillRect(0, 0, 60, 40); padAt(q, {x:30, y:20, a:0}); }, 'Boost arrows', 'Drive over them for a push.'],
+       [q => { q.fillStyle = '#6F6A66'; q.fillRect(0, 0, 60, 40); pudAt(q, {x:30, y:20, a:0}); }, 'Puddle', 'It slows you while you are in it. Nothing else.'],
+       [q => { q.fillStyle = '#6F6A66'; q.fillRect(0, 0, 60, 40); q.translate(30, 20); q.scale(1.3, 1.3); q.globalAlpha = .55; carAt(q, '#FBF7EE', 'ghost'); }, 'Ghost', 'Your best run drives along with you.']].forEach(([fn, n, tx]) => { const d = mk2('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 4px;text-align:center'); d.append(pic(60, 40, fn), mk2('div', 'font-size:11.5px;font-weight:700', n), mk2('div', 'font-size:10.5px;line-height:1.2', tx)); leg.appendChild(d); });
+      card.appendChild(leg);
+      line('No points.', 'A Time Trial gives no points and no tickets, and it is never the saved race. Your race records stay as they are.');
+      head('Your Time Trial records on this device');
+      const grid = mk2('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'rc-trec';
+      [['Best Time Trial', 'tt', 1], ['Best trial lap', 'tl', 1], ['Time Trials finished', 'tg', 0]].forEach(([n, k, isT]) => { const d = mk2('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 1px'); d.append(mk2('div', 'font-size:15px;font-weight:700;line-height:1.15', isT ? recT(k) : rn(k).toLocaleString('en-US')), mk2('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.trec = k; grid.appendChild(d); });
+      card.appendChild(grid);
+      line('', rn('tg') >= 3 ? 'You earned the Pond Blue car. Pick it on the first page.' : 'Finish 3 Time Trials for the Pond Blue car (' + rn('tg') + ' of 3).'); card.lastChild.style.marginTop = '6px';
+      if (!tOpen()) { const d = mk2('div', 'font-size:12.5px;font-weight:700;margin:6px 0 0;padding:5px 8px;border:1.5px solid '+INK+';border-radius:8px;background:#F6E3A1', 'The Time Trial opens after ' + NEED_T + ' races. You have driven ' + rn('r') + '.'); d.dataset.gp = 'rc-tlock'; card.appendChild(d); }
+      else if (st != 'play' && !__skip && overT <= 0) { const go = mk2('button', 'display:block;margin:8px auto 0;border:2px solid '+INK+';border-radius:999px;padding:5px 22px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#F6E3A1;color:#015640', trial ? 'Back to the race against the rivals' : 'Drive a Time Trial'); go.dataset.gp = 'rc-tgo'; go.onclick = () => { closeHelp(); swap(!trial); }; card.appendChild(go); }
+      const ok = mk2('button', 'display:block;margin:6px auto 0;border:none;border-radius:999px;padding:6px 28px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'rc-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+      helpEl.appendChild(card); wrap.appendChild(helpEl); return; }
     line('Drive.', sawTouch ? 'Hold a finger on the board. Your car drives toward your finger. Lift it to roll to a stop.' : 'The up arrow or Space goes, left and right steer, the down arrow brakes. W A S D work too. Or hold the mouse button where you want to drive.');
     line('The race.', 'You race 3 rivals for ' + LAPS + ' laps. Pass every gate in order: ' + (CPN - 1) + ' gates, then the line.');
     const leg = mk2('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:5px 0 4px'); leg.dataset.gp = 'rc-leg';
@@ -2307,27 +2365,28 @@ A.register('racing', { mount(host, api){
     card.appendChild(leg);
     line('Off the road.', 'After 3 seconds on the grass, or too far from the road, your car is put back at the last gate. Nothing else is lost.');
     line('The end.', 'When a rival finishes first you have 25 seconds left, and less if all 3 get home. A better place and a faster race give more points.');
+    line('Pause.', sawTouch ? 'The round button at the top right. A tap goes on.' : 'Enter or the round button at the top right. Any press goes on.');
     head('Your records on this device');
     const grid = mk2('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'rc-rec';
     [['Races won', 'w', 0], ['Races', 'r', 0], ['Most wins in a row', 'sb', 0], ['Fastest race', 'bt', 1], ['Best lap', 'bl', 1], ['Laps driven', 'lp', 0]].forEach(([n, k, isT]) => { const d = mk2('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 1px'); d.append(mk2('div', 'font-size:15px;font-weight:700;line-height:1.15', isT ? recT(k) : rn(k).toLocaleString('en-US')), mk2('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
     card.appendChild(grid);
     head('Car (winning races earns more)');
-    const row = mk2('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const cur = skNow();
-    SK.forEach(e => { const open = rn('w') >= e.need, bt = mk2('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
-      bt.append(pic(60, 34, q => { q.translate(30, 17); q.scale(1.5, 1.5); carAt(q, CARC[0], e.k); }), mk2('div', '', open ? e.n : e.need == 1 ? '1 win' : e.need + ' wins')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    const row = mk2('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = has(e), bt = mk2('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(60, 34, q => { q.translate(30, 17); q.scale(1.5, 1.5); carAt(q, CARC[0], e.k); }), mk2('div', '', open ? e.n : e.t ? e.need + ' trials' : e.need == 1 ? '1 win' : e.need + ' wins')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok = mk2('button', 'display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 28px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'rc-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    const ok = mk2('button', 'display:block;margin:6px auto 0;border:none;border-radius:999px;padding:6px 28px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'rc-ok'; ok.onclick = closeHelp; card.appendChild(ok);
     helpEl.appendChild(card); wrap.appendChild(helpEl); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
   const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (e.key.length == 1 || e.key.indexOf('Arrow') == 0) e.stopPropagation(); };
   window.addEventListener('keydown', helpKey, true);
   const placeOf = me => 1 + cars.filter(cc => cc !== me && progress(cc) > progress(me)).length;
-  const fx = dt => { overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); goT = Math.max(0, goT - dt); bumpT = Math.max(0, bumpT - dt); placeT = Math.max(0, placeT - dt);
+  const fx = dt => { overT = Math.max(0, overT - dt); padT = Math.max(0, padT - dt); shT = Math.max(0, shT - dt); goT = Math.max(0, goT - dt); bumpT = Math.max(0, bumpT - dt); placeT = Math.max(0, placeT - dt);
     pops.forEach(q => { q.t -= dt; q.y -= 22*dt; }); pops = pops.filter(q => q.t > 0);
     parts.forEach(q => { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= .93; q.vy *= .93; }); parts = parts.filter(q => q.t > 0);
     marks.forEach(q => { q.t -= dt; }); if (marks.length && marks[0].t <= 0) marks = marks.filter(q => q.t > 0);
     if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && banQ.length) ban = {txt:banQ.shift(), t:1.7};
-    const me = cars && cars[0]; if (!me || st != 'play' || countdown > 0) return;
+    const me = cars && cars[0]; if (!me || st != 'play' || paused || countdown > 0) return;
     nowPlace = placeOf(me);
     if (!me.done) { if (place0 && nowPlace != place0 && placeT <= 0) { placeT = 1; if (nowPlace < place0) { pop(me.x, me.y - 34, ord(nowPlace) + ' PLACE', '#F6D45A'); try { A.tone(nowPlace == 1 ? 988 : 784, .08, 'triangle', .04); } catch(e) {} } else { try { A.tone(196, .08, 'triangle', .03); } catch(e) {} } place0 = nowPlace; } else if (!place0) place0 = nowPlace;
       const p = TR[me.near]; wrongT = (me.sp > 40 && Math.cos(me.dir)*p.tx + Math.sin(me.dir)*p.ty < -.35) ? wrongT + dt : 0;
@@ -2337,7 +2396,7 @@ A.register('racing', { mount(host, api){
         if (me.boost > 0 && dustT <= 0) { dustT = .04; parts.push({x:bx, y:by, vx:-Math.cos(me.dir)*60, vy:-Math.sin(me.dir)*60, t:.3, c:'#F6D45A', r:2.5}); } } }
     prevDir = me.dir; };
   const offL = A.loop(dt => { t += dt; const rdt = Math.min(dt, .05); dt = Math.min(dt, .033);
-    if (st == 'play') { if (countdown > 0) { const before = Math.ceil(countdown); countdown -= dt; if (Math.ceil(countdown) != before) A.tone(countdown <= 0 ? 880 : 440, .15, 'square', .05); if (countdown <= 0) goT = .8; }
+    if (st == 'play' && !paused) { if (countdown > 0) { const before = Math.ceil(countdown); countdown -= dt; if (Math.ceil(countdown) != before) A.tone(countdown <= 0 ? 880 : 440, .15, 'square', .05); if (countdown <= 0) goT = .8; }
       else { raceT += dt;
         for (const car of cars) { const nr = nearest(car.x, car.y, car.near); car.near = nr.i; const onRoad = nr.d < TW/2; car.inv = Math.max(0, car.inv - dt);
           if (car.done) car.sp *= Math.pow(.2, dt);
@@ -2346,44 +2405,48 @@ A.register('racing', { mount(host, api){
             car.dir += turn * 2.6 * dt * clamp(Math.abs(car.sp)/110, .25, 1) * Math.sign(car.sp || 1); car.sp += gas * 250 * dt; }
           else { const tg = TR[(car.near + 9) % N], tx = tg.x + tg.nx*car.lane, ty = tg.y + tg.ny*car.lane; car.dir += clamp(angDiff(Math.atan2(ty - car.y, tx - car.x), car.dir)*3, -1, 1) * 2.6 * dt; car.sp += 250 * dt * (car.sp < top()*car.aiSkill ? 1 : 0); }
           if (car.boost > 0) car.boost -= dt;
-          const cap = top() * (car.me ? (car.boost > 0 ? 1.35 : 1) : car.aiSkill) * (onRoad ? 1 : .4);   // grass and dirt slow you down a lot
+          const slow = trial && !car.done ? strip(car, dt) : 1;   /* 41x: boost arrows and puddles, Time Trial only */
+          const cap = top() * (car.me ? (car.boost > 0 ? 1.35 : 1) : car.aiSkill) * (onRoad ? 1 : .4) * slow;   // grass and dirt slow you down a lot
           car.sp = clamp(car.sp * Math.pow(onRoad ? .72 : .3, dt), -70, cap);
           car.x += Math.cos(car.dir) * car.sp * dt; car.y += Math.sin(car.dir) * car.sp * dt;
           // too far off the track (or off the screen) -> back to the last checkpoint
           car.off = onRoad ? 0 : car.off + dt; if (!car.done && (nr.d > TW/2 + 55 || car.off > 3 || car.x < 4 || car.y < 4 || car.x > w-4 || car.y > h-4)) respawn(car);
           // checkpoints must be passed in order; crossing the start line (checkpoint 0) after all the others counts a lap
           if (!car.done) { const p = TR[CP[car.cp]]; if (Math.hypot(p.x - car.x, p.y - car.y) < TW*.75) { car.last = car.cp;
-              if (car.cp == 0) { car.lap++; if (car.me && car.lap < LAPS) A.sfx('coin'); if (car.me) onLap(car);
-                if (car.lap >= LAPS) { car.done = true; finish.push(car); if (car.me) finT = .7; else if (finish.length == 1) endT = 25; } }   /* 39q: the 0.7 s before the end screen is counted by the game loop (it was a timer that also ran after the game was closed) */
+              if (car.cp == 0) { car.lap++; if (car.me && car.lap < LP) A.sfx('coin'); if (car.me) onLap(car);
+                if (car.lap >= LP) { car.done = true; finish.push(car); if (car.me) finT = .7; else if (finish.length == 1) endT = 25; } }   /* 39q: the 0.7 s before the end screen is counted by the game loop (it was a timer that also ran after the game was closed) */
               else if (car.me) { A.tone(660,.05,'triangle',.04); onGate(car); }
               car.cp = (car.cp + 1) % CPN; } } }
         // cars push apart instead of sticking
         for (let i = 0; i < cars.length; i++) for (let j = i+1; j < cars.length; j++) { const A1 = cars[i], B1 = cars[j], dx = B1.x - A1.x, dy = B1.y - A1.y, d = Math.hypot(dx, dy); if (d < 20 && d > 0) { const nx = dx/d, ny = dy/d, push = (20 - d)/2; A1.x -= nx*push; A1.y -= ny*push; B1.x += nx*push; B1.y += ny*push; A1.sp *= .95; B1.sp *= .95; if (A1.me || B1.me) onBump((A1.x + B1.x)/2, (A1.y + B1.y)/2); } }
-        if (finT > 0) { finT -= dt; if (finT <= 0) endRace(finish.indexOf(cars[0]) + 1); }
+        if (trial && !cars[0].done) { const n = Math.floor(raceT*10); while (run.length/3 <= n && run.length < 9300) run.push(Math.round(cars[0].x*10)/10, Math.round(cars[0].y*10)/10, Math.round(cars[0].dir*100)/100); }
+        if (finT > 0) { finT -= dt; if (finT <= 0) { if (trial) endTrial(); else endRace(finish.indexOf(cars[0]) + 1); } }
         // once a rival finishes, the race ends within 25 s (you come in behind everyone who finished)
         if (endT > 0 && !cars[0].done) { endT -= dt; if (endT <= 0 || finish.length >= 3) endRace(finish.length + 1); }
-        if (raceT > 300 && !cars[0].done) endRace(4); } }
+        if (raceT > 300 && !cars[0].done) { if (trial) endTrial(); else endRace(4); } } }
     fx(rdt);
     // ---- draw ----
     if (!bg) bg = buildBg();
     g.save(); if (shT > 0 && !A.lowFx) g.translate((Math.random() - .5)*6*shT/.12, (Math.random() - .5)*6*shT/.12);
     g.drawImage(bg, 0, 0, w, h);
+    if (trial) { PADS.forEach(q => padAt(g, q)); PUDS.forEach(q => pudAt(g, q)); }
     const me = cars && cars[0];
     // skid marks
     if (marks.length) { g.fillStyle = INK; for (const q of marks) { g.globalAlpha = Math.min(.3, q.t*.15); const sx = -Math.sin(q.a)*6, sy = Math.cos(q.a)*6; g.beginPath(); g.arc(q.x + sx, q.y + sy, 1.9, 0, 7); g.arc(q.x - sx, q.y - sy, 1.9, 0, 7); g.fill(); } g.globalAlpha = 1; }
     // the next gate: a gold line between its posts, its name, and an arrow from the car
     if (me && !me.done && st == 'play') { const p = TR[CP[me.cp]], pulse = .6 + .4*Math.sin(t*6); g.lineCap = 'round'; g.strokeStyle = 'rgba(43,42,38,' + pulse + ')'; g.lineWidth = 9; g.beginPath(); g.moveTo(p.x + p.nx*TW/2, p.y + p.ny*TW/2); g.lineTo(p.x - p.nx*TW/2, p.y - p.ny*TW/2); g.stroke(); g.strokeStyle = 'rgba(246,212,90,' + pulse + ')'; g.lineWidth = 5; g.stroke(); g.lineCap = 'butt';
       postAt(g, p.x + p.nx*(TW/2 + 3), p.y + p.ny*(TW/2 + 3)); postAt(g, p.x - p.nx*(TW/2 + 3), p.y - p.ny*(TW/2 + 3));
-      inkText(me.cp == 0 ? (me.lap == LAPS - 1 ? 'FINISH' : 'LAP LINE') : 'GATE ' + me.cp, clamp(p.x + p.nx*(TW/2 + 24), 36, w - 36), clamp(p.y + p.ny*(TW/2 + 24) + 4, 50, h - 10), '#F6D45A', 12);
+      inkText(me.cp == 0 ? (me.lap == LP - 1 ? 'FINISH' : 'LAP LINE') : 'GATE ' + me.cp, clamp(p.x + p.nx*(TW/2 + 24), 36, w - 36), clamp(p.y + p.ny*(TW/2 + 24) + 4, 50, h - 10), '#F6D45A', 12);
       const a = Math.atan2(p.y - me.y, p.x - me.x); g.save(); g.translate(me.x + Math.cos(a)*27, me.y + Math.sin(a)*27); g.rotate(a); g.fillStyle = INK; g.beginPath(); g.moveTo(11, 0); g.lineTo(-6, -8.5); g.lineTo(-6, 8.5); g.closePath(); g.fill(); g.fillStyle = '#F6D45A'; g.beginPath(); g.moveTo(7.5, 0); g.lineTo(-3.8, -5.4); g.lineTo(-3.8, 5.4); g.closePath(); g.fill(); g.restore(); }
     if (steerX && st == 'play') { g.strokeStyle = 'rgba(251,247,238,.8)'; g.lineWidth = 2.5; g.setLineDash([5, 5]); g.beginPath(); g.arc(steerX.x, steerX.y, 15, 0, 7); g.stroke(); g.setLineDash([]); }
     parts.forEach(q => { g.globalAlpha = Math.max(0, Math.min(1, q.t*2.6)); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+    if (trial && st == 'play' && GH && me && !me.done) { const fi = raceT*10, i0 = Math.floor(fi), P = GH.p; if (i0*3 + 5 < P.length) { const k = fi - i0, gx = P[i0*3] + (P[i0*3 + 3] - P[i0*3])*k, gy = P[i0*3 + 1] + (P[i0*3 + 4] - P[i0*3 + 1])*k; g.save(); g.globalAlpha = .45; g.translate(gx, gy); g.rotate(P[i0*3 + 2]); carAt(g, '#FBF7EE', 'ghost'); g.restore(); g.globalAlpha = 1; } }
     if (cars) for (let i = cars.length - 1; i >= 0; i--) { const car = cars[i]; if (car.inv > 0 && Math.sin(t*30) > 0) continue; g.save(); g.translate(car.x, car.y); g.rotate(car.dir); g.fillStyle = 'rgba(43,42,38,.25)'; rr(g, -11, -5, 27, 16, 5); g.fill();
        carAt(g, CARC[i] || CARC[1], car.me ? skin : 'red'); g.restore(); if (car.me) inkText('YOU', car.x, car.y - 15, '#FBF7EE', 10); }
     g.textAlign = 'center'; pops.forEach(q => { g.globalAlpha = Math.min(1, q.t*2.5); inkText(q.txt, q.x, q.y, q.c, 14); }); g.globalAlpha = 1;
     g.restore();
     // HUD: lap, place, next gate and the clock as pills; warnings at the bottom
-    if (me) { const place = st == 'over' ? endPlace : placeOf(me); let x = 8; x += pill(x, 7, 'LAP ' + Math.min(LAPS, me.lap + 1) + '/' + LAPS, 'left'); x += pill(x, 7, ord(place) + ' of 4', 'left', place == 1 ? '#F6D45A' : null, place == 1 ? INK : null); pill(x, 7, me.done ? 'DONE' : me.cp == 0 ? 'TO THE LINE' : 'GATE ' + me.cp + '/' + (CPN - 1), 'left'); pill(w - 8, 7, tm(raceT), 'right');
+    if (me) { const place = st == 'over' ? endPlace : placeOf(me); let x = 8; x += pill(x, 7, 'LAP ' + Math.min(LP, me.lap + 1) + '/' + LP, 'left'); x += trial ? pill(x, 7, 'TIME TRIAL', 'left', '#F6E3A1', INK) : pill(x, 7, ord(place) + ' of 4', 'left', place == 1 ? '#F6D45A' : null, place == 1 ? INK : null); pill(x, 7, me.done ? 'DONE' : me.cp == 0 ? 'TO THE LINE' : 'GATE ' + me.cp + '/' + (CPN - 1), 'left'); pill(w - 8, 7, tm(raceT), 'right');
       const low = []; if (st == 'play') { if (endT > 0 && !me.done) low.push(['A rival finished! ' + Math.ceil(endT) + ' s left', '#F6D45A']); if (wrongT > .8 && !me.done) low.push(['WRONG WAY: turn around', '#F4C3D2']); if (me.off > .6 && !me.done) low.push(['Back to the road! (' + Math.max(0, 3 - me.off).toFixed(1) + ' s)', '#FBF7EE']); }
       low.forEach(([s, col], i) => inkText(s, w/2, h - 16 - i*22, col, 15)); }
     // the start lamps
@@ -2391,20 +2454,27 @@ A.register('racing', { mount(host, api){
       for (let i = 0; i < 3; i++) { g.fillStyle = INK; g.beginPath(); g.arc(lx + 22 + i*34, ly + 20, 13.5, 0, 7); g.fill(); g.fillStyle = go ? '#6FA65A' : i < lit ? '#D9624F' : '#3D3A36'; g.beginPath(); g.arc(lx + 22 + i*34, ly + 20, 11, 0, 7); g.fill(); if (go || i < lit) { g.fillStyle = 'rgba(251,247,238,.6)'; g.beginPath(); g.arc(lx + 18 + i*34, ly + 16, 3.4, 0, 7); g.fill(); } }
       inkText(go ? 'GO!' : countdown > 10 ? 'Answer for a head start' : String(Math.ceil(countdown)), w/2, ly + 96, go ? '#D5F367' : '#FBF7EE', go || countdown <= 10 ? 46 : 18); }
     if (ban && st != 'ready') { const a = Math.min(1, ban.t*3, (1.7 - ban.t)*5), by = 40; g.globalAlpha = Math.max(0, a); g.font = '700 14px ' + A.font; const bw = Math.min(w - 110, g.measureText(ban.txt).width + 30); g.fillStyle = INK; rr(g, w/2 - bw/2 - 2.5, by - 2.5, bw + 5, 31, 15); g.fill(); g.fillStyle = '#F6D45A'; rr(g, w/2 - bw/2, by, bw, 26, 13); g.fill(); g.fillStyle = INK; g.textAlign = 'center'; A.FT(g, ban.txt, w/2, by + 18.5, bw - 14); g.globalAlpha = 1; }
-    if (st == 'ready') { if (__skip) overlay('SAVED RACE', ['Lap ' + Math.min(LAPS, me.lap + 1) + ' of ' + LAPS + ', ' + tm(raceT) + ' on the clock', sawTouch ? 'Tap to continue' : 'Space or click to continue']);
+    if (st == 'play' && !paused && countdown <= 3) pauseAt(g, PB.x, PB.y, PB.r);
+    if (st == 'play' && paused) overlay('PAUSED', [(trial ? 'Time Trial, lap ' : 'Lap ') + Math.min(LP, me.lap + 1) + ' of ' + LP + ', ' + tm(raceT) + ' on the clock', sawTouch ? 'Tap to go on' : 'Enter, Space or a click goes on']);
+    if (st == 'ready' && trial) overlay('TIME TRIAL', [TL + ' laps alone against the clock.', 'Gold arrows on the road give a push.', 'Puddles slow you down.', rn('tt') ? 'Your best: ' + recT('tt') + (GH ? '. Its ghost drives with you.' : '') : 'Your best run comes back as a ghost.', 'No points and no tickets here.', sawTouch ? 'Tap to start' : 'Space or click to start'], '#F6E3A1');
+    else if (st == 'ready') { if (__skip) overlay('SAVED RACE', ['Lap ' + Math.min(LAPS, me.lap + 1) + ' of ' + LAPS + ', ' + tm(raceT) + ' on the clock', sawTouch ? 'Tap to continue' : 'Space or click to continue']);
       else overlay('PINECONE RALLY', ['Race 3 rivals for ' + LAPS + ' laps.', sawTouch ? 'Hold a finger where you want to drive.' : 'Up arrow goes, left and right steer (or W A D).', 'Pass every gate in order. The gold one is next.', 'Grass is slow. Stay on the road.', sawTouch ? 'Tap to start' : 'Space or click to start']); }
-    if (st == 'over' && overT <= 0) overlay(endPlace == 1 ? 'YOU WON!' : ord(endPlace).toUpperCase() + ' PLACE', [endFin ? 'Time ' + tm(raceT) + (runBL ? ', best lap ' + tm(runBL) : '') : endWhy, A.fmt(endSc) + ' points', 'Races won ' + A.fmt(rn('w')) + (rn('bt') ? ', fastest race ' + recT('bt') : '')].concat(newRec.length ? ['New record: ' + newRec.join(' and ')] : [], newSk ? ['New car: ' + newSk] : [], [sawTouch ? 'Tap to race again' : 'Space or click to race again']), endPlace == 1 ? '#F6D45A' : '#D5F367');
+    if (st == 'over' && overT <= 0 && trial) overlay(!endFin ? 'TIME IS UP' : tNew ? 'NEW BEST!' : 'TRIAL DONE', [endFin ? 'Time ' + tm(raceT) + (runBL ? ', best lap ' + tm(runBL) : '') : endWhy, 'Your best ' + recT('tt') + ', best trial lap ' + recT('tl'), 'Time Trials finished ' + A.fmt(rn('tg'))].concat(newSk ? ['New car: ' + newSk] : [], [sawTouch ? 'Tap to drive again' : 'Space or click to drive again']), tNew ? '#F6D45A' : '#F6E3A1');
+    else if (st == 'over' && overT <= 0) overlay(endPlace == 1 ? 'YOU WON!' : ord(endPlace).toUpperCase() + ' PLACE', [endFin ? 'Time ' + tm(raceT) + (runBL ? ', best lap ' + tm(runBL) : '') : endWhy, A.fmt(endSc) + ' points', 'Races won ' + A.fmt(rn('w')) + (rn('bt') ? ', fastest race ' + recT('bt') : '')].concat(newRec.length ? ['New record: ' + newRec.join(' and ')] : [], newSk ? ['New car: ' + newSk] : [], tJust ? ['The Time Trial is open: the button below'] : [], [sawTouch ? 'Tap to race again' : 'Space or click to race again']), endPlace == 1 ? '#F6D45A' : '#D5F367');
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); });
   A._dbg = A._dbg || {}; A._dbg.racing = () => ({cars, TR, CP, st, raceT, steer:q => { steerX = q; }});
   A._dbg.racing.gp = () => ({st, skip:__skip, raceT, countdown, endT, finT, overT, goT, place:cars ? placeOf(cars[0]) : 0, me:cars ? {x:cars[0].x, y:cars[0].y, dir:cars[0].dir, sp:cars[0].sp, lap:cars[0].lap, cp:cars[0].cp, last:cars[0].last, near:cars[0].near, off:cars[0].off, done:!!cars[0].done, boost:cars[0].boost, inv:cars[0].inv} : null, rivals:cars ? cars.slice(1).map(q => ({x:q.x, y:q.y, lap:q.lap, cp:q.cp, done:!!q.done, sp:q.sp})) : [], fin:finish.length, rec:REC, recBad, skin, newSk, newRec:newRec.slice(), HB, helpOpen, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, marks:marks.length, sawTouch, steer:steerX ? {x:steerX.x, y:steerX.y} : null, wrongT, lapTs:lapTs.slice(), runBL, lapT0, OX, shT, end:{place:endPlace, sc:endSc, fin:endFin, why:endWhy}, keepRaw:!!keepRaw, gate:TR[CP[cars ? cars[0].cp : 0]], w, h, TW});
-  A._dbg.racing.help = () => openHelp();
-  A._dbg.racing.set = o => { if (o.me && cars) Object.assign(cars[0], o.me); if (o.car && cars && cars[o.car[0]]) Object.assign(cars[o.car[0]], o.car[1]); if (o.raceT != null) raceT = o.raceT; if (o.overT != null) overT = o.overT; if (o.endT != null) endT = o.endT; if (o.countdown != null) countdown = o.countdown; if (o.lapT0 != null) lapT0 = o.lapT0;
+  A._dbg.racing.help = tab => openHelp(tab);
+  Object.assign(A._dbg.racing, {pause, resume, blur, swap, mb:mbPress, snapNow:() => snapFn(), g2:() => ({paused, padT, trial, LP, helpTab, tOpen:tOpen(), showMB:showMB(), MB, PB, PADS, PUDS, run:run.length, gh:GH ? GH.p.length : 0, ghBad, tNew, tJust, nPad, nPud, n:cars ? cars.length : 0, keep:keepRaw})});
+  A._dbg.racing.set = o => { if (o.me && cars) Object.assign(cars[0], o.me); if (o.car && cars && cars[o.car[0]]) Object.assign(cars[o.car[0]], o.car[1]); if (o.raceT != null) raceT = o.raceT; if (o.overT != null) overT = o.overT; if (o.endT != null) endT = o.endT; if (o.countdown != null) countdown = o.countdown; if (o.lapT0 != null) lapT0 = o.lapT0; if (o.padT != null) padT = o.padT; if (o.rec) { Object.assign(REC, o.rec); saveRec(); }
     if (o.gate && cars) { const p = TR[CP[cars[0].cp]]; Object.assign(cars[0], {x:p.x, y:p.y, dir:Math.atan2(p.ty, p.tx), near:CP[cars[0].cp], off:0}); }
     if (o.park && cars) cars.slice(1).forEach(q => { q.aiSkill = o.park === 2 ? q.aiSkill : 0; q.sp = 0; }); };
   reset(); st = 'ready';
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
-  api.snap && api.snap(() => ((st == 'play' && cars && !cars[0].done) || (st == 'ready' && __skip)) ? {v:2, cars, raceT, countdown, endT, finishIdx: finish.map(c2 => cars.indexOf(c2)), ox:OX, lt0:lapT0, rbl:runBL} : (st == 'ready' && keepRaw) ? keepRaw : null);   /* 39q: a loaded race that is not continued yet stays saved; a save that could not be read is handed back as it was */
-  { const R0 = api.resume; if (R0 && R0.v == 2) { try { const num = v => typeof v == 'number' && v === v && Math.abs(v) < 1e9, idx = v => Number.isInteger(v) && v >= 0 && v < CPN;
+  const snapFn = () => ((st == 'play' && !trial && cars && !cars[0].done) || (st == 'ready' && __skip)) ? {v:2, cars, raceT, countdown, endT, finishIdx: finish.map(c2 => cars.indexOf(c2)), ox:OX, lt0:lapT0, rbl:runBL} : (keepRaw && (trial || st == 'ready')) ? keepRaw : null;   /* 41x: a Time Trial is never the saved race, and a kept save is handed back through it */
+  api.snap && api.snap(snapFn);   /* 39q: a loaded race that is not continued yet stays saved; a save that could not be read is handed back as it was */
+  { const R0 = api.resume; if (R0 && typeof R0 == 'object' && R0.v != 2) { keepRaw = R0; console.error('[save] racing: the saved race has another version, it is left alone'); }   /* 41x: it used to be dropped at the next auto-save */
+    if (R0 && R0.v == 2) { try { const num = v => typeof v == 'number' && v === v && Math.abs(v) < 1e9, idx = v => Number.isInteger(v) && v >= 0 && v < CPN;
       const ok = Array.isArray(R0.cars) && R0.cars.length == 4 && R0.cars.every(q => q && num(q.x) && num(q.y) && num(q.dir) && num(q.sp) && num(q.lap) && q.lap >= 0 && idx(q.cp) && idx(q.last) && num(q.near)) && !R0.cars[0].done && num(R0.raceT) && R0.raceT >= 0 && num(R0.countdown);
       if (!ok) { keepRaw = R0; console.error('[save] racing: the saved race is not readable, it is left alone'); }
       else { ({cars, raceT, countdown} = R0); endT = num(R0.endT) ? Math.max(0, R0.endT) : 0; const shift = OX - (num(R0.ox) ? R0.ox : 0);   // a race saved before the track moved sideways moves with it
@@ -2412,7 +2482,7 @@ A.register('racing', { mount(host, api){
         if (countdown > 3) countdown = 3;   /* a race saved while the head start question was up */
         finish = (R0.finishIdx||[]).map(i => cars[i]).filter(Boolean); if (num(R0.lt0) && R0.lt0 >= 0 && R0.lt0 <= raceT) { lapT0 = R0.lt0; lapOK = true; } else { lapT0 = raceT; lapOK = false; } runBL = num(R0.rbl) && R0.rbl > 0 ? R0.rbl : 0;
         api.score(0); __skip = true; st = 'ready'; } } catch(e) { console.error('[save] racing resume failed', e); } } }
-  return () => { offK(); offL(); K.off(); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', blur); closeHelp(); saveRec(); };
+  return () => { offK(); offL(); K.off(); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', onVis); closeHelp(); saveRec(); };
 }});
 
 // =====================================================================================================
