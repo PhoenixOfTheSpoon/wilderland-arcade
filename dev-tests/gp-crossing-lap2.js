@@ -31,7 +31,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await click(p, '[data-gp=cx-ok]'); await p.waitForTimeout(80); ok('a press in the first 0.35 s of the card does nothing', await hasCard(p));
  await p.waitForTimeout(400); await click(p, '[data-gp=cx-rstart]'); await p.waitForTimeout(100); r = await H('return g'); ok('Start does nothing while locked', r.mode == 'c' && r.st == 'ready' && r.helpOpen, r);
  await click(p, '[data-gp=cx-tab0]'); await p.waitForTimeout(150); r = await H('return g'); cd = await card(p);
- ok('the How to play tab shows the first page: five looks, the pause line, it fits', r.helpPage == 0 && cd && cd.sks == 'plain1,spots0,lily0,star0,cap0' && /round button by your score pauses/.test(cd.txt) && cd.sh <= cd.ch + 1, cd && [cd.sks, cd.sh, cd.ch]);
+ ok('the How to play tab shows the first page: five looks, the pause line, it fits', r.helpPage == 0 && cd && cd.sks == 'plain1,spots0,lily0,star0,cap0,band0' && /round button by your score pauses/.test(cd.txt) && cd.sh <= cd.ch + 1, cd && [cd.sks, cd.sh, cd.ch]);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  // play: dust, pause
  const tix0 = await tix();
@@ -96,7 +96,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  r = await H('return g'); await p.mouse.click(...at(B, ...mid(r.RB))); await p.waitForTimeout(200); r = await H('return g');
  ok('Back to the road gives the Critter Crossing start screen', r.mode == 'c' && r.st == 'ready' && !r.resumed && r.lanes.map(l => l[1]).join() == 'log,turtle,log,log,turtle,truck,car,tractor,racer', r);
  await H('h.help(1); return 1'); await p.waitForTimeout(450); cd = await card(p); ok('the page shows the Train Tracks records and an open Start', cd && cd.open == '1' && cd.note == '' && /^\d{3}\|2\|2\|1\|2$/.test(cd.rrec) && cd.sh <= cd.ch + 1, cd);
- await click(p, '[data-gp=cx-tab0]'); await p.waitForTimeout(150); cd = await card(p); ok('the Conductor look is open and picked', cd && /cap1$/.test(cd.sks), cd && cd.sks);
+ await click(p, '[data-gp=cx-tab0]'); await p.waitForTimeout(150); cd = await card(p); ok('the Conductor look is open and picked', cd && /cap1,band0$/.test(cd.sks), cd && cd.sks);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
  await click(p, '[data-gp=cx-tab1]'); await p.waitForTimeout(150); await click(p, '[data-gp=cx-rstart]'); await p.waitForTimeout(200); r = await H('return g'); ok('Start on the page starts Train Tracks', r.mode == 'r' && r.st == 'play' && !r.helpOpen, r);
  await quiet(H); await H('h.set({lives:1, pr:11, px:240}); h.lane(10, [220]); return 1'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(900); await H('h.back(); return 1');

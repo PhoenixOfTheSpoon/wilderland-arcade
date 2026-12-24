@@ -22,7 +22,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, three pictures, records, looks, no emoji', r && /How to play/.test(r.txt) && /100 times the level/.test(r.txt) && /dashed ring/.test(r.txt) && /never the jaws/.test(r.txt) && /You start with \d+/.test(r.txt) && r.things == 'fly,shield,slow' && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,spots0,lily0,star0,cap0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, three pictures, records, looks, no emoji', r && /How to play/.test(r.txt) && /100 times the level/.test(r.txt) && /dashed ring/.test(r.txt) && /never the jaws/.test(r.txt) && /You start with \d+/.test(r.txt) && r.things == 'fly,shield,slow' && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,spots0,lily0,star0,cap0,band0' && !r.emoji, r);
  ok('the card fits without scrolling and its button is on screen', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
  ok('the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -104,7 +104,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.evaluate(`(()=>{ const a = ${app}; a.P.saves = a.P.saves || {}; a.P.saves.crossing = {level:3, score:4321, lives:2, dens:[0,1,0,0,1], shieldN:1}; })()`); await open(p, app); await resume(p); await p.waitForTimeout(800); r = await H('return g');
  ok('a snapshot from before this build loads unchanged, counters at zero', r.resumed && r.level == 3 && r.score == 4321 && r.lives == 2 && r.dens.join('') == '01001' && r.shieldN == 1 && r.crossed == 0 && r.flies == 0, r);
  // pick a look in the card
- await H('h.help(); return 1'); await p.waitForTimeout(450); /* 41o: the card ignores presses for its first 0.35 s */ let cd = await card(p); ok('the card shows the records and Spotted open', cd && cd.sks == 'plain0,spots1,lily0,star0,cap0'.replace('plain0', 'plain1') && /^1,0\d\d\|/.test(cd.recs), cd);
+ await H('h.help(); return 1'); await p.waitForTimeout(450); /* 41o: the card ignores presses for its first 0.35 s */ let cd = await card(p); ok('the card shows the records and Spotted open', cd && cd.sks == 'plain0,spots1,lily0,star0,cap0,band0'.replace('plain0', 'plain1') && /^1,0\d\d\|/.test(cd.recs), cd);
  await p.evaluate(() => document.querySelector('[data-sk=plain]').click()); await p.waitForTimeout(200); r = await H('return g'); ok('picking Green in the card puts it on', r.look == 'plain' && r.rec.sk == 'plain' && r.helpOpen, r);
  await p.evaluate(() => document.querySelector('[data-sk=lily]').click()); await p.waitForTimeout(150); ok('a look that is not earned cannot be picked', (await H('return g.look')) == 'plain');
  if (shot) await p.screenshot({path:shot.replace('.png','-15.png'), clip:clip(B)});
