@@ -26,7 +26,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...mid(B, r.HB)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, ten pictures, records, looks, plain characters only', r && /How to play/.test(r.txt) && /Click a pipe to turn it/.test(r.txt) && /costs a heart/.test(r.txt) && /click twice/.test(r.txt) && /Space turns the pipe/.test(r.txt) && r.pics == 10 && r.recs == '0,0,0,0,0,0' && r.sks == 'clay1,bamboo0,copper0,gold0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, ten pictures, records, looks, plain characters only', r && /How to play/.test(r.txt) && /Click a pipe to turn it/.test(r.txt) && /costs a heart/.test(r.txt) && /click twice/.test(r.txt) && /Space turns the pipe/.test(r.txt) && r.pics == 10 && r.recs == '0,0,0,0,0,0' && r.sks == 'clay1,bamboo0,copper0,gold0,stone0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});

@@ -962,6 +962,8 @@ A.register('pipes', { mount(host, api){
   // screen (they were invisible zones), keys for the whole game, pops and sparks, an end screen guard, records and pipe looks on this device, and
   // save fixes (a loaded game that was closed again was lost; a save that cannot be read was thrown away; the wait before the next level is counted
   // by the game loop). The level generator, the water rules, the dangers and every score line are the old lines.
+  // 42n (Games Polish, lap 2): a turn the other way (right-click, a held finger, Shift and Space), a Speedrun clock that stops (round button, or when
+  // the window is left), and DRY SEASON: boards with a turn budget, no troubles, no points, its own records, opens after 5 fixed streams.
   const wrap=document.createElement('div'); wrap.style.cssText='position:relative;width:480px;height:600px;margin:0 auto'; wrap.dataset.gp='sf-wrap'; host.appendChild(wrap);
   const {c,g,w,h} = A.canvas(wrap, 480, 600); c.style.touchAction = 'none';
   const INK='#2B2A26', TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0), TAP=TOUCH?'Tap':'Click';
@@ -974,21 +976,23 @@ A.register('pipes', { mount(host, api){
   const rot = m => ((m << 1) | (m >> 3)) & 15, bits = m => [1,2,4,8].filter(b => m & b);
   const rng = seed => () => { seed = (seed * 16807 + 11) % 2147483647; return seed / 2147483647; };
   let st = 'ready', N, T, level = 1, score = 0, hearts = 3, moves = 0, srcs = [], flow = null, release = null, msg = '', msgT = 0, t = 0, speed = false, runT = 0, events = 0, quiz = false;
-  let resumed=false, badSnap=null, overT=0, nextT=0, pops=[], parts=[], bq=[], helpOpen=false, helpEl=null, newSk='', saidBest=false, best0=0, kb=false, hov=null, shake=0, askRe=0, askNew=0, runLv=0, fails=0, bgP=null, bgN=-1, fdt=0, danT=null, dryT=0;
+  let resumed=false, badSnap=null, overT=0, nextT=0, pops=[], parts=[], bq=[], helpOpen=false, helpEl=null, newSk='', saidBest=false, best0=0, kb=false, hov=null, shake=0, askRe=0, askNew=0, runLv=0, fails=0, bgP=null, bgN=-1, fdt=0, danT=null, dryT=0, mode='c', dN=1, dBud=0, dDone=0, dNew=false, dEnd=0, dWhy='', paused=false, padT=0, hold=null, helpPage=0, bgK='';
+  const NEED_D=5, STONE=5;
   const rotA = new WeakMap();
   // records live on this device only (like wl-farm-rec). They only ever go up.
   let REC={}, recBad=false; try{ const raw=localStorage.getItem('wl-pipes-rec'); if(raw){ const o=JSON.parse(raw); if(o&&typeof o=='object'&&!Array.isArray(o))REC=o; else recBad=true; } }catch(e){ recBad=true; }
   const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
   const saveRec=()=>{ if(recBad)return; try{ localStorage.setItem('wl-pipes-rec',JSON.stringify(REC)); }catch(e){} };
   const inc=(k,n)=>{ REC[k]=rn(k)+(n==null?1:n); };
-  const SK=[{k:'clay',n:'Clay Pipes',need:0},{k:'bamboo',n:'Bamboo',need:3},{k:'copper',n:'Copper',need:6},{k:'gold',n:'Gold Star',need:10}];   // pipe looks, earned by the highest level fixed
-  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&rn('tl')>=s.need?s.k:'clay'; };
+  const SK=[{k:'clay',n:'Clay Pipes',need:0},{k:'bamboo',n:'Bamboo',need:3},{k:'copper',n:'Copper',need:6},{k:'gold',n:'Gold Star',need:10},{k:'stone',n:'Stone',need:STONE,m:1}];   // pipe looks, earned by the highest level fixed
+  const has=s=>(s.m?rn('db'):rn('tl'))>=s.need, dOpen=()=>rn('lv')>=NEED_D;
+  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'clay'; };
   const say = (s2, tt) => { msg = s2; msgT = tt || 3; }, later = (s2, tt) => { bq.push([s2, tt || 1.8]); if (bq.length > 3) bq.shift(); };
   const pop=(x,y,txt,col,big)=>{ pops.push({x,y,txt,col:col||'#FBF7EE',life:big?1.4:1,big:!!big}); if(pops.length>8)pops.shift(); };
   const burst=(x,y,col,n)=>{ if(A.lowFx)return; for(let i=0;i<(n||10);i++){ const a=Math.random()*Math.PI*2, v=40+Math.random()*110; parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:.55,c:col}); } if(parts.length>110)parts.splice(0,parts.length-110); };
   const bank=()=>{ if(A.immortal)return; const old=rn('bs'); if(score<=old)return; if(best0>0&&score>best0&&!saidBest){ saidBest=true; later('NEW BEST SCORE: your old best was '+A.fmt(best0)); } REC.bs=score; saveRec(); };
   // ---------- level generator: always solvable (the scrambled tiles are a real solution turned around) ----------
-  const make = lv => { const R = rng(lv * 7919 + 13); N = Math.min(8, 4 + Math.floor((lv+1)/2)); const nS = Math.min(3, 1 + Math.floor((lv-1)/3));
+  const make = (lv, alt) => { const R = rng(lv * 7919 + 13 + (alt ? alt * 104729 : 0)); N = Math.min(8, 4 + Math.floor((lv+1)/2)); const nS = Math.min(3, 1 + Math.floor((lv-1)/3));
     T = Array.from({length:N}, () => Array.from({length:N}, () => ({k:'pipe', m:0})));
     const seen = new Set(), front = []; srcs = [];
     const edgeCells = []; for (let i = 0; i < N; i++) edgeCells.push([0,i],[N-1,i],[i,0],[i,N-1]);
@@ -1014,6 +1018,10 @@ A.register('pipes', { mount(host, api){
     // remember the solution, then scramble rotations
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const Ti = T[y][x]; Ti.sol = Ti.m; if (Ti.k != 'src' && Ti.k != 'bridge' && Ti.k != 'valve' && Ti.m != 15) {   /* 33d: a valve cannot be turned (a tap opens or closes it), so it is never scrambled */ const k = Math.floor(R()*4); for (let q = 0; q < k; q++) Ti.m = rot(Ti.m); } }
     moves = 0; events = 0; runT = 0; release = null; danT = null; dryT = 0; cx = clamp(cx, 0, N-1); cy = clamp(cy, 0, N-1); compute(); };
+  // 42n Dry Season: board dN is its own generated board; the budget is the turns its known answer needs (either way round) plus a margin that shrinks
+  const makeD = () => { make(Math.min(dN, 14), dN); let need = 0; for (const row of T) for (const Ti of row) { if (Ti.k == 'valve') { if (!Ti.open) need++; continue; } let k = 0, m = Ti.m; while (m != Ti.sol && k < 4) { m = rot(m); k++; } need += Math.min(k, 4 - k); }
+    dBud = need + Math.max(2, Math.ceil(need * Math.max(.15, .6 - .1*(dN-1)))); dEnd = 0; hold = null; };
+  const chk = () => { if (mode != 'd') return; if (dBud - moves <= 0 && !flow.done) { if (dEnd <= 0) dEnd = .8; } else dEnd = 0; };
   // ---------- water flow (used for the live preview and for the release) ----------
   const blocked = Ti => Ti.beaver || Ti.rock || (Ti.k == 'valve' && !Ti.open);
   const compute = () => { const wet = new Map(), leaks = [], order = []; const q = [];
@@ -1039,23 +1047,28 @@ A.register('pipes', { mount(host, api){
     else nm = freeze(Ti);
     A.tone(160,.15,'sawtooth',.04); const [px, py] = tc(x, y); pop(px, py - S()*.32, nm, '#F6C7B8'); danT = {x, y, t:1.4}; };
   const every = () => A.D(12, 9, 7);
-  const tapTile = (x, y) => { const Ti = T && T[y] && T[y][x]; if (!Ti || release || nextT > 0) return; const [px, py] = tc(x, y), s = S(), up = py - s*.32;
+  const tapTile = (x, y, ccw) => { const Ti = T && T[y] && T[y][x]; if (!Ti || release || nextT > 0 || paused || (mode == 'd' && dBud - moves <= 0)) return; let did = 0; const [px, py] = tc(x, y), s = S(), up = py - s*.32;
     if (Ti.beaver) { Ti.beaver = false; A.sfx('blip'); pop(px, up, 'Shoo!'); burst(px, py, '#A47548', 8); }
     else if (Ti.rock) { Ti.rock--; A.tone(120,.06,'square',.05); pop(px, up, Ti.rock ? 'Once more' : 'Broken!'); burst(px, py, '#A9A498', Ti.rock ? 5 : 10); }
     else if (Ti.dirty && !Ti.filter) { Ti.filter = true; A.sfx('coin'); pop(px, up, 'Filter on'); burst(px, py, '#C3CB7A', 8); }
     else if (Ti.k == 'valve') { Ti.open = !Ti.open; A.tone(500,.05,'square',.04); say(Ti.open ? 'Valve OPEN: water goes through.' : 'Valve CLOSED: water stops here.'); }
     else if (Ti.frozen) { A.sfx('bad'); say('That pipe is frozen for '+Ti.frozen+' more move'+(Ti.frozen > 1 ? 's' : '')+'.'); return; }
     else if (Ti.k == 'src' || Ti.k == 'bridge' || Ti.m == 15) { A.sfx('bad'); pop(px, up, Ti.k == 'src' ? 'A spring cannot turn' : Ti.k == 'bridge' ? 'A bridge cannot turn' : 'A cross cannot turn', '#F6C7B8'); return; }
-    else { Ti.m = rot(Ti.m); if (!A.lowFx) rotA.set(Ti, -Math.PI/2); A.tone(380 + flow.wet.size*12, .04, 'triangle', .04); }
+    else { Ti.m = ccw ? rot(rot(rot(Ti.m))) : rot(Ti.m); if (!A.lowFx) rotA.set(Ti, ccw ? Math.PI/2 : -Math.PI/2); did = 1; A.tone((ccw ? 330 : 380) + flow.wet.size*12, .04, 'triangle', .04); }
     moves++; for (const row of T) for (const T2 of row) if (T2.frozen && T2 !== Ti) T2.frozen--;
-    if (moves % every() == 0) danger(); const was = flow.done; compute(); if (flow.done && !was) { A.tone(660,.06,'triangle',.04); A.tone(880,.08,'triangle',.04,.07); say('Every plant is reached and nothing leaks: release the water!', 2.2); } };
+    if (mode == 'c' && moves % every() == 0) danger(); const was = flow.done; compute(); if (flow.done && !was) { A.tone(660,.06,'triangle',.04); A.tone(880,.08,'triangle',.04,.07); say('Every plant is reached and nothing leaks: release the water!', 2.2); } chk(); return did; };
   // ---------- release the water ----------
-  const doRelease = () => { if (release || st != 'play' || nextT > 0 || quiz) return; compute(); release = {t:0, n:flow.order.length, hit:new Set()}; askRe = 0; A.tone(300,.3,'sine',.05); };
+  const doRelease = () => { if (release || st != 'play' || nextT > 0 || quiz || paused) return; compute();
+    if (mode == 'd' && !flow.done) { const dry = flow.goals.filter(g2 => !g2.ok).length, nl = flow.leaks.length; dryT = 2; A.tone(240,.08,'triangle',.04); say('Not yet: '+(dry ? dry+(dry == 1 ? ' plant is' : ' plants are')+' dry' : '')+(dry && nl ? ', ' : '')+(nl ? nl+(nl == 1 ? ' open end' : ' open ends') : '')+'. This costs nothing.'); return; } release = {t:0, n:flow.order.length, hit:new Set()}; askRe = 0; A.tone(300,.3,'sine',.05); };
   const endGame = () => { quiz = false; st = 'over'; overT = .7; bq.length = 0; A.sfx('over'); if (!A.immortal) inc('g'); bank(); if (!A.immortal) saveRec(); api.over(score); };
+  const endD = why => { st = 'over'; overT = .7; dWhy = why; dEnd = 0; hold = null; bq.length = 0; A.sfx('over'); if (!A.immortal) { inc('dg'); saveRec(); } };
   const finishRelease = () => { const f = compute(); release = null;
+    if (mode == 'd') { if (!f.done) return; const left = dBud - moves; dDone++; A.sfx('win'); pop(w/2, OY + S()*N/2, 'Board '+dN+' fixed', '#F6E3A1', true); say('Fixed with '+left+(left == 1 ? ' turn' : ' turns')+' to spare.', 1.8);
+      if (!A.immortal) { inc('dt'); const old = rn('db'); if (dDone > old) { REC.db = dDone; dNew = true; if (old < STONE && dDone >= STONE) { REC.pk = 'stone'; newSk = 'Stone'; later('NEW PIPES: STONE'); A.tone(784,.09,'square',.05,.25); A.tone(1047,.12,'square',.05,.35); } } saveRec(); }
+      dN++; nextT = .9; return; }
     if (f.done) { const par = N*N, fast = speed && runT < par*2, trees = f.goals.filter(g2 => T[g2.y][g2.x].k == 'tree').length, gain = Math.round((400 + 100*level + trees*60 + Math.max(0, par - moves)*8) * (fast ? 1.5 : 1));
       score += gain; api.score(score); A.sfx('win'); say('All watered! +'+gain+(fast ? ' (speedrun: 1.5 times)' : ''), 1.8); pop(w/2, OY + S()*N/2, '+'+A.fmt(gain), '#F6E3A1', true); stat(api,'pipesLevel',level,'max');
-      if (!A.immortal) { inc('lv'); inc('pd', f.goals.length - trees); inc('tr', trees); if (!fails) inc('cl'); const old = rn('tl'); if (level > old) { REC.tl = level; const ne = SK.filter(s2 => s2.need > old && s2.need <= level).pop(); if (ne) { REC.pk = ne.k; newSk = ne.n; later('NEW PIPES: '+ne.n.toUpperCase()); A.tone(784,.09,'square',.05,.25); A.tone(1047,.12,'square',.05,.35); } } }
+      if (!A.immortal) { inc('lv'); inc('pd', f.goals.length - trees); inc('tr', trees); if (!fails) inc('cl'); const old = rn('tl'); if (level > old) { REC.tl = level; const ne = SK.filter(s2 => !s2.m && s2.need > old && s2.need <= level).pop(); if (ne) { REC.pk = ne.k; newSk = ne.n; later('NEW PIPES: '+ne.n.toUpperCase()); A.tone(784,.09,'square',.05,.25); A.tone(1047,.12,'square',.05,.35); } } }
       runLv++; fails = 0; bank(); if (!A.immortal) saveRec();
       level++; try { const gd = api.gdata ? api.gdata() : {}; if (level > (gd.unlocked||1)) api.setGdata && api.setGdata({unlocked:level}); } catch(e){} nextT = .9; return; }
     if (f.leaks.length) { hearts--; fails++; A.sfx('bad'); shake = .3; const s = S(); for (const [x, y, b] of f.leaks) { const [px, py] = tc(x, y); burst(px + DV[b][0]*s*.5, py + DV[b][1]*s*.5, '#5FB4D6', 9); }
@@ -1065,40 +1078,54 @@ A.register('pipes', { mount(host, api){
     else { dryT = 2; A.tone(240,.08,'triangle',.04); say('No leaks, but some plants are still dry ('+f.goals.filter(g2 => !g2.ok).length+' left).'); } };
   const startLvl = () => { let u = 1; try { u = (api.gdata ? api.gdata().unlocked : 1) || 1; } catch(e){} return Math.max(1, u); };
   const reset = (lv) => { level = lv || 1; score = 0; hearts = A.lives(3 + A.U('time')); make(level); api.score(0); runLv = 0; fails = 0; };
-  const start = (lv, sp) => { if (helpOpen || overT > 0 || quiz) return false; if (resumed) resumed = false; else { speed = !!sp; reset(lv); }
+  const start = (lv, sp) => { if (helpOpen || overT > 0 || quiz) return false; mode = 'c'; paused = false; dEnd = 0; hold = null; if (resumed) resumed = false; else { speed = !!sp; reset(lv); }
     st = 'play'; badSnap = null; pops = []; parts = []; bq.length = 0; newSk = ''; saidBest = false; best0 = rn('bs'); nextT = 0; askRe = 0; askNew = 0; msgT = 0; A.sfx('blip'); return true; };
-  const restart = () => { if (release || nextT > 0) return; if (askRe > 0) { askRe = 0; make(level); say('Level restarted.'); } else { askRe = 3; A.tone(300,.05,'triangle',.04); say(TOUCH ? 'Tap Restart again to start this level over.' : 'Press Z or click Restart again to start this level over.'); } };
+  const startD = () => { if (helpOpen || overT > 0 || quiz || resumed || !dOpen()) return false; mode = 'd'; speed = false; paused = false; dN = 1; dDone = 0; dNew = false; makeD();
+    st = 'play'; pops = []; parts = []; bq.length = 0; newSk = ''; nextT = 0; askRe = 0; askNew = 0; A.sfx('blip'); say('Board 1: '+dBud+' turns. '+(TOUCH ? 'Hold a pipe' : 'Right-click a pipe')+' to turn it the other way.', 4.5); return true; };
+  const swap = m => { if (st == 'play' || helpOpen || overT > 0 || quiz || resumed || (m != 'c' && m != 'd') || (m == 'd' && !dOpen())) return false; mode = m; st = 'ready'; newSk = ''; askNew = 0; return true; };
+  const showMB = () => st != 'play' && !resumed && !quiz, MB = {x:w/2 - 95, y:h/2 + 110, w:190, h:38}, PB = {x:w - 24, y:38, r:11};
+  const mbPress = () => { if (helpOpen || overT > 0) return; if (!dOpen()) { openHelp(1); return; } if (swap(mode == 'd' ? 'c' : 'd')) A.sfx('blip'); };
+  const pause = () => { if (st != 'play' || mode != 'c' || !speed || paused || quiz) return false; paused = true; padT = .35; hold = null; return true; };
+  const resume = () => { if (!paused || padT > 0) return false; paused = false; A.sfx('blip'); return true; };
+  const onBlur = () => { pause(); }, onVis = () => { if (document.hidden) pause(); }; window.addEventListener('blur', onBlur); document.addEventListener('visibilitychange', onVis);
+  const restart = () => { if (release || nextT > 0 || paused || dEnd > 0) return; if (askRe > 0) { askRe = 0; if (mode == 'd') { endD('quit'); return; } make(level); say('Level restarted.'); } else { askRe = 3; A.tone(300,.05,'triangle',.04); say(mode == 'd' ? (TOUCH ? 'Tap End round again to stop here.' : 'Press Z or click End round again to stop here.') : TOUCH ? 'Tap Restart again to start this level over.' : 'Press Z or click Restart again to start this level over.'); } };
   // ---------- input: a finger or the mouse taps; arrows or W A S D move a gold frame, Space turns, Enter releases, Z restarts ----------
   let cx = 0, cy = 0;
-  const btns = () => { if (st == 'play') return []; const y = h/2 + 62, a = resumed ? [['new', askNew > 0 ? (TOUCH ? 'Sure? Tap again' : 'Sure? Again') : 'New game'+(TOUCH ? '' : ' (N)')], ['help', 'How to play']] : [...(startLvl() > 1 ? [['l1', 'Level 1'+(TOUCH ? '' : ' (1)')]] : []), ['sp', 'Speedrun'+(TOUCH ? '' : ' (S)')], ['help', 'How to play']];
+  const btns = () => { if (st == 'play') return []; const y = h/2 + 62, a = mode == 'd' ? [['help', 'How to play']] : resumed ? [['new', askNew > 0 ? (TOUCH ? 'Sure? Tap again' : 'Sure? Again') : 'New game'+(TOUCH ? '' : ' (N)')], ['help', 'How to play']] : [...(startLvl() > 1 ? [['l1', 'Level 1'+(TOUCH ? '' : ' (1)')]] : []), ['sp', 'Speedrun'+(TOUCH ? '' : ' (S)')], ['help', 'How to play']];
     const bw = 144, gap = 8, x0 = (w - (a.length*bw + (a.length-1)*gap))/2; return a.map(([k, tx], i) => ({k, tx, x:x0 + i*(bw+gap), y, w:bw, h:38})); };
   const press = k => { if (k == 'help') { openHelp(); return; } if (overT > 0) return;
     if (k == 'new') { if (!resumed) return; if (askNew > 0) { askNew = 0; badSnap = mkSnap(); resumed = false; A.sfx('blip'); } else { askNew = 3; A.tone(300,.05,'triangle',.04); } return; }
     if (k == 'l1') start(1, false); else if (k == 'sp') start(startLvl(), true); };
   const pos = e => { const b = c.getBoundingClientRect(); return {x:(e.clientX-b.left)*w/b.width, y:(e.clientY-b.top)*h/b.height}; };
-  const pd = e => { if (helpOpen || e.isPrimary === false || (e.pointerType == 'mouse' && e.button)) return; const o = pos(e); kb = false;
-    if (st != 'play') { if (quiz) return; const b = btns().find(b2 => o.x >= b2.x && o.x <= b2.x + b2.w && o.y >= b2.y && o.y <= b2.y + b2.h); if (b) { press(b.k); return; } start(startLvl(), false); return; }
-    if (quiz || nextT > 0) return; if (o.y > h - 64) { if (o.x < w/2) doRelease(); else restart(); return; }
-    const x = Math.floor((o.x - OX())/S()), y = Math.floor((o.y - OY)/S()); if (x >= 0 && y >= 0 && x < N && y < N) { cx = x; cy = y; tapTile(x, y); } };
-  const pm = e => { if (e.pointerType != 'mouse' || st != 'play' || !T) { hov = null; return; } const o = pos(e), x = Math.floor((o.x - OX())/S()), y = Math.floor((o.y - OY)/S()); hov = x >= 0 && y >= 0 && x < N && y < N ? {x, y} : null; }, pl = () => { hov = null; };
-  c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerleave', pl);
+  const pd = e => { if (helpOpen || e.isPrimary === false) return; const rc = e.pointerType == 'mouse' && e.button == 2; if (e.pointerType == 'mouse' && e.button && !rc) return; const o = pos(e); kb = false; hold = null;
+    if (st != 'play') { if (quiz || rc) return; const b = btns().find(b2 => o.x >= b2.x && o.x <= b2.x + b2.w && o.y >= b2.y && o.y <= b2.y + b2.h); if (b) { press(b.k); return; }
+      if (showMB() && o.x >= MB.x && o.x <= MB.x + MB.w && o.y >= MB.y && o.y <= MB.y + MB.h) { mbPress(); return; } if (mode == 'd') startD(); else start(startLvl(), false); return; }
+    if (paused) { if (!rc) resume(); return; }
+    if (quiz || nextT > 0) return; if (!rc && mode == 'c' && speed && Math.hypot(o.x - PB.x, o.y - PB.y) <= PB.r + 9) { pause(); return; }
+    if (o.y > h - 64) { if (rc) return; if (o.x < w/2) doRelease(); else restart(); return; }
+    const x = Math.floor((o.x - OX())/S()), y = Math.floor((o.y - OY)/S()); if (x >= 0 && y >= 0 && x < N && y < N) { cx = x; cy = y; if (tapTile(x, y, rc) && !rc) hold = {Ti:T[y][x], x, y, t:0}; } };
+  const pu = () => { hold = null; }, noMenu = e => e.preventDefault();
+  const pm = e => { if (hold) { const o2 = pos(e); if (Math.floor((o2.x - OX())/S()) != hold.x || Math.floor((o2.y - OY)/S()) != hold.y) hold = null; } if (e.pointerType != 'mouse' || st != 'play' || !T) { hov = null; return; } const o = pos(e), x = Math.floor((o.x - OX())/S()), y = Math.floor((o.y - OY)/S()); hov = x >= 0 && y >= 0 && x < N && y < N ? {x, y} : null; }, pl = () => { hov = null; hold = null; };
+  c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerleave', pl); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu); c.addEventListener('contextmenu', noMenu);
   const KD = {arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1]};
   const offK = A.keys(e => { if (e.type != 'keydown' || helpOpen || quiz || e.ctrlKey || e.metaKey || e.altKey) return false; const k = String(e.key).toLowerCase();
-    if (st != 'play') { if (e.repeat) return; if (k == ' ' || k == 'enter') { start(startLvl(), false); return; } if (resumed) { if (k == 'n') press('new'); return false; } if (k == '1') { start(1, false); return; } if (k == 's') { start(startLvl(), true); return; } return false; }
-    if (nextT > 0) return; const d = KD[k]; if (d) { kb = true; cx = clamp(cx + d[0], 0, N-1); cy = clamp(cy + d[1], 0, N-1); return; }
-    if (k == ' ') { if (!e.repeat) { kb = true; tapTile(cx, cy); } return; } if (e.repeat) return false;
+    if (st != 'play') { if (e.repeat) return; if (k == ' ' || k == 'enter') { if (mode == 'd') startD(); else start(startLvl(), false); return; } if (mode == 'd') return false; if (resumed) { if (k == 'n') press('new'); return false; } if (k == '1') { start(1, false); return; } if (k == 's') { start(startLvl(), true); return; } return false; }
+    if (paused) { if (k == ' ' || k == 'enter') { if (!e.repeat) resume(); return; } return false; } if (nextT > 0) return; const d = KD[k]; if (d) { kb = true; cx = clamp(cx + d[0], 0, N-1); cy = clamp(cy + d[1], 0, N-1); return; }
+    if (k == ' ') { if (!e.repeat) { kb = true; tapTile(cx, cy, e.shiftKey); } return; } if (e.repeat) return false;
     if (k == 'enter' || k == 'r') { doRelease(); return; } if (k == 'z') { restart(); return; } return false; });
   // ---------- drawing ----------
   const ol=(q,lw)=>{ q.lineWidth=lw||2.5; q.strokeStyle=INK; q.lineJoin='round'; q.lineCap='round'; };
   const heart=(q,x,y,s,col)=>{ q.save(); q.translate(x,y); q.scale(s,s); q.beginPath(); q.moveTo(0,7); q.bezierCurveTo(-13,-2,-7,-11,0,-4); q.bezierCurveTo(7,-11,13,-2,0,7); q.closePath(); q.fillStyle=col; q.fill(); q.lineWidth=2.2/s; q.strokeStyle=INK; q.lineJoin='round'; q.stroke(); q.restore(); };
   const drop=(q,x,y,s,col)=>{ q.save(); q.translate(x,y); q.scale(s,s); ol(q,2.2/Math.max(.6,s)); q.fillStyle=col||'#5FB4D6'; q.beginPath(); q.moveTo(0,-11); q.bezierCurveTo(10,1,8,10,0,10); q.bezierCurveTo(-8,10,-10,1,0,-11); q.closePath(); q.fill(); q.stroke(); q.restore(); };
-  const PC={clay:['#D2AE78','#A9824F'],bamboo:['#BCC77E','#8FA05A'],copper:['#D48E60','#A8643C'],gold:['#E8C24A','#B98F23']};
+  const PC={clay:['#D2AE78','#A9824F'],bamboo:['#BCC77E','#8FA05A'],copper:['#D48E60','#A8643C'],gold:['#E8C24A','#B98F23'],stone:['#BDB8A8','#8C8778']};
+  const lockAt=(q,x,y,s)=>{ q.save(); q.translate(x,y); q.scale(s,s); ol(q,2.4/s); q.beginPath(); q.arc(0,-3,5,Math.PI,0); q.stroke(); q.fillStyle='#F2C14E'; rr(q,-7.5,-3,15,12,3); q.fill(); q.stroke(); q.fillStyle=INK; q.beginPath(); q.arc(0,2.5,1.8,0,Math.PI*2); q.fill(); q.restore(); };
   // one pipe piece around (0,0): ink edge, colour, a collar at every end, then the water (1 / 2 = dashed preview clean / sludgy, 3 / 4 = released clean / sludgy)
   const pipeArt=(q,m,s,look,wat,tt)=>{ const W=s*.3, L=clamp(s*.035,1.8,3), col=PC[look]||PC.clay, E=bits(m).map(b=>DV[b]);
     const segs=()=>{ q.beginPath(); for(const [dx,dy] of E){ q.moveTo(0,0); q.lineTo(dx*s/2,dy*s/2); } q.stroke(); }, dot=r=>{ q.beginPath(); q.arc(0,0,r,0,Math.PI*2); q.fill(); };
     q.setLineDash([]); q.lineCap='butt'; q.lineJoin='round'; q.strokeStyle=INK; q.lineWidth=W; segs(); q.fillStyle=INK; dot(W/2);
     q.strokeStyle=col[0]; q.lineWidth=W-2*L; segs(); q.fillStyle=col[0]; dot(W/2-L);
     for(const [dx,dy] of E){ const th=s*.1, hw=W/2+L*.6, a=s/2-th, X=dx?(dx>0?a:-s/2):-hw, Y=dy?(dy>0?a:-s/2):-hw, ww=dx?th:hw*2, hh=dy?th:hw*2; q.fillStyle=col[1]; q.strokeStyle=INK; q.lineWidth=L*.7; q.fillRect(X,Y,ww,hh); q.strokeRect(X,Y,ww,hh);
+      if(look=='stone'){ q.fillStyle='rgba(43,42,38,.42)'; for(const u of [.14,.3]){ q.beginPath(); q.arc(dx*s*u+dy*W*.14*(u>.2?1:-1),dy*s*u+dx*W*.14*(u>.2?1:-1),L*.55,0,Math.PI*2); q.fill(); } }
       if(look=='bamboo'||look=='gold'){ const r=W/2-L, u=s*.24; q.lineWidth=L*.6; q.strokeStyle=look=='gold'?'#FBF7EE':INK; q.beginPath(); q.moveTo(dx*u-dy*r,dy*u-dx*r); q.lineTo(dx*u+dy*r,dy*u+dx*r); q.stroke(); } }
     if(wat){ const dirty=wat==2||wat==4, full=wat>=3; q.strokeStyle=q.fillStyle=dirty?'#8E9440':'#4FA8CE'; if(full){ q.lineWidth=W*.44; segs(); dot(W*.22); } else { q.lineWidth=W*.3; q.lineCap='round'; q.setLineDash([s*.07,s*.15]); q.lineDashOffset=-(tt||0)*s*.3; segs(); q.setLineDash([]); q.lineCap='butt'; } } };
   // one whole tile around (0,0). o: look, wat, wv / wh (bridge: water on the upright and the level pipe), ok (a pond or tree that has its water), tt (time, 0 when Animations are off)
@@ -1127,22 +1154,26 @@ A.register('pipes', { mount(host, api){
       q.fillStyle='#FBF7EE'; ol(q,L*.6); q.beginPath(); q.rect(-s*.05,s*.1,s*.1,s*.1); q.fill(); q.stroke(); q.beginPath(); q.moveTo(0,s*.1); q.lineTo(0,s*.2); q.stroke(); q.fillStyle=INK; q.beginPath(); q.ellipse(0,s*.04,s*.055,s*.04,0,0,P2); q.fill(); for(const sx of [-1,1]){ q.beginPath(); q.arc(sx*s*.11,-s*.08,s*.03,0,P2); q.fill(); } }
     if(Ti.rock){ ol(q,L); q.fillStyle='#A9A498'; q.beginPath(); [[-1,.3],[-.7,-.6],[-.1,-.95],[.7,-.7],[1,.1],[.6,.8],[-.5,.85]].forEach(([a,b],i)=>{ const X=a*s*.34, Y=b*s*.32; if(i)q.lineTo(X,Y); else q.moveTo(X,Y); }); q.closePath(); q.fill(); q.stroke();
       q.lineWidth=L*.6; q.beginPath(); q.moveTo(-s*.1,-s*.2); q.lineTo(0,-s*.05); q.lineTo(-s*.06,s*.08); if(Ti.rock<2){ q.moveTo(0,-s*.05); q.lineTo(s*.16,s*.02); q.lineTo(s*.12,s*.2); q.moveTo(-s*.06,s*.08); q.lineTo(-s*.2,s*.14); } q.stroke(); } };
-  const paint=()=>{ const dpr=window.devicePixelRatio||1; bgP=document.createElement('canvas'); bgP.width=w*dpr; bgP.height=h*dpr; bgN=N||0; const q=bgP.getContext('2d'); q.scale(dpr,dpr);
-    q.fillStyle='#9CCB8B'; q.fillRect(0,0,w,h); let sd=11; const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-    q.strokeStyle='#6FA86A'; q.lineWidth=2; q.lineCap='round'; for(let i=0;i<80;i++){ const x=rnd()*w, y=62+rnd()*(h-70); q.beginPath(); q.moveTo(x-3,y); q.lineTo(x-4,y-5); q.moveTo(x,y); q.lineTo(x,y-7); q.moveTo(x+3,y); q.lineTo(x+4,y-5); q.stroke(); }
-    for(let i=0;i<10;i++){ const x=8+rnd()*(w-16), y=486+rnd()*46; q.fillStyle=i%2?'#F6E3A1':'#F3EBD2'; q.strokeStyle=INK; q.lineWidth=1.2; q.beginPath(); q.arc(x,y,2.6,0,Math.PI*2); q.fill(); q.stroke(); }
-    q.fillStyle='#015640'; q.fillRect(0,0,w,52); ol(q,3); q.beginPath(); q.moveTo(0,52); q.lineTo(w,52); q.stroke();
+  const paint=()=>{ const dpr=window.devicePixelRatio||1, dry=mode=='d'; bgP=document.createElement('canvas'); bgP.width=w*dpr; bgP.height=h*dpr; bgN=N||0; bgK=(N||0)+mode; const q=bgP.getContext('2d'); q.scale(dpr,dpr);
+    q.fillStyle=dry?'#DCCB8C':'#9CCB8B'; q.fillRect(0,0,w,h); let sd=11; const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    q.strokeStyle=dry?'#B59E55':'#6FA86A'; q.lineWidth=2; q.lineCap='round'; for(let i=0;i<(dry?46:80);i++){ const x=rnd()*w, y=62+rnd()*(h-70); q.beginPath(); q.moveTo(x-3,y); q.lineTo(x-4,y-5); q.moveTo(x,y); q.lineTo(x,y-7); q.moveTo(x+3,y); q.lineTo(x+4,y-5); q.stroke(); }
+    if(dry){ q.strokeStyle='rgba(43,42,38,.3)'; q.lineWidth=1.6; q.lineJoin='round'; for(let i=0;i<12;i++){ const x=14+rnd()*(w-28), y=i<8?486+rnd()*44:70+rnd()*400, sx=i<8?1:.5; q.beginPath(); q.moveTo(x-9*sx,y-3); q.lineTo(x-2*sx,y+2); q.lineTo(x+3*sx,y-2); q.lineTo(x+10*sx,y+3); q.moveTo(x-2*sx,y+2); q.lineTo(x-4*sx,y+8); q.stroke(); } }
+    else for(let i=0;i<10;i++){ const x=8+rnd()*(w-16), y=486+rnd()*46; q.fillStyle=i%2?'#F6E3A1':'#F3EBD2'; q.strokeStyle=INK; q.lineWidth=1.2; q.beginPath(); q.arc(x,y,2.6,0,Math.PI*2); q.fill(); q.stroke(); }
+    q.fillStyle=dry?'#7A4B1E':'#015640'; q.fillRect(0,0,w,52); ol(q,3); q.beginPath(); q.moveTo(0,52); q.lineTo(w,52); q.stroke();
+    if(dry){ const sx=w-28, sy=26; ol(q,2.4); q.beginPath(); for(let i=0;i<8;i++){ const a=i*Math.PI/4; q.moveTo(sx+Math.cos(a)*14,sy+Math.sin(a)*14); q.lineTo(sx+Math.cos(a)*19,sy+Math.sin(a)*19); } q.stroke(); q.strokeStyle='#F2C14E'; q.lineWidth=1.2; q.stroke(); ol(q,2.4); q.fillStyle='#F2C14E'; q.beginPath(); q.arc(sx,sy,10,0,Math.PI*2); q.fill(); q.stroke(); }
     if(N){ const s=S(), ox=OX(), bw=s*N; q.fillStyle='#8A6A3B'; ol(q,3); rr(q,ox-7,OY-7,bw+14,bw+14,9); q.fill(); q.stroke();
       for(let y=0;y<N;y++) for(let x=0;x<N;x++){ q.fillStyle=(x+y)%2?'#9C7448':'#A8804F'; q.fillRect(ox+x*s,OY+y*s,s,s); }
       q.strokeStyle='rgba(43,42,38,.3)'; q.lineWidth=1.5; q.beginPath(); for(let i=1;i<N;i++){ q.moveTo(ox+i*s,OY); q.lineTo(ox+i*s,OY+bw); q.moveTo(ox,OY+i*s); q.lineTo(ox+bw,OY+i*s); } q.stroke(); ol(q,2.5); q.strokeRect(ox,OY,bw,bw); }
     ol(q,4); q.strokeRect(0,0,w,h); };
-  const overlay=(big,lines)=>{ g.fillStyle='rgba(1,86,64,.88)'; g.fillRect(0,0,w,h); g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle='#D5F367'; g.font='700 34px '+A.font; A.FT(g,big,w/2,h/2-104,w-24);
+  const overlay=(big,lines)=>{ g.fillStyle=mode=='d'?'rgba(96,60,22,.9)':'rgba(1,86,64,.88)'; g.fillRect(0,0,w,h); g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle='#D5F367'; g.font='700 34px '+A.font; A.FT(g,big,w/2,h/2-104,w-24);
     g.fillStyle='#fff'; g.font='500 15px '+A.font; lines.forEach((s2,i)=>A.FT(g,s2,w/2,h/2-66+i*24,w-28));
-    for(const b of btns()){ g.fillStyle=b.k=='new'&&askNew>0?'#F6C7B8':'#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,b.x,b.y,b.w,b.h,19); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; A.FT(g,b.tx,b.x+b.w/2,b.y+24,b.w-14); } };
-  const draw=()=>{ const lo=!!A.lowFx, look=skNow(); if(!bgP||bgN!=(N||0))paint(); g.save(); if(shake>0&&!lo)g.translate((Math.random()-.5)*7,(Math.random()-.5)*7); g.drawImage(bgP,0,0,w,h); g.textBaseline='alphabetic';
+    for(const b of btns()){ g.fillStyle=b.k=='new'&&askNew>0?'#F6C7B8':'#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,b.x,b.y,b.w,b.h,19); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; A.FT(g,b.tx,b.x+b.w/2,b.y+24,b.w-14); }
+    if(showMB()){ const open=dOpen(), b=MB; g.fillStyle=open?'#F6E3A1':'#E4DFCF'; g.strokeStyle=INK; g.lineWidth=3; rr(g,b.x,b.y,b.w,b.h,19); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center';
+      if(open)A.FT(g,mode=='d'?'Back to Stream Fixer':'Play Dry Season',b.x+b.w/2,b.y+24,b.w-14); else { lockAt(g,b.x+26,b.y+19,1.05); A.FT(g,'Dry Season',b.x+b.w/2+10,b.y+24,b.w-60); } } };
+  const draw=()=>{ const lo=!!A.lowFx, look=skNow(); if(!bgP||bgK!=(N||0)+mode)paint(); g.save(); if(shake>0&&!lo)g.translate((Math.random()-.5)*7,(Math.random()-.5)*7); g.drawImage(bgP,0,0,w,h); g.textBaseline='alphabetic';
     if(T&&flow){ const s=S(), ox=OX(), dur=release?Math.min(1.6,.25+release.n*.06):1, shown=release?Math.floor(release.t/dur*release.n):-1, shownSet=release?new Set(flow.order.slice(0,shown+1).map(([x,y])=>x+','+y)):null;
       for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const Ti=T[y][x], mx=ox+(x+.5)*s, my=OY+(y+.5)*s, key=x+','+y, wv=flow.wet.get(key), isW=release?shownSet.has(key):false;
-        let a=rotA.get(Ti); if(a){ a=Math.min(0,a+fdt*15); rotA.set(Ti,a); }
+        let a=rotA.get(Ti); if(a){ a=a<0?Math.min(0,a+fdt*15):Math.max(0,a-fdt*15); rotA.set(Ti,a); }
         const gl=(Ti.k=='pond'||Ti.k=='tree')?flow.goals.find(q=>q.x==x&&q.y==y):null, ok=!!(gl&&gl.ok&&(!release||isW)), md=cl=>release?(cl?3:4):(cl?1:2), vis=wv&&(!release||isW);
         g.save(); g.translate(mx,my); if(a&&!lo)g.rotate(a);
         tileArt(g,Ti,s,{look,ok,tt:lo?0:t,wat:vis?md(wv.clean):0,wv:vis&&(wv.ax&1)?md(wv.clean):0,wh:vis&&(wv.ax&2)?md(wv.clean):0}); g.restore();
@@ -1155,37 +1186,56 @@ A.register('pipes', { mount(host, api){
       if(danT&&danT.t>0&&!lo){ const [X,Y]=tc(danT.x,danT.y), u=1-danT.t/1.4; g.globalAlpha=1-u; g.strokeStyle='#D4553F'; g.lineWidth=4; g.beginPath(); g.arc(X,Y,s*(.35+.5*u),0,Math.PI*2); g.stroke(); g.globalAlpha=1; } }
     // top line: level, points, moves, hearts; under it what the preview says
     g.textAlign='left'; let hx=10; const lab=(a,b)=>{ g.fillStyle='#D5F367'; g.font='700 11px '+A.font; A.FT(g,a,hx,22); hx+=g.measureText(a).width+6; g.fillStyle='#FBF7EE'; g.font='700 16px '+A.font; A.FT(g,b,hx,23); hx+=g.measureText(b).width+14; };
-    lab('LEVEL',String(level)); lab('POINTS',A.fmt(score||0)); lab('MOVES',String(moves));
-    const hn=clamp(hearts,0,99); if(hn<=5) for(let i=0;i<hn;i++) heart(g,w-18-i*24,17,.95,'#D4553F'); else { heart(g,w-56,17,.95,'#D4553F'); g.fillStyle='#FBF7EE'; g.font='700 15px '+A.font; g.textAlign='left'; A.FT(g,'x '+hn,w-42,23); }
+    if(mode=='d'){ const left=Math.max(0,dBud-moves); lab('BOARD',String(dN)); g.fillStyle='#D5F367'; g.font='700 11px '+A.font; A.FT(g,'TURNS LEFT',hx,22); hx+=g.measureText('TURNS LEFT').width+6; g.fillStyle=left<=2?'#F6A08A':'#FBF7EE'; g.font='700 16px '+A.font; A.FT(g,String(left),hx,23); hx+=g.measureText(String(left)).width+14; lab('BEST ROW',String(Math.max(rn('db'),dDone))); }
+    else { lab('LEVEL',String(level)); lab('POINTS',A.fmt(score||0)); lab('MOVES',String(moves)); }
+    const hn=mode=='d'?0:clamp(hearts,0,99); if(hn<=5) for(let i=0;i<hn;i++) heart(g,w-18-i*24,17,.95,'#D4553F'); else { heart(g,w-56,17,.95,'#D4553F'); g.fillStyle='#FBF7EE'; g.font='700 15px '+A.font; g.textAlign='left'; A.FT(g,'x '+hn,w-42,23); }
     if(flow&&st=='play'){ const ok=flow.goals.filter(g2=>g2.ok).length, nl=flow.leaks.length; g.textAlign='left'; g.font='600 12px '+A.font; g.fillStyle=flow.done?'#D5F367':'#FBF7EE'; A.FT(g,'Plants reached '+ok+' of '+flow.goals.length+(nl?', '+nl+' leak'+(nl==1?'':'s'):', no leaks'),10,43);
-      if(speed){ const par=N*N*2, late=runT>=par; g.textAlign='right'; g.fillStyle=late?'#F6A08A':'#D5F367'; A.FT(g,'SPEEDRUN '+runT.toFixed(1)+' s'+(late?' (too slow)':' of '+par),w-10,43); } }
+      if(speed){ const par=N*N*2, late=runT>=par; g.textAlign='right'; g.fillStyle=late?'#F6A08A':'#D5F367'; A.FT(g,'SPEEDRUN '+runT.toFixed(1)+' s'+(late?' (too slow)':' of '+par),w-42,43);
+        g.fillStyle='#FBF7EE'; ol(g,2.4); g.beginPath(); g.arc(PB.x,PB.y,PB.r,0,Math.PI*2); g.fill(); g.stroke(); g.fillStyle=INK; g.fillRect(PB.x-4.5,PB.y-5,3.2,10); g.fillRect(PB.x+1.3,PB.y-5,3.2,10); } }
     if(st=='play'){ const by=h-58, rdy=flow&&flow.done; g.fillStyle=rdy?'#D5F367':'#8CC9E0'; rr(g,10,by,w/2-20,48,14); g.fill(); ol(g,rdy?4:3); g.stroke(); drop(g,32,by+24,.85,'#FBF7EE'); g.fillStyle=INK; g.font='700 14px '+A.font; g.textAlign='center'; A.FT(g,'Release water'+(TOUCH?'':' (Enter)'),w/4+12,by+29,w/2-70);
       const X=w/2+10; g.fillStyle=askRe>0?'#F6C7B8':'#F3EBD2'; rr(g,X,by,w/2-20,48,14); g.fill(); ol(g,3); g.stroke(); ol(g,2.6); g.beginPath(); g.arc(X+24,by+24,8,.9,Math.PI*2-.3); g.stroke(); g.fillStyle=INK; g.beginPath(); g.moveTo(X+35,by+16); g.lineTo(X+33,by+26); g.lineTo(X+26,by+19); g.closePath(); g.fill();
-      g.font='700 14px '+A.font; A.FT(g,askRe>0?(TOUCH?'Tap again to restart':'Again to restart'):'Restart level'+(TOUCH?'':' (Z)'),X+(w/2-20)/2+12,by+29,w/2-70); }
+      g.font='700 14px '+A.font; A.FT(g,mode=='d'?(askRe>0?(TOUCH?'Tap again to stop':'Again to stop'):'End round'+(TOUCH?'':' (Z)')):askRe>0?(TOUCH?'Tap again to restart':'Again to restart'):'Restart level'+(TOUCH?'':' (Z)'),X+(w/2-20)/2+12,by+29,w/2-70); }
     if(msgT>0&&st=='play'){ g.globalAlpha=Math.min(1,msgT*3); g.fillStyle='#F3EBD2'; ol(g,3); rr(g,14,h-106,w-28,38,14); g.fill(); g.stroke(); g.fillStyle=INK; g.font='700 13px '+A.font; g.textAlign='center'; A.FT(g,msg,w/2,h-82,w-48); g.globalAlpha=1; }
     for(const p of parts){ g.globalAlpha=clamp(p.t/.3,0,1); g.fillStyle=p.c; g.strokeStyle=INK; g.lineWidth=1.2; g.beginPath(); g.arc(p.x,p.y,3,0,Math.PI*2); g.fill(); g.stroke(); } g.globalAlpha=1;
     for(const o of pops){ g.globalAlpha=clamp(o.life*2.5,0,1); g.font='800 '+(o.big?30:o.txt.length>9?13:16)+'px '+A.font; g.textAlign='center'; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=o.big?6:4; const hw2=g.measureText(o.txt).width/2+6, px=clamp(o.x,hw2,w-hw2), py=Math.max(70,o.y-(1-o.life)*24); g.strokeText(o.txt,px,py); g.fillStyle=o.col; g.fillText(o.txt,px,py); } g.globalAlpha=1;
     g.restore();
     const P=n=>A.fmt(n)+(n==1?' point':' points'), go=TOUCH?'Tap':'Press Space or click';
+    if(st=='play'&&paused) overlay('PAUSED',['The speedrun clock is stopped.',go+' to go on']);
+    if(mode=='d'){ if(st=='ready') overlay('DRY SEASON',['Water is short: every board has only so many turns.','Fix board after board. No troubles, no hearts,','no points and no tickets: just your best row.',go+' to start']);
+      if(st=='over') overlay(dWhy=='quit'?'ROUND OVER':'OUT OF TURNS',['You fixed '+dDone+(dDone==1?' board':' boards')+' in a row',newSk?'New pipes: '+newSk+'!':dNew?'That is your new best row!':'Your best row: '+rn('db'),'Every round starts with the same first board.',go+' to try again']); return; }
     if(st=='ready') overlay(resumed?'SAVED STREAM':'STREAM FIXER', resumed?['Level '+level+', '+P(score)+', '+Math.max(0,hearts)+(hearts==1?' heart':' hearts'),'Your pipes are as you left them',go+' to go on']:['Turn the pipes so the water reaches every pond','and runs through every tree.','Then release the water. No clock: take your time.',go+' to start at level '+startLvl()]);
     if(st=='over') overlay('THE STREAM IS STUCK',[P(score),'You got to level '+level+' and fixed '+runLv+(runLv==1?' stream':' streams'),newSk?'New pipes: '+newSk+'!':'Your best score: '+A.fmt(Math.max(score,rn('bs'))),go+' to try again at level '+startLvl()]); };
   // ---------- How to play card ----------
   const closeHelp=()=>{ helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=()=>{ if(helpOpen||st=='play')return; helpOpen=true; const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
+  const openHelp=pg=>{ if(helpOpen||st=='play')return; helpOpen=true; helpPage=pg===1?1:0; const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='sf-card';
     const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:10px 13px;width:462px;max-height:590px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=closeHelp; const tp=TAP.toLowerCase();
     const line=(hd,tx)=>{ const d=mk('div','font-size:12.5px;line-height:1.27;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
-    card.appendChild(mk('div','font-size:17px;font-weight:700;margin:0 0 4px','How to play'));
-    line('Turn.',TAP+' a pipe to turn it. The dashed line shows where the water will go.');
+    const okBtn=()=>{ const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='sf-ok'; ok.onclick=closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    const tabs=mk('div','display:flex;gap:6px;margin:0 0 4px'); ['How to play','Dry Season'].forEach((n2,i)=>{ const on=helpPage==i, bt=mk('button','flex:1;border:'+(on?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(on?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:13.5px;color:#015640;cursor:pointer',n2); bt.dataset.tab=i; bt.dataset.on=on?'1':'0'; bt.onclick=()=>{ if(!on){ closeHelp(); openHelp(i); } }; tabs.appendChild(bt); }); card.appendChild(tabs);
+    if(helpPage==1){ const open=dOpen(), L2=(hd,tx)=>{ const d=mk('div','font-size:13.5px;line-height:1.35;margin:0 0 7px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
+      L2('Water is short.','Every board gives you a set number of turns, shown at the top. Fix the board before they run out, then release the water.');
+      L2('A row of boards.','Each fixed board brings the next one, with a little less to spare. Out of turns and the round is over. Your best row of boards is kept.');
+      L2('The other way.',(TOUCH?'Hold a finger on a pipe':'Right-click a pipe, or press Shift and Space,')+' to turn it the other way: one turn where it would take three. This works in Stream Fixer too.');
+      L2('Calm water.','No beavers, rocks, frost or sludge here, and no hearts. Releasing too early costs nothing. There are no points and no tickets: it is played for the record.');
+      L2('Stone pipes.','Fix '+STONE+' boards in one round to earn them.');
+      const dg=mk('div','display:grid;grid-template-columns:76px repeat(3,1fr);gap:6px;text-align:center;align-items:stretch;margin:2px 0 8px'); dg.dataset.gp='sf-drec';
+      const cv=document.createElement('canvas'); cv.width=120; cv.height=120; cv.style.cssText='width:60px;height:60px;display:block;margin:0 auto;border-radius:6px;background:#A8804F;border:1.5px solid '+INK; const qx=cv.getContext('2d'); qx.translate(60,60); pipeArt(qx,6,112,'stone',1,0); dg.appendChild(cv);
+      [['Best row of boards','db'],['Rounds played','dg'],['Boards fixed','dt']].forEach(([n2,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:8px 2px'); d.append(mk('div','font-size:19px;font-weight:700;line-height:1.1',A.fmt(rn(k))),mk('div','font-size:11px;font-weight:600;line-height:1.15',n2)); d.firstChild.dataset.drec=k; d.firstChild.dataset.v=rn(k); dg.appendChild(d); }); card.appendChild(dg);
+      if(open){ if(!resumed&&!quiz){ const go=mk('button','display:block;margin:0 auto;border:3px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#F6E3A1;color:#015640',mode=='d'?'Dry Season is chosen':'Play Dry Season'); go.dataset.gp='sf-dgo'; go.onclick=()=>{ closeHelp(); overT=0; swap('d'); }; card.appendChild(go); }
+        else card.appendChild(mk('div','font-size:13px;font-weight:700;text-align:center','Finish or start over your saved game first.')); }
+      else { const lk=mk('div','font-size:13.5px;font-weight:700;text-align:center;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:10px;padding:7px 6px','Locked. Fix '+NEED_D+' streams in Stream Fixer to open it ('+Math.min(rn('lv'),NEED_D)+' of '+NEED_D+' so far).'); lk.dataset.gp='sf-dlock'; card.appendChild(lk); }
+      okBtn(); return; }
+    line('Turn.',TAP+' a pipe to turn it'+(TOUCH?' (hold it':' (right-click')+' for the other way). The dashed line shows where the water will go.');
     line('Goal.','Bring water to every pond and through every tree, and leave no open pipe end (a blinking drop marks one). Then press Release water.');
     line('Hearts.','Releasing with an open end costs a heart. Releasing with dry plants costs nothing: fix it and try again. There is no clock.');
-    line('Points.','Higher levels, more trees and fewer turns pay more. In a Speedrun a level fixed in time pays 1.5 times.');
+    line('Points.','Higher levels, more trees and fewer turns pay more. In a Speedrun a level fixed in time pays 1.5 times; its round button stops the clock.');
     if(!TOUCH) line('Keys.','Arrows or W A S D move a gold frame, Space turns the pipe, Enter releases the water, Z restarts the level.');
     const fg=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:5px 0 0'); fg.dataset.gp='sf-pics';
     [['Spring','water starts here',{k:'src',m:2}],['Pond','fill it',{k:'pond',m:8},1],['Tree','water runs through',{k:'tree',m:10},1],['Bridge','two streams cross',{k:'bridge',m:15}],['Open valve',tp+' to close',{k:'valve',m:10,open:true}],['Closed valve',tp+' to open',{k:'valve',m:10,open:false}],
      ['Beaver',tp+' to shoo',{k:'pipe',m:10,beaver:true}],['Rock',tp+' twice',{k:'pipe',m:10,rock:2}],['Frozen','wait 3 moves',{k:'pipe',m:10,frozen:3}],['Sludge',tp+' for a filter',{k:'pipe',m:10,dirty:true}]].forEach(([n2,sub,Ti,ok])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px 4px;text-align:center'); d.dataset.pic=n2;
-      const cv=document.createElement('canvas'); cv.width=88; cv.height=88; cv.style.cssText='width:44px;height:44px;display:block;margin:0 auto;border-radius:5px;background:#A8804F'; const qx=cv.getContext('2d'); qx.translate(44,44); tileArt(qx,Ti,84,{look:skNow(),ok:!!ok,wat:ok?3:0,tt:0});
+      const cv=document.createElement('canvas'); cv.width=88; cv.height=88; cv.style.cssText='width:36px;height:36px;display:block;margin:0 auto;border-radius:5px;background:#A8804F'; const qx=cv.getContext('2d'); qx.translate(44,44); tileArt(qx,Ti,84,{look:skNow(),ok:!!ok,wat:ok?3:0,tt:0});
       d.append(cv,mk('div','font-size:11px;font-weight:700;line-height:1.15;margin-top:2px',n2),mk('div','font-size:10px;line-height:1.15',sub)); fg.appendChild(d); });
     card.appendChild(fg);
     card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your records on this device'));
@@ -1193,26 +1243,28 @@ A.register('pipes', { mount(host, api){
     [['Top level','tl'],['Best score','bs'],['Streams fixed','lv'],['No-leak levels','cl'],['Ponds filled','pd'],['Trees watered','tr']].forEach(([n2,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div','font-size:15px;font-weight:700;line-height:1.1',A.fmt(rn(k))),mk('div','font-size:10px;font-weight:600;line-height:1.1',n2)); d.firstChild.dataset.rec=k; d.firstChild.dataset.v=rn(k); grid.appendChild(d); });
     card.appendChild(grid);
     card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your pipes (fixing a higher level earns more)'));
-    const row=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const now=skNow();
-    SK.forEach(s=>{ const open=rn('tl')>=s.need, bt=mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
-      const cv=document.createElement('canvas'); cv.width=88; cv.height=88; cv.style.cssText='width:44px;height:44px;display:block;margin:0 auto 1px'; const qx=cv.getContext('2d'); qx.translate(44,44); pipeArt(qx,6,84,s.k,1,0);
-      bt.append(cv,mk('div','',open?s.n:'Fix level '+s.need)); if(open)bt.onclick=()=>{ REC.pk=s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    const row=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:5px'); const now=skNow();
+    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+      const cv=document.createElement('canvas'); cv.width=88; cv.height=88; cv.style.cssText='width:36px;height:36px;display:block;margin:0 auto 1px'; const qx=cv.getContext('2d'); qx.translate(44,44); pipeArt(qx,6,84,s.k,1,0);
+      bt.append(cv,mk('div','',open?s.n:s.m?'Dry Season: '+s.need:'Fix level '+s.need)); if(open)bt.onclick=()=>{ REC.pk=s.k; saveRec(); closeHelp(); openHelp(0); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='sf-ok'; ok.onclick=closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    okBtn(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
   const helpKey=e=>{ if(!helpOpen)return; if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(/^(Arrow|[wasdzrnWASDZRN1]$)/.test(e.key)){ e.stopPropagation(); e.stopImmediatePropagation(); } };
   window.addEventListener('keydown',helpKey,true);
   const step = dt => { t += dt; fdt = dt; msgT = Math.max(0, msgT - dt); if (overT > 0) overT -= dt; if (askRe > 0) askRe -= dt; if (askNew > 0) askNew -= dt; if (shake > 0) shake -= dt; if (dryT > 0) dryT -= dt; if (danT) { danT.t -= dt; if (danT.t <= 0) danT = null; }
-    if (st == 'play' && !quiz) runT += dt;
+    if (padT > 0) padT -= dt; if (st == 'play' && !quiz && !paused) runT += dt;
+    if (hold && st == 'play') { hold.t += dt; if (hold.t >= .5) { const hd = hold; hold = null; if (!release && nextT <= 0 && !paused && !quiz) { hd.Ti.m = rot(rot(hd.Ti.m)); if (!A.lowFx) rotA.set(hd.Ti, Math.PI/2); compute(); chk(); const [px, py] = tc(hd.x, hd.y); pop(px, py - S()*.32, 'Other way'); A.tone(300,.04,'triangle',.04); } } }   /* a held finger: the turn it made becomes a turn the other way (still one move) */
+    if (dEnd > 0 && st == 'play' && mode == 'd') { dEnd -= dt; if (dEnd <= 0) endD('turns'); }
+    if (paused) { for (const o of pops) o.life -= dt; pops = pops.filter(o => o.life > 0); return; }
     if (release) { release.t += dt; if (release.t > Math.min(1.6, .25 + release.n*.06)) finishRelease(); }
-    if (nextT > 0 && st == 'play') { nextT -= dt; if (nextT <= 0) { nextT = 0; make(level); } }   // the next level comes from the game loop (it was a timer that also ran after the game was closed)
+    if (nextT > 0 && st == 'play') { nextT -= dt; if (nextT <= 0) { nextT = 0; if (mode == 'd') { makeD(); say('Board '+dN+': '+dBud+' turns.', 2.5); } else make(level); } }   // the next level comes from the game loop (it was a timer that also ran after the game was closed)
     if (st == 'play' && msgT <= 0 && bq.length && !release) { const b = bq.shift(); say(b[0], b[1]); }
     for (const o of pops) o.life -= dt; pops = pops.filter(o => o.life > 0); for (const p of parts) { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt; p.t -= dt; } parts = parts.filter(p => p.t > 0); };
   const offL = A.loop(dt => { A.mood(() => ({danger: st=="play" && hearts==1, boss: false})); step(dt); draw(); });
   // ---- save & resume. The old fields (v:2), plus rl / rf (streams fixed this game, failed releases on this level). ----
   const mkSnap = () => ({v:2, level, score, hearts, moves, events, N, T:T.map(r => r.map(Ti => ({...Ti}))), srcs:srcs.map(s2 => ({x:s2.x, y:s2.y})), speed, runT, rl:runLv, rf:fails});
-  api.snap && api.snap(() => { if (st == 'play' && T) { if (nextT > 0) { nextT = 0; make(level); } return mkSnap(); } if (st == 'ready' && resumed) return mkSnap(); return st == 'ready' ? (badSnap || null) : null; });
+  const snapFn = () => { if (mode == 'd') return badSnap || null; if (st == 'play' && T) { if (nextT > 0) { nextT = 0; make(level); } return mkSnap(); } if (st == 'ready' && resumed) return mkSnap(); return st == 'ready' ? (badSnap || null) : null; }; api.snap && api.snap(snapFn);
   { const R0 = api.resume, num = v => typeof v == 'number' && v === v && v >= 0 && v < 1e12, int = v => num(v) && Math.floor(v) === v, cnt = v => num(v) ? Math.floor(v) : 0, KS = ['pipe','src','pond','tree','bridge','valve'];
     if (R0 != null) { let good = false; try { good = R0.v == 2 && int(R0.level) && R0.level >= 1 && num(R0.score) && typeof R0.hearts == 'number' && R0.hearts === R0.hearts && num(R0.moves) && int(R0.N) && R0.N >= 4 && R0.N <= 8 && Array.isArray(R0.T) && R0.T.length == R0.N
           && R0.T.every(r => Array.isArray(r) && r.length == R0.N && r.every(Ti => Ti && typeof Ti == 'object' && KS.includes(Ti.k) && int(Ti.m) && Ti.m <= 15)) && Array.isArray(R0.srcs) && R0.srcs.length > 0 && R0.srcs.every(s2 => s2 && int(s2.x) && int(s2.y) && s2.x < R0.N && s2.y < R0.N); } catch(e) { good = false; }
@@ -1221,11 +1273,11 @@ A.register('pipes', { mount(host, api){
         compute(); api.score(score); resumed = true; st = 'ready'; }
       else { badSnap = R0; console.error('[save] pipes: saved game not readable, left untouched'); } } }
   A._dbg = A._dbg || {}; A._dbg.pipes = () => ({T, N, level, flow, st, make, compute, solve: () => { for (const row of T) for (const Ti of row) { Ti.m = Ti.sol; Ti.beaver = false; Ti.rock = 0; Ti.frozen = 0; if (Ti.k == 'valve') Ti.open = true; if (Ti.dirty) Ti.filter = true; } return compute(); }, release: doRelease,
-    gp:() => ({st, level, score, hearts, moves, events, N, speed, runT, quiz:!!quiz, resumed, helpOpen, touch:TOUCH, rec:REC, recBad, skin:skNow(), newSk, msg:msgT > 0 ? msg : '', bq:bq.map(b => b[0]), pops:pops.map(o => o.txt), parts:parts.length, bad:!!badSnap, overT, nextT, kb, cx, cy, askRe, askNew, rel:!!release, fails, runLv, dryT, S:S(), OX:OX(), OY, btns:btns(), HB:btns().find(b => b.k == 'help') || null,
+    gp:() => ({st, level, score, hearts, moves, events, N, speed, runT, quiz:!!quiz, resumed, helpOpen, touch:TOUCH, rec:REC, recBad, skin:skNow(), newSk, msg:msgT > 0 ? msg : '', bq:bq.map(b => b[0]), pops:pops.map(o => o.txt), parts:parts.length, bad:!!badSnap, overT, nextT, kb, cx, cy, askRe, askNew, rel:!!release, fails, runLv, dryT, S:S(), OX:OX(), OY, btns:btns(), HB:btns().find(b => b.k == 'help') || null, mode, dN, dBud, dDone, dNew, dEnd, dWhy, paused, padT, hold:!!hold, helpPage, dOpen:dOpen(), showMB:showMB(), MB, PB, NEED_D, STONE,
       done:flow ? flow.done : false, leaks:flow ? flow.leaks.length : 0, goals:flow ? flow.goals.length : 0, reached:flow ? flow.goals.filter(q => q.ok).length : 0, tiles:T ? T.map(r => r.map(Ti => ({...Ti}))) : null, rotating:T ? T.flat().filter(Ti => rotA.get(Ti)).length : 0, unl:startLvl()}),
-    help:openHelp, start, tap:tapTile, danger, restart, sim:s2 => { for (let k = 0; k < Math.round(s2/.05); k++) step(.05); },
-    set:o => { if (o.hearts != null) hearts = o.hearts; if (o.score != null) { score = o.score; api.score(score); } if (o.overT != null) overT = o.overT; if (o.moves != null) moves = o.moves; if (o.runT != null) runT = o.runT; if (o.speed != null) speed = !!o.speed; if (o.level != null) { level = o.level; make(level); } if (o.tl != null) REC.tl = o.tl; if (o.bs != null) REC.bs = o.bs; if (o.tile) { Object.assign(T[o.tile.y][o.tile.x], o.tile.p); compute(); } }});
-  return () => { offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); c.removeEventListener('pointermove',pm); c.removeEventListener('pointerleave',pl); closeHelp(); saveRec(); if (A._dbg) delete A._dbg.pipes; };
+    help:openHelp, start, tap:tapTile, danger, restart, startD, swap, mb:mbPress, pause, resume, blur:onBlur, snapNow:snapFn, makeD, sim:s2 => { for (let k = 0; k < Math.round(s2/.05); k++) step(.05); },
+    set:o => { if (o.hearts != null) hearts = o.hearts; if (o.score != null) { score = o.score; api.score(score); } if (o.overT != null) overT = o.overT; if (o.moves != null) moves = o.moves; if (o.runT != null) runT = o.runT; if (o.speed != null) speed = !!o.speed; if (o.level != null) { level = o.level; make(level); } if (o.tl != null) REC.tl = o.tl; if (o.rec) Object.assign(REC, o.rec); if (o.padT != null) padT = o.padT; if (o.dBud != null) dBud = o.dBud; if (o.dN != null) dN = o.dN; if (o.dDone != null) dDone = o.dDone; if (o.bs != null) REC.bs = o.bs; if (o.tile) { Object.assign(T[o.tile.y][o.tile.x], o.tile.p); compute(); } }});
+  return () => { offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); c.removeEventListener('pointermove',pm); c.removeEventListener('pointerleave',pl); c.removeEventListener('pointerup',pu); c.removeEventListener('pointercancel',pu); c.removeEventListener('contextmenu',noMenu); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVis); closeHelp(); saveRec(); if (A._dbg) delete A._dbg.pipes; };
 }});
 
 // =====================================================================================================
