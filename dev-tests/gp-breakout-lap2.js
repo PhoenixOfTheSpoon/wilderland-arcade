@@ -23,7 +23,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  ok('opening the page did not start a game', (await H('return g.st')) == 'ready');
  await S(2);
  await p.click('[data-gp=bk-tab0]'); await p.waitForTimeout(200); r = await card(p);
- ok('the first tab is the old card, with the pause line and a locked Pine paddle, and still fits', r && /only shrink your paddle/.test(r.txt) && /pauses/.test(r.txt) && r.sks == 'plain1,log0,stone0,gold0,pine0' && r.sh <= r.ch + 1 && !r.emoji, r);
+ ok('the first tab is the old card, with the pause line and a locked Pine paddle, and still fits', r && /only shrink your paddle/.test(r.txt) && /pauses/.test(r.txt) && r.sks == 'plain1,log0,stone0,gold0,pine0,ember0' && r.sh <= r.ch + 1 && !r.emoji, r);
  await S(3);
  await p.click('[data-sk=pine]', {force:true}); await p.waitForTimeout(150); ok('the locked Pine paddle cannot be picked', (await H('return g.skin')) == 'plain');
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);

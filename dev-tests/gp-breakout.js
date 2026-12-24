@@ -17,7 +17,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, eight power-ups, records, paddles, no emoji', r && /How to play/.test(r.txt) && /only shrink your paddle/.test(r.txt) && /gold edge always drops/.test(r.txt) && r.pws == 'wide,multi,life,slow,fire,laser,bomb,catch' && r.recs == '1,0,0,0,0,0' && r.sks == 'plain1,log0,stone0,gold0,pine0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, eight power-ups, records, paddles, no emoji', r && /How to play/.test(r.txt) && /only shrink your paddle/.test(r.txt) && /gold edge always drops/.test(r.txt) && r.pws == 'wide,multi,life,slow,fire,laser,bomb,catch' && r.recs == '1,0,0,0,0,0' && r.sks == 'plain1,log0,stone0,gold0,pine0,ember0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1, r);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
