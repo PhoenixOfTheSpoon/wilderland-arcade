@@ -14,6 +14,10 @@ const G = D.GEAR = {
   'tide-cutter':{t:'sword', n:'Tide cutter', d:'+3 damage, washes enemies far back', f:{sword:3, el:'water'}, from:'The Warden of Reefs'},
   'storm-sabre':{t:'sword', n:'Storm sabre', d:'+4 damage, lightning jumps to two more enemies', f:{sword:4, el:'storm'}, shop:'storm', p:900},
   'shadow-scythe':{t:'sword', n:'Shadow scythe', d:'+4 damage, very wide, beaten enemies may heal you', f:{sword:4, arc:3, el:'shadow'}, from:'The Warden of Shades'},
+  // 43i the scythe chain (Jonah: "a new upgraded version of the shadow scythe that requires a lot of ore and is called The Reaper's Scythe as the last in its chain"): the smith makes each one out of the one before (D.CHAIN, arcfall-power.js). reap = chance that a beaten enemy heals him
+  'bone-scythe':{t:'sword', n:'Bone scythe', d:'+7 damage, very wide, beaten enemies heal you more often', f:{sword:7, arc:3, el:'shadow', reap:.4}, from:'A smith, made from the Shadow scythe'},
+  'soul-scythe':{t:'sword', n:'Soul scythe', d:'+10 damage, wider still, half of all beaten enemies heal you', f:{sword:10, arc:4, el:'shadow', reap:.5, crit:.05}, from:'A smith, made from the Bone scythe'},
+  'reaper-scythe':{t:'sword', n:'The Reaper’s Scythe', d:'+15 damage, the widest of all, more critical hits, and every beaten enemy heals you', f:{sword:15, arc:5, el:'shadow', reap:1, crit:.12}, from:'A smith, made from the Soul scythe'},
   'sunblade':{t:'sword', n:'Sunblade', d:'+4 damage, charged swings throw a wave of light', f:{sword:4, el:'light'}, from:'The Warden of Dunes'},
   'crown-sword':{t:'sword', n:'Crown sword', d:'+5 damage and a light wave on every charged swing', f:{sword:5, el:'light'}, from:'The last quest of the elder'},
   'starfall-blade':{t:'sword', n:'Starfall blade', d:'+6 damage, stars fall on what you hit', f:{sword:6, el:'star'}, from:'Tier 6 legends'},
@@ -58,6 +62,8 @@ const G = D.GEAR = {
   'zephyr-kite':{t:'charm', n:'Zephyr’s kite', d:'15% faster and a longer dash', f:{spd:.15, dashlen:.25}, from:'The Crownsmith, chapter 4'},
   'aldric-seal':{t:'charm', n:'Royal seal', d:'+3 hearts and 20% more coins', f:{hp:6, coin:.2}, from:'The Crownsmith, chapter 6'},
   'phoenix-feather':{t:'charm', n:'Phoenix feather', d:'Once per rest, gets you back up with 4 hearts', f:{phoenix:1}, from:'Tier 6 legends'}};
+// what a smith can make out of what: [the next one, ore, coins]
+D.CHAIN = {'shadow-scythe':['bone-scythe', 80, 3000], 'bone-scythe':['soul-scythe', 200, 8000], 'soul-scythe':['reaper-scythe', 500, 25000]};
 D.LEGEND = ['starfall-blade', 'starfall-bow', 'phoenix-feather', 'flame-bow', 'ember-plate', 'frost-plate'];
 const CHESTC = ['lucky-clover', 'thorn-charm', 'fire-ruby', 'ice-sapphire'], WARDG = {6:'thorn-bow', 7:'shadow-scythe', 8:'tide-cutter', 9:'sunblade', 10:'storm-bow'};
 // ---------- villages ----------
@@ -182,7 +188,7 @@ D.PEOPLE = [];
   const strike = (e, dmg, kind, ang, charged) => { const gear = X.gear, hit = q => { if (q.hp > 0) X.hurtE(q, Math.max(1, Math.ceil(dmg*.45)), Math.atan2(q.y - e.y, q.x - e.x), 80); }, close = (R, n) => X.enemies.filter(q => q != e && q.hp > 0 && q.st != 'hide' && Math.hypot(q.x - e.x, q.y - e.y) < R).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)).slice(0, n);
     if (kind == 'fire' || gear.alsoFire) { e.burn = 2.1; e.burnD = Math.max(1, Math.round(dmg*.12)); X.fx.push({f2:'fire-cone', x:e.x, y:e.y, D:e.r*3.4, a:ang, t:0, life:.3}); } if (kind == 'ice' || gear.alsoIce) { e.frz = e.boss ? 1 : 2; puff(e.x, e.y, '#bfe6ff', 5); }
     if (kind == 'thorn') { const q = close(80, 4); X.fx.push({f2:'thorns', x:e.x, y:e.y, D:110, t:0, life:.35}); q.forEach(hit); } if (kind == 'storm') { const q = close(170, 2); [e].concat(q).forEach(z => X.fx.push({f2:'lightning', x:z.x, y:z.y - 10, D:90, t:0, life:.3})); q.forEach(hit); }
-    if (kind == 'water') { e.kx *= e.boss ? 1.1 : 1.9; e.ky *= e.boss ? 1.1 : 1.9; X.fx.push({f2:'bubble', x:e.x, y:e.y, D:90, t:0, life:.4}); } if (kind == 'shadow' && e.hp <= 0 && Math.random() < .3 && P.hp < X.maxHp()) { P.hp++; say('+', P.x, P.y - 26, '#c77dff'); } if (kind == 'star' && Math.random() < .4) { X.fx.push({f2:'light-wave', x:e.x, y:e.y, D:110, t:0, life:.4}); hit(e); } };
+    if (kind == 'water') { e.kx *= e.boss ? 1.1 : 1.9; e.ky *= e.boss ? 1.1 : 1.9; X.fx.push({f2:'bubble', x:e.x, y:e.y, D:90, t:0, life:.4}); } if (kind == 'shadow' && e.hp <= 0 && Math.random() < (gear.reap || .3) && P.hp < X.maxHp()) { P.hp++; say('+', P.x, P.y - 26, '#c77dff'); } if (kind == 'star' && Math.random() < .4) { X.fx.push({f2:'light-wave', x:e.x, y:e.y, D:110, t:0, life:.4}); hit(e); } };
   const M = {
     init() { recalc(); }, start() { recalc(); P.hp = S.hp == null ? X.maxHp() : Math.min(X.maxHp(), S.hp); P.arrows = X.quiver(); },
     swordHit(e, sw) { strike(e, sw.dmg, X.gear.el, Math.atan2(e.y - P.y, e.x - P.x)); }, arrowHit(e, s) { strike(e, s.dmg, X.gear.bel, Math.atan2(s.vy, s.vx)); },
