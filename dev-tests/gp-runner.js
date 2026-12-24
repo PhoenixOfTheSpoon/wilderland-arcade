@@ -22,12 +22,13 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await W(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, pictures, records, coats, no emoji', r && /How to play/.test(r.txt) && /Space, W or the up arrow/.test(r.txt) && /double jump/.test(r.txt) && /Hold the down arrow or S/.test(r.txt) && /20 for an acorn/.test(r.txt) && /Hanging log: duck/.test(r.txt) && r.pics == 6 && r.recs == '0|0 m|0|0|0|0' && r.sks == 'rust1,moss0,dusk0,gold0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, pictures, records, coats, no emoji', r && /How to play/.test(r.txt) && /Space, W or the up arrow/.test(r.txt) && /double jump/.test(r.txt) && /Hold the down arrow or S/.test(r.txt) && /20 for an acorn/.test(r.txt) && /Hanging log: duck/.test(r.txt) && r.pics == 6 && r.recs == '0|0 m|0|0|0|0' && r.sks == 'rust1,moss0,dusk0,gold0,frost0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && {sh:r.sh, ch:r.ch});
  ok('opening the card did not start a run', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=gold]', {force:true}); await W(150);
  ok('a locked coat cannot be picked', (await H('return g.coat')) == 'rust' && !(await H('return g.rec.sk')));
+ await p.evaluate(() => document.activeElement && document.activeElement.blur());   /* 42r: Space on a focused button of the card presses it; with nothing focused it closes the card */
  await p.keyboard.press(' '); await W(250);
  ok('Space under the card: the card closes, no run starts', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  await H('h.help(); return 1'); await W(150); await p.keyboard.press('Escape'); await W(300);
@@ -47,6 +48,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('capital S ducks, letting go stands up', d1 && !r.duck, {d1, d:r.duck});
  await p.keyboard.down('ArrowDown'); await W(80); const d2 = (await H('return g.duck')); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await W(80); r = await H('return g');
  ok('the window losing focus lets go of the duck', d2 && !r.duck && !r.kDuck, {d2, r:r.duck}); await p.keyboard.up('ArrowDown');
+ ok('42r: the window losing focus also pauses the run', r.paused === true, r.paused); await W(400); await p.keyboard.press(' '); await W(750);   /* go on: the press is not a jump, then 0.6 s of READY */
+ ok('42r: Space goes on after the pause', (await H('return !g.paused && g.readyT <= 0 && g.st == "play"')));
  // acorn, hit, duck under a hanging log
  const s0 = (await H('return g')).acorns; await H('h.set({item:{x:104, y:248}}); return 1'); await W(120); r = await H('return g');
  ok('an acorn: +1, a "+20" pops up, sparks fly', r.acorns == s0 + 1 && r.pops.includes('+20') && r.parts > 0 && r.score == r.m + r.acorns*20, r);
@@ -96,7 +99,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('a finished run leaves nothing saved', (await saved(p)) == null, await saved(p));
  if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.keyboard.up(' '); r = await H('return g'); await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await W(250); r = await card(p);
- ok('the card from the end screen shows the records and the open coat, and still fits', r && r.sks == 'rust1,moss1,dusk0,gold0' && /^[\d,]+\|[\d,]+ m\|\d+\|\d+\|[\d,]+\|1$/.test(r.recs) && r.sh <= r.ch + 1, r);
+ ok('the card from the end screen shows the records and the open coat, and still fits', r && r.sks == 'rust1,moss1,dusk0,gold0,frost0' && /^[\d,]+\|[\d,]+ m\|\d+\|\d+\|[\d,]+\|1$/.test(r.recs) && r.sh <= r.ch + 1, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
  await W(300); await p.click('[data-sk=rust]', {force:true}); await W(150); ok('an open coat can be picked', (await H('return g.coat')) == 'rust' && JSON.parse(await lsRec(p)).sk == 'rust');
  await p.keyboard.press('Enter'); await W(150); await p.keyboard.press('Enter'); await W(150); r = await H('return g');
