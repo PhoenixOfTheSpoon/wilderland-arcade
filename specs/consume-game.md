@@ -40,5 +40,14 @@ first playable with one vault.
 - Save: + top (the most vaults ever open), because a tab with the older game cuts `open` to 5.
 - ART (42j): all 58 pictures of consume-art-2.zip are in art/consume/ (83 files in all; the test checks that every one is used). World banners: banner() in the Vaults card and the new-world card. His new cabinet picture is title.webp (opening screen, help card), because the floor uses the matching painted covers in art/new/ from his Dec 22 pack.
 
+## Done: 43g VACUUMING PAYS (Jonah, Dec 24: "we need better system cause I barely get any loot from regular vaccum I just wait for auto vac")
+- Measured before: level 10 in Silver, a perfect bot by hand 106 loot/s, the Auto-Vac 149. The vault only made about 3.5 pieces a second, so hose levels did nothing. His picks: more treasure, combo, golden rush, big treasures, about 5 times the Auto-Vac, Auto-Vac left as it is.
+- Refill: 2.6 + 0.75 x Wider Hose + 0.15 x Suction pieces a second, x (1 + 3% x Turbo Hose), less when the floor is full. Tank base 40 -> 120.
+- Combo x1 to x5: +0.1 a second while pieces go in, -1 for a hit, fades 0.4 a second after 3 s without a piece. It multiplies pieces and the chest.
+- Golden Rush: after 45 s of real vacuuming, 10 s: hazards gone, refill and hose x1.6, 35% bars, 5% special. A full tank empties itself.
+- Big chest: every 40 s of play; hold the nozzle on it for 2.4 s: (100 + 20 x Suction level) coins x combo, straight into loot.
+- MEASURED AFTER (dev-tests/consume-pace.js, a clumsy bot that gets hit a lot, combo about 1.7): level 10 Silver 3.2 x the Auto-Vac, Crystal 4.6, Midnight 6.4, Black Hole 7.2; low levels 10 x and more. Holding a combo of 3 or 4 about doubles that.
+- The doors were priced on the Auto-Vac alone, so an active player now gets through them roughly twice as fast. Not changed.
+
 ## Next (waiting for Jonah)
 - Which cabinet picture he wants on the floor; a Clockwork world; a leaderboard; music.
