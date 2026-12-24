@@ -57,6 +57,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
    ev('pointerdown', 11, 200); ev('pointerdown', 12, 300); ev('pointerup', 11, 200); const a = h.gp(); ev('pointerup', 12, 300); const z = h.gp(); return [a.touching, a.touchX, z.touching]; });
  ok('two fingers: lifting the first does not stop the second', r[0] === true && Math.abs(r[1] - 300) < 1 && r[2] === false, r);
  await p.keyboard.down('ArrowRight'); await p.waitForTimeout(150); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); const x1 = await H('return g.ship.x'); await p.waitForTimeout(300); const x2 = await H('return g.ship.x'); await p.keyboard.up('ArrowRight');
+ ok('42k: leaving the window now also pauses', (await H('return g.paused'))); await H('h.set({padT:0}); h.resume(); h.set({readyT:0}); return 1');
  ok('no stuck key after the window loses focus', Math.abs(x1 - x2) < .5, [x1, x2]);
  await p.keyboard.down('D'); await p.waitForTimeout(250); await p.keyboard.up('D'); const x3 = await H('return g.ship.x'); ok('capital D moves the ship too (Caps Lock)', x3 > x2 + 20, [x2, x3]);
  // Animations off: no sparks
