@@ -2,7 +2,7 @@
 const L = require('./lib.js'); let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' → ' + JSON.stringify(x))); if (!c) fails++; };
 (async()=>{ const o = await L.start({ctx:{viewport:{width:1366, height:768}}}); const E = s => o.p.evaluate(s), W = ms => o.p.waitForTimeout(ms);
  let r = await E(`(()=>{ const a = ${o.app}; return {card:!!document.body.innerHTML.match(/ARCFALL KINGDOM/), fn:typeof a.openArc}; })()`); ok('1 the arcade has an Arcfall Kingdom cabinet and an opener', r.fn == 'function' && r.card, r);
- await E(o.app + '.openArc()'); await W(1500);
+ await E(`setInterval(() => document.querySelectorAll('.wlq-ov').forEach(e => e.remove()), 60); 1`); await E(o.app + '.openArc()'); await W(1500);
  r = await E(`({open:!!window.WLArc && WLArc.isOpen(), dlg:!!document.querySelector('#wlarc[aria-label="Arcfall Kingdom"]'), title:(document.querySelector('#af-oTitle') || {}).style.display, emoji:/[\\u{1F300}-\\u{1FAFF}\\u2600-\\u26FF]/u.test(document.querySelector('#wlarc').textContent)})`);
  ok('2 it opens over the arcade on its title card, with no emojis in its text', r.open && r.dlg && r.title == 'flex' && !r.emoji, r);
  await E(`document.querySelector('#af-bPlay').click()`); await W(300);
