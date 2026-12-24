@@ -23,7 +23,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p); if (r) console.log('   card', r.crit, r.foes, r.recs, r.sks, r.emoji, r.sh, r.ch);
- ok('the How to play button opens the card: rules, 10 critters, 6 rivals not met, records, card backs, no emoji', r && /How to play/.test(r.txt) && /blocks the next hit/.test(r.txt) && /fresh cards are dealt/.test(r.txt) && r.crit == 'Fox,Bear,Owl,Wolf,Deer,Eagle,Frog,Hedgehog,Dragon,Unicorn' && r.foes == '000000' && r.recs == '0,0,0,0,0' && r.sks == 'plain1,leaf0,pine0,star0,moon0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, 10 critters, 6 rivals not met, records, card backs, no emoji', r && /How to play/.test(r.txt) && /blocks the next hit/.test(r.txt) && /fresh cards are dealt/.test(r.txt) && r.crit == 'Fox,Bear,Owl,Wolf,Deer,Eagle,Frog,Hedgehog,Dragon,Unicorn' && r.foes == '000000' && r.recs == '0,0,0,0,0' && r.sks == 'plain1,leaf0,pine0,star0,moon0,sun0' && !r.emoji, r);
  ok('the card fits without scrolling and its button is on screen', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
  ok('the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -106,7 +106,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
  // the card: rivals met, records, picking a card back
  await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p); if (r) console.log('   card', r.foes, r.recs, r.sks, r.sh, r.ch);
- ok('the card shows the rivals met, the records and the open card backs', r && /^1{3,6}0*$/.test(r.foes) && r.foes.length == 6 && /Scorpion16 health/.test(r.txt) && r.recs.split(',')[0] != '0' && /^plain1,leaf1,pine[01],star0,moon0$/.test(r.sks) && r.sh <= r.ch + 1 && !r.emoji, r);
+ ok('the card shows the rivals met, the records and the open card backs', r && /^1{3,6}0*$/.test(r.foes) && r.foes.length == 6 && /Scorpion16 health/.test(r.txt) && r.recs.split(',')[0] != '0' && /^plain1,leaf1,pine[01],star0,moon0,sun0$/.test(r.sks) && r.sh <= r.ch + 1 && !r.emoji, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); r = await H('return g'); ok('picking Paw puts it on and keeps the card open', r.look == 'plain' && r.helpOpen, r);
  await p.click('[data-sk=star]', {force:true}); r = await H('return g'); ok('a card back that is not earned cannot be picked', r.look == 'plain', r);

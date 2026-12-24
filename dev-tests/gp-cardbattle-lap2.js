@@ -31,7 +31,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=cb-mstart]', {force:true}); ok('the locked Start button does nothing', (await H('return g.st')) == 'ready' && await hasCard(p));
  await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(150); c = await card(p);
- ok('the How to play tab: the old page with five card backs, still fits', c && /Remember where they were/.test(c.txt) && c.sks == 'plain1,leaf0,pine0,star0,moon0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
+ ok('the How to play tab: the old page with five card backs, still fits', c && /Remember where they were/.test(c.txt) && c.sks == 'plain1,leaf0,pine0,star0,moon0,sun0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card first', !(await hasCard(p)) && (await H('return g.st')) == 'ready' && !!(await p.evaluate(() => !!window.Arcade._dbg.cards)));
  // unlock (best stage 3) and start from the canvas button
  await H('h.set({rec:{bst:3}}); return 1'); r = await H('return g'); ok('reaching stage 3 opens the trail', r.moonOpen, r.rec);
@@ -89,7 +89,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.help(1); return 1'); await p.waitForTimeout(200); c = await card(p); if (c) console.log('   card', c.mfoe, c.mrec, c.start, c.note, c.sh, c.ch);
  ok('the Moon Trail page shows the four rivals, their twists and the records, and fits', c && c.mfoe == '1111' && /Swaps two cards after every miss/.test(c.txt) && /Heals 2 after every miss/.test(c.txt) && /4 of 4/.test(c.mrec) && c.start == '1' && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
- await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(150); c = await card(p); ok('the Moon card back is open on the first page, which still fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
+ await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(150); c = await card(p); ok('the Moon card back is open on the first page, which still fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.click('[data-sk=leaf]'); await p.waitForTimeout(150); ok('another card back can still be picked', (await H('return g.look')) == 'leaf'); await p.click('[data-sk=moon]'); await p.waitForTimeout(150);
  await p.click('[data-gp=cb-tab1]'); await p.waitForTimeout(150); await p.click('[data-gp=cb-mstart]'); await p.waitForTimeout(300); r = await H('return g');
