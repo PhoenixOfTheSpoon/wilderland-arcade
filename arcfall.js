@@ -125,7 +125,7 @@ const HTML = `<canvas id="af-cv"></canvas>
     <b>Look out for</b><span>A goblin with a sack of gold that runs away, a trader with rare things on the road, falling stars at night, and portals with three waves of monsters. An arrow at the edge of the screen points to them.</span>
     <b>Special moves</b><span>Learn them at a shrine. Each has its own key: Z slam, X blade dash, C rain of arrows, V whirlwind, R dragon breath, T ice burst, G thunder, Y shield, U wolf friend. You can also click or tap them. They need a moment to come back.</span>
     <b>Ore</b><span>Golems, gargoyles, strong monsters and chests drop it. Smiths use ore and coins to make your gear stronger, up to +10.</span>
-    <b>Bag</b><span>B opens it: wear a sword, a bow, armour and two charms, follow a quest, use potions. Quick keys: 1 red potion (hearts), 2 blue potion (speed), 3 bread.</span>
+    <b>Bag</b><span>B opens it: wear a sword, a bow, armour, a cloak over it and two charms (some armour and cloaks make a combo), follow a quest, use potions. Quick keys: 1 red potion (hearts), 2 blue potion (speed), 3 bread.</span>
     <b>Map</b><span>M shows the kingdom. P pauses.</span>
   </div>
   <button class="big" id="af-bHelpX">Got it</button>
