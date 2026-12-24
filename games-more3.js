@@ -600,8 +600,9 @@ A.register('skeeball', { mount(host, api){
   let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-skee-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
   const rn = k => Math.max(0, Math.floor(+REC[k] || 0));
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-skee-rec', JSON.stringify(REC)); } catch(e) {} };
-  const SK = [{k:'plain', n:'Plain', need:0}, {k:'stripe', n:'Striped', need:300}, {k:'cone', n:'Pinecone', need:500}, {k:'star', n:'Gold Star', need:700}];
-  const skNow = () => { const e = SK.find(x => x.k == REC.sk); return e && rn('bs') >= e.need ? e.k : 'plain'; };
+  const SK = [{k:'plain', n:'Plain', need:0}, {k:'stripe', n:'Striped', need:300}, {k:'cone', n:'Pinecone', need:500}, {k:'star', n:'Gold Star', need:700}, {k:'dot', n:'Polka', need:0, m:2}];   /* 43b: the fifth ball is earned by a Silver medal in Ring Caller (m = the medal it needs) */
+  const skHas = e => e.m ? rn('km') >= e.m : rn('bs') >= e.need;
+  const skNow = () => { const e = SK.find(x => x.k == REC.sk); return e && skHas(e) ? e.k : 'plain'; };
   let marks = [], pops = [], parts = [], hund = 0, gut = 0, rolled = 0, strk = 0, lastPow = -1, flI = -1, flT = 0, shT = 0, overT = 0, banT = 0, banTxt = '', banQ = [], newSk = '', newBest = false, best0 = 0, helpOpen = false, helpEl = null, resumed = false, bgC = null, bgSc = 0;
   // ---- 41j (Games Polish, lap 2): Moving Lights (a second game with its own best score: no points, tickets or save), prizes on the counter, a checked save that is handed back ----
   const ML_NEED = 200, ML_BALLS = 12, MB = {x:w/2 - 96, y:h/2 + 132, w:192, h:40};
@@ -621,7 +622,7 @@ A.register('skeeball', { mount(host, api){
     else { q.beginPath(); q.arc(0, -s*.86, s*.16, Math.PI, 0); q.stroke(); q.fillStyle = F('#E08A4A'); q.beginPath(); q.ellipse(0, s*.08, s*.72, s*.68, 0, 0, TAU); q.fill(); q.stroke(); q.lineWidth = Math.max(1, s*.1); q.beginPath(); q.ellipse(0, s*.08, s*.3, s*.68, 0, 0, TAU); q.stroke(); q.lineWidth = Math.max(1.5, s*.16); q.fillStyle = F('#8A5A3C'); q.beginPath(); q.rect(-s*.36, -s*.76, s*.72, s*.2); q.fill(); q.stroke(); q.beginPath(); q.rect(-s*.36, s*.7, s*.72, s*.2); q.fill(); q.stroke(); }
     q.restore(); };
   const beginLights = () => { if (st == 'play' || quiz || overT > 0 || helpOpen || __skip || !mlOpen()) return false; mode = 'm'; mD = 0; mScore = 0; mHits = 0; mBalls = ML_BALLS; mBest0 = rn('mb'); mNew = false; mPrize = ''; mFl = -1; marks = []; pops.length = 0; parts.length = 0; banT = 0; banQ.length = 0; flT = 0; phase = 'aim'; ball = null; pow = 0; lastPow = -1; st = 'play'; return true; };
-  const backToClassic = () => { if (mode != 'm' || st == 'play') return false; mode = 'c'; st = 'ready'; marks = []; pops.length = 0; parts.length = 0; banT = 0; banQ.length = 0; overT = 0; return true; };
+  const backToClassic = () => { if (mode == 'c' || st == 'play') return false; mode = 'c'; st = 'ready'; marks = []; pops.length = 0; parts.length = 0; banT = 0; banQ.length = 0; overT = 0; return true; };
   // a ball has stopped in Moving Lights: it scores for the light it lies in right now. Nothing here reaches the arcade score, the tickets or the quiz.
   const mLand = () => { const x = ball.x, y = ball.y, H2 = lightHit(x, y), got = H2.got; marks.push({x, y, got}); REC.mn = rn('mn') + 1;
     if (got) { mHits++; REC.mh = rn('mh') + 1; mFl = H2.at; flT = .7; burst(x, y, got >= 100 ? 26 : got >= 50 ? 14 : 8, got >= 100 ? 260 : 170, [LIGHTS[H2.at].col, '#FBF7EE', '#E2B84A']); if (got >= 100 && !A.lowFx) shT = .2; }
@@ -632,7 +633,51 @@ A.register('skeeball', { mount(host, api){
     if (mBalls <= 0) { st = 'over'; REC.mg = rn('mg') + 1; overT = .7; } else if (ML_BALLS - mBalls == 4 || ML_BALLS - mBalls == 8) banner('THE LIGHTS SPEED UP');
     saveRec(); };
   const mbShown = () => st != 'play' && !quiz && !__skip;
-  const mbPress = () => { if (overT > 0) return; if (mode == 'm') { backToClassic(); return; } if (!mlOpen()) { mbNote = 2.6; return; } beginLights(); };
+  const mbPress = () => { if (overT > 0) return; if (mode != 'c') { backToClassic(); return; } if (!mlOpen()) { mbNote = 2.6; cbNote = 0; return; } beginLights(); };
+  // ---- 43b (Games Polish, lap 3): Ring Caller (a third game: the booth calls a number, only that ring counts; own records, no points, tickets or save),
+  // a pause (round button, leaving the window, a hidden page), a ball trail, drawn medals and a megaphone, the Polka ball ----
+  const CALL_NEED = 300, CN = 12, CMED = [4, 7, 10], CB = {x:w/2 - 96, y:h/2 + 180, w:192, h:40}, PAUSE_AT = {x:38, y:494, r:15};
+  const MEDC = ['#CFC8B4', '#B9783F', '#C9CDD2', '#E2B84A'], MEDN = ['', 'Bronze', 'Silver', 'Gold'];
+  let kCalls = [], kRes = [], kI = 0, kHits = 0, kMed = 0, kNew = false, kBall = false, kBest0 = 0, cbNote = 0, paused = false, padT = 0, trail = [];
+  const callOpen = () => rn('bs') >= CALL_NEED || rn('kg') > 0;
+  const medOf = n => n >= CMED[2] ? 3 : n >= CMED[1] ? 2 : n >= CMED[0] ? 1 : 0;
+  const kCall = () => mode == 'k' && st == 'play' ? (kCalls[kI] || 0) : 0;
+  // every place a ball can stop (51 powers x 41 arrow angles) and the number it would score there, at today's ring size
+  const spots = () => { const o = []; for (let i = 0; i <= 50; i++) { const row = []; for (let j = 0; j <= 40; j++) { const L2 = landing(i/50, -.5 + j*.025), k = ringAt(L2.x, L2.y); row.push(k >= 0 ? RINGS[k].pts : 0); } o.push(row); } return o; };
+  // the numbers the caller may call: only rings with a fair share of those places (a ring that is nearly covered by the next one is never called)
+  const reach = () => { const S = spots(), n = {}; S.forEach(row => row.forEach(v => { n[v] = (n[v] || 0) + 1; })); return [10, 20, 30, 40, 50, 100].filter(v => (n[v] || 0) >= 60); };
+  const mkCalls = () => { const ok = reach(), base = []; if (!ok.length) ok.push(30); for (let i = 0; base.length < CN; i++) base.push(ok[i % ok.length]); let a = base; for (let n = 0; n < 80; n++) { a = base.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i + 1)), v = a[i]; a[i] = a[j]; a[j] = v; } if (ok.length < 2 || a.every((v, i) => !i || v != a[i - 1])) break; } return a; };
+  const callTone = () => { A.tone(660, .07, 'triangle', .04); setTimeout(() => { try { if (st == 'play') A.tone(880, .09, 'triangle', .04); } catch(e) {} }, 90); };
+  const beginCaller = () => { if (st == 'play' || quiz || overT > 0 || helpOpen || __skip || !callOpen()) return false; mode = 'k'; kCalls = mkCalls(); kRes = []; kI = 0; kHits = 0; kMed = 0; kNew = false; kBall = false; kBest0 = rn('kb'); marks = []; pops.length = 0; parts.length = 0; trail.length = 0; banT = 0; banQ.length = 0; flT = 0; flI = -1; phase = 'aim'; ball = null; pow = 0; lastPow = -1; paused = false; st = 'play'; callTone(); return true; };
+  // a ball has stopped in Ring Caller: it counts only when it lies in a ring with the called number. Nothing here reaches the arcade score, the tickets or the quiz.
+  const kLand = () => { const x = ball.x, y = ball.y, i = ringAt(x, y), got = i >= 0 ? RINGS[i].pts : 0, want = kCalls[kI], hit = got == want; marks.push({x, y, got:hit ? got : 0}); kRes.push(hit ? 1 : 0); REC.kn = rn('kn') + 1;
+    if (hit) { kHits++; REC.kh = rn('kh') + 1; flI = i; flT = .7; burst(x, y, want >= 100 ? 26 : 14, want >= 100 ? 260 : 170, [RCOL[i] || '#E2B84A', '#FBF7EE', '#E2B84A']); if (want >= 100 && !A.lowFx) shT = .2; }
+    pops.push({x:clamp(x, 88, w - 88), y:Math.max(118, y - 16), txt:hit ? 'Called it!' : got ? 'That is a '+got : 'Gutter!', col:hit ? '#E2B84A' : '#F3C2B8', big:false, life:1.25}); if (pops.length > 6) pops.shift();
+    A.sfx(hit ? 'win' : 'bad'); kI++; ball = null; phase = 'aim'; pow = 0;
+    if (kHits > rn('kb')) { REC.kb = kHits; if (kBest0 > 0 && !kNew) banner('NEW BEST'); kNew = true; }
+    const m = medOf(kHits); if (m > kMed) { kMed = m; banner(MEDN[m].toUpperCase() + ' MEDAL'); } if (m > rn('km')) { const b4 = rn('km'); REC.km = m; if (b4 < 2 && m >= 2) { kBall = true; REC.sk = 'dot'; banner('NEW BALL: POLKA'); } }
+    if (kI >= CN) { st = 'over'; REC.kg = rn('kg') + 1; overT = .7; } else callTone();
+    saveRec(); };
+  const cbShown = () => mbShown() && mode == 'c';
+  const cbPress = () => { if (overT > 0) return; if (!callOpen()) { cbNote = 2.6; mbNote = 0; return; } beginCaller(); };
+  // the pause: the arrow, the meter, the ball and the lights all wait. The 0.35 s guard keeps the press that paused from going on again.
+  const pause = () => { if (st != 'play' || quiz || helpOpen || paused) return false; paused = true; padT = .35; return true; };
+  const resume = () => { if (!paused || padT > 0) return false; paused = false; return true; };
+  const onBlur = () => { pause(); }, onVis = () => { if (document.hidden) pause(); };
+  window.addEventListener('blur', onBlur); document.addEventListener('visibilitychange', onVis);
+  // a medal on any canvas: two ribbons, a disc, a star. on = earned (grey when not)
+  const medalTo = (q, m, x, y, s, on) => { q.save(); q.translate(x, y); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = Math.max(1.5, s*.13);
+    q.fillStyle = on ? '#C9523F' : '#DCD6C4'; q.beginPath(); q.moveTo(-s*.62, -s); q.lineTo(-s*.14, -s); q.lineTo(s*.2, -s*.1); q.lineTo(-s*.28, -s*.1); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = on ? '#6FA3B5' : '#DCD6C4'; q.beginPath(); q.moveTo(s*.62, -s); q.lineTo(s*.14, -s); q.lineTo(-s*.2, -s*.1); q.lineTo(s*.28, -s*.1); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = on ? MEDC[m] : MEDC[0]; q.beginPath(); q.arc(0, s*.38, s*.6, 0, TAU); q.fill(); q.stroke();
+    q.fillStyle = on ? '#FBF7EE' : '#E6E0CF'; q.lineWidth = Math.max(1, s*.08); starPath(q, 0, s*.4, s*.34); q.fill(); q.stroke(); q.restore(); };
+  // the caller's megaphone
+  const megaTo = (q, x, y, s) => { q.save(); q.translate(x, y); q.rotate(-.22); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = Math.max(1.5, s*.16);
+    q.fillStyle = '#8A5A3C'; q.beginPath(); q.rect(-s*.5, s*.1, s*.3, s*.8); q.fill(); q.stroke();
+    q.fillStyle = '#C9523F'; q.beginPath(); q.moveTo(-s*.95, -s*.28); q.lineTo(s*.62, -s*.85); q.lineTo(s*.62, s*.85); q.lineTo(-s*.95, s*.28); q.closePath(); q.fill(); q.stroke();
+    q.fillStyle = '#F3EBD2'; q.beginPath(); q.ellipse(s*.62, 0, s*.24, s*.85, 0, 0, TAU); q.fill(); q.stroke(); q.restore(); };
+  const pauseScr = () => { g.fillStyle = '#3A2530'; g.fillRect(0, 0, w, h); g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); g.textAlign = 'center'; g.fillStyle = '#E2B84A'; g.font = '700 36px '+A.font; A.FT(g, 'PAUSED', w/2, h/2 - 20, w - 24);
+    g.fillStyle = '#FBF7EE'; g.font = '500 15px '+A.font; A.FT(g, TOUCH ? 'Tap to go on' : 'Click or press Space to go on', w/2, h/2 + 14, w - 28); A.FT(g, 'Nothing moved while you were away', w/2, h/2 + 38, w - 28); };
   const HB = {x:w/2 - 78, y:h/2 + 84, w:156, h:40};   /* the How to play button on the start and end screens */
   const ps = y => clamp((y - 60)/500, .62, 1);          /* a ball looks a little smaller at the far end of the board */
   const disc = (q, x, y, r, fill, lw) => { q.beginPath(); q.arc(x, y, r, 0, TAU); if (fill) { q.fillStyle = fill; q.fill(); } if (lw) { q.lineWidth = lw; q.stroke(); } };
@@ -645,6 +690,7 @@ A.register('skeeball', { mount(host, api){
     if (look == 'stripe') { q.fillStyle = '#C9523F'; q.fillRect(x - r, y - r*.6, r*2, r*.4); q.fillRect(x - r, y + r*.2, r*2, r*.4); }
     else if (look == 'cone') { q.strokeStyle = '#5E3C24'; q.lineWidth = Math.max(1, r*.14); for (let i = 0; i < 3; i++) for (let j = -1; j <= 1; j++) { q.beginPath(); q.arc(x + j*r*.75 + (i % 2 ? r*.37 : 0), y - r*1.05 + i*r*.62, r*.42, .15*Math.PI, .85*Math.PI); q.stroke(); } }
     else if (look == 'star') { q.fillStyle = '#FBF7EE'; q.strokeStyle = INK; q.lineWidth = Math.max(1, r*.12); starPath(q, x, y + r*.04, r*.62); q.fill(); q.stroke(); }
+    else if (look == 'dot') { q.fillStyle = '#6FA3B5'; [[-.38, -.32], [.42, -.12], [-.06, .46]].forEach(d => { q.beginPath(); q.arc(x + d[0]*r, y + d[1]*r, r*.26, 0, TAU); q.fill(); }); }
     else { q.fillStyle = '#C9523F'; q.beginPath(); q.arc(x - r*.28, y - r*.28, r*.36, 0, TAU); q.fill(); }
     q.restore(); q.strokeStyle = INK; q.lineWidth = Math.max(1.5, r*.2); q.beginPath(); q.arc(x, y, r, 0, TAU); q.stroke(); };
   const boardPath = (q, d) => { q.beginPath(); q.moveTo(20 + d, 60 + d); q.lineTo(400 - d, 60 + d); q.lineTo(400 - d, 440 - d*.4); q.lineTo(296 - d*.5, 500 - d); q.lineTo(124 + d*.5, 500 - d); q.lineTo(20 + d, 440 - d*.4); q.closePath(); };
@@ -674,7 +720,7 @@ A.register('skeeball', { mount(host, api){
     if (strk == 3 || strk == 6 || strk == 9) banner(strk + ' IN A ROW');
     saveRec(); };
   const endRun = () => { REC.g = rn('g') + 1; saveRec(); overT = .7; };
-  const fxStep = dt => { if (flT > 0) flT -= dt; if (shT > 0) shT -= dt; if (overT > 0) overT -= dt; if (mbNote > 0) mbNote -= dt;
+  const fxStep = dt => { if (flT > 0) flT -= dt; if (shT > 0) shT -= dt; if (overT > 0) overT -= dt; if (mbNote > 0) mbNote -= dt; if (cbNote > 0) cbNote -= dt;
     if (banT > 0) { banT -= dt; if (banT <= 0 && banQ.length) { banTxt = banQ.shift(); banT = 1.7; } }
     for (let i = pops.length - 1; i >= 0; i--) { pops[i].life -= dt; pops[i].y -= 22*dt; if (pops[i].life <= 0) pops.splice(i, 1); }
     for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; if (q.life <= 0) { parts.splice(i, 1); continue; } q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= Math.pow(.05, dt); q.vy *= Math.pow(.05, dt); } };
@@ -682,15 +728,19 @@ A.register('skeeball', { mount(host, api){
   const overlay = (big, lines, tint) => { g.fillStyle = 'rgba(1,86,64,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, big, w/2, h/2 - 70, w - 24);
     g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, w/2, h/2 - 34 + i*23, w - 28));
     g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, HB.x, HB.y, HB.w, HB.h, 20); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y + 25);
-    if (mbShown()) { const open = mode == 'm' || mlOpen(); g.globalAlpha = open ? 1 : .6; g.fillStyle = '#E2B84A'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, MB.x, MB.y, MB.w, MB.h, 20); g.fill(); g.stroke(); g.fillStyle = INK; g.font = '700 15px '+A.font; A.FT(g, mode == 'm' ? 'Back to the rings' : 'Moving Lights', w/2, MB.y + 25, MB.w - 16); g.globalAlpha = 1;
-      if (mbNote > 0 && !open) { g.fillStyle = '#fff'; g.font = '600 13px '+A.font; A.FT(g, 'Score '+ML_NEED+' in one game to open it', w/2, MB.y + 60, w - 28); } } };
+    if (mbShown()) { const open = mode != 'c' || mlOpen(); g.globalAlpha = open ? 1 : .6; g.fillStyle = '#E2B84A'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, MB.x, MB.y, MB.w, MB.h, 20); g.fill(); g.stroke(); g.fillStyle = INK; g.font = '700 15px '+A.font; A.FT(g, mode != 'c' ? 'Back to the rings' : 'Moving Lights', w/2, MB.y + 25, MB.w - 16); g.globalAlpha = 1;
+      if (cbShown()) { const co = callOpen(); g.globalAlpha = co ? 1 : .6; g.fillStyle = '#E08A4A'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, CB.x, CB.y, CB.w, CB.h, 20); g.fill(); g.stroke(); megaTo(g, CB.x + 30, CB.y + 20, 10); g.fillStyle = INK; g.font = '700 15px '+A.font; A.FT(g, 'Ring Caller', w/2 + 12, CB.y + 25, CB.w - 60); g.globalAlpha = 1;
+        if (cbNote > 0 && !co) { g.fillStyle = '#fff'; g.font = '600 13px '+A.font; A.FT(g, 'Score '+CALL_NEED+' in one game to open it', w/2, CB.y + 58, w - 28); } }
+      if (mbNote > 0 && !open) { g.fillStyle = '#fff'; g.font = '600 13px '+A.font; A.FT(g, 'Score '+ML_NEED+' in one game to open it', w/2, CB.y + 58, w - 28); } } };
   const draw = () => { const sc = ringScale(), look = skNow(); if (!bgC || bgSc != sc) { bgC = mkBg(sc); bgM = null; bgSc = sc; } if (mode == 'm' && !bgM) bgM = mkBg(sc, true);
     g.save(); if (shT > 0 && !A.lowFx) g.translate((Math.random() - .5)*5*shT/.2, (Math.random() - .5)*5*shT/.2);
     g.drawImage(mode == 'm' ? bgM : bgC, 0, 0, w, h);
     { const pb = rn('mb'); PRIZES.forEach((e, i) => { if (pb >= e.need) prizeTo(g, e.k, 20 + i*27, 544, 12); }); }   /* 41j: the prizes you have won stand on the counter */
     for (let i = 0; i < 12; i++) { const lit = A.lowFx ? i % 3 == 0 : (flT > 0 && (mode == 'm' ? mFl == 2 : flI >= 0 && flI < 3) ? Math.floor(t*10 + i) % 2 == 0 : Math.floor(t*4 + i) % 3 == 0); g.strokeStyle = INK; disc(g, 30 + i*33, 50, 5, lit ? '#FFE27A' : '#A98447', 2); }
     if (mode == 'm') { g.textAlign = 'center'; for (let i = 0; i < LIGHTS.length; i++) { const p2 = lightAt(i); g.strokeStyle = 'rgba(251,247,238,.28)'; g.lineWidth = 2; g.setLineDash([3, 9]); g.beginPath(); g.moveTo(32, p2.y); g.lineTo(388, p2.y); g.stroke(); g.setLineDash([]); g.strokeStyle = INK; disc(g, p2.x, p2.y, p2.r, LIGHTS[i].col, 2.5); g.strokeStyle = 'rgba(43,42,38,.45)'; disc(g, p2.x, p2.y, p2.r - 5, null, 1.5); g.fillStyle = INK; g.font = '800 '+(i == 2 ? 13 : 15)+'px '+A.font; g.fillText(String(p2.pts), p2.x, p2.y + 5); if (flT > 0 && mFl == i) { g.globalAlpha = Math.min(1, flT/.5)*.8; g.strokeStyle = '#FBF7EE'; disc(g, p2.x, p2.y, p2.r - 4, null, 5); g.globalAlpha = 1; } } }
-    if (mode == 'c' && flT > 0 && flI >= 0) { const R = RINGS[flI]; g.globalAlpha = Math.min(1, flT/.5)*.8; g.strokeStyle = '#FBF7EE'; disc(g, R.x, R.y, R.r*sc - 4, null, 5); g.globalAlpha = 1; }
+    if (mode == 'k' && st == 'play') { const want = kCall(); g.strokeStyle = '#FBF7EE'; g.lineWidth = 3.5; g.setLineDash([7, 7]); g.lineDashOffset = A.lowFx ? 0 : -t*16; RINGS.forEach(R => { if (R.pts == want) disc(g, R.x, R.y, R.r*sc - 1, null, 3.5); }); g.setLineDash([]); g.lineDashOffset = 0;
+      for (let i = 0; i < CN; i++) { g.strokeStyle = INK; disc(g, 122 + i*16, 78, i == kI ? 6 : 5, i < kRes.length ? (kRes[i] ? '#E2B84A' : '#7A4A36') : i == kI ? '#FBF7EE' : '#48655E', 2); } }
+    if (mode != 'm' && flT > 0 && flI >= 0) { const R = RINGS[flI]; g.globalAlpha = Math.min(1, flT/.5)*.8; g.strokeStyle = '#FBF7EE'; disc(g, R.x, R.y, R.r*sc - 4, null, 5); g.globalAlpha = 1; }
     for (const m of marks) { const r2 = 12*ps(m.y); disc(g, m.x + 1.5, m.y + 2.5, r2, 'rgba(43,42,38,.25)'); ballTo(g, m.x, m.y, r2, look); }
     if (st == 'play' && phase != 'roll' && A.diff == 'easy') { const L2 = landing(phase == 'aim' ? .5 : pow, ang); g.strokeStyle = 'rgba(251,247,238,.6)'; g.setLineDash([5,7]); g.lineWidth = 2; g.beginPath(); g.moveTo(210, 545); g.lineTo(L2.x, L2.y); g.stroke(); g.setLineDash([]); g.strokeStyle = '#FBF7EE'; g.lineWidth = 2.5; g.beginPath(); g.arc(L2.x, L2.y, 10, 0, TAU); g.stroke(); }
     if (st == 'play' && phase != 'roll') { g.save(); g.translate(210, 560); g.rotate(ang); g.fillStyle = phase == 'power' ? '#E2B84A' : '#D5F367'; g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -84); g.lineTo(-13, -60); g.lineTo(-4.5, -60); g.lineTo(-4.5, -20); g.lineTo(4.5, -20); g.lineTo(4.5, -60); g.lineTo(13, -60); g.closePath(); g.fill(); g.stroke(); g.restore();
@@ -701,27 +751,32 @@ A.register('skeeball', { mount(host, api){
       if (lastPow >= 0) { const y = 458.5 + 115*(1 - lastPow); g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(370, y); g.lineTo(361, y - 5.5); g.lineTo(361, y + 5.5); g.closePath(); g.fill(); g.stroke(); }
       g.globalAlpha = 1; g.fillStyle = '#FBF7EE'; g.font = '700 10px '+A.font; g.textAlign = 'center'; A.FT(g, 'POWER', 383, 591);
       pill(112, 579, 196, 19, '#FBF7EE'); g.fillStyle = INK; g.font = '700 12px '+A.font; A.FT(g, phase == 'aim' ? (TOUCH ? 'TAP to lock the aim' : 'SPACE or CLICK: lock the aim') : (TOUCH ? 'TAP to roll!' : 'SPACE or CLICK: roll!'), 210, 593); }
+    if (ball && !A.lowFx) for (let i = 0; i < trail.length; i++) { g.globalAlpha = .05 + .22*i/trail.length; disc(g, trail[i][0], trail[i][1], 12*ps(trail[i][1])*(.45 + .5*i/trail.length), '#FBF7EE'); } g.globalAlpha = 1;
     if (ball) { const r2 = ball.r*ps(ball.y); disc(g, ball.x + 1.5, ball.y + 2.5, r2, 'rgba(43,42,38,.25)'); ballTo(g, ball.x, ball.y, r2, look); }
     for (const q of parts) { g.globalAlpha = Math.min(1, q.life/.3); g.fillStyle = q.col; g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.rect(q.x - q.sz, q.y - q.sz, q.sz*2, q.sz*2); g.fill(); g.stroke(); } g.globalAlpha = 1;
     for (const q of pops) { g.globalAlpha = Math.min(1, q.life/.35); g.font = '800 '+(q.big ? 30 : 22)+'px '+A.font; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 5; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.col; g.fillText(q.txt, q.x, q.y); } g.globalAlpha = 1;
     g.restore();
     // score and balls
-    g.font = '700 15px '+A.font; pill(8, 6, 108, 26, '#FBF7EE'); g.fillStyle = INK; g.textAlign = 'center'; A.FT(g, A.fmt((mode == 'm' ? mScore : score)||0)+' pts', 62, 24, 96);
-    { const bNow = mode == 'm' ? mBalls : (balls||0), lastB = st == 'play' && bNow == 1; pill(w - 116, 6, 108, 26, lastB ? '#E2B84A' : '#FBF7EE'); g.fillStyle = INK; if (lastB) { g.font = '700 13px '+A.font; A.FT(g, 'LAST BALL', w - 62, 24, 96); } else { ballTo(g, w - 98, 19, 8, look); g.font = '700 15px '+A.font; g.fillStyle = INK; A.FT(g, 'Balls '+bNow, w - 52, 24, 70); } }
+    g.font = '700 15px '+A.font; pill(8, 6, 108, 26, '#FBF7EE'); g.fillStyle = INK; g.textAlign = 'center'; A.FT(g, mode == 'k' ? kHits+' of '+CN : A.fmt((mode == 'm' ? mScore : score)||0)+' pts', 62, 24, 96);
+    if (mode == 'k' && st == 'play') { pill(124, 6, 172, 26, '#E2B84A'); megaTo(g, 146, 19, 8); g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 15px '+A.font; A.FT(g, 'ROLL A '+kCall(), 222, 24, 118); }
+    if (st == 'play' && !quiz) { g.strokeStyle = INK; disc(g, PAUSE_AT.x, PAUSE_AT.y, PAUSE_AT.r, '#FBF7EE', 2.5); g.fillStyle = INK; g.fillRect(PAUSE_AT.x - 6, PAUSE_AT.y - 7, 4.5, 14); g.fillRect(PAUSE_AT.x + 1.5, PAUSE_AT.y - 7, 4.5, 14); }
+    { const bNow = mode == 'k' ? CN - kI : mode == 'm' ? mBalls : (balls||0), lastB = st == 'play' && bNow == 1; pill(w - 116, 6, 108, 26, lastB ? '#E2B84A' : '#FBF7EE'); g.fillStyle = INK; if (lastB) { g.font = '700 13px '+A.font; A.FT(g, 'LAST BALL', w - 62, 24, 96); } else { ballTo(g, w - 98, 19, 8, look); g.font = '700 15px '+A.font; g.fillStyle = INK; A.FT(g, 'Balls '+bNow, w - 52, 24, 70); } }
     if (banT > 0 && st == 'play') { const k = Math.min(1, (1.7 - banT)/.12), a2 = Math.min(1, banT/.25); g.globalAlpha = a2; pill(w/2 - 115*k, 62, 230*k, 28, '#E2B84A'); if (k >= 1) { g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 14px '+A.font; A.FT(g, banTxt, w/2, 81, 214); } g.globalAlpha = 1; }
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke();
     const go = TOUCH ? 'Tap' : 'Click or press Space';
     if (st == 'ready') overlay('CARNIVAL TOSS', __skip ? ['Saved game', go+' to continue'] : [go+' to lock the swinging arrow,', 'then again to set the power and roll', 'Stop the ball inside a ring to score', (9 + A.U('balls'))+' balls  ·  '+go+' to start']);
-    if (st == 'over' && mode == 'm') overlay(mNew ? 'NEW BEST!' : 'LIGHTS OUT', [A.fmt(mScore)+' points', mHits+' of '+ML_BALLS+' balls stopped in a light', 'Best score: '+A.fmt(rn('mb')), mPrize ? 'New prize: '+mPrize+'!' : '', go+' to play again'].filter(Boolean), mNew ? '#E2B84A' : null);
-    else if (st == 'over') overlay(newBest && score > 0 ? 'NEW BEST!' : 'NICE ROLLING', [A.fmt(score)+' points', hund+(hund == 1 ? ' hundred' : ' hundreds')+'  ·  '+gut+(gut == 1 ? ' gutter' : ' gutters'), 'Best score: '+A.fmt(rn('bs')), newSk ? 'New ball: '+newSk+'!' : '', go+' to play again'].filter(Boolean), newBest && score > 0 ? '#E2B84A' : null); };
+    if (st == 'over' && mode == 'k') { overlay(kNew ? 'NEW BEST!' : 'ALL CALLED', [kHits+' of '+CN+' called rings', kMed ? MEDN[kMed]+' medal' : 'Bronze medal at '+CMED[0]+' rings', 'Best game: '+rn('kb')+' of '+CN, kBall ? 'New ball: Polka!' : '', go+' to play again'].filter(Boolean), kNew ? '#E2B84A' : null); if (kMed) medalTo(g, kMed, w/2, h/2 - 142, 26, true); }
+    else if (st == 'over' && mode == 'm') overlay(mNew ? 'NEW BEST!' : 'LIGHTS OUT', [A.fmt(mScore)+' points', mHits+' of '+ML_BALLS+' balls stopped in a light', 'Best score: '+A.fmt(rn('mb')), mPrize ? 'New prize: '+mPrize+'!' : '', go+' to play again'].filter(Boolean), mNew ? '#E2B84A' : null);
+    else if (st == 'over') overlay(newBest && score > 0 ? 'NEW BEST!' : 'NICE ROLLING', [A.fmt(score)+' points', hund+(hund == 1 ? ' hundred' : ' hundreds')+'  ·  '+gut+(gut == 1 ? ' gutter' : ' gutters'), 'Best score: '+A.fmt(rn('bs')), newSk ? 'New ball: '+newSk+'!' : '', go+' to play again'].filter(Boolean), newBest && score > 0 ? '#E2B84A' : null);
+    if (paused) pauseScr(); };
   const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = pg => { if (helpOpen || st == 'play') return; helpOpen = true; if (pg === 0 || pg === 1) helpPage = pg; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const openHelp = pg => { if (helpOpen || st == 'play') return; helpOpen = true; if (pg === 0 || pg === 1 || pg === 2) helpPage = pg; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'sk-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:396px;max-height:580px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); { let dn = false; helpEl.onpointerdown = e => { dn = e.target == helpEl; }; helpEl.onclick = e => { if (dn && e.target == helpEl) closeHelp(); dn = false; }; }   /* 41j: only a press that began on the backdrop closes the card */
     const line = (hd, tx) => { const d = mk('div', 'font-size:12px;line-height:1.27;margin:0 0 4px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
-    { const top = mk('div', 'display:flex;align-items:center;gap:6px;margin:0 0 4px'); top.appendChild(mk('div', 'font-size:17px;font-weight:700;flex:1', helpPage ? 'Moving Lights' : 'How to play'));
-      ['Carnival Toss', 'Moving Lights'].forEach((n, i) => { const tb = mk('button', 'border:'+(helpPage == i ? '2.5px' : '1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage == i ? '#F6E3A1' : '#EDE9D8')+';padding:2px 9px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:pointer', n); tb.dataset.gp = 'sk-tab'+i; tb.onclick = () => { closeHelp(); openHelp(i); }; top.appendChild(tb); }); card.appendChild(top); }
+    { const top = mk('div', 'display:flex;align-items:center;gap:4px;margin:0 0 4px'); top.appendChild(mk('div', 'font-size:15px;font-weight:700;flex:1;white-space:nowrap', helpPage == 2 ? 'Ring Caller' : helpPage ? 'Moving Lights' : 'How to play'));
+      ['Carnival Toss', 'Moving Lights', 'Ring Caller'].forEach((n, i) => { const tb = mk('button', 'border:'+(helpPage == i ? '2.5px' : '1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage == i ? '#F6E3A1' : '#EDE9D8')+';padding:2px 6px;white-space:nowrap;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:pointer', n); tb.dataset.gp = 'sk-tab'+i; tb.dataset.live = '1'; tb.onclick = () => { closeHelp(); openHelp(i); }; top.appendChild(tb); }); card.appendChild(top); }
     if (!helpPage) {
     line('Aim.', 'An arrow swings left and right. '+(TOUCH ? 'Tap' : 'Click, or press Space or Enter,')+' to lock it.');
     line('Power.', 'Then the meter on the right fills and empties. '+(TOUCH ? 'Tap' : 'Click or press Space')+' again to roll. More power rolls farther: about half reaches the middle rings, about 85% the gold 100s at the back. Full power rolls past everything.');
@@ -737,12 +792,12 @@ A.register('skeeball', { mount(host, api){
     [['Best score', rn('bs'), 'bs'], ['Most 100s in a game', rn('bh'), 'bh'], ['Scoring balls in a row', rn('ls'), 'ls'], ['100s in all', rn('h'), 'h'], ['Balls rolled', rn('n'), 'n'], ['Games finished', rn('g'), 'g']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 2px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
     card.appendChild(grid);
     card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:5px 0 3px', 'Your ball (a better best score earns more)'));
-    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur = skNow();
-    SK.forEach(e => { const open = rn('bs') >= e.need, bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+    const row = mk('div', 'display:grid;grid-template-columns:repeat('+SK.length+',1fr);gap:4px'); const cur = skNow();
+    SK.forEach(e => { const open = skHas(e), bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 1px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
       const cv = document.createElement('canvas'); cv.width = 60; cv.height = 60; cv.style.cssText = 'width:30px;height:30px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); ballTo(q, 15, 15, 12, e.k);
-      bt.append(cv, mk('div', '', open ? e.n : e.need+' points')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+      bt.append(cv, mk('div', '', open ? e.n : e.m ? 'Silver caller' : e.need+' points')); if (open) bt.dataset.live = '1'; if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
     card.appendChild(row);
-    } else {
+    } else if (helpPage == 1) {
       const big = (hd, tx) => { const d = mk('div', 'font-size:12.5px;line-height:1.32;margin:0 0 5px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
       big('The lights.', 'Three round lights slide from side to side across the board: a wide 20 at the front, a 50 in the middle and a small 100 at the back.');
       big('Score.', 'A ball scores when it stops inside a light. The ball takes a moment to roll, so aim for where the light WILL be.');
@@ -757,20 +812,40 @@ A.register('skeeball', { mount(host, api){
       PRIZES.forEach(e => { const won = rn('mb') >= e.need, d = mk('div', 'font-size:11px;font-weight:700'), cv = document.createElement('canvas'); cv.width = 96; cv.height = 96; cv.style.cssText = 'width:48px;height:48px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); prizeTo(q, e.k, 24, 24, 19, !won); d.dataset.prize = e.k; d.dataset.won = won ? '1' : '0'; d.append(cv, document.createTextNode(won ? e.n : e.need+' points')); sh.appendChild(d); });
       card.appendChild(sh);
       card.appendChild(mk('div', 'font-size:11.5px;margin:4px 0 0', 'Prizes you have won stand on the counter of the booth.'));
-      if (mlOpen() && !__skip && !quiz && mode == 'c') { const go2 = mk('button', 'display:block;margin:8px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#E2B84A;color:'+INK, 'Play Moving Lights'); go2.dataset.gp = 'sk-mgo'; go2.onclick = () => { closeHelp(); overT = 0; beginLights(); }; card.appendChild(go2); }
+      if (mlOpen() && !__skip && !quiz && mode == 'c') { const go2 = mk('button', 'display:block;margin:8px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#E2B84A;color:'+INK, 'Play Moving Lights'); go2.dataset.gp = 'sk-mgo'; go2.dataset.live = '1'; go2.onclick = () => { closeHelp(); overT = 0; beginLights(); }; card.appendChild(go2); }
       else if (!mlOpen()) { const lk = mk('div', 'font-size:12.5px;font-weight:700;margin:8px 0 0;text-align:center', 'Opens when your best Carnival Toss score reaches '+ML_NEED+'.'); lk.dataset.gp = 'sk-mlock'; card.appendChild(lk); }
       else if (__skip) { const lk = mk('div', 'font-size:12.5px;font-weight:700;margin:8px 0 0;text-align:center', 'Finish your saved game first.'); lk.dataset.gp = 'sk-mwait'; card.appendChild(lk); }
+    } else {
+      const big = (hd, tx) => { const d = mk('div', 'font-size:12.5px;line-height:1.32;margin:0 0 5px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
+      { const pic = document.createElement('canvas'); pic.width = 120; pic.height = 96; pic.style.cssText = 'width:60px;height:48px;float:right;margin:0 0 2px 8px'; pic.dataset.gp = 'sk-kpic'; const q = pic.getContext('2d'); q.scale(2, 2); megaTo(q, 28, 24, 19); card.appendChild(pic); }
+      big('The caller.', 'The booth calls a number. Stop your ball in a ring with that number. The called ring wears a dotted white line.');
+      big('Only that ring.', 'Any other ring counts for nothing, even a higher one. Where rings overlap, the higher number still wins the ball, so a low ring is only open at its edge: roll softly and lean the arrow.');
+      big('Calls.', 'Every game has '+CN+' calls, one ball each. The row of dots at the top of the board shows which calls you landed.');
+      big('Medals.', 'Bronze for '+CMED[0]+' called rings in one game, Silver for '+CMED[1]+', Gold for '+CMED[2]+'. Silver earns the Polka ball.');
+      big('Just for fun.', 'Ring Caller keeps its own records. It gives no arcade points and no tickets, and it never changes a saved Carnival Toss game.');
+      const ms = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center;margin:6px 0 0;clear:both'); ms.dataset.gp = 'sk-meds'; ms.dataset.m = rn('km');
+      [1, 2, 3].forEach(m => { const got = rn('km') >= m, d = mk('div', 'font-size:11px;font-weight:700;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:4px 2px 3px'), cv = document.createElement('canvas'); cv.width = 88; cv.height = 88; cv.style.cssText = 'width:44px;height:44px;display:block;margin:0 auto 1px'; const q = cv.getContext('2d'); q.scale(2, 2); medalTo(q, m, 22, 22, 18, got); d.dataset.medal = m; d.dataset.got = got ? '1' : '0'; d.append(cv, document.createTextNode(MEDN[m]+': '+CMED[m - 1]+' rings')); ms.appendChild(d); });
+      card.appendChild(ms);
+      card.appendChild(mk('div', 'font-size:13px;font-weight:700;margin:7px 0 3px', 'Your Ring Caller records on this device'));
+      const grid = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center'); grid.dataset.gp = 'sk-krec';
+      [['Best game (of '+CN+')', rn('kb'), 'kb'], ['Called rings in all', rn('kh'), 'kh'], ['Games finished', rn('kg'), 'kg']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 2px'); d.append(mk('div', 'font-size:15px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:10.5px;font-weight:600', n)); d.firstChild.dataset.krec = k; grid.appendChild(d); });
+      card.appendChild(grid);
+      if (callOpen() && !__skip && !quiz && mode != 'm') { const go2 = mk('button', 'display:block;margin:8px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#E08A4A;color:'+INK, 'Play Ring Caller'); go2.dataset.gp = 'sk-kgo'; go2.dataset.live = '1'; go2.onclick = () => { closeHelp(); overT = 0; if (mode == 'k') st = 'over'; beginCaller(); }; card.appendChild(go2); }
+      else if (!callOpen()) { const lk = mk('div', 'font-size:12.5px;font-weight:700;margin:8px 0 0;text-align:center', 'Opens when your best Carnival Toss score reaches '+CALL_NEED+'.'); lk.dataset.gp = 'sk-klock'; card.appendChild(lk); }
+      else if (__skip) { const lk = mk('div', 'font-size:12.5px;font-weight:700;margin:8px 0 0;text-align:center', 'Finish your saved game first.'); lk.dataset.gp = 'sk-kwait'; card.appendChild(lk); }
     }
-    const ok = mk('button', 'display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'sk-ok'; ok.onclick = closeHelp; card.appendChild(ok);
+    const ok = mk('button', 'display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'sk-ok'; ok.dataset.live = '1'; ok.onclick = closeHelp; card.appendChild(ok);
     helpEl.appendChild(card); wrap.appendChild(helpEl); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
-  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { const f = document.activeElement; let live = false; try { live = e.key != 'Escape' && !!f && !!helpEl && helpEl.contains(f) && !!f.dataset.live && f.matches(':focus-visible'); } catch(e2) {}
+    if (live) { e.stopPropagation(); e.stopImmediatePropagation(); return; }   /* 43b: Enter or Space presses a card button reached with Tab */
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
   window.addEventListener('keydown', helpKey, true);
 
   const reset = () => { newSk = ''; pops.length = 0; parts.length = 0; banT = 0; banQ.length = 0; flT = 0; newBest = false; best0 = rn('bs'); if (__skip) { __skip = false; keep = null; return; } badSnap = null; balls = 9 + A.U('balls'); score = 0; phase = 'aim'; rnd++; api.score(0); marks = []; hund = 0; gut = 0; rolled = 0; strk = 0; lastPow = -1; };
   // a game starts (or a saved one goes on) unless the card is open, a question is up, or the end screen has only just appeared (0.7 s)
-  const begin = () => { if (helpOpen || quiz || overT > 0) return; if (mode == 'm') { beginLights(); return; } reset(); st = 'play'; };
-  const press = () => { if (st != 'play') { begin(); return; } if (quiz) return;
+  const begin = () => { if (helpOpen || quiz || overT > 0) return; if (mode == 'm') { beginLights(); return; } if (mode == 'k') { beginCaller(); return; } reset(); st = 'play'; };
+  const press = () => { if (paused) { resume(); return; } if (st != 'play') { begin(); return; } if (quiz) return;
     if (phase == 'aim') { phase = 'power'; A.tone(520,.04,'square',.03); } else if (phase == 'power') { const sp = launchSpeed(pow); ball = {x:210, y:560, vx:Math.sin(ang)*sp*.35, vy:-sp, r:12, z:0}; phase = 'roll'; lastPow = pow; A.tone(200,.2,'triangle',.05); } };
   // stopping distance grows evenly with power (decel 260 px/s², ball scores when it slows to 40 px/s)
   const GRAV = 260, stopDist = pw => 150 + pw*340, launchSpeed = pw => Math.sqrt(2*GRAV*stopDist(pw) + 40*40);
@@ -778,16 +853,17 @@ A.register('skeeball', { mount(host, api){
   const landing = (pw, a) => { const sp = launchSpeed(pw), t2 = (sp - 40)/GRAV; let x = 210 + Math.sin(a)*sp*.35*t2*Math.pow(.2, Math.max(0, t2 - 0.4)*0); return {x: Math.max(30, Math.min(390, x)), y: 560 - stopDist(pw)}; };
   // 38w: a held key no longer counts as a second press (holding Space used to lock the aim and roll at once with almost no power)
   const offK = A.keys(e => { if (e.type == 'keydown' && (e.key == ' ' || e.key == 'Enter') && !e.repeat) press(); });
-  c.addEventListener('pointerdown', e => { if (helpOpen) return; if (st != 'play') { const q = pt(c, e, w, h); if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(mode == 'm' ? 1 : 0); return; } if (mbShown() && q.x >= MB.x && q.x <= MB.x + MB.w && q.y >= MB.y && q.y <= MB.y + MB.h) { mbPress(); return; } } press(); });
-  const scoreBall = () => { if (mode == 'm') { mLand(); return; } let got = 0; for (const R of RINGS) if (Math.hypot(ball.x - R.x, ball.y - R.y) < R.r*ringScale() - 4) { got = Math.max(got, R.pts); }
+  c.addEventListener('pointerdown', e => { if (helpOpen) return; if (paused) { resume(); return; } if (st == 'play' && !quiz) { const q = pt(c, e, w, h); if (Math.hypot(q.x - PAUSE_AT.x, q.y - PAUSE_AT.y) <= PAUSE_AT.r + 4) { pause(); return; } }
+    if (st != 'play') { const q = pt(c, e, w, h); if (cbShown() && q.x >= CB.x && q.x <= CB.x + CB.w && q.y >= CB.y && q.y <= CB.y + CB.h) { cbPress(); return; } if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { openHelp(mode == 'k' ? 2 : mode == 'm' ? 1 : 0); return; } if (mbShown() && q.x >= MB.x && q.x <= MB.x + MB.w && q.y >= MB.y && q.y <= MB.y + MB.h) { mbPress(); return; } } press(); });
+  const scoreBall = () => { trail.length = 0; if (mode == 'k') { kLand(); return; } if (mode == 'm') { mLand(); return; } let got = 0; for (const R of RINGS) if (Math.hypot(ball.x - R.x, ball.y - R.y) < R.r*ringScale() - 4) { got = Math.max(got, R.pts); }
     onLand(got);
     score += got; api.score(score); last = got ? '+'+got : 'Gutter!'; lastT = 1.2; A.sfx(got >= 50 ? 'win' : got ? 'coin' : 'bad'); balls--; ball = null; phase = 'aim'; pow = 0;
     if (balls <= 0) { quiz = learn2(host, api, 'OUT OF BALLS · ANSWER FOR ONE BONUS BALL', () => { quiz = false; balls = 1; }, () => { quiz = false; st = 'over'; endRun(); stat(api,'skeeBest',score,'max'); api.over(score); }); } };
-  const offL = A.loop(dt => { t += dt; lastT = Math.max(0, lastT - dt);
+  const offL = A.loop(dt => { if (paused) { padT = Math.max(0, padT - dt); draw(); return; } t += dt; lastT = Math.max(0, lastT - dt);
     if (st == 'play' && !quiz) { if (mode == 'm' && !frz) mD += dt*mSp(); const aimSp = A.D(.7, .9, 1.25) * (1 - .08*A.U('steady'));
       if (phase == 'aim') { ang += adir*aimSp*dt; if (Math.abs(ang) > .5) { ang = Math.sign(ang)*.5; adir *= -1; } }
       if (phase == 'power') { pow += pdir*aimSp*.7*dt; if (pow > 1) { pow = 1; pdir = -1; } if (pow < 0) { pow = 0; pdir = 1; } }
-      if (phase == 'roll' && ball) { ball.x += ball.vx*dt; ball.y += ball.vy*dt; ball.vy += GRAV*dt; if ((ball.x < 30 && ball.vx < 0) || (ball.x > 390 && ball.vx > 0)) ball.vx *= -1;
+      if (phase == 'roll' && ball) { ball.x += ball.vx*dt; ball.y += ball.vy*dt; ball.vy += GRAV*dt; if ((ball.x < 30 && ball.vx < 0) || (ball.x > 390 && ball.vx > 0)) ball.vx *= -1; if (!A.lowFx) { trail.push([ball.x, ball.y]); if (trail.length > 10) trail.shift(); }
         if (ball.vy > -40 || ball.y < 70) scoreBall(); } }
     fxStep(dt); draw(); });
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
@@ -795,18 +871,21 @@ A.register('skeeball', { mount(host, api){
   // 41j: a saved game that is waiting on the start screen is handed back as it was (it used to be dropped when the game was closed without playing);
   // a save that cannot be read is never used and never thrown away: it is handed back until a new Carnival Toss game starts. Moving Lights never saves.
   const okSnap = o => !!o && typeof o == 'object' && o.v == 1 && Number.isFinite(o.balls) && o.balls >= 0 && o.balls <= 500 && Number.isFinite(o.score) && o.score >= 0;
-  const snapFn = () => mode == 'm' ? (badSnap || null) : (__skip && keep) ? keep : (st == 'play' || st == 'quiz') ? {v:1, balls, score, hund, gut, rolled, strk, marks:marks.map(m => [Math.round(m.x), Math.round(m.y), m.got])} : (badSnap || null);
+  const snapFn = () => mode != 'c' ? (badSnap || null) : (__skip && keep) ? keep : (st == 'play' || st == 'quiz') ? {v:1, balls, score, hund, gut, rolled, strk, marks:marks.map(m => [Math.round(m.x), Math.round(m.y), m.got])} : (badSnap || null);
   api.snap && api.snap(snapFn);
   { const R0 = api.resume; if (R0 != null && !okSnap(R0)) badSnap = R0; else if (R0 && R0.v == 1) { try { keep = JSON.parse(JSON.stringify(R0)); ({balls, score} = R0); phase = 'aim'; ball = null; api.score(score); __skip = true; st = 'ready'; resumed = true;
       const n0 = k => Math.max(0, Math.floor(+R0[k] || 0)); hund = n0('hund'); gut = n0('gut'); rolled = n0('rolled'); strk = n0('strk');
       if (Array.isArray(R0.marks)) marks = R0.marks.filter(m => Array.isArray(m) && isFinite(m[0]) && isFinite(m[1])).slice(0, 60).map(m => ({x:+m[0], y:+m[1], got:+m[2] || 0})); } catch(e) { console.error('[save] skeeball resume failed', e); } } }
-  A._dbg = A._dbg || {}; A._dbg.skee = { gp: () => ({st, phase, ang, pow, balls, score, ball:ball && {x:ball.x, y:ball.y}, marks:marks.map(m => [Math.round(m.x), Math.round(m.y), m.got]), hund, gut, rolled, strk, pops:pops.map(q => q.txt), parts:parts.length, helpOpen, HB, rec:REC, recBad, look:skNow(), newSk, newBest, overT, lastPow, mode, mScore, mBalls, mHits, mD, mNew, mPrize, MB, mbNote:mbNote > 0, mbShown:mbShown(), mlOpen:mlOpen(), helpPage, keep:!!keep, bad:!!badSnap, skip:__skip, bans:[banT > 0 ? banTxt : ''].concat(banQ), ban:banT > 0 ? banTxt : '', sc:ringScale(), flI:flT > 0 ? flI : -1, shT, resumed, quiz:!!quiz, touch:TOUCH}),
+  A._dbg = A._dbg || {}; A._dbg.skee = { gp: () => ({st, phase, ang, pow, balls, score, ball:ball && {x:ball.x, y:ball.y}, marks:marks.map(m => [Math.round(m.x), Math.round(m.y), m.got]), hund, gut, rolled, strk, pops:pops.map(q => q.txt), parts:parts.length, helpOpen, HB, rec:REC, recBad, look:skNow(), newSk, newBest, overT, lastPow, mode, mScore, mBalls, mHits, mD, mNew, mPrize, MB, mbNote:mbNote > 0, mbShown:mbShown(), mlOpen:mlOpen(), helpPage, keep:!!keep, bad:!!badSnap, skip:__skip, bans:[banT > 0 ? banTxt : ''].concat(banQ), ban:banT > 0 ? banTxt : '', sc:ringScale(), flI:flT > 0 ? flI : -1, shT, resumed, quiz:!!quiz, touch:TOUCH, paused, padT, kCalls, kRes, kI, kHits, kMed, kNew, kBall, call:kCall(), CB, cbShown:cbShown(), cbNote:cbNote > 0, callOpen:callOpen(), CN, CALL_NEED, CMED, PAUSE_AT, trail:trail.length, looks:SK.map(e => e.k + (skHas(e) ? 1 : 0)).join(',')}),
+    caller: () => beginCaller(), pause: () => pause(), resume: () => resume(), blur: () => onBlur(), vis: () => onVis(), reach: () => reach(), medOf: n => medOf(n),
+    // the middle of the widest patch of places that score exactly pts: {pw, a, n} (n = how many of the 2091 places score it)
+    aimRing: pts => { const S = spots(); let bi = -1, bj = -1, bs2 = -1, n = 0; for (let i = 0; i <= 50; i++) for (let j = 0; j <= 40; j++) { if (S[i][j] != pts) continue; n++; let k = 0; for (let di = -3; di <= 3; di++) for (let dj = -3; dj <= 3; dj++) if (S[i + di] && S[i + di][j + dj] == pts) k++; if (k > bs2) { bs2 = k; bi = i; bj = j; } } return bi < 0 ? null : {pw:bi/50, a:-.5 + bj*.025, n}; },
     help: pg => openHelp(pg), lights: () => beginLights(), back: () => backToClassic(), snapNow: () => snapFn(), light: (i, d) => lightAt(i, d), prizes: () => PRIZES.map(e => e.k + (rn('mb') >= e.need ? 1 : 0)).join(','),
-    set: o => { if (o.frz != null) frz = !!o.frz; if (o.mD != null) mD = o.mD; if (o.mBalls != null) mBalls = o.mBalls; if (o.rec) { Object.assign(REC, o.rec); saveRec(); } if (o.balls != null) balls = o.balls; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.ang != null) ang = o.ang; if (o.pow != null) pow = o.pow; if (o.phase) phase = o.phase; },
+    set: o => { if (o.padT != null) padT = o.padT; if (o.kCalls) kCalls = o.kCalls.slice(); if (o.frz != null) frz = !!o.frz; if (o.mD != null) mD = o.mD; if (o.mBalls != null) mBalls = o.mBalls; if (o.rec) { Object.assign(REC, o.rec); saveRec(); } if (o.balls != null) balls = o.balls; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); } if (o.ang != null) ang = o.ang; if (o.pow != null) pow = o.pow; if (o.phase) phase = o.phase; },
     // where to let go so the ball stops at (x, y): the power and the arrow angle
     aimFor: (x, y) => { const pw = (410 - y)/340, sp = launchSpeed(pw), t2 = (sp - 40)/GRAV; return {pw, a:Math.asin(clamp((x - 210)/(sp*.35*t2), -1, 1))}; },
     roll: (pw, a) => { if (st != 'play' || phase == 'roll' || quiz) return false; ang = a; pow = pw; phase = 'power'; press(); return true; } };
-  return () => { offK(); offL(); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.skee; } catch(e) {} };
+  return () => { offK(); offL(); window.removeEventListener('blur', onBlur); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.skee; } catch(e) {} };
 }});
 
 // =====================================================================================================
