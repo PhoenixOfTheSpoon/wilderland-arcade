@@ -38,7 +38,7 @@ first playable with one vault.
 - Upgrades, two a world: Heavy Anchor, Treasure Map (+10% worth a level), Slick Nozzle, Sweet Tooth (gems +25%), Ghost Lamp, Ghost Helpers (Auto-Vac +10%), Meteor Shield, Treasure Rain (6 + level special pieces every 48 - 3 x level s). Base price = 1 or 2 minutes of a level 10 Auto-Vac in the vault they open with.
 - PACE: worth x3 a vault; door = 2 h (rising by 0.9 h a vault to 19 h) of a level 10 Auto-Vac in the vault before it. Unopened old doors went up: Gold 25,000 -> 60,000, Crystal 300,000 -> 1,500,000, Star 4 M -> 10 M (one maxed night in Copper opened three doors). Open doors stay open. Worked out, not played: two hours of play and 8 h away a day opens vault 25 on about day 27.
 - Save: + top (the most vaults ever open), because a tab with the older game cuts `open` to 5.
-- ART: specs/consume-art-list-2.md (58 pictures, sent to Jonah). Until they come, doors and icons are drawn as svg and treasure pictures are taken from the 3D shapes. When they arrive: pack to art/consume/<name without consume->.webp, add the names to ART, put the world banners behind the world names in vaultCard().
+- ART (42j): all 58 pictures of consume-art-2.zip are in art/consume/ (83 files in all; the test checks that every one is used). World banners: banner() in the Vaults card and the new-world card. His new cabinet picture is title.webp (opening screen, help card), because the floor uses the matching painted covers in art/new/ from his Dec 22 pack.
 
 ## Next (waiting for Jonah)
-- His pictures; a Clockwork world; a leaderboard; music.
+- Which cabinet picture he wants on the floor; a Clockwork world; a leaderboard; music.
