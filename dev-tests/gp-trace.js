@@ -25,7 +25,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // the card
  await p.click('[data-gp=tw-help]'); await p.waitForTimeout(250);
  r = await card(p);
- ok('How to play opens the card: rules, records, pens, no symbol characters', r && /How to play/.test(r.txt) && /Every star adds 50 points/.test(r.txt) && /Trail words open when you have 24 stars/.test(r.txt) && /Undo takes back/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'pine1,berry0,lake0,gold0' && !r.sym, r);
+ ok('How to play opens the card: rules, records, pens, no symbol characters', r && /How to play/.test(r.txt) && /Every star adds 50 points/.test(r.txt) && /Trail words open when you have 24 stars/.test(r.txt) && /Undo takes back/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'pine1,berry0,lake0,gold0,ink0' && !r.sym, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=gold]', {force:true}); await p.waitForTimeout(150);
@@ -82,7 +82,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await p.waitForTimeout(400); await H('h.fill(); h.check(); return 1'); await p.waitForTimeout(400);
  // the card with records, picking a pen
- await H('h.help(); return 1'); await p.waitForTimeout(150); r = await card(p); ok('the card shows the records and the open pens', r && /^[\d,]+,3\d,1\d,13,1,[01]$/.test(r.recs) && r.sks == 'pine1,berry1,lake0,gold0' && r.sh <= r.ch + 1, r);
+ await H('h.help(); return 1'); await p.waitForTimeout(450); /* 42q: the card ignores presses for its first 0.35 s */ r = await card(p); ok('the card shows the records and the open pens', r && /^[\d,]+,3\d,1\d,13,1,[01]$/.test(r.recs) && r.sks == 'pine1,berry1,lake0,gold0,ink0' && r.sh <= r.ch + 1, r);
  await p.click('[data-sk=pine]'); await p.waitForTimeout(150); ok('an open pen can be picked and is kept', (await H('return g.pen')) == 'pine' && /"pk":"pine"/.test(await lsRec(p)));
  await p.click('[data-gp=tw-ok]'); await p.waitForTimeout(150);
  // save and reload
