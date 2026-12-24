@@ -205,7 +205,8 @@ A.register('reaction', { mount(host, api){
 }});
 
 A.register('typing', { mount(host, api){
-  /* 40l Games Polish lap 1: Typing Race. The rule lines are the old ones (the word lists, 45 / 30 / 25 seconds, a word is handed in with Space, 10 points a right word, 5 off a missed one at the end, the wpm stat, the snapshot's six fields).
+  /* 42s Games Polish lap 2: the Sprint (its own records sp_*, sg, sc in wl-typing-rec; pays nothing), the pause when you leave the window, card tabs, the Cedar Racer canoe. Marked 42s below.
+     40l Games Polish lap 1: Typing Race. The rule lines are the old ones (the word lists, 45 / 30 / 25 seconds, a word is handed in with Space, 10 points a right word, 5 off a missed one at the end, the wpm stat, the snapshot's six fields).
      New: a drawn river with your canoe and the pace canoe of your best race, letter by letter feedback, a drawn keyboard that lights the next key, own screens, the How to play card, records and canoes. Plain ASCII on purpose. */
   const INK='#2B2A26', PAPER='#FBF7EE', TAU=Math.PI*2, TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
   const mk=(tag,css,tx)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(tx!=null)e.textContent=tx; return e; };
@@ -220,12 +221,16 @@ A.register('typing', { mount(host, api){
   const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
   const saveRec=()=>{ if(recBad||A.immortal)return; try{ localStorage.setItem('wl-typing-rec',JSON.stringify(REC)); }catch(e){} };
   const upR=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, addR=(k,v)=>{ REC[k]=rn(k)+Math.max(0,Math.floor(v)); };
-  const SK=[{k:'birch',n:'Birch Bark',need:0},{k:'red',n:'Red Paint',need:100},{k:'lake',n:'Lake Blue',need:400},{k:'gold',n:'Gold Star',need:1200}];   /* canoes, earned by right words typed in all */
-  const HULL={birch:'#E8DCC0',red:'#C8503C',lake:'#5B7FB5',gold:'#E2B84A'};
-  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&rn('w')>=s.need?s.k:'birch'; };
+  const SK=[{k:'birch',n:'Birch Bark',need:0},{k:'red',n:'Red Paint',need:100},{k:'lake',n:'Lake Blue',need:400},{k:'gold',n:'Gold Star',need:1200},{k:'cedar',n:'Cedar Racer',need:5,m:1}];   /* 42s: m = earned by finished sprints (sg), not by words */
+  const has=s=>(s.m?rn('sg'):rn('w'))>=s.need;   /* canoes, earned by right words typed in all */
+  const HULL={birch:'#E8DCC0',red:'#C8503C',lake:'#5B7FB5',gold:'#E2B84A',cedar:'#2F6F73'};
+  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'birch'; };
   /* state */
   let st='idle', iv=null, T=30, left=30, typed=0, errs=0, line=[], wi=0, pool=[], res={}, streak=0, mxs=0, dk='n';
   let t=0, overT=0, secT=0, scroll=0, strokeT=0, shT=0, parts=[], pops=[], banQ=[], ban=null, fresh=false, badSnap=null, R0=null, helpOpen=false, helpEl=null, scr=null, askNew=0, endInfo=null, lastKey='';
+  /* 42s: Sprint (25 words against a stopwatch, own records, pays nothing) and the pause when you leave the window */
+  const SN=25, NEED_S=3, sOpen=()=>rn('g')>=NEED_S, fmtT=x=>(Math.floor(x)/10).toFixed(1)+' s';
+  let mode='c', sT=0, sGo=false, lastNow=0, paused=false, frac=0, rt=null, helpPage=0;
   const rr=(q,x,y,W,H,r)=>{ q.beginPath(); if(q.roundRect)q.roundRect(x,y,W,H,r); else q.rect(x,y,W,H); };
   /* ---- the river strip ---- */
   const SW=480, SH=124, DPR=Math.min(2,window.devicePixelRatio||1), CX=150, STEP=30;
@@ -243,6 +248,7 @@ A.register('typing', { mount(host, api){
     if(!ghost){ q.lineWidth=1.8; q.beginPath(); q.moveTo(-34,2); q.quadraticCurveTo(0,8,34,2); q.stroke();
       if(look=='birch'){ [[-22,-1],[-8,3],[9,-1],[22,3]].forEach(v=>{ q.beginPath(); q.moveTo(v[0],v[1]); q.lineTo(v[0]+5,v[1]); q.stroke(); }); }
       if(look=='lake'){ q.strokeStyle=PAPER; q.beginPath(); q.moveTo(-26,-1); q.quadraticCurveTo(-20,-5,-14,-1); q.quadraticCurveTo(-8,3,-2,-1); q.stroke(); q.strokeStyle=INK; }
+      if(look=='cedar'){ q.strokeStyle=PAPER; q.lineWidth=2.4; q.beginPath(); q.moveTo(-30,3); q.quadraticCurveTo(0,8,30,3); q.stroke(); q.strokeStyle=INK; q.lineWidth=2; q.beginPath(); q.moveTo(-44,-8); q.lineTo(-44,-30); q.stroke(); q.beginPath(); q.moveTo(-44,-30); q.lineTo(-27,-25); q.lineTo(-44,-20); q.closePath(); q.fillStyle='#E2B84A'; q.fill(); q.stroke(); q.lineWidth=1.8; }
       if(look=='gold'){ q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, r=i%2?2.6:6; q.lineTo(22+Math.cos(a)*r,1+Math.sin(a)*r); } q.closePath(); q.fillStyle=PAPER; q.fill(); q.lineWidth=1.5; q.stroke(); }
       /* the paddle: one stroke for every right word */
       const a=.35+Math.sin(ph)*.75; q.save(); q.translate(5,-17); q.rotate(a); q.lineWidth=5.4; q.strokeStyle=INK; q.beginPath(); q.moveTo(0,-12); q.lineTo(0,30); q.stroke(); q.lineWidth=2.4; q.strokeStyle='#C9A06A'; q.beginPath(); q.moveTo(0,-12); q.lineTo(0,30); q.stroke();
@@ -252,7 +258,7 @@ A.register('typing', { mount(host, api){
   const pill=(x,y,W,label,val)=>{ rr(g,x,y,W,22,11); g.fillStyle=PAPER; g.fill(); g.strokeStyle=INK; g.lineWidth=2.4; g.stroke(); g.textAlign='left'; g.font='700 10px '+A.font; g.fillStyle='#6B5F55'; g.fillText(label,x+9,y+15); g.textAlign='right'; g.font='800 14px '+A.font; g.fillStyle='#015640'; g.fillText(String(val),x+W-9,y+16); };
   const gPace=()=>rn('bw_'+dk);
   const draw=()=>{ const lo=!!A.lowFx; g.setTransform(DPR,0,0,DPR,0,0); g.save(); if(shT>0&&!lo)g.translate((Math.random()-.5)*6*shT/.25,0);
-    const eve=st=='play'&&left<=10?Math.min(1,(10-left+secT)/10):(st=='done'?1:0);
+    const spr=mode=='s', eve=spr?0:st=='play'&&left<=10?Math.min(1,(10-left+secT)/10):(st=='done'?1:0);
     g.fillStyle='#CFE6E0'; g.fillRect(-8,0,SW+16,SH); if(eve>0){ g.globalAlpha=eve*.75; g.fillStyle='#F0C9A0'; g.fillRect(-8,0,SW+16,70); g.globalAlpha=1; }
     /* sun, far hills, the far bank with pines */
     g.strokeStyle=INK; g.lineWidth=2.4; g.beginPath(); g.arc(404,40+eve*14,13,0,TAU); g.fillStyle=eve>0?'#E8833A':'#F6E3A1'; g.fill(); g.stroke();
@@ -263,21 +269,26 @@ A.register('typing', { mount(host, api){
     g.fillStyle='#6FA8C4'; g.fillRect(-8,68,SW+16,SH-68); g.beginPath(); g.moveTo(-8,68); g.lineTo(SW+8,68); g.stroke();
     g.strokeStyle='rgba(251,247,238,.6)'; g.lineWidth=2; g.lineCap='round'; for(let i=0;i<9;i++){ const px=((i*73-scroll-(lo?0:t*8))%584+584)%584-50, py=78+(i*29)%40; g.beginPath(); g.moveTo(px,py); g.lineTo(px+16,py); g.stroke(); }
     /* a marker post every 10 words */
-    g.strokeStyle=INK; const m0=Math.max(1,Math.floor((scroll-CX)/(STEP*10))); for(let m=m0;m<m0+3;m++){ const px=CX+m*10*STEP-scroll; if(px<-30||px>SW+30)continue; g.lineWidth=2.2; g.fillStyle='#C8503C'; g.fillRect(px-3,62,6,20); g.strokeRect(px-3,62,6,20); rr(g,px-15,48,30,16,4); g.fillStyle=PAPER; g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='800 11px '+A.font; g.textAlign='center'; g.fillText(String(m*10),px,60); }
-    /* the pace canoe of your best race on this difficulty */
-    const gp=gPace(), bob=lo?0:Math.sin(t*2.4)*1.6;
-    if(gp&&st=='play'){ const gw=gp*(T-left+secT)/60, gx=Math.max(-70,Math.min(SW+70,CX+gw*STEP-scroll)); canoe(g,gx,90,.8,'birch',0,true);
+    g.strokeStyle=INK; const m0=Math.max(1,Math.floor((scroll-CX)/(STEP*10))); for(let m=m0;m<m0+3;m++){ const px=CX+m*10*STEP-scroll; if(px<-30||px>SW+30||(spr&&m*10>SN))continue; g.lineWidth=2.2; g.fillStyle='#C8503C'; g.fillRect(px-3,62,6,20); g.strokeRect(px-3,62,6,20); rr(g,px-15,48,30,16,4); g.fillStyle=PAPER; g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='800 11px '+A.font; g.textAlign='center'; g.fillText(String(m*10),px,60); }
+    /* 42s: the finish of a sprint: a chequered flag on a post and a rope of buoys across the water */
+    if(spr){ const px=CX+SN*STEP-scroll+52; if(px>-40&&px<SW+40){ g.lineWidth=2.2; g.strokeStyle=INK; g.fillStyle='#6E4526'; g.fillRect(px-3,26,6,44); g.strokeRect(px-3,26,6,44);
+        for(let i=0;i<4;i++)for(let j=0;j<3;j++){ g.fillStyle=(i+j)%2?INK:PAPER; g.fillRect(px+3+i*7,28+j*7,7,7); } g.strokeRect(px+3,28,28,21);
+        for(let i=0;i<5;i++){ g.beginPath(); g.arc(px+(i%2?3:-3),76+i*11,4.2,0,TAU); g.fillStyle=i%2?PAPER:'#C8503C'; g.fill(); g.stroke(); } } }
+    /* the pace canoe of your best race on this difficulty (in a sprint: of your best sprint) */
+    const sb=rn('sp_'+dk), gp=spr?(sb&&sGo?1:0):gPace(), paceW=spr?(sb?Math.min(SN,SN*sT*10/sb):0):gp*(T-left+secT)/60, bob=lo?0:Math.sin(t*2.4)*1.6;
+    if(gp&&st=='play'){ const gw=paceW, gx=Math.max(-70,Math.min(SW+70,CX+gw*STEP-scroll)); canoe(g,gx,90,.8,'birch',0,true);
       if(gx>-40&&gx<SW+40){ g.font='700 10px '+A.font; g.textAlign='center'; g.fillStyle='#234A3C'; g.fillText('BEST',gx,74); } }
     canoe(g,CX,102+bob,1,skNow(),strokeT>0?(1-strokeT/.3)*TAU-Math.PI/2:-Math.PI/2,false);
     for(const p of parts){ g.globalAlpha=Math.min(1,p.life/.25); g.fillStyle=p.col; g.strokeStyle=INK; g.lineWidth=1.4; g.beginPath(); g.arc(p.x,p.y,p.sz,0,TAU); g.fill(); g.stroke(); } g.globalAlpha=1;
     for(const q of pops){ g.globalAlpha=Math.min(1,q.life/.3); txt(q.txt,q.x,q.y-(1-q.life)*22,14,'800',q.col); } g.globalAlpha=1;
     /* the top line: words, words a minute, the clock */
-    const wpm=Math.round(typed/((T-left)||1)*60); pill(8,7,96,'WORDS',typed); pill(110,7,86,'WPM',st=='play'||st=='done'?wpm:0);
+    const wpm=spr?(sT>=1?Math.round(typed*60/sT):0):Math.round(typed/((T-left)||1)*60); if(spr){ pill(8,7,112,'WORDS',typed+'/'+SN); pill(126,7,78,'WPM',st=='play'||st=='done'?wpm:0); } else { pill(8,7,96,'WORDS',typed); } if(!spr)pill(110,7,86,'WPM',st=='play'||st=='done'?wpm:0);
     rr(g,268,7,204,22,11); g.fillStyle=PAPER; g.fill(); g.strokeStyle=INK; g.lineWidth=2.4; g.stroke();
-    const fr=Math.max(0,Math.min(1,(left-(st=='play'?secT:0))/T)), low=st=='play'&&left<=5, blink=low&&!lo&&Math.floor(t*4)%2==0;
+    const fr=spr?typed/SN:Math.max(0,Math.min(1,(left-(st=='play'?secT:0))/T)), low=!spr&&st=='play'&&left<=5, blink=low&&!lo&&Math.floor(t*4)%2==0;
     if(fr>0){ rr(g,272,11,Math.max(8,146*fr),14,7); g.fillStyle=low?(blink?'#E0503C':'#B4483C'):'#3F8F5A'; g.fill(); }
-    g.textAlign='right'; g.font='800 14px '+A.font; g.fillStyle=low?'#B4483C':'#015640'; g.fillText(left+' s',464,23);
-    if(gp&&st=='play'){ const d=typed-Math.floor(gp*(T-left+secT)/60); g.font='700 11px '+A.font; g.textAlign='left'; txt(d>0?'Ahead of your best by '+d:d<0?'Your best is '+(-d)+' ahead':'Level with your best',10,46,11,'700',d>=0?'#F6E3A1':PAPER,'left'); }
+    g.textAlign='right'; g.font='800 14px '+A.font; g.fillStyle=low?'#B4483C':'#015640'; g.fillText(spr?fmtT(sT*10):left+' s',464,23);
+    if(spr&&st=='play'&&!sGo&&!paused)txt('SPRINT: '+SN+' words',10,46,11,'700','#F6E3A1','left');
+    if(gp&&st=='play'){ const d=typed-Math.floor(paceW); g.font='700 11px '+A.font; g.textAlign='left'; txt(d>0?'Ahead of your best by '+d:d<0?'Your best is '+(-d)+' ahead':'Level with your best',10,46,11,'700',d>=0?'#F6E3A1':PAPER,'left'); }
     if(ban){ g.globalAlpha=Math.min(1,ban.life/.3,(ban.t0-ban.life)/.15+.2); txt(ban.txt,SW/2+40,50,ban.txt.length>18?15:18,'800','#F6E3A1'); g.globalAlpha=1; }
     g.restore(); };
   const burst=(x,y,n,cols)=>{ if(A.lowFx)return; for(let i=0;i<n;i++){ const a=-Math.PI*Math.random(), v=40+Math.random()*90; parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.35+Math.random()*.3,col:cols[i%cols.length],sz:2+Math.random()*2}); } if(parts.length>60)parts.splice(0,parts.length-60); };
@@ -303,55 +314,99 @@ A.register('typing', { mount(host, api){
       if(i<wi){ if(res[i]===0){ s.style.color='#B4483C'; s.style.textDecoration='line-through'; s.dataset.miss='1'; } else s.style.color='#3F8F5A'; s.textContent=w; }
       else if(i==wi&&(st=='play'||st=='saved')){ let n=0; while(n<v.length&&n<w.length&&v[n]==w[n])n++; const bad=v.length>n; s.dataset.gp='ty-cur'; s.dataset.bad=bad?'1':'0'; s.style.background=bad?'#F3C9BD':'#D5F367'; s.style.boxShadow='0 0 0 2px '+INK; s.style.color='#015640'; s.style.fontWeight='700';
         if(n)s.appendChild(mk('span','color:#3F8F5A',w.slice(0,n))); if(n<w.length){ s.appendChild(mk('span','border-bottom:3px solid '+(bad?'#B4483C':'#015640'),w.charAt(n))); s.appendChild(document.createTextNode(w.slice(n+1))); }
-        if(st=='play'){ light(bad?'back':n>=w.length?' ':w.charAt(n)); inp.style.borderColor=bad?'#B4483C':'#015640'; } }
+        if(st=='play'&&!paused){ light(bad?'back':n>=w.length?' ':w.charAt(n)); inp.style.borderColor=bad?'#B4483C':'#015640'; } }
       else s.textContent=w;
       wordsEl.appendChild(s); }
-    if(st!='play')light(null);
-    hint.textContent=st!='play'?'':streak>=3?streak+' right in a row':TOUCH?'Type the green word, then tap space':'Type the green word, then press Space'; };
-  const grow=()=>{ while(line.length<wi+30)line.push(pool[Math.random()*pool.length|0]); };
+    if(st!='play'||paused)light(null);
+    hint.textContent=st!='play'||paused?'':mode=='s'&&!sGo?'The stopwatch starts with your first letter':mode=='s'&&inp.dataset.slip=='1'?'Not quite: fix the word, then hand it in again':streak>=3?streak+' right in a row':TOUCH?'Type the green word, then tap space':'Type the green word, then press Space'; };
+  const grow=()=>{ if(mode=='s')return; while(line.length<wi+30)line.push(pool[Math.random()*pool.length|0]); };
   /* a word is handed in (Space, or Enter): the old rule, but capital letters count the same and an empty box hands nothing in */
-  const submit=v=>{ if(st!='play')return; v=String(v).trim().toLowerCase(); inp.value=''; if(!v){ refresh(); return; }
+  const submit=v=>{ if(st!='play')return; v=String(v).trim().toLowerCase(); const raw=String(inp.value).trim(); inp.value=''; if(!v){ refresh(); return; }
+    if(mode=='s'){ /* 42s: a sprint word must be right before the canoe moves on; a wrong one stays in the box to be fixed */
+      if(v==cur()){ inp.dataset.slip='0'; typed++; res[wi]=1; streak++; if(streak>mxs)mxs=streak; A.sfx('blip'); strokeT=.3; burst(CX+26,112,6,['#FBF7EE','#CFE6E0']); if(typed%5==0&&typed<SN)banner((SN-typed)+' TO GO'); wi++; if(typed>=SN)finishS(); else refresh(); }
+      else { errs++; streak=0; inp.value=raw; inp.dataset.slip='1'; A.sfx('bad'); pop(CX+34,74,'TRY AGAIN','#F3C9BD'); if(!A.lowFx)shT=.25; refresh(); }
+      return; }
     if(v==cur()){ typed++; res[wi]=1; streak++; if(streak>mxs)mxs=streak; A.sfx('blip'); strokeT=.3; pop(CX+34,74,'+10',PAPER); burst(CX+26,112,6,['#FBF7EE','#CFE6E0']);
       if(streak%5==0){ banner(streak+' IN A ROW'); A.tone(660+Math.min(8,streak/5)*70,.09,'square',.045,.12); } if(typed%10==0)burst(CX,96,10,['#E2B84A','#FBF7EE']); }
     else { errs++; res[wi]=0; streak=0; A.sfx('bad'); pop(CX+34,74,'MISS','#F3C9BD'); if(!A.lowFx)shT=.25; }
     wi++; grow(); api.score(typed*10); refresh(); };
-  inp.addEventListener('input',()=>{ if(st!='play'){ inp.value=''; return; } const v=inp.value; if(/\s$/.test(v))submit(v); else refresh(); });
-  inp.addEventListener('keydown',e=>{ if(e.key=='Enter'&&st=='play'&&!e.repeat){ e.preventDefault(); submit(inp.value); } });
+  inp.addEventListener('input',()=>{ if(st!='play'){ inp.value=''; return; } const v=inp.value; if(mode=='s'){ if(!sGo&&v.trim()){ sGo=true; lastNow=performance.now(); } if(inp.dataset.slip=='1'&&!/\s$/.test(v))inp.dataset.slip='0'; } if(/\s$/.test(v))submit(v); else refresh(); });
+  inp.addEventListener('keydown',e=>{ if(e.key=='Enter'&&st=='play'&&!paused&&!e.repeat){ e.preventDefault(); submit(inp.value); } });
   inp.addEventListener('paste',e=>e.preventDefault()); inp.addEventListener('drop',e=>e.preventDefault());
-  const refocus=e=>{ if(st=='play'&&!helpOpen&&e.target!=inp){ e.preventDefault(); inp.focus(); } }; b.addEventListener('pointerdown',refocus);
+  const refocus=e=>{ if(st=='play'&&!paused&&!helpOpen&&e.target!=inp){ e.preventDefault(); inp.focus(); } }; b.addEventListener('pointerdown',refocus);
   /* ---- screens ---- */
   const closeScr=()=>{ if(scr){ scr.remove(); scr=null; } };
   const screen=(big,lines,btns)=>{ closeScr(); scr=mk('div','position:absolute;inset:0;background:rgba(1,66,50,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#fff;text-align:center;z-index:5;padding:0 22px;box-sizing:border-box'); scr.dataset.gp='ty-screen';
     scr.appendChild(mk('div','font-size:'+(big.length>12?32:40)+'px;font-weight:800;line-height:1.05;color:#F6E3A1;margin:0 0 4px',big));
     lines.forEach(s=>scr.appendChild(mk('div','font-size:15px;font-weight:500;line-height:1.25',s)));
     const row=mk('div','display:flex;gap:10px;margin:10px 0 0;flex-wrap:wrap;justify-content:center');
-    btns.forEach(q=>{ const bt=mk('button','border:3px solid '+INK+';border-radius:999px;padding:9px 20px;font-family:'+A.font+';font-weight:700;font-size:16px;cursor:pointer;background:'+(q[2]?PAPER:'#D5F367')+';color:#015640',q[0]); bt.dataset.gp=q[3]; bt.onclick=e=>{ e.stopPropagation(); if(overT>0||helpOpen)return; q[1](bt); }; row.appendChild(bt); });
+    btns.forEach(q=>{ const bt=mk('button','border:3px solid '+INK+';border-radius:999px;padding:9px 20px;font-family:'+A.font+';font-weight:700;font-size:16px;cursor:pointer;background:'+(q[2]?PAPER:'#D5F367')+';color:#015640',q[0]); bt.dataset.gp=q[3]; if(q[4]){ bt.dataset.locked='1'; const lk=mk('span','display:inline-block;vertical-align:-3px;margin:0 6px 0 0'); lk.innerHTML=LOCK; bt.insertBefore(lk,bt.firstChild); } bt.onclick=e=>{ e.stopPropagation(); if(overT>0||helpOpen)return; q[1](bt); }; row.appendChild(bt); });
     scr.appendChild(row); b.appendChild(scr); };
   const tap=TOUCH?'Tap Start':'Press Enter or Space';
-  const showStart=()=>{ st='idle'; screen('TYPING RACE',['Type the green word, then '+(TOUCH?'tap':'press')+' space.','Every right word paddles your canoe on: 10 points.','A missed word scores nothing and costs 5 at the end.','Easy is longer with short words. Hard is shorter with long ones.',tap+' to start. The clock starts at once.'],[['Start',()=>start(),0,'ty-start'],['How to play',()=>openHelp(),1,'ty-help']]); refresh(); };
+  const LOCK='<svg viewBox="0 0 16 18" width="14" height="16"><path d="M4.5 8V5.5a3.5 3.5 0 0 1 7 0V8" fill="none" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round"/><rect x="2" y="8" width="12" height="9" rx="2.5" fill="#E2B84A" stroke="'+INK+'" stroke-width="2.2"/></svg>';
+  const sBtn=()=>sOpen()?['Sprint',()=>startS(),1,'ty-sprint']:['Sprint',()=>openHelp(1),1,'ty-sprint',1];
+  const showStart=()=>{ st='idle'; screen('TYPING RACE',['Type the green word, then '+(TOUCH?'tap':'press')+' space.','Every right word paddles your canoe on: 10 points.','A missed word scores nothing and costs 5 at the end.','Easy is longer with short words. Hard is shorter with long ones.',tap+' to start. The clock starts at once.'],[['Start',()=>start(),0,'ty-start'],sBtn(),['How to play',()=>openHelp(),1,'ty-help']]); refresh(); };
   const showSaved=()=>{ st='saved'; askNew=0; screen('SAVED RACE',[R0.left+' seconds left, '+R0.typed+' right words so far.',(TOUCH?'Tap Go on':'Press Enter or Space')+' and the clock runs again at once.'],[['Go on',()=>start(R0),0,'ty-resume'],['New race',bt=>{ if(t<askNew){ start(); } else { askNew=t+3; bt.textContent='Sure? Tap again'; } },1,'ty-new'],['How to play',()=>openHelp(),1,'ty-help']]); refresh(); };
-  const showEnd=()=>{ const e=endInfo; screen(e.wpm+' WPM',[e.typed+' right words, '+e.errs+' missed. Score '+e.sc+'.','Most in a row: '+e.mx+'. '+(e.acc!=null?e.acc+' in 100 words were right.':''),e.newBest?'NEW BEST for '+e.dn+'!':(e.best?'Your best for '+e.dn+': '+e.best+' WPM.':''),e.newSk?'New canoe: '+e.newSk+'!':'',TOUCH?'':'Press Enter to race again.'].filter(Boolean),[['Race again',()=>start(),0,'ty-again'],['How to play',()=>openHelp(),1,'ty-help']]); };
-  const tick=()=>{ if(st!='play')return; left--; secT=0; if(left<T)fresh=true; if(left<=5&&left>0)A.tone(520,.05,'square',.03,.07); if(left==10)banner('10 SECONDS'); if(left<=0)finish(); };
-  const start=R=>{ closeScr(); clearInterval(iv); pool=mkPool(); res={}; parts.length=0; pops.length=0; banQ.length=0; ban=null; endInfo=null; streak=0; mxs=0; scroll=0; secT=0;
+  const showEnd=()=>{ const e=endInfo; screen(e.wpm+' WPM',[e.typed+' right words, '+e.errs+' missed. Score '+e.sc+'.','Most in a row: '+e.mx+'. '+(e.acc!=null?e.acc+' in 100 words were right.':''),e.newBest?'NEW BEST for '+e.dn+'!':(e.best?'Your best for '+e.dn+': '+e.best+' WPM.':''),e.newSk?'New canoe: '+e.newSk+'!':'',e.newS?'New: the Sprint is open!':'',TOUCH?'':'Press Enter to race again.'].filter(Boolean),[['Race again',()=>start(),0,'ty-again'],sBtn(),['How to play',()=>openHelp(),1,'ty-help']]); };
+  const showEndS=()=>{ const e=endInfo; screen(fmtT(e.tt),[SN+' words, '+(e.errs==1?'1 slip':e.errs+' slips')+'. '+e.wpm+' WPM.',e.newBest?'NEW BEST sprint for '+e.dn+'!':'Your best sprint for '+e.dn+': '+fmtT(e.best)+'.',e.newSk?'New canoe: '+e.newSk+'!':'','A sprint pays no points and no tickets.',TOUCH?'':'Press Enter to sprint again.'].filter(Boolean),[['Sprint again',()=>startS(),0,'ty-sagain'],['Race',()=>start(),1,'ty-race'],['How to play',()=>openHelp(1),1,'ty-help']]); };
+  const tick=()=>{ if(st!='play'||mode=='s'||paused)return; left--; secT=0; if(left<T)fresh=true; if(left<=5&&left>0)A.tone(520,.05,'square',.03,.07); if(left==10)banner('10 SECONDS'); if(left<=0)finish(); };
+  const start=R=>{ mode='c'; paused=false; clearTimeout(rt); inp.dataset.slip='0'; wordsEl.style.visibility=''; closeScr(); clearInterval(iv); pool=mkPool(); res={}; parts.length=0; pops.length=0; banQ.length=0; ban=null; endInfo=null; streak=0; mxs=0; scroll=0; secT=0;
     if(R){ T=R.T; left=R.left; typed=R.typed; errs=R.errs; line=R.line.slice(); wi=R.wi; streak=R.sk>0?Math.floor(R.sk):0; mxs=Math.max(streak,R.mx>0?Math.floor(R.mx):0); scroll=typed*STEP; }
     else { T=A.D(45,30,25); left=T; typed=0; errs=0; wi=0; line=[...Array(60)].map(()=>pool[Math.random()*pool.length|0]); }
     dk=(T>=45?'e':T>=30?'n':'h')+((A.edu&&A.edu.on)?'l':''); R0=null; grow(); st='play'; api.score(typed*10); inp.disabled=false; inp.value=''; inp.style.borderColor='#015640'; refresh(); setTimeout(()=>{ if(st=='play'&&!helpOpen)inp.focus(); },50); try{ inp.focus(); }catch(e){}
     iv=setInterval(tick,1000); };
+  /* 42s: the Sprint. No api.score, api.over or stat: it pays nothing and never touches the race's records or the saved race. */
+  const startS=()=>{ if(!sOpen()||st=='saved'||st=='play')return; mode='s'; paused=false; clearTimeout(rt); clearInterval(iv); iv=null; closeScr(); wordsEl.style.visibility=''; pool=mkPool(); res={}; parts.length=0; pops.length=0; banQ.length=0; ban=null; endInfo=null; streak=0; mxs=0; scroll=0; secT=0;
+    typed=0; errs=0; wi=0; sT=0; sGo=false; line=[]; while(line.length<SN){ const w=pool[Math.random()*pool.length|0]; if(pool.length<2||w!=line[line.length-1])line.push(w); }
+    dk=A.D('e','n','h')+((A.edu&&A.edu.on)?'l':''); st='play'; inp.disabled=false; inp.value=''; inp.dataset.slip='0'; inp.style.borderColor='#015640'; refresh(); setTimeout(()=>{ if(st=='play'&&!helpOpen&&!paused)inp.focus(); },50); try{ inp.focus(); }catch(e){} };
+  const finishS=()=>{ inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const tt=Math.max(10,Math.round(sT*10)), pb=rn('sp_'+dk), g0=rn('sg'); st='done'; overT=.7;
+    if(!pb||tt<pb)REC['sp_'+dk]=tt; addR('sg',1); if(!errs)addR('sc',1);
+    const got=SK.filter(s=>s.m&&s.need>g0&&s.need<=rn('sg')).pop(); if(got&&!A.immortal)REC.pk=got.k; saveRec();
+    endInfo={s:1,tt,errs,wpm:Math.round(SN*600/tt),mx:mxs,best:pb&&pb<tt?pb:tt,newBest:!!pb&&tt<pb,newSk:got?got.n:'',dn:A.D('Easy','Normal','Hard')+(dk.length>1?' with Learning on':'')};
+    A.tone(660,.09,'square',.045); setTimeout(()=>{ try{ A.tone(880,.14,'square',.045); }catch(e){} },110); burst(CX,90,endInfo.newBest||got?24:12,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); showEndS(); };
+  /* 42s: leaving the window stops the clock. The words are hidden under the PAUSED screen, so a pause is never a free look ahead; the part of the second that was already gone stays gone. */
+  const pause=()=>{ if(st!='play'||paused||(mode=='c'&&left<=0))return; paused=true; frac=secT; clearInterval(iv); iv=null; clearTimeout(rt); inp.disabled=true; try{ inp.blur(); }catch(e){} wordsEl.style.visibility='hidden'; light(null);
+    screen('PAUSED',[mode=='s'?typed+' of '+SN+' words, '+fmtT(sT*10)+' on the stopwatch.':left+' seconds left, '+(typed==1?'1 right word':typed+' right words')+' so far.','The clock waits for you. The words are hidden until you go on.',TOUCH?'Tap Go on.':'Press Enter or Space to go on.'],[['Go on',()=>resume(),0,'ty-goon']]); scr.style.background='#014232'; overT=.35; refresh(); };
+  const resume=()=>{ if(!paused||st!='play')return; paused=false; closeScr(); wordsEl.style.visibility=''; inp.disabled=false; lastNow=performance.now(); refresh(); try{ inp.focus(); }catch(e){} setTimeout(()=>{ if(st=='play'&&!paused&&!helpOpen)inp.focus(); },50);
+    if(mode=='c'){ clearTimeout(rt); rt=setTimeout(()=>{ rt=null; if(st!='play'||paused||mode!='c')return; tick(); if(st=='play')iv=setInterval(tick,1000); },Math.max(0,(1-frac)*1000)); } };
+  const onBlur=()=>pause(), onVis=()=>{ if(document.hidden)pause(); }; window.addEventListener('blur',onBlur); document.addEventListener('visibilitychange',onVis);
   const finish=()=>{ clearInterval(iv); iv=null; inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const wpm=Math.round(typed*60/T), sc=Math.max(0,typed*10-errs*5);
-    const pb=rn('bw_'+dk), w0=rn('w'); st='done'; overT=.7;
+    const pb=rn('bw_'+dk), w0=rn('w'), g0=rn('g'); st='done'; overT=.7;
     upR('bw_'+dk,wpm); upR('bs',sc); addR('w',typed); addR('g',1); upR('ms',mxs); if(!errs&&typed>=5)addR('cl',1);
-    const got=SK.filter(s=>s.need>w0&&s.need<=rn('w')).pop(); if(got&&!A.immortal)REC.pk=got.k; saveRec();
-    endInfo={wpm,sc,typed,errs,mx:mxs,acc:typed+errs?Math.round(typed*100/(typed+errs)):null,best:Math.max(pb,wpm),newBest:pb>0&&wpm>pb,newSk:got?got.n:'',dn:(T>=45?'Easy':T>=30?'Normal':'Hard')+(dk.length>1?' with Learning on':'')};
+    const got=SK.filter(s=>!s.m&&s.need>w0&&s.need<=rn('w')).pop(); if(got&&!A.immortal)REC.pk=got.k; saveRec();
+    endInfo={wpm,sc,typed,errs,mx:mxs,acc:typed+errs?Math.round(typed*100/(typed+errs)):null,best:Math.max(pb,wpm),newBest:pb>0&&wpm>pb,newSk:got?got.n:'',newS:g0<NEED_S&&rn('g')>=NEED_S,dn:(T>=45?'Easy':T>=30?'Normal':'Hard')+(dk.length>1?' with Learning on':'')};
     api.stat&&api.stat('wpm',wpm); api.score(sc); api.over(sc); A.sfx('over'); if(endInfo.newBest||got)burst(CX,90,24,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); showEnd(); };
   /* ---- How to play card ---- */
   const canHelp=()=>st=='idle'||st=='done'||st=='saved';
   const closeHelp=()=>{ helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=()=>{ if(helpOpen||!canHelp())return; helpOpen=true;
+  const openHelp=pg=>{ if(helpOpen||!canHelp())return; helpOpen=true; helpPage=pg==1?1:0;
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='ty-card';
     const card=mk('div','background:'+PAPER+';border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:456px;max-height:468px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
+    let helpAt=t; const ln2=tx=>card.appendChild(mk('div','font-size:12.5px;line-height:1.28;margin:6px 0 0;text-align:center',tx));
     const ln=(hd,tx)=>{ const d=mk('div','font-size:12.5px;line-height:1.28;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
-    card.appendChild(mk('div','font-size:18px;font-weight:700;margin:0 0 5px','How to play'));
+    const okBtn=()=>{ const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='ty-ok'; ok.onclick=closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    const head=mk('div','display:flex;align-items:center;justify-content:space-between;margin:0 0 5px'); head.appendChild(mk('div','font-size:18px;font-weight:700',helpPage?'Sprint':'How to play'));
+    const tabs=mk('div','display:flex;gap:5px'); [['How to play',0],['Sprint',1]].forEach(q=>{ const on=helpPage==q[1], tb=mk('button','border:2px solid '+INK+';border-radius:999px;padding:2px 11px;font-family:'+A.font+';font-weight:700;font-size:12px;cursor:pointer;color:#015640;background:'+(on?'#D5F367':'#EDE9D8'),q[0]); tb.dataset.tab=String(q[1]); tb.dataset.on=on?'1':'0'; tb.onclick=e=>{ e.stopPropagation(); if(on)return; closeHelp(); openHelp(q[1]); const f=helpEl&&helpEl.querySelector('[data-tab="'+q[1]+'"]'); if(f)try{ f.focus(); }catch(e2){} }; tabs.appendChild(tb); }); head.appendChild(tabs); card.appendChild(head);
+    if(helpPage==1){ /* the Sprint page */
+      ln('What it is.',SN+' words against a stopwatch. The fastest time is your record.');
+      ln('The clock.','It starts with your first letter, not before. So take a breath, find the home row, then go.');
+      ln('Every word must be right.','A wrong word stays in the box: fix it with Backspace and hand it in again. Each slip is counted, and it costs you time.');
+      ln('The finish.','A chequered flag stands at word '+SN+'. The pale canoe is your best sprint.');
+      ln('No prizes.','A sprint pays no points and no tickets, and it does not change your race records. It is for practice and for your own best time.');
+      const cs=document.createElement('canvas'); cs.width=430*DPR; cs.height=62*DPR; cs.style.cssText='display:block;width:430px;height:62px;margin:4px auto 0;border:2px solid '+INK+';border-radius:10px;background:#6FA8C4'; cs.dataset.gp='ty-spic'; { const q=cs.getContext('2d'); q.scale(DPR,DPR); q.fillStyle='#CFE6E0'; q.fillRect(0,0,430,20); q.fillStyle='#7FAE6E'; q.fillRect(0,16,430,8); q.strokeStyle=INK; q.lineWidth=2; q.beginPath(); q.moveTo(0,16); q.lineTo(430,16); q.moveTo(0,24); q.lineTo(430,24); q.stroke();
+        q.fillStyle='#6E4526'; q.fillRect(337,2,5,24); q.strokeRect(337,2,5,24); for(let i=0;i<4;i++)for(let j=0;j<2;j++){ q.fillStyle=(i+j)%2?INK:PAPER; q.fillRect(342+i*6,3+j*6,6,6); } q.strokeRect(342,3,24,12); for(let i=0;i<3;i++){ q.beginPath(); q.arc(339+(i%2?3:-3),31+i*11,3.6,0,TAU); q.fillStyle=i%2?PAPER:'#C8503C'; q.fill(); q.stroke(); }
+        canoe(q,120,52,.5,'birch',0,true); canoe(q,230,52,.5,skNow(),-Math.PI/2,false); }
+      card.appendChild(cs);
+      card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your sprints on this device'));
+      const sg=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:4px'), sp=k=>{ const a=rn('sp_'+k), c=rn('sp_'+k+'l'), m=a&&c?Math.min(a,c):(a||c); return m?fmtT(m):'none'; };
+      [['Best Easy',sp('e')],['Best Normal',sp('n')],['Best Hard',sp('h')],['Sprints',rn('sg')],['With no slip',rn('sc')]].forEach(r=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px;text-align:center'); const v=mk('div','font-size:14px;font-weight:700',String(r[1])); v.dataset.srec='1'; d.append(v,mk('div','font-size:10px;line-height:1.15',r[0])); sg.appendChild(d); });
+      card.appendChild(sg);
+      ln2(rn('sg')>=5?'The Cedar Racer canoe is yours. Pick it on the How to play page.':'Finish 5 sprints to earn the Cedar Racer canoe ('+rn('sg')+' so far).');
+      if(!sOpen()){ const d=mk('div','margin:6px 0 0;font-size:13px;font-weight:700;text-align:center;background:#F6E3A1;border:2px solid '+INK+';border-radius:10px;padding:5px','Locked: finish '+NEED_S+' races to open the Sprint ('+rn('g')+' of '+NEED_S+').'); d.dataset.gp='ty-slock'; card.appendChild(d); }
+      else if(st=='saved'){ const d=mk('div','margin:6px 0 0;font-size:13px;font-weight:700;text-align:center','A saved race is waiting. Go on with it or start a new race first.'); d.dataset.gp='ty-sbusy'; card.appendChild(d); }
+      else { const go=mk('button','display:block;margin:7px auto 0;border:3px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:15px;cursor:pointer;background:#D5F367;color:#015640','Start a sprint'); go.dataset.gp='ty-sgo'; go.onclick=e=>{ e.stopPropagation(); if(t<helpAt+.35)return; closeHelp(); startS(); }; card.appendChild(go); }
+      okBtn(); return; }
     ln('Type and hand in.','Type the green word, then press Space or Enter. Capital letters count the same. Backspace fixes a slip.');
     ln('Score.','A right word is 10 points. A missed word scores nothing and takes 5 off at the end, so careful beats fast.');
     ln('The clock.','Easy 45 seconds, Normal 30, Hard 25 with long words.');
@@ -367,20 +422,22 @@ A.register('typing', { mount(host, api){
     [['Best WPM Easy',bw('e')],['Best WPM Normal',bw('n')],['Best WPM Hard',bw('h')],['Best score',rn('bs')],['Right words',rn('w')],['Races',rn('g')],['Most in a row',rn('ms')],['Races with no miss',rn('cl')]].forEach(r=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px;text-align:center'); const v=mk('div','font-size:14px;font-weight:700',String(r[1])); v.dataset.rec='1'; d.append(v,mk('div','font-size:10px;line-height:1.15',r[0])); grid.appendChild(d); });
     card.appendChild(grid);
     card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your canoe (right words typed in all earn more)'));
-    const row=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'), now=skNow();
-    SK.forEach(s=>{ const open=rn('w')>=s.need, bt=mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
-      const c2=document.createElement('canvas'); c2.width=84*DPR; c2.height=38*DPR; c2.style.cssText='width:84px;height:38px;display:block;margin:0 auto'; const q=c2.getContext('2d'); q.scale(DPR,DPR); canoe(q,40,29,.58,s.k,-Math.PI/2,false);
-      bt.append(c2,mk('div','',s.n),mk('div','font-weight:500;font-size:10px',open?(now==s.k?'On':'Pick'):s.need+' words')); bt.onclick=e=>{ e.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    const row=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:4px'), now=skNow();
+    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+      const c2=document.createElement('canvas'); c2.width=76*DPR; c2.height=38*DPR; c2.style.cssText='width:76px;height:38px;display:block;margin:0 auto'; const q=c2.getContext('2d'); q.scale(DPR,DPR); canoe(q,38,29,.55,s.k,-Math.PI/2,false);
+      bt.append(c2,mk('div','',s.n),mk('div','font-weight:500;font-size:10px',open?(now==s.k?'On':'Pick'):s.need+(s.m?' sprints':' words'))); bt.onclick=e=>{ e.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); closeHelp(); openHelp(0); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='ty-ok'; ok.onclick=closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    okBtn(); };
   /* while the card is open it takes Escape / Enter / Space first, so Escape leaves the card before it leaves the game */
-  const helpKey=e=>{ if(!helpOpen)return; if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  const helpKey=e=>{ if(!helpOpen)return; const fa=document.activeElement; if(e.key!='Escape'&&fa&&fa.tagName=='BUTTON'&&fa.dataset.open!='0'&&helpEl&&helpEl.contains(fa)){ e.stopPropagation(); e.stopImmediatePropagation(); return; }   /* 42s: Enter or Space on a focused tab or button of the card presses it */
+    if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
   window.addEventListener('keydown',helpKey,true);
   /* keys on the screens. During a race every key belongs to the box (false = the arcade must not swallow Space). After a race only Enter starts the next one: Space is the key you were just pressing. */
-  const offK=A.keys(e=>{ if(st=='play')return false; if(helpOpen||e.repeat||overT>0)return; lastKey=e.key;
-    if(st=='idle'&&(e.key=='Enter'||e.key==' '))start(); else if(st=='saved'&&(e.key=='Enter'||e.key==' '))start(R0); else if(st=='done'&&e.key=='Enter')start(); });
-  const offL=A.loop(dt=>{ t+=dt; if(overT>0)overT-=dt; if(shT>0)shT-=dt; if(strokeT>0)strokeT-=dt; if(st=='play')secT=Math.min(1,secT+dt);
+  const offK=A.keys(e=>{ if(st=='play'&&paused){ if(helpOpen||e.repeat||overT>0)return; if(e.key=='Enter'||e.key==' ')resume(); return; }
+    if(st=='play')return false; if(helpOpen||e.repeat||overT>0)return; lastKey=e.key;
+    if(st=='idle'&&(e.key=='Enter'||e.key==' '))start(); else if(st=='saved'&&(e.key=='Enter'||e.key==' '))start(R0); else if(st=='done'&&e.key=='Enter'){ if(mode=='s')startS(); else start(); } });
+  const offL=A.loop(dt=>{ t+=dt; if(overT>0)overT-=dt; if(shT>0)shT-=dt; if(strokeT>0)strokeT-=dt; if(st=='play'&&!paused)secT=Math.min(1,secT+dt);
+    { const now=performance.now(); if(st=='play'&&mode=='s'&&sGo&&!paused)sT+=Math.max(0,Math.min(.5,(now-lastNow)/1000)); lastNow=now; }
     scroll+=(typed*STEP-scroll)*Math.min(1,dt*(A.lowFx?30:7));
     if(ban){ ban.life-=dt; if(ban.life<=0)ban=null; } if(!ban&&banQ.length){ ban={txt:banQ.shift(),life:1.3,t0:1.3}; }
     for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=300*dt; if(p.life<=0)parts.splice(i,1); }
@@ -390,12 +447,13 @@ A.register('typing', { mount(host, api){
   { const R=api.resume; if(R&&typeof R=='object'&&R.line!=null){ const num=v=>typeof v=='number'&&v===v&&v>=0&&v<1e7;
       if(Array.isArray(R.line)&&R.line.length>0&&R.line.length<5000&&R.line.every(w=>typeof w=='string'&&w.length>0&&w.length<40)&&num(R.T)&&R.T>0&&num(R.left)&&R.left>0&&R.left<=R.T&&num(R.typed)&&num(R.errs)&&num(R.wi)&&R.wi<=R.line.length&&Math.floor(R.wi)===R.wi){ R0=R; }
       else { badSnap=R; console.error('[save] typing: saved race not readable, left untouched'); } } }
-  api.snap&&api.snap(()=>{ if(st=='play'&&left>0&&left<T)return {T,left,typed,errs,line,wi,sk:streak,mx:mxs}; if(st=='saved'&&R0)return R0; return (badSnap&&!fresh)?badSnap:null; });
+  const snapFn=()=>{ if(mode=='c'&&st=='play'&&left>0&&left<T)return {T,left,typed,errs,line,wi,sk:streak,mx:mxs}; if(st=='saved'&&R0)return R0; return (badSnap&&!fresh)?badSnap:null; }; api.snap&&api.snap(snapFn);
   if(R0){ line=R0.line.slice(); wi=R0.wi; typed=R0.typed; errs=R0.errs; T=R0.T; left=R0.left; scroll=typed*STEP; showSaved(); } else showStart();
   draw();
-  A._dbg=A._dbg||{}; A._dbg.typing={ gp:()=>({st,T,left,typed,errs,wi,word:cur(),len:line.length,streak,mxs,dk,overT,helpOpen,touch:TOUCH,rec:REC,recBad,skin:skNow(),bad:!!badSnap,fresh,lit:litK,val:inp.value,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,end:endInfo,pace:gPace(),scroll,focus:document.activeElement==inp}),
-    help:()=>openHelp(), tick:n=>{ for(let i=0;i<(n||1);i++)tick(); }, set:o=>{ if(o.left!=null)left=o.left; if(o.overT!=null)overT=o.overT; if(o.wi!=null){ wi=o.wi; grow(); refresh(); } if(o.typed!=null)typed=o.typed; if(o.streak!=null)streak=o.streak; } };
-  return()=>{ clearInterval(iv); offK(); offL(); window.removeEventListener('keydown',helpKey,true); b.removeEventListener('pointerdown',refocus); closeHelp(); if(A._dbg)delete A._dbg.typing; };
+  A._dbg=A._dbg||{}; A._dbg.typing={ gp:()=>({st,T,left,typed,errs,wi,word:cur(),len:line.length,streak,mxs,dk,overT,helpOpen,touch:TOUCH,rec:REC,recBad,skin:skNow(),bad:!!badSnap,fresh,lit:litK,val:inp.value,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,end:endInfo,pace:gPace(),scroll,focus:document.activeElement==inp,mode,sT,sGo,paused,frac,helpPage,sOpen:sOpen(),SN,NEED_S,slip:inp.dataset.slip,line:line.slice(0,30)}),
+    startS:()=>startS(), pause:()=>pause(), resume:()=>resume(), blur:()=>onBlur(), snapNow:()=>{ const f=snapFn(); return f?JSON.parse(JSON.stringify(f)):f; },
+    help:pg=>openHelp(pg), tick:n=>{ for(let i=0;i<(n||1);i++)tick(); }, set:o=>{ if(o.left!=null)left=o.left; if(o.overT!=null)overT=o.overT; if(o.wi!=null){ wi=o.wi; grow(); refresh(); } if(o.typed!=null)typed=o.typed; if(o.streak!=null)streak=o.streak; if(o.sT!=null)sT=o.sT; if(o.overT2!=null)overT=o.overT2; if(o.rec){ Object.assign(REC,o.rec); saveRec(); } } };
+  return()=>{ clearInterval(iv); clearTimeout(rt); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVis); offK(); offL(); window.removeEventListener('keydown',helpKey,true); b.removeEventListener('pointerdown',refocus); closeHelp(); if(A._dbg)delete A._dbg.typing; };
 }});
 
 const SS = n => Math.min(99999999, 10*(Math.pow(2,Math.max(0,n))-1)); // 1→10, 2→30, 3→70: each round doubles

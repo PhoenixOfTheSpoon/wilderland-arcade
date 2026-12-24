@@ -24,7 +24,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, B, 1);
  // the card
  await p.click('[data-gp=ty-help]'); await p.waitForTimeout(250); r = await card(p);
- ok('How to play opens the card: rules, home row picture, records, canoes, no symbol characters', r && /How to play/.test(r.txt) && /takes 5 off at the end/.test(r.txt) && /F and J have a small bump/.test(r.txt) && /pale canoe/.test(r.txt) && r.recs == '0,0,0,0,0,0,0,0' && r.sks == 'birch1,red0,lake0,gold0' && r.svg == 12 && !r.sym, r);
+ ok('How to play opens the card: rules, home row picture, records, canoes, no symbol characters', r && /How to play/.test(r.txt) && /takes 5 off at the end/.test(r.txt) && /F and J have a small bump/.test(r.txt) && /pale canoe/.test(r.txt) && r.recs == '0,0,0,0,0,0,0,0' && r.sks == 'birch1,red0,lake0,gold0,cedar0' && r.svg == 12 && !r.sym, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  await pic(p, B, 2);
  await p.click('[data-sk=gold]', {force:true}); await p.waitForTimeout(150);
@@ -101,7 +101,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.tick(30); return 1'); await p.waitForTimeout(100); r = await H('return g'); s = await scrTxt(p);
  ok('101 right words in all: the Red Paint canoe is put on and named', r.st == 'done' && r.rec.w == 101 && r.skin == 'red' && /New canoe: Red Paint/.test(s) && r.rec.bw_n == 140 && r.rec.g == 2, {rec:r.rec, s});
  await p.waitForTimeout(800); await p.click('[data-gp=ty-help]'); await p.waitForTimeout(250); r = await card(p);
- ok('the card shows the records and the new canoe', r && /^140,/.test(r.recs.replace(/^0,/, '')) && r.sks == 'birch1,red1,lake0,gold0', r);
+ ok('the card shows the records and the new canoe', r && /^140,/.test(r.recs.replace(/^0,/, '')) && r.sks == 'birch1,red1,lake0,gold0,cedar0', r);
  await pic(p, B, 8);
  await p.click('[data-sk=birch]'); await p.waitForTimeout(200); ok('an earned canoe can be picked', (await H('return g.skin')) == 'birch');
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
