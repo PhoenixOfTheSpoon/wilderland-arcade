@@ -23,7 +23,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  r = await p.evaluate(() => { const x = document.querySelector('[data-gp=wk-b1]'); x.click(); return {t:x.textContent, l:x.dataset.locked}; }); await W(200);
  ok('Rush is locked until level 3 and a click on it starts nothing', r.t == 'Rush: reach level 3' && r.l == '1' && !(await H('return g.run')) && !(await H('return g.rushOpen')), r);
  await p.click('[data-gp=wk-b2]'); await W(250); r = await card(p);
- ok('How to play opens the card: rules, ten pictures, records, mallets, no emoji', r && /How to play/.test(r.txt) && /Bomb: do NOT bonk/.test(r.txt) && /Every 15 earn a power/.test(r.txt) && /Shield blocks the next 3/.test(r.txt) && /Rush \(opens at level 3\): 60 seconds/.test(r.txt) && /pays no tickets/.test(r.txt) && r.pics == 10 && r.recs == '0|0|0|0|0|0' && r.mals == 'wood11,pine00,gold00' && !r.emoji, r);
+ ok('How to play opens the card: rules, ten pictures, records, mallets, no emoji', r && /How to play/.test(r.txt) && /Bomb: do NOT bonk/.test(r.txt) && /Every 15 earn a power/.test(r.txt) && /Shield blocks the next 3/.test(r.txt) && /Rush \(opens at level 3\): 60 seconds/.test(r.txt) && /pays no tickets/.test(r.txt) && r.pics == 10 && r.recs == '0|0|0|0|0|0' && r.mals == 'wood11,pine00,gold00,carrot00' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && {sh:r.sh, ch:r.ch});
  ok('opening the card did not start a game', !(await H('return g.run')));
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -106,7 +106,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('New game starts at level 1, and the old game is still the saved one until the first bonk', r.run && r.st.level == 1 && r.st.score == 0 && r.pend, r.st);
  await p.evaluate(app+'.closeAll()'); await W(800); ok('closed before a bonk: the old game is still saved', (await saved(p)) == snap);
  await open(p, app); await quiet(p); await p.click('[data-gp=wk-b2]'); await W(250); r = await card(p);
- ok('the card after the king and level 5: Pine and Gold mallets are open', r && r.mals == 'wood11,pine10,gold10' && /^5\|/.test(r.recs), r && {m:r.mals, recs:r.recs});
+ ok('the card after the king and level 5: Pine and Gold mallets are open', r && r.mals == 'wood11,pine10,gold10,carrot00' && /^5\|/.test(r.recs), r && {m:r.mals, recs:r.recs});
  await p.click('[data-mal=gold]'); await W(150); ok('the Gold mallet can be picked and is kept', (await H('return g.mal')) == 'gold' && JSON.parse(await p.evaluate(() => localStorage.getItem('wl-whack-rec'))).mal == 'gold');
  if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
  await p.click('[data-gp=wk-ok]'); await W(150);
