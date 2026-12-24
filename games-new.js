@@ -679,7 +679,7 @@ A.register('stack', { mount(host, api){
   const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:480px;height:480px;margin:0 auto'; wrap.dataset.gp = 'ts-wrap'; host.appendChild(wrap);
   const {c,g,w,h} = A.canvas(wrap), CW = 10, CH = 20, S = 22, BX = 20, BY = 20; c.style.touchAction = 'none';
   const SH = {I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]],B:[[1]]};
-  const COL = {I:'#6FA8CF',O:'#E0B84A',T:'#A98BC2',S:'#6FA65A',Z:'#C9584A',J:'#4F6F9A',L:'#D98A4A',B:'#8A3B2A'};
+  const COL = {I:'#6FA8CF',O:'#E0B84A',T:'#A98BC2',S:'#6FA65A',Z:'#C9584A',J:'#4F6F9A',L:'#D98A4A',B:'#8A3B2A',G:'#8C7B62'};   // 42p: G = a jammed log (Log Jam only)
   let grid, cur, next = [], hold = null, canHold = true, score = 0, lines = 0, level = 1, saws = 1, st = 'ready', dropT = 0, lockT = 0, resumed = false, bag = [], quizzing = false, chances = 1;
 
   // ---- 40e (Games Polish, lap 1): drawn sawmill board, timber blocks, feel, records, looks, How to play card ----
@@ -691,9 +691,11 @@ A.register('stack', { mount(host, api){
   const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-stack-rec', JSON.stringify(REC)); } catch(e) {} };
   const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = (k, n) => { REC[k] = rn(k) + (n || 1); };
-  const SK = [{k:'pine', n:'Pine Planks', need:0}, {k:'birch', n:'Birch', need:15}, {k:'moss', n:'Mossy Logs', need:40}, {k:'gold', n:'Gold Star', need:80}];   // looks, earned by the most lines cleared in one game
-  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && rn('bl') >= e.need ? e.k : 'pine'; };
+  const SK = [{k:'pine', n:'Pine Planks', need:0}, {k:'birch', n:'Birch', need:15}, {k:'moss', n:'Mossy Logs', need:40}, {k:'gold', n:'Gold Star', need:80}, {k:'drift', n:'Driftwood', need:3, m:1}];   // looks, earned by the most lines cleared in one game
+  const has = e => (e.m ? rn('jg') : rn('bl')) >= e.need;   // 42p: an m look is earned by cleared Log Jams
+  const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && has(e) ? e.k : 'pine'; };
   let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', pb0 = rn('bs'), saidBest = false, ban = null, banQ = [], flashes = [], trail = null, lockFx = null, sawFx = 0, sawMsgT = 0, badSave = null, quizDie = false, rf = 0, re = 0, rs = 0, dbgHold = false, pd = null, tm = 0;
+  let mode = 'c', pausedF = false, readyT = 0, jT = 0, jEnd = 0, jWon = false, jNew = false, helpPage = 0, bgJ = null;   // 42p (Games Polish, lap 2): pause, Log Jam
   const pop = (x, y, txt, col) => { pops.push({x:Math.max(BX + 40, Math.min(BX + CW*S - 40, x)), y:Math.max(BY + 20, y), txt, c:col || '#FBF7EE', t:1}); if (pops.length > 8) pops.shift(); };
   let saidLog = []; const say = (txt, sub) => { saidLog.push(txt); if (saidLog.length > 12) saidLog.shift(); if (banQ.length < 4) banQ.push({txt, sub:sub || ''}); };
   const spark = (x, y, n, col) => { if (low()) return; for (let i = 0; i < n; i++) parts.push({x, y, vx:(Math.random() - .5)*260, vy:-40 - Math.random()*190, t:.5, c:col || '#F6D45A', r:1.6 + Math.random()*2}); if (parts.length > 140) parts.splice(0, parts.length - 140); };
@@ -702,7 +704,7 @@ A.register('stack', { mount(host, api){
     full.forEach(r => { for (let i = 0; i < 5; i++) spark(BX + (i*2 + 1)*S, BY + r*S + S/2, 2, n >= 4 ? '#F6D45A' : '#FBF7EE'); }); if (n >= 2 && !low()) shT = Math.min(.3, .08*n);
     try { A.tone(520 + n*90, .08, 'triangle', .05); } catch(e) {}
     inc('ln', n); if (n >= 4) { inc('f4'); rf++; } let got = null;
-    if (!A.immortal) { const pb = rn('bl'); up('bl', lines); up('lv', level); for (const e of SK) if (e.need && lines >= e.need && pb < e.need) got = e; }
+    if (!A.immortal) { const pb = rn('bl'); up('bl', lines); up('lv', level); for (const e of SK) if (e.need && !e.m && lines >= e.need && pb < e.need) got = e; }
     if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; say('NEW LOOK', got.n); }
     saveRec(); };
   const onScore = () => { if (!A.immortal && pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST SCORE'); } };
@@ -715,14 +717,16 @@ A.register('stack', { mount(host, api){
   const rotL = m => m[0].map((_,i)=>m.map(r=>r[r.length-1-i]));
   const fits = (m,x,y) => m.every((row,r)=>row.every((v,c)=>!v || (x+c>=0 && x+c<CW && y+r<CH && (y+r<0 || !grid[y+r][x+c]))));
   const spawnP = (k) => { k = k || next.shift(); while (next.length<3) next.push(draw7()); cur = {k,m:SH[k].map(r=>r.slice()),x:Math.floor((CW-SH[k][0].length)/2),y:0}; lockT = 0; dropT = 0;
+    if (mode == 'j') { if (!fits(cur.m,cur.x,cur.y) && st != 'dead') endJ(false); return; }   // 42p: a Log Jam round has no second chance, no stat and pays nothing
     if (!fits(cur.m,cur.x,cur.y) && A.immortal) { for (let i=0;i<8;i++) { grid.pop(); grid.unshift(Array(CW).fill(0)); } say('IMMORTAL','Eight rows cleared'); }
     if (!fits(cur.m,cur.x,cur.y)) { const die = () => { st = 'dead'; A.sfx('over'); stat(api,'stackLines',lines); endRun(); /* 40e */ api.over(score); };
       if (A.learnOn() && chances>0) { chances--; quizzing = true; quizDie = true; A.quiz(host,'STACKED OUT: ANSWER FOR A SECOND CHANCE',ok=>{ quizzing = false; quizDie = false; edu(ok); if (ok) { for (let i=0;i<5;i++) { grid.pop(); grid.unshift(Array(CW).fill(0)); } say('SECOND CHANCE','Five rows cleared'); if (!fits(cur.m,cur.x,cur.y)) die(); } else die(); }); }
       else die(); } };
-  const reset = () => { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); score = 0; lines = 0; level = 1; saws = 1+A.U('saw'); hold = null; canHold = true; bag = []; next = [draw7(),draw7(),draw7()]; resumed = false;
+  const reset = () => { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); if (mode == 'j') jamFill(); score = 0; lines = 0; level = 1; saws = mode == 'j' ? 0 : 1+A.U('saw'); pausedF = false; readyT = 0; jT = 0; jEnd = 0; jWon = false; jNew = false; hold = null; canHold = true; bag = []; next = [draw7(),draw7(),draw7()]; resumed = false;
     rf = 0; re = 0; rs = 0; newSk = ''; pb0 = rn('bs'); saidBest = false; ban = null; banQ = []; pops = []; parts = []; flashes = []; trail = null; lockFx = null; sawFx = 0; sawMsgT = 0;
-    spawnP(); api.score(0); };
+    spawnP(); if (mode == 'c') api.score(0); };
   const clearLines = () => { const full = []; for (let r=0;r<CH;r++) if (grid[r].every(v=>v)) full.push(r); if (!full.length) return;
+    if (mode == 'j') return clearJ(full);   // 42p
     full.forEach(r=>{ grid.splice(r,1); grid.unshift(Array(CW).fill(0)); }); const n = full.length, before = lines; lines += n;
     const pts = [0,100,300,500,800][Math.min(4,n)]*level; score += pts; if (n>=4) say('TIMBER!','Four lines at once');
     const nl = 1 + Math.floor(lines/10); if (nl>level) { level = nl; say('LEVEL '+level, level==2?'Ember blocks appear: they burn a 3 by 3 hole':'Faster drops'); }
@@ -738,14 +742,14 @@ A.register('stack', { mount(host, api){
     clearLines(); canHold = true; spawnP(); };
   const move = dx => { if (fits(cur.m,cur.x+dx,cur.y)) { cur.x += dx; lockT = Math.min(lockT,.25); } };
   const turn = d => { const m2 = d>0 ? rot(cur.m) : rotL(cur.m); for (const k of [0,-1,1,-2,2]) if (fits(m2,cur.x+k,cur.y)) { cur.m = m2; cur.x += k; lockT = Math.min(lockT,.25); A.sfx('flip'); return; } };
-  const soft = () => { if (fits(cur.m,cur.x,cur.y+1)) { cur.y++; score += 1; api.score(score); dropT = 0; onScore(); } };
-  const hard = () => { let n = 0; const y0 = cur.y; while (fits(cur.m,cur.x,cur.y+1)) { cur.y++; n++; } score += n*2; api.score(score);
+  const soft = () => { if (fits(cur.m,cur.x,cur.y+1)) { cur.y++; dropT = 0; if (mode == 'c') { score += 1; api.score(score); onScore(); } } };
+  const hard = () => { let n = 0; const y0 = cur.y; while (fits(cur.m,cur.x,cur.y+1)) { cur.y++; n++; } if (mode == 'c') { score += n*2; api.score(score); }
     if (n > 1 && !low()) { trail = {k:cur.k, t:.2, cols:[]}; cur.m[0].forEach((_, cc) => { let top = -1; cur.m.forEach((row, r) => { if (row[cc] && top < 0) top = r; }); if (top >= 0) trail.cols.push([cur.x + cc, y0 + top, cur.y + top]); }); shT = Math.max(shT, .07); }   /* 40e */
-    onScore(); lock(); };
+    if (mode == 'c') onScore(); lock(); };
   const doHold = () => { if (!canHold) return A.sfx('bad'); const k = cur.k; if (hold) spawnP(hold); else spawnP(); hold = k; canHold = false; A.sfx('flip'); };
-  const saw = () => { if (saws<=0) { pop(BX + CW*S/2, BY + CH*S - 30, 'No saws left', '#F2B0A0'); return A.sfx('bad'); } saws--; grid.pop(); grid.unshift(Array(CW).fill(0)); while (!fits(cur.m,cur.x,cur.y) && cur.y>-2) cur.y--; score += 50*level; api.score(score); A.tone(300,.2,'sawtooth',.05); say('SAWED', saws + (saws == 1 ? ' saw left' : ' saws left'));
+  const saw = () => { if (mode == 'j') { pop(BX + CW*S/2, BY + 60, 'No saws in a Log Jam', '#F2B0A0'); return A.sfx('bad'); } if (saws<=0) { pop(BX + CW*S/2, BY + CH*S - 30, 'No saws left', '#F2B0A0'); return A.sfx('bad'); } saws--; grid.pop(); grid.unshift(Array(CW).fill(0)); while (!fits(cur.m,cur.x,cur.y) && cur.y>-2) cur.y--; score += 50*level; api.score(score); A.tone(300,.2,'sawtooth',.05); say('SAWED', saws + (saws == 1 ? ' saw left' : ' saws left'));
     rs++; inc('sw'); sawFx = .42; lockFx = null; pop(BX + CW*S/2, BY + CH*S - 30, '+' + A.fmt(50*level)); for (let i = 0; i < 6; i++) spark(BX + (i*2 - 1)*S + S, BY + CH*S - 6, 2, '#E8C98A'); onScore(); /* 40e */ };
-  const tick = dt => { dropT += dt; const iv = Math.max(.05,.8*Math.pow(.84,level-1))*A.D(1.25,1,.8);
+  const tick = dt => { dropT += dt; const iv = mode == 'j' ? .5 : Math.max(.05,.8*Math.pow(.84,level-1))*A.D(1.25,1,.8);
     if (sawMsgT > 0) { sawMsgT -= dt; if (sawMsgT <= 0) say('+1 SAW', TOUCH ? 'The Saw button cuts off the bottom row' : 'Press X to saw off the bottom row'); }
     if (dbgHold) return;
     if (dropT>=iv) { dropT = 0; if (fits(cur.m,cur.x,cur.y+1)) cur.y++; }
@@ -759,10 +763,12 @@ A.register('stack', { mount(host, api){
     if (k == 'B') { q.fillStyle = col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill(); q.lineJoin = 'round'; q.strokeStyle = INK; q.lineWidth = 1.3;
       q.fillStyle = '#E8823F'; q.beginPath(); q.moveTo(11, 3.2); q.quadraticCurveTo(17.5, 9.5, 16.4, 14.2); q.quadraticCurveTo(15.6, 18.8, 11, 18.8); q.quadraticCurveTo(6.2, 18.8, 5.6, 14.2); q.quadraticCurveTo(5.2, 11.4, 7.6, 9.2); q.quadraticCurveTo(8.2, 11.6, 9.4, 11); q.quadraticCurveTo(9, 6.6, 11, 3.2); q.closePath(); q.fill(); q.stroke();
       q.fillStyle = '#F6D45A'; q.beginPath(); q.moveTo(11.2, 10.4); q.quadraticCurveTo(14, 13.4, 13.4, 15.4); q.quadraticCurveTo(12.8, 17.4, 11, 17.4); q.quadraticCurveTo(8.8, 17.4, 8.6, 15.2); q.quadraticCurveTo(8.6, 13.2, 11.2, 10.4); q.closePath(); q.fill(); q.restore(); return; }
-    q.fillStyle = sk == 'birch' ? mix(col, '#FBF7EE', .5) : col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill();
+    if (k == 'G') { q.fillStyle = col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill(); q.fillStyle = '#B9A888'; q.beginPath(); q.arc(11, 11, 7.2, 0, 7); q.fill(); q.strokeStyle = INK; q.lineWidth = 1.3; q.stroke(); q.strokeStyle = '#8C7B62'; q.lineWidth = 1.2; q.beginPath(); q.arc(11, 11, 4.3, 0, 7); q.stroke(); q.fillStyle = '#6E5F49'; q.beginPath(); q.arc(11, 11, 1.5, 0, 7); q.fill(); q.restore(); return; }   // 42p: a jammed log, seen from its end
+    q.fillStyle = sk == 'birch' ? mix(col, '#FBF7EE', .5) : sk == 'drift' ? mix(col, '#CFC8B8', .42) : col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill();
     q.fillStyle = 'rgba(255,255,255,.3)'; q.fillRect(3.6, 3.2, 14.8, 2.4); q.fillStyle = 'rgba(0,0,0,.13)'; q.fillRect(1.6, 16.6, 18.8, 3.4);
     if (sk == 'birch') { q.fillStyle = col; q.fillRect(1.6, 17, 18.8, 3.2); q.fillStyle = 'rgba(43,42,38,.7)'; q.fillRect(4, 8, 6, 1.8); q.fillRect(12.5, 11.6, 5.5, 1.8); q.fillRect(6, 14, 3.4, 1.6); }
     else if (sk == 'moss') { q.fillStyle = 'rgba(0,0,0,.16)'; q.fillRect(4, 11.4, 14, 1.8); q.fillRect(6, 15, 10, 1.6); q.fillStyle = '#4F8A4A'; q.beginPath(); q.moveTo(1.6, 1.6 + 3); q.lineTo(1.6, 7.4); q.quadraticCurveTo(4.5, 9.6, 7.2, 7.2); q.quadraticCurveTo(10.6, 9.8, 13.6, 7.2); q.quadraticCurveTo(17, 9.6, 20.4, 7.2); q.lineTo(20.4, 4.6); q.quadraticCurveTo(20.4, 1.6, 17.4, 1.6); q.lineTo(4.6, 1.6); q.quadraticCurveTo(1.6, 1.6, 1.6, 4.6); q.closePath(); q.fill(); q.fillStyle = '#7DB878'; q.fillRect(4.4, 3, 5, 1.6); q.fillRect(12.6, 3.4, 4, 1.5); }
+    else if (sk == 'drift') { q.strokeStyle = 'rgba(43,42,38,.42)'; q.lineWidth = 1.3; q.lineCap = 'round'; q.beginPath(); q.moveTo(4, 9); q.quadraticCurveTo(8, 6.6, 11, 9); q.quadraticCurveTo(14, 11.4, 18, 9); q.moveTo(4, 14.6); q.quadraticCurveTo(7, 12.6, 10, 14.6); q.stroke(); q.fillStyle = 'rgba(43,42,38,.5)'; q.beginPath(); q.ellipse(14.6, 14.4, 2.3, 1.5, 0, 0, 7); q.fill(); q.fillStyle = 'rgba(255,255,255,.55)'; q.beginPath(); q.ellipse(14.6, 14.4, 1, .6, 0, 0, 7); q.fill(); }
     else if (sk == 'gold') { q.strokeStyle = '#F6D45A'; q.lineWidth = 1.7; rr(q, 3.1, 3.1, 15.8, 15.8, 2.4); q.stroke(); q.fillStyle = '#FBF7EE'; starAt(q, 11, 11.3, 4.2); q.fill(); }
     else { q.fillStyle = 'rgba(0,0,0,.16)'; q.fillRect(4, 8.4, 14, 1.8); q.fillRect(6, 13, 10, 1.8); }
     q.restore(); };
@@ -772,22 +778,52 @@ A.register('stack', { mount(host, api){
   const mini = (q, k, x, y, s, sk) => { const m = SH[k]; m.forEach((row, r) => row.forEach((v, cc) => { if (v) cellAt(q, x + cc*s, y + r*s, k, sk, s/22); })); };
   const box = (q, x, y, W, H, label) => { q.fillStyle = INK; rr(q, x - 2.5, y - 2.5, W + 5, H + 5, 11.5); q.fill(); q.fillStyle = '#FBF7EE'; rr(q, x, y, W, H, 9); q.fill(); if (label) { q.fillStyle = '#015640'; q.font = '700 11px ' + A.font; q.textAlign = 'left'; q.fillText(label, x + 9, y + 16); } };
   const PX = 256, PW = 210;
+  // ---- 42p (Games Polish, lap 2): the pause, and LOG JAM (a second game with its own records; it pays nothing and is never saved) ----
+  const NEED_J = 3, JR = 6, MB = {x:w/2 + 6, y:h - 118, w:144, h:36}, PB = {x:PX + PW - 20, y:391, r:11};
+  const jOpen = () => rn('g') >= NEED_J, waiting = () => mode == 'c' && st == 'ready' && resumed;
+  const showMB = () => st != 'play' && !waiting() && !pausedF;
+  const hb = () => showMB() ? {x:w/2 - 150, y:h - 118, w:144, h:36} : HB;
+  const jLeft = () => grid.reduce((a, r) => a + (r.some(v => v == 'G') ? 1 : 0), 0);
+  const jamFill = gaps => { let last = -1; for (let i = 0; i < JR; i++) { let gp; if (gaps) gp = gaps[i]; else do { gp = Math.floor(Math.random()*CW); } while (gp == last); last = gp; grid[CH - JR + i] = Array.from({length:CW}, (_, x) => x == gp ? 0 : 'G'); } };
+  const fmtT = t => { t = Math.max(0, Math.round(t)); const m = Math.floor(t/600), s = Math.floor(t/10) % 60; return m + ':' + (s < 10 ? '0' : '') + s + '.' + (t % 10); };
+  const endJ = won => { st = 'dead'; overT = .7; jWon = won; jNew = false; newSk = ''; inc('jt');
+    if (won) { const t = Math.max(1, Math.round(jT*10)), had = rn('jg'), e = SK.find(q => q.m); jEnd = t; inc('jg'); if (!rn('jb') || t < rn('jb')) { REC.jb = t; jNew = true; }   // the best time is the LOWEST: set here, never through up()
+      if (had < e.need && rn('jg') >= e.need) { REC.sk = e.k; skin = e.k; newSk = e.n; } A.sfx('win'); say(jNew ? 'BEST TIME' : 'JAM CLEARED', fmtT(t)); }
+    else A.sfx('over');
+    saveRec(); if (!low()) shT = .3; };
+  const clearJ = full => { const b4 = jLeft(); full.forEach(r => { grid.splice(r,1); grid.unshift(Array(CW).fill(0)); }); const n = full.length, left = jLeft(); lines += n; flashes.push({rows:full.slice(), t:.38}); lockFx = null;
+    full.forEach(r => { for (let i = 0; i < 5; i++) spark(BX + (i*2 + 1)*S, BY + r*S + S/2, 2, '#BFE3EA'); }); if (n >= 2 && !low()) shT = Math.min(.3, .08*n);
+    A.sfx(n >= 4 ? 'win' : 'point'); try { A.tone(520 + n*90, .08, 'triangle', .05); } catch(e) {}
+    if (left < b4) pop(BX + CW*S/2, BY + full[0]*S, left ? left + (left == 1 ? ' jam row left' : ' jam rows left') : 'Jam cleared', '#BFE3EA');
+    if (!left) endJ(true); };
+  // the pause: Enter, the round button, or leaving the window. In Timber Stack a paused game is the saved game; in Log Jam the board is hidden.
+  const pause = () => { if (st != 'play' || quizzing) return false; st = 'ready'; pausedF = true; if (mode == 'c') resumed = true; overT = .35; pd = null; return true; };
+  const swap = m => { if (st == 'play' || helpOpen || quizzing || overT > 0 || pausedF || waiting()) return false; if ((m != 'c' && m != 'j') || m == mode) return false; if (m == 'j' && !jOpen()) return false; mode = m; reset(); st = 'ready'; return true; };
+  const mbPress = () => { if (mode == 'c' && !jOpen()) return openHelp(1); swap(mode == 'c' ? 'j' : 'c'); };
+  const onBlur = () => { pause(); }, onVis = () => { if (document.hidden) pause(); };
+  window.addEventListener('blur', onBlur); document.addEventListener('visibilitychange', onVis);
+  const lockAt = (q, x, y) => { q.strokeStyle = INK; q.lineWidth = 2.2; q.beginPath(); q.arc(x, y - 3, 4, Math.PI, 0); q.stroke(); q.fillStyle = '#E2B84A'; q.lineWidth = 1.8; rr(q, x - 6, y - 3, 12, 9.5, 2); q.fill(); q.stroke(); q.fillStyle = INK; q.beginPath(); q.arc(x, y + 1.6, 1.4, 0, 7); q.fill(); };
+  const pauseAt = (q, x, y, r) => { q.fillStyle = '#F6E3A1'; q.strokeStyle = INK; q.lineWidth = 2.4; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); q.stroke(); q.fillStyle = INK; rr(q, x - r*.42, y - r*.45, r*.28, r*.9, 1); q.fill(); rr(q, x + r*.14, y - r*.45, r*.28, r*.9, 1); q.fill(); };
   // the still parts are drawn once: dusk backdrop with pines, the wooden frame of the board, the paper panels
-  const bg = document.createElement('canvas'); { const dpr = window.devicePixelRatio || 1; bg.width = w*dpr; bg.height = h*dpr; const q = bg.getContext('2d'); q.scale(dpr, dpr);
-    const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3D6455'); gr.addColorStop(1, '#27443A'); q.fillStyle = gr; q.fillRect(0, 0, w, h);
-    q.fillStyle = '#2F5043'; for (let i = 0; i < 9; i++) { const x = 6 + i*60, hh = 120 + (i*47) % 70, wd = hh*.3; q.beginPath(); q.moveTo(x, h - hh); q.lineTo(x + wd, h); q.lineTo(x - wd, h); q.closePath(); q.fill(); }
+  const paint = j => { const bg = document.createElement('canvas'); { const dpr = window.devicePixelRatio || 1; bg.width = w*dpr; bg.height = h*dpr; const q = bg.getContext('2d'); q.scale(dpr, dpr);
+    const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, j ? '#3F6672' : '#3D6455'); gr.addColorStop(1, j ? '#22404B' : '#27443A'); q.fillStyle = gr; q.fillRect(0, 0, w, h);
+    q.fillStyle = j ? '#2C4D57' : '#2F5043'; for (let i = 0; i < 9; i++) { const x = 6 + i*60, hh = 120 + (i*47) % 70, wd = hh*.3; q.beginPath(); q.moveTo(x, h - hh); q.lineTo(x + wd, h); q.lineTo(x - wd, h); q.closePath(); q.fill(); }
     q.fillStyle = INK; rr(q, BX - 9, BY - 9, CW*S + 18, CH*S + 18, 9); q.fill(); q.fillStyle = '#9A6A3A'; rr(q, BX - 6.5, BY - 6.5, CW*S + 13, CH*S + 13, 7); q.fill();
     q.fillStyle = 'rgba(255,255,255,.16)'; q.fillRect(BX - 4, BY - 5.5, CW*S + 8, 1.6); q.fillStyle = INK; q.fillRect(BX - 2, BY - 2, CW*S + 4, CH*S + 4);
-    for (let x = 0; x < CW; x++) { q.fillStyle = x % 2 ? '#2A3A33' : '#26352F'; q.fillRect(BX + x*S, BY, S, CH*S); }
+    for (let x = 0; x < CW; x++) { q.fillStyle = j ? (x % 2 ? '#284550' : '#243F49') : (x % 2 ? '#2A3A33' : '#26352F'); q.fillRect(BX + x*S, BY, S, CH*S); }
+    if (j) { q.strokeStyle = 'rgba(191,227,234,.13)'; q.lineWidth = 1.6; q.lineCap = 'round'; for (let r = 0; r < 14; r++) for (let x = 0; x < 3; x++) { const wx = BX + 14 + x*74 + (r % 2)*30, wy = BY + 26 + r*31; q.beginPath(); q.moveTo(wx, wy); q.quadraticCurveTo(wx + 7, wy - 5, wx + 14, wy); q.quadraticCurveTo(wx + 21, wy + 5, wx + 28, wy); q.stroke(); } }
+
     q.fillStyle = 'rgba(255,255,255,.035)'; for (let r = 1; r < CH; r++) q.fillRect(BX, BY + r*S - .5, CW*S, 1);
-    box(q, PX, 14, 100, 178, 'NEXT'); box(q, PX + 110, 14, 100, 84, TOUCH ? 'HOLD' : 'HOLD (C)'); box(q, PX + 110, 108, 100, 84, TOUCH ? 'SAWS' : 'SAWS (X)'); box(q, PX, 202, PW, 104, ''); box(q, PX, 376, PW, 90, '');
+    box(q, PX, 14, 100, 178, 'NEXT'); box(q, PX + 110, 14, 100, 84, TOUCH ? 'HOLD' : 'HOLD (C)'); box(q, PX + 110, 108, 100, 84, j ? 'JAM ROWS' : TOUCH ? 'SAWS' : 'SAWS (X)'); box(q, PX, 202, PW, 104, ''); box(q, PX, 376, PW, 90, '');
     q.fillStyle = '#015640'; q.font = '600 11.5px ' + A.font; q.textAlign = 'left';
-    (TOUCH ? ['Swipe left or right: move', 'Tap the board or swipe up: turn', 'Swipe down: lower', 'Buttons below: drop, hold, saw'] : ['Arrows or A / D: move', 'Up or W: turn, Z: turn back', 'Down or S: lower, Space: drop', 'C or Shift: hold, X: saw']).forEach((s, i) => q.fillText(s, PX + 10, 396 + i*19, PW - 18)); }
-  const overlay = (big, list, col) => { g.fillStyle = 'rgba(1,62,48,.84)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px ' + A.font; const y0 = h/2 - 70 - list.length*11; A.FT(g, big, w/2, y0);
+    (TOUCH ? ['Swipe left or right: move', 'Tap the board or swipe up: turn', 'Swipe down: lower', j ? 'Buttons below: drop, hold' : 'Buttons below: drop, hold, saw', 'Round button: pause'] : ['Arrows or A / D: move', 'Up or W: turn, Z: turn back', 'Down or S: lower, Space: drop', j ? 'C or Shift: hold' : 'C or Shift: hold, X: saw', 'Enter or the round button: pause']).forEach((s, i) => q.fillText(s, PX + 10, 392 + i*17, i < 2 ? PW - 50 : PW - 18)); } return bg; };
+  const bg = paint(0);
+  const overlay = (big, list, col, al) => { g.fillStyle = 'rgba(1,62,48,' + (al || .84) + ')'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px ' + A.font; const y0 = h/2 - 70 - list.length*11; A.FT(g, big, w/2, y0);
     g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; list.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 24));
-    g.fillStyle = INK; rr(g, HB.x - 2.5, HB.y - 2.5, HB.w + 5, HB.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', w/2, HB.y + 23); };
+    const hx = hb(); g.fillStyle = INK; rr(g, hx.x - 2.5, hx.y - 2.5, hx.w + 5, hx.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, hx.x, hx.y, hx.w, hx.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, 'How to play', hx.x + hx.w/2, hx.y + 23);
+    if (showMB()) { const open = mode == 'j' || jOpen(); g.fillStyle = INK; rr(g, MB.x - 2.5, MB.y - 2.5, MB.w + 5, MB.h + 5, 20); g.fill(); g.fillStyle = open ? '#F6E3A1' : '#E4DFCC'; rr(g, MB.x, MB.y, MB.w, MB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, mode == 'j' ? 'Timber Stack' : 'Log Jam', MB.x + MB.w/2 + (open ? 0 : 10), MB.y + 23); if (!open) lockAt(g, MB.x + 30, MB.y + 18); } };
   const draw = () => { g.save(); if (shT > 0 && !low()) g.translate((Math.random() - .5)*6*shT/.3, (Math.random() - .5)*6*shT/.3);
-    g.drawImage(bg, 0, 0, w, h);
+    g.drawImage(mode == 'j' ? (bgJ || (bgJ = paint(1))) : bg, 0, 0, w, h);
     // the stack, the outline where the piece will land, the piece
     for (let r=0;r<CH;r++) for (let cc=0;cc<CW;cc++) if (grid[r][cc]) cellAt(g, BX+cc*S, BY+r*S, grid[r][cc], skin);
     if (st == 'dead') { g.fillStyle = 'rgba(38,53,47,.45)'; g.fillRect(BX, BY, CW*S, CH*S); }
@@ -805,17 +841,27 @@ A.register('stack', { mount(host, api){
     // the panel: next three, hold, saws, numbers, banner
     next.slice(0,3).forEach((k,i)=>mini(g, k, PX + 50 - SH[k][0].length*8, 30 + i*50 + (SH[k].length == 1 ? 8 : 0), 16, skin));
     if (hold) { g.globalAlpha = canHold ? 1 : .4; mini(g, hold, PX + 160 - SH[hold][0].length*8, 44 + (SH[hold].length == 1 ? 8 : 0), 16, skin); g.globalAlpha = 1; }
-    if (saws <= 0) { g.globalAlpha = .28; sawAt(g, PX + 160, 154, 15, 0); g.globalAlpha = 1; } else if (saws <= 3) for (let i = 0; i < saws; i++) sawAt(g, PX + 160 + (i - (saws - 1)/2)*29, 154, 12.5, tm*.6);
+    if (mode == 'j') { g.textAlign = 'center'; g.fillStyle = '#015640'; g.font = '700 34px ' + A.font; g.fillText(String(jLeft()), PX + 160, 168); }
+    else if (saws <= 0) { g.globalAlpha = .28; sawAt(g, PX + 160, 154, 15, 0); g.globalAlpha = 1; } else if (saws <= 3) for (let i = 0; i < saws; i++) sawAt(g, PX + 160 + (i - (saws - 1)/2)*29, 154, 12.5, tm*.6);
     else { sawAt(g, PX + 138, 154, 13, tm*.6); g.textAlign = 'left'; g.fillStyle = '#015640'; g.font = '700 17px ' + A.font; g.fillText('x ' + saws, PX + 158, 160); }
+    if (mode == 'j') { const jl = jLeft(); g.textAlign = 'left'; g.fillStyle = '#5E7A6E'; g.font = '700 10.5px ' + A.font; g.fillText('TIME', PX + 10, 219); g.fillText('LINES', PX + 10, 262); g.fillText('JAM ROWS LEFT', PX + 76, 262);
+      g.fillStyle = '#015640'; g.font = '700 22px ' + A.font; g.fillText(fmtT(st == 'dead' && jWon ? jEnd : jT*10), PX + 10, 242, 118); g.font = '700 17px ' + A.font; g.fillText(String(lines), PX + 10, 282); g.fillText(jl + ' of ' + JR, PX + 76, 282);
+      g.fillStyle = INK; rr(g, PX + 9, 290, PW - 18, 9, 4.5); g.fill(); g.fillStyle = '#EDE9D8'; rr(g, PX + 10.5, 291.5, PW - 21, 6, 3); g.fill(); if (jl < JR) { g.fillStyle = '#6FB3C2'; rr(g, PX + 10.5, 291.5, (PW - 21)*(JR - jl)/JR, 6, 3); g.fill(); }
+      if (rn('jb') > 0) { g.textAlign = 'right'; g.fillStyle = '#5E7A6E'; g.font = '700 10.5px ' + A.font; g.fillText('BEST', PX + PW - 10, 219); g.fillStyle = '#015640'; g.font = '700 14px ' + A.font; g.fillText(fmtT(rn('jb')), PX + PW - 10, 238, 70); } } else {
     g.textAlign = 'left'; g.fillStyle = '#5E7A6E'; g.font = '700 10.5px ' + A.font; g.fillText('SCORE', PX + 10, 219); g.fillText('LINES', PX + 10, 262); g.fillText('LEVEL', PX + 76, 262); g.fillText('NEXT LEVEL', PX + 132, 262);
     g.fillStyle = '#015640'; g.font = '700 22px ' + A.font; g.fillText(String(A.fmt(score)), PX + 10, 242, 118); g.font = '700 17px ' + A.font; g.fillText(String(lines), PX + 10, 282); g.fillText(String(level), PX + 76, 282);
     const left = 10 - lines % 10; g.font = '700 12.5px ' + A.font; g.fillText(left + (left == 1 ? ' line' : ' lines'), PX + 132, 280);
     g.fillStyle = INK; rr(g, PX + 9, 290, PW - 18, 9, 4.5); g.fill(); g.fillStyle = '#EDE9D8'; rr(g, PX + 10.5, 291.5, PW - 21, 6, 3); g.fill(); if (lines % 10) { g.fillStyle = '#8FBF5A'; rr(g, PX + 10.5, 291.5, (PW - 21)*(lines % 10)/10, 6, 3); g.fill(); }
-    if (rn('bs') > 0) { g.textAlign = 'right'; g.fillStyle = '#5E7A6E'; g.font = '700 10.5px ' + A.font; g.fillText('BEST', PX + PW - 10, 219); g.fillStyle = '#015640'; g.font = '700 14px ' + A.font; g.fillText(String(A.fmt(Math.max(rn('bs'), A.immortal ? 0 : score))), PX + PW - 10, 238, 70); }
+    if (rn('bs') > 0) { g.textAlign = 'right'; g.fillStyle = '#5E7A6E'; g.font = '700 10.5px ' + A.font; g.fillText('BEST', PX + PW - 10, 219); g.fillStyle = '#015640'; g.font = '700 14px ' + A.font; g.fillText(String(A.fmt(Math.max(rn('bs'), A.immortal ? 0 : score))), PX + PW - 10, 238, 70); } }
+    if (st == 'play') pauseAt(g, PB.x, PB.y, PB.r);
+    if (st == 'play' && readyT > 0) { g.fillStyle = INK; rr(g, BX + CW*S/2 - 58, BY + 150, 116, 40, 20); g.fill(); g.fillStyle = '#F6E3A1'; rr(g, BX + CW*S/2 - 55.5, BY + 152.5, 111, 35, 17.5); g.fill(); g.textAlign = 'center'; g.fillStyle = INK; g.font = '700 18px ' + A.font; g.fillText('READY', BX + CW*S/2, BY + 176); }
     if (ban) { const a = Math.min(1, ban.t*3, (ban.d - ban.t)*5); g.globalAlpha = Math.max(0, a); g.fillStyle = INK; rr(g, PX - 2.5, 316 - 2.5, PW + 5, 55, 14); g.fill(); g.fillStyle = '#F6D45A'; rr(g, PX, 316, PW, 50, 11.5); g.fill(); g.textAlign = 'center'; g.fillStyle = INK; g.font = '700 17px ' + A.font; g.fillText(ban.txt, PX + PW/2, ban.sub ? 337 : 347, PW - 16); if (ban.sub) { g.font = '600 11px ' + A.font; g.fillText(ban.sub, PX + PW/2, 355, PW - 14); } g.globalAlpha = 1; }
     g.restore();
+    const again = TOUCH ? 'Tap for another jam' : 'Space or a click for another jam';
+    if (mode == 'j') { if (st == 'ready') overlay(pausedF ? 'PAUSED' : 'LOG JAM', pausedF ? ['Time ' + fmtT(jT*10) + ', jam rows left: ' + jLeft(), 'The board is hidden while you rest.', TOUCH ? 'Tap to go on' : 'Space or a click to go on'] : ['Six rows of logs are jammed in the river.', 'Fill the gap in a row to float it away.', 'Clear all six as fast as you can.', 'No points, no saws, no ember blocks.', TOUCH ? 'Tap to start' : 'Space or a click to start'], '#BFE3EA', pausedF ? 1 : .84);
+      if (st == 'dead' && overT <= 0) { if (jWon) overlay(jNew ? 'BEST TIME' : 'JAM CLEARED', ['Time ' + fmtT(jEnd) + ', best ' + fmtT(rn('jb')), 'Jams cleared: ' + A.fmt(rn('jg')) + ', lines this time: ' + lines].concat(newSk ? ['New look: ' + newSk] : [], [again]), '#F6D45A'); else overlay('JAMMED', ['The timber reached the top.', 'Jam rows left: ' + jLeft() + (rn('jb') ? ', best time ' + fmtT(rn('jb')) : ''), again], '#BFE3EA'); } } else {
     if (st=='ready') overlay(resumed ? 'PAUSED' : 'TIMBER STACK', resumed ? ['Lines ' + lines + ', level ' + level + ', score ' + A.fmt(score), TOUCH ? 'Tap to keep stacking' : 'Space or a click to keep stacking'] : ['Fit the falling timber together.', 'A full row is cleared and pays points.', 'Every 10 lines: faster, and one more saw.', TOUCH ? 'Tap to start' : 'Space or a click to start']);
-    if (st=='dead' && overT <= 0) overlay('STACKED OUT', ['Score ' + A.fmt(score) + ', best ' + A.fmt(Math.max(rn('bs'), score)), 'Lines ' + lines + ', level ' + level + ', most lines ever ' + A.fmt(Math.max(rn('bl'), lines)), 'Four at once: ' + rf + ', blocks burned: ' + re + ', saws used: ' + rs].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to stack again' : 'Space or a click to stack again']), '#F6D45A');
+    if (st=='dead' && overT <= 0) overlay('STACKED OUT', ['Score ' + A.fmt(score) + ', best ' + A.fmt(Math.max(rn('bs'), score)), 'Lines ' + lines + ', level ' + level + ', most lines ever ' + A.fmt(Math.max(rn('bl'), lines)), 'Four at once: ' + rf + ', blocks burned: ' + re + ', saws used: ' + rs].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to stack again' : 'Space or a click to stack again']), '#F6D45A'); }
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); };
   const fx = dt => { tm += dt; overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); sawFx = Math.max(0, sawFx - dt); if (trail) { trail.t -= dt; if (trail.t <= 0) trail = null; } if (lockFx) { lockFx.t -= dt; if (lockFx.t <= 0) lockFx = null; }
     flashes.forEach(f => { f.t -= dt; }); flashes = flashes.filter(f => f.t > 0); pops.forEach(q => { q.t -= dt; q.y -= 26*dt; }); pops = pops.filter(q => q.t > 0);
@@ -824,34 +870,51 @@ A.register('stack', { mount(host, api){
 
   // ---- the How to play card ----
   const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = () => { if (helpOpen || st == 'play' || quizzing) return; helpOpen = true; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const openHelp = pg => { if (helpOpen || st == 'play' || quizzing) return; helpOpen = true; helpPage = pg == null ? (mode == 'j' ? 1 : 0) : pg ? 1 : 0; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     const pic = (W, H, fn, css) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;' + (css || 'display:block;margin:0 auto'); const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'ts-card';
-    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:462px;max-height:472px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
+    const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:6px 13px;width:462px;max-height:472px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
-    const line = (hd, txt, icon) => { const d = mk('div', 'font-size:12.5px;line-height:1.26;margin:0 0 3px'); if (icon) d.appendChild(icon); d.append(mk('b', '', hd + ' '), document.createTextNode(txt)); card.appendChild(d); };
-    const head = s => card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:5px 0 3px', s));
+    const line = (hd, txt, icon) => { const d = mk('div', 'font-size:12.5px;line-height:1.22;margin:0 0 2px'); if (icon) d.appendChild(icon); d.append(mk('b', '', hd + ' '), document.createTextNode(txt)); card.appendChild(d); };
+    const head = s => card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:4px 0 2px', s));
     const ic = 'display:inline-block;vertical-align:-4px;margin-right:4px';
-    card.appendChild(mk('div', 'font-size:17px;font-weight:700;margin:0 0 3px', 'How to play'));
+    const okBtn = () => { const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'ts-ok'; ok.onclick = closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 4px'); ['How to play', 'Log Jam'].forEach((n, i) => { const t = mk('button', 'flex:1;border:'+(helpPage == i ? '3px' : '1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage == i ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:13.5px;color:#015640;cursor:pointer', n); t.dataset.tab = i; t.dataset.on = helpPage == i ? '1' : '0'; t.onclick = () => { closeHelp(); openHelp(i); }; tabs.appendChild(t); }); card.appendChild(tabs);
+    if (helpPage == 1) {   // 42p: the Log Jam page
+      card.appendChild(pic(250, 92, q => { q.fillStyle = INK; rr(q, 1, 1, 248, 90, 9); q.fill(); q.fillStyle = '#243F49'; rr(q, 4, 4, 242, 84, 6.5); q.fill(); const s = 16, x0 = 45, G = [3, 7, 1];
+        G.forEach((gp, r) => { for (let x = 0; x < 10; x++) if (x != gp) cellAt(q, x0 + x*s, 38 + r*s, 'G', 'pine', s/22); });
+        q.strokeStyle = '#BFE3EA'; q.lineWidth = 1.6; q.setLineDash([3, 3]); rr(q, x0 + 3*s + 2, 40, s - 4, s - 4, 2); q.stroke(); q.setLineDash([]); for (let r = 0; r < 2; r++) cellAt(q, x0 + 3*s, 4 + r*s, 'I', skNow(), s/22); }, 'display:block;margin:0 auto 5px'));
+      line('Log Jam.', 'Six rows of logs are jammed at the bottom of the board. Every row has one gap.');
+      line('Clear it.', 'Fill the gap and the row floats away, like any full row. The round is won when no jammed log is left, and lost when the timber reaches the top.');
+      line('Time.', 'A stopwatch runs while you play, and your best time is kept. The timber always falls at the same speed.');
+      line('Just for the record.', 'Log Jam pays no points and no tickets. It has no saws, no ember blocks and no questions, and it is never saved. Hold works. A pause hides the board.');
+      head('Your Log Jam records on this device');
+      const gj = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center'); gj.dataset.gp = 'ts-jrec';
+      [['Best time', rn('jb') ? fmtT(rn('jb')) : 'none yet', 'jb'], ['Jams cleared', String(A.fmt(rn('jg'))), 'jg'], ['Rounds', String(A.fmt(rn('jt'))), 'jt']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 1px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.15', v), mk('div', 'font-size:9.5px;font-weight:600', n)); d.firstChild.dataset.jrec = k; gj.appendChild(d); }); card.appendChild(gj);
+      line('', 'Clear ' + SK.find(q => q.m).need + ' jams to earn the Driftwood timber for both games.');  card.lastChild.style.marginTop = '5px';
+      if (!jOpen()) { const d = mk('div', 'font-size:12.5px;font-weight:700;margin:6px 0 0;padding:5px 8px;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px', 'Opens after ' + NEED_J + ' games of Timber Stack. You have played ' + rn('g') + '.'); d.dataset.gp = 'ts-jlock'; card.appendChild(d); }
+      else if (waiting() || pausedF) { const d = mk('div', 'font-size:12.5px;font-weight:700;margin:6px 0 0', 'Finish or leave the game you are in first.'); d.dataset.gp = 'ts-jbusy'; card.appendChild(d); }
+      else { const go = mk('button', 'display:block;margin:7px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:5px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#F6E3A1;color:#015640', mode == 'j' ? 'Back to Timber Stack' : 'Play Log Jam'); go.dataset.gp = 'ts-jgo'; go.onclick = () => { const m = mode == 'j' ? 'c' : 'j'; closeHelp(); swap(m); }; card.appendChild(go); }
+      okBtn(); return; }
     line('Stack.', TOUCH ? 'Swipe left or right to move the falling timber, tap the board or swipe up to turn it, swipe down to lower it. The Drop button drops it. The dashed outline shows where it lands.' : 'The arrow keys or A / D move the falling timber, Up or W turns it (Z turns it back), Down or S lowers it, Space drops it. The dashed outline shows where it lands.');
     line('Lines.', 'A row with no gaps is cleared: 100 for one, 300 for two, 500 for three, four at once 800, times the level.');
     line('Levels.', 'Every 10 lines the timber falls faster and you get one more saw.');
     line('Saw.', (TOUCH ? 'The Saw button' : 'X') + ' cuts off the bottom row for 50 times the level.', pic(18, 18, q => sawAt(q, 9, 9, 8, 0), ic));
     line('Hold.', (TOUCH ? 'The Hold button' : 'C or Shift') + ' puts the piece aside and brings back the one put there before. Once for every piece.');
-    line('Ember.', 'From level 2 an ember block falls now and then. It burns itself and every block touching it, corners too, for 15 times the level each.', pic(18, 18, q => cellAt(q, 0, 0, 'B', 'pine', 18/22), ic));
+    line('Pause.', (TOUCH ? 'The round button' : 'Enter or the round button') + ' pauses. Leaving the window pauses too.', pic(18, 18, q => pauseAt(q, 9, 9, 7.5), ic));
+    line('Ember.', 'From level 2 an ember block falls now and then. It burns itself and every block touching it, corners too: 15 times the level each.', pic(18, 18, q => cellAt(q, 0, 0, 'B', 'pine', 18/22), ic));
     head('Your records on this device');
     const grid2 = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center'); grid2.dataset.gp = 'ts-rec';
     [['Best score', 'bs'], ['Most lines in a game', 'bl'], ['Top level', 'lv'], ['Lines cleared', 'ln'], ['Four at once', 'f4'], ['Blocks burned', 'em'], ['Saws used', 'sw'], ['Games', 'g']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 1px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), mk('div', 'font-size:9.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid2.appendChild(d); });
     card.appendChild(grid2);
     head('Timber (clear more lines in one game to earn more)');
-    const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px'); const now = skNow();
-    SK.forEach(e => { const open = rn('bl') >= e.need, bt = mk('button', 'border:'+(now == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(now == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
-      bt.append(pic(72, 42, q => { mini(q, 'T', 6, 3, 18, e.k); cellAt(q, 48, 21, 'L', e.k, 18/22); }), mk('div', '', open ? e.n : e.need + ' lines')); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    const row = mk('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); const now = skNow();
+    SK.forEach(e => { const open = has(e), bt = mk('button', 'border:'+(now == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(now == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 2px;font-family:'+A.font+';font-weight:700;font-size:11.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+      bt.append(pic(66, 31, q => { mini(q, 'T', 7, 2, 14, e.k); cellAt(q, 45, 16, 'L', e.k, 14/22); }), mk('div', '', open ? e.n : e.need + (e.m ? ' jams' : ' lines'))); if (open) bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); closeHelp(); openHelp(0); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok = mk('button', 'display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'ts-ok'; ok.onclick = closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    okBtn(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
-  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(Arrow\w+|[adwszxcADWSZXC]|Shift)$/.test(e.key)) { e.stopPropagation(); e.stopImmediatePropagation(); } };
+  const helpKey = e => { if (!helpOpen) return; if (e.key != 'Escape' && e.target && e.target.dataset && (e.target.dataset.tab != null || e.target.dataset.gp == 'ts-jgo') && helpEl && helpEl.contains(e.target)) { e.stopPropagation(); return; }   /* 42p: Enter or Space on a tab or a button of the card presses it */ if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(Arrow\w+|[adwszxcADWSZXC]|Shift)$/.test(e.key)) { e.stopPropagation(); e.stopImmediatePropagation(); } };
   window.addEventListener('keydown', helpKey, true);
 
   reset();
@@ -865,22 +928,27 @@ A.register('stack', { mount(host, api){
       if (P && SH[P.k] && Array.isArray(P.m) && P.m.length >= 1 && P.m.length <= 4 && P.m.every(r => Array.isArray(r) && r.length == P.m[0].length && r.length >= 1 && r.length <= 4) && P.m.reduce((a, r) => a + r.filter(v => v).length, 0) == SH[P.k].reduce((a, r) => a + r.filter(v => v).length, 0)) { const m = P.m.map(r => r.map(v => v ? 1 : 0)), x = P.x | 0, y = P.y | 0; if (y >= -2 && fits(m, x, y)) { while (next.length < 3) next.push(draw7()); cur = {k:P.k, m, x, y}; lockT = 0; dropT = 0; canHold = R.can !== 0; put = true; } }
       if (!put) spawnP();
       api.score(score); resumed = true; } catch(e) { console.error('[save] stack resume failed', e); badSave = R; reset(); } } }
-  const begin = () => { if (overT > 0 || helpOpen || quizzing) return; if (st == 'dead') reset(); badSave = null; st = 'play'; };
+  const begin = () => { if (overT > 0 || helpOpen || quizzing) return; if (pausedF) { pausedF = false; st = 'play'; readyT = .6; return; }   /* 42p: going on from a pause, with a short READY */ if (st == 'dead') reset(); if (mode == 'c') badSave = null; st = 'play'; };
   // keys: a held key moves and lowers, but it is one turn, one drop, one hold, one saw, and it never starts a game. Keys do nothing while a question is up.
   const offK = A.keys(e=>{ if (helpOpen || quizzing) return; const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
     if (st!='play') { if ((k==' ' || k=='Enter') && !e.repeat) begin(); return; }
+    if (k == 'Enter') { if (!e.repeat) pause(); return; }   // 42p
     if (k=='ArrowLeft' || k=='a') move(-1); else if (k=='ArrowRight' || k=='d') move(1); else if (k=='ArrowDown' || k=='s') soft(); else if (e.repeat) return;
     else if (k=='ArrowUp' || k=='w') turn(1); else if (k=='z') turn(-1); else if (k==' ') hard(); else if (k=='c' || k=='Shift') doHold(); else if (k=='x') saw(); });
   // pointer: a click or tap starts or opens the card; during play a finger tap on the board turns the piece (swipes come from the arcade)
   const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX - r.left)*w/r.width, y:(e.clientY - r.top)*h/r.height}; };
-  const onDown = e => { if (helpOpen || quizzing) return; const q = pt(e); if (st != 'play') { pd = null; if (q.x >= HB.x && q.x <= HB.x + HB.w && q.y >= HB.y && q.y <= HB.y + HB.h) { if (overT <= 0) openHelp(); return; } begin(); return; } pd = {x:e.clientX, y:e.clientY, id:e.pointerId, tp:e.pointerType}; };
+  const onDown = e => { if (helpOpen || quizzing) return; const q = pt(e); if (st != 'play') { pd = null; const hx = hb(); if (q.x >= hx.x && q.x <= hx.x + hx.w && q.y >= hx.y && q.y <= hx.y + hx.h) { if (overT <= 0) openHelp(); return; } if (showMB() && q.x >= MB.x && q.x <= MB.x + MB.w && q.y >= MB.y && q.y <= MB.y + MB.h) { if (overT <= 0) mbPress(); return; } begin(); return; }
+    if (Math.hypot(q.x - PB.x, q.y - PB.y) <= PB.r + 9) { pause(); return; }   // 42p: the round pause button
+    pd = {x:e.clientX, y:e.clientY, id:e.pointerId, tp:e.pointerType}; };
   const onUp = e => { if (!pd || pd.id != e.pointerId) return; const d = Math.max(Math.abs(e.clientX - pd.x), Math.abs(e.clientY - pd.y)), tp = pd.tp; pd = null; if (st == 'play' && !quizzing && !helpOpen && tp == 'touch' && d < 14 && pt(e).x < BX + CW*S + 12) turn(1); };
   c.addEventListener('pointerdown', onDown); c.addEventListener('pointerup', onUp);
-  const offL = A.loop(dt=>{ if (st=='play' && !quizzing) tick(dt); fx(dt); draw(); });
-  api.snap && api.snap(()=> st=='play' || (st=='ready' && resumed) ? {grid,score,lines,level,saws,hold,next,cur:cur ? {k:cur.k, m:cur.m, x:cur.x, y:cur.y} : null,can:canHold ? 1 : 0,ch:chances + (quizDie ? 1 : 0),rf,re,rs} : (st=='ready' && badSave) ? badSave : null);
-  A._dbg = A._dbg || {}; A._dbg.stack = { gp:() => ({st, score, lines, level, saws, hold, canHold, next:next.slice(), cur:cur && {k:cur.k, x:cur.x, y:cur.y, m:cur.m.map(r => r.slice())}, grid:grid.map(r => r.join('').replace(/0/g, '.')), skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, resumed, quizzing, chances, bad:!!badSave, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banSub:ban ? ban.sub : '', banQ:banQ.map(q => q.txt), said:saidLog.slice(), parts:parts.length, shT, flashes:flashes.length, trail:!!trail, sawFx, run:[rf, re, rs]}),
-    help:() => openHelp(), hold:v => { dbgHold = !!v; }, snap:() => JSON.parse(JSON.stringify({grid,score,lines,level,saws,hold,next,cur:{k:cur.k, m:cur.m, x:cur.x, y:cur.y},can:canHold ? 1 : 0,ch:chances,rf,re,rs})),
-    set:o => { if (o.grid) grid = o.grid; if (o.rows) { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); flashes = []; } if (o.rows) o.rows.forEach((s, i) => { grid[CH - o.rows.length + i] = s.split('').map(ch => ch == '.' ? 0 : ch); }); if (o.piece) { cur = {k:o.piece, m:SH[o.piece].map(r => r.slice()), x:o.x != null ? o.x : 3, y:o.y || 0}; lockT = 0; dropT = 0; } if (o.score != null) { score = o.score; api.score(score); } if (o.lines != null) lines = o.lines; if (o.level != null) level = o.level; if (o.saws != null) saws = o.saws; if (o.overT != null) overT = o.overT; if (o.next) next = o.next.slice(); } };
-  return ()=>{ offK(); offL(); c.removeEventListener('pointerdown', onDown); c.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); try { delete A._dbg.stack; } catch(e) {} };
+  const offL = A.loop(dt=>{ if (st=='play' && !quizzing) { if (readyT > 0) readyT -= dt; else { if (mode == 'j') jT += dt; tick(dt); } } fx(dt); draw(); });
+  // 42p: a Log Jam round is never the saved game (a save that could not be read is still handed back untouched)
+  const snapFn = () => mode == 'j' ? (badSave || null) : st=='play' || (st=='ready' && resumed) ? {grid,score,lines,level,saws,hold,next,cur:cur ? {k:cur.k, m:cur.m, x:cur.x, y:cur.y} : null,can:canHold ? 1 : 0,ch:chances + (quizDie ? 1 : 0),rf,re,rs} : (st=='ready' && badSave) ? badSave : null;
+  api.snap && api.snap(snapFn);
+  A._dbg = A._dbg || {}; A._dbg.stack = { gp:() => ({st, score, lines, level, saws, hold, canHold, next:next.slice(), cur:cur && {k:cur.k, x:cur.x, y:cur.y, m:cur.m.map(r => r.slice())}, grid:grid.map(r => r.join('').replace(/0/g, '.')), skin, newSk, rec:REC, recBad, HB:hb(), MB, PB, mode, pausedF, readyT, jT, jEnd, jWon, jNew, jLeft:jLeft(), helpPage, jOpen:jOpen(), showMB:showMB(), NEED_J, JR, touch:TOUCH, helpOpen, overT, resumed, quizzing, chances, bad:!!badSave, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banSub:ban ? ban.sub : '', banQ:banQ.map(q => q.txt), said:saidLog.slice(), parts:parts.length, shT, flashes:flashes.length, trail:!!trail, sawFx, run:[rf, re, rs]}),
+    help:pg => openHelp(pg), pause:() => pause(), blur:() => onBlur(), swap:m => swap(m), mb:() => mbPress(), snapNow:() => snapFn(), jam:gaps => { if (mode == 'j') { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); jamFill(gaps); } }, hold:v => { dbgHold = !!v; }, snap:() => JSON.parse(JSON.stringify({grid,score,lines,level,saws,hold,next,cur:{k:cur.k, m:cur.m, x:cur.x, y:cur.y},can:canHold ? 1 : 0,ch:chances,rf,re,rs})),
+    set:o => { if (o.grid) grid = o.grid; if (o.rows) { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); flashes = []; } if (o.rows) o.rows.forEach((s, i) => { grid[CH - o.rows.length + i] = s.split('').map(ch => ch == '.' ? 0 : ch); }); if (o.piece) { cur = {k:o.piece, m:SH[o.piece].map(r => r.slice()), x:o.x != null ? o.x : 3, y:o.y || 0}; lockT = 0; dropT = 0; } if (o.score != null) { score = o.score; api.score(score); } if (o.lines != null) lines = o.lines; if (o.level != null) level = o.level; if (o.saws != null) saws = o.saws; if (o.overT != null) overT = o.overT; if (o.next) next = o.next.slice(); if (o.jT != null) jT = o.jT; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); saveRec(); skin = skNow(); } } };
+  return ()=>{ offK(); offL(); c.removeEventListener('pointerdown', onDown); c.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', onBlur); document.removeEventListener('visibilitychange', onVis); closeHelp(); saveRec(); try { delete A._dbg.stack; } catch(e) {} };
 }});
 })();
