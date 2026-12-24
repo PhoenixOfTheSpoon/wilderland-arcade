@@ -20,7 +20,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, six marks, records, looks, no emoji', r && /How to play/.test(r.txt) && /10 points each/.test(r.txt) && /25 points each/.test(r.txt) && /red rope/.test(r.txt) && /1,000 points/.test(r.txt) && r.marks == 'Ring,Star,Leaf,Drop,Gem,Flower' && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,berry0,marble0,lantern0,dew0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, six marks, records, looks, no emoji', r && /How to play/.test(r.txt) && /10 points each/.test(r.txt) && /25 points each/.test(r.txt) && /red rope/.test(r.txt) && /1,000 points/.test(r.txt) && r.marks == 'Ring,Star,Leaf,Drop,Gem,Flower' && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,berry0,marble0,lantern0,dew0,buoy0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
