@@ -21,31 +21,44 @@ A.register('snake', { mount(host, api){
   // ---- 39z (Games Polish, lap 1): drawn meadow, rocks, food and snake, a dazed moment after a bump, pops, records, looks, How to play card ----
   const INK='#2B2A26', TAU=Math.PI*2, TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0), HB={x:w/2-72,y:h/2+74,w:144,h:36};
   let dazeT=0, overT=0, shT=0, pops=[], bq=[], bgP=null, helpOpen=false, helpEl=null, badSnap=null, newSk='', saidBest=false, ap=0, gd=0, mx=4, hold=false, lastMs=performance.now(), whyEnd='';
+  // ---- 42f (Games Polish, lap 2): Apple Rush (a second game with its own best, never a save, no arcade score), a pause button and a pause when the window is left, card tabs, a tail that tapers, the Blossom look ----
+  let mode='c', rT=0, rSc=0, rGd=0, rBumps=0, rNew=false, rSk='', padT=0, helpPage=0, freeT=true, played=false, lastSec=0;
+  const NEED_R=3, RT=60, MB={x:w/2+6,y:h/2+74,w:144,h:36}, PB={x:18,y:OY+18,r:12};
+  const RL={name:'Orchard', wrap:true, cells:()=>[[4,4],[5,4],[14,4],[15,4],[4,14],[5,14],[14,14],[15,14],[9,2],[10,16]]};
   const rr = (qx,x,y,ww,hh,r) => { qx.beginPath(); qx.roundRect ? qx.roundRect(x,y,ww,hh,r) : qx.rect(x,y,ww,hh); };
   // records live on this device only (like wl-pong-rec). They only ever go up.
   let REC={}, recBad=false; try{ const raw=localStorage.getItem('wl-snake-rec'); if(raw){ const o=JSON.parse(raw); if(o&&typeof o=='object'&&!Array.isArray(o))REC=o; else recBad=true; } }catch(e){ recBad=true; }
   const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
   const saveRec=()=>{ if(recBad)return; try{ localStorage.setItem('wl-snake-rec',JSON.stringify(REC)); }catch(e){} };
   const upR=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, inc=(k,n)=>{ REC[k]=rn(k)+(n||1); };
-  const SK=[{k:'plain',n:'Plain',need:0},{k:'stripe',n:'Striped',need:15},{k:'ring',n:'Coral Rings',need:35},{k:'gold',n:'Gold Star',need:70}];   // looks, earned by best score
-  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&rn('bs')>=s.need?s.k:'plain'; };
+  const SK=[{k:'plain',n:'Plain',need:0},{k:'stripe',n:'Striped',need:15},{k:'ring',n:'Coral Rings',need:35},{k:'gold',n:'Gold Star',need:70},{k:'blossom',n:'Blossom',need:35,m:1}];   // looks, earned by best score
+  const has=s=>(s.m?rn('rb'):rn('bs'))>=s.need, rOpen=()=>rn('g')>=NEED_R, showMB=()=>!helpOpen&&((st=='ready'&&!resumed)||st=='dead');   // looks with m are earned in Apple Rush
+  const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'plain'; };
   const say=(txt,sub,t)=>{ banner={t:t||1.2,t0:t||1.2,txt,sub:sub||'',top:!snake[0]||snake[0].y>=9}; };
   const later=(txt,sub,t)=>{ bq.push([txt,sub,t]); if(bq.length>3)bq.shift(); };
   const pop=(x,y,txt,col)=>{ pops.push({x,y,txt,col:col||'#FBF7EE',life:.9}); if(pops.length>6)pops.shift(); };
   // the best score and the looks it earns are written the moment the score goes up
   const bank=()=>{ if(A.immortal)return; const old=rn('bs'); if(score<=old)return; if(old>0&&!saidBest){ saidBest=true; later('NEW BEST SCORE','Your old best was '+old,1.3); }
-    REC.bs=score; const ne=SK.filter(s=>s.need>old&&s.need<=score).pop(); if(ne){ REC.pk=ne.k; newSk=ne.n; later('NEW LOOK: '+ne.n.toUpperCase(),'Pick your look in How to play',1.6); A.tone(784,.09,'square',.05,.05); A.tone(1047,.12,'square',.05,.15); } saveRec(); };
+    REC.bs=score; const ne=SK.filter(s=>!s.m&&s.need>old&&s.need<=score).pop(); if(ne){ REC.pk=ne.k; newSk=ne.n; later('NEW LOOK: '+ne.n.toUpperCase(),'Pick your look in How to play',1.6); A.tone(784,.09,'square',.05,.05); A.tone(1047,.12,'square',.05,.15); } saveRec(); };
   const need = () => 5 + level*2;
   const K = (x,y) => x+','+y;
-  const stepTime = () => Math.max(.07, A.D(.21,.17,.135) - (level-1)*.009 - eaten*.0015) * (slowT>0 ? 1.7 : 1) * (1 + .1*A.U('calm'));
+  const stepTime = () => mode=='r' ? Math.max(.08, A.D(.16,.135,.115) - eaten*.001) : Math.max(.07, A.D(.21,.17,.135) - (level-1)*.009 - eaten*.0015) * (slowT>0 ? 1.7 : 1) * (1 + .1*A.U('calm'));
   const occupied = (x,y) => walls.has(K(x,y)) || snake.some(s=>s.x==x&&s.y==y) || items.some(i=>i.x==x&&i.y==y) || portals.some(p=>p.x==x&&p.y==y);
   const freeCell = () => { for (let k=0;k<500;k++){ const x=Math.random()*COLS|0, y=Math.random()*ROWS|0; if(!occupied(x,y) && Math.abs(x-snake[0].x)+Math.abs(y-snake[0].y)>3) return {x,y}; } return {x:1,y:1}; };
   const spawn = (type) => { const c = freeCell(); items.push({...c, type, ttl: ITEMS[type].ttl||0, age:0}); };   // age counts only while the snake moves, so a pause no longer uses up a golden apple
-  const loadLevel = () => { L = LEVELS[(level-1)%LEVELS.length]; walls = new Set(L.cells().map(([x,y])=>K(x,y))); for(let x=0;x<=10;x++) walls.delete(K(x,9));
+  const loadLevel = () => { L = mode=='r' ? RL : LEVELS[(level-1)%LEVELS.length]; walls = new Set(L.cells().map(([x,y])=>K(x,y))); for(let x=0;x<=10;x++) walls.delete(K(x,9));
     portals = []; [L.portals, L.portals2].forEach((pp,ix)=>{ if(pp) { portals.push({x:pp[0][0],y:pp[0][1],to:portals.length+1,c:ix?'#5E8FB5':'#A77BB5',ix},{x:pp[1][0],y:pp[1][1],to:portals.length,c:ix?'#5E8FB5':'#A77BB5',ix}); } });
     portals.forEach(p=>walls.delete(K(p.x,p.y))); bgP=null; };
   const placeSnake = () => { snake=[{x:6,y:9},{x:5,y:9},{x:4,y:9},{x:3,y:9}]; prev=snake.map(s=>({...s})); dir={x:1,y:0}; q=[]; acc=0; items=[]; spawn('apple'); readyT=1; };
   const reset = () => { level=1; score=0; lives=A.lives(A.D(5,3,2)+A.U('life')); eaten=0; slowT=0; resumed=false; dazeT=0; ap=0; gd=0; mx=4; newSk=''; saidBest=false; whyEnd=''; banner=null; bq.length=0; pops.length=0; parts.length=0; loadLevel(); placeSnake(); api.score(0); };
+  // Apple Rush: 60 seconds in one open orchard. No lives, no levels, no arcade score, no tickets, never a saved game.
+  const rReset = () => { level=1; rSc=0; rT=RT; rGd=0; rBumps=0; rNew=false; rSk=''; eaten=0; slowT=0; dazeT=0; mx=4; whyEnd=''; freeT=true; lastSec=0; banner=null; bq.length=0; pops.length=0; parts.length=0; loadLevel(); placeSnake(); spawn('apple'); spawn('apple'); };
+  const rPlace = () => { snake=[{x:6,y:9},{x:5,y:9},{x:4,y:9},{x:3,y:9}]; prev=snake.map(s=>({...s})); dir={x:1,y:0}; q=[]; acc=0; readyT=.6; items=items.filter(i=>!(i.y==9&&i.x<=10)); while(items.filter(i=>i.type=='apple').length<3) spawn('apple'); };
+  const rFinish = () => { st='dead'; overT=.7; banner=null; bq.length=0; rT=0; A.sfx('win'); if(!A.immortal){ const old=rn('rb'); inc('rg'); upR('rl',mx); if(rSc>old){ rNew=old>0; REC.rb=rSc; const ne=SK.filter(s=>s.m&&s.need>old&&s.need<=rSc).pop(); if(ne){ REC.pk=ne.k; rSk=ne.n; } } saveRec(); } };
+  // the other game is only offered on a start or end screen, never over a waiting saved game
+  const swap = (m) => { if((m!='c'&&m!='r')||m==mode||st=='play'||st=='paused'||overT>0||resumed||(m=='r'&&!rOpen())) return false; mode=m; st='ready'; if(m=='r') rReset(); else reset(); return true; };
+  const pause = () => { if(st!='play') return false; st='paused'; padT=.35; return true; };
+  const resume = () => { if(st!='paused'||padT>0) return false; st='play'; readyT=Math.max(readyT,.6); if(mode=='r'&&dazeT<=0) freeT=true; return true; };
   reset();
   // a saved game: only whole numbers in range are a real game; anything else (also a save from the Learning version) is left in the save untouched
   { const R = api.resume; if (R) { const int=(v,lo,hi)=>typeof v=='number'&&v===Math.floor(v)&&v>=lo&&v<=hi;
@@ -53,10 +66,11 @@ A.register('snake', { mount(host, api){
       else { badSnap=R; if(!R.edu) console.error('[save] snake: saved game not readable, left untouched'); } } }
   const burst = (x,y,c,n=12) => { if(A.lowFx)return; for(let i=0;i<n;i++){ const a=Math.random()*6.3, v=40+Math.random()*120; parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.6,c}); } if(parts.length>90)parts.splice(0,parts.length-90); };
   const finish = () => { st='dead'; overT=.7; banner=null; bq.length=0; A.sfx('over'); if(!A.immortal){ inc('g'); upR('bl',level); upR('ln',mx); saveRec(); } bank(); api.over(score); };
-  const crash = (why) => { if (!A.immortal) lives--; flash=.4; A.sfx('bad'); burst(snake[0].x*S+S/2, OY+snake[0].y*S+S/2, '#C8553D', 18); if(!A.lowFx)shT=.3; whyEnd=why||''; if(!A.immortal){ upR('ln',mx); saveRec(); }
+  const crash = (why) => { if(mode=='r'){ rBumps++; flash=.4; A.sfx('bad'); burst(snake[0].x*S+S/2, OY+snake[0].y*S+S/2, '#C8553D', 14); if(!A.lowFx)shT=.3; whyEnd=why||''; dazeT=.7; pop(snake[0].x*S+S/2, Math.max(OY+30, OY+snake[0].y*S-6), 'OUCH!', '#F3B0A0'); return; }
+    if (!A.immortal) lives--; flash=.4; A.sfx('bad'); burst(snake[0].x*S+S/2, OY+snake[0].y*S+S/2, '#C8553D', 18); if(!A.lowFx)shT=.3; whyEnd=why||''; if(!A.immortal){ upR('ln',mx); saveRec(); }
     if (lives<=0) { finish(); return; } dazeT=.7; pop(snake[0].x*S+S/2, Math.max(OY+30, OY+snake[0].y*S-6), 'OUCH!', '#F3B0A0'); };
   // 0.7 s after a bump the snake is put back at the start of the level (it used to jump there in the same instant)
-  const recover = () => { placeSnake(); say(lives==1?'LAST LIFE':lives+' LIVES LEFT', whyEnd, 1.5); };
+  const recover = () => { if(mode=='r'){ rPlace(); say('BACK TO THE START', whyEnd, 1.2); return; } placeSnake(); say(lives==1?'LAST LIFE':lives+' LIVES LEFT', whyEnd, 1.5); };
   const levelUp = () => { level++; eaten=0; score+=5; api.score(score); A.sfx('win'); api.stat&&api.stat('snakeLevel',level); if(!A.immortal){ inc('lv'); upR('bl',level); upR('ln',mx); saveRec(); } bank(); loadLevel(); placeSnake();
     const L2=LEVELS[(level-1)%LEVELS.length]; say('LEVEL '+level+': '+L2.name.toUpperCase(),(L2.wrap?'Dashed edges let you through':'The fence is solid: stay inside')+(L2.portals?', with portals':''),2.4); };
   const step = () => {
@@ -65,10 +79,14 @@ A.register('snake', { mount(host, api){
     let hx = snake[0].x+dir.x, hy = snake[0].y+dir.y;
     if (L.wrap) { hx=(hx+COLS)%COLS; hy=(hy+ROWS)%ROWS; } else if (hx<0||hy<0||hx>=COLS||hy>=ROWS) return crash('You hit the fence');
     const p = portals.find(p=>p.x==hx&&p.y==hy); if (p) { const o=portals[p.to]; hx=o.x+dir.x; hy=o.y+dir.y; if (L.wrap){hx=(hx+COLS)%COLS;hy=(hy+ROWS)%ROWS;} A.tone(880,.08,'sine',.05); burst(o.x*S+S/2, OY+o.y*S+S/2, p.c, 8); }
-    if (walls.has(K(hx,hy))) return crash('You hit a rock'); if (snake.slice(0,-1).some(s=>s.x==hx&&s.y==hy)) return crash('You bit your own tail');
+    if (walls.has(K(hx,hy))) return crash(mode=='r'?'You ran into a bush':'You hit a rock'); if (snake.slice(0,-1).some(s=>s.x==hx&&s.y==hy)) return crash('You bit your own tail');
     snake.unshift({x:hx,y:hy});
     const ii = items.findIndex(i=>i.x==hx&&i.y==hy);
-    if (ii>=0) { const it=items.splice(ii,1)[0], D=ITEMS[it.type], px=hx*S+S/2, py=OY+hy*S+S/2; score+=D.pts; api.score(score); burst(px, py, D.c); pop(px, Math.max(OY+30,py-14), '+'+D.pts, it.type=='gold'?'#F6E3A1':'#FBF7EE'); if(snake.length>mx)mx=snake.length;
+    if (ii>=0) { const it=items.splice(ii,1)[0], D=ITEMS[it.type], px=hx*S+S/2, py=OY+hy*S+S/2;
+      if(mode=='r'){ rSc+=D.pts; burst(px, py, D.c); pop(px, Math.max(OY+30,py-14), '+'+D.pts, it.type=='gold'?'#F6E3A1':'#FBF7EE'); if(snake.length>mx)mx=snake.length;
+        if(it.type=='apple'){ eaten++; A.tone(392*Math.pow(1.06,eaten%12),.07,'square',.05); } else { rGd++; rT=Math.min(RT,rT+3); A.sfx('coin'); say('GOLDEN APPLE +3','and 3 more seconds',1); }
+        while(items.filter(i=>i.type=='apple').length<3) spawn('apple'); if(it.type=='apple'&&Math.random()<.18&&!items.some(i=>i.type=='gold')) spawn('gold'); return; }
+      score+=D.pts; api.score(score); burst(px, py, D.c); pop(px, Math.max(OY+30,py-14), '+'+D.pts, it.type=='gold'?'#F6E3A1':'#FBF7EE'); if(snake.length>mx)mx=snake.length;
       if (it.type=='apple') { eaten++; ap++; if(!A.immortal)inc('ap'); bank(); A.tone(392*Math.pow(1.06,Math.min(eaten,16)),.07,'square',.05); if (eaten>=need()) return levelUp(); spawn('apple'); const r=Math.random();
         if (r<.16 && !items.some(i=>i.type=='gold')) spawn('gold'); else if (r<.24 && level>=2 && !items.some(i=>i.type=='shroom')) spawn('shroom'); else if (r<.32 && snake.length>8 && !items.some(i=>i.type=='berry')) spawn('berry'); }
       else if (it.type=='gold') { A.sfx('coin'); eaten+=3; gd++; if(!A.immortal)inc('gd'); bank(); say('GOLDEN APPLE +3','3 steps toward the next level',1); if (eaten>=need()) return levelUp(); }
@@ -78,14 +96,19 @@ A.register('snake', { mount(host, api){
   };
   const turn = (ax,ay) => { const last = q.length ? q[q.length-1] : dir; if ((ax!=-last.x||ay!=-last.y) && (ax!=last.x||ay!=last.y) && q.length<3) { q.push({x:ax,y:ay}); return true; } return false; };
   // a held key never starts a game, and nothing starts in the 0.7 s after a game ends (the last arrow press used to skip the end screen)
-  const start = () => { if (helpOpen||overT>0||st=='play') return false; if (st=='dead') reset(); st='play'; return true; };
+  const start = () => { if (helpOpen||overT>0||st=='play') return false; if (st=='paused') return resume(); if (st=='dead') { if(mode=='r') rReset(); else reset(); } st='play'; if(mode=='c') played=true; return true; };
   const offK = A.keys(e=>{ const k=e.key.length==1?e.key.toLowerCase():e.key; const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[k];
-    if (k=='p' && (st=='play'||st=='paused')) { if(!e.repeat) st = st=='play'?'paused':'play'; return; }
+    if (k=='p' && (st=='play'||st=='paused')) { if(!e.repeat){ if(st=='play') pause(); else resume(); } return; }
     if (st!='play') { if ((k==' '||k=='Enter'||m) && !e.repeat) start(); if(!m||st!='play') return; }
     if (m && dazeT<=0) turn(m[0],m[1]); });
   // a click or tap starts the game or opens the card; while playing, a mouse click turns the snake toward the click (fingers swipe, as before)
+  const hbx=()=>{ HB.x = showMB() ? w/2-150 : w/2-72; };
   const pos=e=>{ const b=c.getBoundingClientRect(); return {x:(e.clientX-b.left)*w/b.width,y:(e.clientY-b.top)*h/b.height}; };
-  const pd=e=>{ if(helpOpen)return; const o=pos(e); if(st!='play'){ if(o.x>=HB.x&&o.x<=HB.x+HB.w&&o.y>=HB.y&&o.y<=HB.y+HB.h&&st!='paused'){ openHelp(); return; } start(); return; }
+  const mbPress=()=>{ if(!showMB()||overT>0) return false; if(mode=='r') return swap('c'); if(rOpen()) return swap('r'); openHelp(1); return true; };
+  const pd=e=>{ if(helpOpen)return; const o=pos(e); hbx();
+    if(st=='play'&&Math.hypot(o.x-PB.x,o.y-PB.y)<=PB.r+7){ pause(); return; }
+    if(showMB()&&o.x>=MB.x&&o.x<=MB.x+MB.w&&o.y>=MB.y&&o.y<=MB.y+MB.h){ mbPress(); return; }
+    if(st!='play'){ if(o.x>=HB.x&&o.x<=HB.x+HB.w&&o.y>=HB.y&&o.y<=HB.y+HB.h&&st!='paused'){ openHelp(); return; } start(); return; }
     if(e.pointerType!='mouse'||dazeT>0||!snake[0])return; const dx=o.x-(snake[0].x*S+S/2), dy=o.y-(OY+snake[0].y*S+S/2), a=[Math.sign(dx),0], b=[0,Math.sign(dy)], first=Math.abs(dx)>=Math.abs(dy)?[a,b]:[b,a];
     for(const m of first){ if((m[0]||m[1])&&turn(m[0],m[1]))break; } };
   c.addEventListener('pointerdown',pd);
@@ -98,15 +121,18 @@ A.register('snake', { mount(host, api){
     else { qx.beginPath(); qx.moveTo(cx,cy-6); qx.lineTo(cx+1.5,cy-10.5); qx.stroke(); qx.fillStyle='#5E8F4E'; qx.lineWidth=1.5; qx.beginPath(); qx.ellipse(cx+5.5,cy-9,4,2.2,-.5,0,TAU); qx.fill(); qx.stroke();
       qx.lineWidth=2; qx.fillStyle=type=='gold'?'#E2B84A':'#C8553D'; qx.beginPath(); qx.arc(cx,cy+1.5,8,0,TAU); qx.fill(); qx.stroke();
       if(type=='gold'){ qx.fillStyle='#FBF7EE'; qx.lineWidth=1; star(qx,cx,cy+1.5,4); qx.fill(); qx.stroke(); } else { qx.fillStyle='rgba(255,255,255,.5)'; qx.beginPath(); qx.arc(cx-3,cy-1.5,2,0,TAU); qx.fill(); } } };
-  const LOOKS={plain:['#3F8F56','#6DB56E'],stripe:['#3F8F56','#6DB56E'],ring:['#C8553D','#E58B73'],gold:['#E2B84A','#F1D27A']};
+  const LOOKS={plain:['#3F8F56','#6DB56E'],stripe:['#3F8F56','#6DB56E'],ring:['#C8553D','#E58B73'],gold:['#E2B84A','#F1D27A'],blossom:['#D98AA0','#F2C2CC']};
   // the snake: pts are board points from the head back; d is the way the head looks
   const snakeArt=(qx,pts,d,look,o)=>{ o=o||{}; const runs=[]; let cur=[]; pts.forEach((pt,i)=>{ if (i && Math.hypot(pt.x-pts[i-1].x,pt.y-pts[i-1].y)>S*1.5) { runs.push(cur); cur=[]; } cur.push(pt); }); runs.push(cur);
     const path = r => { qx.beginPath(); r.forEach((pt,i)=>i?qx.lineTo(pt.x,pt.y):qx.moveTo(pt.x,pt.y)); if (r.length==1) qx.lineTo(r[0].x+.1,r[0].y); };
     const col=LOOKS[look]||LOOKS.plain, body=o.slow?'#A77BB5':col[0], head=o.slow?'#C9A6D4':col[1];
     qx.lineCap='round'; qx.lineJoin='round'; qx.setLineDash([]);
+    // the tail tapers: the last piece is drawn thinner, under the body
+    const nP=pts.length; if(nP>=3 && Math.hypot(pts[nP-1].x-pts[nP-2].x,pts[nP-1].y-pts[nP-2].y)<=S*1.5){ const t1=pts[nP-2], t2=pts[nP-1]; qx.beginPath(); qx.moveTo(t1.x,t1.y); qx.lineTo(t2.x+.1,t2.y); qx.strokeStyle=INK; qx.lineWidth=S-10; qx.stroke(); qx.strokeStyle=body; qx.lineWidth=S-15; qx.stroke(); const lr=runs[runs.length-1]; if(lr.length>1) lr.pop(); }
     runs.forEach(r=>{ qx.strokeStyle=INK; qx.lineWidth=S-2; path(r); qx.stroke(); });
     runs.forEach(r=>{ qx.strokeStyle=body; qx.lineWidth=S-7; path(r); qx.stroke(); });
     runs.forEach(r=>{ if(look=='stripe'||look=='ring'||look=='gold'){ qx.lineCap='butt'; qx.strokeStyle=o.slow?'#7E5A8C':look=='stripe'?'#2B5E3F':look=='ring'?'#F3EBD2':'#B8862B'; qx.lineWidth=S-8; qx.setLineDash(look=='stripe'?[5,9]:look=='ring'?[4,12]:[3,11]); path(r); qx.stroke(); qx.lineCap='round'; }
+      else if(look=='blossom'&&!o.slow){ qx.strokeStyle='#FBF7EE'; qx.lineWidth=6; qx.setLineDash([.1,13.9]); path(r); qx.stroke(); qx.strokeStyle='#E2B84A'; qx.lineWidth=2.4; path(r); qx.stroke(); }
       else { qx.strokeStyle='rgba(251,247,238,.55)'; qx.lineWidth=3.5; qx.setLineDash([.1,11.9]); path(r); qx.stroke(); } qx.setLineDash([]); });
     const hd=pts[0]; if(!hd)return; const ex=d.x, ey=d.y, px=-ey, py=ex;
     if (o.tongue && !o.dazed) { qx.strokeStyle='#C8553D'; qx.lineWidth=2; qx.beginPath(); qx.moveTo(hd.x+ex*10,hd.y+ey*10); qx.lineTo(hd.x+ex*16,hd.y+ey*16); qx.lineTo(hd.x+ex*19+px*3,hd.y+ey*19+py*3); qx.moveTo(hd.x+ex*16,hd.y+ey*16); qx.lineTo(hd.x+ex*19-px*3,hd.y+ey*19-py*3); qx.stroke(); }
@@ -115,9 +141,15 @@ A.register('snake', { mount(host, api){
     [1,-1].forEach(sd=>{ const cx=hd.x+ex*3+px*5*sd, cy=hd.y+ey*3+py*5*sd;
       if(o.dazed){ qx.strokeStyle=INK; qx.lineWidth=2; qx.beginPath(); qx.moveTo(cx-2.6,cy-2.6); qx.lineTo(cx+2.6,cy+2.6); qx.moveTo(cx+2.6,cy-2.6); qx.lineTo(cx-2.6,cy+2.6); qx.stroke(); }
       else { qx.fillStyle='#FBF7EE'; qx.strokeStyle=INK; qx.lineWidth=1.3; qx.beginPath(); qx.arc(cx,cy,3.7,0,TAU); qx.fill(); qx.stroke(); qx.fillStyle=INK; qx.beginPath(); qx.arc(cx+ex*1.3,cy+ey*1.3,1.9,0,TAU); qx.fill(); } }); };
+  // 42f drawn pieces: a bush (the orchard's only obstacle), the pause button, a lock
+  const bushAt=(qx,cx,cy,alt)=>{ qx.lineJoin='round'; qx.strokeStyle=INK; qx.lineWidth=2; qx.fillStyle=alt?'#5E8F4E':'#4F8250'; qx.beginPath(); for(let i=0;i<6;i++){ const a=i*TAU/6-.5; qx.arc(cx+Math.cos(a)*5.2,cy+Math.sin(a)*5.2,5.6,a-1.25,a+1.25); } qx.closePath(); qx.fill(); qx.stroke();
+    qx.fillStyle='rgba(255,255,255,.22)'; qx.beginPath(); qx.arc(cx-3,cy-4,3,0,TAU); qx.fill(); [[4,2],[-4,4],[1,-5]].forEach(([dx,dy],i)=>{ if(alt&&i==2)return; qx.fillStyle='#C8553D'; qx.lineWidth=1.2; qx.beginPath(); qx.arc(cx+dx,cy+dy,2.1,0,TAU); qx.fill(); qx.stroke(); }); };
+  const pauseAt=(qx,cx,cy,r)=>{ qx.fillStyle='rgba(251,247,238,.86)'; qx.strokeStyle=INK; qx.lineWidth=2; qx.beginPath(); qx.arc(cx,cy,r,0,TAU); qx.fill(); qx.stroke(); qx.fillStyle=INK; rr(qx,cx-5,cy-5.5,3.6,11,1); qx.fill(); rr(qx,cx+1.4,cy-5.5,3.6,11,1); qx.fill(); };
+  const lockAt=(qx,cx,cy)=>{ qx.strokeStyle=INK; qx.lineWidth=2.2; qx.beginPath(); qx.arc(cx,cy-3,4,Math.PI,0); qx.stroke(); qx.fillStyle='#E2B84A'; qx.lineWidth=1.8; rr(qx,cx-6,cy-3,12,9.5,2); qx.fill(); qx.stroke(); qx.fillStyle=INK; qx.beginPath(); qx.arc(cx,cy+1.6,1.4,0,TAU); qx.fill(); };
   // the ground, the edge and the rocks are drawn once for every level
   const paint=()=>{ const dpr=window.devicePixelRatio||1; bgP=document.createElement('canvas'); bgP.width=w*dpr; bgP.height=h*dpr; const x=bgP.getContext('2d'); x.scale(dpr,dpr);
-    const pal=[['#8DB877','#84B06F','#5E8F4E'],['#D9C48F','#D1BB85','#A38C56'],['#A3B992','#9AB089','#6E8A62'],['#86A9A5','#7EA19D','#547A77']][[0,0,1,2,1,3,2,3][(level-1)%LEVELS.length]];   // the ground changes with the place: meadow green, sand, sage, dusk (looks only)
+    const pal=[['#8DB877','#84B06F','#5E8F4E'],['#D9C48F','#D1BB85','#A38C56'],['#A3B992','#9AB089','#6E8A62'],['#86A9A5','#7EA19D','#547A77']][[0,0,1,2,1,3,2,3][(level-1)%LEVELS.length]];
+    if(mode=='r'){ pal[0]='#B7C37C'; pal[1]='#AEBB73'; pal[2]='#7C8C48'; }   // the orchard has its own ground   // the ground changes with the place: meadow green, sand, sage, dusk (looks only)
     x.fillStyle='#2B4A3A'; x.fillRect(0,0,w,h);
     for (let cy=0;cy<ROWS;cy++) for (let cx=0;cx<COLS;cx++) { x.fillStyle=(cx+cy)%2?pal[0]:pal[1]; x.fillRect(cx*S,OY+cy*S,S,S); }
     let sd=((level-1)%LEVELS.length)*7919+101; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
@@ -129,12 +161,14 @@ A.register('snake', { mount(host, api){
     else { x.strokeStyle=INK; x.lineWidth=8; x.strokeRect(4,OY+4,w-8,ROWS*S-8); x.strokeStyle='#8A5A3C'; x.lineWidth=4.5; x.strokeRect(4,OY+4,w-8,ROWS*S-8);
       x.fillStyle='#E9D3A6'; x.strokeStyle=INK; x.lineWidth=1.5; for(let i=0;i<=10;i++){ for(const yy of [OY+4,OY+ROWS*S-4]){ rr(x,i*47.2+.5,yy-4,7,8,2); x.fill(); x.stroke(); } } for(let i=1;i<10;i++){ for(const xx of [4,w-4]){ rr(x,xx-3.5,OY+i*45.6-4,7,8,2); x.fill(); x.stroke(); } } }
     walls.forEach(key=>{ const [cx,cy]=key.split(',').map(Number), X=cx*S, Y=OY+cy*S; x.fillStyle='rgba(43,42,38,.22)'; rr(x,X+3,Y+5,S-4,S-4,8); x.fill();
+      if(mode=='r'){ bushAt(x,X+S/2,Y+S/2,(cx+cy)%2); return; }
       x.fillStyle=(cx*3+cy*5)%4==0?'#8E8E80':'#9A9A8C'; x.strokeStyle=INK; x.lineWidth=2; rr(x,X+1.5,Y+1.5,S-3,S-3,8); x.fill(); x.stroke();
       x.fillStyle='rgba(255,255,255,.3)'; rr(x,X+5,Y+4.5,S-13,4,2); x.fill(); if((cx+cy*2)%3==0){ x.strokeStyle='#6E6E62'; x.lineWidth=1.5; x.beginPath(); x.moveTo(X+15,Y+10); x.lineTo(X+11,Y+15); x.lineTo(X+14,Y+19); x.stroke(); } });
     x.strokeStyle=INK; x.lineWidth=2; x.beginPath(); x.moveTo(0,OY); x.lineTo(w,OY); x.stroke(); x.lineWidth=4; rr(x,2,2,w-4,h-4,11); x.stroke(); };
   const overlay=(big,lines,tint)=>{ g.fillStyle='rgba(1,86,64,.84)'; g.fillRect(0,0,w,h); g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle=tint||'#D5F367'; g.font='700 36px '+A.font; A.FT(g,big,w/2,h/2-76);
     g.fillStyle='#fff'; g.font='500 15px '+A.font; lines.forEach((s2,i)=>A.FT(g,s2,w/2,h/2-42+i*23,w-28));
-    if(st=='paused')return; g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,'How to play',w/2,HB.y+23); };
+    if(st=='paused')return; hbx(); g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,'How to play',HB.x+HB.w/2,HB.y+23);
+    if(showMB()){ const open=mode=='r'||rOpen(); g.fillStyle=open?'#F6E3A1':'#E4DFCC'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,mode=='r'?'Back to Snake':'Apple Rush',MB.x+MB.w/2+(open?0:10),MB.y+23); if(!open) lockAt(g,MB.x+22,MB.y+18); } };
   const draw = (f) => { const lo=!!A.lowFx; if(!bgP)paint(); g.save(); if(shT>0&&!lo)g.translate((Math.random()-.5)*8*shT/.3,(Math.random()-.5)*8*shT/.3);
     g.drawImage(bgP,0,0,w,h);
     portals.forEach(p=>{ const cx=p.x*S+S/2, cy=OY+p.y*S+S/2; g.fillStyle='rgba(43,42,38,.55)'; g.beginPath(); g.arc(cx,cy,S/2-2,0,TAU); g.fill(); g.strokeStyle=INK; g.lineWidth=5.5; g.beginPath(); g.arc(cx,cy,S/2-2.5,0,TAU); g.stroke(); g.strokeStyle=p.c; g.lineWidth=3; g.beginPath(); g.arc(cx,cy,S/2-2.5,0,TAU); g.stroke();
@@ -151,32 +185,53 @@ A.register('snake', { mount(host, api){
     if (flash>0) { g.fillStyle='rgba(200,85,61,'+flash*.6+')'; g.fillRect(0,OY,w,h-OY); }
     g.restore();
     // top line: level, the apple bar, lives as drawn hearts, score
+    if(mode=='r'){ g.font='700 12px '+A.font; g.textBaseline='middle'; g.textAlign='left'; g.fillStyle='#D5F367'; A.FT(g,'APPLE RUSH',10,OY/2+1,150); const bx=120, bw=240, fr=Math.max(0,Math.min(1,rT/RT)); g.fillStyle='rgba(251,247,238,.22)'; rr(g,bx,7,bw,10,5); g.fill(); if(fr>0){ g.fillStyle=rT<=10?'#C8553D':'#E2B84A'; rr(g,bx,7,Math.max(10,bw*fr),10,5); g.fill(); } g.strokeStyle=INK; g.lineWidth=1.5; rr(g,bx,7,bw,10,5); g.stroke();
+      g.fillStyle='#FBF7EE'; g.font='700 11px '+A.font; A.FT(g,Math.ceil(Math.max(0,rT))+' s',bx+bw+7,OY/2+1); g.textAlign='right'; g.font='700 13px '+A.font; A.FT(g,String(rSc),w-10,OY/2+1); g.textBaseline='alphabetic'; } else {
     g.font='700 12px '+A.font; g.textBaseline='middle'; g.textAlign='left'; g.fillStyle='#D5F367'; A.FT(g, 'LV '+level+'  '+L.name.toUpperCase(),10,OY/2+1,150);
     const bx=170, n=need(); g.fillStyle='rgba(251,247,238,.22)'; rr(g,bx,7,96,10,5); g.fill(); if(eaten>0){ g.fillStyle='#C8553D'; rr(g,bx,7,Math.max(10,96*Math.min(1,eaten/n)),10,5); g.fill(); } g.strokeStyle=INK; g.lineWidth=1.5; rr(g,bx,7,96,10,5); g.stroke();
     g.fillStyle='#FBF7EE'; g.font='700 11px '+A.font; A.FT(g, eaten+'/'+n,bx+102,OY/2+1);
     const hx=318, nl=Math.max(0,lives); g.strokeStyle=INK; g.lineWidth=1.5; g.lineJoin='round';
     if(nl<=5){ for(let i=0;i<nl;i++){ g.fillStyle='#E58B73'; heart(g,hx+i*15,OY/2,6); g.fill(); g.stroke(); } } else { g.fillStyle='#E58B73'; heart(g,hx,OY/2,6); g.fill(); g.stroke(); g.fillStyle='#FBF7EE'; g.font='700 12px '+A.font; A.FT(g,'x '+nl,hx+11,OY/2+1); }
-    g.textAlign='right'; g.font='700 13px '+A.font; g.fillStyle='#FBF7EE'; A.FT(g, String(score),w-10,OY/2+1); g.textBaseline='alphabetic';
+    g.textAlign='right'; g.font='700 13px '+A.font; g.fillStyle='#FBF7EE'; A.FT(g, String(score),w-10,OY/2+1); g.textBaseline='alphabetic'; }
+    if(st=='play') pauseAt(g,PB.x,PB.y,PB.r);
     if (slowT>0&&st!='dead') { g.fillStyle='#F3EBD2'; g.strokeStyle=INK; g.lineWidth=2; rr(g,w-76,OY+8,66,20,10); g.fill(); g.stroke(); g.fillStyle='#6B4A7A'; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g, 'SLOW '+Math.ceil(slowT),w-43,OY+22); }
     // banners sit at the top or the bottom, away from the snake's head (they used to cover the middle of the board, right where the snake starts; a banner the head swims under turns see-through)
     if (banner && banner.t>0 && st=='play') { const by=banner.top?OY+12:h-(banner.sub?66:48)-10, bh=banner.sub?58:40; const hy=snake[0]?OY+snake[0].y*S+S/2:-99, under=hy>by-S&&hy<by+bh+S; g.globalAlpha=Math.min(1,banner.t*3)*(under?.4:1); g.fillStyle='#F3EBD2'; g.strokeStyle=INK; g.lineWidth=3; rr(g,70,by,340,bh,14); g.fill(); g.stroke(); g.textAlign='center'; g.fillStyle=INK; g.font='800 18px '+A.font; A.FT(g, banner.txt,w/2,by+25,320); if (banner.sub) { g.font='600 12px '+A.font; A.FT(g, banner.sub,w/2,by+44,320); } g.globalAlpha=1; }
     if (st=='play' && readyT>0 && dazeT<=0) { g.textAlign='center'; g.globalAlpha=Math.min(1,readyT*2); g.font='800 26px '+A.font; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=5; g.strokeText('READY',w/2,OY+7*S); g.fillStyle='#FBF7EE'; g.fillText('READY',w/2,OY+7*S); g.globalAlpha=1; }
+    if (mode=='r') { if (st=='ready') overlay('APPLE RUSH',['60 seconds in the orchard: eat all you can','Three apples are always out. Golden: 3 more seconds','A bush or your own tail only costs time','Your best: '+rn('rb'),TOUCH?'Tap to start':'Press Space or click to start']);
+      else if (st=='paused') overlay('PAUSED',[rSc+(rSc==1?' point, ':' points, ')+Math.ceil(rT)+' seconds left',TOUCH?'Tap to go on':'Press P, Space or click to go on']);
+      else if (st=='dead') overlay('TIME IS UP',[rSc+(rSc==1?' point':' points'),'Golden apples '+rGd+', longest snake '+mx+', bumps '+rBumps,rSk?'New look: '+rSk+'!':rNew?'A new best!':'Your best: '+rn('rb'),'No tickets here: Apple Rush is for the record',TOUCH?'Tap to play again':'Press Space or click to play again']); return; }
     if (st=='ready') overlay(resumed?'SAVED GAME':'SNAKE', resumed?['Level '+level+', '+score+(score==1?' point, ':' points, ')+lives+(lives==1?' life':' lives'),'The level starts with a short snake',TOUCH?'Tap to continue':'Press Space or click to continue']:['Eat apples to fill the bar and clear the level',TOUCH?'Swipe or use the arrow buttons to turn':'Turn with the arrow keys or W A S D','Rocks, fences and your own tail cost a life',TOUCH?'Tap to start':'Press Space or click to start']);
-    if (st=='paused') overlay('PAUSED',[TOUCH?'Tap to go on':'Press P, Space or click to go on']);
+    if (st=='paused') overlay('PAUSED',['Level '+level+', '+score+(score==1?' point, ':' points, ')+lives+(lives==1?' life':' lives'),TOUCH?'Tap to go on':'Press P, Space or click to go on']);
     if (st=='dead') overlay('GAME OVER',[whyEnd,'Level '+level+', '+score+(score==1?' point':' points'),'Apples '+ap+', golden '+gd+', longest snake '+mx,newSk?'New look: '+newSk+'!':'Your best score: '+Math.max(score,rn('bs')),TOUCH?'Tap to play again':'Press Space or click to play again'].filter(Boolean));
   };
   // ---- How to play card ----
   const closeHelp=()=>{ helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=()=>{ if(helpOpen||st=='play'||st=='paused')return; helpOpen=true; const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
+  const openHelp=(pg)=>{ if(helpOpen||st=='play'||st=='paused')return; helpOpen=true; helpPage=pg==1?1:0; const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='sn-card';
     const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:460px;max-height:470px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
     const line=(hd,tx)=>{ const d=mk('div','font-size:12.5px;line-height:1.25;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
-    card.appendChild(mk('div','font-size:17px;font-weight:700;margin:0 0 4px','How to play'));
-    line('Move.',TOUCH?'Swipe on the board or use the arrow buttons. The snake never stops and cannot turn straight back.':'Arrow keys or W A S D, or click where the snake should turn to. The snake never stops and cannot turn straight back. P pauses.');
+    const tabs=mk('div','display:flex;gap:6px;margin:0 0 5px'); ['How to play','Apple Rush'].forEach((n2,i)=>{ const on=helpPage==i, tb=mk('button','flex:1;border:'+(on?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(on?'#F6E3A1':'#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:13.5px;color:#015640;cursor:pointer',n2); tb.dataset.tab=String(i); tb.dataset.on=on?'1':'0'; tb.onclick=()=>{ if(helpPage!=i){ closeHelp(); openHelp(i); } }; tabs.appendChild(tb); }); card.appendChild(tabs);
+    const okBtn=()=>{ const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='sn-ok'; ok.onclick=closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    if(helpPage==1){ const big=(hd,tx)=>{ const d=mk('div','font-size:13px;line-height:1.3;margin:0 0 6px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
+      big('The game.','60 seconds in the orchard. Every apple is 1 point, and three apples are always out. There are no levels and no lives.');
+      big('Golden apple.','3 points and 3 more seconds on the clock (never more than 60).');
+      big('Bumps.','A bush or your own tail takes no life. The snake is dazed for a moment and starts short again on the left while the clock runs on. The edges are open.');
+      big('Pause.',TOUCH?'The round button at the top left of the board stops the clock.':'P or the round button at the top left stops the clock.');
+      big('For the record.','Apple Rush gives no tickets, is not a saved game and does not count for your Snake best score.');
+      card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your Apple Rush records on this device'));
+      const g2=mk('div','display:grid;grid-template-columns:repeat(3,1fr) 1.5fr;gap:5px;text-align:center;align-items:stretch'); g2.dataset.gp='sn-rrec';
+      [['Best rush','rb'],['Rushes','rg'],['Longest','rl']].forEach(([n2,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:6px 2px'); d.append(mk('div','font-size:18px;font-weight:700;line-height:1.1',String(rn(k))),mk('div','font-size:10px;font-weight:600;line-height:1.1',n2)); d.firstChild.dataset.rrec=k; g2.appendChild(d); });
+      { const bs=SK.find(s=>s.k=='blossom'), d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 2px 3px'); const cv=document.createElement('canvas'); cv.width=180; cv.height=76; cv.style.cssText='width:90px;height:38px;display:block;margin:0 auto'; const qx=cv.getContext('2d'); qx.scale(2,2); snakeArt(qx,[{x:68,y:14},{x:44,y:14},{x:44,y:25},{x:20,y:25}],{x:1,y:0},'blossom',{tongue:true}); d.append(cv,mk('div','font-size:10px;font-weight:600;line-height:1.1',has(bs)?'Blossom look: yours':'Blossom look: '+bs.need+' in one rush')); g2.appendChild(d); }
+      card.appendChild(g2);
+      if(mode=='c'&&!rOpen()){ const lk=mk('div','font-size:13px;font-weight:700;margin:9px 0 0;text-align:center;background:#EDE9D8;border:1.5px dashed '+INK+';border-radius:8px;padding:7px','Locked: finish 3 Snake games to open Apple Rush ('+Math.min(NEED_R,rn('g'))+' of '+NEED_R+')'); lk.dataset.gp='sn-rlock'; card.appendChild(lk); }
+      else if(!resumed){ const go=mk('button','display:block;margin:9px auto 0;border:3px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#F6E3A1;color:#015640',mode=='r'?'Back to Snake':'Play Apple Rush'); go.dataset.gp='sn-rgo'; go.onclick=()=>{ closeHelp(); overT=0; swap(mode=='r'?'c':'r'); }; card.appendChild(go); }
+      okBtn(); return; }
+    line('Move.',TOUCH?'Swipe on the board or use the arrow buttons. It never stops and cannot turn straight back. The round button pauses.':'Arrow keys or W A S D, or click where the snake should turn to. It never stops and cannot turn straight back. P or the round button pauses.');
     line('Goal.','Every apple is 1 point and a step on the bar. A full bar clears the level: 5 points and a new place. After 8 places they come again, faster.');
-    line('Lives.','A rock, a wooden fence or your own tail costs a life and the snake starts short again. A dashed edge is open: go out one side, come in on the other.');
-    line('Portals.','From level 6. Go into a ring and you come out of the ring with the same colour and middle.');
+    line('Lives.','A rock, a wooden fence or your own tail costs a life and the snake starts short again. A dashed edge is open: out one side, in on the other.');
+    line('Portals.','From level 6. Go into a ring and you come out of its twin (same colour and middle).');
     const fg=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:5px 0 0'); fg.dataset.gp='sn-food';
     [['apple','Apple','1 point, the snake grows'],['gold','Golden apple','3 points, 3 steps. Stays 7 seconds'],['shroom','Mushroom','1 point, slow time for 6 seconds'],['berry','Blueberries','1 point, up to 4 shorter']].forEach(([k,n2,tx])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 3px 4px;text-align:center');
       const cv=document.createElement('canvas'); cv.width=60; cv.height=56; cv.style.cssText='width:30px;height:28px;display:block;margin:0 auto'; const qx=cv.getContext('2d'); qx.scale(2,2); food(qx,k,15,16); d.append(cv,mk('div','font-size:11px;font-weight:700;line-height:1.1',n2),mk('div','font-size:10px;line-height:1.15',tx)); fg.appendChild(d); });
@@ -186,29 +241,37 @@ A.register('snake', { mount(host, api){
     [['Best score','bs'],['Top level','bl'],['Longest','ln'],['Apples','ap'],['Golden','gd'],['Games','g']].forEach(([n2,k])=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div','font-size:16px;font-weight:700;line-height:1.1',String(rn(k))),mk('div','font-size:10px;font-weight:600;line-height:1.1',n2)); d.firstChild.dataset.rec=k; grid.appendChild(d); });
     card.appendChild(grid);
     card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your snake (a better best score earns more)'));
-    const row=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); const cur=skNow();
-    SK.forEach(s=>{ const open=rn('bs')>=s.need, bt=mk('button','border:'+(cur==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
-      const cv=document.createElement('canvas'); cv.width=180; cv.height=76; cv.style.cssText='width:90px;height:38px;display:block;margin:0 auto 1px'; const qx=cv.getContext('2d'); qx.scale(2,2); snakeArt(qx,[{x:68,y:14},{x:44,y:14},{x:44,y:25},{x:20,y:25}],{x:1,y:0},s.k,{tongue:true});
-      bt.append(cv,mk('div','',open?s.n:'Score '+s.need)); if(open)bt.onclick=()=>{ REC.pk=s.k; saveRec(); closeHelp(); openHelp(); }; row.appendChild(bt); });
+    const row=mk('div','display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px'); const cur=skNow();
+    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(cur==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+      const cv=document.createElement('canvas'); cv.width=180; cv.height=76; cv.style.cssText='width:100%;max-width:78px;height:auto;display:block;margin:0 auto 1px'; const qx=cv.getContext('2d'); qx.scale(2,2); snakeArt(qx,[{x:68,y:14},{x:44,y:14},{x:44,y:25},{x:20,y:25}],{x:1,y:0},s.k,{tongue:true});
+      bt.append(cv,mk('div','',open?s.n:(s.m?'Rush ':'Score ')+s.need)); if(open)bt.onclick=()=>{ REC.pk=s.k; saveRec(); closeHelp(); openHelp(0); }; row.appendChild(bt); });
     card.appendChild(row);
-    const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='sn-ok'; ok.onclick=closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    okBtn(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a game under it
   const helpKey=e=>{ if(!helpOpen)return; if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(/^(Arrow|[wasdpWASDP]$)/.test(e.key)){ e.stopPropagation(); e.stopImmediatePropagation(); } };
   window.addEventListener('keydown',helpKey,true);
-  const offL = A.loop(dt=>{ A.mood(() => ({danger: st=="play" && lives==1, boss: false})); tick+=dt; const nowMs=performance.now(), rdt=Math.min(.1,Math.max(0,(nowMs-lastMs)/1000)); lastMs=nowMs;
+  const offL = A.loop(dt=>{ A.mood(() => ({danger: st=="play" && (mode=='r' ? rT<10 : lives==1), boss: false})); if(padT>0)padT-=dt; tick+=dt; const nowMs=performance.now(), rdt=Math.min(.1,Math.max(0,(nowMs-lastMs)/1000)); lastMs=nowMs;
     parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;p.t-=dt;}); parts=parts.filter(p=>p.t>0); flash=Math.max(0,flash-dt); if(shT>0)shT-=dt; if(overT>0)overT-=dt;
     for(let i=pops.length-1;i>=0;i--){ pops[i].life-=dt; if(pops[i].life<=0)pops.splice(i,1); }
     if (st=='play') { if (banner) { banner.t-=dt; if(banner.t<=0)banner=null; } if(!banner&&bq.length&&dazeT<=0){ const b=bq.shift(); say(b[0],b[1],b[2]); }
-      if (dazeT>0) { dazeT-=dt; if (dazeT<=0) recover(); }
+      // Apple Rush clock: it waits through the first READY and the READY after a pause, and runs on through a bump
+      if (mode=='r') { if (freeT && readyT<=0) freeT=false; if (!freeT && !hold) { rT-=dt; const sc=Math.ceil(rT); if(sc!=lastSec){ lastSec=sc; if(sc<=5&&sc>0) A.tone(660,.05,'square',.04); } if (rT<=0) rFinish(); } }
+      if (st!='play') {}
+      else if (dazeT>0) { dazeT-=dt; if (dazeT<=0) recover(); }
       else if (readyT>0) readyT-=dt; else if(!hold) { slowT=Math.max(0,slowT-dt); items.forEach(i=>{ if(i.ttl)i.age+=rdt; }); items=items.filter(i=>!i.ttl || i.age<i.ttl);
         acc+=dt; const stp=stepTime(); while (acc>=stp && st=='play' && dazeT<=0) { acc-=stp; step(); } } }
     draw(st=='play'&&readyT<=0&&dazeT<=0&&!hold ? Math.min(1,acc/stepTime()) : 1); });
-  api.snap && api.snap(()=> st=='dead' ? null : (st=='ready' && !resumed) ? (badSnap||null) : {v:2, level, score, lives, eaten, ap, gd, mx});
-  A._dbg=A._dbg||{}; A._dbg.snake={ gp:()=>({st,level,score,lives,eaten,need:need(),snake:snake.map(s=>[s.x,s.y]),dir:{...dir},ql:q.length,items:items.map(i=>({t:i.type,x:i.x,y:i.y,age:i.age})),slowT,readyT,dazeT,overT,shT,resumed,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,ban:banner?banner.txt+'|'+banner.sub+'|'+(banner.top?'top':'bottom'):'',bq:bq.map(b=>b[0]),pops:pops.map(o=>o.txt),parts:parts.length,bad:!!badSnap,walls:walls.size,wrap:!!L.wrap,name:L.name,portals:portals.length,ap,gd,mx,whyEnd,hold,stepTime:stepTime()}),
-    help:()=>openHelp(), start:()=>start(), step:()=>{ if(st=='play'&&dazeT<=0)step(); },
-    set:o=>{ if(o.level!=null){ level=o.level; loadLevel(); } if(o.snake){ snake=o.snake.map(s=>({x:s[0],y:s[1]})); prev=snake.map(s=>({...s})); q=[]; acc=0; } if(o.dir)dir={x:o.dir[0],y:o.dir[1]}; if(o.items)items=o.items.map(i=>({x:i.x,y:i.y,type:i.t,ttl:ITEMS[i.t].ttl||0,age:i.age||0})); if(o.score!=null){ score=o.score; api.score(score); } if(o.lives!=null)lives=o.lives; if(o.eaten!=null)eaten=o.eaten; if(o.readyT!=null)readyT=o.readyT; if(o.overT!=null)overT=o.overT; if(o.dazeT!=null)dazeT=o.dazeT; if(o.slowT!=null)slowT=o.slowT; if(o.hold!=null)hold=!!o.hold; if(o.bs!=null)REC.bs=o.bs; } };
-  return ()=>{offK();offL();window.removeEventListener('keydown',helpKey,true);c.removeEventListener('pointerdown',pd);closeHelp();saveRec();if(A._dbg)delete A._dbg.snake;};
+  // a save that could not be read is handed back untouched until a new Snake game is played; Apple Rush is never a saved game
+  const snapFn=()=> mode=='r' ? ((badSnap&&!played)?badSnap:null) : st=='dead' ? null : (st=='ready' && !resumed) ? ((badSnap&&!played)?badSnap:null) : {v:2, level, score, lives, eaten, ap, gd, mx};
+  api.snap && api.snap(snapFn);
+  // leaving the window or hiding the tab pauses a running game
+  const onBlur=()=>{ pause(); }, onVis=()=>{ if(document.hidden) pause(); };
+  window.addEventListener('blur',onBlur); document.addEventListener('visibilitychange',onVis);
+  A._dbg=A._dbg||{}; A._dbg.snake={ gp:()=>({st,level,score,lives,eaten,need:need(),snake:snake.map(s=>[s.x,s.y]),dir:{...dir},ql:q.length,items:items.map(i=>({t:i.type,x:i.x,y:i.y,age:i.age})),slowT,readyT,dazeT,overT,shT,resumed,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,ban:banner?banner.txt+'|'+banner.sub+'|'+(banner.top?'top':'bottom'):'',bq:bq.map(b=>b[0]),pops:pops.map(o=>o.txt),parts:parts.length,bad:!!badSnap,walls:walls.size,wrap:!!L.wrap,name:L.name,portals:portals.length,ap,gd,mx,whyEnd,hold,stepTime:stepTime(),mode,rT,rSc,rGd,rBumps,rNew,rSk,padT,helpPage,freeT,played,rOpen:rOpen(),showMB:showMB(),MB,PB,NEED_R,RT}),
+    pause:()=>pause(), resume:()=>resume(), blur:()=>onBlur(), swap:m=>swap(m), mb:()=>mbPress(), snapNow:()=>snapFn(),
+    help:pg=>openHelp(pg), start:()=>start(), step:()=>{ if(st=='play'&&dazeT<=0)step(); },
+    set:o=>{ if(o.level!=null){ level=o.level; loadLevel(); } if(o.snake){ snake=o.snake.map(s=>({x:s[0],y:s[1]})); prev=snake.map(s=>({...s})); q=[]; acc=0; } if(o.dir)dir={x:o.dir[0],y:o.dir[1]}; if(o.items)items=o.items.map(i=>({x:i.x,y:i.y,type:i.t,ttl:ITEMS[i.t].ttl||0,age:i.age||0})); if(o.score!=null){ score=o.score; api.score(score); } if(o.lives!=null)lives=o.lives; if(o.eaten!=null)eaten=o.eaten; if(o.readyT!=null)readyT=o.readyT; if(o.overT!=null)overT=o.overT; if(o.dazeT!=null)dazeT=o.dazeT; if(o.slowT!=null)slowT=o.slowT; if(o.hold!=null)hold=!!o.hold; if(o.bs!=null)REC.bs=o.bs; if(o.rT!=null)rT=o.rT; if(o.rSc!=null)rSc=o.rSc; if(o.padT!=null)padT=o.padT; if(o.freeT!=null)freeT=!!o.freeT; if(o.rec)Object.assign(REC,o.rec); } };
+  return ()=>{offK();offL();window.removeEventListener('keydown',helpKey,true);c.removeEventListener('pointerdown',pd);window.removeEventListener('blur',onBlur);document.removeEventListener('visibilitychange',onVis);closeHelp();saveRec();if(A._dbg)delete A._dbg.snake;};
 }});
 
 A.register('breakout', { mount(host, api){

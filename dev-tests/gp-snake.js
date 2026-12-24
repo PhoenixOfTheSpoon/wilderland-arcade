@@ -22,7 +22,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, four food pictures, records, looks, plain characters only', r && /How to play/.test(r.txt) && /Every apple is 1 point/.test(r.txt) && /Golden apple/.test(r.txt) && /Portals/.test(r.txt) && r.food == 4 && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,stripe0,ring0,gold0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, four food pictures, records, looks, plain characters only', r && /How to play/.test(r.txt) && /Every apple is 1 point/.test(r.txt) && /Golden apple/.test(r.txt) && /Portals/.test(r.txt) && r.food == 4 && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,stripe0,ring0,gold0,blossom0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -56,7 +56,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.set({hold:false, snake:[[5,16],[4,16],[3,16],[2,16]], dir:[1,0], items:[{t:"gold",x:1,y:1,age:6.5},{t:"apple",x:15,y:1}]}); return 1');
  await p.keyboard.press('p'); await p.waitForTimeout(900); r = await H('return g'); ok('P pauses, and a golden apple does not run out during the pause', r.st == 'paused' && r.items.some(i => i.t == 'gold'), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-4b.png'), clip:clip(B)});
- await p.keyboard.press('p'); await p.waitForTimeout(900); r = await H('return g'); ok('P goes on, and then the golden apple runs out after its 7 seconds', r.st == 'play' && !r.items.some(i => i.t == 'gold'), r);
+ await p.keyboard.press('p'); await p.waitForTimeout(1600); /* 42f: going on has a 0.6 s READY */ r = await H('return g'); ok('P goes on, and then the golden apple runs out after its 7 seconds', r.st == 'play' && !r.items.some(i => i.t == 'gold'), r);
  await H('h.set({hold:true}); return 1');
  // mushroom and blueberries
  await H('h.set({snake:[[5,5],[4,5],[3,5],[2,5]], dir:[1,0], items:[{t:"shroom",x:6,y:5},{t:"apple",x:15,y:15}], score:0, eaten:0}); h.step(); return 1'); r = await H('return g'); const st1 = r.stepTime;
@@ -112,7 +112,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await key(p, 'ArrowUp', true); await key(p, ' ', true); await p.waitForTimeout(100); ok('a held key does not start the next game', (await H('return g.st')) == 'dead');
  // the card: records and looks
  await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records and the earned look', r && r.sks == 'plain1,stripe1,ring0,gold0' && /^16,2,\d+,\d+,\d+,1$/.test(r.recs), r);
+ ok('the card shows the records and the earned look', r && r.sks == 'plain1,stripe1,ring0,gold0,blossom0' && /^16,2,\d+,\d+,\d+,1$/.test(r.recs), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('picking a look puts it on and keeps it', (await H('return g.skin')) == 'plain' && JSON.parse(await lsRec(p)).pk == 'plain' && (await hasCard(p)));
  await p.click('[data-sk=stripe]'); await p.waitForTimeout(200); await p.keyboard.press('Enter'); await p.waitForTimeout(150); ok('Enter closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.st')) == 'dead');
