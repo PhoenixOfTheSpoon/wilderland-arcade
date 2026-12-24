@@ -5,7 +5,7 @@
 const D = window.WLArcData; if (!D) return;
 const DAY = 720;   // seconds from morning to morning
 const FLOW = D.FLOWERS = [], STOPS = D.STOPS = [];
-D.builders.push(w => { const {W, H, I, terr, obj, reg, POI, mix} = w; FLOW.length = STOPS.length = 0;
+D.builders.push(w => { const {W, H, I, terr, obj, reg, POI, mix} = w; if (w.ext) return; FLOW.length = STOPS.length = 0;
   for (let k = 0; k < 4000 && FLOW.length < 110; k++) { const x = 10 + Math.floor(mix(k*3 + 9, 71)*(W - 20)), y = 10 + Math.floor(mix(k*7 + 2, 133)*(H - 20)), i = I(x, y); if (obj[i] || [5, 6, 7, 8, 14].includes(terr[i]) || reg[i] == 5 || w.deco && w.deco.has(i) || FLOW.some(f => Math.hypot(f.x - x, f.y - y) < 11) || POI.camps.some(c => Math.hypot(c.x - x, c.y - y) < 6)) continue; FLOW.push({x, y}); }
   // the caravan stops on a road, away from camps and villages
   for (let k = 0; k < 9000 && STOPS.length < 26; k++) { const x = 12 + Math.floor(mix(k*5 + 1, 211)*(W - 24)), y = 12 + Math.floor(mix(k*3 + 4, 307)*(H - 24)); if (terr[I(x, y)] != 7 || terr[I(x + 1, y)] != 7 || obj[I(x, y + 1)] || reg[I(x, y)] == 5 || POI.camps.concat(POI.bosses).some(c => Math.hypot(c.x - x, c.y - y) < 13) || POI.towns.some(c => Math.hypot(c.x - x, c.y - y) < 14) || POI.shrines.some(c => Math.hypot(c.x - x, c.y - y) < 6) || STOPS.some(c => Math.hypot(c.x - x, c.y - y) < 26)) continue; STOPS.push({x, y}); w.clearAt(x, y, 3); } });
