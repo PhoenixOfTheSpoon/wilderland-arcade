@@ -125,7 +125,7 @@ const sound = s => { const b = board(s), f = b.flat(), n1 = f.filter(v => v == 1
  // the Mushroom disc
  await p.click('[data-gp=help]'); await p.waitForTimeout(250);
  r = await p.evaluate(cardQ);
- ok('How to play: five discs, the Mushroom is earned, the page fits', r && r.tab0 == '1' && r.looks.join() == 'leaf1,acorn0,pine0,star0,shroom1' && r.sh <= r.ch + 1 && !r.emoji, r);
+ ok('How to play: five discs, the Mushroom is earned, the page fits', r && r.tab0 == '1' && r.looks.join() == 'leaf1,acorn0,pine0,star0,shroom1,clover0' && r.sh <= r.ch + 1 && !r.emoji, r);
  await p.click('[data-look=shroom]'); await p.waitForTimeout(150);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:{x:380,y:40,width:610,height:760}});
  await p.click('[data-gp=c4-tab1]'); await p.waitForTimeout(200); r = await p.evaluate(cardQ);
