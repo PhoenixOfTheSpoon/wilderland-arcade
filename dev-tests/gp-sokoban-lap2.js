@@ -33,7 +33,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-nl="0"]', {force:true}); await p.waitForTimeout(150); r = await H('return g'); ok('a locked night level cannot be started', r.mode == 'c' && r.st == 'ready' && r.helpOpen, r);
  await p.click('[data-gp=cc-tab0]'); await p.waitForTimeout(200); c = await card(p);
- ok('the How to play tab: the old page, now with five campers, still fits', c && c.pieces && c.sks == 'plain1,scarf0,hat0,star0,lamp0' && c.sh <= c.ch + 1 && c.okVis && /never pull/.test(c.txt) && /keep walking/.test(c.txt), c);
+ ok('the How to play tab: the old page, now with five campers, still fits', c && c.pieces && c.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0' && c.sh <= c.ch + 1 && c.okVis && /never pull/.test(c.txt) && /keep walking/.test(c.txt), c);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(() => !!window.Arcade._dbg.crate)) && (await H('return g.st')) == 'ready');
  // unlock: 4 different levels solved
@@ -83,7 +83,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  ok('all 8 night levels can be solved one after another', !bad, bad);
  ok('after night 8: all lanterns lit, the Lantern camper earned and worn, still no points', r.st == 'over' && r.mode == 'n' && r.nightN == 8 && r.look == 'lamp' && r.newSk == 'Lantern' && r.score == sc0 && (await tix()) == t0 && (await live()) == l0 && JSON.stringify({bm:r.rec.bm, bs:r.rec.bs, n:r.rec.n, pu:r.rec.pu, g:r.rec.g}) == rec0, r);
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
- await H('h.help(0); return 1'); await p.waitForTimeout(200); c = await card(p); ok('the card shows the Lantern camper open', c && c.sks == 'plain1,scarf1,hat0,star0,lamp1' && c.sh <= c.ch + 1, c);
+ await H('h.help(0); return 1'); await p.waitForTimeout(200); c = await card(p); ok('the card shows the Lantern camper open', c && c.sks == 'plain1,scarf1,hat0,star0,lamp1,medal0' && c.sh <= c.ch + 1, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
  await p.click('[data-gp=cc-tab1]'); await p.waitForTimeout(200); c = await card(p); ok('the Night Camp page shows eight lit lanterns with their moves and still fits', c && /Lanterns lit: 8\/8/.test(c.tot) && /^(1:\d+,){7}1:\d+$/.test(c.nl) && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
