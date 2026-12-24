@@ -30,7 +30,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=fl-nstart]', {force:true}); await p.waitForTimeout(150); ok('the locked start button does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
  await p.click('[data-gp=fl-tab0]'); await p.waitForTimeout(150); c = await card(p);
- ok('the Flapper tab shows the old page with five birds, and it still fits', c && /one wing beat/.test(c.txt) && c.sks == 'plain1,blue0,red0,gold0,glow0' && /15 at night/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpPage')) == 0, c);
+ ok('the Flapper tab shows the old page with five birds, and it still fits', c && /one wing beat/.test(c.txt) && c.sks == 'plain1,blue0,red0,gold0,glow0,scarf0' && /15 at night/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpPage')) == 0, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'flappy');
@@ -95,7 +95,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.click('[data-gp=fl-nstart]'); await p.waitForTimeout(200); r = await H('return g');
  ok('Back to Flapper from the page: Flapper start screen, day sky, score 0', !(await hasCard(p)) && r.mode == 'c' && r.st == 'ready' && r.score == 0 && r.nightT == 0, r);
- await H('h.help(0); return 1'); await p.waitForTimeout(450); c = await card(p); ok('the Glow Wing is open in the bird row', c && c.sks == 'plain1,blue1,red0,gold0,glow1', c && c.sks);
+ await H('h.help(0); return 1'); await p.waitForTimeout(450); c = await card(p); ok('the Glow Wing is open in the bird row', c && c.sks == 'plain1,blue1,red0,gold0,glow1,scarf0', c && c.sks);
  if (shot) await p.screenshot({path:shot.replace('.png','-13.png'), clip:clip(B)});
  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
  // Flapper plays and saves as before, with the Glow Wing on
