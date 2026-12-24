@@ -23,7 +23,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  ok('the locked card page: rules, three capsules, says when it opens, no Play button, no emoji, fits', r && r.tabs && r.lock && !r.go && r.caps == 'spread,shield,clock' && /75 seconds/.test(r.txt) && /5 seconds off/.test(r.txt) && /no tickets/.test(r.txt) && !r.emoji && r.sh <= r.ch + 1 && r.okVis, r);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card first', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  await H('h.set({rec:{bs:500}}); return 1'); await H('h.help(0); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('page one still fits with the tabs, the pause line and five ships', r && r.tabs && /Pause\./.test(r.txt) && r.sks == 'plain1,pine0,tail0,star0,rider0' && /12 capsules/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
+ ok('page one still fits with the tabs, the pause line and five ships', r && r.tabs && /Pause\./.test(r.txt) && r.sks == 'plain1,pine0,tail0,star0,rider0,ice0' && /12 capsules/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=cd-tab1]'); await p.waitForTimeout(200); r = await card(p);
  ok('the second tab: open now, a Play button, records at zero, fits', r && r.go && !r.lock && r.rrec == '0|0|0' && r.sh <= r.ch + 1 && r.okVis, r);

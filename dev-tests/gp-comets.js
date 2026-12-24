@@ -20,7 +20,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, three comets, records, ships, no emoji', r && /How to play/.test(r.txt) && /250 times the wave number/.test(r.txt) && /dotted ring/.test(r.txt) && /start with 3 ships/.test(r.txt) && /other side/.test(r.txt) && r.rocks == '20,50,100' && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,pine0,tail0,star0,rider0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, three comets, records, ships, no emoji', r && /How to play/.test(r.txt) && /250 times the wave number/.test(r.txt) && /dotted ring/.test(r.txt) && /start with 3 ships/.test(r.txt) && /other side/.test(r.txt) && r.rocks == '20,50,100' && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,pine0,tail0,star0,rider0,ice0' && !r.emoji, r);
  ok('the card fits without scrolling and its button is on screen', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
  ok('the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -109,7 +109,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await open(p, app); await resume(p); await p.waitForTimeout(500); r = await H('return g');
  if (r.st != 'ready') { await H(`h.rocks([${FAR}]); h.ship(240,240,0); h.set({lives:1, inv:0}); return 1`); await H(`h.rocks([[240, 240, 3]]); return 1`); await p.waitForTimeout(1100); }
  await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records and the open ships', r && r.recs.split('|')[0] == '2,090' && r.recs.split('|')[1] == '2' && r.sks == 'plain1,pine1,tail0,star0,rider0', r);
+ ok('the card shows the records and the open ships', r && r.recs.split('|')[0] == '2,090' && r.recs.split('|')[1] == '2' && r.sks == 'plain1,pine1,tail0,star0,rider0,ice0', r);
  await p.evaluate(() => document.querySelector('[data-sk=plain]').click()); await p.waitForTimeout(200); r = await H('return g'); ok('a ship picked in the card is put on and kept', r.look == 'plain' && r.rec.sk == 'plain' && r.rec.bs == 2090, r);
  ok('no page errors', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 4));
  await b.close();
