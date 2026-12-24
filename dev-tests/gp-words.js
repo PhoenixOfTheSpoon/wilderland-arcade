@@ -22,13 +22,13 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('no emoji or symbol characters in the Word Woods code', !/[^\x00-\x7F]/.test(blk.slice(0, blk.lastIndexOf('}});'))), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
  await open(p, app);
  let B = await box(p), r = await H('return g'), x, z, sc, snap;
- ok('opens on the start screen, records empty, the Leaf Green marker, a How to play button', r.st == 'ready' && !r.rec.bs && r.look == 'leaf' && !r.recBad && !r.resumed && !r.bad && r.btns.map(q => q.k).join() == 'calm,help' && !r.calmOpen, r);
+ ok('opens on the start screen, records empty, the Leaf Green marker, a How to play button', r.st == 'ready' && !r.rec.bs && r.look == 'leaf' && !r.recBad && !r.resumed && !r.bad && r.btns.map(q => q.k).join() == 'calm,help,trail' && !r.calmOpen, r);
  await p.mouse.click(...mid(B, r.btns[0])); r = await H('return g'); ok('the Quiet walk button is locked at first and says why', r.st == 'ready' && r.lockT > 0 && !r.calm, r);
  ok('the board is centred in its space', Math.abs((B.x + B.w/2) - (B.hx + B.hw/2)) < 2, B);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...mid(B, r.HB)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, markers, a journal of 62 words, plain characters only', r && /How to play/.test(r.txt) && /hides in the letters/.test(r.txt) && /click its first letter and then its last/.test(r.txt) && /20 for every letter/.test(r.txt) && /Quiet walk\. No clock, no points/.test(r.txt) && /F ends a quiet walk/.test(r.txt) && /Space or Enter marks/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'leaf1,berry0,lake0,gold0' && r.jw == 62 && r.jf == 0 && /0 of 62/.test(r.txt) && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, markers, a journal of 62 words, plain characters only', r && /How to play/.test(r.txt) && /hides in the letters/.test(r.txt) && /click its first letter and then its last/.test(r.txt) && /20 for every letter/.test(r.txt) && /Quiet walk\. No clock, no points/.test(r.txt) && /F ends a quiet walk/.test(r.txt) && /Space or Enter marks/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'leaf1,berry0,lake0,gold0,lantern0' && r.jw == 62 && r.jf == 0 && /0 of 62/.test(r.txt) && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  await p.click('[data-sk=gold]', {force:true}); await p.waitForTimeout(150);
@@ -106,12 +106,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.up(); await p.keyboard.press(' '); await p.mouse.click(...at(B, 230, 200)); ok('the key or click of that moment does not skip the end screen', (await H('return g.st')) == 'over');
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
  await key(p, 'Enter', true); ok('a held key does not start the next game', (await H('return g.st')) == 'over');
- r = await H('return g'); ok('the end screen has See the page, Quiet walk and How to play', r.btns.map(q => q.k).join() == 'see,calm,help', r.btns);
+ r = await H('return g'); ok('the end screen has See the page, Quiet walk and How to play', r.btns.map(q => q.k).join() == 'see,calm,help,trail', r.btns);
  await p.mouse.click(...mid(B, r.btns[0])); await p.waitForTimeout(150); r = await H('return g'); ok('See the page takes the end screen away and the game stays over', r.peek && r.st == 'over' && r.btns.length == 0, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); ok('a finished game leaves no save', (await saved(p, app)) == 'null');
  await open(p, app); await p.waitForTimeout(300); B = await box(p); r = await H('return g'); await p.mouse.click(...mid(B, r.HB)); await p.waitForTimeout(250); r = await card(p);
- ok('the card shows the records, the open marker and the journal', r && r.recs.split(',')[0] == String(sc) && r.recs.split(',').slice(1, 5).join() == '2,40,1,1' && r.sks == 'leaf1,berry1,lake0,gold0' && r.jf >= 6 && r.jf == +r.recs.split(',')[5] && r.sh <= r.ch + 1, r);
+ ok('the card shows the records, the open marker and the journal', r && r.recs.split(',')[0] == String(sc) && r.recs.split(',').slice(1, 5).join() == '2,40,1,1' && r.sks == 'leaf1,berry1,lake0,gold0,lantern0' && r.jf >= 6 && r.jf == +r.recs.split(',')[5] && r.sh <= r.ch + 1, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
  await p.click('[data-sk=leaf]', {force:true}); await p.waitForTimeout(150); ok('an open marker can be picked', (await H('return g.look')) == 'leaf' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(100);
@@ -125,7 +125,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.sim(1); return 1'); if (shot) { await p.waitForTimeout(150); await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)}); }
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); ok('a walk is never saved', (await saved(p, app)) == 'null');
  await open(p, app); await p.waitForTimeout(300); B = await box(p); r = await H('return g'); ok('  and the game opens on its start screen', r.st == 'ready' && !r.resumed && !r.bad && r.calmOpen, r);
- await p.mouse.click(...mid(B, r.btns[0])); await p.keyboard.press('F'); r = await H('return g'); ok('F ends a walk', r.st == 'over' && r.calm && r.btns.map(q => q.k).join() == 'see,timed,help', r);
+ await p.mouse.click(...mid(B, r.btns[0])); await p.keyboard.press('F'); r = await H('return g'); ok('F ends a walk', r.st == 'over' && r.calm && r.btns.map(q => q.k).join() == 'see,timed,help,trail', r);
  await p.waitForTimeout(800); await p.keyboard.press(' '); r = await H('return g'); ok('Space walks again', r.st == 'play' && r.calm, r);
  await p.mouse.click(...at(B, 402, 21)); r = await H('return g'); ok('the End walk pill ends it', r.st == 'over' && r.calm, r);
  await p.waitForTimeout(800); if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
