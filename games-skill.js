@@ -10,6 +10,10 @@ A.register('reaction', { mount(host, api){
   // 41z (Games Polish, lap 2): LANTERN PICK, a second test on the same clearing (three lanterns, press the one that lights up). It has its own records,
   // never calls the arcade score, gives no tickets and is never a saved game. The Reaction Test itself plays by its old rules.
   const MB={x:14,y:342,w:140,h:30}, NEED_P=3, PN=8, PX=[110,240,370];
+  // 44c (Games Polish, lap 3): STEADY TEN, a third test (ten rounds on the one lantern, a press under 100 ms is a guess). Own records, no arcade score,
+  // no tickets, no Learning question, never a saved game. Plus the Acorn Lamp, the H key and Tab / Enter on the card.
+  const TB={x:14,y:306,w:140,h:30}, T_NEED=5, TN=10, T_LAMP=300, STDY=30;
+  let tTimes=[], tAvg=0, tSc=0, tNew=false, tSpr=0, stdy=false, kbFoc=false;
   let mode='c', why='early', pTimes=[], pMiss=0, target=1, trick=-1, pAvg=0, pSc=0, pNew=false, helpPage=0;
   const BG={idle:'#015640',done:'#015640',wait:'#B4483C',decoy:'#D9A52B',go:'#3F9B5B',early:'#C96A2B',between:'#3E6FA3'};
   const rr=(q,x,y,W,H,r)=>{ q.beginPath(); if(q.roundRect)q.roundRect(x,y,W,H,r); else q.rect(x,y,W,H); };
@@ -20,8 +24,8 @@ A.register('reaction', { mount(host, api){
   const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
   const saveRec=()=>{ if(recBad)return; try{ localStorage.setItem('wl-react-rec',JSON.stringify(REC)); }catch(e){} };
   const upR=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, dnR=(k,v)=>{ v=Math.max(1,Math.floor(v)); if(!rn(k)||v<rn(k))REC[k]=v; }, inc=k=>{ REC[k]=rn(k)+1; };
-  const SK=[{k:'plain',n:'Camp Lantern',need:0},{k:'jar',n:'Firefly Jar',need:200},{k:'pine',n:'Pine Lamp',need:300},{k:'gold',n:'Gold Star',need:380},{k:'moon',n:'Moon Lamp',need:250,m:1}];   // lanterns, earned by best score (m: by the best Lantern Pick score)
-  const has=s=>rn(s.m?'pb':'bs')>=s.need, pOpen=()=>rn('g')>=NEED_P;
+  const SK=[{k:'plain',n:'Camp Lantern',need:0},{k:'jar',n:'Firefly Jar',need:200},{k:'pine',n:'Pine Lamp',need:300},{k:'gold',n:'Gold Star',need:380},{k:'moon',n:'Moon Lamp',need:250,m:1},{k:'acorn',n:'Acorn Lamp',need:T_LAMP,m:2}];   // lanterns, earned by best score (m: by the best Lantern Pick score)
+  const has=s=>rn(s.m==2?'tb':s.m?'pb':'bs')>=s.need, pOpen=()=>rn('g')>=NEED_P, tOpen=()=>rn('g')>=T_NEED;
   const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'plain'; };
   let t=0, overT=0, shT=0, parts=[], pops=[], lr=null, lastT=0, wasBest=false, avgT=0, scT=0, newSk='', resumed=false, fresh=false, badSnap=null, helpOpen=false, helpEl=null, forceGo=null;
   const burst=(x,y,n,sp,cols)=>{ if(A.lowFx)return; for(let i=0;i<n;i++){ const a=Math.random()*TAU, v=sp*(.35+Math.random()*.65); parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.4+Math.random()*.35,col:cols[i%cols.length],sz:2.5+Math.random()*2.5}); } if(parts.length>80)parts.splice(0,parts.length-80); };
@@ -31,7 +35,7 @@ A.register('reaction', { mount(host, api){
   // ---- drawing ----
   // lit: 0 dark, 1 a small flame, 2 gold (the trick), 3 bright with rays
   const lantern=(q,x,y,s,look,lit,tt)=>{ q.save(); q.translate(x,y); q.scale(s,s); q.lineJoin='round'; q.lineCap='round'; q.strokeStyle=INK;
-    const F=look=='jar'?'#8A5A35':look=='pine'?'#3F7A55':look=='gold'?'#E2B84A':look=='moon'?'#5E7391':'#6B5F55', F2=look=='jar'?'#6E4526':look=='pine'?'#2E5C40':look=='gold'?'#B98F2E':look=='moon'?'#445670':'#4E453E';
+    const F=look=='jar'?'#8A5A35':look=='pine'?'#3F7A55':look=='gold'?'#E2B84A':look=='moon'?'#5E7391':look=='acorn'?'#A8743F':'#6B5F55', F2=look=='jar'?'#6E4526':look=='pine'?'#2E5C40':look=='gold'?'#B98F2E':look=='moon'?'#445670':look=='acorn'?'#7A5230':'#4E453E';
     if(lit==3){ const k=A.lowFx?0:Math.sin(tt*9)*3; for(let i=0;i<10;i++){ const a=i*TAU/10+.3, r1=56, r2=74+k+(i%2)*7; q.beginPath(); q.moveTo(Math.cos(a)*r1,-64+Math.sin(a)*r1); q.lineTo(Math.cos(a)*r2,-64+Math.sin(a)*r2); q.lineWidth=9; q.strokeStyle=INK; q.stroke(); q.lineWidth=4.5; q.strokeStyle='#FBF2C0'; q.stroke(); } q.strokeStyle=INK; }
     q.lineWidth=3; q.beginPath(); q.arc(0,-130,11,0,TAU); q.stroke();
     q.beginPath(); q.moveTo(-31,-106); q.lineTo(-20,-123); q.lineTo(20,-123); q.lineTo(31,-106); q.closePath(); q.fillStyle=F; q.fill(); q.stroke();
@@ -43,7 +47,9 @@ A.register('reaction', { mount(host, api){
     if(look=='pine'){ q.beginPath(); q.moveTo(0,-121); q.lineTo(7,-109); q.lineTo(-7,-109); q.closePath(); q.fillStyle='#FBF7EE'; q.fill(); q.lineWidth=1.8; q.stroke(); }
     if(look=='gold'){ q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, r=i%2?3.4:7.5; q.lineTo(Math.cos(a)*r,-114.5+Math.sin(a)*r); } q.closePath(); q.fillStyle='#FBF7EE'; q.fill(); q.lineWidth=1.8; q.stroke(); }
     if(look=='moon'){ q.beginPath(); q.arc(0,-114.5,7,.25*Math.PI,1.75*Math.PI); q.quadraticCurveTo(-3.5,-114.5,7*Math.cos(.25*Math.PI),-114.5+7*Math.sin(.25*Math.PI)); q.closePath(); q.fillStyle='#FBF7EE'; q.fill(); q.lineWidth=1.8; q.stroke(); }
+    if(look=='acorn'){ q.lineWidth=1.8; q.beginPath(); q.ellipse(0,-111.5,4.6,5.6,0,0,TAU); q.fillStyle='#FBF7EE'; q.fill(); q.stroke(); q.beginPath(); q.arc(0,-114,6.2,Math.PI,0); q.closePath(); q.fillStyle='#5A3B22'; q.fill(); q.stroke(); q.beginPath(); q.moveTo(0,-120.2); q.lineTo(0,-122); q.stroke(); }
     q.restore(); };
+  const starAt=(x,y,r)=>{ g.beginPath(); for(let i=0;i<8;i++){ const a=i*TAU/8-Math.PI/2, k=i%2?r*.4:r; g.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k); } g.closePath(); g.fillStyle='#FBF2C0'; g.fill(); g.lineWidth=2; g.strokeStyle=INK; g.stroke(); };
   const stump=(x,y,s)=>{ g.save(); g.translate(x,y); g.scale(s,s); g.strokeStyle=INK; g.lineWidth=3; rr(g,-44,0,88,42,8); g.fillStyle='#8A5A35'; g.fill(); g.stroke(); g.beginPath(); g.ellipse(0,4,44,11,0,0,TAU); g.fillStyle='#C9A06A'; g.fill(); g.stroke(); g.beginPath(); g.ellipse(0,4,24,5.5,0,0,TAU); g.lineWidth=1.8; g.stroke(); g.restore(); };
   const lockAt=(q,x,y,s)=>{ q.save(); q.translate(x,y); q.scale(s,s); q.lineJoin='round'; q.strokeStyle=INK; q.lineWidth=2.6; q.beginPath(); q.arc(0,-4,5.5,Math.PI,0); q.lineTo(5.5,0); q.moveTo(-5.5,-4); q.lineTo(-5.5,0); q.stroke(); rr(q,-8.5,-1,17,13,3); q.fillStyle='#E2B84A'; q.fill(); q.stroke(); q.beginPath(); q.arc(0,5.5,1.8,0,TAU); q.fillStyle=INK; q.fill(); q.restore(); };
   const pine=(x,by,s)=>{ g.save(); g.translate(x,by); g.scale(s,s); g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=3/s; g.fillStyle='rgba(0,0,0,.3)'; g.fillRect(-6,-22,12,22); g.strokeRect(-6,-22,12,22);
@@ -60,7 +66,15 @@ A.register('reaction', { mount(host, api){
     if(st=='early')return oops();
     if(st=='between')return [lastT+' ms',['Next: '+rd.toLowerCase(),tap+' for the next round']];
     return [pAvg+' ms average',['Score '+pSc+(pMiss?' ('+pMiss+' wrong: minus '+pMiss*20+')':'')+(pNew?' - a new best!':''),'Fastest round: '+Math.min.apply(null,pTimes)+' ms',rn('pb')?'Your best Lantern Pick score: '+rn('pb'):'',newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
-  const view=()=>{ if(mode=='p')return viewP(); const n=times.length, rd='Round '+(n+1)+' of 5';
+  const viewT=()=>{ const n=tTimes.length, rd='Round '+(n+1)+' of '+TN;
+    if(st=='idle')return ['STEADY TEN',['Ten rounds on one lantern. Stay quick every time','A press under 100 ms is a guess and does not count','Score: 600 minus your average',tap+' to start']];
+    if(st=='wait')return ['WAIT FOR GREEN',[rd]];
+    if(st=='decoy')return ['NOT YET',['Gold is a trick. Hold still.']];
+    if(st=='go')return [TOUCH?'TAP!':'CLICK!',[]];
+    if(st=='early')return oops();
+    if(st=='between')return [lastT+' ms',[rate(lastT)+(stdy?' And steady!':''),'Next: '+rd.toLowerCase(),tap+' for the next round']];
+    return [tAvg+' ms average',['Score '+tSc+(tNew?' - a new best!':''),'Fastest '+Math.min.apply(null,tTimes)+' ms, slowest '+Math.max.apply(null,tTimes)+' ms (spread '+tSpr+')',rn('tb')?'Your best Steady Ten score: '+rn('tb'):'',newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
+  const view=()=>{ if(mode=='p')return viewP(); if(mode=='t')return viewT(); const n=times.length, rd='Round '+(n+1)+' of 5';
     if(st=='idle')return ['REACTION TEST',['Red means wait','When the lantern lights up green: '+(TOUCH?'tap!':'click!'),'Five rounds. A faster average scores more',tap+' to start']];
     if(st=='wait')return lr?[lr.q,[rd,'Press only when the RIGHT answer shows']]:['WAIT FOR GREEN',[rd]];
     if(st=='decoy')return lr?[lr.v,['Not this one']]:['NOT YET',['Gold is a trick. Hold still.']];
@@ -68,8 +82,9 @@ A.register('reaction', { mount(host, api){
     if(st=='early')return oops();
     if(st=='between')return resumed?['SAVED TEST',[n+' of 5 rounds done',tap+' to continue']]:[lastT+' ms',[rate(lastT)+(wasBest?' Your fastest round yet!':''),'Next: '+rd.toLowerCase(),tap+' for the next round']];
     return [avgT+' ms average',['Score '+scT+' - '+rate(avgT),'Fastest round: '+Math.min.apply(null,times)+' ms',rn('ba')?'Your best average: '+rn('ba')+' ms':'',newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
-  const draw=()=>{ const lo=!!A.lowFx, sk=skNow(), P=mode=='p', GY=P?362:388; g.save(); if(shT>0&&!lo)g.translate((Math.random()-.5)*8*shT/.25,(Math.random()-.5)*8*shT/.25);
-    g.fillStyle=BG[st]||BG.idle; g.fillRect(-10,-10,w+20,h+20);
+  const draw=()=>{ const lo=!!A.lowFx, sk=skNow(), P=mode=='p', T=mode=='t', GY=P?362:388; g.save(); if(shT>0&&!lo)g.translate((Math.random()-.5)*8*shT/.25,(Math.random()-.5)*8*shT/.25);
+    g.fillStyle=(T&&(st=='idle'||st=='done'))?'#2D4F63':(BG[st]||BG.idle); g.fillRect(-10,-10,w+20,h+20);
+    if(T)[[34,32,7],[448,30,6],[30,236,5],[452,214,6],[404,268,4],[84,272,4]].forEach((v,i)=>starAt(v[0],v[1],v[2]*(lo?1:1+.18*Math.sin(t*2.4+i*1.9))));
     if(st=='go'){ g.fillStyle='rgba(255,255,255,.2)'; g.beginPath(); if(P)g.arc(PX[target],283,80,0,TAU); else g.arc(w/2,286,118,0,TAU); g.fill(); }
     g.fillStyle='rgba(0,0,0,.2)'; g.fillRect(-10,GY,w+20,h); g.strokeStyle=INK; g.lineWidth=3; g.beginPath(); g.moveTo(-10,GY); g.lineTo(w+10,GY); g.stroke();
     pine(62,GY+4,1.15); pine(424,GY+4,.95); pine(120,GY+2,.6); pine(372,GY+2,.55);
@@ -78,24 +93,27 @@ A.register('reaction', { mount(host, api){
     else for(let i=0;i<3;i++){ stump(PX[i],330,.74); g.lineWidth=3; lantern(g,PX[i],330,.74,sk,st=='go'?(i==target?3:0):st=='decoy'?(i==trick?2:0):(st=='wait'||st=='early')?0:1,t+i*1.3);
       if(!TOUCH){ g.font='800 13px '+A.font; g.textAlign='center'; g.fillStyle='#FBF7EE'; g.fillText(String(i+1),PX[i],353); } }
     // the five rounds
-    const TS=P?pTimes:times, NP=P?PN:5, cur=(st=='wait'||st=='decoy'||st=='go'||st=='early')?TS.length:-1;
-    for(let i=0;i<NP;i++){ const x=P?14+i*57:22+i*89, pw=P?52:80, done=i<TS.length; rr(g,x,420,pw,32,10); g.fillStyle=done?'#FBF7EE':'rgba(0,0,0,.22)'; g.fill(); g.lineWidth=i==cur?4:2.5; g.strokeStyle=i==cur?'#FBF2C0':INK; g.stroke(); g.textAlign='center';
-      if(done){ g.fillStyle='#015640'; g.font='800 '+(P?13:14)+'px '+A.font; g.fillText(P?String(TS[i]):TS[i]+' ms',x+pw/2,441,pw-6); } else { g.fillStyle='rgba(255,255,255,.75)'; g.font='700 13px '+A.font; g.fillText(String(i+1),x+pw/2,441); } }
+    const TS=P?pTimes:T?tTimes:times, NP=P?PN:T?TN:5, cur=(st=='wait'||st=='decoy'||st=='go'||st=='early')?TS.length:-1;
+    for(let i=0;i<NP;i++){ const x=P?14+i*57:T?10+i*46.4:22+i*89, pw=P?52:T?42:80, done=i<TS.length; rr(g,x,420,pw,32,10); g.fillStyle=done?'#FBF7EE':'rgba(0,0,0,.22)'; g.fill(); g.lineWidth=i==cur?4:2.5; g.strokeStyle=i==cur?'#FBF2C0':INK; g.stroke(); g.textAlign='center';
+      if(done){ g.fillStyle='#015640'; g.font='800 '+(T?12:P?13:14)+'px '+A.font; g.fillText((P||T)?String(TS[i]):TS[i]+' ms',x+pw/2,441,pw-6); } else { g.fillStyle='rgba(255,255,255,.75)'; g.font='700 13px '+A.font; g.fillText(String(i+1),x+pw/2,441); } }
     const v=view(); txt(v[0],w/2,84,v[0].length>16?32:40,'800',st=='done'?'#F6E3A1':'#fff',444); v[1].forEach((s2,i)=>txt(s2,w/2,113+i*21,15,'700','#fff',452));
     for(const p of parts){ g.globalAlpha=Math.min(1,p.life/.25); g.fillStyle=p.col; g.strokeStyle=INK; g.lineWidth=1.5; g.beginPath(); g.arc(p.x,p.y,p.sz,0,TAU); g.fill(); g.stroke(); } g.globalAlpha=1;
     for(const q of pops){ g.globalAlpha=Math.min(1,q.life/.3); const yy=q.y-(1.1-q.life)*26; txt(q.txt,q.x,yy,16,'800',q.col); } g.globalAlpha=1;
     if(canHelp()){ g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText('How to play',HB.x+HB.w/2,HB.y+20); }
-    if(canMB()){ const lk=!P&&!pOpen(); g.fillStyle=lk?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText(P?'Reaction Test':'Lantern Pick',MB.x+MB.w/2+(lk?9:0),MB.y+20); if(lk)lockAt(g,MB.x+20,MB.y+12,1); }
+    if(canMB()){ const lk=!P&&!pOpen(); g.fillStyle=lk?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText(P?'Reaction Test':'Lantern Pick',MB.x+MB.w/2+(lk?9:0),MB.y+20); if(lk)lockAt(g,MB.x+20,MB.y+12,1);
+      const lk2=!T&&!tOpen(); g.fillStyle=lk2?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,TB.x,TB.y,TB.w,TB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText(T?'Reaction Test':'Steady Ten',TB.x+TB.w/2+(lk2?9:0),TB.y+20); if(lk2)lockAt(g,TB.x+20,TB.y+12,1); }
     g.restore(); g.strokeStyle=INK; g.lineWidth=5; rr(g,1.5,1.5,w-3,h-3,11); g.stroke(); };
   // ---- How to play card ----
-  const closeHelp=()=>{ helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=pg=>{ if(helpOpen||!canHelp())return; helpOpen=true; helpPage=pg?1:0; const mk=(tag,css,tx)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(tx!=null)e.textContent=tx; return e; };
+  const liv=e2=>{ e2.dataset.live='1'; e2.style.outline='none'; e2.addEventListener('focus',()=>{ if(kbFoc){ e2.style.outline='3px solid #C8553D'; e2.style.outlineOffset='1px'; } }); e2.addEventListener('blur',()=>{ e2.style.outline='none'; }); return e2; };
+  const closeHelp=()=>{ helpOpen=false; kbFoc=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
+  const reopen=(pg,sel)=>{ const kf=kbFoc; closeHelp(); openHelp(pg); kbFoc=kf; if(kf&&sel&&helpEl){ const e2=helpEl.querySelector(sel); if(e2)e2.focus(); } };
+  const openHelp=pg=>{ if(helpOpen||!canHelp())return; helpOpen=true; helpPage=pg==2?2:pg?1:0; const mk=(tag,css,tx)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(tx!=null)e.textContent=tx; return e; };
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='rx-card';
     const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:11px 14px;width:452px;max-height:464px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
+    card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>{ kbFoc=false; e.stopPropagation(); }; helpEl.onclick=closeHelp;
     const line=(hd,tx)=>{ const d=mk('div','font-size:13px;line-height:1.3;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
     const tabs=mk('div','display:flex;gap:6px;margin:0 0 6px');
-    ['How to play','Lantern Pick'].forEach((n,i)=>{ const on=i==helpPage, tb=mk('button','flex:1;border:'+(on?'3px':'1.5px')+' solid '+INK+';border-radius:10px;padding:3px 4px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;color:#015640;background:'+(on?'#F6E3A1':'#EDE9D8'),n); tb.dataset.tab=String(i); tb.dataset.on=on?'1':'0'; tb.onclick=e=>{ e.stopPropagation(); if(on)return; closeHelp(); openHelp(i); }; tabs.appendChild(tb); });
+    ['How to play','Lantern Pick','Steady Ten'].forEach((n,i)=>{ const on=i==helpPage, tb=mk('button','flex:1;border:'+(on?'3px':'1.5px')+' solid '+INK+';border-radius:10px;padding:3px 4px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;color:#015640;background:'+(on?'#F6E3A1':'#EDE9D8'),n); tb.dataset.tab=String(i); tb.dataset.on=on?'1':'0'; tb.onclick=e=>{ e.stopPropagation(); if(on)return; reopen(i,'[data-tab="'+i+'"]'); }; tabs.appendChild(liv(tb)); });
     card.appendChild(tabs);
     const cell=(r,key)=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px;text-align:center'); const v=mk('div','font-size:14px;font-weight:700',String(r[1])); v.dataset[key]='1'; d.append(v,mk('div','font-size:10px;line-height:1.15',r[0])); return d; };
     if(helpPage==0){
@@ -103,17 +121,18 @@ A.register('reaction', { mount(host, api){
     line('Too early.','A press before green costs nothing, but that round starts again. Gold is a trick (Normal and Hard): hold still.');
     line('Score.','Five rounds. Your score is 600 minus your average time in milliseconds (ms): a 250 ms average scores 350.');
     line('Learning on.','A question shows while you wait. Press only when the right answer shows on green.');
+    line('Keys.','H opens this card and Tab walks it. Enter presses the ring.');
     card.appendChild(mk('div','font-size:13px;font-weight:700;margin:6px 0 3px','Your records on this device'));
     const grid=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:4px');
     [['Best average',rn('ba')?rn('ba')+' ms':'-'],['Fastest round',rn('bf')?rn('bf')+' ms':'-'],['Best score',rn('bs')],['Tests done',rn('g')],['Too early',rn('e')]].forEach(r=>grid.appendChild(cell(r,'rec')));
     card.appendChild(grid);
     card.appendChild(mk('div','font-size:13px;font-weight:700;margin:6px 0 3px','Your lantern (better best scores earn more)'));
-    const row=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:4px'), cur=skNow();
-    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(cur==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==s.k?'#F6E3A1':'#EDE9D8')+';padding:4px 1px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
-      const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=60*d; cv.height=52*d; cv.style.cssText='width:60px;height:52px;display:block;margin:0 auto'; const q=cv.getContext('2d'); q.scale(d,d); lantern(q,30,50,.34,s.k,open?1:0,0);
-      bt.append(cv,mk('div','',s.n),mk('div','font-weight:500;font-size:10px',open?(cur==s.k?'On':'Pick'):(s.m?'Pick '+s.need:'Score '+s.need))); bt.onclick=e=>{ e.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); closeHelp(); openHelp(0); }; row.appendChild(bt); });
+    const row=mk('div','display:grid;grid-template-columns:repeat(6,1fr);gap:3px'), cur=skNow(); row.dataset.gp='rx-sks';
+    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(cur==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==s.k?'#F6E3A1':'#EDE9D8')+';padding:4px 1px;font-family:'+A.font+';font-weight:700;font-size:10px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+      const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=56*d; cv.height=46*d; cv.style.cssText='width:56px;height:46px;display:block;margin:0 auto'; const q=cv.getContext('2d'); q.scale(d,d); lantern(q,28,44.5,.3,s.k,open?1:0,0);
+      bt.append(cv,mk('div','white-space:nowrap;font-size:9.5px;letter-spacing:-.3px',s.n),mk('div','font-weight:500;font-size:10px',open?(cur==s.k?'On':'Pick'):(s.m==2?'Ten '+s.need:s.m?'Pick '+s.need:'Score '+s.need))); bt.onclick=e=>{ e.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); reopen(0,'[data-sk="'+s.k+'"]'); }; if(open)liv(bt); row.appendChild(bt); });
     card.appendChild(row);
-    } else {
+    } else if(helpPage==1){
     line('Three lanterns.','After a wait one of them lights up green: '+(TOUCH?'tap that lantern.':'click it, or press 1, 2 or 3 (or Left, Down, Right).'));
     line('Mistakes.','Before green: the round starts again. The wrong lantern costs 20 points. Under 100 ms is a lucky guess and does not count.');
     line('Score.',PN+' rounds: 700 minus your average ms, minus 20 per wrong lantern. 250 or more earns the Moon Lamp. Its records are its own: no arcade points, no tickets, never a saved game.');
@@ -130,12 +149,29 @@ A.register('reaction', { mount(host, api){
     card.appendChild(Object.assign(mk('div','font-size:12px;line-height:1.3;margin:6px 0 0;text-align:center',open?(can?'':'Finish your saved test first.'):'Locked. Finish '+left+' more Reaction Test'+(left==1?'':'s')+' to open it ('+rn('g')+' of '+NEED_P+' done).'),{}));
     card.lastChild.dataset.gp='rx-plock';
     const gb=mk('button','display:block;margin:6px auto 0;border:2px solid '+INK+';border-radius:999px;padding:6px 20px;font-family:'+A.font+';font-weight:700;font-size:14px;background:#F6E3A1;color:#015640;cursor:'+(can?'pointer':'default')+';opacity:'+(can?1:.5),mode=='p'?'Back to the Reaction Test':'Play Lantern Pick'); gb.dataset.gp='rx-pgo'; gb.dataset.open=can?'1':'0';
-    gb.onclick=e=>{ e.stopPropagation(); if(!can)return; closeHelp(); swap(mode=='p'?'c':'p'); }; card.appendChild(gb);
+    gb.onclick=e=>{ e.stopPropagation(); if(!can)return; closeHelp(); swap(mode=='p'?'c':'p'); }; if(can)liv(gb); card.appendChild(gb);
+    } else {
+    line('One lantern, ten rounds.','The same wait and the same green as the Reaction Test, twice as long. Gold is still a trick on Normal and Hard.');
+    line('No lucky presses.','A press before green starts the round again. A time under 100 ms is a guess and does not count.');
+    line('Score.','600 minus your average ms over the ten rounds. '+T_LAMP+' or more earns the Acorn Lamp. Its records are its own: no arcade points, no tickets, no Learning question, never a saved game.');
+    line('Steady.','Spread is your slowest round minus your fastest. A smaller spread is a steadier hand.');
+    const tg=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 0'); tg.dataset.gp='rx-trec';
+    [['Best score',rn('tb')],['Best average',rn('ta')?rn('ta')+' ms':'-'],['Smallest spread',rn('ts')?rn('ts')+' ms':'-'],['Games done',rn('tg')]].forEach(r=>tg.appendChild(cell(r,'trec')));
+    card.appendChild(tg);
+    { const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=120*d; cv.height=84*d; cv.style.cssText='width:120px;height:84px;display:block;margin:6px auto 0'; cv.dataset.gp='rx-tpic'; const q=cv.getContext('2d'); q.scale(d,d); lantern(q,60,80,.52,'acorn',has(SK[SK.length-1])?1:0,0); card.appendChild(cv); }
+    const open=tOpen(), can=open&&canMB(), left=T_NEED-rn('g');
+    card.appendChild(mk('div','font-size:12px;line-height:1.3;margin:6px 0 0;text-align:center',open?(can?'':'Finish your saved test first.'):'Locked. Finish '+left+' more Reaction Test'+(left==1?'':'s')+' to open it ('+rn('g')+' of '+T_NEED+' done).'));
+    card.lastChild.dataset.gp='rx-tlock';
+    const gb=mk('button','display:block;margin:6px auto 0;border:2px solid '+INK+';border-radius:999px;padding:6px 20px;font-family:'+A.font+';font-weight:700;font-size:14px;background:#F6E3A1;color:#015640;cursor:'+(can?'pointer':'default')+';opacity:'+(can?1:.5),mode=='t'?'Back to the Reaction Test':'Play Steady Ten'); gb.dataset.gp='rx-tgo'; gb.dataset.open=can?'1':'0';
+    gb.onclick=e=>{ e.stopPropagation(); if(!can)return; closeHelp(); swap(mode=='t'?'c':'t'); }; if(can)liv(gb); card.appendChild(gb);
     }
-    const ok=mk('button','display:block;margin:9px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='rx-ok'; ok.onclick=closeHelp; card.appendChild(ok);
+    const ok=mk('button','display:block;margin:9px auto 0;border:none;border-radius:999px;padding:7px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='rx-ok'; ok.onclick=closeHelp; card.appendChild(liv(ok));
     helpEl.appendChild(card); wrap.appendChild(helpEl); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key starts a test under it
-  const helpKey=e=>{ if(!helpOpen)return; if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
+  const helpKey=e=>{ if(!helpOpen)return;
+    if(e.key=='Tab'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const L=helpEl?[...helpEl.querySelectorAll('[data-live]')]:[]; if(!L.length)return; const i=L.indexOf(document.activeElement); kbFoc=true; L[i<0?(e.shiftKey?L.length-1:0):(i+(e.shiftKey?-1:1)+L.length)%L.length].focus(); return; }
+    if((e.key=='Enter'||e.key==' ')&&kbFoc){ const a=document.activeElement; if(a&&helpEl&&helpEl.contains(a)&&a.dataset.live){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(!e.repeat)a.click(); return; } }
+    if(e.key=='Escape'||e.key=='Enter'||e.key==' '||e.key=='h'||e.key=='H'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
   window.addEventListener('keydown',helpKey,true);
   // ---- the rules (the old ones) ----
   const go=()=>{ st='go'; t0=performance.now(); A.sfx('blip'); draw(); };
@@ -148,8 +184,22 @@ A.register('reaction', { mount(host, api){
   const armP=()=>{ lr=null; st='wait'; trick=-1; forceGo=goP; const d=900+Math.random()*2300;
     if(Math.random()<A.D(0,.25,.45)){ to=setTimeout(()=>{ trick=Math.floor(Math.random()*3); st='decoy'; to=setTimeout(()=>{ st='wait'; trick=-1; to=setTimeout(goP,500+Math.random()*1200); },500); },d*.6); } else to=setTimeout(goP,d); };
   // the mode button and the card's button: never during a test, never over a waiting saved test
-  const swap=m=>{ if(!canMB()||overT>0||helpOpen||m==mode||(m!='c'&&m!='p')||(m=='p'&&!pOpen()))return false; clearTimeout(to); mode=m; st='idle'; times=[]; pTimes=[]; pMiss=0; pNew=false; newSk=''; lr=null; parts.length=0; pops.length=0; HB.y=MB.y=m=='p'?381:342; A.sfx('blip'); return true; };
-  const mbPress=()=>{ if(overT>0)return; if(mode=='c'&&!pOpen()){ openHelp(1); return; } swap(mode=='c'?'p':'c'); };
+  const swap=m=>{ if(!canMB()||overT>0||helpOpen||m==mode||(m!='c'&&m!='p'&&m!='t')||(m=='p'&&!pOpen())||(m=='t'&&!tOpen()))return false; clearTimeout(to); mode=m; st='idle'; times=[]; pTimes=[]; pMiss=0; pNew=false; tTimes=[]; tNew=false; stdy=false; newSk=''; lr=null; parts.length=0; pops.length=0; HB.y=MB.y=m=='p'?381:342; if(m=='p'){ TB.x=165; TB.y=381; TB.w=150; } else { TB.x=14; TB.y=306; TB.w=140; } A.sfx('blip'); return true; };
+  const mbPress=()=>{ if(overT>0)return; if(mode=='p')swap('c'); else if(pOpen())swap('p'); else openHelp(1); };
+  const tbPress=()=>{ if(overT>0)return; if(mode=='t')swap('c'); else if(tOpen())swap('t'); else openHelp(2); };
+  const pressT=()=>{
+    if(st=='idle'||st=='done'){ if(overT>0)return; tTimes=[]; tNew=false; stdy=false; newSk=''; parts.length=0; pops.length=0; arm(); }
+    else if(st=='wait'||st=='decoy'){ clearTimeout(to); A.sfx('bad'); st='early'; why='early'; inc('e'); if(!A.lowFx)shT=.25; }
+    else if(st=='early'||st=='between')arm();
+    else if(st=='go'){ const tm=Math.round(performance.now()-t0);
+      if(tm<100){ A.sfx('bad'); st='early'; why='guess'; return; }
+      const n0=tTimes.length; stdy=n0>0&&Math.abs(tm-tTimes[n0-1])<=STDY; tTimes.push(tm); lastT=tm; wasBest=false; A.sfx('point'); A.tone(440+tTimes.length*35,.08,'triangle',.05);
+      burst(w/2,286,stdy?18:12,240,stdy?['#E2B84A','#FBF7EE','#F6E3A1']:['#FBF2C0','#9CC63A','#FBF7EE']);
+      if(tTimes.length==TN/2)pop(w/2,206,'HALFWAY','#F6E3A1'); else if(stdy&&tTimes.length<TN){ pop(w/2,206,'STEADY','#F6E3A1'); A.tone(880,.07,'triangle',.05,.09); }
+      if(tTimes.length>=TN){ const avg=Math.round(tTimes.reduce((a,b)=>a+b)/TN), sc=Math.max(0,600-avg), tb=rn('tb'), ac=SK.find(s=>s.m==2); st='done'; overT=.7; tAvg=avg; tSc=sc; tNew=tb>0&&sc>tb; tSpr=Math.max.apply(null,tTimes)-Math.min.apply(null,tTimes);
+        upR('tb',sc); dnR('ta',avg); dnR('ts',tSpr); inc('tg'); if(tb<ac.need&&sc>=ac.need){ REC.pk=ac.k; newSk=ac.n; }
+        saveRec(); A.sfx('win'); if(tNew)A.tone(1175,.1,'square',.05,.14); burst(w/2,150,30,320,['#E2B84A','#FBF7EE','#3F9B5B']); }
+      else { st='between'; saveRec(); } } };
   const inR=(q,R)=>q.x>=R.x&&q.x<=R.x+R.w&&q.y>=R.y&&q.y<=R.y+R.h;
   const pressP=(q,k)=>{
     if(st=='idle'||st=='done'){ if(overT>0)return; pTimes=[]; pMiss=0; pNew=false; newSk=''; parts.length=0; pops.length=0; arm(); }
@@ -159,7 +209,7 @@ A.register('reaction', { mount(host, api){
       if(tm<100){ A.sfx('bad'); st='early'; why='guess'; return; }
       if(i!=target){ pMiss++; inc('pw'); A.sfx('bad'); st='early'; why='wrong'; if(!A.lowFx)shT=.25; saveRec(); return; }
       pTimes.push(tm); lastT=tm; wasBest=false; A.sfx('point'); A.tone(520+pTimes.length*45,.08,'triangle',.05); burst(PX[i],283,12,220,['#FBF2C0','#9CC63A','#FBF7EE']);
-      if(pTimes.length>=PN){ const avg=Math.round(pTimes.reduce((a,b)=>a+b)/PN), sc=Math.max(0,700-avg-20*pMiss), pb=rn('pb'), mo=SK.find(s=>s.m); st='done'; overT=.7; pAvg=avg; pSc=sc; pNew=pb>0&&sc>pb;
+      if(pTimes.length>=PN){ const avg=Math.round(pTimes.reduce((a,b)=>a+b)/PN), sc=Math.max(0,700-avg-20*pMiss), pb=rn('pb'), mo=SK.find(s=>s.m==1); st='done'; overT=.7; pAvg=avg; pSc=sc; pNew=pb>0&&sc>pb;
         upR('pb',sc); dnR('pa',avg); inc('pg'); if(pb<mo.need&&sc>=mo.need){ REC.pk=mo.k; newSk=mo.n; }
         saveRec(); A.sfx('win'); if(pNew)A.tone(1175,.1,'square',.05,.14); burst(w/2,150,30,320,['#E2B84A','#FBF7EE','#3F9B5B']); }
       else { st='between'; saveRec(); } } };
@@ -167,15 +217,17 @@ A.register('reaction', { mount(host, api){
   const away=()=>{ if(st=='wait'||st=='decoy'||st=='go'){ clearTimeout(to); st='early'; why='away'; trick=-1; } };
   const vis=()=>{ if(document.hidden)away(); };
   window.addEventListener('blur',away); document.addEventListener('visibilitychange',vis);
-  const arm=()=>{ resumed=false; clearTimeout(to); if(mode=='p')return armP(); if(A.learnOn())return armLearn(); lr=null; st='wait'; forceGo=go; const d=1000+Math.random()*2500;
+  const arm=()=>{ resumed=false; clearTimeout(to); if(mode=='p')return armP(); if(mode!='t'&&A.learnOn())return armLearn(); lr=null; st='wait'; forceGo=go; const d=1000+Math.random()*2500;
     if(Math.random()<A.D(0,.25,.5)){ to=setTimeout(()=>{ st='decoy'; to=setTimeout(()=>{ st='wait'; to=setTimeout(go,500+Math.random()*1200); },500); },d*.6); } else to=setTimeout(go,d); };
   // a saved test: one to four whole times are a real test; anything else is left in the save untouched
   { const R0=api.resume; if(R0&&R0.times!=null&&!(Array.isArray(R0.times)&&!R0.times.length)){ const okT=v=>typeof v=='number'&&v===v&&v>=0&&v<6e5; if(Array.isArray(R0.times)&&R0.times.length<5&&R0.times.every(okT)){ times=R0.times.slice(); st='between'; resumed=true; } else { badSnap=R0; console.error('[save] reaction: saved test not readable, left untouched'); } } }
   api.snap&&api.snap(()=>(mode=='c'&&st!='idle'&&st!='done'&&times.length)?{times}:((badSnap&&!fresh)?badSnap:null));
   const press=(q,k)=>{ if(helpOpen)return;
-    if(q&&canHelp()&&inR(q,HB)){ openHelp(mode=='p'?1:0); return; }
+    if(q&&canHelp()&&inR(q,HB)){ openHelp(mode=='p'?1:mode=='t'?2:0); return; }
     if(q&&canMB()&&inR(q,MB)){ mbPress(); return; }
+    if(q&&canMB()&&inR(q,TB)){ tbPress(); return; }
     if(mode=='p')return pressP(q,k);
+    if(mode=='t')return pressT();
     if(st=='idle'||st=='done'){ if(overT>0)return; times=[]; newSk=''; parts.length=0; pops.length=0; api.score(0); arm(); }
     else if(st=='wait'||st=='decoy'){ if(st=='decoy'&&lr)edu(false); clearTimeout(to); A.sfx('bad'); st='early'; why='early'; inc('e'); if(!A.lowFx)shT=.25; }
     else if(st=='early')arm();
@@ -193,14 +245,14 @@ A.register('reaction', { mount(host, api){
   const pd=e=>{ if(e.isPrimary===false||(e.pointerType=='mouse'&&e.button>0))return; e.preventDefault(); press(pos(e)); };
   c.addEventListener('pointerdown',pd);
   const PK={'1':0,'2':1,'3':2,ArrowLeft:0,ArrowDown:1,ArrowRight:2};
-  const offK=A.keys(e=>{ if(e.repeat||helpOpen)return; if(e.key==' '||e.key=='Enter')press(null); else if(mode=='p'&&PK[e.key]!=null)press(null,PK[e.key]); });
+  const offK=A.keys(e=>{ if(e.repeat||helpOpen)return; if(e.key=='h'||e.key=='H'){ if(canHelp())openHelp(mode=='p'?1:mode=='t'?2:0); return; } if(e.key==' '||e.key=='Enter')press(null); else if(mode=='p'&&PK[e.key]!=null)press(null,PK[e.key]); });
   const offL=A.loop(dt=>{ t+=dt; if(overT>0)overT-=dt; if(shT>0)shT-=dt;
     for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*dt; if(p.life<=0)parts.splice(i,1); }
     for(let i=pops.length-1;i>=0;i--){ pops[i].life-=dt; if(pops[i].life<=0)pops.splice(i,1); }
     draw(); });
   draw();
-  A._dbg=A._dbg||{}; A._dbg.reaction={ gp:()=>({st,times:times.slice(),overT,shT,resumed,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,lastT,wasBest,avgT,scT,learn:lr?{q:lr.q,v:lr.v,a:lr.a}:null,pops:pops.map(q=>q.txt),parts:parts.length,bad:!!badSnap,view:view(),mode,why,pTimes:pTimes.slice(),pMiss,target,trick,MB,pOpen:pOpen(),helpPage,pAvg,pSc,pNew,hist:hist(),canMB:canMB()}),
-    help:pg=>openHelp(pg), press:k=>press(null,k), swap:m=>swap(m), mb:()=>mbPress(), blur:()=>away(), go:tg=>{ if(st=='wait'||st=='decoy'){ clearTimeout(to); if(mode=='p')goP(tg); else go(); } }, set:o=>{ if(o.rec){ Object.assign(REC,o.rec); saveRec(); } if(o.pTimes)pTimes=o.pTimes.slice(); if(o.pMiss!=null)pMiss=o.pMiss; if(o.ago!=null)t0=performance.now()-o.ago; if(o.overT!=null)overT=o.overT; if(o.st){ clearTimeout(to); st=o.st; } if(o.times)times=o.times.slice(); } };
+  A._dbg=A._dbg||{}; A._dbg.reaction={ gp:()=>({st,times:times.slice(),overT,shT,resumed,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,lastT,wasBest,avgT,scT,learn:lr?{q:lr.q,v:lr.v,a:lr.a}:null,pops:pops.map(q=>q.txt),parts:parts.length,bad:!!badSnap,view:view(),mode,why,pTimes:pTimes.slice(),pMiss,target,trick,MB,pOpen:pOpen(),helpPage,pAvg,pSc,pNew,hist:hist(),canMB:canMB(),TB,tOpen:tOpen(),tTimes:tTimes.slice(),tAvg,tSc,tNew,tSpr,stdy,kbFoc,T_NEED,TN,T_LAMP,looks:SK.map(s=>s.k+(has(s)?1:0)).join(),foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:'tab-'+a.dataset.tab)):'')(document.activeElement)}),
+    help:pg=>openHelp(pg), press:k=>press(null,k), swap:m=>swap(m), mb:()=>mbPress(), tb:()=>tbPress(), blur:()=>away(), go:tg=>{ if(st=='wait'||st=='decoy'){ clearTimeout(to); if(mode=='p')goP(tg); else go(); } }, set:o=>{ if(o.rec){ Object.assign(REC,o.rec); saveRec(); } if(o.pTimes)pTimes=o.pTimes.slice(); if(o.tTimes)tTimes=o.tTimes.slice(); if(o.pMiss!=null)pMiss=o.pMiss; if(o.ago!=null)t0=performance.now()-o.ago; if(o.overT!=null)overT=o.overT; if(o.st){ clearTimeout(to); st=o.st; } if(o.times)times=o.times.slice(); } };
   return()=>{ clearTimeout(to); offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); window.removeEventListener('blur',away); document.removeEventListener('visibilitychange',vis); closeHelp(); saveRec(); if(A._dbg)delete A._dbg.reaction; };
 }});
 

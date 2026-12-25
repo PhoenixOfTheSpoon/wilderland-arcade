@@ -24,7 +24,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, B, 1);
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, lanterns, no emoji', r && /How to play/.test(r.txt) && /600 minus your average/.test(r.txt) && /Gold is a trick/.test(r.txt) && r.recs == '-,-,0,0,0' && r.sks == 'plain1,jar0,pine0,gold0,moon0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, lanterns, no emoji', r && /How to play/.test(r.txt) && /600 minus your average/.test(r.txt) && /Gold is a trick/.test(r.txt) && r.recs == '-,-,0,0,0' && r.sks == 'plain1,jar0,pine0,gold0,moon0,acorn0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  ok('opening the card did not start a test', (await H('return g.st')) == 'idle');
  await pic(p, B, 2);
@@ -79,7 +79,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press(' '); await p.mouse.click(...at(B, 240, 300)); await p.waitForTimeout(80); ok('a key or click in the first moment does not skip the end screen', (await H('return g.st')) == 'done');
  await p.waitForTimeout(900); await pic(p, B, 9);
  await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records and the earned lanterns', r && r.sks == 'plain1,jar1,pine1,gold0,moon0' && r.recs == avg+' ms,'+(await H('return g.rec.bf'))+' ms,'+sc+',1,2', r);
+ ok('the card shows the records and the earned lanterns', r && r.sks == 'plain1,jar1,pine1,gold0,moon0,acorn0' && r.recs == avg+' ms,'+(await H('return g.rec.bf'))+' ms,'+sc+',1,2', r);
  await pic(p, B, 10);
  await p.click('[data-sk=jar]'); await p.waitForTimeout(200); ok('picking a lantern puts it on and keeps it', (await H('return g.skin')) == 'jar' && JSON.parse(await lsRec(p)).pk == 'jar' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(150); ok('Enter closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.st')) == 'done');

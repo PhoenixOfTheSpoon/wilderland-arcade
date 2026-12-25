@@ -24,12 +24,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, B, 1);
  ok('a locked Lantern Pick cannot be opened', (await H('return h.swap("p")')) === false && (await H('return g.mode')) == 'c');
  await p.mouse.click(...at(B, r.MB.x + r.MB.w/2, r.MB.y + r.MB.h/2)); await p.waitForTimeout(250); r = await card(p);
- ok('the locked button opens the Lantern Pick page, which says how to open it', r && r.tabs == '01' && /Locked. Finish 3 more Reaction Tests/.test(r.txt) && /0 of 3 done/.test(r.txt) && r.go == '0Play Lantern Pick' && r.chart == '0' && r.prec == '0,-,0,0' && !r.emoji, r);
+ ok('the locked button opens the Lantern Pick page, which says how to open it', r && r.tabs == '010' && /Locked. Finish 3 more Reaction Tests/.test(r.txt) && /0 of 3 done/.test(r.txt) && r.go == '0Play Lantern Pick' && r.chart == '0' && r.prec == '0,-,0,0' && !r.emoji, r);
  ok('the Lantern Pick page fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
  await pic(p, B, 2);
  await p.click('[data-gp=rx-pgo]', {force:true}); await p.waitForTimeout(150); ok('the locked Play button does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); r = await card(p);
- ok('the How to play tab: five lanterns, the Moon Lamp locked, fits', r && r.tabs == '10' && r.sks == 'plain1,jar0,pine0,gold0,moon0' && /600 minus your average/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
+ ok('the How to play tab: five lanterns, the Moon Lamp locked, fits', r && r.tabs == '100' && r.sks == 'plain1,jar0,pine0,gold0,moon0,acorn0' && /600 minus your average/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
  await pic(p, B, 3);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250); ok('Escape closes the card first, the game stays', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'reaction');
  // leaving the window in a round
@@ -80,7 +80,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press(' '); await p.waitForTimeout(80); ok('a key in the first moment does not skip the end screen', (await H('return g.st')) == 'done');
  await p.waitForTimeout(900); await pic(p, B, 9);
  r = await H('return g'); await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250); r = await card(p);
- ok('How to play in Lantern Pick opens its page: records, the chart with one test, a way back', r && r.tabs == '01' && r.prec.split(',')[0] == String(ls.pb) && r.prec.split(',')[2] == '1' && r.chart == '1' && r.go == '1Back to the Reaction Test' && r.sh <= r.ch + 1 && r.okVis, r);
+ ok('How to play in Lantern Pick opens its page: records, the chart with one test, a way back', r && r.tabs == '010' && r.prec.split(',')[0] == String(ls.pb) && r.prec.split(',')[2] == '1' && r.chart == '1' && r.go == '1Back to the Reaction Test' && r.sh <= r.ch + 1 && r.okVis, r);
  await pic(p, B, 10);
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); r = await card(p); ok('the Moon Lamp shows as earned and the page still fits', r && /moon1/.test(r.sks) && r.sh <= r.ch + 1, r); await pic(p, B, 11);
  await p.click('[data-tab="1"]'); await p.waitForTimeout(200); await p.click('[data-gp=rx-pgo]'); await p.waitForTimeout(200); r = await H('return g');
