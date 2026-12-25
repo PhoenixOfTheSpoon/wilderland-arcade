@@ -140,12 +140,12 @@ const HTML = `<canvas id="af-cv"></canvas>
 <div class="ov" id="af-oWin"><div class="card"><h1>The kingdom is free</h1><p>The Hollow King is gone and the keep stands open. You can keep roaming, and every warden you have beaten, the Hollow King too, will fight you again at the purple crown in its arena.</p><button class="big" id="af-bWinX">Keep roaming</button></div></div>`;
 WL.isOpen = () => !!closer;
 WL.close = () => { if (closer) { const c = closer; closer = null; c(); } };
-WL.open = api => { if (closer) return;
+WL.open = api => { if (closer) return; try { window.WLMusic && window.WLMusic.mood('arcfall'); } catch (e) {}   /* 43t: Jonah's own loop */
 if (!document.getElementById('wlarc-css')) { const st = document.createElement('style'); st.id = 'wlarc-css'; st.textContent = CSS; document.head.appendChild(st); }
 const root = document.createElement('div'); root.id = 'wlarc'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Arcfall Kingdom'); root.innerHTML = HTML; document.body.appendChild(root);
 const offs = [], on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); offs.push(() => t.removeEventListener(ev, fn, o)); }; let dead = false;
 { const iv = setInterval(() => autosave(false), 5000); offs.push(() => clearInterval(iv)); on(document, 'visibilitychange', () => { if (document.hidden) autosave(true); }); on(window, 'pagehide', () => autosave(true), true); on(window, 'wl-force-reload', () => autosave(true), true); }
-closer = () => { dead = true; try { if (running) { S.hp = Math.max(1, P.hp); save(); } } catch (e) {} offs.forEach(f => { try { f(); } catch (e) {} }); root.remove(); WL._dbg = null; try { api.closed && api.closed(); } catch (e) {} };
+closer = () => { dead = true; try { if (running) { S.hp = Math.max(1, P.hp); save(); } } catch (e) {} offs.forEach(f => { try { f(); } catch (e) {} }); root.remove(); WL._dbg = null; try { window.WLMusic && window.WLMusic.mood('floor'); } catch (e) {} try { api.closed && api.closed(); } catch (e) {} };
 // ---------- helpers ----------
 const TAU = Math.PI*2, TS = 40, CH = 16, OX = 96, OW = 192, OH = 144, BW = 392, BH = 240, WW = 584, WH = 336;   /* 42l: the 392 x 240 world is made exactly as before and laid into the top left corner of the big one, then the story lands are built round it (growWorld) */   /* the old 192 x 144 map lies inside the new world, OX tiles from the left: its tiles, camps, chests and shrines never move against each other */
 let W = BW, H = BH;

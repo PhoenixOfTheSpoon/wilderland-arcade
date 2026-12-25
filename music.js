@@ -249,7 +249,7 @@ const scheduleSong = () => { if (!songC) { if (track == 'player') { const j = so
       else si = nextSi(si);
       songC = compile(SONGS[si]); try { localStorage.setItem(KEY + '-song', si); } catch(e){} }
     nextT += songStep(songC, sstep); sstep++; } };
-const schedule = () => { if (!cur || !ctx) return; if ((tk() == 'playlist' || (tk() == 'player' && !isFileId(curId()))) && !dramatic()) { scheduleSong(); return; } if ((tk() == 'chip' || dramatic()) && AREA[moodName]) { scheduleArea(); return; } const {M, deg, mel} = cur, e = 60 / M.bpm / 2;   // one eighth note
+const schedule = () => { if (!cur || !ctx) return; if (recTick()) { nextT = ctx.currentTime + .1; return; } if ((tk() == 'playlist' || (tk() == 'player' && !isFileId(curId()))) && !dramatic()) { scheduleSong(); return; } if ((tk() == 'chip' || dramatic()) && AREA[moodName]) { scheduleArea(); return; } const {M, deg, mel} = cur, e = 60 / M.bpm / 2;   // one eighth note
   while (nextT < ctx.currentTime + .25) { const i = step % mel.length, bar = Math.floor(i / 8) % 4, c = M.prog[bar], t = nextT, beat = i % 8, V = M.vol;
     // melody (hold = let the last note ring)
     const m = mel[i]; if (m && m !== 'h') { let len = 1; while (mel[(i+len) % mel.length] === 'h' && len < 4) len++; note(mtof(m), t, e*len*.95, M.lead, .05*V); }
@@ -296,10 +296,17 @@ const playFile = () => { const key = fileNow(), F = FILES[key]; if (!F) return; 
   const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {}); };
 const pauseFile = () => { if (audio) audio.pause(); };
 const dramatic = () => flagsNow.danger || flagsNow.boss;
+// RECORDED AREA MUSIC (43t): a mood that plays a sound file on a loop without a gap. The file has PAD seconds of its own end in front and of its own start behind, so it does not matter how many empty samples an mp3 decoder leaves at the start.
+const REC = {arcfall:{src:'assets/music/arcfall-long-loop.mp3', n:'Arcfall', dur:74.563125, vol:1.35}, floor:{src:'assets/music/arcade-loop.mp3', n:'Arcade Loop', dur:64, vol:2.6}}, PAD = .1, RB = {}; let recS = null, recHold = false; MOODS.arcfall = {root:62, sc:DOR, bpm:96, prog:[0,5,3,4], lead:'triangle', arp:'sine', bass:'triangle', drums:1, seed:311, vol:1};
+const recNow = () => tk() == 'chip' && !dramatic() && REC[moodName] && RB[moodName] !== 'no' ? moodName : '';
+const recStop = secs => { if (!recS) return; const r = recS; recS = null; const t = ctx.currentTime; RB[r.k + '@'] = (r.off + t - r.t0) % REC[r.k].dur; r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.linearRampToValueAtTime(0, t + secs); try { r.s.stop(t + secs + .05); } catch (e) {} };
+// true = the recording has the floor (it plays, or is still loading)
+const recTick = () => { const k = recNow(); if (recS && recS.k != k) recStop(.5); if (!k) return false; if (recHold) return true; const b = RB[k]; if (!b) { RB[k] = 'load'; fetch(REC[k].src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((y, n) => ctx.decodeAudioData(a, y, n))).then(d => { RB[k] = d; }).catch(() => { RB[k] = 'no'; setTimeout(() => { if (RB[k] == 'no') RB[k] = 0; }, 30000); }); return true; } if (b === 'load') return true; if (b === 'no') return false;
+  if (!recS) { const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, off = RB[k + '@'] || 0; s.buffer = b; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + REC[k].dur; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(REC[k].vol, t + .8); s.connect(g); g.connect(master); s.start(t, PAD + off); recS = {k, s, g, t0:t, off}; } return true; };
 const run = () => { if (!audible()) { stop(); return; }
   if (fileNow() && !dramatic()) { stopChip(); playFile(); return; } pauseFile(); if (!cur) return; if (!ensure()) return; if (ctx.state == 'suspended') ctx.resume();
-  if (!timer) { nextT = ctx.currentTime + .1; timer = setInterval(schedule, 90); schedule(); } fade(.5, .8); };
-const stopChip = () => { if (!ctx) return; fade(0, .4); if (timer) { const tm = timer; timer = null; setTimeout(() => clearInterval(tm), 450); } };
+  recHold = false; if (!timer) { nextT = ctx.currentTime + .1; timer = setInterval(schedule, 90); schedule(); } fade(.5, .8); };
+const stopChip = () => { if (!ctx) return; fade(0, .4); if (timer) { const tm = timer; timer = null; setTimeout(() => clearInterval(tm), 450); } recHold = true; recStop(.4); };
 const stop = () => { stopChip(); pauseFile(); };
 
 let moodName = 'floor', baseMood = 'floor', flagsNow = {danger:false, boss:false}; let dramWas = false;
@@ -342,7 +349,8 @@ const WLMusic = {
   audible: () => audible(),
   intensity(x){ if (x == null) return inten; intenTo = Math.max(0, Math.min(1, +x || 0)); intenAt = performance.now(); return inten; }, adaptive: () => adaptOn, setAdaptive(v){ adaptOn = !!v; try { localStorage.setItem('wl-music-adapt', adaptOn ? 'on' : 'off'); } catch(e){} },
   colours: () => Object.keys(COL), _note: (type, secs) => { if (!ensure()) return false; note(440, ctx.currentTime + .05, secs || .4, type, .008, .1); return true; },
-  nowPlaying: () => { if (!on) return {id:'', n:''}; if ((tk() == 'chip' || dramatic()) && AREA[moodName]) return {id:'area:' + moodName, n:AREA[moodName].n, credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; if (tk() == 'chip' && track != 'chip') return {id:'mood:' + baseMood, n:'Area music', credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; if (track == 'player') { const id = curId(), t = WLMusic.tracks().find(x => x.id == id); return t ? {id, n:t.n, credit:t.credit, by:t.by} : {id:'', n:''}; }
+  _rec: () => ({k:recS ? recS.k : '', load:String(RB[moodName] && RB[moodName].duration || RB[moodName] || ''), at:recS ? (recS.off + ctx.currentTime - recS.t0) % REC[recS.k].dur : 0, gain:recS ? recS.g.gain.value : 0}),
+  nowPlaying: () => { if (!on) return {id:'', n:''}; if (recNow()) return {id:'area:' + moodName, n:REC[moodName].n, credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; if ((tk() == 'chip' || dramatic()) && AREA[moodName]) return {id:'area:' + moodName, n:AREA[moodName].n, credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; if (tk() == 'chip' && track != 'chip') return {id:'mood:' + baseMood, n:'Area music', credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; if (track == 'player') { const id = curId(), t = WLMusic.tracks().find(x => x.id == id); return t ? {id, n:t.n, credit:t.credit, by:t.by} : {id:'', n:''}; }
     if (track == 'playlist') return {id:'s:'+SONGS[si].n, n:SONGS[si].n, credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; const f = fileNow(); if (f) return {id:'f:'+f, n:FILES[f].n, credit:FILES[f].credit, by:'Kevin MacLeod (incompetech.com)'};
     return {id:'chip', n:'Arcade chiptune (changes with each game)', credit:WLMusic.ORIGINAL, by:'Wilderland Arcade (original)'}; },
   indoor(v){ if (indoor == !!v) return; indoor = !!v; if (audio) audio.volume = .35*vol*(indoor ? .5 : 1); if (ctx && timer) fade(.5, .6); }, isIndoor: () => indoor,
