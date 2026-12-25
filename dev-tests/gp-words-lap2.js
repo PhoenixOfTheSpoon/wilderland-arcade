@@ -21,7 +21,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('no emoji or symbol characters in the Word Woods code', !/[^\x00-\x7F]/.test(blk.slice(0, blk.lastIndexOf('}});'))), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
  await open(p, app);
  let B = await box(p), r = await H('return g'), x, z, sc, snap, t0;
- ok('the start screen has a Clue trail button in a second row', r.st == 'ready' && r.btns.map(q => q.k).join() == 'calm,help,trail' && !r.trailOpen && r.btns[2].y > r.btns[0].y + r.btns[0].h, r.btns);
+ ok('the start screen has a Clue trail button in a second row', r.st == 'ready' && r.btns.map(q => q.k).join() == 'calm,help,trail,hunt' && !r.trailOpen && r.btns[2].y > r.btns[0].y + r.btns[0].h, r.btns);
  ok('every one of the 62 words has a clue that does not give the word away and fits the sign', r.clues == 62 && r.clueBad.length == 0, [r.clues, r.clueBad]);
  await p.mouse.click(...mid(B, r.btns[2])); r = await H('return g');
  ok('the Clue trail button is locked at first and says why', r.st == 'ready' && !r.trail && r.lockT > 0 && /3 finished timed games\. You have 0/.test(r.lockM), r.lockM);
@@ -29,15 +29,15 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.click(...mid(B, r.btns[0])); r = await H('return g'); ok('the Quiet walk button still says its own reason', /quiet walk opens after 3 cleared pages/.test(r.lockM) && !r.calm, r.lockM);
  // the card
  await p.mouse.click(...mid(B, r.HB)); await p.waitForTimeout(250); r = await card(p);
- ok('the card opens on How to play with two tabs, a Pause line and five markers', r && r.tabs == '1,0' && /Pause\. The round button by the points/.test(r.txt) && r.sks == 'leaf1,berry0,lake0,gold0,lantern0' && /3 trails/.test(r.txt) && r.ascii, r);
+ ok('the card opens on How to play with two tabs, a Pause line and five markers', r && r.tabs == '1,0,0' && /Pause\. The round button by the points/.test(r.txt) && r.sks == 'leaf1,berry0,lake0,gold0,lantern0,fern0' && /3 trails/.test(r.txt) && r.ascii, r);
  ok('page 1 of the card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  await pic(p, B, 2);
  await p.click('[data-tab="1"]'); await p.waitForTimeout(200); r = await card(p);
- ok('the Clue trail tab: rules, a picture, records, the lock line', r && r.tabs == '0,1' && /one clue at a time/.test(r.txt) && /adds 10 seconds/.test(r.txt) && /pays no points and no tickets/.test(r.txt) && /Lantern marker/.test(r.txt) && r.pic && r.trec == '0,0,0,0' && r.lock && !r.go && /You have 0/.test(r.txt) && r.ascii, r);
+ ok('the Clue trail tab: rules, a picture, records, the lock line', r && r.tabs == '0,1,0' && /one clue at a time/.test(r.txt) && /adds 10 seconds/.test(r.txt) && /pays no points and no tickets/.test(r.txt) && /Lantern marker/.test(r.txt) && r.pic && r.trec == '0,0,0,0' && r.lock && !r.go && /You have 0/.test(r.txt) && r.ascii, r);
  ok('page 2 of the card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  await pic(p, B, 3);
  await p.focus('[data-tab="0"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await card(p);
- ok('Enter on a focused tab turns the page and does not close the card', r && r.tabs == '1,0', r && r.tabs);
+ ok('Enter on a focused tab turns the page and does not close the card', r && r.tabs == '1,0,0', r && r.tabs);
  await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape closes the card and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'words' && (await H('return g.st')) == 'ready');
  // the pause in a timed game
@@ -70,7 +70,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // finish this timed game: the third game opens the trail
  await H('h.set({rec:{g:2}, timeLeft:.05}); return 1'); await p.waitForTimeout(1500); r = await H('return g');
  if (r.quiz) { await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(e => /skip|no thanks|give up/i.test(e.textContent)); if (x) x.click(); }); await p.waitForTimeout(500); r = await H('return g'); }
- ok('the game ends as before and is the third finished game', r.st == 'over' && !r.trail && r.rec.g == 3 && r.trailOpen && r.btns.map(q => q.k).join() == 'see,calm,help,trail', [r.st, r.rec, r.btns]);
+ ok('the game ends as before and is the third finished game', r.st == 'over' && !r.trail && r.rec.g == 3 && r.trailOpen && r.btns.map(q => q.k).join() == 'see,calm,help,trail,hunt', [r.st, r.rec, r.btns]);
  const recK = o => JSON.stringify(Object.entries({...o, j:0, tb:0, tg:0, tn:0, tw:0, pk:0}).sort()); const m0 = await money(p, app), rec0 = recK(r.rec);
  await p.waitForTimeout(800); await pic(p, B, 6);
  // the clue trail
@@ -100,7 +100,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  r = await H('return g');
  ok('twelve clues finish the trail: its own records, the time in tenths', r.st == 'over' && r.trail && r.tWon && r.tDone == 12 && r.tV >= 954 && r.tV <= 960 && r.rec.tb == r.tV && r.rec.tg == 1 && !r.rec.tn && r.rec.tw == 12 && !r.tNew, r);
  ok('no tickets, earnings, high score, timed record or save moved', (await money(p, app)) == m0 && recK(r.rec) == rec0 && (await saved(p, app)) == 'null' && r.score == 0, [await money(p, app), m0]);
- ok('the end screen offers See the page, Timed game, How to play and Quiet walk', r.btns.map(q => q.k).join() == 'see,timed,help,calm', r.btns);
+ ok('the end screen offers See the page, Timed game, How to play and Quiet walk', r.btns.map(q => q.k).join() == 'see,timed,help,calm,hunt', r.btns);
  await p.waitForTimeout(900); await pic(p, B, 11);
  // again, faster and with no hint: a new best; the third trail earns the Lantern
  await p.keyboard.press(' '); r = await H('return g'); ok('Space walks a new trail', r.st == 'play' && r.trail && r.tDone == 0 && r.tHints == 0, r);
@@ -109,7 +109,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  r = await H('return g');
  ok('a faster trail with no hint: NEW BEST TIME, the no-hint count, the Lantern marker put on', r.st == 'over' && r.tWon && r.tNew && r.rec.tb == r.tV && r.tV < 954 && r.rec.tg == 3 && r.rec.tn == 1 && r.tSk == 'Lantern' && r.look == 'lantern' && r.rec.pk == 'lantern', r);
  await p.waitForTimeout(900); await pic(p, B, 12);
- await H('h.help(0); return 1'); await p.waitForTimeout(200); r = await card(p); ok('the card shows the Lantern open and still fits', r && r.sks.endsWith('lantern1') && r.sh <= r.ch + 1, r); await pic(p, B, 13);
+ await H('h.help(0); return 1'); await p.waitForTimeout(200); r = await card(p); ok('the card shows the Lantern open and still fits', r && r.sks.endsWith('lantern1,fern0') && r.sh <= r.ch + 1, r); await pic(p, B, 13);
  await p.click('[data-tab="1"]'); await p.waitForTimeout(200); r = await card(p); ok('the Clue trail page shows the records and a Walk button', r && r.go && !r.lock && r.trec.split(',').slice(1).join() == '3,1,24' && r.sh <= r.ch + 1, r);
  await p.click('[data-gp=ww-tgo]'); await p.waitForTimeout(200); r = await H('return g'); ok('the Walk button starts a trail', r.st == 'play' && r.trail && !(await hasCard(p)), r);
  x = r.cur; await H(`h.hit({x:${x.x0}, y:${x.y0}}, {x:${end(x).x}, y:${end(x).y}}); return 1`); await pic(p, B, 14);
