@@ -60,29 +60,35 @@ A.register('memory', { mount(host, api){
     {k:'plain',n:'Pine Green',need:0,bg:'#2F8F5F',art:'<path d="M24 6 L42 24 L24 42 L6 24 Z" fill="#57B37F"/><path d="M24 16 L32 24 L24 32 L16 24 Z" fill="#F3E9D2"/>'},
     {k:'fern',n:'Fern',need:3,bg:'#356F7A',art:fern},
     {k:'acorn',n:'Acorn',need:8,bg:'#B5713F',art:PICS[1][1]},
-    {k:'star',n:'Gold Star',need:15,bg:'#5B4A8A',art:PICS[4][1]}
+    {k:'star',n:'Gold Star',need:15,bg:'#5B4A8A',art:PICS[4][1]},
+    {k:'trail',n:'Trail',need:0,why:'Trail: 3 tables',ok:()=>(REC.tt||0)>=B_NEED,bg:'#2F4B5C',art:'<path d="M12 45 C12 34 36 33 36 23 C36 14 15 15 15 5" stroke-width="10"/><path d="M12 45 C12 34 36 33 36 23 C36 14 15 15 15 5" stroke="#F1E3A0" stroke-width="5"/><path d="M33 22 V5"/><path d="M33 5 L45 9 L33 13 Z" fill="#E8843A"/>'}
   ];
+  /* 43w lap 3: B_NEED = tables in one Long Trail walk for the Trail card back. Two Players (duel): one table of 20 cards, turns, own records (dg d1 d2 d0 dp dr), never saved, pays nothing. */
+  const B_NEED=3, D_NEED=3, D_NP=10, PC=['#5E9A3A','#D9708C'], PBG=['#E6F0D2','#F8E1E7'], PB=[PICS[3][1],PICS[6][1]];
+  const pico=(pl,w)=>'<span style="display:inline-block;width:'+(w||14)+'px;height:'+(w||14)+'px;vertical-align:-2px;margin-right:4px">'+svg(PB[pl],3.6)+'</span>';
   const padlock='<path d="M15 22 V15 C15 4 33 4 33 15 V22"/><rect x="9" y="22" width="30" height="22" rx="4" fill="#E9B93A"/><path d="M24 30 V36"/>';
   const tick='<circle cx="24" cy="24" r="19" fill="#3F8F5A"/><path d="M14 25 L21 32 L34 17" stroke="#FBF7EE" stroke-width="5"/>';
   /* records: this device only, nothing in it ever goes down */
-  const RK='wl-memory-rec'; let REC={g:0,pf:0,pr:0,st:0,bs:{},bm:{},bt:{},sk:'plain',ps:'forest',tb:0,tt:0,tg:0}, recBad=false;
+  const RK='wl-memory-rec'; let REC={g:0,pf:0,pr:0,st:0,bs:{},bm:{},bt:{},sk:'plain',ps:'forest',tb:0,tt:0,tg:0,dg:0,d1:0,d2:0,d0:0,dp:0,dr:0}, recBad=false;
   try{ const t=localStorage.getItem(RK); if(t){ const o=JSON.parse(t); if(o&&typeof o=='object'){ REC=Object.assign(REC,o); ['bs','bm','bt'].forEach(k=>{ if(!REC[k]||typeof REC[k]!='object')REC[k]={}; }); } else recBad=true; } }catch(e){ recBad=true; }
   const recSave=()=>{ if(recBad)return; try{ localStorage.setItem(RK,JSON.stringify(REC)); }catch(e){} };
-  const earned=s=>(REC.g||0)>=s.need, skNow=()=>{ const s=SK.find(x=>x.k==REC.sk); return s&&earned(s)?s:SK[0]; }, psNow=()=>{ const s=SETS.find(x=>x.k==REC.ps); return s&&earned(s)?s:SETS[0]; };
+  const earned=s=>s.ok?s.ok():(REC.g||0)>=s.need, skNow=()=>{ const s=SK.find(x=>x.k==REC.sk); return s&&earned(s)?s:SK[0]; }, psNow=()=>{ const s=SETS.find(x=>x.k==REC.ps); return s&&earned(s)?s:SETS[0]; };
   const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   let dead=false; const tos=new Set(), later=(fn,ms)=>{ const id=setTimeout(()=>{ tos.delete(id); if(!dead)fn(); },ms); tos.add(id); return id; };
   let st='ready', ov=null, ovGo=null, overT=0, helpEl=null, cards=[], snap=null, G=null, cur=0, kb=false, colsN=4;
   /* 41t lap 2: held = a saved game that waits (or could not be read): it is handed back as it was until a Memory Match game has a move in it. pauseAt stops the clock. trail = the Long Trail (own records, never saved, pays nothing). */
-  let held=null, pauseAt=0, peeking=false, trail=null;
+  let held=null, pauseAt=0, peeking=false, trail=null, duel=null, duelFirst=0, kbT=0;
   const now=()=>pauseAt||Date.now();
-  const TNP=[6,8,10,12,15], tnp=n=>TNP[Math.min(n,TNP.length-1)], T_NEED=2, T_START=10, trailOk=()=>(REC.g||0)>=T_NEED;
+  const TNP=[6,8,10,12,15], tnp=n=>TNP[Math.min(n,TNP.length-1)], T_NEED=2, T_START=10, trailOk=()=>(REC.g||0)>=T_NEED, duelOk=()=>(REC.g||0)>=D_NEED;
   /* HUD */
   const hud=el('div',{flex:'none',display:'flex',gap:'5px',justifyContent:'center',alignItems:'center',padding:'14px 14px 0'}); b.appendChild(hud);
   const pill=(k)=>{ const p=el('div',{background:PAPER,border:'2px solid '+INK,borderRadius:'999px',padding:'2px 9px',fontSize:'12px',fontWeight:700,color:C.forest,whiteSpace:'nowrap'}); p.dataset.gp='mm-'+k; hud.appendChild(p); return p; };
   const hP=pill('pairs'), hM=pill('moves'), hX=pill('misses'), hT=pill('time');
   const pb=el('button',{flex:'none',width:'26px',height:'26px',padding:'3px',borderRadius:'50%',border:'2px solid '+INK,background:PAPER,cursor:'pointer',boxSizing:'border-box',margin:'0 0 0 2px'}); pb.dataset.gp='mm-pause'; pb.title='Pause'; pb.setAttribute('aria-label','Pause'); pb.innerHTML=svg('<path d="M17 11 V37 M31 11 V37" stroke-width="8"/>'); pb.onclick=e=>{ e.stopPropagation(); pb.blur(); pause(); }; hud.appendChild(pb);
   const gridBox=el('div',{flex:'1',position:'relative',minHeight:0}); b.appendChild(gridBox);
-  const hudShow=()=>{ const g=G; if(g&&g.T){ const T=g.T; hP.textContent='PAIRS '+g.found()+' / '+g.NP; hM.textContent='TABLE '+(T.tn+1); hX.textContent='MISSES LEFT '+Math.max(0,T.left); hT.textContent=T.score+' PTS'; hX.style.background=T.left<=3?'#F6C9BD':PAPER; return; } hX.style.background=PAPER; hP.textContent='PAIRS '+(g?g.found():0)+' / '+(g?g.NP:A.D(6,8,10)); hM.textContent='MOVES '+(g?g.moves():0); hX.textContent='MISSES '+(g?g.misses():0); hT.textContent='TIME '+fmtT(g?g.secs():0); };
+  const hudShow=()=>{ const g=G; hP.style.background=hM.style.background=PAPER; hT.style.display='';
+    if(g&&g.D){ const D=g.D; hP.innerHTML=pico(0)+'PLAYER 1: '+D.sc[0]; hM.innerHTML=pico(1)+'PLAYER 2: '+D.sc[1]; hX.textContent='TURN: PLAYER '+(D.turn+1); hX.style.background=PAPER; hT.style.display='none'; (D.turn?hM:hP).style.background='#FFE9A6'; hP.dataset.on=D.turn?0:1; hM.dataset.on=D.turn?1:0; return; }
+    if(g&&g.T){ const T=g.T; hP.textContent='PAIRS '+g.found()+' / '+g.NP; hM.textContent='TABLE '+(T.tn+1); hX.textContent='MISSES LEFT '+Math.max(0,T.left); hT.textContent=T.score+' PTS'; hX.style.background=T.left<=3?'#F6C9BD':PAPER; return; } hX.style.background=PAPER; hP.textContent='PAIRS '+(g?g.found():0)+' / '+(g?g.NP:A.D(6,8,10)); hM.textContent='MOVES '+(g?g.moves():0); hX.textContent='MISSES '+(g?g.misses():0); hT.textContent='TIME '+fmtT(g?g.secs():0); };
   const iv=setInterval(()=>{ if(st=='play')hudShow(); },500);
   const ring=()=>{ cards.forEach(([c],i)=>{ c.style.boxShadow=(kb&&st=='play'&&i==cur)?'0 0 0 4px '+C.gold:''; }); };
   const pop=(c,txt,col)=>{ const r=c.getBoundingClientRect(), br=b.getBoundingClientRect(), k=br.width/480||1;
@@ -92,7 +98,8 @@ A.register('memory', { mount(host, api){
     for(let i=0;i<8;i++){ const a=i/8*6.283+.3, d=44+Math.random()*22, s=el('div',{position:'absolute',left:(cx-4)+'px',top:(cy-4)+'px',width:'8px',height:'8px',borderRadius:i%2?'50%':'2px',background:i%2?col:PAPER,border:'1.5px solid '+INK,zIndex:7,pointerEvents:'none',transition:'transform .6s cubic-bezier(.2,.7,.3,1), opacity .6s ease-in'}); s.dataset.gp='mm-spark';
       b.appendChild(s); requestAnimationFrame(()=>{ s.style.transform='translate('+Math.round(Math.cos(a)*d)+'px,'+Math.round(Math.sin(a)*d)+'px) rotate(140deg)'; s.style.opacity=0; }); later(()=>s.remove(),700); } };
   const face=(c,on)=>{ c._in.style.transition=A.lowFx?'none':'transform .24s ease'; c._in.style.transform=on?'rotateY(180deg)':''; };
-  const done=(c,v)=>{ c._f.style.background='#E6F0D2'; c._f.style.boxShadow='inset 0 0 0 4px '+cols[v%10]; c._tk.style.display='block'; c.style.cursor='default'; };
+  const done=(c,v,pl)=>{ c._f.style.background='#E6F0D2'; c._f.style.boxShadow='inset 0 0 0 4px '+cols[v%10]; c._tk.style.display='block'; c.style.cursor='default';
+    if(pl!=null){ c._f.style.background=PBG[pl]; c._f.style.boxShadow='inset 0 0 0 4px '+PC[pl]; c._tk.innerHTML=svg(PB[pl],3.4); c._tk.style.width=c._tk.style.height='21px'; c._tk.style.right=c._tk.style.top='4px'; c.dataset.pl=pl; } };
   const backArt=(look)=>svg(look.art);
   const screen=(big,lines,btns,tint)=>{ if(ov)ov.remove(); ov=el('div',{position:'absolute',inset:0,background:tint||'rgba(1,60,45,.9)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'7px',color:'#fff',textAlign:'center',zIndex:5,borderRadius:'9px',padding:'0 26px'}); ov.dataset.gp='mm-screen';
     ov.appendChild(el('div',{fontSize:'32px',fontWeight:700,color:C.lime,margin:'0 0 4px'},big));
@@ -101,50 +108,62 @@ A.register('memory', { mount(host, api){
     btns.forEach(([label,fn],i)=>{ const x=A.ui.btn(label,()=>{ if(performance.now()<overT)return; fn(); }); if(i){ x.style.background='transparent'; x.style.color=C.lime; x.style.boxShadow='inset 0 0 0 2px '+C.lime; } row.appendChild(x); });
     ovGo=btns[0][1]; ov.appendChild(row);
     const hb=el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',padding:'7px 16px',borderRadius:'999px',border:'2px solid '+INK,background:PAPER,color:C.forest,cursor:'pointer',margin:'6px 0 0'},'How to play'); hb.dataset.gp='help'; hb.onclick=e=>{ e.stopPropagation(); hb.blur(); openHelp(); };
-    const r2=el('div',{display:'flex',gap:'8px',justifyContent:'center',alignItems:'center',margin:'6px 0 0'}); hb.style.margin='0'; r2.appendChild(hb);
+    const r2=el('div',{display:'flex',gap:'7px',flexWrap:'wrap',justifyContent:'center',alignItems:'center',margin:'6px 0 0'}); hb.style.margin='0'; r2.appendChild(hb);
     if(st!='saved'&&st!='pause'){ const tb=el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',padding:'7px 14px',borderRadius:'999px',border:'2px solid '+INK,background:trailOk()?C.gold:PAPER,color:C.forest,cursor:'pointer',display:'flex',alignItems:'center',gap:'5px'}); tb.dataset.gp='mm-trail'; tb.dataset.ok=trailOk()?1:0;
       if(!trailOk()){ const lk=el('span',{width:'15px',height:'15px',display:'block'}); lk.innerHTML=svg(padlock,3.4); tb.appendChild(lk); } tb.appendChild(document.createTextNode('Long Trail'));
-      tb.onclick=e=>{ e.stopPropagation(); tb.blur(); if(performance.now()<overT)return; if(trailOk())startTrail(); else openHelp(1); }; r2.appendChild(tb); }
+      tb.onclick=e=>{ e.stopPropagation(); tb.blur(); if(performance.now()<overT)return; if(trailOk())startTrail(); else openHelp(1); }; r2.appendChild(tb);
+      const db=el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',padding:'7px 14px',borderRadius:'999px',border:'2px solid '+INK,background:duelOk()?'#F3C3CF':PAPER,color:C.forest,cursor:'pointer',display:'flex',alignItems:'center',gap:'5px'}); db.dataset.gp='mm-duel'; db.dataset.ok=duelOk()?1:0;
+      if(!duelOk()){ const lk=el('span',{width:'15px',height:'15px',display:'block'}); lk.innerHTML=svg(padlock,3.4); db.appendChild(lk); } db.appendChild(document.createTextNode('Two Players'));
+      db.onclick=e=>{ e.stopPropagation(); db.blur(); if(performance.now()<overT)return; if(duelOk())startDuel(); else openHelp(2); }; r2.appendChild(db); }
     ov.appendChild(r2);
+    if(!TOUCH){ const hk=el('div',{fontSize:'11px',fontWeight:500,opacity:.85,margin:'2px 0 0'},'H opens How to play'); hk.dataset.gp='mm-hkey'; ov.appendChild(hk); }
     b.appendChild(ov); };
   const unscreen=()=>{ if(ov){ ov.remove(); ov=null; } ovGo=null; };
-  const start = (R,T) => {
-    unscreen(); gridBox.innerHTML=''; pauseAt=0; peeking=false; trail=T||null; if(R)held=null;
-    const NP=T?tnp(T.tn):R?R.NP:A.D(6,8,10), deck = R?R.deck.slice():[...Array(NP*2)].map((_,i)=>i%NP).sort(()=>Math.random()-.5);
+  const start = (R,T,D) => {
+    unscreen(); gridBox.innerHTML=''; pauseAt=0; peeking=false; trail=T||null; duel=D||null; if(R)held=null;
+    const NP=T?tnp(T.tn):D?D_NP:R?R.NP:A.D(6,8,10), deck = R?R.deck.slice():[...Array(NP*2)].map((_,i)=>i%NP).sort(()=>Math.random()-.5);
     let open=[], found=0, moves=R?R.moves:0, lock=false, t0=Date.now()-(R?R.el*1000:0), matched=new Set(R?R.matched:[]), endS=null; cards=[];
     let streak=R&&R.st||0, bst=R&&R.bst||0;
     let probs=R&&R.probs?R.probs.map(x=>({q:x.q,a:x.a})):null; const seenV={};
-    if(!T&&A.edu&&A.edu.on&&!probs){ probs=[]; const used=new Set(); let gg=0; while(probs.length<NP&&gg++<500){ const pr=A.problem(), k=String(pr.a); if(used.has(k))continue; used.add(k); probs.push({q:pr.kind=='math'?pr.q:pr.q.replace('Spell: ',''),a:pr.a}); } while(probs.length<NP)probs.push({q:probs.length+' + 0',a:probs.length}); }
-    colsN=NP>10?6:NP>8?5:4; const look=skNow(), PS=T?ALLP.slice().sort(()=>Math.random()-.5).slice(0,NP):psNow().p;
+    if(!T&&!D&&A.edu&&A.edu.on&&!probs){ probs=[]; const used=new Set(); let gg=0; while(probs.length<NP&&gg++<500){ const pr=A.problem(), k=String(pr.a); if(used.has(k))continue; used.add(k); probs.push({q:pr.kind=='math'?pr.q:pr.q.replace('Spell: ',''),a:pr.a}); } while(probs.length<NP)probs.push({q:probs.length+' + 0',a:probs.length}); }
+    colsN=NP>10?6:NP>8?5:4; const look=skNow(), PS=(T||D)?ALLP.slice().sort(()=>Math.random()-.5).slice(0,NP):psNow().p;
     const grid = el('div',{display:'grid',gridTemplateColumns:'repeat('+colsN+',1fr)',gap:NP>10?'7px':'10px',padding:'10px 20px 20px',height:'100%',boxSizing:'border-box'}); gridBox.appendChild(grid);
     const flip=(c,v)=>{ if(lock||c.dataset.o||st!='play'||helpEl)return; c.dataset.o=1; face(c,true); A.sfx('flip'); open.push([c,v]);
-        if(open.length==2){ moves++; if(!T)held=null; const [[a,x],[d,y]]=open; open=[];
-          if(x==y&&T){ found++; matched.add(+a.dataset.i); matched.add(+d.dataset.i); A.sfx('point'); onPair(a,d,x); T.pairs++; T.score+=100+25*Math.min(4,streak-1); if(found==NP)trailClear(); }
+        if(open.length==2){ moves++; if(!T&&!D)held=null; const [[a,x],[d,y]]=open; open=[];
+          if(x==y&&D){ found++; matched.add(+a.dataset.i); matched.add(+d.dataset.i); A.sfx('point'); D.sc[D.turn]++; onPair(a,d,x); if(streak>D.run)D.run=streak; if(found==NP)duelEnd(); }
+          else if(x==y&&T){ found++; matched.add(+a.dataset.i); matched.add(+d.dataset.i); A.sfx('point'); onPair(a,d,x); T.pairs++; T.score+=100+25*Math.min(4,streak-1); if(found==NP)trailClear(); }
           else if(x==y){found++;if(probs&&api.edu)api.edu(true);matched.add(+a.dataset.i);matched.add(+d.dataset.i);A.sfx('point');
             const sc=Math.max(0,1000-moves*25-Math.floor((now()-t0)/1000)*5); api.score(sc);
             onPair(a,d,x);
             if(found==NP){A.sfx('win');snap=null;const perfect=moves-NP<=6;if(perfect){if(api.stat)api.stat('memPerfect',1,'add');api.perfect&&api.perfect();}endS=Math.floor((now()-t0)/1000);const news=onClear(sc,perfect);st='done';ring();setTimeout(()=>{api.over(sc);if(!dead)endScreen(sc,perfect,news);},500);} }
           else{lock=true;A.sfx('bad');streak=0;if(T)T.left--;if(!A.lowFx&&a.animate)[a,d].forEach(k=>k.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:240,delay:200}));
-            later(()=>{[a,d].forEach(k=>{delete k.dataset.o;face(k,false);});lock=false;if(T&&T.left<=0)trailEnd();},650/A.speed);} }
+            later(()=>{[a,d].forEach(k=>{delete k.dataset.o;face(k,false);});lock=false;if(T&&T.left<=0)trailEnd();if(D){D.turn=1-D.turn;hudShow();turnPop();}},650/A.speed);} }
         hudShow(); };
-    const onPair=(a,d,v)=>{ streak++; if(streak>bst)bst=streak; later(()=>{ done(a,v); done(d,v); },A.lowFx?0:200);
+    const onPair=(a,d,v)=>{ streak++; if(streak>bst)bst=streak; const pl=D?D.turn:null; later(()=>{ done(a,v,pl); done(d,v,pl); },A.lowFx?0:200);
       if(streak>=2){ A.tone(660*Math.pow(1.0595,Math.min(12,streak*2)),.1,'triangle',.05,.12); pop(d,streak+' IN A ROW',C.gold); } else pop(d,'PAIR',PAPER);
       sparks(a,cols[v%10]); sparks(d,cols[v%10]);
-      if(!T){ REC.pr=(REC.pr||0)+1; if(bst>(REC.st||0))REC.st=bst; recSave(); } };
+      if(!T&&!D){ REC.pr=(REC.pr||0)+1; if(bst>(REC.st||0))REC.st=bst; recSave(); } };
     /* the Long Trail: no api.score, api.over, stat or Learning call; its records are tb (best score), tt (most tables), tg (walks) */
-    const tBest=()=>{ if(T.tn>(REC.tt||0))REC.tt=T.tn; if(T.score>(REC.tb||0))REC.tb=T.score; recSave(); };
+    const tBest=()=>{ const hadB=(REC.tt||0)>=B_NEED; if(T.tn>(REC.tt||0))REC.tt=T.tn; if(!hadB&&REC.tt>=B_NEED){ REC.sk='trail'; T.back=1; } if(T.score>(REC.tb||0))REC.tb=T.score; recSave(); };
     const trailClear=()=>{ A.sfx('win'); T.score+=200; T.tn++; const gain=tnp(T.tn); T.left+=gain; tBest(); st='done'; ring(); hudShow();
       if(!A.lowFx)cards.forEach(([c],i)=>{ if(c.animate)c.animate([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:320,delay:120+i*18}); });
       const bn=el('div',{position:'absolute',left:'50%',top:'46%',transform:'translate(-50%,-50%)',background:PAPER,border:'3px solid '+INK,borderRadius:'14px',padding:'9px 18px',textAlign:'center',color:C.forest,zIndex:9,pointerEvents:'none',whiteSpace:'nowrap',boxShadow:'0 4px 0 '+INK}); bn.dataset.gp='mm-banner';
       bn.append(el('div',{fontSize:'19px',fontWeight:700},'TABLE '+T.tn+' CLEARED'),el('div',{fontSize:'13px',fontWeight:500},'+200 points · '+gain+' more misses for the next table')); b.appendChild(bn); later(()=>bn.remove(),1450);
       later(()=>start(null,T),1500); };
     const trailEnd=()=>{ if(st=='done')return; pauseAt=0; st='done'; ring(); const isNew=T.score>T.best0&&T.score>0; tBest(); A.sfx('over'); overT=performance.now()+700; hudShow();
-      screen('END OF THE TRAIL',[(T.tn==1?'1 table':T.tn+' tables')+' cleared · '+(T.pairs==1?'1 pair':T.pairs+' pairs'),'Score '+T.score,'Best on the Long Trail: '+(REC.tb||0),isNew?'New best on the Long Trail':null],[['Walk again',startTrail],['Memory Match',()=>start()]],'rgba(40,44,70,.93)'); };
+      screen('END OF THE TRAIL',[(T.tn==1?'1 table':T.tn+' tables')+' cleared · '+(T.pairs==1?'1 pair':T.pairs+' pairs'),'Score '+T.score,'Best on the Long Trail: '+(REC.tb||0),isNew?'New best on the Long Trail':null,T.back?'New card back: Trail':null],[['Walk again',startTrail],['Memory Match',()=>start()]],'rgba(40,44,70,.93)'); };
+    /* Two Players: no api.score, api.over, stat or Learning call; a pair keeps the turn, a miss passes it */
+    const turnPop=(first)=>{ if(!D||st!='play')return; b.querySelectorAll('[data-gp=mm-turn]').forEach(x=>x.remove()); const bn=el('div',{position:'absolute',left:'50%',top:'47%',transform:'translate(-50%,-50%)',background:PBG[D.turn],border:'3px solid '+INK,borderRadius:'999px',padding:'6px 16px 6px 12px',color:C.forest,zIndex:9,pointerEvents:'none',whiteSpace:'nowrap',boxShadow:'0 4px 0 '+INK,fontSize:'17px',fontWeight:700,display:'flex',alignItems:'center'}); bn.dataset.gp='mm-turn';
+      bn.innerHTML=pico(D.turn,22); bn.appendChild(document.createTextNode('PLAYER '+(D.turn+1)+(first?' STARTS':': YOUR TURN'))); b.appendChild(bn); A.tone(D.turn?520:440,.09,'triangle',.05,.1); later(()=>bn.remove(),first?1100:800); };
+    const duelEnd=()=>{ st='done'; ring(); A.sfx('win'); const p1=D.sc[0], p2=D.sc[1], w=p1>p2?0:p2>p1?1:-1, pt=n=>n==1?'1 pair':n+' pairs';
+      REC.dg=(REC.dg||0)+1; if(w==0)REC.d1=(REC.d1||0)+1; else if(w==1)REC.d2=(REC.d2||0)+1; else REC.d0=(REC.d0||0)+1; if(Math.max(p1,p2)>(REC.dp||0))REC.dp=Math.max(p1,p2); if(D.run>(REC.dr||0))REC.dr=D.run; recSave(); hudShow();
+      if(!A.lowFx)cards.forEach(([c],i)=>{ if(c.animate)c.animate([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:320,delay:120+i*22}); });
+      later(()=>{ overT=performance.now()+700; screen(w<0?'A TIE':'PLAYER '+(w+1)+' WINS',['Player 1: '+pt(p1)+' · Player 2: '+pt(p2),'Longest turn: '+pt(D.run)+' in a row','Wins on this device: Player 1: '+(REC.d1||0)+' · Player 2: '+(REC.d2||0)+' · ties: '+(REC.d0||0)],[['Play again',startDuel],['Memory Match',()=>start()]],'rgba(74,40,64,.94)'); },900); };
     const onClear=(sc,perfect)=>{ const news=[], k=String(NP), had=SK.filter(earned).length, hadP=SETS.filter(earned).length;
       REC.g=(REC.g||0)+1; if(perfect)REC.pf=(REC.pf||0)+1;
       if(!(REC.bs[k]>=sc)){ if(REC.bs[k]!=null||sc>0)news.push('New best score'); REC.bs[k]=sc; }
       if(!(REC.bm[k]<=moves)){ REC.bm[k]=moves; } if(!(REC.bt[k]<=endS)){ REC.bt[k]=endS; }
-      const now=SK.filter(earned); if(now.length>had){ const s=now[now.length-1]; REC.sk=s.k; news.push('New card back: '+s.n); }
+      const now=SK.filter(earned); if(now.length>had){ const s=now.filter(x=>!x.ok).pop(); REC.sk=s.k; news.push('New card back: '+s.n); }
       const nowP=SETS.filter(earned); if(nowP.length>hadP){ const s=nowP[nowP.length-1]; REC.ps=s.k; news.push('New pictures: '+s.n); }
       if(!A.lowFx)cards.forEach(([c],i)=>{ if(c.animate)c.animate([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:320,delay:120+i*22}); });
       recSave(); return news; };
@@ -163,28 +182,44 @@ A.register('memory', { mount(host, api){
       grid.appendChild(c); cards.push([c,v]); });
     found=matched.size/2;
     if(!R&&A.U('peek')){ lock=true; peeking=true; cards.forEach(([c])=>face(c,true)); later(()=>{ cards.forEach(([c])=>{ if(!c.dataset.o)face(c,false); }); lock=false; peeking=false; }, 600*A.U('peek')); }
-    snap=()=>T?held:(found<NP&&moves>0?{NP,deck:deck.slice(),probs,matched:[...matched],moves,el:Math.floor((now()-t0)/1000),st:streak,bst}:held);
-    G={NP,deck,T:T||null,shift:ms=>{ t0+=ms; },found:()=>found,moves:()=>moves,misses:()=>moves-found,secs:()=>endS!=null?endS:Math.max(0,Math.floor((now()-t0)/1000)),lock:()=>lock,open:()=>open.length,streak:()=>streak,flip:i=>flip(cards[i][0],cards[i][1])};
+    snap=()=>(T||D)?held:(found<NP&&moves>0?{NP,deck:deck.slice(),probs,matched:[...matched],moves,el:Math.floor((now()-t0)/1000),st:streak,bst}:held);
+    G={NP,deck,T:T||null,D:D||null,shift:ms=>{ t0+=ms; },found:()=>found,moves:()=>moves,misses:()=>moves-found,secs:()=>endS!=null?endS:Math.max(0,Math.floor((now()-t0)/1000)),lock:()=>lock,open:()=>open.length,streak:()=>streak,flip:i=>flip(cards[i][0],cards[i][1])};
     st='play'; cur=Math.min(cur,cards.length-1); ring(); hudShow();
-    if(!T)api.score(0); hints.reset();
+    if(!T&&!D)api.score(0); hints.reset();
+    if(D){ if(peeking)later(()=>turnPop(true),600*A.U('peek')+60); else turnPop(true); }
   };
+  const startDuel=()=>{ if(!duelOk()){ openHelp(2); return; } const f=duelFirst; duelFirst=1-duelFirst; start(null,null,{turn:f,first:f,sc:[0,0],run:0}); };
   const startTrail=()=>{ if(!trailOk()){ openHelp(1); return; } REC.tg=(REC.tg||0)+1; recSave(); start(null,{tn:0,left:T_START,score:0,pairs:0,best0:REC.tb||0}); };
   /* pause: the clock stops and the table is hidden, so a pause is never a free look */
   const unpause=()=>{ if(st!='pause')return; if(G)G.shift(Date.now()-pauseAt); pauseAt=0; unscreen(); st='play'; ring(); hudShow(); };
   const pause=()=>{ if(st!='play'||peeking||!G||helpEl||dead)return; pauseAt=Date.now(); st='pause'; ring(); overT=performance.now()+350;
-    screen('PAUSED',[trail?'The table is hidden.':'The clock has stopped and the table is hidden.',TOUCH?'Tap Go on when you are ready.':'Click Go on, or press Space.'],[['Go on',unpause]],'#0E4A38'); };
+    screen('PAUSED',[(trail||duel)?'The table is hidden.':'The clock has stopped and the table is hidden.',TOUCH?'Tap Go on when you are ready.':'Click Go on, or press Space.'],[['Go on',unpause]],'#0E4A38'); };
   const onBlur=()=>pause(), onVis=()=>{ if(document.hidden)pause(); };
   window.addEventListener('blur',onBlur); document.addEventListener('visibilitychange',onVis);
   api.snap&&api.snap(()=>snap&&snap());
-  const hints=A.hinter(api,()=>{ if(st!='play')return false; const un=cards.filter(([c])=>!c.dataset.o); if(!un.length)return false; const v=un[Math.random()*un.length|0][1]; un.filter(x=>x[1]==v).forEach(([c])=>A.pulse(c,C.gold,1300)); });
+  const hints=A.hinter(api,()=>{ if(st!='play'||duel)return false; const un=cards.filter(([c])=>!c.dataset.o); if(!un.length)return false; const v=un[Math.random()*un.length|0][1]; un.filter(x=>x[1]==v).forEach(([c])=>A.pulse(c,C.gold,1300)); });
   /* the How to play card: only on the start, saved-game and end screens */
   const closeHelp=()=>{ if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=(tab)=>{ if(helpEl||st=='play')return;
+  const openHelp=(tab,foc)=>{ if(helpEl||st=='play')return;
     helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,40,30,.6)',zIndex:30,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'12px',fontFamily:A.font}); helpEl.dataset.gp='card'; helpEl.onclick=closeHelp;
     const card=el('div',{background:PAPER,border:'3px solid '+INK,borderRadius:'16px',padding:'8px 13px',width:'456px',maxHeight:'478px',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'}); card.onclick=e=>e.stopPropagation();
     const line=(h,t)=>{ const d=el('div',{fontSize:'12px',lineHeight:1.25,margin:'0 0 3px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
     const fill=(tab)=>{ card.innerHTML=''; const tr=el('div',{display:'flex',gap:'6px',margin:'0 0 4px'});
-      ['How to play','Long Trail'].forEach((t,i)=>{ const x=el('button',{fontFamily:A.font,fontSize:'14px',fontWeight:700,padding:'2px 12px',borderRadius:'999px',border:'2px solid '+INK,background:i==tab?C.forest:PAPER,color:i==tab?PAPER:C.forest,cursor:'pointer'},t); x.dataset.tab=i; x.dataset.on=i==tab?1:0; x.onclick=e=>{ e.stopPropagation(); x.blur(); if(i!=tab){ A.sfx('blip'); fill(i); } }; tr.appendChild(x); }); card.appendChild(tr);
+      ['How to play','Long Trail','Two Players'].forEach((t,i)=>{ const x=el('button',{fontFamily:A.font,fontSize:'14px',fontWeight:700,padding:'2px 12px',borderRadius:'999px',border:'2px solid '+INK,background:i==tab?C.forest:PAPER,color:i==tab?PAPER:C.forest,cursor:'pointer'},t); x.dataset.tab=i; x.dataset.on=i==tab?1:0; x.onclick=e=>{ e.stopPropagation(); const kbd=performance.now()-kbT<1500; kbT=0; x.blur(); if(i!=tab){ A.sfx('blip'); fill(i); } if(kbd){ const n=card.querySelector('[data-tab="'+i+'"]'); if(n)n.focus(); } }; tr.appendChild(x); }); card.appendChild(tr);
+      if(tab==2){ const big=(h,t)=>{ const d=el('div',{fontSize:'13px',lineHeight:1.3,margin:'0 0 6px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
+        big('Two Players.','Two of you share one table of '+(D_NP*2)+' cards, with no clock. The pictures are mixed from all three sets.');
+        const pic=el('div',{display:'flex',gap:'12px',alignItems:'center',justifyContent:'center',margin:'6px 0 8px',fontSize:'12px',fontWeight:700}); pic.dataset.gp='mm-duelpic';
+        const who=pl=>{ const d=el('div',{display:'flex',alignItems:'center',gap:'5px',background:PBG[pl],border:'2px solid '+INK,borderRadius:'999px',padding:'3px 10px 3px 6px'}); const i=el('span',{width:'24px',height:'24px',display:'block'}); i.innerHTML=svg(PB[pl],3.2); d.append(i,document.createTextNode('Player '+(pl+1))); return d; };
+        const mini=el('div',{width:'132px',height:'46px',flex:'none'}); mini.innerHTML='<svg viewBox="0 0 132 46" width="132" height="46" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linejoin="round" style="display:block"><rect x="1.5" y="1.5" width="129" height="43" rx="7" fill="#17604A"/>'+[0,1,2,3,4].map(i=>'<rect x="'+(8+i*24)+'" y="8" width="20" height="30" rx="4" fill="'+(i==0||i==3?PBG[0]:i==1?PBG[1]:'#2F8F5F')+'"/>'+(i==0||i==3?'<circle cx="'+(18+i*24)+'" cy="23" r="5" fill="'+PC[0]+'"/>':i==1?'<circle cx="'+(18+i*24)+'" cy="23" r="5" fill="'+PC[1]+'"/>':'')).join('')+'</svg>';
+        pic.append(who(0),mini,who(1)); card.appendChild(pic);
+        big('Turns.','Flip two cards. A pair is yours: it gets your mark and you go again. Two different cards turn back, and then it is the other player who flips.');
+        big('Winning.','When every pair is found, the player with more pairs wins. '+D_NP+' pairs can end in a tie. The player who went second starts the next game.');
+        big('On its own.','Two Players pays no tickets, asks no Learning questions, is not saved when you leave and never changes your Memory Match records. The Hint button rests.');
+        const dr=el('div',{fontSize:'12.5px',margin:'0 0 8px',lineHeight:1.3},'On this device: games '+(REC.dg||0)+' · Player 1 won '+(REC.d1||0)+' · Player 2 won '+(REC.d2||0)+' · ties '+(REC.d0||0)+' · most pairs in a game '+(REC.dp||0)+' · longest turn '+(REC.dr||0)); dr.dataset.gp='mm-drec'; card.appendChild(dr);
+        const row=el('div',{display:'flex',gap:'8px',justifyContent:'center',alignItems:'center'});
+        if(!duelOk()){ const lk=el('div',{fontSize:'13px',fontWeight:700,display:'flex',gap:'6px',alignItems:'center',margin:'0 0 8px',justifyContent:'center'}); lk.dataset.gp='mm-dlock'; const i=el('span',{width:'18px',height:'18px',display:'block'}); i.innerHTML=svg(padlock,3.2); lk.append(i,document.createTextNode('Opens when you have cleared '+D_NEED+' tables of Memory Match (you have '+(REC.g||0)+').')); card.appendChild(lk); }
+        else if(st!='saved'&&st!='pause'){ const go=A.ui.btn('Start Two Players',()=>{ closeHelp(); startDuel(); }); go.style.padding='6px 16px'; go.style.fontSize='14px'; go.dataset.gp='mm-duelgo'; row.appendChild(go); }
+        const gb=A.ui.btn('Got it',closeHelp); gb.style.padding='6px 20px'; gb.style.fontSize='14px'; gb.dataset.gp='gotit'; if(row.children.length){ gb.style.background='transparent'; gb.style.color=C.forest; gb.style.boxShadow='inset 0 0 0 2px '+C.forest; } row.appendChild(gb); card.appendChild(row); return; }
       if(tab==1){ const big=(h,t)=>{ const d=el('div',{fontSize:'13px',lineHeight:1.3,margin:'0 0 6px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
         const pic=el('div',{display:'flex',gap:'10px',alignItems:'flex-end',justifyContent:'center',margin:'6px 0 8px'}); pic.dataset.gp='mm-trailpic';
         [[4,3],[4,4],[5,4],[6,4],[6,5]].forEach(([cx,cy],i)=>{ let g='<rect x="1.5" y="1.5" width="'+(cx*9+5)+'" height="'+(cy*11+5)+'" rx="4" fill="#17604A"/>'; for(let y=0;y<cy;y++)for(let x=0;x<cx;x++)g+='<rect x="'+(5+x*9)+'" y="'+(5+y*11)+'" width="7" height="9" rx="1.5" fill="'+((x+y+i)%5==0?'#F1E3A0':'#57B37F')+'" stroke-width="1.2"/>';
@@ -198,33 +233,34 @@ A.register('memory', { mount(host, api){
         if(!trailOk()){ const lk=el('div',{fontSize:'13px',fontWeight:700,display:'flex',gap:'6px',alignItems:'center',margin:'0 0 8px',justifyContent:'center'}); lk.dataset.gp='mm-tlock'; const i=el('span',{width:'18px',height:'18px',display:'block'}); i.innerHTML=svg(padlock,3.2); lk.append(i,document.createTextNode('Opens when you have cleared '+T_NEED+' tables of Memory Match (you have '+(REC.g||0)+').')); card.appendChild(lk); }
         else if(st!='saved'&&st!='pause'){ const go=A.ui.btn('Start the Long Trail',()=>{ closeHelp(); startTrail(); }); go.style.padding='6px 16px'; go.style.fontSize='14px'; go.dataset.gp='mm-trailgo'; row.appendChild(go); }
         const gb=A.ui.btn('Got it',closeHelp); gb.style.padding='6px 20px'; gb.style.fontSize='14px'; gb.dataset.gp='gotit'; if(row.children.length){ gb.style.background='transparent'; gb.style.color=C.forest; gb.style.boxShadow='inset 0 0 0 2px '+C.forest; } row.appendChild(gb); card.appendChild(row); return; }
-    line('Flip.',(TOUCH?'Tap a card to turn it over, then tap a second one.':'Click a card, then a second one. Keys: the arrows or W A S D move a gold frame, Space or Enter flips.'));
+    line('Flip.',(TOUCH?'Tap a card to turn it over, then tap a second one.':'Click a card, then a second one. Keys: arrows or W A S D move a gold frame, Space or Enter flips, H opens this card.'));
     line('Pair.','Two cards with the same picture stay open and get a tick. Two different cards turn back, so remember where they were.');
-    line('Score.','You start from 1,000. Every two flips cost 25 and every second costs 5.');
+    line('Score.','You start from 1,000. Two flips cost 25, and every second costs 5.');
     line('Perfect.','6 misses or fewer. The Hint button above the game lights up one pair.');
     line('Pause.','The round button at the top right stops the clock and hides the table.');
     line('Learning.','With Learning on, pair each question card with its answer.');
     const ph=el('div',{fontSize:'12px',margin:'3px 0 0',display:'flex',gap:'6px',alignItems:'center'}); ph.appendChild(el('b',{},'Pictures.')); card.appendChild(ph);
     const pr=el('div',{display:'flex',gap:'3px',margin:'3px 0 4px',justifyContent:'space-between'}); pr.dataset.gp='mm-pics'; card.appendChild(pr);
-    const paintP=()=>{ while(ph.children.length>1)ph.lastChild.remove(); SETS.forEach(s=>{ const ok=earned(s), on=psNow().k==s.k; const x=el('button',{fontFamily:A.font,fontSize:'10.5px',fontWeight:700,padding:'1px 9px',borderRadius:'999px',border:(on?'2px solid '+C.gold:'2px solid '+INK),background:on?'#FFF6D6':PAPER,color:C.forest,cursor:ok?'pointer':'default',opacity:ok?1:.55},s.n+(ok?(on?': in use':''):': clear '+s.need+' tables')); x.dataset.ps=s.k; x.dataset.ok=ok?1:0; x.onclick=e=>{ e.stopPropagation(); x.blur(); if(!ok)return; REC.ps=s.k; recSave(); A.sfx('blip'); paintP(); }; ph.appendChild(x); });
+    const paintP=()=>{ while(ph.children.length>1)ph.lastChild.remove(); SETS.forEach(s=>{ const ok=earned(s), on=psNow().k==s.k; const x=el('button',{fontFamily:A.font,fontSize:'10.5px',fontWeight:700,padding:'1px 9px',borderRadius:'999px',border:(on?'2px solid '+C.gold:'2px solid '+INK),background:on?'#FFF6D6':PAPER,color:C.forest,cursor:ok?'pointer':'default',opacity:ok?1:.55},s.n+(ok?(on?': in use':''):': clear '+s.need+' tables')); x.dataset.ps=s.k; x.dataset.ok=ok?1:0; x.onclick=e=>{ e.stopPropagation(); const kbd=performance.now()-kbT<1500; kbT=0; x.blur(); if(!ok)return; REC.ps=s.k; recSave(); A.sfx('blip'); paintP(); if(kbd){ const n=ph.querySelector('[data-ps="'+s.k+'"]'); if(n)n.focus(); } }; ph.appendChild(x); });
       pr.innerHTML=''; psNow().p.forEach(([n,g])=>{ const d=el('div',{width:'39px',textAlign:'center',fontSize:'7.5px',fontWeight:700}); d.innerHTML='<div style="width:30px;height:30px;margin:0 auto 1px">'+svg(g)+'</div>'; d.appendChild(document.createTextNode(n)); pr.appendChild(d); }); };
     paintP();
     const r1=el('div',{fontSize:'11.5px',margin:'0 0 3px'},'On this device: tables cleared '+(REC.g||0)+' · perfect games '+(REC.pf||0)+' · pairs found '+(REC.pr||0)+' · best row '+(REC.st||0)); r1.dataset.gp='mm-rec'; card.appendChild(r1);
     const tb=el('div',{display:'grid',gridTemplateColumns:'1.3fr 1fr 1fr 1fr',gap:'1px 6px',fontSize:'11.5px',margin:'0 0 4px'}); ['Table','Best score','Fewest moves','Fastest'].forEach(t=>tb.appendChild(el('b',{},t)));
     [[6,'12 cards (Easy)'],[8,'16 cards (Normal)'],[10,'20 cards (Hard)']].forEach(([n,t])=>{ const k=String(n); const cell=(v,key)=>{ const d=el('div',{},v); d.dataset.rec=key+n; tb.appendChild(d); }; tb.appendChild(el('div',{},t)); cell(REC.bs[k]!=null?String(REC.bs[k]):'none yet','bs'); cell(REC.bm[k]!=null?String(REC.bm[k]):'none yet','bm'); cell(REC.bt[k]!=null?fmtT(REC.bt[k]):'none yet','bt'); }); card.appendChild(tb);
-    card.appendChild(el('div',{fontSize:'13px',fontWeight:700,margin:'0 0 3px'},'Card backs (earned by clearing tables)'));
-    const sr=el('div',{display:'flex',gap:'6px',margin:'0 0 6px'});
+    card.appendChild(el('div',{fontSize:'13px',fontWeight:700,margin:'0 0 3px'},'Card backs (earned by playing)'));
+    const sr=el('div',{display:'flex',gap:'5px',margin:'0 0 6px'});
     const paint=()=>{ sr.innerHTML=''; SK.forEach(s=>{ const ok=earned(s), on=skNow().k==s.k; const x=el('button',{flex:'1',fontFamily:A.font,fontSize:'10.5px',fontWeight:700,padding:'4px 2px',borderRadius:'10px',border:(on?'3px solid '+C.gold:'2px solid '+INK),background:on?'#FFF6D6':PAPER,color:C.forest,cursor:ok?'pointer':'default',opacity:ok?1:.55});
         x.innerHTML='<div style="width:26px;height:31px;margin:0 auto 1px;border-radius:6px;border:2px solid '+INK+';background:'+s.bg+';display:flex;align-items:center;justify-content:center;box-sizing:border-box"><div style="width:20px">'+svg(s.art,3.4)+'</div></div>';
-        x.appendChild(document.createTextNode(s.n)); x.appendChild(el('div',{fontSize:'9.5px',fontWeight:500},ok?(on?'In use':'Use this'):'Clear '+s.need+' tables')); x.dataset.sk=s.k; x.dataset.ok=ok?1:0; x.onclick=e=>{ e.stopPropagation(); x.blur(); if(!ok)return; REC.sk=s.k; recSave(); A.sfx('blip'); paint(); }; sr.appendChild(x); }); };
+        x.appendChild(document.createTextNode(s.n)); x.appendChild(el('div',{fontSize:'9.5px',fontWeight:500},ok?(on?'In use':'Use this'):(s.why||'Clear '+s.need+' tables'))); x.dataset.sk=s.k; x.dataset.ok=ok?1:0; x.onclick=e=>{ e.stopPropagation(); const kbd=performance.now()-kbT<1500; kbT=0; x.blur(); if(!ok)return; REC.sk=s.k; recSave(); A.sfx('blip'); paint(); if(kbd){ const n=sr.querySelector('[data-sk="'+s.k+'"]'); if(n)n.focus(); } }; sr.appendChild(x); }); };
     paint(); card.appendChild(sr);
     const gb=A.ui.btn('Got it',closeHelp); gb.style.padding='6px 20px'; gb.style.fontSize='14px'; gb.style.display='block'; gb.style.margin='0 auto'; gb.dataset.gp='gotit'; card.appendChild(gb); };
-    fill(tab==1?1:0);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    fill(tab==1?1:tab==2?2:0);
+    helpEl.appendChild(card); wrap.appendChild(helpEl); if(foc){ card.tabIndex=-1; card.style.outline='none'; card.focus(); } };
   const MOVE={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1]};
   const kd=e=>{ if(e.ctrlKey||e.metaKey||e.altKey)return; const tg=e.target&&e.target.tagName; if(tg=='INPUT'||tg=='TEXTAREA'||tg=='SELECT')return;
     const k=String(e.key).toLowerCase(), go=(k==' '||k=='enter');
-    if(helpEl){ if(k=='escape'||go){ e.preventDefault(); e.stopPropagation(); if(!e.repeat)closeHelp(); } else if(MOVE[k]){ e.preventDefault(); e.stopPropagation(); } return; }
+    if(helpEl){ if(go&&tg=='BUTTON'&&helpEl.contains(e.target)){ e.stopPropagation(); kbT=performance.now(); return; } if(k=='escape'||go){ e.preventDefault(); e.stopPropagation(); if(!e.repeat)closeHelp(); } else if(MOVE[k]||k=='h'){ e.preventDefault(); e.stopPropagation(); } return; }
+    if(st!='play'&&k=='h'){ e.preventDefault(); if(e.repeat||performance.now()<overT)return; if(document.activeElement&&document.activeElement.blur)document.activeElement.blur(); openHelp(trail?1:duel?2:0,true); return; }
     if(tg=='BUTTON'&&go)return;
     if(st!='play'){ if(go){ e.preventDefault(); if(e.repeat||performance.now()<overT)return; if(ovGo)ovGo(); } return; }
     if(MOVE[k]){ e.preventDefault(); const n=cards.length, rows=Math.ceil(n/colsN); let x=cur%colsN, y=Math.floor(cur/colsN); x=(x+MOVE[k][0]+colsN)%colsN; y=(y+MOVE[k][1]+rows)%rows; const i=y*colsN+x; if(i<n)cur=i; kb=true; ring(); return; }
@@ -244,8 +280,8 @@ A.register('memory', { mount(host, api){
   if(okR){ st='saved'; /* a loaded game stays saved until it is resumed or a new deal has a move in it */
     screen('WELCOME BACK',[(RS.matched.length/2)+' of '+RS.NP+' pairs found · '+RS.moves+' moves','Your saved table is waiting.'],[['Resume',()=>start(RS)],['New deal',()=>start()]]); }
   else first();
-  A._dbg=A._dbg||{}; A._dbg.memory={gp:()=>({st,NP:G&&G.NP,deck:G&&G.deck.slice(),moves:G?G.moves():0,found:G?G.found():0,misses:G?G.misses():0,secs:G?G.secs():0,streak:G?G.streak():0,lock:G?G.lock():false,open:G?G.open():0,cur,kb,help:!!helpEl,screen:!!ov,held:held!=null,paused:!!pauseAt,trail:trail?Object.assign({},trail):null,trailOk:trailOk(),peeking,rec:JSON.parse(JSON.stringify(REC)),look:skNow().k,pics:psNow().k,recBad}),
-    help:openHelp, snap:()=>snap&&snap(), pause, unpause, trailGo:startTrail, flip:i=>G&&G.flip(i), set:o=>{ if(o.overT!=null)overT=performance.now()+o.overT; if(o.g!=null){ REC.g=Math.max(REC.g||0,o.g); } if(o.left!=null&&trail)trail.left=o.left; }};
+  A._dbg=A._dbg||{}; A._dbg.memory={gp:()=>({st,NP:G&&G.NP,deck:G&&G.deck.slice(),moves:G?G.moves():0,found:G?G.found():0,misses:G?G.misses():0,secs:G?G.secs():0,streak:G?G.streak():0,lock:G?G.lock():false,open:G?G.open():0,cur,kb,help:!!helpEl,screen:!!ov,held:held!=null,paused:!!pauseAt,trail:trail?Object.assign({},trail):null,trailOk:trailOk(),duel:duel?{turn:duel.turn,first:duel.first,sc:duel.sc.slice(),run:duel.run}:null,duelOk:duelOk(),peeking,rec:JSON.parse(JSON.stringify(REC)),look:skNow().k,pics:psNow().k,recBad}),
+    help:openHelp, snap:()=>snap&&snap(), pause, unpause, trailGo:startTrail, duelGo:startDuel, flip:i=>G&&G.flip(i), set:o=>{ if(o.overT!=null)overT=performance.now()+o.overT; if(o.g!=null){ REC.g=Math.max(REC.g||0,o.g); } if(o.left!=null&&trail)trail.left=o.left; if(o.tt!=null)REC.tt=Math.max(REC.tt||0,o.tt); }};
   return ()=>{ dead=true; tos.forEach(clearTimeout); clearInterval(iv); window.removeEventListener('keydown',kd,true); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVis); if(A._dbg)delete A._dbg.memory; };
 }});
 

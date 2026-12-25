@@ -23,7 +23,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   ok('the start screen has a Long Trail button, locked with a drawn padlock', r && r.ok == '0' && r.txt == 'Long Trail' && r.lock == 1, r);
   await p.click('[data-gp=mm-trail]'); await p.waitForTimeout(200);
   r = await p.evaluate(() => { const c = document.querySelector('[data-gp=card]'); if (!c) return null; const k = c.firstChild; return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, lock:!!c.querySelector('[data-gp=mm-tlock]'), go:!!c.querySelector('[data-gp=mm-trailgo]'), pic:c.querySelectorAll('[data-gp=mm-trailpic] svg').length, tab:[...c.querySelectorAll('[data-tab]')].map(e => e.dataset.on).join()}; });
-  ok('locked, the button opens the Long Trail page of the card: it says why, shows five drawn tables, has no start button', r && r.lock && !r.go && r.pic == 5 && r.tab == '0,1' && /cleared 2 tables of Memory Match \(you have 0\)/.test(r.txt) && /pays no tickets/.test(r.txt) && (await K.H('return g')).st == 'ready', r);
+  ok('locked, the button opens the Long Trail page of the card: it says why, shows five drawn tables, has no start button', r && r.lock && !r.go && r.pic == 5 && r.tab == '0,1,0' /* 43w: a third tab */ && /cleared 2 tables of Memory Match \(you have 0\)/.test(r.txt) && /pays no tickets/.test(r.txt) && (await K.H('return g')).st == 'ready', r);
   ok('the Long Trail page fits without scrolling', r && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
   if (shot) await p.screenshot({path:shot.replace('.png','-a1.png'), clip:await K.clip()});
   await p.click('[data-tab="0"]'); await p.waitForTimeout(150);
