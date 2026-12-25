@@ -24,11 +24,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, B, 1);
  ok('the locked mode cannot be opened through the hook either', (await H('return h.swap("r")')) === false && (await H('return g.mode')) == 'c');
  await p.click('[data-gp=sm-mode]'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('the locked button opens the Echo Back page: the rule, the lock note, no play button, nothing started', c && c.lock && !c.go && /BACKWARDS order/.test(c.txt) && /finish 3 games of Simon Says: 0 of 3/.test(c.txt) && c.rrecs == '0,0' && c.tabs == '01' && c.sks == 'moon0' && !c.emoji && r.mode == 'c' && r.st == 'ready' && r.helpPage == 1, {c, st:r.st});
+ ok('the locked button opens the Echo Back page: the rule, the lock note, no play button, nothing started', c && c.lock && !c.go && /BACKWARDS order/.test(c.txt) && /finish 3 games of Simon Says: 0 of 3/.test(c.txt) && c.rrecs == '0,0' && c.tabs == '010' && c.sks == 'moon0' && !c.emoji && r.mode == 'c' && r.st == 'ready' && r.helpPage == 1, {c, st:r.st});
  ok('the Echo Back page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  await pic(p, B, 2);
  await p.click('[data-gp=sm-card] [data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
- ok('the How to play tab: the old page with four looks, and it still fits', c && c.tabs == '10' && c.sks == 'plain1,woven0,stone0,gold0' && /pays double/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch, c.sks, c.tabs]);
+ ok('the How to play tab: the old page with four looks, and it still fits', c && c.tabs == '100' && c.sks == 'plain1,woven0,stone0,gold0' && /pays double/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch, c.sks, c.tabs]);
  await pic(p, B, 3);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.screen')) == 'SIMON SAYS');
