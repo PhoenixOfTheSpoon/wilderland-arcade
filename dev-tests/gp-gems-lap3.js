@@ -1,0 +1,125 @@
+// Games Polish, lap 3: Gem Match (43r). Gem Rush (a third game on a clock with its own records, never the arcade score, never the saved game),
+// its pause (clock pill, Q, window blur, hidden page), +3 seconds for a special gem, the H / G keys, Tab + Enter on the card, the third tray.
+const L = require('./lib.js'); const { devices } = require('playwright'); const fs = require('fs');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.gems, g = h.gp(); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2];
+ const resume = async q => { for (let i=0;i<4;i++){ const hasRes = await q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent)); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await q.waitForTimeout(300); } };
+ const open = async (q, a) => { await q.evaluate(a+`.open('gems')`); await q.waitForTimeout(1500); await q.evaluate(() => document.querySelectorAll('.wlq-ov').forEach(e => e.remove())); };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=gm-wrap]'), r = w.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/480, iw:innerWidth}; });
+ const at = (B, x, y) => [B.x + x*B.k, B.y + y*B.k], clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h}), mid = r => [r.x + r.w/2, r.y + r.h/2];
+ const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=gm-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=gm-ok]').getBoundingClientRect(), nt = c.querySelector('[data-gp=gm-rnote]'), rs = c.querySelector('[data-gp=gm-rstart]');
+   return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, t:r.top, b:r.bottom, iw:innerWidth, ih:innerHeight, okVis:o.top >= 0 && o.bottom <= innerHeight, bad:/[^\x00-\x7F]/.test(k.textContent), tabs:c.querySelectorAll('[data-gp^=gm-tab]').length,
+     note:nt ? nt.textContent : null, rs:rs ? rs.dataset.open : null, back:!!c.querySelector('[data-gp=gm-classic]'), recs:[...c.querySelectorAll('[data-gp=gm-rrec] [data-rec]')].map(e => e.dataset.rec + '=' + e.textContent).join(), stars:(c.querySelector('[data-gp=gm-rrec] [data-stars]') || {dataset:{}}).dataset.stars, focus:document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.gp || '' : ''}; });
+ const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=gm-card]'));
+ const settle = async (q, HH) => { for (let i=0;i<50;i++) { await q.waitForTimeout(120); const r = await HH('return [g.anim, g.st]'); if (r[0] <= 0 || r[1] != 'play') break; } await q.waitForTimeout(80); };
+ const tix = () => p.evaluate(app+'.state.tickets'), live = () => p.evaluate(app+'.state.liveScore||0'), saved = (q, a) => q.evaluate(`JSON.stringify((${a}.P.saves||{})['gems'] || null)`);
+ const three = kind => { const m = [...Array(8)].map((_, y) => [...Array(8)].map((_, x) => (x + 2*y) % 5)); m[7][1] = 4; return m.map(r => r.map(k => (k + kind + 1) % 5)); };
+ const four = kind => { const m = [...Array(8)].map((_, y) => [...Array(8)].map((_, x) => (x + 2*y) % 5)); m[7][1] = 4; m[7][3] = 4; return m.map(r => r.map(k => (k + kind + 1) % 5)); };
+ const setB = (HH, m, extra) => HH('h.set(' + JSON.stringify(Object.assign({k:m}, extra || {})) + '); return 1');
+ const sw = HH => HH('return h.swap([2,6],[2,7])');
+ const src = fs.readFileSync('games-more.js', 'utf8'), blk = src.slice(src.indexOf("A.register('gems'"), src.indexOf("A.register('maze'") - 300);
+ ok('no emoji or symbol characters in the Gem Match code', blk.length > 5000 && !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
+ await open(p, app); let B = await box(p), r = await H('return g'), c;
+ ok('start screen: three buttons that do not overlap, Gem Rush is locked', r.st == 'ready' && r.mode == 'c' && !r.ro && r.RB.y >= r.OB.y + r.OB.h + 4 && r.RB.y + r.RB.h < 516 && r.R.R_NEED == 2000 && r.R.R_T == 75, [r.RB, r.OB]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
+ ok('locked: a rush cannot be started', (await H('return h.rush()')) === false && (await H('return g.mode')) == 'c');
+ await p.mouse.click(...at(B, ...mid(r.RB))); await p.waitForTimeout(450); c = await card(p);
+ ok('the locked button opens the Gem Rush page: rules, the lock note, three tabs, plain text', c && c.tabs == 3 && /Beat the clock/.test(c.txt) && /75 seconds/.test(c.txt) && /adds 3 seconds/.test(c.txt) && /no tickets/.test(c.txt) && /Locked\. Reach a best score of 2,000/.test(c.note) && c.rs == '0' && !c.bad && !c.back, c);
+ ok('the Gem Rush page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis && c.l >= B.x - 1 && c.r <= B.x + B.w + 1, c && [c.sh, c.ch]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
+ await p.click('[data-gp=gm-rstart]', {force:true}); await p.waitForTimeout(150); ok('a locked Start a rush does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c' && (await H('return g.st')) == 'ready');
+ await p.keyboard.press('Escape'); await p.waitForTimeout(250); ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'gems');
+ await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p); ok('H opens How to play (and the page still fits)', c && (await H('return g.helpTab')) == 0 && /lines up 3 or more/.test(c.txt) && /Gem Rush at 2,000/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
+ // Tab and Enter on the card
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('Tab walks to the second tab', c.focus == 'gm-tab1', c.focus);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(150); c = await card(p); ok('Enter presses that tab: the Gem Orders page, the card stays, the focus follows', c && (await H('return g.helpTab')) == 1 && c.focus == 'gm-tab1', c && c.focus);
+ await p.keyboard.press('Tab'); await p.keyboard.press(' '); await p.waitForTimeout(150); c = await card(p); ok('Space presses the third tab: the Gem Rush page', c && (await H('return g.helpTab')) == 2 && c.focus == 'gm-tab2', c && c.focus);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(200); r = await H('return g'); await p.mouse.click(...at(B, ...mid(r.HB))); await p.waitForTimeout(450); await p.click('[data-gp=gm-tab0]'); await p.waitForTimeout(100); await p.keyboard.press(' '); await p.waitForTimeout(200); ok('after a mouse click Space still closes the card', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
+ // unlock and play a rush
+ await H('h.set({rec:{bs:2500, gm:50}}); return 1'); const t0 = await tix(), l0 = await live();
+ await p.keyboard.press('g'); await p.waitForTimeout(450); c = await card(p); ok('G opens the Gem Rush page, now open', c && c.rs == '1' && c.note == '' && /rb=0/.test(c.recs) && c.stars == '0', c && [c.rs, c.note, c.recs]);
+ await p.click('[data-gp=gm-rstart]'); await p.waitForTimeout(250); r = await H('return g');
+ ok('Start a rush: 75 seconds on the clock, five kinds of gem, no card', r.mode == 'r' && r.st == 'play' && r.rT > 73 && r.rT <= 75 && r.score == 0 && !(await hasCard(p)) && r.k.every(q => q.every(k => k >= 0 && k < 5)) && r.rec.rg == 1, [r.mode, r.st, r.rT]);
+ ok('a rush is not a saved game', (await H('return h.snap()')) === null);
+ await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
+ await setB(H, three(0)); let res = await sw(H); await settle(p, H); r = await H('return g');
+ ok('a swap of three scores in the rush and the clock runs on (no time for a plain three)', res === true && r.score >= 60 && r.rT < 75 && r.rT > 70 && r.mode == 'r', [res, r.score, r.rT]);
+ ok('a rush never reaches the arcade score, the tickets or the Gem Match records', (await live()) == l0 && (await tix()) == t0 && r.rec.bs == 2500 && r.rec.gm == 50 && !r.rec.sp && !r.rec.g, [await live(), l0, r.rec]);
+ await setB(H, four(0), {rT:40}); res = await sw(H); await p.waitForTimeout(320); const tA = await H('return g.rT'); const pop = await H('return g.txts'); await settle(p, H); r = await H('return g');
+ ok('a special gem made adds 3 seconds, with a pop', res === true && tA > 42 && tA <= 43 && pop.some(s => /\+3 SECONDS/.test(s)) && r.run.sp >= 1, [tA, pop]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
+ await setB(H, four(0), {rT:98}); await sw(H); await p.waitForTimeout(320); r = await H('return g.rT'); ok('the clock never holds more than 99', r <= 99 && r > 98.4, r); await settle(p, H);
+ // pause: the clock pill, Q, leaving the window
+ r = await H('return g'); await p.mouse.click(...at(B, ...mid(r.PB))); await p.waitForTimeout(100); r = await H('return g'); const tP = r.rT;
+ ok('a click on the clock pauses', r.st == 'pause' && r.mode == 'r', r.st);
+ await p.keyboard.press(' '); await p.waitForTimeout(60); ok('the pause cannot be left in its first 0.35 s', (await H('return g.st')) == 'pause');
+ await p.waitForTimeout(700); if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
+ ok('the clock stands still while paused, no swap works, no card opens', (await H('return g.rT')) == tP && (await H('return h.swap([2,6],[2,7])')) === false && (await H('h.help(0); return g.helpOpen')) === false && !(await hasCard(p)));
+ await p.keyboard.press('h'); await p.waitForTimeout(100); ok('H does nothing over a paused rush', !(await hasCard(p)) && (await H('return g.st')) == 'pause');
+ await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await H('return g'); ok('Enter goes on', r.st == 'play' && r.rT <= tP && r.rT > tP - 1, [r.st, r.rT, tP]);
+ await p.keyboard.press('q'); await p.waitForTimeout(100); ok('Q pauses', (await H('return g.st')) == 'pause');
+ await p.waitForTimeout(400); await p.mouse.click(...at(B, 240, 300)); await p.waitForTimeout(120); ok('a click goes on', (await H('return g.st')) == 'play');
+ await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await p.waitForTimeout(100); ok('leaving the window pauses the rush', (await H('return g.st')) == 'pause');
+ await p.waitForTimeout(400); await p.keyboard.press(' '); await p.waitForTimeout(120);
+ await p.evaluate(() => { Object.defineProperty(document, 'hidden', {configurable:true, get:() => true}); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(100);
+ ok('a hidden page pauses the rush', (await H('return g.st')) == 'pause'); await p.evaluate(() => { delete document.hidden; });
+ // End the rush from the pause screen: the score counts
+ await p.waitForTimeout(400); r = await H('return g'); const s1 = r.score; await p.mouse.click(...at(B, ...mid(r.OB))); await p.waitForTimeout(150); r = await H('return g');
+ ok('End the rush on the pause screen ends it and the score counts as the best rush', r.st == 'over' && r.mode == 'r' && r.rRes && r.rRes.score == s1 && r.rec.rb == s1 && r.rec.rf == 1 && r.rRes.left > 0, [r.st, r.rRes, r.rec]);
+ ok('ending a rush pays nothing and saves nothing', (await live()) == l0 && (await tix()) == t0 && (await H('return h.snap()')) === null && r.rec.bs == 2500 && !r.rec.g);
+ await p.keyboard.press(' '); await p.waitForTimeout(150); ok('the end screen cannot be skipped in its first 0.7 s', (await H('return g.st')) == 'over');
+ await p.waitForTimeout(800); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
+ await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g'); ok('Space starts another rush with a full clock and no points', r.mode == 'r' && r.st == 'play' && r.rT > 73 && r.score == 0 && r.rec.rg == 2, [r.st, r.rT]);
+ // time runs out; a lower score never lowers the record
+ await setB(H, three(1), {rT:.5}); await p.waitForTimeout(900); r = await H('return g');
+ ok('the clock runs out: TIME IS UP, a lower score does not lower the best rush', r.st == 'over' && r.rRes && r.rRes.left == 0 && r.rRes.score == 0 && r.rec.rb == s1 && r.rec.rf == 2, [r.st, r.rRes, r.rec.rb]);
+ await p.waitForTimeout(800); await p.keyboard.press(' '); await p.waitForTimeout(200); await setB(H, three(2), {rT:.1, score:5200}); await sw(H); await p.waitForTimeout(1600); r = await H('return g');
+ ok('a swap made in the last moment still falls and counts before the rush ends; 3 stars at 5,000', r.st == 'over' && r.rRes.score > 5200 && r.rRes.stars == 3 && r.rRes.best && r.rec.rb == r.rRes.score, [r.st, r.rRes]);
+ await p.waitForTimeout(800); if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
+ // back to Gem Match
+ await p.keyboard.press('g'); await p.waitForTimeout(450); c = await card(p); ok('the rush page shows the records and Back to Gem Match', c && c.back && new RegExp('rb=' + r.rec.rb.toLocaleString('en-US')).test(c.recs) && /rf=3/.test(c.recs) && c.stars == '3' && c.sh <= c.ch + 1, c && [c.recs, c.stars, c.sh, c.ch]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
+ await p.click('[data-gp=gm-classic]'); await p.waitForTimeout(450); r = await H('return g'); ok('Back to Gem Match: the old start screen', r.mode == 'c' && r.st == 'ready' && !(await hasCard(p)));
+ await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g'); ok('Space starts Gem Match as before', r.mode == 'c' && r.st == 'play' && r.moves >= 30 && r.level == 1 && r.target == 2500, r);
+ await p.keyboard.press('q'); await p.keyboard.press('h'); await p.keyboard.press('g'); await p.waitForTimeout(150); ok('Q, H and G do nothing during a Gem Match game', (await H('return g.st')) == 'play' && !(await hasCard(p)));
+ await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await p.waitForTimeout(100); ok('leaving the window does not pause Gem Match (no clock there)', (await H('return g.st')) == 'play');
+ await setB(H, three(0)); await sw(H); await settle(p, H); r = await H('return g');
+ ok('a Gem Match swap scores to the arcade and counts in the records', r.score >= 60 && (await live()) == r.score && r.rec.gm >= 53 && r.moves < 9000, [r.score, await live(), r.rec.gm]);
+ const sn = await H('return h.snap()'); ok('the snapshot has the old fields and nothing of the rush', sn && sn.v == 1 && Object.keys(sn).sort().join() == 'B,bc,gm,level,moves,score,spn,sw,target,v', sn && Object.keys(sn));
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(900); const sv = await saved(p, app); ok('closing saves the Gem Match game', sv && JSON.parse(sv).score == r.score, sv && sv.slice(0, 80));
+ const rb = r.rec.rb; await p.reload(); await p.waitForTimeout(5000); await open(p, app); await resume(p); await p.waitForTimeout(800); r = await H('return g');
+ ok('after a reload the saved game waits and the rush records are there', r.st == 'ready' && r.skip && r.score == JSON.parse(sv).score && r.rec.rb == rb && r.rec.rf == 3 && !r.bad2, [r.st, r.skip, r.score, r.rec]);
+ ok('no rush can start over a waiting saved game', (await H('return h.rush()')) === false && (await H('return g.mode')) == 'c');
+ B = await box(p); await p.mouse.click(...at(B, ...mid(r.RB))); await p.waitForTimeout(450); c = await card(p);
+ ok('the rush page says so and offers nothing', c && /Continue or finish your saved game first/.test(c.note) && c.rs == '0', c && [c.note, c.rs]);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(250); await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(900);
+ ok('closing without playing keeps the saved game', (await saved(p, app)) == sv);
+ ok('no page errors', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 4));
+ await b.close();
+ // an OLD snapshot and old records on a phone
+ const old = {v:1, B:three(0).map(r => r.map(k => ({k, sp:0, dy:0}))), score:700, moves:12, level:1, target:2500};
+ const M = await L.start({ctx:{...devices['iPhone 12']}, save:{econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, saves:{gems:old}}}); const q = M.p, HM = mk(q);
+ await q.evaluate(() => localStorage.setItem('wl-gems-rec', JSON.stringify({bs:4000, sk:'frost', od:[2,1]})));
+ await open(q, M.app); await resume(q); await q.waitForTimeout(800); B = await box(q); r = await HM('return g');
+ ok('phone: a snapshot and records from before this build load unchanged', r.st == 'ready' && r.skip && r.score == 700 && r.moves == 12 && r.skin == 'frost' && !r.bad2 && JSON.stringify(r.rec.od) == '[2,1]' && r.rec.bs == 4000, [r.st, r.skip, r.score, r.rec]);
+ await q.touchscreen.tap(...at(B, 240, 120)); await q.waitForTimeout(250); await setB(HM, three(0), {moves:0, anim:.05}); await q.waitForTimeout(1500); r = await HM('return g');
+ if (r.st == 'quiz') { await q.evaluate(() => { const bs = [...document.querySelectorAll('button')]; const x = bs.find(e => /skip|no thanks|give up/i.test(e.textContent)); if (x) x.click(); }); await q.waitForTimeout(800); r = await HM('return g'); }
+ ok('phone: the game ends as before, Gem Rush is open on the end screen', r.st == 'over' && r.mode == 'c' && r.ro, [r.st, r.ro]);
+ await q.waitForTimeout(900); await q.evaluate(() => document.querySelectorAll('.wlq-ov').forEach(e => e.remove())); if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
+ await q.touchscreen.tap(...at(B, ...mid(r.RB))); await q.waitForTimeout(500); c = await card(q);
+ ok('phone: a tap on Gem Rush opens the page inside the screen', c && c.l >= -1 && c.r <= c.iw + 1 && c.t >= -1 && c.b <= c.ih + 1 && /Tap the clock/.test(c.txt) && c.rs == '1' && (await HM('return g.st')) == 'over', c && [c.l, c.r, c.t, c.b, c.ih]);
+ if (shot) await q.screenshot({path:shot.replace('.png','-11.png')});
+ await q.tap('[data-gp=gm-rstart]'); await q.waitForTimeout(300); r = await HM('return g'); ok('phone: a tap on Start a rush starts it', r.mode == 'r' && r.st == 'play' && r.rT > 73 && !(await hasCard(q)), [r.mode, r.st]);
+ const cell = (x, y) => at(B, 24 + x*54 + 27, 70 + y*54 + 27);
+ await setB(HM, three(3)); await q.touchscreen.tap(...cell(2, 6)); await q.waitForTimeout(150); await q.touchscreen.tap(...cell(2, 7)); await settle(q, HM); r = await HM('return g');
+ ok('phone: tap a gem, tap the one below: the rush scores', r.score >= 60 && r.mode == 'r', [r.score]);
+ await q.touchscreen.tap(...at(B, ...mid(r.PB))); await q.waitForTimeout(500); r = await HM('return g'); ok('phone: a tap on the clock pauses', r.st == 'pause');
+ if (shot) await q.screenshot({path:shot.replace('.png','-12.png')});
+ await q.touchscreen.tap(...at(B, 240, 250)); await q.waitForTimeout(150); ok('phone: a tap goes on', (await HM('return g.st')) == 'play');
+ ok('phone: the old records were not touched', JSON.stringify(await HM('return g.rec.od')) == '[2,1]' && (await HM('return g.rec.bs')) == 4000 && (await HM('return g.rec.sk')) == 'frost');
+ ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
+ await M.b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

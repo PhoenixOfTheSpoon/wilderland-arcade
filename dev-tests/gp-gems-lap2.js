@@ -36,7 +36,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-ord="0"]', {force:true}); await p.waitForTimeout(150); ok('a locked order does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
  await p.click('[data-gp=gm-tab0]'); await p.waitForTimeout(150); c = await card(p);
- ok('the How to play tab shows the old page with five looks, and it still fits', c && /lines up 3 or more/.test(c.txt) && /Gem Orders\. A second game/.test(c.txt) && c.sks == 'plain1,frost0,carved0,gold0,facet0' && /All 10 orders/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpTab')) == 0, c && [c.sks, c.sh, c.ch]);
+ ok('the How to play tab shows the old page with five looks, and it still fits', c && /lines up 3 or more/.test(c.txt) && /Gem Orders opens at a best score of 1,000/.test(c.txt) && c.sks == 'plain1,frost0,carved0,gold0,facet0' && /All 10 orders/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpTab')) == 0, c && [c.sks, c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.mouse.click(...at(B, 6, 300)); await p.waitForTimeout(150); ok('a click on the backdrop closes the card', !(await hasCard(p)));
  await p.mouse.click(...at(B, ...mid(r.HB))); await p.waitForTimeout(450); await p.keyboard.press('Escape'); await p.waitForTimeout(250);

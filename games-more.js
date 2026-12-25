@@ -332,6 +332,7 @@ A.register('gems', { mount(host, api){
   const onClear = (cells, keep, gained) => { let sx = 0, sy = 0, n = 0, made = 0; cells.forEach(key => { const [x,y] = key.split(',').map(Number); sx += OX+x*S+S/2; sy += OY+y*S+S/2; n++; });
     for (const key in keep) { made++; const [x,y] = key.split(',').map(Number); txt(OX+x*S+S/2, OY+y*S-4, keep[key].sp == 3 ? 'RAINBOW RING' : 'STRIPED GEM', '#F6D45A'); }
     run.gm += n - made; if (mode == 'c') inc('gm', n - made); else oMade += made; if (made) { run.sp += made; if (mode == 'c') inc('sp', made); A.tone(990,.12,'sine',.05); }
+    if (mode == 'r' && made && rT > 0) { rT = Math.min(R_MAX, rT + R_ADD*made); txt(w/2, OY + 34, '+'+(R_ADD*made)+' SECONDS', '#C2DFEF'); A.tone(1175,.1,'sine',.04); }
     run.bc = Math.max(run.bc, combo); txt(sx/n, sy/n + 6, '+'+A.fmt(gained) + (combo > 1 ? '  CHAIN x'+combo : ''), combo > 1 ? '#F6D45A' : '#FBF7EE');
     if (!low()) { for (const q of pops.slice(-n)) for (let i=0;i<3;i++) { const a = Math.random()*TAU, v = 60 + Math.random()*90; parts.push({x:q.x, y:q.y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 40, c:q.col, t:.45}); } if (parts.length > 160) parts.splice(0, parts.length - 160); if (combo >= 3 || n >= 9) shT = .2; }
     track(); };
@@ -356,6 +357,25 @@ A.register('gems', { mount(host, api){
     {n:'Grand Order', m:30, a:19, b:24, six:1, need:{1:16, 3:16, sp:4}}];
   let mode = 'c', oi = -1, og = {}, oMade = 0, oRes = null, endAsk = 0, badSave = null, helpAt = 0, helpTab = 0, backDown = false, BG2 = null;
   const EB = {x:14, y:11, w:126, h:34}, OB = {x:w/2 - 72, y:h - 106, w:144, h:36};
+  // ---- 43r (Games Polish, lap 3): GEM RUSH, a third game on a clock (mode 'r'). Its score never reaches the arcade, it is never the saved game,
+  // and its records are its own (rb best rush score, rc longest chain in a rush, rg rushes started, rf rushes finished). No upgrades count in a rush.
+  const R_NEED = 2000, R_T = 75, R_MAX = 99, R_ADD = 3, R_STAR = [1500, 3000, 5000], RB = {x:w/2 - 72, y:h - 62, w:144, h:36}, PB = {x:w-140, y:11, w:126, h:34};
+  let rT = 0, rRes = null, pauseAt = 0, BG3 = null, tabKey = false;
+  const rushOpen = () => rn('bs') >= R_NEED, rStars = v => R_STAR.filter(q => v >= q).length, clock = v => { const n = Math.max(0, Math.ceil(v)); return Math.floor(n/60)+':'+String(n%60).padStart(2, '0'); };
+  const rStart = () => { if (st == 'play' || st == 'quiz' || st == 'pause' || overT > 0 || __skip || !rushOpen()) return false;
+    closeHelp(); mode = 'r'; oi = -1; oRes = null; rRes = null; score = 0; moves = 9999; level = 1; target = Infinity; combo = 0; fill(); st = 'play'; anim = 0; rT = R_T;
+    og = {}; oMade = 0; endAsk = 0; run = {sw:0, bc:0, sp:0, gm:0}; newSk = ''; txts = []; parts = []; ban = null; banQ = []; sel = null; hint = null; drag = null; idle = 0; cur = [3,3];
+    inc('rg'); saveRec(); if (!BG3) BG3 = mkBg(2); return true; };
+  const rEnd = () => { if (mode != 'r' || (st != 'play' && st != 'pause')) return; const was = rn('rb'); st = 'over'; overT = .7; sel = null; hint = null; drag = null;
+    rRes = {score, was, best:score > was, stars:rStars(score), left:Math.ceil(rT)}; up('rb', score); up('rc', run.bc); inc('rf'); saveRec(); A.sfx(score > was && was > 0 ? 'win' : 'over'); };
+  const rPause = () => { if (mode != 'r' || st != 'play' || rT <= 0) return; st = 'pause'; pauseAt = performance.now(); sel = null; drag = null; hint = null; };
+  const rGo = () => { if (st != 'pause' || performance.now() - pauseAt < 350) return; st = 'play'; idle = 0; };
+  const rAway = () => { if (document.hidden || !document.hasFocus()) rPause(); }, rBlur = () => rPause();   // the clock never runs for nobody
+  window.addEventListener('blur', rBlur); document.addEventListener('visibilitychange', rAway);
+  // a small stopwatch (the rush clock, its button, its page)
+  const watchTo = (q, x, y, r) => { q.save(); q.lineJoin = 'round'; q.lineCap = 'round'; q.fillStyle = INK; q.fillRect(x - r*.22, y - r*1.5, r*.44, r*.5); q.strokeStyle = INK; q.lineWidth = r*.3; q.beginPath(); q.moveTo(x + r*.72, y - r*.98); q.lineTo(x + r*1.0, y - r*1.26); q.stroke();
+    q.fillStyle = INK; q.beginPath(); q.arc(x, y, r*1.14, 0, TAU); q.fill(); q.fillStyle = '#FBF7EE'; q.beginPath(); q.arc(x, y, r*.86, 0, TAU); q.fill(); q.fillStyle = '#F3B3A0'; q.beginPath(); q.moveTo(x, y); q.arc(x, y, r*.86, -Math.PI/2, .35); q.closePath(); q.fill();
+    q.strokeStyle = INK; q.lineWidth = Math.max(1.3, r*.2); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - r*.6); q.moveTo(x, y); q.lineTo(x + r*.5, y + r*.2); q.stroke(); q.restore(); };
   const sc = v => { if (mode == 'c') api.score(v); };   // an order's points never reach the arcade
   const fresh = () => performance.now() - helpAt < 350;   // the tap that opened the card cannot also press something on it
   const oStars = () => { const a = Array.isArray(REC.od) ? REC.od : []; return ORD.map((_, i) => { const v = a[i] | 0; return v >= 1 && v <= 3 ? v : 0; }); };
@@ -363,7 +383,7 @@ A.register('gems', { mount(host, api){
   const oKeys = o => Object.keys(o.need), oHave = k => k == 'sp' ? oMade : (og[k] || 0);
   const oLeft = () => { let n = 0; const o = ORD[oi]; for (const k of oKeys(o)) n += Math.max(0, o.need[k] - oHave(k)); return n; };
   const oHit = k => { if (k >= 0) og[k] = (og[k] || 0) + 1; };
-  const oStart = i => { if (st == 'play' || st == 'quiz' || overT > 0 || __skip || !ordersOpen() || !ORD[i] || !oOpen(i)) return false;
+  const oStart = i => { if (st == 'play' || st == 'quiz' || st == 'pause' || overT > 0 || __skip || !ordersOpen() || !ORD[i] || !oOpen(i)) return false;
     closeHelp(); mode = 'o'; oi = i; const o = ORD[i]; score = 0; moves = o.m; level = o.six ? 3 : 1; target = Infinity; combo = 0; fill(); st = 'play'; anim = 0;
     og = {}; oMade = 0; oRes = null; endAsk = 0; run = {sw:0, bc:0, sp:0, gm:0}; newSk = ''; txts = []; parts = []; ban = null; banQ = []; sel = null; hint = null; drag = null; idle = 0; cur = [3,3];
     inc('og'); saveRec(); if (!BG2) BG2 = mkBg(1); return true; };
@@ -374,7 +394,7 @@ A.register('gems', { mount(host, api){
       SK.forEach((e, j) => { if (!o0[j] && skOpen(e)) { REC.sk = e.k; skin = e.k; newSk = e.n; } }); A.sfx('win'); } else A.sfx('over');
     saveRec(); };
   const oAfter = () => { if (oLeft() == 0) oEnd(true); else if (moves <= 0) oEnd(false); else if (!anyMove()) { fill(); onFresh(); } };
-  const oLeave = () => { if (mode != 'o' || st == 'quiz') return false; mode = 'c'; oi = -1; oRes = null; st = 'ready'; score = 0; moves = 30 + 3*A.U('moves'); level = 1; target = 2500; combo = 0; anim = 0;
+  const oLeave = () => { if (mode == 'c' || st == 'quiz') return false; mode = 'c'; oi = -1; oRes = null; rRes = null; rT = 0; st = 'ready'; score = 0; moves = 30 + 3*A.U('moves'); level = 1; target = 2500; combo = 0; anim = 0;
     sel = null; hint = null; drag = null; endAsk = 0; txts = []; parts = []; ban = null; banQ = []; newSk = ''; overT = .35; return true; };
   const oQuitAsk = () => { if (mode != 'o' || st != 'play') return; if (moves == ORD[oi].m || endAsk > 0) { oLeave(); A.sfx('blip'); } else endAsk = 3; };
   const starTo = (q, x, y, r, on) => { q.beginPath(); for (let i=0;i<10;i++) { const a = -Math.PI/2 + i*Math.PI/5, R = i%2 ? r*.46 : r; q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*R, y + Math.sin(a)*R); } q.closePath(); q.lineJoin = 'round'; q.fillStyle = on ? '#F6D45A' : '#CFC8B4'; q.fill(); q.strokeStyle = INK; q.lineWidth = Math.max(1.4, r*.17); q.stroke(); };
@@ -394,7 +414,7 @@ A.register('gems', { mount(host, api){
     const extra = new Set(hit); hit.forEach(key => { const [x,y] = key.split(',').map(Number), cell = B[y][x]; if (cell.sp == 1) for (let i=0;i<N;i++) { extra.add(i+','+y); } if (cell.sp == 2) for (let i=0;i<N;i++) extra.add(x+','+i); if (cell.sp == 3) for (let yy=0;yy<N;yy++) for (let xx=0;xx<N;xx++) if (B[yy][xx].k == cell.k) extra.add(xx+','+yy); });
     const keep = {}; runs.forEach(r => { if (r.len >= 4) { const [x,y] = r.cells[Math.floor(r.len/2)]; keep[x+','+y] = {k:B[y][x].k, sp: r.len >= 5 ? 3 : (r.cells[0][1]==r.cells[1][1] ? 1 : 2)}; } });
     extra.forEach(key => { const [x,y] = key.split(',').map(Number); if (mode == 'o' && !keep[key]) oHit(B[y][x].k); pops.push({x:OX+x*S+S/2, y:OY+y*S+S/2, col:COL[B[y][x].k], t:.4}); B[y][x] = keep[key] ? {...keep[key], dy:0} : null; });
-    const s0 = score; score += Math.round(extra.size * 20 * combo * (combo > 1 ? 1 + .1*A.U('combo') : 1)); sc(score); A.tone(500+combo*90,.08,'triangle',.05); onClear(extra, keep, score - s0);
+    const s0 = score; score += Math.round(extra.size * 20 * combo * (combo > 1 ? 1 + .1*(mode == 'r' ? 0 : A.U('combo')) : 1)); sc(score); A.tone(500+combo*90,.08,'triangle',.05); onClear(extra, keep, score - s0);
     for (let x=0;x<N;x++) { let wy = N-1; for (let y=N-1;y>=0;y--) if (B[y][x]) { const cell = B[y][x]; B[y][x] = null; B[wy][x] = cell; cell.dy = (wy - y)*S; wy--; } for (let y=wy;y>=0;y--) B[y][x] = {k:rnd(), sp:0, dy:(wy+1)*S}; }
     anim = .22; return true; };
   const anyMove = () => { for (let y=0;y<N;y++) for (let x=0;x<N;x++) for (const [dx,dy] of [[1,0],[0,1]]) { const x2=x+dx, y2=y+dy; if (x2>=N||y2>=N) continue; [B[y][x],B[y2][x2]]=[B[y2][x2],B[y][x]]; const ok = find().hit.size>0; [B[y][x],B[y2][x2]]=[B[y2][x2],B[y][x]]; if (ok) return true; } return false; };
@@ -407,19 +427,22 @@ A.register('gems', { mount(host, api){
   const start = () => { if (__skip) { __skip = false; return; } score = 0; moves = 30 + 3*A.U('moves'); level = 1; target = 2500; combo = 0; fill(); for (let k=0;k<A.U('special');k++) { const x = Math.floor(Math.random()*N), y = Math.floor(Math.random()*N); B[y][x].sp = 1 + (k%2); } st = 'play'; api.score(0); };
 
   // ---- 39i: input. One swap goes through doSwap, which calls the old swap() and only adds the slide or the shake-back ----
-  const doSwap = (a, b) => { if (st != 'play' || anim > 0 || !at(a[0],a[1]) || !at(b[0],b[1])) return false; idle = 0; hint = null;
+  const doSwap = (a, b) => { if (st != 'play' || anim > 0 || (mode == 'r' && rT <= 0) || !at(a[0],a[1]) || !at(b[0],b[1])) return false; idle = 0; hint = null;
     const m0 = moves, rb = B[a[1]][a[0]].sp == 3 || B[b[1]][b[0]].sp == 3; swap(a, b);
     if (moves < m0) { run.sw++; if (!rb && !low()) { const ca = B[a[1]][a[0]], cb = B[b[1]][b[0]]; ca.ox = (b[0]-a[0])*S; ca.oy = (b[1]-a[1])*S; cb.ox = -ca.ox; cb.oy = -ca.oy; anim = Math.max(anim, .13); } return true; }
     if (!low()) bad = {a:a.slice(), b:b.slice(), t:.24}; return false; };
   // a saved game continues where it was (39i: the first tap used to do nothing and the second one threw the saved game away)
   const begin = () => { if (helpOpen || overT > 0 || (st != 'ready' && st != 'over')) return;
+    if (mode == 'r') { rStart(); return; }
     if (mode == 'o') { if (oRes && oRes.won) { if (oi + 1 < ORD.length) oStart(oi + 1); else openHelp(1); } else oStart(oi); return; }   // 41q: the next order, the same one again, or the list after the last one
     if (__skip && st == 'ready') { __skip = false; st = 'play'; anim = Math.max(anim, .01); return; }
     __skip = false; start(); badSave = null; run = {sw:0, bc:0, sp:0, gm:0}; pb0 = rn('bs'); saidBest = false; newSk = ''; txts = []; parts = []; ban = null; banQ = []; sel = null; hint = null; idle = 0; cur = [3,3]; };
   const inB = (q, r) => q.x >= r.x && q.x <= r.x+r.w && q.y >= r.y && q.y <= r.y+r.h;
   const inHB = q => q.x >= HB.x && q.x <= HB.x+HB.w && q.y >= HB.y && q.y <= HB.y+HB.h;
   const pd = e => { const q = pt(c, e, w, h); idle = 0; hint = null; kbd = false;
-    if (st != 'play') { if (st == 'quiz' || helpOpen) return; if (inHB(q)) { openHelp(0); return; } if (inB(q, OB)) { openHelp(1); return; } begin(); return; }
+    if (st == 'pause') { if (performance.now() - pauseAt < 350) return; if (inB(q, OB)) rEnd(); else rGo(); return; }
+    if (st != 'play') { if (st == 'quiz' || helpOpen) return; if (inHB(q)) { openHelp(0); return; } if (inB(q, OB)) { openHelp(1); return; } if (inB(q, RB)) { openHelp(2); return; } begin(); return; }
+    if (mode == 'r' && inB(q, PB)) { rPause(); return; }
     if (mode == 'o' && inB(q, EB)) { oQuitAsk(); return; }
     if (anim > 0) return;
     const x = Math.floor((q.x-OX)/S), y = Math.floor((q.y-OY)/S); if (!at(x,y)) { sel = null; return; }
@@ -432,7 +455,9 @@ A.register('gems', { mount(host, api){
   c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu);
   // keys: arrows or W A S D move the frame, Space or Enter picks a gem up, an arrow then swaps it that way
   const offK = A.keys(e => { if (helpOpen || e.ctrlKey || e.metaKey || e.altKey) return false; const k = e.key.length == 1 ? e.key.toLowerCase() : e.key, go = k == ' ' || k == 'Enter';
-    if (st != 'play') { if (go && !e.repeat) begin(); else if (k == 'o' && !e.repeat && st != 'quiz') openHelp(1); return go ? undefined : false; }
+    if (st == 'pause') { if (!e.repeat) { if (k == 'q') { if (performance.now() - pauseAt >= 350) rEnd(); } else if (go) rGo(); } return go || k == 'q' ? undefined : false; }
+    if (st != 'play') { if (go && !e.repeat) begin(); else if (!e.repeat && st != 'quiz' && (k == 'o' || k == 'g' || k == 'h')) openHelp(k == 'o' ? 1 : k == 'g' ? 2 : 0); return go ? undefined : false; }
+    if (mode == 'r' && k == 'q') { if (!e.repeat) rPause(); return; }
     if (mode == 'o' && k == 'q') { if (!e.repeat) oQuitAsk(); return; }
     const d = k == 'ArrowLeft' || k == 'a' ? [-1,0] : k == 'ArrowRight' || k == 'd' ? [1,0] : k == 'ArrowUp' || k == 'w' ? [0,-1] : k == 'ArrowDown' || k == 's' ? [0,1] : null;
     if (!d && !go) return false; kbd = true; idle = 0; hint = null; if (anim > 0) return;
@@ -470,12 +495,13 @@ A.register('gems', { mount(host, api){
   const rr2 = (q, x, y, W, H, r) => { q.beginPath(); if (q.roundRect) q.roundRect(x, y, W, H, r); else q.rect(x, y, W, H); };
   // the table and the wooden tray, drawn once
   const mkBg = alt => { const b = document.createElement('canvas'); b.width = w*2; b.height = h*2; const q = b.getContext('2d'); q.scale(2, 2);
-    q.fillStyle = alt ? '#2C4A40' : '#3A2B3F'; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(255,255,255,.04)'; for (let i=0;i<7;i++) { q.beginPath(); q.moveTo(i*110-60, 0); q.lineTo(i*110-10, 0); q.lineTo(i*110-190, h); q.lineTo(i*110-240, h); q.closePath(); q.fill(); }
-    const X = OX-12, Y = OY-12, W = N*S+24; q.fillStyle = INK; rr2(q, X-2.5, Y-2.5, W+5, W+5, 16); q.fill(); q.fillStyle = alt ? '#B08048' : '#8A5A33'; rr2(q, X, Y, W, W, 14); q.fill();
-    q.strokeStyle = alt ? '#8A5F2E' : '#6E4622'; q.lineWidth = 1.6; q.lineCap = 'round'; q.beginPath(); for (let i=0;i<9;i++) { const yy = Y + 30 + i*50; q.moveTo(X+2.5, yy); q.lineTo(X+7, yy+9); q.moveTo(X+W-6, yy+16); q.lineTo(X+W-2.5, yy+24); const xx = X + 34 + i*50; q.moveTo(xx, Y+2.5); q.lineTo(xx+10, Y+6.5); q.moveTo(xx+18, Y+W-6); q.lineTo(xx+27, Y+W-2.5); } q.stroke();
+    const PA = [['#3A2B3F','#8A5A33','#6E4622','#3F2F46','#35273B'], ['#2C4A40','#B08048','#8A5F2E','#34554A','#2B463D'], ['#27364F','#9C6B4A','#74492E','#31435F','#283852']][alt|0];
+    q.fillStyle = PA[0]; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(255,255,255,.04)'; for (let i=0;i<7;i++) { q.beginPath(); q.moveTo(i*110-60, 0); q.lineTo(i*110-10, 0); q.lineTo(i*110-190, h); q.lineTo(i*110-240, h); q.closePath(); q.fill(); }
+    const X = OX-12, Y = OY-12, W = N*S+24; q.fillStyle = INK; rr2(q, X-2.5, Y-2.5, W+5, W+5, 16); q.fill(); q.fillStyle = PA[1]; rr2(q, X, Y, W, W, 14); q.fill();
+    q.strokeStyle = PA[2]; q.lineWidth = 1.6; q.lineCap = 'round'; q.beginPath(); for (let i=0;i<9;i++) { const yy = Y + 30 + i*50; q.moveTo(X+2.5, yy); q.lineTo(X+7, yy+9); q.moveTo(X+W-6, yy+16); q.lineTo(X+W-2.5, yy+24); const xx = X + 34 + i*50; q.moveTo(xx, Y+2.5); q.lineTo(xx+10, Y+6.5); q.moveTo(xx+18, Y+W-6); q.lineTo(xx+27, Y+W-2.5); } q.stroke();
     q.fillStyle = 'rgba(255,255,255,.16)'; rr2(q, X+10, Y+2.5, W-20, 2.6, 1.3); q.fill();
     q.fillStyle = INK; rr2(q, OX-2.5, OY-2.5, N*S+5, N*S+5, 7); q.fill();
-    q.save(); rr2(q, OX, OY, N*S, N*S, 5); q.clip(); for (let y=0;y<N;y++) for (let x=0;x<N;x++) { q.fillStyle = alt ? ((x+y)%2 ? '#34554A' : '#2B463D') : ((x+y)%2 ? '#3F2F46' : '#35273B'); q.fillRect(OX+x*S, OY+y*S, S, S); } q.restore();
+    q.save(); rr2(q, OX, OY, N*S, N*S, 5); q.clip(); for (let y=0;y<N;y++) for (let x=0;x<N;x++) { q.fillStyle = (x+y)%2 ? PA[3] : PA[4]; q.fillRect(OX+x*S, OY+y*S, S, S); } q.restore();
     return b; };
   const BG = mkBg();
   const pill = (x, y, W, H, fillC, s, tc, fs) => { g.fillStyle = INK; rr2(g, x-2.5, y-2.5, W+5, H+5, H/2+2.5); g.fill(); g.fillStyle = fillC; rr2(g, x, y, W, H, H/2); g.fill(); g.fillStyle = tc || '#015640'; g.font = '700 '+(fs||15)+'px '+A.font; g.textAlign = 'center'; A.FT(g, s, x+W/2, y+H/2+(fs||15)*.36, W-14); };
@@ -483,17 +509,36 @@ A.register('gems', { mount(host, api){
     g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s, i) => A.FT(g, s, w/2, y0+34+i*23, w-24));
     g.fillStyle = INK; rr2(g, HB.x-2.5, HB.y-2.5, HB.w+5, HB.h+5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr2(g, HB.x, HB.y, HB.w, HB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px '+A.font; A.FT(g, 'How to play', w/2, HB.y+23);
     if (stars != null) for (let i=0;i<3;i++) starTo(g, w/2 - 44 + i*44, y0 - 56, 17, i < stars);
-    const oo = ordersOpen(); g.fillStyle = INK; rr2(g, OB.x-2.5, OB.y-2.5, OB.w+5, OB.h+5, 20); g.fill(); g.fillStyle = oo ? '#F6D45A' : '#CFC8B4'; rr2(g, OB.x, OB.y, OB.w, OB.h, 18); g.fill(); g.fillStyle = oo ? INK : '#5B564A'; g.font = '700 15px '+A.font; g.textAlign = 'center'; A.FT(g, 'Gem Orders', w/2 + (oo ? 0 : 10), OB.y+23); if (!oo) lockTo(g, OB.x + 24, OB.y + 18, 7.5); };
+    const oo = ordersOpen(); g.fillStyle = INK; rr2(g, OB.x-2.5, OB.y-2.5, OB.w+5, OB.h+5, 20); g.fill(); g.fillStyle = oo ? '#F6D45A' : '#CFC8B4'; rr2(g, OB.x, OB.y, OB.w, OB.h, 18); g.fill(); g.fillStyle = oo ? INK : '#5B564A'; g.font = '700 15px '+A.font; g.textAlign = 'center'; A.FT(g, 'Gem Orders', w/2 + (oo ? 0 : 10), OB.y+23); if (!oo) lockTo(g, OB.x + 24, OB.y + 18, 7.5);
+    const ro = rushOpen(); g.fillStyle = INK; rr2(g, RB.x-2.5, RB.y-2.5, RB.w+5, RB.h+5, 20); g.fill(); g.fillStyle = ro ? '#C2DFEF' : '#CFC8B4'; rr2(g, RB.x, RB.y, RB.w, RB.h, 18); g.fill(); g.fillStyle = ro ? INK : '#5B564A'; g.font = '700 15px '+A.font; g.textAlign = 'center'; A.FT(g, 'Gem Rush', w/2 + 10, RB.y+23); if (ro) watchTo(g, RB.x + 25, RB.y + 19.5, 8); else lockTo(g, RB.x + 24, RB.y + 18, 7.5);
+    if (!TOUCH) { g.fillStyle = '#D9EFE6'; g.font = '600 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'Keys: H How to play, O Gem Orders, G Gem Rush', w/2, HB.y - 12, w-24); } };
   const closeHelp = () => { if (!helpOpen) return; helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = (tb, keepT) => { if (helpOpen || st == 'play' || st == 'quiz') return; helpOpen = true; helpTab = tb == 1 ? 1 : 0; if (!keepT) helpAt = performance.now(); backDown = false; const mk = (tag, css, s) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (s != null) e.textContent = s; return e; };
+  const openHelp = (tb, keepT) => { if (helpOpen || st == 'play' || st == 'quiz' || st == 'pause') return; helpOpen = true; helpTab = tb == 1 ? 1 : tb == 2 ? 2 : 0; if (!keepT) { helpAt = performance.now(); tabKey = false; } backDown = false; const mk = (tag, css, s) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (s != null) e.textContent = s; return e; };
     const pic = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;display:block;margin:0 auto;flex:none'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'gm-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:458px;max-height:512px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => { backDown = false; e.stopPropagation(); }; helpEl.onpointerdown = e => { backDown = e.target == helpEl; }; helpEl.onclick = e => { if (e.target == helpEl && backDown && !fresh()) closeHelp(); };   // 41q: only a press that began on the backdrop closes the card
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => { backDown = false; tabKey = false; e.stopPropagation(); }; helpEl.onpointerdown = e => { backDown = e.target == helpEl; }; helpEl.onclick = e => { if (e.target == helpEl && backDown && !fresh()) closeHelp(); };   // 41q: only a press that began on the backdrop closes the card
     const line = (hd, tx) => { const d = mk('div', 'font-size:12.5px;line-height:1.26;margin:0 0 3px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
     const head = s => card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:5px 0 3px', s));
-    { const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 5px'); [['How to play', 0], ['Gem Orders', 1]].forEach(([s, i]) => { const bt = mk('button', 'flex:1;border:'+(helpTab == i ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(helpTab == i ? '#F6E3A1' : '#EDE9D8')+';padding:'+(helpTab == i ? '2.5px' : '4px')+' 2px;font-family:'+A.font+';font-weight:700;font-size:14px;color:#015640;cursor:pointer', s); bt.dataset.gp = 'gm-tab'+i; bt.dataset.go = '1'; bt.onclick = () => { if (fresh() || helpTab == i) return; closeHelp(); openHelp(i, 1); }; tabs.appendChild(bt); }); card.appendChild(tabs); }
+    { const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 5px'); [['How to play', 0], ['Gem Orders', 1], ['Gem Rush', 2]].forEach(([s, i]) => { const bt = mk('button', 'flex:1;border:'+(helpTab == i ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(helpTab == i ? '#F6E3A1' : '#EDE9D8')+';padding:'+(helpTab == i ? '2.5px' : '4px')+' 2px;font-family:'+A.font+';font-weight:700;font-size:14px;color:#015640;cursor:pointer', s); bt.dataset.gp = 'gm-tab'+i; bt.dataset.go = '1'; bt.onclick = e => { if (fresh() || helpTab == i) return; const byKey = e && e.detail === 0; closeHelp(); openHelp(i, 1); if (byKey && helpEl) { const nb = helpEl.querySelector('[data-gp=gm-tab'+i+']'); if (nb) nb.focus(); } }; tabs.appendChild(bt); }); card.appendChild(tabs); }
     const okBtn = () => { const ok = mk('button', 'display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'gm-ok'; ok.onclick = () => { if (!fresh()) closeHelp(); }; return ok; };
+    if (helpTab == 2) { const open = rushOpen(), can = open && !__skip, rb = rn('rb');
+      card.appendChild(pic(150, 46, q => { watchTo(q, 26, 26, 14); gemTo(q, 0, 66, 25, 12, skin, 0, 0); gemTo(q, 3, 97, 25, 12, skin, 1, 0); gemTo(q, 4, 128, 25, 12, skin, 0, 0); }));
+      line('Beat the clock.', 'You have '+R_T+' seconds and as many swaps as you like. Line up 3 or more of a kind, as fast as you can. Five kinds of gem, no heart.');
+      line('More time.', 'Every special gem you make (line up 4 or 5) adds '+R_ADD+' seconds. The clock never holds more than '+R_MAX+'.');
+      line('Pause.', (TOUCH ? 'Tap the clock at the top right.' : 'Click the clock at the top right, or press Q.')+' The tray is covered while you wait, and the rush also pauses by itself when you leave the window.');
+      line('Just for fun.', 'A rush gives no points for the arcade and no tickets, upgrades do not count in it, and a rush is not saved if you leave in the middle.'+(TOUCH ? '' : ' G opens this page.'));
+      line('Stars.', R_STAR.map((v, i) => (i+1)+(i ? ' stars' : ' star')+' at '+v.toLocaleString('en-US')).join(', ')+' points.');
+      const nt = mk('div', 'font-size:12px;font-weight:700;margin:4px 0 4px;color:#A8432F', !open ? 'Locked. Reach a best score of '+R_NEED.toLocaleString('en-US')+' in Gem Match (your best: '+A.fmt(rn('bs'))+').' : __skip ? 'Continue or finish your saved game first.' : ''); nt.dataset.gp = 'gm-rnote'; if (!nt.textContent) nt.style.display = 'none'; card.appendChild(nt);
+      head('Your rush records on this device');
+      const grid = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center'); grid.dataset.gp = 'gm-rrec';
+      [['Best rush', 'rb'], ['Longest chain', 'rc'], ['Rushes finished', 'rf']].forEach(([n, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); d.append(mk('div', 'font-size:14px;font-weight:700;line-height:1.15', A.fmt(rn(k))), mk('div', 'font-size:9.5px;font-weight:600', n)); d.firstChild.dataset.rec = k; grid.appendChild(d); });
+      { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 1px'); const sr = pic(58, 18, q => { for (let j=0;j<3;j++) starTo(q, 11 + j*18, 9, 7, j < rStars(rb)); }); sr.dataset.stars = rStars(rb); d.append(sr, mk('div', 'font-size:9.5px;font-weight:600', 'Stars')); grid.appendChild(d); }
+      card.appendChild(grid);
+      const foot = mk('div', 'display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap'); card.appendChild(foot);
+      { const go = mk('button', 'display:block;margin:7px 0 0;border:1.5px solid '+INK+';border-radius:999px;padding:5px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:'+(can ? 'pointer' : 'default')+';background:'+(can ? '#C2DFEF' : '#EDE9D8')+';color:'+INK+';opacity:'+(can ? 1 : .55), 'Start a rush'); go.dataset.gp = 'gm-rstart'; go.dataset.open = can ? '1' : '0'; go.dataset.go = can ? '1' : '0'; go.onclick = () => { if (fresh()) return; rStart(); }; foot.appendChild(go); }
+      if (mode != 'c') { const bk = mk('button', 'display:block;margin:7px 0 0;border:1.5px solid '+INK+';border-radius:999px;padding:5px 20px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#EDE9D8;color:#015640', 'Back to Gem Match'); bk.dataset.gp = 'gm-classic'; bk.dataset.go = '1'; bk.onclick = () => { if (fresh()) return; closeHelp(); oLeave(); }; foot.appendChild(bk); }
+      { const ok = okBtn(); ok.style.margin = '7px 0 0'; foot.appendChild(ok); } helpEl.appendChild(card); wrap.appendChild(helpEl); return; }
     if (helpTab == 1) { const open = ordersOpen(), stv = oStars(), can = open && !__skip;
       line('Fill the order.', 'The slip at the top shows the gems to collect. Get them all before the moves run out. A striped gem on the slip means: make special gems (line up 4 or 5).');
       line('Stars.', 'Fewer moves earn more stars, up to 3. A filled order opens the next one. Fill all 10 for the Faceted gem look.');
@@ -509,12 +554,12 @@ A.register('gems', { mount(host, api){
         bt.append(tx, sr); bt.onclick = () => { if (fresh()) return; oStart(i); }; grid.appendChild(bt); });
       card.appendChild(grid);
       const foot = mk('div', 'display:flex;justify-content:center;align-items:center;gap:10px'); card.appendChild(foot);
-      if (mode == 'o') { const bk = mk('button', 'display:block;margin:7px 0 0;border:1.5px solid '+INK+';border-radius:999px;padding:5px 20px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#EDE9D8;color:#015640', 'Back to Gem Match'); bk.dataset.gp = 'gm-classic'; bk.dataset.go = '1'; bk.onclick = () => { if (fresh()) return; closeHelp(); oLeave(); }; foot.appendChild(bk); }
+      if (mode != 'c') { const bk = mk('button', 'display:block;margin:7px 0 0;border:1.5px solid '+INK+';border-radius:999px;padding:5px 20px;font-family:'+A.font+';font-weight:700;font-size:13px;cursor:pointer;background:#EDE9D8;color:#015640', 'Back to Gem Match'); bk.dataset.gp = 'gm-classic'; bk.dataset.go = '1'; bk.onclick = () => { if (fresh()) return; closeHelp(); oLeave(); }; foot.appendChild(bk); }
       { const ok = okBtn(); ok.style.margin = '7px 0 0'; foot.appendChild(ok); } helpEl.appendChild(card); wrap.appendChild(helpEl); return; }
     line('Swap.', (TOUCH ? 'Tap a gem, then a gem beside it. Or slide a gem toward the one beside it.' : 'Click a gem, then a gem beside it, or drag it there. Keys: arrows or W A S D move the frame, Space picks a gem up, an arrow swaps it.')+' A swap only counts if it lines up 3 or more of a kind.');
     line('Chains.', 'When falling gems line up again, that is a chain. Every step of a chain scores more.');
     line('Moves.', 'Each swap costs a move. Reach the level score for 20 more moves. From level 3 a sixth gem, the heart, joins in. If no swap is possible, the tray is filled fresh.');
-    line('Gem Orders.', 'A second game with its own stars, on the other page. It opens at a best score of 1,000.');
+    line('More games.', 'Gem Orders opens at a best score of 1,000, Gem Rush at 2,000. Each has its own page.');
     const sp = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0 2px'); sp.dataset.gp = 'gm-sp';
     [[0, 1, 'Line up 4 across: a striped gem. It clears its whole row.'], [3, 2, 'Line up 4 up and down: it clears its whole column.'], [4, 3, 'Line up 5: a rainbow ring. Swap it with a gem and every gem of that kind goes.']].forEach(([k, s, tx]) => { const d = mk('div', 'display:flex;align-items:center;gap:4px;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:2px 4px;font-size:10.5px;line-height:1.2;font-weight:600'); d.append(pic(40, 40, q => gemTo(q, k, 20, 20, 11.5, 'plain', s, .3)), mk('div', '', tx)); sp.appendChild(d); });
     card.appendChild(sp);
@@ -530,7 +575,7 @@ A.register('gems', { mount(host, api){
     card.appendChild(okBtn());
     helpEl.appendChild(card); wrap.appendChild(helpEl); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the tray under it
-  const helpKey = e => { if (!helpOpen) return; const ae = document.activeElement; if (e.key != 'Escape' && ae && ae.tagName == 'BUTTON' && ae.dataset.go == '1' && helpEl && helpEl.contains(ae)) {   /* 41q: a focused button that does something keeps Enter and Space */ e.stopPropagation(); return; } if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(Arrow|[wasdWASD]$)/.test(e.key)) e.stopPropagation(); };
+  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Tab') tabKey = true;   /* 43r: only a button reached with Tab keeps Enter and Space; after a mouse click they close the card as before */ const ae = document.activeElement; if (e.key != 'Escape' && ae && ae.tagName == 'BUTTON' && ae.dataset.go == '1' && helpEl && helpEl.contains(ae) && tabKey) {   /* 41q: a focused button that does something keeps Enter and Space */ e.stopPropagation(); return; } if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if (/^(Arrow|[wasdWASD]$)/.test(e.key)) e.stopPropagation(); };
   window.addEventListener('keydown', helpKey, true);
   const fx = dt => { overT = Math.max(0, overT-dt); shT = Math.max(0, shT-dt); txts.forEach(q => { q.t -= dt; q.y -= 26*dt; }); txts = txts.filter(q => q.t > 0);
     parts.forEach(q => { q.t -= dt; q.x += q.vx*dt; q.y += q.vy*dt; q.vy += 300*dt; }); parts = parts.filter(q => q.t > 0);
@@ -541,13 +586,15 @@ A.register('gems', { mount(host, api){
     if (st == 'play' && anim <= 0) { idle += dt; if (idle > 7 && !hint) { hint = findMove() || null; if (!hint) idle = 0; } } };
 
   const offL = A.loop(dt => { t += dt; fx(dt);
+    if (st == 'play' && mode == 'r') { const r0 = rT; rT = Math.max(0, rT - dt); if (rT > 0 && rT <= 5 && Math.ceil(rT) != Math.ceil(r0)) A.tone(880,.05,'square',.03); if (rT <= 0 && anim <= 0) rEnd(); }
     if (st == 'play') { if (anim > 0) { anim -= dt; for (let y=0;y<N;y++) for (let x=0;x<N;x++) if (B[y][x]) { const q = B[y][x], d0 = q.dy; q.dy = Math.max(0, d0 - 900*dt); if (d0 > 0 && q.dy == 0 && !low()) q.sq = .16;   /* 41q: a gem squashes a little where it lands */ } if (anim <= 0) { if (!clear()) { combo = 0;
           if (mode == 'o') oAfter();
+          else if (mode == 'r') { if (rT <= 0) rEnd(); else if (!anyMove()) { fill(); onFresh(); } }
           else if (score >= target) { level++; target = Math.round(target*2.2); moves += 20; A.sfx('win'); onLevel(); }
           else if (moves <= 0) { st = 'quiz'; sel = null; learn2(host, api, 'OUT OF MOVES! ANSWER FOR 5 MORE', () => { moves += 5; st = 'play'; }, () => { st = 'over'; A.sfx('over'); stat(api,'gemsBest',score,'max'); endRun(); api.over(score); }); }
           else if (!anyMove()) { fill(); onFresh(); } } } } }
     for (const q of pops) q.t -= dt; pops = pops.filter(q => q.t > 0);
-    g.drawImage(mode == 'o' && BG2 ? BG2 : BG, 0, 0, w, h);
+    g.drawImage(mode == 'o' && BG2 ? BG2 : mode == 'r' && BG3 ? BG3 : BG, 0, 0, w, h);
     g.save(); if (shT > 0 && !low()) g.translate((Math.random()-.5)*5, (Math.random()-.5)*5);
     g.save(); g.beginPath(); g.rect(OX, OY, N*S, N*S); g.clip();
     if (B) { if (sel && st == 'play') { const px = OX+sel[0]*S, py = OY+sel[1]*S; g.fillStyle = 'rgba(246,212,90,.28)'; g.fillRect(px, py, S, S); }
@@ -566,16 +613,24 @@ A.register('gems', { mount(host, api){
     // top strip: score, the level bar (or a banner), moves
     if (mode == 'o') pill(EB.x, EB.y, EB.w, EB.h, st == 'play' && endAsk > 0 ? '#F3B3A0' : '#FBF7EE', st != 'play' ? 'Order '+(oi+1) : endAsk > 0 ? (TOUCH ? 'Tap again to end' : 'Again to end') : 'End order', st == 'play' && endAsk > 0 ? '#A8432F' : '#015640', 13);
     else pill(14, 11, 126, 34, '#FBF7EE', 'Score '+A.fmt(score), '#015640', score > 99999 ? 13 : 15);
-    const lowM = moves <= 3 && st == 'play'; pill(w-140, 11, 126, 34, lowM ? (Math.floor(t*3)%2 ? '#F3B3A0' : '#FBF7EE') : '#FBF7EE', moves == 1 && st == 'play' ? 'LAST MOVE' : 'Moves '+moves, lowM ? '#A8432F' : '#015640');
+    if (mode == 'r') { const lowT = rT <= 10 && st == 'play', run2 = st == 'play'; pill(PB.x, PB.y, PB.w, PB.h, lowT && Math.floor(t*3)%2 ? '#F3B3A0' : '#FBF7EE', '', '#015640'); watchTo(g, PB.x + 19, PB.y + 18.5, 8.5); g.fillStyle = lowT ? '#A8432F' : '#015640'; g.font = '700 16px '+A.font; g.textAlign = 'center'; A.FT(g, clock(rT), PB.x + 62, PB.y + 23);
+      if (run2) { g.fillStyle = INK; rr2(g, PB.x + 95, PB.y + 9, 6, 16, 2); g.fill(); rr2(g, PB.x + 105, PB.y + 9, 6, 16, 2); g.fill(); } }
+    else { const lowM = moves <= 3 && st == 'play'; pill(w-140, 11, 126, 34, lowM ? (Math.floor(t*3)%2 ? '#F3B3A0' : '#FBF7EE') : '#FBF7EE', moves == 1 && st == 'play' ? 'LAST MOVE' : 'Moves '+moves, lowM ? '#A8432F' : '#015640'); }
     if (ban) { const a = Math.max(0, Math.min(1, ban.t*3, (1.8-ban.t)*5)); g.globalAlpha = a; pill(151, 11, 178, 34, '#F6D45A', ban.txt, INK, 13); g.globalAlpha = 1; }
     else if (mode == 'o') { const o = ORD[oi], ks = oKeys(o), sw = 178/ks.length; g.fillStyle = INK; rr2(g, 148.5, 8.5, 183, 39, 10); g.fill(); g.fillStyle = '#FBF7EE'; rr2(g, 151, 11, 178, 34, 8); g.fill();
       ks.forEach((k, i) => { const x0 = 151 + i*sw + (sw - 59)/2, have = Math.min(o.need[k], oHave(k)), tx0 = x0 + (k == 'sp' ? 31 : 27); if (k == 'sp') gemTo(g, 1, x0 + 15, 28, 5.6, 'plain', 1, 0); else gemTo(g, +k, x0 + 14, 28, 8, 'plain', 0, 0);
         if (have >= o.need[k]) tickTo(g, tx0 + 9, 28, 7); else { g.fillStyle = '#015640'; g.font = '700 12.5px '+A.font; g.textAlign = 'left'; A.FT(g, have+'/'+o.need[k], tx0, 32.5, 30); } }); }
+    else if (mode == 'r') { g.fillStyle = '#DCE8F5'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, rn('rb') ? 'Gem Rush: best '+A.fmt(rn('rb')) : 'Gem Rush', w/2, 23, 176); g.fillStyle = INK; rr2(g, 153.5, 28.5, 173, 15, 7.5); g.fill(); g.fillStyle = '#3F5273'; rr2(g, 156, 31, 168, 10, 5); g.fill(); const k = Math.max(0, Math.min(1, rT/R_T)); if (k > 0) { g.fillStyle = rT <= 10 ? '#F3B3A0' : '#C2DFEF'; rr2(g, 156, 31, Math.max(10, 168*k), 10, 5); g.fill(); } }
     else { g.fillStyle = '#EADFF0'; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'Level '+level+': reach '+A.fmt(target), w/2, 23, 176); g.fillStyle = INK; rr2(g, 153.5, 28.5, 173, 15, 7.5); g.fill(); g.fillStyle = '#5A4660'; rr2(g, 156, 31, 168, 10, 5); g.fill(); const k = Math.max(0, Math.min(1, score/target)); if (k > 0) { g.fillStyle = '#F6D45A'; rr2(g, 156, 31, Math.max(10, 168*k), 10, 5); g.fill(); } }
     if (st == 'ready') overlay(__skip ? 'SAVED GAME' : 'GEM MATCH', __skip ? [A.fmt(score)+' points, level '+level, moves+(moves == 1 ? ' move left' : ' moves left'), TOUCH ? 'Tap to continue' : 'Space or click to continue'] : ['Swap two gems to line up 3 or more of a kind.', TOUCH ? 'Tap a gem, then one beside it. Or slide it.' : 'Click or drag a gem. Keys: arrows, then Space.', '4 in a line makes a striped gem, 5 a rainbow ring.', TOUCH ? 'Tap to start' : 'Space or click to start']);
     if (st == 'over' && overT <= 0 && mode == 'o' && oRes) { const o = ORD[oi], last = oi + 1 >= ORD.length;
       if (oRes.won) overlay('ORDER FILLED', ['Order '+(oi+1)+': '+o.n, 'Filled in '+oRes.used+' of '+o.m+' moves', oRes.stars == 3 ? 'Three stars!' : 'Three stars: '+o.a+' moves or fewer'].concat(newSk ? ['New look: '+newSk] : [], [last ? (TOUCH ? 'Tap for the order list' : 'Space or click for the order list') : (TOUCH ? 'Tap for the next order' : 'Space or click for the next order')]), '#F6D45A', oRes.stars);
       else overlay('OUT OF MOVES', ['Order '+(oi+1)+': '+o.n, 'Still needed: '+oRes.miss, TOUCH ? 'Tap to try again' : 'Space or click to try again'], '#F3B3A0', 0); }
+    else if (st == 'over' && overT <= 0 && mode == 'r' && rRes) { const nx = R_STAR.find(v => rRes.score < v);
+      overlay(rRes.left > 0 ? 'RUSH ENDED' : 'TIME IS UP', [A.fmt(rRes.score)+' points', rRes.best && rRes.was > 0 ? 'A new best rush! It was '+A.fmt(rRes.was) : 'Best rush '+A.fmt(Math.max(rRes.was, rRes.score)), 'Longest chain '+run.bc+', special gems '+run.sp, nx ? 'Next star at '+A.fmt(nx)+' points' : 'Three stars!', TOUCH ? 'Tap for another rush' : 'Space or click for another rush'], '#C2DFEF', rRes.stars); }
+    else if (st == 'pause') { g.fillStyle = '#27364F'; g.fillRect(0, 54, w, h - 54); g.textAlign = 'center'; g.fillStyle = '#C2DFEF'; g.font = '700 34px '+A.font; A.FT(g, 'PAUSED', w/2, 190); watchTo(g, w/2, 112, 22);
+      g.fillStyle = '#fff'; g.font = '500 15px '+A.font; [A.fmt(score)+' points, '+clock(rT)+' left', 'The tray is covered while you wait.', TOUCH ? 'Tap to go on' : 'Space, Enter or a click goes on'].forEach((s, i) => A.FT(g, s, w/2, 226 + i*23, w-24));
+      g.fillStyle = INK; rr2(g, OB.x-2.5, OB.y-2.5, OB.w+5, OB.h+5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr2(g, OB.x, OB.y, OB.w, OB.h, 18); g.fill(); g.fillStyle = '#A8432F'; g.font = '700 15px '+A.font; A.FT(g, TOUCH ? 'End the rush' : 'End the rush (Q)', w/2, OB.y+23); }
     else if (st == 'over' && overT <= 0) overlay('OUT OF MOVES', [A.fmt(score)+' points, level '+level, 'Best '+A.fmt(rn('bs'))+', longest chain '+run.bc, 'Gems cleared '+A.fmt(run.gm)+', special gems '+run.sp].concat(newSk ? ['New look: '+newSk] : [], [TOUCH ? 'Tap to play again' : 'Space or click to play again']), '#F6D45A');
     g.strokeStyle = INK; g.lineWidth = 4; rr2(g, 2, 2, w-4, h-4, 11); g.stroke(); });
   // ---- save & resume (Save & leave, reloads, closing the browser) ----
@@ -586,11 +641,11 @@ A.register('gems', { mount(host, api){
       if (!okB || !num(R0.score) || !num(R0.moves) || !num(R0.level) || !num(R0.target) || !(R0.score < 1e15 && R0.moves < 1e6 && R0.level >= 1 && R0.level < 1e5 && R0.target > 0)) throw new Error('not a Gem Match board');
       B = R0.B.map(r => r.map(q => ({k:q.k|0, sp:q.sp|0, dy:0}))); ({score, moves, level, target} = R0); run = {sw:Math.max(0, R0.sw|0), bc:Math.max(0, R0.bc|0), sp:Math.max(0, R0.spn|0), gm:Math.max(0, R0.gm|0)}; anim = 0; combo = 0; api.score(score); __skip = true; st = 'ready'; } catch(e) { badSave = R0; console.warn('[save] gems: the saved game cannot be read, it is left untouched', e); } } }
   skin = skNow();
-  A._dbg = A._dbg || {}; A._dbg.gems = { gp: () => ({mode, oi, og:Object.assign({}, og), oMade, oRes, endAsk, OB, EB, oo:ordersOpen(), stars:oStars(), done:oDone(), left:mode == 'o' ? oLeft() : -1, helpTab, bad2:!!badSave, sq:B ? B.some(r => r.some(q => q && q.sq > 0)) : false, st, score, moves, level, target, sel, cur, kbd, anim, combo, skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, skip:__skip, txts:txts.map(q => q.s), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, shT, hint, bad:!!bad, idle, run, OX, OY, S,
+  A._dbg = A._dbg || {}; A._dbg.gems = { gp: () => ({rT, rRes, RB, PB, ro:rushOpen(), R:{R_NEED, R_T, R_MAX, R_ADD, R_STAR}, mode, oi, og:Object.assign({}, og), oMade, oRes, endAsk, OB, EB, oo:ordersOpen(), stars:oStars(), done:oDone(), left:mode == 'o' ? oLeft() : -1, helpTab, bad2:!!badSave, sq:B ? B.some(r => r.some(q => q && q.sq > 0)) : false, st, score, moves, level, target, sel, cur, kbd, anim, combo, skin, newSk, rec:REC, recBad, HB, touch:TOUCH, helpOpen, overT, skip:__skip, txts:txts.map(q => q.s), ban:ban ? ban.txt : '', banQ:banQ.slice(), parts:parts.length, shT, hint, bad:!!bad, idle, run, OX, OY, S,
       k:B ? B.map(r => r.map(q => q ? q.k : -1)) : null, sp:B ? B.map(r => r.map(q => q ? q.sp|0 : 0)) : null, off:B ? B.some(r => r.some(q => q && (q.ox || q.oy))) : false, hits:B ? find().hit.size : 0, move:B ? findMove() : null}),
-    help: tb => openHelp(tb), order: i => oStart(i), leave: () => oLeave(), ORD, snap: () => snapNow(), swap: (a, b) => doSwap(a, b), art: {gemTo},
-    set: o => { if (o.rec) { Object.assign(REC, o.rec); saveRec(); skin = skNow(); } if (o.og) og = o.og; if (o.oMade != null) oMade = o.oMade; if (o.helpAt != null) helpAt = o.helpAt; if (o.k) { B = o.k.map((r, y) => r.map((k, x) => ({k, sp:o.sp ? o.sp[y][x] : 0, dy:0}))); anim = 0; combo = 0; sel = null; hint = null; } if (o.moves != null) moves = o.moves; if (o.score != null) { score = o.score; api.score(score); } if (o.level != null) level = o.level; if (o.target != null) target = o.target; if (o.overT != null) overT = o.overT; if (o.idle != null) idle = o.idle; if (o.anim != null) anim = o.anim; } };
-  return () => { offL(); offK(); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', pu); c.removeEventListener('pointercancel', pu); window.removeEventListener('keydown', helpKey, true); closeHelp(); saveRec(); if (A._dbg && A._dbg.gems) delete A._dbg.gems; };
+    help: tb => openHelp(tb), rush: () => rStart(), rpause: () => rPause(), art2: {watchTo}, order: i => oStart(i), leave: () => oLeave(), ORD, snap: () => snapNow(), swap: (a, b) => doSwap(a, b), art: {gemTo},
+    set: o => { if (o.rec) { Object.assign(REC, o.rec); saveRec(); skin = skNow(); } if (o.og) og = o.og; if (o.oMade != null) oMade = o.oMade; if (o.helpAt != null) helpAt = o.helpAt; if (o.k) { B = o.k.map((r, y) => r.map((k, x) => ({k, sp:o.sp ? o.sp[y][x] : 0, dy:0}))); anim = 0; combo = 0; sel = null; hint = null; } if (o.moves != null) moves = o.moves; if (o.score != null) { score = o.score; api.score(score); } if (o.level != null) level = o.level; if (o.target != null) target = o.target; if (o.overT != null) overT = o.overT; if (o.idle != null) idle = o.idle; if (o.anim != null) anim = o.anim; if (o.rT != null) rT = o.rT; if (o.pauseAt != null) pauseAt = o.pauseAt; } };
+  return () => { offL(); offK(); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', pu); c.removeEventListener('pointercancel', pu); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('blur', rBlur); document.removeEventListener('visibilitychange', rAway); closeHelp(); saveRec(); if (A._dbg && A._dbg.gems) delete A._dbg.gems; };
 }});
 
 // =====================================================================================================
