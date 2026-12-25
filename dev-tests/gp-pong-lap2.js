@@ -20,7 +20,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.MB.x + r.MB.w/2, r.MB.y + r.MB.h/2)); await p.waitForTimeout(250);
  let c = await card(p); r = await H('return g');
- ok('the locked button opens the Wall Rally page with the lock note and no play button, and starts nothing', c && c.lock && !c.go && /finish 2 Pong matches/.test(c.txt) && /0 of 2/.test(c.txt) && c.wrecs == '0,0,0' && c.tabs == 2 && !c.emoji && r.mode == 'c' && r.st == 'ready' && r.helpPage == 1, {c, st:r.st});
+ ok('the locked button opens the Wall Rally page with the lock note and no play button, and starts nothing', c && c.lock && !c.go && /finish 2 Pong matches/.test(c.txt) && /0 of 2/.test(c.txt) && c.wrecs == '0,0,0' && c.tabs == 3 && !c.emoji && r.mode == 'c' && r.st == 'ready' && r.helpPage == 1, {c, st:r.st});
  ok('the Wall Rally page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
