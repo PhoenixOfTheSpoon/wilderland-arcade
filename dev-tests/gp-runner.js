@@ -1,5 +1,6 @@
 // Games Polish, lap 1: Trail Runner (40h). Drawn trail, How to play card, keys and fingers, feel, signposts and sky, records, coats, the save after a reload.
 const L = require('./lib.js'); const { devices } = require('playwright'); const fs = require('fs');
+// 44r (lap 3): the card has three tabs and six coats (Creek Dash, the River coat); those expectations were updated here.
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
  let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
  const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.runner(), g = h.gp(); ' + s + ' })()');
@@ -22,7 +23,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await W(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, pictures, records, coats, no emoji', r && /How to play/.test(r.txt) && /Space, W or the up arrow/.test(r.txt) && /double jump/.test(r.txt) && /Hold the down arrow or S/.test(r.txt) && /20 for an acorn/.test(r.txt) && /Hanging log: duck/.test(r.txt) && r.pics == 6 && r.recs == '0|0 m|0|0|0|0' && r.sks == 'rust1,moss0,dusk0,gold0,frost0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, pictures, records, coats, no emoji', r && /How to play/.test(r.txt) && /Space, W or the up arrow/.test(r.txt) && /double jump/.test(r.txt) && /Hold the down arrow or S/.test(r.txt) && /20 for an acorn/.test(r.txt) && /Hanging log: duck/.test(r.txt) && r.pics == 6 && r.recs == '0|0 m|0|0|0|0' && r.sks == 'rust1,moss0,dusk0,gold0,frost0,river0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && {sh:r.sh, ch:r.ch});
  ok('opening the card did not start a run', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -99,7 +100,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('a finished run leaves nothing saved', (await saved(p)) == null, await saved(p));
  if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.keyboard.up(' '); r = await H('return g'); await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await W(250); r = await card(p);
- ok('the card from the end screen shows the records and the open coat, and still fits', r && r.sks == 'rust1,moss1,dusk0,gold0,frost0' && /^[\d,]+\|[\d,]+ m\|\d+\|\d+\|[\d,]+\|1$/.test(r.recs) && r.sh <= r.ch + 1, r);
+ ok('the card from the end screen shows the records and the open coat, and still fits', r && r.sks == 'rust1,moss1,dusk0,gold0,frost0,river0' && /^[\d,]+\|[\d,]+ m\|\d+\|\d+\|[\d,]+\|1$/.test(r.recs) && r.sh <= r.ch + 1, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
  await W(300); await p.click('[data-sk=rust]', {force:true}); await W(150); ok('an open coat can be picked', (await H('return g.coat')) == 'rust' && JSON.parse(await lsRec(p)).sk == 'rust');
  await p.keyboard.press('Enter'); await W(150); await p.keyboard.press('Enter'); await W(150); r = await H('return g');

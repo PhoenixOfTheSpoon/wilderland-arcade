@@ -1,5 +1,6 @@
 // Games Polish, lap 2: Trail Runner (42r). The pause (round button, leaving the window; a paused run is the saved run), Acorn Hunt (60 s, own records,
 // no hearts, points, tickets or saves, opens after 3 runs), golden acorns, mud, card tabs, the Frost coat, and that Trail Runner itself is as before.
+// 44r (lap 3): the card has three tabs and six coats (Creek Dash, the River coat); those expectations were updated here.
 const L = require('./lib.js'); const { devices } = require('playwright'); const fs = require('fs');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
  let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
@@ -21,16 +22,16 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: Trail Runner, two buttons side by side, Acorn Hunt locked', r.st == 'ready' && r.mode == 'run' && !r.hOpen && r.HUNT_NEED == 3 && r.HN.x > r.HB.x + r.HB.w && r.HN.x + r.HN.w < 560 && r.HB.x > 0, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, ...mid(r.HN))); await W(250); c = await card(p); r = await H('return g');
- ok('the locked Acorn Hunt button opens its card page and starts nothing', c && c.tabs == '01' && c.lock && !c.go && /Opens after 3 runs of Trail Runner. You have run 0\./.test(c.txt) && /60 seconds/.test(c.txt) && /Golden acorns/.test(c.txt) && /pays no points or tickets/.test(c.txt) && c.hrec == '0|0|0' && /150 hunt acorns in all. You have 0\./.test(c.frost) && !c.bad && r.st == 'ready' && r.mode == 'run', c);
+ ok('the locked Acorn Hunt button opens its card page and starts nothing', c && c.tabs == '010' && c.lock && !c.go && /Opens after 3 runs of Trail Runner. You have run 0\./.test(c.txt) && /60 seconds/.test(c.txt) && /Golden acorns/.test(c.txt) && /pays no points or tickets/.test(c.txt) && c.hrec == '0|0|0' && /150 hunt acorns in all. You have 0\./.test(c.frost) && !c.bad && r.st == 'ready' && r.mode == 'run', c);
  ok('the Acorn Hunt page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis && c.pics == 3, c && {sh:c.sh, ch:c.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await W(300); await p.click('[data-tab=help]'); await W(250); c = await card(p);
- ok('the How to play tab: five coats, the pause is named, still fits', c && c.tabs == '10' && c.sks == 'rust1,moss0,dusk0,gold0,frost0' && /Pause\. The round button next to the score\./.test(c.txt) && /150 hunt acorns/.test(c.txt) && c.sh <= c.ch + 1 && !c.bad, c);
+ ok('the How to play tab: five coats, the pause is named, still fits', c && c.tabs == '100' && c.sks == 'rust1,moss0,dusk0,gold0,frost0,river0' && /Pause\. The round button next to the score\./.test(c.txt) && /150 hunt acorns/.test(c.txt) && c.sh <= c.ch + 1 && !c.bad, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await W(300); await p.focus('[data-tab=hunt]'); await p.keyboard.press('Enter'); await W(250); c = await card(p);
- ok('Enter on a focused tab presses it, the card stays', c && c.tabs == '01', c);
+ ok('Enter on a focused tab presses it, the card stays', c && c.tabs == '010', c);
  await p.keyboard.press('Escape'); await W(200); ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
- await p.keyboard.press('h'); await W(250); c = await card(p); ok('H while it is locked opens the same page', c && c.tabs == '01' && c.lock, c); await p.keyboard.press('Escape'); await W(200);
+ await p.keyboard.press('h'); await W(250); c = await card(p); ok('H while it is locked opens the same page', c && c.tabs == '010' && c.lock, c); await p.keyboard.press('Escape'); await W(200);
  // ---- the pause in Trail Runner ----
  await p.keyboard.press(' '); await W(300); await H('h.set({clear:1}); return 1'); r = await H('return g');
  ok('Space starts a run of Trail Runner', r.st == 'play' && r.mode == 'run' && !r.paused, r);
