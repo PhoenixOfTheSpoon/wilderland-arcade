@@ -6,6 +6,8 @@
 // the ending cannot be lost, a save is never thrown away, found secrets get a star, How to play card with the Keeper's journal and six stamps.
 // 42c (Games Polish lap 2): Keeper's Rounds (a second, harder riddle in every place after the story is finished once; no tickets, no score; done rounds in the save as `r2`),
 // the Hint button helps with secrets once a place is solved, the idle line counts the secrets left, a drawn Juniper, gold seals, small scene animations (Animations on only).
+// 44e (Games Polish lap 3): richer scenes (24 new drawn things and background detail), Juniper's checklist (four named things to find in every solved place; no tickets, no score;
+// ticked things in the save as `ck`), a third card tab, the H key, the keyboard keeps its place on the card's tabs.
 (function(){
 const A = window.Arcade, C = A.C;
 const stat = (api,k,v,m) => { try { api.stat && api.stat(k,v,m); } catch(e){} };
@@ -143,6 +145,46 @@ const DRAW = {
     +(S.solved.vault ? '<g transform="translate(330 152) scale(2.1)" stroke-width="1.15">'+JUNIPER+'</g>' : '')
     +'<rect x="30" y="70" width="34" height="42" fill="#d8c8a8" stroke="#8D5B1D" stroke-width="3"/><g transform="translate(440 240)"><rect x="-8" y="-14" width="16" height="22" rx="4" fill="#F9BF01"/><circle cy="-4" r="14" fill="#F9BF01" opacity=".3" stroke="none">'+(fx ? '<animate attributeName="opacity" values=".3;.5;.3" dur="2.4s" repeatCount="indefinite"/>' : '')+'</circle></g>',
 };
+/* 44e RICHER SCENES + JUNIPER'S CHECKLIST: four new drawn things in every place (x, y, r in the 480 x 300 picture; `d` is the drawing). They are NOT secrets: they pay nothing and count for nothing but the checklist.
+   The attic gets no new foxes, birds or stars and the tower no second clock picture, so the puzzles' clues stay true. */
+const LN2 = (d, c, w) => '<path d="'+d+'" stroke="'+INK+'" stroke-width="'+(w+4)+'" fill="none"/><path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none"/>';
+const CHECK = {
+  attic:[{id:'kite', n:'the red kite', x:455, y:132, r:22, t:'A red kite with a long tail. It has not flown for years.', d:'<path d="M455 100l16 24l-16 34l-16 -34z" fill="#c9503c"/><path d="M439 124h32M455 100v58M455 158q-8 10 0 18q8 8 0 18" fill="none"/>'},
+    {id:'teapot', n:'the blue teapot', x:120, y:206, r:20, t:'A blue teapot on a crate. Juniper likes her tea up here, where it is quiet.', d:'<rect x="92" y="214" width="56" height="36" fill="#7a5a34"/><path d="M92 228h56" fill="none"/><path d="M134 206q9 -2 11 -11" fill="none" stroke-width="3"/><path d="M106 200q-9 0 -8 7q1 5 8 3" fill="none"/><path d="M106 214q-6 -20 14 -20q20 0 14 20z" fill="#8fb7c9"/><circle cx="120" cy="192" r="2.6" fill="#e8b93c"/>'},
+    {id:'web', n:'the cobweb', x:20, y:70, r:20, t:'A cobweb in the corner. Nobody has dusted here for a long time.', d:'<path d="M2 54h34M2 54l26 22M2 54v36M30 54q-2 14 -28 26M20 54q-2 8 -18 14" fill="none" stroke="#d8d2c0" stroke-width="1.3"/>'},
+    {id:'horse', n:'the rocking horse', x:202, y:222, r:24, t:'A wooden rocking horse. It still rocks if you give it a push.', d:'<path d="M176 244q26 12 52 0" fill="none" stroke-width="7"/><path d="M176 244q26 12 52 0" fill="none" stroke="#8D5B1D" stroke-width="3.5"/><path d="M188 246v-16M216 246v-16" stroke-width="3" fill="none"/><path d="M182 218q0 -9 10 -9h16l6 -15l11 5l-5 10q5 21 -8 22h-22q-8 0 -8 -13z" fill="#d9a05a"/><circle cx="218" cy="203" r="1.4" fill="'+INK+'" stroke="none"/>'}],
+  woods:[{id:'squirrel', n:'the squirrel', x:350, y:48, r:20, t:'A squirrel on the branch, holding very still. It thinks you cannot see it.', d:'<path d="M356 64q17 -4 13 -22q-4 -11 -13 -4q6 6 0 16z" fill="#b5713a"/><ellipse cx="346" cy="54" rx="10" ry="11" fill="#c9824a"/><circle cx="340" cy="40" r="7" fill="#c9824a"/><path d="M336 35l-1 -6l5 3z" fill="#c9824a"/><circle cx="338" cy="39" r="1.3" fill="'+INK+'" stroke="none"/>'},
+    {id:'sign', n:'the signpost', x:440, y:202, r:22, t:'A signpost. The paint is almost gone, but it points deeper into the woods.', d:'<rect x="437" y="196" width="6" height="56" fill="#8D5B1D"/><path d="M416 180h40l10 9l-10 9h-40z" fill="#d9b87a"/><path d="M424 189h26" fill="none" stroke-width="1.5"/>'},
+    {id:'snail', n:'the snail', x:330, y:272, r:18, t:'A snail on its way to the gate. It will get there by next week.', d:'<path d="M312 282q-3 -12 5 -13l2 9h28v4z" fill="#e8d4b0"/><circle cx="334" cy="270" r="9" fill="#d9a05a"/><path d="M334 270a4 4 0 1 0 4 -4" fill="none" stroke-width="1.4"/>'},
+    {id:'moth', n:'the blue butterfly', x:60, y:150, r:20, t:'A blue butterfly, asleep with its wings open.', d:'<ellipse cx="51" cy="144" rx="9" ry="7" fill="#6fa8d0" transform="rotate(25 51 144)"/><ellipse cx="69" cy="144" rx="9" ry="7" fill="#6fa8d0" transform="rotate(-25 69 144)"/><ellipse cx="53" cy="156" rx="6" ry="5" fill="#8fc0e0"/><ellipse cx="67" cy="156" rx="6" ry="5" fill="#8fc0e0"/><path d="M60 142v18" stroke-width="3.5" fill="none"/>'}],
+  cave:[{id:'pick', n:'the pickaxe', x:86, y:212, r:24, t:'An old pickaxe. Somebody was digging for crystals here once.', d:LN2('M70 248l20 -62', '#8D5B1D', 4)+'<path d="M66 188q24 -18 46 -2l-5 6q-17 -10 -36 2z" fill="#9a968c"/>'},
+    {id:'rope', n:'the coil of rope', x:150, y:272, r:18, t:'A coil of rope, neatly rolled up. Juniper ties good knots.', d:'<ellipse cx="150" cy="276" rx="18" ry="8" fill="#c9a46a"/><ellipse cx="150" cy="271" rx="14" ry="6" fill="#d9b87a"/><ellipse cx="150" cy="268" rx="7" ry="3" fill="#12142e"/>'},
+    {id:'puddle', n:'the puddle', x:300, y:280, r:20, t:'A puddle. A drop falls into it from the roof, plink, every few seconds.', d:'<ellipse cx="300" cy="280" rx="30" ry="8" fill="#3a5a8a"/><path d="M286 279h12M304 283h10" stroke="#bff0ff" stroke-width="1.5" fill="none"/>'},
+    {id:'shroom', n:'the glowing mushrooms', x:22, y:276, r:18, t:'Three little mushrooms that glow green in the dark.', d:'<rect x="10.5" y="276" width="3" height="9" fill="#e8e0c8"/><rect x="22.5" y="274" width="3" height="12" fill="#e8e0c8"/><rect x="32.5" y="278" width="3" height="7" fill="#e8e0c8"/><path d="M6 277q6 -11 12 0zM16 275q8 -14 16 0zM29 279q5 -9 10 0z" fill="#7fe0c0"/>'}],
+  library:[{id:'anchor', n:'the anchor', x:425, y:224, r:24, t:'A ship\u2019s anchor, stuck in the sand. How did a ship get into a library?', d:LN2('M425 206v40M409 232q2 14 16 14q14 0 16 -14M416 216h18', '#9a968c', 4)+'<circle cx="425" cy="200" r="5" fill="none" stroke-width="6.5"/><circle cx="425" cy="200" r="5" fill="none" stroke="#9a968c" stroke-width="2.5"/>'},
+    {id:'starfish', n:'the starfish', x:95, y:278, r:18, t:'An orange starfish, reading the sand.', d:'<path d="M95 264l4 9l10 1l-7 7l2 10l-9 -5l-9 5l2 -10l-7 -7l10 -1z" fill="#e07a5a"/>'},
+    {id:'octo', n:'the octopus', x:205, y:98, r:20, t:'A small pink octopus on the shelf. It is holding four books at once.', d:'<path d="M190 100q0 -18 15 -18q15 0 15 18l4 12q-4 4 -7 -4l-3 8q-4 3 -6 -5l-3 6q-4 2 -6 -6l-3 6q-5 0 -4 -8z" fill="#c77ab0"/><circle cx="200" cy="96" r="1.5" fill="'+INK+'" stroke="none"/><circle cx="210" cy="96" r="1.5" fill="'+INK+'" stroke="none"/>'},
+    {id:'glass', n:'the hourglass', x:370, y:146, r:20, t:'An hourglass. The sand in it runs very slowly under water.', d:'<path d="M360 131h20l-7 15l7 15h-20l7 -15z" fill="#bfe6ff"/><path d="M364.5 159h11l-5.500 -8z" fill="#e8b93c" stroke="none"/><rect x="356" y="127" width="28" height="5" fill="#8D5B1D"/><rect x="356" y="160" width="28" height="5" fill="#8D5B1D"/>'}],
+  tower:[{id:'window', n:'the little window', x:165, y:44, r:20, t:'A little window. Far below you can see the green hills of the Wilderland.', d:'<path d="M150 60v-22a15 15 0 0 1 30 0v22z" fill="#8fb7d9"/><path d="M150 52q8 -10 16 -2q6 -8 14 0v10h-30z" fill="#6fae5a"/><path d="M165 23v37" fill="none"/>'},
+    {id:'pend', n:'the pendulum', x:240, y:266, r:18, t:'The pendulum swings left, right, left, right. It never hurries.', d:'<path d="M240 236v26" stroke-width="3" fill="none"/><circle cx="240" cy="270" r="10" fill="#e8b93c"/>'},
+    {id:'oil', n:'the oil can', x:152, y:270, r:18, t:'An oil can. A good keeper oils the gears every week.', d:'<path d="M156 262l14 -10" stroke-width="3" fill="none"/><rect x="146" y="256" width="8" height="6" fill="#9a968c"/><path d="M138 284v-14l6 -8h12l6 8v14z" fill="#c9503c"/>'},
+    {id:'wrench', n:'the wrench', x:334, y:276, r:18, t:'A heavy wrench, left where the last job was finished.', d:LN2('M318 284l24 -14', '#9a968c', 5)+'<circle cx="346" cy="268" r="7" fill="#9a968c"/><path d="M346 268l8 -5" stroke="#2a1a30" stroke-width="5" fill="none"/>'}],
+  vault:[{id:'torch', n:'the wall torch', x:420, y:70, r:22, t:'A torch on the wall. Its flame is small and steady.', d:'<path d="M414 96l3 -24h6l3 24z" fill="#8D5B1D"/><path d="M420 44q10 12 6 22q-2 6 -6 6q-4 0 -6 -6q-4 -10 6 -22z" fill="#e8943c"/><path d="M420 56q4 6 2 11h-4q-2 -5 2 -11z" fill="#f0e2a0" stroke="none"/>'},
+    {id:'broom', n:'the broom', x:100, y:215, r:24, t:'A broom. Even a vault needs sweeping.', d:LN2('M112 150l-14 76', '#c9a46a', 3.5)+'<path d="M88 224h20l6 26h-32z" fill="#d9b04a"/><path d="M92 236v12M98 236v12M104 236v12" fill="none" stroke-width="1.2"/>'},
+    {id:'keys', n:'the row of keys', x:452, y:128, r:22, t:'Three keys on a row of hooks. Each one has a tiny label, too small to read.', d:'<rect x="432" y="112" width="40" height="8" rx="2" fill="#8D5B1D"/>'+[440, 452, 464].map(x => '<path d="M'+x+' 132v10h3" fill="none"/><circle cx="'+x+'" cy="128" r="4" fill="#e8b93c"/>').join('')},
+    {id:'roll', n:'the roll of tickets', x:78, y:272, r:20, t:'A roll of arcade tickets from long ago. They are too old to spend, but nice to look at.', d:'<path d="M80 279h22v-9h-18" fill="#e8d4b0"/><path d="M90 270v9M96 270v9" fill="none" stroke-width="1" stroke-dasharray="2 2"/><circle cx="70" cy="272" r="12" fill="#e8d4b0"/><circle cx="70" cy="272" r="4" fill="#8D5B1D"/>'}],
+};
+const N_CK = Object.values(CHECK).reduce((a, l) => a + l.length, 0);
+/* 44e background detail: `b` is drawn behind the old picture, `f` in front of it (nothing here can be pressed) */
+const DECOR = {
+  attic:{b:'', f:'<path d="M0 120h34M166 136h18M306 166h98M436 210h44M166 200h20" stroke="#2a1c10" opacity=".55" fill="none"/><rect x="4" y="214" width="30" height="36" fill="#7a5a34"/><rect x="8" y="190" width="22" height="24" fill="#8a6a40"/><path d="M4 228h30M8 200h22" fill="none" stroke-width="1.3"/>'},
+  woods:{b:'<circle cx="436" cy="36" r="16" fill="#f0e2a0"/><circle cx="430" cy="31" r="3" fill="#d8c880" stroke="none"/><circle cx="441" cy="42" r="2" fill="#d8c880" stroke="none"/>'+[[30,22],[92,14],[176,26],[300,16],[372,30]].map(([x, y]) => '<circle cx="'+x+'" cy="'+y+'" r="1.3" fill="#f0e2a0" stroke="none" opacity=".8"/>').join(''),
+    f:[18, 122, 362, 466].map(x => '<path d="M'+x+' 254q-6 -16 -14 -18M'+x+' 254q0 -18 4 -24M'+x+' 254q8 -14 16 -14" fill="none" stroke="#3f8a4f" stroke-width="3"/>').join('')},
+  cave:{b:'', f:'<path d="M150 46l8 34l8 -34zM296 42l7 26l7 -26zM396 40l9 40l9 -40zM28 40l6 22l6 -22zM220 44l5 16l5 -16z" fill="#0a0d24"/><path d="M232 262l8 -8h12l6 8zM400 272l6 -6h10l5 6z" fill="#2a2e52"/>'},
+  library:{b:'', f:[16, 466].map((x, i) => '<path d="M'+x+' 254q-9 -14 0 -27q9 -13 0 -26" fill="none" stroke-width="8"/><path d="M'+x+' 254q-9 -14 0 -27q9 -13 0 -26" fill="none" stroke="'+(i ? '#3f8a4f' : '#2f7d4f')+'" stroke-width="4"/>').join('')+'<path d="M150 262h16M384 270h20M52 266h12" stroke="#a8905a" fill="none"/>'},
+  tower:{b:[[14,150],[440,168],[300,22],[196,268],[20,22],[448,96]].map(([x, y]) => '<rect x="'+x+'" y="'+y+'" width="30" height="14" fill="#5a3a6a" opacity=".4"/>').join(''), f:''},
+  vault:{b:'<path d="M0 60h90M0 120h70M0 190h80M400 50h80M410 110h70M400 190h80M70 60v60M420 110v80M30 190v60M440 0v50" fill="none" stroke="#1e2a12" opacity=".8"/>', f:''},
+};
 // ---------------- the game ----------------
 A.register('secrets', { mount(host, api){
   const fresh = () => ({v:1, ch:0, items:[], secrets:{}, solved:{}, paid:{}, intro:{}, hints:{}, clk:{h:12, m:0}, done:false});
@@ -156,7 +198,8 @@ A.register('secrets', { mount(host, api){
     f.clk = isObj(c.clk) && c.clk.h >= 1 && c.clk.h <= 12 && c.clk.m >= 0 && c.clk.m < 60 && c.clk.h % 1 == 0 && c.clk.m % 5 == 0 ? {h:c.clk.h, m:c.clk.m} : {h:12, m:0};
     if (!(Array.isArray(c.song) && c.song.length == 5 && c.song.every(k => k === 0 || k === 1 || k === 2 || k === 3))) delete f.song;
     if (!(f.loops > 0)) delete f.loops; else f.loops = f.loops | 0;
-    if (!isObj(f.r2)) delete f.r2;   /* 42c: done Keeper's Rounds (only ever gains keys) */
+    if (!isObj(f.r2)) delete f.r2; if (!isObj(f.ck)) delete f.ck;   /* 44e: ticked checklist things (only ever gains keys) */
+    /* 42c r2: done Keeper's Rounds (only ever gains keys) */
     SCENES.forEach(sc => { if (f.solved[sc.id] && !f.items.includes(sc.reward)) f.items.push(sc.reward); });
     return f; };
   let hold = false, S = readSave(api.stored);
@@ -176,6 +219,15 @@ A.register('secrets', { mount(host, api){
     library:{n:'The second page', t:'The page reads: \u201cA TRUE KEEPER ALWAYS LOOKS TWICE.\u201d Juniper has drawn a small smiling face under it.'},
     tower:{n:'The mirror clock', t:'BONG, BONG! The clock answers with two soft bells. Somewhere above you a gear starts to turn again.'},
     vault:{n:'The picture with no numbers', t:'The tree stands whole again, without one number to help you. Juniper claps from the doorway.'}};
+  /* 44e JUNIPER'S CHECKLIST: four named things to find in a place, open once its puzzle has ever been solved (S.paid.p_<id>, so 'Play the story again' keeps it open).
+     Like a round it never pays tickets and never calls api.score / api.play / stat: a ticked thing is one key in S.ck, and that is all it writes. */
+  const ck = () => isObj(S.ck) ? S.ck : {}, ckOpen = id => !!S.paid['p_'+id], ckIn = id => (CHECK[id] || []).filter(c => ck()[id+':'+c.id]).length, ckN = () => SCENES.reduce((a, s) => a + ckIn(s.id), 0);
+  const ckLine = sc => { const all = CHECK[sc.id] || [], left = all.filter(c => !ck()[sc.id+':'+c.id]).map(c => c.n);
+    return left.length ? 'Juniper\u2019s checklist for '+sc.n+' ('+(all.length - left.length)+' of '+all.length+'). Still to find: '+left.join(', ')+'. '+TAP+' each one in the picture.' : 'Juniper\u2019s checklist for '+sc.n+' is done: '+all.map(c => c.n).join(', ')+'.'; };
+  const ckTick = (sc, c) => { const key = sc.id+':'+c.id; if (!ckOpen(sc.id) || ck()[key]) return say(c.t); hold = false; S.ck = {...ck(), [key]:1}; save(); A.tone(660, .12, 'triangle', .05); later(() => A.tone(880, .12, 'triangle', .05), 90);
+    const n = ckIn(sc.id), all = CHECK[sc.id].length, ls = ['On the checklist: '+c.n+'. ('+n+' of '+all+' here)', c.t];
+    if (n >= all) ls.push(ckN() >= N_CK ? 'That was the last thing on the whole checklist, all '+N_CK+'. Juniper: \u201cNow you know the arcade as well as I do.\u201d' : 'That is the whole checklist for '+sc.n+'.');
+    say(ls); render(); sparkle(c.x, c.y); };
   /* REPLAY-COUNTS (26a, Jonah: 'you cant cash out in secrets so it's impossible to get any more secrets regular achievements after finishing'): Secrets only counted a game when it paid tickets, and everything pays once, so 'Secrets Regular' stopped at 22 and 'Secrets Ace' could never reach its first goal (the best possible score was 7,250 of 10,000). Now every puzzle you solve again in 'Play the story again' counts as a finished game (no tickets), and every story you finish again adds 2,500 to your score. */
   const score = () => solvedN()*500 + found()*150 + (S.done ? 2000 : 0) + (S.loops | 0)*2500;
   const play1 = () => { try { api.play && api.play(score()); } catch (e) {} };
@@ -199,7 +251,7 @@ A.register('secrets', { mount(host, api){
   const idleLine = () => { const sc2 = SCENES[Math.min(view, SCENES.length-1)]; return S.solved[sc2.id] ? (view < S.ch && view < SCENES.length-1 ? 'Solved! '+TAP+' "Go to '+SCENES[view+1].n+'" below to keep going'+(leftIn(sc2.id) ? ', or hunt for secrets here.' : '. Every secret here is found.') : leftIn(sc2.id) ? 'Solved! Look around for hidden secrets: '+leftIn(sc2.id)+' still hiding here. The Hint button helps.' : 'Solved! Every secret here is found.'+(r2Open() && !r2()[sc2.id] ? ' There is a Keeper\u2019s round to try.' : '')) : TAP+' things in the picture to look around. The dashed circle is the puzzle. The Hint button helps if you are stuck.'; };
   const leftIn = id => (SECRETS[id] || []).length - foundIn(id);
   /* 42c: once a place is solved the Hint button used to repeat the hints for the finished puzzle; it now says roughly where a secret that is still hiding is */
-  const secHint = sc => { const left = (SECRETS[sc.id] || []).filter(x => !S.secrets[sc.id+':'+x.id]); if (!left.length) return 'Every secret in '+sc.n+' is found.'+(r2Open() && !r2()[sc.id] ? ' There is still a Keeper\u2019s round to try here.' : '');
+  const secHint = sc => { const left = (SECRETS[sc.id] || []).filter(x => !S.secrets[sc.id+':'+x.id]); if (!left.length) return 'Every secret in '+sc.n+' is found.'+(ckOpen(sc.id) && ckIn(sc.id) < CHECK[sc.id].length ? ' Juniper\u2019s checklist still has '+(CHECK[sc.id].length - ckIn(sc.id))+' to find here.' : '')+(r2Open() && !r2()[sc.id] ? ' There is still a Keeper\u2019s round to try here.' : '');
     const x = left[0], v = x.y < 100 ? 'near the top' : x.y > 200 ? 'near the bottom' : 'about halfway up', h = x.x < 160 ? 'on the left' : x.x > 320 ? 'on the right' : 'in the middle';
     return 'Secret hint ('+left.length+' still hiding here): look '+v+', '+h+'. It is small and has no circle around it.'; };
   const nextLine = () => { talk.innerHTML = ''; if (!lines.length) { showing = false; talk.append(H('span', {style:{opacity:.75}}, idleLine())); const d = onDone; onDone = null; if (d) d(); return; }
@@ -216,6 +268,7 @@ A.register('secrets', { mount(host, api){
     if (id != 'vault') S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1);   // unlock the next place right away, even if the talk is skipped
     const again = !!S.paid['p_'+id]; const got = pay('p_'+id, 120*(SCENES.indexOf(sc)+1), 'SECRETS'); if (again) play1(); stat(api, 'secretsChapters', solvedN()); api.score(score());
     const ls = [sc.next, 'You got: '+ITEMS[sc.reward]+(got ? ', and '+A.fmt(got)+' tickets' : '')]; if (stamped(id) && !again) ls.push('A new stamp for your Keeper\u2019s journal: '+sc.n+'. Open "How to play" to see it.');
+    if (!again) ls.push('Juniper\u2019s checklist for '+sc.n+' is open now: four things to find. Come back and press the Checklist button under the picture.');
     say(ls, id == 'vault' ? must(() => finale()) : () => { S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1); view = SCENES.indexOf(sc)+1; save(); render(); story(); }); save(); render(); flash(); };
   const finale = () => { if (S.done) return; S.done = true; const all = found() >= N_SECRETS; const again = !!S.paid.finale; if (again) S.loops = (S.loops | 0) + 1; const got = pay('finale', 1500, 'SECRETS'); if (again) play1(); stat(api, 'secretsDone', 1); api.score(score()); save(); render();
     say(['Juniper smiles. \u201cEvery arcade needs a keeper. I think it\u2019s time I had a helper.\u201d', 'You are now a Keeper of the Wilderland Arcade!'+(got ? ' You get '+A.fmt(got)+' tickets.' : ''),
@@ -291,6 +344,7 @@ A.register('secrets', { mount(host, api){
     if (id == 'library') { P(304, 228, 18, () => { S.hints.library = Math.max(S.hints.library||0, 2); save(); say('A bookmark in Juniper\u2019s handwriting: \u201cEvery letter takes three steps back.\u201d'); }); P(240, 225, 70, () => S.solved.library ? say('The book is closed now.') : PUZ.cipher(), true); }
     if (id == 'tower') { P(240, 140, 90, () => S.solved.tower ? say('The clock ticks happily.') : PUZ.clock(), true); }
     if (id == 'vault') { P(240, 140, 100, () => S.solved.vault ? say('The Heart of the Arcade glows warmly.') : PUZ.slide(), true); }
+    (CHECK[id] || []).forEach(c => L.push({x:c.x, y:c.y, r:c.r, fn:() => ckTick(sc, c), ring:false, ck:c}));   /* 44e */
     // 39x: a secret is a little easier to hit with a finger (at least 20 wide each way; it was as small as 12)
     (SECRETS[id] || []).forEach(sec => P(sec.x, sec.y, Math.max(sec.r, 20), () => { if (S.secrets[id+':'+sec.id]) return say(sec.t); hold = false; S.secrets[id+':'+sec.id] = 1; A.tone(520 + found()*40, .16, 'triangle', .06); later(() => A.sfx('coin'), 90);
       const got = pay('s_'+id+':'+sec.id, 60, 'SECRETS'); stat(api, 'secretsFound', found()); api.score(score());
@@ -308,20 +362,22 @@ A.register('secrets', { mount(host, api){
       btn([pic('bulb', 16), 'Hint'], () => { if (S.solved[sc.id]) return say(secHint(sc)); const k = Math.min(sc.hint.length-1, S.hints[sc.id]||0); S.hints[sc.id] = k+1; save(); say('Hint '+(k+1)+' of '+sc.hint.length+': '+sc.hint[k]); }, C.gold, '#2a1d12', 'se-hint'),
       btn([pic('map', 16), 'Places'], () => { const box = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}}); SCENES.forEach((s2, i) => { const ok = i <= S.ch; box.append(btn([pic(ok ? PLACE_PIC[s2.id] : 'lock', 16), (i+1)+'. '+s2.n, S.solved[s2.id] ? pic('tick', 14) : null, H('span', {style:{opacity:.8, fontWeight:400}}, ok ? foundIn(s2.id)+' of '+(SECRETS[s2.id]||[]).length+' secrets' : 'locked')], () => { if (!ok) return A.sfx('bad'); view = i; closeModal(); render(); story(); }, ok ? '#4a3a2c' : '#2a211a')); }); openModal('Juniper\u2019s map', box, null, 'map'); }, null, null, 'se-places'),
       btn('How to play', () => openCard(), null, null, 'se-help'));
-    stage.innerHTML = ''; const pc = H('div'); pc.innerHTML = svg(DRAW[sc.id](S, fxOn()), sc.sky); stage.append(pc);
+    stage.innerHTML = ''; const pc = H('div'); pc.innerHTML = svg(DECOR[sc.id].b + DRAW[sc.id](S, fxOn()) + DECOR[sc.id].f + CHECK[sc.id].map(c => c.d).join(''), sc.sky); stage.append(pc);
     layer = H('div', {style:{position:'absolute', inset:0, overflow:'hidden'}}); stage.append(layer);
     spots(sc).forEach(s => { if (s.sec && S.secrets[sc.id+':'+s.sec.id]) { const m = H('div', {'data-gp':'se-mark', style:{position:'absolute', left:s.sec.x/480*100+'%', top:s.sec.y/300*100+'%', width:'16px', height:'16px', margin:'-18px 0 0 4px', pointerEvents:'none'}}); m.innerHTML = picSvg('star', 16); layer.append(m); }
-      layer.append(H('button', {'aria-label':'look', 'data-sec':s.sec ? s.sec.id : '', style:{position:'absolute', left:(s.x - s.r)/480*100+'%', top:(s.y - s.r)/300*100+'%', width:(s.r*2)/480*100+'%', height:(s.r*2)/300*100+'%', borderRadius:'50%', border: s.ring ? '2px dashed rgba(249,191,1,.7)' : 'none', background:'transparent', cursor:'pointer', padding:0}, onclick:() => { A.sfx('blip'); s.fn(); }})); });
+      if (s.ck && ck()[sc.id+':'+s.ck.id]) { const m = H('div', {'data-gp':'se-ckmark', style:{position:'absolute', left:s.ck.x/480*100+'%', top:s.ck.y/300*100+'%', width:'14px', height:'14px', margin:'-'+Math.round(s.ck.r*.9 + 6)+'px 0 0 6px', pointerEvents:'none'}}); m.innerHTML = picSvg('tick', 14); layer.append(m); }
+      layer.append(H('button', {'aria-label':'look', 'data-sec':s.sec ? s.sec.id : '', 'data-ck':s.ck ? s.ck.id : '', style:{position:'absolute', left:(s.x - s.r)/480*100+'%', top:(s.y - s.r)/300*100+'%', width:(s.r*2)/480*100+'%', height:(s.r*2)/300*100+'%', borderRadius:'50%', border: s.ring ? '2px dashed rgba(249,191,1,.7)' : 'none', background:'transparent', cursor:'pointer', padding:0}, onclick:() => { A.sfx('blip'); s.fn(); }})); });
     inv.innerHTML = ''; if (S.solved[sc.id] && view < S.ch && view < SCENES.length-1) inv.append(btn([pic('go', 14), 'Go to '+SCENES[view+1].n], () => { view++; closeModal(); render(); story(); }, C.lime, '#015640', 'se-go'));
     if (r2Open()) { const rb = btn([pic('seal', 16), 'Keeper\u2019s round', r2()[sc.id] ? pic('tick', 14) : null], () => PUZ[sc.puzzle](true), '#6b3a12', '#f6e7b4', 'se-r2'); rb.setAttribute('data-done', r2()[sc.id] ? '1' : '0'); inv.append(rb); }
+    if (ckOpen(sc.id)) { const n = ckIn(sc.id), all = CHECK[sc.id].length, cb = btn([pic('page', 16), 'Checklist '+n+'/'+all, n >= all ? pic('tick', 14) : null], () => say(ckLine(sc)), '#2f5a44', '#f3efe0', 'se-ck'); cb.setAttribute('data-n', String(n)); inv.append(cb); }
     inv.append(H('b', {style:{color:C.gold}}, 'Bag:')); if (!S.items.length) inv.append(H('span', {style:{opacity:.6}}, 'empty'));
     S.items.forEach(k => inv.append(H('span', {style:{background:'rgba(255,255,255,.12)', borderRadius:'999px', padding:'4px 10px', display:'inline-flex', alignItems:'center', gap:'5px'}}, pic(ITEM_PIC[k], 16), ITEMS[k])));
-    if (S.done) inv.append(btn('Play the story again', () => { const keep = {paid:S.paid, secrets:S.secrets, loops:S.loops | 0}; if (isObj(S.r2)) keep.r2 = S.r2; S = {...fresh(), ...keep}; view = 0; save(); render(); story(); }));
+    if (S.done) inv.append(btn('Play the story again', () => { const keep = {paid:S.paid, secrets:S.secrets, loops:S.loops | 0}; if (isObj(S.r2)) keep.r2 = S.r2; if (isObj(S.ck)) keep.ck = S.ck; S = {...fresh(), ...keep}; view = 0; save(); render(); story(); }));
   };
   // ---------------- 39x: How to play + the Keeper's journal ----------------
   const closeCard = () => { if (card) card.remove(); card = null; };
   let cardTab = 0;
-  const openCard = tab => { closeCard(); cardTab = tab === 1 ? 1 : 0; const line = t => H('div', {style:{fontSize:'13px', lineHeight:'1.45', margin:'3px 0'}}, t), head = t => H('div', {style:{fontWeight:800, fontSize:'15px', margin:'10px 0 4px', color:'#6b3a12'}}, t);
+  const openCard = tab => { closeCard(); cardTab = tab === 1 ? 1 : tab === 2 ? 2 : 0; const line = t => H('div', {style:{fontSize:'13px', lineHeight:'1.45', margin:'3px 0'}}, t), head = t => H('div', {style:{fontWeight:800, fontSize:'15px', margin:'10px 0 4px', color:'#6b3a12'}}, t);
     const stamp = (id, on) => { const e = H('div', {'data-gp':'se-stamp', 'data-on':on ? '1' : '0', style:{flex:'none', width:'46px', height:'46px', opacity:on ? 1 : .32, filter:on ? 'none' : 'grayscale(1)'}}); e.innerHTML = '<svg viewBox="0 0 48 48" width="46" height="46"><circle cx="24" cy="24" r="21" fill="#f6e7b4" stroke="'+INK+'" stroke-width="3"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#b9892b" stroke-width="2" stroke-dasharray="3 3"/><g transform="translate(12 12)">'+gI(PIC[PLACE_PIC[id]])+'</g></svg>'; return e; };
     const places = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}});
     SCENES.forEach((s2, i) => { const open = i <= S.ch, n = foundIn(s2.id), all = (SECRETS[s2.id] || []).length, ever = !!S.paid['p_'+s2.id];
@@ -329,8 +385,8 @@ A.register('secrets', { mount(host, api){
         H('div', {style:{fontSize:'12px', opacity:.85}}, (ever ? 'Puzzle solved. ' : 'Puzzle not solved yet. ')+n+' of '+all+' secrets found.'+(stamped(s2.id) ? ' Stamp earned!' : '')));
       (SECRETS[s2.id] || []).forEach(x => { if (S.secrets[s2.id+':'+x.id]) body.append(H('div', {'data-gp':'se-note', style:{fontSize:'12px', margin:'3px 0 0', paddingLeft:'8px', borderLeft:'3px solid #b9892b'}}, x.t)); });
       places.append(H('div', {'data-gp':'se-place', style:{display:'flex', gap:'8px', alignItems:'flex-start', background:'rgba(107,58,18,.09)', borderRadius:'10px', padding:'7px 8px', textAlign:'left'}}, stamp(s2.id, stamped(s2.id)), body)); });
-    const st = stamps(), tabB = (i, t) => { const on = cardTab == i, b2 = btn(t, () => openCard(i), on ? '#6b3a12' : '#e2d6b4', on ? '#f6e7b4' : '#2a1d12', 'se-tab'+i); b2.setAttribute('data-on', on ? '1' : '0'); return b2; };
-    const tabs = H('div', {style:{display:'flex', gap:'6px', margin:'8px 0 6px', flexWrap:'wrap'}}, tabB(0, 'How to play'), tabB(1, 'Keeper\u2019s Rounds'));
+    const st = stamps(), tabB = (i, t) => { const on = cardTab == i, b2 = btn(t, () => { const had = !!card && card.contains(document.activeElement); openCard(i); if (had && card) { const nb = card.querySelector('[data-gp=se-tab'+i+']'); if (nb) nb.focus(); } }, on ? '#6b3a12' : '#e2d6b4', on ? '#f6e7b4' : '#2a1d12', 'se-tab'+i); b2.setAttribute('data-on', on ? '1' : '0'); return b2; };
+    const tabs = H('div', {style:{display:'flex', gap:'6px', margin:'8px 0 6px', flexWrap:'wrap'}}, tabB(0, 'How to play'), tabB(1, 'Keeper\u2019s Rounds'), tabB(2, 'Checklist'));
     const ok = H('div', {style:{textAlign:'center', marginTop:'10px'}}, btn('Got it', closeCard, C.gold, '#2a1d12', 'se-ok'));
     const shell = (...kids) => H('div', {'data-gp':'se-card', 'data-tab':String(cardTab), style:{position:'absolute', inset:0, zIndex:6, background:'#f3efe0', color:'#2a1d12', overflowY:'auto', padding:'12px 14px 14px', boxSizing:'border-box', textAlign:'left'}}, ...kids);
     if (cardTab == 1) { const open = r2Open(), n = r2N(), jun = H('div', {'data-gp':'se-jun', style:{flex:'none', width:'64px', height:'64px'}}); jun.innerHTML = '<svg viewBox="0 0 48 48" width="64" height="64"><circle cx="24" cy="24" r="22.5" fill="#f6e7b4" stroke="'+INK+'" stroke-width="2"/>'+gI(JUNIPER)+'</svg>';
@@ -346,6 +402,16 @@ A.register('secrets', { mount(host, api){
         line('Open a round with the "Keeper\u2019s round" button under the picture, or with a button in this list.'),
         open ? null : H('div', {'data-gp':'se-r2lock', style:{fontSize:'13px', fontWeight:800, margin:'6px 0', display:'flex', gap:'6px', alignItems:'center'}}, pic('lock', 18), 'Finish the story once to open the Keeper\u2019s Rounds.'),
         H('div', {'data-gp':'se-r2sum', style:{fontSize:'13px', margin:'6px 0'}}, n+' of 6 rounds done.'+(n >= 6 ? ' You are the Head Keeper!' : '')), rows, ok); wrap.append(card); return; }
+    if (cardTab == 2) { const n = ckN(), rows = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}});
+      SCENES.forEach((s2, i) => { const open = ckOpen(s2.id), all = CHECK[s2.id], chips = H('div', {style:{display:'flex', gap:'4px 6px', flexWrap:'wrap', marginTop:'3px'}});
+        if (open) all.forEach(c => { const on = !!ck()[s2.id+':'+c.id]; const ch = H('span', {'data-gp':'se-ckitem', 'data-on':on ? '1' : '0', style:{fontSize:'12px', display:'inline-flex', alignItems:'center', gap:'4px', background:on ? '#d9e8c4' : '#e2d6b4', border:'1.5px solid '+INK, borderRadius:'999px', padding:'2px 8px 2px 5px'}}, on ? pic('tick', 13) : H('span', {style:{width:'11px', height:'11px', borderRadius:'50%', border:'1.5px solid '+INK, boxSizing:'border-box', background:'#f3efe0', flex:'none'}}), c.n); chips.append(ch); });
+        rows.append(H('div', {'data-gp':'se-ckrow', style:{display:'flex', gap:'8px', alignItems:'flex-start', background:'rgba(107,58,18,.09)', borderRadius:'10px', padding:'6px 8px'}}, open ? pic(PLACE_PIC[s2.id], 22) : pic('lock', 22),
+          H('div', {style:{flex:'1 1 0', minWidth:0}}, H('div', {style:{fontWeight:800, fontSize:'13px'}}, (i+1)+'. '+(i <= S.ch || open ? s2.n : 'A place you have not reached yet')+(open ? ': '+ckIn(s2.id)+' of '+all.length : '')), open ? chips : H('div', {style:{fontSize:'12px', opacity:.85}}, 'Opens when the puzzle of this place is solved.')))); });
+      card = shell(H('div', {style:{fontWeight:800, fontSize:'19px', display:'flex', alignItems:'center', gap:'8px'}}, pic('page', 22), 'Juniper\u2019s checklist'), tabs,
+        line('Juniper: \u201cA keeper knows every corner of the arcade. Here is my list. Tick it off for me, will you?\u201d'),
+        line('When the puzzle of a place is solved, its list opens: four things to find in the picture. The Checklist button under the picture names the ones still missing. '+TAP+' a thing in the picture to tick it off.'),
+        line('The checklist is for looking closely, nothing more. It pays no tickets and does not change your score, your story or your secrets.'),
+        H('div', {'data-gp':'se-cksum', style:{fontSize:'13px', fontWeight:800, margin:'6px 0'}}, n+' of '+N_CK+' ticked off.'+(n >= N_CK ? ' The whole list is done!' : '')), rows, ok); wrap.append(card); return; }
     card = shell(
       H('div', {style:{fontWeight:800, fontSize:'19px', display:'flex', alignItems:'center', gap:'8px'}}, pic('lens', 22), 'How to play'), tabs,
       line('Juniper, the keeper of the arcade, has vanished. Follow her trail through six places.'),
@@ -353,7 +419,8 @@ A.register('secrets', { mount(host, api){
       line('Every place also hides two or three secrets: tiny things in the picture, with no circle around them. A found secret gets a small gold star. There are '+N_SECRETS+' in all.'),
       line('Stuck? The Hint button gives up to three hints for the place. Once its puzzle is solved, Hint says roughly where a secret is still hiding. Inside a puzzle, "Help me" does one step for you. Nothing is timed and hints cost nothing.'),
       line('Places lets you walk back to any place you have opened. Your story is saved all the time. Every puzzle and secret pays tickets once.'),
-      line(touchy ? 'Tap the text to read on.' : 'Space or Enter reads on. Escape closes a puzzle or this card.'),
+      line('Juniper\u2019s checklist: a solved place also gets a Checklist button under the picture, with four things to find there (see the Checklist page). It pays no tickets.'),
+      line(touchy ? 'Tap the text to read on.' : 'Space or Enter reads on. H opens and closes this card. Escape closes a puzzle or this card.'),
       head('Keeper\u2019s journal'),
       H('div', {'data-gp':'se-sum', style:{fontSize:'13px', margin:'0 0 6px'}}, st+' of 6 stamps. A place gives its stamp when its puzzle is solved and all its secrets are found.'+(st >= 6 ? ' You have them all: a true Keeper!' : '')+((S.loops | 0) > 0 ? ' Story finished again '+(S.loops | 0)+' time'+((S.loops | 0) == 1 ? '' : 's')+'.' : '')),
       places, ok); wrap.append(card); };
@@ -361,13 +428,14 @@ A.register('secrets', { mount(host, api){
   view = Math.min(S.ch, SCENES.length-1); render(); story(); api.score(score());
   if (S.solved.vault && !S.done) finale();   // 39x: a story whose ending was lost (see `must`) gets its ending when the game is opened
   /* 39x KEYS: Escape closes the card or a puzzle first (it used to close the whole game with the puzzle), Space / Enter read on only when no puzzle or card is open, a held key is one press, and a key on a focused button is left to the button. */
-  const kd = e => { if (!alive) return; const k = e.key, tg = e.target && e.target.tagName; if (tg == 'INPUT' || tg == 'TEXTAREA' || tg == 'SELECT') return; if (k != 'Escape' && k != 'Enter' && k != ' ') return;
+  const kd = e => { if (!alive) return; const k = e.key, tg = e.target && e.target.tagName; if (tg == 'INPUT' || tg == 'TEXTAREA' || tg == 'SELECT') return; const isH = (k == 'h' || k == 'H') && !e.ctrlKey && !e.metaKey && !e.altKey; if (k != 'Escape' && k != 'Enter' && k != ' ' && !isH) return;
+    if (isH) { if (modal || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (card) closeCard(); else openCard(); return; }   /* 44e: H is a key inside this game only */
     if (card) { if (k != 'Escape' && tg == 'BUTTON' && card.contains(e.target)) return;   /* 42c: Enter or Space on a focused tab or button of the card presses that button */
       e.preventDefault(); e.stopPropagation(); if (!e.repeat) closeCard(); return; }
     if (modal) { if (k == 'Escape') { e.preventDefault(); e.stopPropagation(); closeModal(); } return; }
     if (k == 'Escape') return; if (tg == 'BUTTON' && wrap.contains(e.target)) return; e.preventDefault(); if (!e.repeat && (lines.length || onDone || showing)) nextLine(); };
   document.addEventListener('keydown', kd, true);
-  A._secrets = {get: () => JSON.parse(JSON.stringify(S)), solve, SCENES, SECRETS, N_SECRETS, view: i => { view = i; render(); }, help: openCard, puz: (id, hard) => PUZ[SCENES.find(s => s.id == id).puzzle](!!hard), solve2, R2, st: () => ({showing, r2:r2N(), r2Open:r2Open(), tab:cardTab, modal:!!modal, card:!!card, lines:lines.length, view, hold, stamps:stamps(), talk:talk.textContent})};
+  A._secrets = {get: () => JSON.parse(JSON.stringify(S)), solve, SCENES, SECRETS, N_SECRETS, view: i => { view = i; render(); }, help: openCard, puz: (id, hard) => PUZ[SCENES.find(s => s.id == id).puzzle](!!hard), solve2, R2, CHECK, st: () => ({showing, r2:r2N(), r2Open:r2Open(), tab:cardTab, ck:ckN(), ckOpen:SCENES.filter(s2 => ckOpen(s2.id)).length, N_CK, modal:!!modal, card:!!card, lines:lines.length, view, hold, stamps:stamps(), talk:talk.textContent})};
   return () => { save(); alive = false; document.removeEventListener('keydown', kd, true); closeModal(); closeCard(); A._secrets = null; };
 }});
 })();

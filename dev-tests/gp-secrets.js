@@ -15,7 +15,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('opens on the attic with the first line of the story, centred, no symbols on screen', r.st.view == 0 && r.st.lines == 2 && /Juniper/.test(r.st.talk) && /Space/.test(r.st.talk) && r.off < 2 && /0\/15 secrets/.test(r.count) && !r.emoji, r);
  await key(p, ' ', true); r = await G(p, 'return st;'); ok('a held Space does not read on', r.lines == 2, r);
  await key(p, ' '); r = await G(p, 'return st;'); ok('one Space reads one line on', r.lines == 1, r);
- await click(p, '[data-gp=se-help]'); r = await G(p, 'return {st, txt:$("se-card").textContent.slice(0, 900), places:$$("se-place").length, on:$$("se-stamp").filter(e => e.dataset.on == "1").length, sum:$("se-sum").textContent};');
+ await click(p, '[data-gp=se-help]'); r = await G(p, 'return {st, txt:$("se-card").textContent.slice(0, 1300), places:$$("se-place").length, on:$$("se-stamp").filter(e => e.dataset.on == "1").length, sum:$("se-sum").textContent};');
  ok('How to play opens the card: rules, the journal with six places, no stamps yet', r.st.card && /How to play/.test(r.txt) && /dashed circle/.test(r.txt) && /Escape closes/.test(r.txt) && r.places == 6 && r.on == 0 && /^0 of 6 stamps/.test(r.sum), r);
  await key(p, ' '); r = await G(p, 'return st;'); ok('Space under the card only closes the card', !r.card && r.lines == 1, r);
  await click(p, '[data-gp=se-help]'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); r = await G(p, 'return s ? st : null;'); ok('Escape closes the card, not the game', r && !r.card, r);
