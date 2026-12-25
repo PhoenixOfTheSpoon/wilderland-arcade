@@ -20,13 +20,13 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // the locked button opens the Log Jam page
  await p.mouse.click(...at(B, ...mid(r.MB))); await p.waitForTimeout(250); let c = await card(p); r = await H('return g');
- ok('the locked Log Jam button opens its card page and starts nothing', c && c.tabs == '01' && c.lock && !c.go && /Opens after 3 games of Timber Stack. You have played 0\./.test(c.txt) && /pays no points and no tickets/.test(c.txt) && /never saved/.test(c.txt) && r.st == 'ready' && r.mode == 'c' && r.helpPage == 1, c);
+ ok('the locked Log Jam button opens its card page and starts nothing', c && c.tabs == '010' && c.lock && !c.go && /Opens after 3 games of Timber Stack. You have played 0\./.test(c.txt) && /pays no points and no tickets/.test(c.txt) && /never saved/.test(c.txt) && r.st == 'ready' && r.mode == 'c' && r.helpPage == 1, c);
  ok('the Log Jam page fits without scrolling, no symbol characters', c.sh <= c.ch + 1 && c.okVis && !c.emoji && c.jrec == 'none yet|0|0', c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
- ok('the first tab shows the rules with the pause line and five kinds of timber; it fits', c && c.tabs == '10' && /Pause\. Enter or the round button pauses/.test(c.txt) && c.sks == 'pine1,birch0,moss0,gold0,drift0' && /3 jams/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis, c);
+ ok('the first tab shows the rules with the pause line and six kinds of timber; it fits', c && c.tabs == '100' && /Pause\. Enter or the round button pauses/.test(c.txt) && c.sks == 'pine1,birch0,moss0,gold0,drift0,cedar0' && /3 jams/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis, c);
  await p.focus('[data-tab="1"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); c = await card(p);
- ok('Enter on a tab opens that tab', c && c.tabs == '01', c);
+ ok('Enter on a tab opens that tab', c && c.tabs == '010', c);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape closes the card and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'stack');
  ok('swap is refused while locked', (await H(`return h.swap('j')`)) === false && (await H('return g.mode')) == 'c');
@@ -41,7 +41,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  let snap = await H('return h.snapNow()');
  ok('the paused game is the saved game, with its falling piece', snap && snap.score == 340 && snap.lines == 3 && snap.cur && snap.cur.k == 'T' && snap.cur.y == 2 && snap.grid[19].join('') == '0OOOOOOOOO', snap);
  await p.waitForTimeout(450); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
- await H('h.help(1); return 1'); await p.waitForTimeout(150); c = await card(p); ok('the card opens in a pause, and Log Jam cannot be started over the paused game', c && c.tabs == '01' && !c.go, c); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+ await H('h.help(1); return 1'); await p.waitForTimeout(150); c = await card(p); ok('the card opens in a pause, and Log Jam cannot be started over the paused game', c && c.tabs == '010' && !c.go, c); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
  await p.keyboard.press(' '); await p.waitForTimeout(60); r = await H('return g');
  ok('Space goes on with a short READY: nothing is dropped', r.st == 'play' && !r.pausedF && r.readyT > 0 && r.cur.k == 'T' && r.cur.y == 2 && r.score == 340, r);
  await p.waitForTimeout(800); r = await H('return g'); ok('READY ends', r.readyT <= 0 && r.st == 'play', r.readyT);
@@ -126,7 +126,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('three cleared jams earn the Driftwood timber, put on at once', r.rec.jg == 3 && r.skin == 'drift' && r.newSk == 'Driftwood' && r.rec.sk == 'drift', r.rec);
  await p.waitForTimeout(900);
  await H('h.help(); return 1'); await p.waitForTimeout(200); c = await card(p);
- ok('in Log Jam the card opens on its page with the records and the way back', c && c.tabs == '01' && c.go == 'Back to Timber Stack' && c.jrec.split('|')[1] == '3' && c.jrec.split('|')[2] == '4' && /^1:2\d\.\d$/.test(c.jrec.split('|')[0]) && c.sh <= c.ch + 1 && c.okVis, c);
+ ok('in Log Jam the card opens on its page with the records and the way back', c && c.tabs == '010' && c.go == 'Back to Timber Stack' && c.jrec.split('|')[1] == '3' && c.jrec.split('|')[2] == '4' && /^1:2\d\.\d$/.test(c.jrec.split('|')[0]) && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p); ok('the Driftwood is open in the timber row, and the page still fits', /drift1/.test(c.sks) && /Driftwood/.test(c.txt) && c.sh <= c.ch + 1, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
