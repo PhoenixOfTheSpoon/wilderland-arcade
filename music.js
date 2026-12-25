@@ -361,7 +361,7 @@ const WLMusic = {
   _songCheck: () => SONGS.map(S2 => ({n:S2.n, secs:S2.form.map(k => k + ':' + S2[k].mel.split(/\s+/).filter(x => x && x != '|').length + '/' + S2[k].ch.split(/\s+/).filter(Boolean).length)})),
   credit: () => on && fileNow() ? FILES[fileNow()].credit : '',
   // every song file's credit, always (Creative Commons BY needs the credit shown)
-  allCredits: () => Object.values(FILES).map(f => f.credit).join(' · ') + ' · All other songs: ' + WLMusic.ORIGINAL,
+  allCredits: () => Object.values(FILES).map(f => f.credit).join(' · ') + ' · All other songs: ' + WLMusic.ORIGINAL + ' · Sound effects made with ElevenLabs (elevenlabs.io)',
   on: () => on, setMuted(v){ muted = !!v; if (muted) stop(); else run(); }, moods: Object.keys(MOODS),
 };
 // Browsers only allow sound after the player clicks or presses a key.

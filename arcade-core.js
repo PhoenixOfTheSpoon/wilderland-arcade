@@ -82,7 +82,14 @@ const tone = (f, d, type='square', v=0.06, when=0) => {
 };
 A.tone = tone;
 A.actx = () => { try { ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} return ctx; };   /* shared audio context (Dumpling's lick sound) */
-A.sfx = (n) => {
+// RECORDED SOUNDS (44n): assets/sfx/<name>.mp3, made by Jonah with ElevenLabs. They replace the beeps of A.sfx; until one has loaded (or if it cannot load) the old beep plays.
+// A.smp(name, volume 0..1, gap in ms) plays one and returns false when it is not ready; the same sound never plays again within its gap, and a small random change of pitch keeps repeated sounds from getting tiring.
+const SMP = {}, SVOL = {blip:.3, coin:.42, point:.36, win:.6, bad:.4, over:.6, hit:.38, flip:.32};
+A.smpLoad = names => names.forEach(n => { if (SMP[n]) return; const s = SMP[n] = {b:null, at:0, last:-1e9}; const c = A.actx(); if (!c) return; fetch('assets/sfx/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((y, x) => c.decodeAudioData(a, y, x))).then(b => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .004) i++; s.at = i < d.length ? i/b.sampleRate : 0; s.b = b; }).catch(() => { setTimeout(() => { if (!s.b) delete SMP[n]; }, 30000); }); });
+A.smp = (n, v = 1, gap = 45) => { const s = SMP[n]; if (!s) { A.smpLoad([n]); return false; } if (!s.b) return false; if (A.muted) return true; const m = A.sfxVol == null ? 1 : A.sfxVol; if (m <= 0) return true; const now = performance.now(); if (now - s.last < gap) return true; s.last = now;
+  try { if (ctx.state == 'suspended') ctx.resume(); const o = ctx.createBufferSource(), g = ctx.createGain(); o.buffer = s.b; o.playbackRate.value = /win|over|levelup|evolve|boss|fall/.test(n) ? 1 : .97 + Math.random()*.06; g.gain.value = v*.6*m; o.connect(g); g.connect(ctx.destination); o.start(0, s.at); A.smpN = (A.smpN || 0) + 1; A.smpLast = n; } catch (e) {} return true; };
+{ const go = () => { window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true); A.smpLoad(Object.keys(SVOL)); }; window.addEventListener('pointerdown', go, true); window.addEventListener('keydown', go, true); }
+A.sfx = (n) => { const k = n == 'step' ? '' : SVOL[n] ? n : 'blip'; if (k && A.smp(k, SVOL[k]/.6*.75)) return;
   const s = {
     blip:()=>tone(660,.06), hit:()=>tone(330,.08,'square'), point:()=>{tone(880,.07);tone(1320,.09,'square',.05,.06)},
     bad:()=>tone(140,.25,'sawtooth',.07), over:()=>{[440,330,220,150].forEach((f,i)=>tone(f,.18,'triangle',.08,i*.14))},
