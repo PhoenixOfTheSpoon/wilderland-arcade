@@ -30,7 +30,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the Time Trial page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && {sh:c.sh, ch:c.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
- ok('the first tab: rules, a Pause line, five cars, fits', c && /Pass every gate in order/.test(c.txt) && /Pause\. Enter or the round button/.test(c.txt) && c.sks == 'red1,stripe0,buggy0,gold0,pond0' && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpTab')) == 0, c);
+ ok('the first tab: rules, a Pause line, five cars, fits', c && /Pass every gate in order/.test(c.txt) && /Pause\. Enter or the round button/.test(c.txt) && c.sks == 'red1,stripe0,buggy0,gold0,pond0,check0' && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpTab')) == 0, c);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'racing');
  // ---- pause ----
