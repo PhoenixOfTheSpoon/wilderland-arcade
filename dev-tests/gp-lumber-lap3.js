@@ -1,0 +1,170 @@
+// Games Polish, lap 3: Lumber Jump (43u). Owl Hollow (a third tree with its own records, never the arcade score, tickets or the save): knot logs, owls, the startled pause,
+// the Night Watch look, the two buttons side by side, the card's third page, H and Enter keys, Tab + Enter / Space on the card, leaves and fireflies, thumb pads on touch.
+const L = require('./lib.js'); const { devices } = require('playwright'); const fs = require('fs');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.lumber, g = h.gp(); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2], Z = '[0,0,0,0,0,0,0,0,0]';
+ const resume = async q => { for (let i=0;i<4;i++){ const hasRes = await q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent)); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await q.waitForTimeout(300); } };
+ const open = async (q, a) => { await q.evaluate(a+`.open('lumber')`); await q.waitForTimeout(1500); };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=lj-wrap]'), r = w.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/420, iw:innerWidth, ih:innerHeight}; });
+ const at = (B, x, y) => [B.x + x*B.k, B.y + y*B.k], clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h}), mid = R => [R.x + R.w/2, R.y + R.h/2];
+ const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=lj-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=lj-ok]').getBoundingClientRect(), st = c.querySelector('[data-gp=lj-hstart]'), nn = c.querySelector('[data-gp=lj-hnote]'), tb = [...c.querySelectorAll('[data-gp^=lj-tab]')].map(e => e.getBoundingClientRect());
+   return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, iw:innerWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, emoji:/[^\x00-\x7F]/.test(k.textContent), sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.open).join(),
+     open:st ? st.dataset.open : null, stTxt:st ? st.textContent : '', note:nn ? nn.textContent : '', hrec:[...c.querySelectorAll('[data-hrec]')].map(e => e.textContent).join(), pic:!!c.querySelector('[data-gp=lj-hpic]'),
+     tabs:tb.length, oneLine:tb.length == 3 && tb.every(t => Math.abs(t.top - tb[0].top) < 1 && t.height < 40), skFit:[...c.querySelectorAll('[data-sk]')].every(e => e.scrollWidth <= e.clientWidth + 1),
+     foc:document.activeElement && c.contains(document.activeElement) ? (document.activeElement.dataset.gp || document.activeElement.dataset.sk || '?') : ''}; });
+ const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=lj-card]'));
+ const tix = () => p.evaluate(app+'.state.tickets'), live = () => p.evaluate(app+'.state.liveScore||0'), saved = () => p.evaluate(`JSON.stringify((${app}.P.saves||{})['lumber'] || null)`);
+ const recLS = q => q.evaluate(() => JSON.parse(localStorage.getItem('wl-lumber-rec') || '{}'));
+ const src = fs.readFileSync('games-more.js', 'utf8'), a0 = src.indexOf("A.register('lumber'"), blk = src.slice(a0, src.indexOf('\n}});', a0));
+ ok('no emoji or symbol characters in the Lumber Jump code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
+ await open(p, app);
+ let B = await box(p), r = await H('return g'), c;
+ ok('start screen: two buttons side by side inside the board, both locked', r.st == 'ready' && r.mode == 'c' && r.showGB && !r.open && !r.hOpen && r.GB.x >= 8 && r.GB.x + r.GB.w < r.OB.x && r.OB.x + r.OB.w <= 412 && r.GB.y == r.OB.y, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
+ ok('locked: Owl Hollow cannot be started', (await H('return h.hollow()')) === false && (await H('return g.mode')) == 'c');
+ await p.mouse.click(...at(B, ...mid(r.OB))); await p.waitForTimeout(120); c = await card(p);
+ ok('the locked Owl Hollow button opens its page: rules, records, the lock note, no emoji', c && /knot log/.test(c.txt) && /4 points/.test(c.txt) && /gives no tickets/.test(c.txt) && /Locked\. Open Golden Grove first, then reach 30 points there\./.test(c.note) && c.open == '0' && c.hrec == '0,0,0,0' && c.pic && !c.emoji && (await H('return g.helpPage')) == 2, c);
+ ok('three tabs on one line, and the page fits without scrolling', c && c.oneLine && c.sh <= c.ch + 1 && c.okVis, c);
+ await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
+ await p.click('[data-gp=lj-hstart]', {force:true}); await p.waitForTimeout(150); ok('the locked start button does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
+ await p.click('[data-gp=lj-tab0]'); await p.waitForTimeout(450); c = await card(p);
+ ok('How to play: six looks that fit their buttons, the Enter line, and the page fits', c && c.sks == 'plain1,green0,hat0,gold0,fall0,night0' && /Hollow 50/.test(c.txt) && /or Enter, pauses/.test(c.txt) && c.skFit && c.sh <= c.ch + 1 && c.okVis, c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
+ ok('after a mouse click on a tab, Space closes the card (it does not press the tab again)', await (async () => { await p.keyboard.press(' '); await p.waitForTimeout(150); return !(await hasCard(p)) && (await H('return g.st')) == 'ready'; })());
+ // H, Tab, Enter and Space on the card
+ await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
+ ok('H opens How to play with the focus on its tab', c && (await H('return g.helpPage')) == 0 && c.foc == 'lj-tab0' && (await H('return g.kbFoc')), c);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(450); c = await card(p);
+ ok('Tab then Enter presses the Golden Grove tab, and the focus stays on it', c && (await H('return g.helpPage')) == 1 && c.foc == 'lj-tab1', c);
+ await p.keyboard.press('Tab'); await p.keyboard.press(' '); await p.waitForTimeout(450); c = await card(p);
+ ok('Tab then Space presses the Owl Hollow tab', c && (await H('return g.helpPage')) == 2 && c.foc == 'lj-tab2', c);
+ ok('no game started under the card', (await H('return g.st')) == 'ready' && (await H('return g.score')) == 0);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+ ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'lumber');
+ await p.keyboard.press('h'); await p.waitForTimeout(450); await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+ ok('Enter with nothing in focus closes the card as before', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
+ // Enter pauses in play, H does nothing in play
+ await H('h.hold(1); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(150); await H(`h.set({logs:${Z}}); return 1`); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+ await p.keyboard.press('h'); await p.waitForTimeout(120); ok('H does nothing during a game', !(await hasCard(p)) && (await H('return g.st')) == 'play' && (await H('return g.score')) == 2);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(80); r = await H('return g');
+ ok('Enter pauses: the PAUSED screen, no chop spent, a save', r.st == 'ready' && r.paused && r.resumed && r.score == 2 && (await H('const s = h.snapNow(); return !!s && s.score === 2')), r);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(60); ok('a press in the first 0.35 s does not go on', (await H('return g.st')) == 'ready');
+ await p.waitForTimeout(400); await p.keyboard.press('Enter'); await p.waitForTimeout(80); r = await H('return g'); ok('Enter goes on with the same game, no chop', r.st == 'play' && r.score == 2 && !r.paused, r);
+ ok('no thumb pads on a computer', r.pads === false);
+ // the lock chain: 40 logs open the grove, 30 grove points open the hollow
+ await H(`h.set({logs:${Z}, score:39}); return 1`); await p.keyboard.press('ArrowLeft'); r = await H('return g'); ok('40 logs open Golden Grove but not Owl Hollow', r.open && !r.hOpen, r);
+ await H('h.set({logs:[0,-1,0,0,0,0,0,0,0], hats:0}); return 1'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(900);
+ await H('h.help(2); return 1'); await p.waitForTimeout(450); c = await card(p); ok('the page now names the grove points needed', c && /Locked\. Reach 30 points in one game of Golden Grove/.test(c.note) && c.open == '0', c); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+ const t0 = await tix(), l0 = await live(), rec0 = await recLS(p);
+ r = await H('return g'); await p.mouse.click(...at(B, ...mid(r.GB))); await p.waitForTimeout(150); r = await H('return g');
+ ok('the Golden Grove button still starts the grove; one Back button there', r.mode == 'g' && r.st == 'ready' && r.GB.w == 192 && r.amb == 'leaves', r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
+ await p.keyboard.press(' '); await p.waitForTimeout(120); await H(`h.set({logs:${Z}, exs:[1,0,0,0,0,0,0,0,0], gPts:28, side:-1}); return 1`); await p.keyboard.press('ArrowLeft'); r = await H('return g');
+ ok('30 grove points open Owl Hollow', r.gPts == 31 && r.hOpen && r.rec.gb == 31, r);
+ await H('h.set({logs:[0,-1,0,0,0,0,0,0,0], exs:[0,0,0,0,0,0,0,0,0], hats:0, side:-1}); return 1'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(900);
+ await H('h.help(2); return 1'); await p.waitForTimeout(450); c = await card(p); ok('from the grove, the page offers Play Owl Hollow', c && c.stTxt == 'Play Owl Hollow' && c.open == '1' && /Open/.test(c.note), c);
+ await p.click('[data-gp=lj-hstart]'); await p.waitForTimeout(150); r = await H('return g');
+ ok('Play Owl Hollow starts the hollow start screen', !(await hasCard(p)) && r.mode == 'h' && r.st == 'ready' && r.gPts == 0 && r.exs.length == 9 && r.amb == 'fireflies', r);
+ await p.waitForTimeout(2300); if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
+ ok('the sky is night in the hollow', (await H('return g.nightT')) > .95);
+ ok('Owl Hollow is never the saved game', (await H('return h.snapNow()')) == null);
+ await p.keyboard.press(' '); await p.waitForTimeout(120); r = await H('return g'); ok('Space starts a hollow game', r.st == 'play' && r.mode == 'h' && r.gPts == 0 && r.score == 0, r);
+ // the tree made by the game itself
+ const gen = await H(`const bad = []; let knots = 0, owlL = 0, owlR = 0; const A0 = window.Arcade, im = A0.immortal; A0.immortal = true; for (let n = 0; n < 60; n++) { h.set({logs:${Z}, exs:${Z}}); for (let i = 0; i < 8; i++) window.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowLeft', bubbles:true})); const q = h.gp(); if (q.st != 'play') { bad.push('ended'); break; } q.exs.forEach((x, i) => { if (x == 4) knots++; if (x == 6) owlL++; if (x == 7) owlR++; if (x && ![4, 6, 7].includes(x)) bad.push('kind ' + x); if (x && q.logs[i]) bad.push('extra on a branch'); if (x >= 6 && i + 1 < 9 && (q.logs[i+1] || q.exs[i+1] >= 6)) bad.push('branch or owl above an owl'); }); if (q.exs.length != 9 || q.logs.length != 9) bad.push('len'); } A0.immortal = im; const q = h.gp(); return {bad, n:q.score, knots, owlL, owlR, hb:q.rec.hb || 0};`);
+ await p.waitForTimeout(800); const s0 = await H('return g.score');
+ ok('the hollow tree follows its rules over 480 logs (extras only on bare logs, a bare log above every owl, no golden logs or birds)', gen.bad.length == 0 && gen.n == 480 && gen.knots > 5 && gen.owlL > 3 && gen.owlR > 3 && gen.hb == 0, gen);
+ // a plain log, a knot, an owl from both sides
+ await H(`h.set({logs:${Z}, exs:[0,4,6,7,0,0,4,0,0], gPts:0, time:.5, side:-1}); return 1`); await p.waitForTimeout(150);
+ if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
+ await p.keyboard.press('ArrowLeft'); r = await H('return g'); ok('a plain log is 1 point', r.gPts == 1 && r.score == s0 + 1, r);
+ const tm0 = r.time;
+ await p.keyboard.press('ArrowLeft'); r = await H('return g'); ok('the first chop only cracks a knot: no log, no point, the timer still fills', r.gPts == 1 && r.score == s0 + 1 && r.exs[0] == 5 && r.exs.length == 9 && r.cracks == 1 && r.time > tm0 && r.pops.some(t => /CRACK/.test(t)), r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
+ await p.keyboard.press('ArrowLeft'); r = await H('return g'); ok('the second chop cuts it: 3 points', r.gPts == 4 && r.score == s0 + 2 && r.gGold == 1 && r.exs[0] == 6 && r.pops.some(t => /KNOT CUT \+3/.test(t)), r);
+ await p.keyboard.press('ArrowLeft'); r = await H('return g'); ok('an owl chopped from its own side: 1 point, it wakes, the lumberjack is startled', r.gPts == 5 && r.gNest == 0 && r.stunT > .4 && r.pops.some(t => /HOO/.test(t)) && r.birds == 1, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
+ await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowRight'); r = await H('return g'); ok('startled: chops do nothing for a moment, and nothing is lost', r.gPts == 5 && r.score == s0 + 3 && r.st == 'play' && r.side == -1, r);
+ await p.waitForTimeout(750); r = await H('return g'); ok('the startle is over after about 0.6 s', r.stunT == 0 && r.st == 'play', r);
+ await p.keyboard.press('ArrowLeft'); r = await H('return g'); ok('an owl on the right chopped from the left: 4 points, no startle', r.gPts == 9 && r.gNest == 1 && r.stunT == 0 && r.pops.some(t => /SHH! \+4/.test(t)), r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
+ ok('the arcade score and the tickets did not move', (await live()) == l0 && (await tix()) == t0, [await live(), l0, await tix(), t0]);
+ r = await H('return g.rec'); ok('own records (hb, hk, ho); the Lumber Jump and grove records are untouched', r.hb == 9 && r.hk >= 1 && r.ho >= 1 && r.bs == rec0.bs && r.lg == rec0.lg && r.g == rec0.g && r.gb == 32, r);
+ // pause while startled, a cracked knot and a branch above it
+ await H(`h.set({logs:${Z}, exs:[6,0,0,0,0,0,0,0,0], side:-1}); return 1`); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('Enter'); await p.waitForTimeout(700); r = await H('return g');
+ ok('a pause holds the startle too, and a paused hollow game is not a save', r.st == 'ready' && r.paused && r.stunT > .3 && (await H('return h.snapNow()')) == null, r);
+ await p.keyboard.press(' '); await p.waitForTimeout(800);
+ await H(`h.set({logs:[0,-1,0,0,0,0,0,0,0], exs:[4,0,0,0,0,0,0,0,0], hats:0, side:-1}); return 1`); await p.keyboard.press('ArrowLeft'); r = await H('return g');
+ ok('cracking a knot under a branch is safe (the tree did not move)', r.st == 'play' && r.exs[0] == 5 && r.logs[1] == -1, r);
+ await p.keyboard.press('ArrowRight'); r = await H('return g'); ok('cut from the other side: safe, 3 points', r.st == 'play' && r.gPts == 13 && r.logs[0] == -1, r);
+ // the look
+ await H(`h.set({logs:${Z}, exs:[7,0,0,0,0,0,0,0,0], gPts:46, side:-1}); return 1`); await p.keyboard.press('ArrowLeft'); r = await H('return g');
+ ok('50 hollow points earn the Night Watch look', r.gPts == 50 && r.skin == 'night' && r.rec.sk == 'night' && /NIGHT WATCH/.test(r.ban + r.banQ.join()), r);
+ await p.waitForTimeout(500); if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
+ // a hard hat, Animations off, the end
+ await H('h.set({logs:[0,-1,0,0,0,0,0,0,0], exs:[0,0,0,0,0,0,0,0,0], hats:1, side:-1}); return 1'); await p.keyboard.press('ArrowLeft'); r = await H('return g');
+ ok('a hard hat saves a bonk in the hollow too', r.st == 'play' && r.hats == 0 && r.logs[0] == 0, r);
+ await p.evaluate(() => { window.Arcade.lowFx = true; }); await p.waitForTimeout(900); await H(`h.set({logs:${Z}, exs:[7,4,0,0,0,0,0,0,0], side:1}); return 1`); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(700); await p.keyboard.press('ArrowRight'); r = await H('return g');
+ ok('with Animations off: the owl and the knot still count, nothing flies, no fireflies', r.stunT == 0 && r.exs[0] == 5 && r.parts == 0 && r.birds == 0 && r.amb == '', r); await p.evaluate(() => { window.Arcade.lowFx = false; });
+ await H('h.set({logs:[0,-1,0,0,0,0,0,0,0], exs:[0,0,0,0,0,0,0,0,0], side:-1}); return 1'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(60); r = await H('return g');
+ ok('a branch ends the hollow game: its own count, no arcade game over', r.st == 'over' && r.mode == 'h' && r.rec.hg == 1 && r.rec.g == rec0.g && r.rec.gg == 1 && r.overT > 0, r);
+ await p.keyboard.press(' '); await p.waitForTimeout(60); ok('the end screen waits 0.7 s', (await H('return g.st')) == 'over');
+ await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
+ ok('still no arcade score, tickets or save', (await live()) == l0 && (await tix()) == t0 && (await saved()) == 'null' && (await H('return h.snapNow()')) == null, [await live(), await tix(), await saved()]);
+ const hb1 = await H('return g.rec.hb'); await p.keyboard.press(' '); await p.waitForTimeout(100); r = await H('return g'); ok('Space plays the hollow again from zero', r.st == 'play' && r.mode == 'h' && r.gPts == 0, r);
+ await H(`h.set({logs:${Z}, exs:${Z}}); return 1`); await p.keyboard.press('ArrowLeft'); await H('h.set({logs:[0,-1,0,0,0,0,0,0,0], side:-1}); return 1'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(900); r = await H('return g.rec');
+ ok('a worse hollow game lowers nothing', hb1 >= 50 && r.hb == hb1 && r.hg == 2 && r.sk == 'night', r);
+ await H('h.helpK(2); return 1'); await p.waitForTimeout(450); c = await card(p);
+ ok('in the hollow the page shows its records and the way back', c && c.stTxt == 'Back to Lumber Jump' && c.open == '1' && c.hrec.startsWith(hb1 + ',2,') && c.sh <= c.ch + 1 && c.foc == 'lj-tab2', c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
+ await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(450); c = await card(p);
+ ok('How to play shows the Night Watch look open and picked', c && c.sks == 'plain1,green1,hat0,gold0,fall0,night1' && c.skFit && c.sh <= c.ch + 1, c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-13.png'), clip:clip(B)});
+ await p.click('[data-sk=plain]'); await p.waitForTimeout(450); ok('another look can be picked, the earned one stays open', (await H('return g.skin')) == 'plain' && (await card(p)).sks.endsWith('night1'));
+ await p.click('[data-sk=night]'); await p.waitForTimeout(450); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+ r = await H('return g'); await p.mouse.click(...at(B, ...mid(r.BK))); await p.waitForTimeout(150); r = await H('return g');
+ ok('the Back button on the screen leads to Lumber Jump with both buttons open', r.mode == 'c' && r.st == 'ready' && r.open && r.hOpen && r.GB.w == 146, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-14.png'), clip:clip(B)});
+ await p.mouse.click(...at(B, ...mid(r.OB))); await p.waitForTimeout(150); ok('the open Owl Hollow button starts the hollow', (await H('return g.mode')) == 'h' && !(await hasCard(p)));
+ ok('back by the hook', (await H('return h.back()')) === true && (await H('return g.mode')) == 'c');
+ // classic afterwards
+ await H('h.hold(1); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(120); await H(`h.set({logs:${Z}}); return 1`); await p.keyboard.press('ArrowLeft'); r = await H('return g');
+ ok('Lumber Jump after the hollow: one log one point, to the arcade score, no extras on the tree', r.mode == 'c' && r.score == 1 && (await live()) == 1 && r.exs.every(x => !x) && r.amb == '', r);
+ // save, reload
+ await H('h.set({logs:[0,0,1,0,-1,0,0,1,0], score:12, hats:1, time:.8, side:1}); return 1'); await p.waitForTimeout(100);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800);
+ const snap = await saved(); ok('the snapshot has the same fields as before', (() => { try { return Object.keys(JSON.parse(snap)).sort().join() == 'hats,logs,score,side,sv,time,v'; } catch(e) { return false; } })(), snap);
+ await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
+ await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); B = await box(p); r = await H('return g');
+ ok('after a reload the game waits, and the hollow records and the look are kept', r.st == 'ready' && r.resumed && r.score == 12 && r.hats == 1 && r.logs.join() == '0,0,1,0,-1,0,0,1,0' && r.rec.hb == hb1 && r.rec.gb == 32 && r.skin == 'night' && !r.showGB, r);
+ ok('no Owl Hollow over a waiting game', (await H('return h.hollow()')) === false && (await H('return g.mode')) == 'c');
+ await H('h.help(2); return 1'); await p.waitForTimeout(450); c = await card(p); ok('the page says to finish the waiting game first', c && /waiting game first/.test(c.note) && c.open == '0', c); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+ ok('no page errors on desktop', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 4));
+ await b.close();
+ // a phone with OLD records (no hollow fields) and an OLD snapshot
+ const M = await L.start({ctx:{...devices['iPhone 12']}, save:{econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1, saves:{lumber:{v:1, logs:[0,0,0,1,0,-1,0,0,1], score:7, time:.8, side:1, hats:0}}}}); const q = M.p, HM = mk(q);
+ await q.evaluate(() => localStorage.setItem('wl-lumber-rec', JSON.stringify({bs:45, lg:300, g:9, sv:2, sk:'green', gb:33, gg:4, gd:5, gs:6}))); await q.reload(); await q.waitForTimeout(5500);
+ await open(q, M.app); await resume(q); await q.waitForTimeout(800); B = await box(q); r = await HM('return g');
+ ok('phone: an old snapshot and old records load unchanged', r.st == 'ready' && r.resumed && r.score == 7 && r.logs.join() == '0,0,0,1,0,-1,0,0,1' && r.rec.bs == 45 && r.rec.gb == 33 && r.rec.sk == 'green' && r.skin == 'green' && r.hOpen && r.touch, r);
+ await HM('h.hold(1); return 1'); await q.touchscreen.tap(...at(B, 100, 300)); await q.waitForTimeout(250); r = await HM('return g');
+ ok('phone: thumb pads show during play', r.st == 'play' && r.pads === true, r);
+ await HM(`h.set({logs:${Z}}); return 1`); await q.touchscreen.tap(...at(B, 44, 510)); await q.waitForTimeout(60); if (shot) await q.screenshot({path:shot.replace('.png','-15.png')});
+ await q.touchscreen.tap(...at(B, 376, 510)); await q.waitForTimeout(120); r = await HM('return g');
+ ok('phone: a tap on each pad chops from that side', r.score == 9 && r.side == 1, r);
+ await HM('h.set({logs:[0,1,0,0,0,0,0,0,0], hats:0, side:1}); return 1'); await q.touchscreen.tap(...at(B, 376, 510)); await q.waitForTimeout(1000); r = await HM('return g');
+ ok('phone: the game is over and both buttons show', r.st == 'over' && r.showGB && r.open && r.hOpen, r);
+ await q.touchscreen.tap(...at(B, ...mid(r.OB))); await q.waitForTimeout(250); r = await HM('return g'); ok('phone: a tap on Owl Hollow goes there', r.mode == 'h' && r.st == 'ready', r);
+ await q.touchscreen.tap(...at(B, ...mid(r.HB))); await q.waitForTimeout(500); c = await card(q);
+ ok('phone: How to play opens inside the screen with three tabs on one line', c && c.l >= -1 && c.r <= c.iw + 1 && c.oneLine, c);
+ await q.tap('[data-gp=lj-tab2]'); await q.waitForTimeout(300); c = await card(q); ok('phone: the Owl Hollow page fits the screen', c && c.l >= -1 && c.r <= c.iw + 1 && /Back to Lumber Jump/.test(c.stTxt) && (await HM('return g.helpPage')) == 2, c);
+ if (shot) await q.screenshot({path:shot.replace('.png','-16.png')});
+ await q.waitForTimeout(400); await q.evaluate(() => document.querySelector('[data-gp=lj-ok]').click()); await q.waitForTimeout(250);
+ await q.touchscreen.tap(...at(B, 100, 300)); await q.waitForTimeout(200); await HM(`h.set({logs:${Z}, exs:[7,4,0,0,0,0,0,0,0], side:1}); return 1`); await q.touchscreen.tap(...at(B, 100, 300)); await q.waitForTimeout(150); r = await HM('return g');
+ ok('phone: a tap on the left half leaves the owl on the right asleep: 4 points', r.mode == 'h' && r.gPts == 4 && r.side == -1 && r.stunT == 0, r);
+ await q.touchscreen.tap(...at(B, 100, 300)); await q.waitForTimeout(80); await q.touchscreen.tap(...at(B, 100, 300)); await q.waitForTimeout(120); r = await HM('return g'); ok('phone: two taps cut a knot', r.gPts == 7 && r.rec.hk == 1, r);
+ if (shot) await q.screenshot({path:shot.replace('.png','-17.png')});
+ r = await recLS(q); ok('phone: the old record fields are all still there', r.bs == 45 && r.lg >= 300 && r.g == 10 && r.sv == 2 && r.gb == 33 && r.gg == 4 && r.gd == 5 && r.gs == 6, r);
+ ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
+ await M.b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();

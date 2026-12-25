@@ -31,7 +31,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=lj-gstart]', {force:true}); await p.waitForTimeout(150); ok('the locked start button does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
  await p.click('[data-gp=lj-tab0]'); await p.waitForTimeout(150); c = await card(p);
- ok('the How to play tab shows the old page with five looks and the pause line, and it fits', c && /switch sides in time/.test(c.txt) && /pauses the game/.test(c.txt) && c.sks == 'plain1,green0,hat0,gold0,fall0' && /Grove 60/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpPage')) == 0, c);
+ ok('the How to play tab shows the old page with five looks and the pause line, and it fits', c && /switch sides in time/.test(c.txt) && /pauses the game/.test(c.txt) && c.sks == 'plain1,green0,hat0,gold0,fall0,night0' && /Grove 60/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpPage')) == 0, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'lumber');
