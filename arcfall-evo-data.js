@@ -165,7 +165,7 @@ rogue
    Iron Warship|Warship|You drive an iron ship on wheels for 12 seconds and run over everything|form life=12 size=190 ship guard=.75 spd=.45 R=115 kb=420 col=b08050 w=.6; shots n=2 vol=12 ev=1 sp=3.14 off=1.57 r=11 boom=55 vis=ball col=5a5468 w=.4
    Broadside|Broadside|Ten cannons in a row fire three times|shots n=10 side vol=3 ev=.7 r=13 v=520 life=1.6 boom=52 vis=ball col=5a5468 shake h=5
 necro
- Lifestealer|Crimson siphon|Red threads to three enemies at once. Their hearts come to you|siphon n=3 R=360 k=8 ev=.25 heal=6 col=ff3b5d
+ Lifestealer|Blood whirlpool|A red whirlpool pulls enemies in and sends their hearts to you, wherever you stand|zone R=150 n=10 ev=.32 pull at=aim gain=5 vis=whirl col=e0244a; area n=1 wait=.05 R=70 w=.1 vis=ring col=ff5d7d
   Reaper|Soul cleave|A wide blue scythe arc that marks enemies. The next hit on a mark does huge damage|cone R=230 n=1 a=1.5 mark=8 col=6ac8ff pic=soul:2; buff life=10 dmg=.35 col=6ac8ff
    Grim Reaper|Beyond the veil|A ring of ghost fire opens, and your souls feed three pulses, each stronger than the last|area R=270 n=3 ev=.9 wait=.5 up souls col=6ac8ff pic=big:0
    Death Stealer|Phantom hands|Ghost hands grab enemies, steal their speed and give you a shield|zone R=200 n=6 ev=.5 stun=.6 col=b07aff pic=big:1; deb R=300 slow=6 weak=.4 life=6 col=b07aff; buff life=7 guard=.7 spd=.35 col=b07aff vis=shield
