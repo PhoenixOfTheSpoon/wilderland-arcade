@@ -7,11 +7,12 @@ const rrect = (g,x,y,w,h,r) => { g.beginPath(); if (g.roundRect) g.roundRect(x,y
 // 40n (Games Polish lap 1): drawn gophers, field and mallets, a How to play card, records on this device (wl-whack-rec), hit feedback,
 // a loaded game stays saved until it is resumed. The rules, the points, the timings and the snapshot fields are the old ones.
 // 42t (Games Polish lap 2): a pause (Enter, a round button, leaving the window), Bunny Patch (a second game with its own records), card tabs, the Carrot mallet.
+// 44u (Games Polish lap 3): arrow keys and Space bonk, H / B / G on the screens, Tab inside the card, Gopher Parade (a third game: bonk in counting order, own records), the Party mallet.
 A.register('whack', { mount(host, api){
   const INK = '#2b2118', PAPER = '#FBF7EE', DOT = ' \u00b7 ', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const SK = 'stroke="' + INK + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
   if (!document.getElementById('wl-gp-whack')) { const css = document.createElement('style'); css.id = 'wl-gp-whack';
-    css.textContent = '.wk-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:wkBlink 3.7s step-end infinite}@keyframes wkBlink{0%{transform:scaleY(1)}94%{transform:scaleY(.15)}97%{transform:scaleY(1)}}.wk-g{transform-origin:50% 100%;animation:wkBreathe 2s ease-in-out infinite}@keyframes wkBreathe{0%,100%{scale:1 1}50%{scale:.986 1.028}}[data-fx="0"] .wk-eyes,[data-fx="0"] .wk-g{animation:none}';
+    css.textContent = '.wk-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:wkBlink 3.7s step-end infinite}@keyframes wkBlink{0%{transform:scaleY(1)}94%{transform:scaleY(.15)}97%{transform:scaleY(1)}}.wk-g{transform-origin:50% 100%;animation:wkBreathe 2s ease-in-out infinite}@keyframes wkBreathe{0%,100%{scale:1 1}50%{scale:.986 1.028}}[data-fx="0"] .wk-eyes,[data-fx="0"] .wk-g{animation:none}[data-gp="wk-card"] button:focus-visible{outline:3px solid #c9543f;outline-offset:2px}';
     document.head.appendChild(css); }
   const wrap = el('div',{width:'480px',height:'480px',margin:'0 auto',position:'relative'}); wrap.dataset.gp = 'wk-wrap'; host.appendChild(wrap);
   const b = board(wrap, '#7c9a55');
@@ -28,17 +29,18 @@ A.register('whack', { mount(host, api){
     king:{pts:150,esc:0,tag:'KING'},
     tank:{pts:0,esc:0,tag:'TANK'}, // the joke mole: level x 10 helmets, stays level x 2.5 s
     bunny:{pts:0,esc:0,tag:'FRIEND'}, // 42t: Bunny Patch only (never picked in the normal game or in Rush)
+    party:{pts:1,esc:0,tag:''}, // 44u: Gopher Parade only (a gopher in a party hat that holds a number)
   };
   // ---- drawn art (house style: bold even dark outlines, flat muted warm colours) ----
-  const FUR = {normal:'#c99a5b', gold:'#e6b84a', helmet:'#c99a5b', speedy:'#7fb3c9', thief:'#8a73a8', king:'#cfa8d8', tank:'#a9a08c', bunny:'#f6efe0'};
+  const FUR = {normal:'#c99a5b', gold:'#e6b84a', helmet:'#c99a5b', speedy:'#7fb3c9', thief:'#8a73a8', king:'#cfa8d8', tank:'#a9a08c', bunny:'#f6efe0', party:'#c99a5b'};
   const svg = (inner, vb) => '<svg viewBox="' + (vb || '0 0 64 64') + '" width="100%" height="100%" style="display:block;overflow:visible">' + inner + '</svg>';
   const HEART = '<path d="M32 58 C10 42 6 30 10 22 C14 13 26 13 32 23 C38 13 50 13 54 22 C58 30 54 42 32 58 Z" fill="#e58aa6" ' + SK + '/><path d="M17 26 C18 22 21 20 24 20" fill="none" stroke="#f8d3dc" stroke-width="3" stroke-linecap="round"/>';
   const SNOW = '<path d="M32 8 L53 20 V44 L32 56 L11 44 V20 Z" fill="#bfe3df" ' + SK + '/><path d="M32 18 V46 M20 25 L44 39 M44 25 L20 39" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>';
   const SHIELD = '<path d="M32 6 L54 14 V32 C54 46 44 54 32 60 C20 54 10 46 10 32 V14 Z" fill="#8fb7c9" ' + SK + '/><path d="M32 14 V50" fill="none" stroke="#d9eef2" stroke-width="3" stroke-linecap="round"/>';
   const QUAKE = '<path d="M4 20 H24 L18 34 L34 40 L26 58 M60 20 H40 L46 34" fill="none" ' + SK + '/><path d="M8 20 l6 -10 l6 10 M44 20 l6 -10 l6 10" fill="#c99a5b" ' + SK + '/>';
   const BOMB = '<path d="M38 16 C40 8 46 8 48 5" fill="none" ' + SK + '/><path d="M48 0 L50 4 L54 4 L51 7 L52 11 L48 9 L44 11 L45 7 L42 4 L46 4 Z" fill="#f2b23a" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><rect x="26" y="14" width="12" height="9" rx="2" fill="#6b5a4a" ' + SK + '/><circle cx="32" cy="43" r="21" fill="#c9543f" ' + SK + '/><path d="M19 38 C20 31 25 27 30 26" fill="none" stroke="#f0c4b4" stroke-width="3" stroke-linecap="round"/>';
-  const MAL = {wood:['Wood','#c08a4a','yours from the start'], pine:['Pine','#6f9a63','reach level 5'], gold:['Gold','#e9b33b','bonk a Gopher King'], carrot:['Carrot','#e58a3a','30 in Bunny Patch']};
-  const mallet = k => '<rect x="29" y="26" width="6" height="36" rx="2" fill="' + (k == 'carrot' ? '#6f9a63' : '#b98a4e') + '" ' + SK + '/><rect x="9" y="6" width="46" height="24" rx="7" fill="' + (MAL[k] || MAL.wood)[1] + '" ' + SK + '/><path d="M19 7 V29 M45 7 V29" fill="none" stroke="' + INK + '" stroke-width="2"/>';
+  const MAL = {wood:['Wood','#c08a4a','yours'], pine:['Pine','#6f9a63','reach level 5'], gold:['Gold','#e9b33b','bonk a King'], carrot:['Carrot','#e58a3a','30 in a Patch'], party:['Party','#d97a8c','25 in a Parade']};
+  const mallet = k => '<rect x="29" y="26" width="6" height="36" rx="2" fill="' + (k == 'carrot' ? '#6f9a63' : '#b98a4e') + '" ' + SK + '/><rect x="9" y="6" width="46" height="24" rx="7" fill="' + (MAL[k] || MAL.wood)[1] + '" ' + SK + '/>' + (k == 'party' ? '<path d="M24 8 V28 M32 8 V28 M40 8 V28" fill="none" stroke="#fbf3dc" stroke-width="4"/>' : '') + '<path d="M19 7 V29 M45 7 V29" fill="none" stroke="' + INK + '" stroke-width="2"/>';
   const STAR = '<path d="M32 4 L39 24 L60 25 L43 38 L49 59 L32 46 L15 59 L21 38 L4 25 L25 24 Z" fill="#f6d266" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
   const PAUSE = '<circle cx="32" cy="32" r="28" fill="#FBF7EE" ' + SK + '/><rect x="21" y="19" width="8" height="26" rx="2" fill="' + INK + '"/><rect x="35" y="19" width="8" height="26" rx="2" fill="' + INK + '"/>';
   const LOCK = '<path d="M20 30 V22 C20 6 44 6 44 22 V30" fill="none" ' + SK + '/><rect x="12" y="29" width="40" height="29" rx="6" fill="#e9b33b" ' + SK + '/><circle cx="32" cy="42" r="4" fill="' + INK + '"/><path d="M32 43 V51" fill="none" ' + SK + '/>';
@@ -61,11 +63,16 @@ A.register('whack', { mount(host, api){
     if (type == 'helmet' && !o.cracked) s += '<path d="M8 24 C8 0 56 0 56 24 Z" fill="#8f9a96" ' + SK + '/><path d="M5 24 H59" fill="none" ' + SK + '/><path d="M18 14 C20 9 25 7 29 6" fill="none" stroke="#c9d1cd" stroke-width="3" stroke-linecap="round"/>';
     if (type == 'helmet' && o.cracked) s += '<circle cx="32" cy="9" r="5.5" fill="#e58a7a" stroke="' + INK + '" stroke-width="2"/>';
     if (type == 'tank') s += '<path d="M6 24 C6 -6 58 -6 58 24 Z" fill="#7d8a86" ' + SK + '/><path d="M9 14 H55 M14 5 H50" fill="none" stroke="' + INK + '" stroke-width="2"/><path d="M3 24 H61" fill="none" ' + SK + '/><circle cx="18" cy="19" r="1.6" fill="' + INK + '"/><circle cx="32" cy="19" r="1.6" fill="' + INK + '"/><circle cx="46" cy="19" r="1.6" fill="' + INK + '"/><path d="M18 24 l8 3 M46 24 l-8 3" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/>';
+    if (type == 'party') s += '<path d="M19 17 L32 -4 L45 17 Z" fill="#d97a8c"/><path d="M26.5 5 H37.5 M22.5 11.5 H41.5" fill="none" stroke="#fbf3dc" stroke-width="3.2"/><path d="M19 17 L32 -4 L45 17 Z" fill="none" ' + SK + '/><circle cx="32" cy="-4" r="3.6" fill="#f6d266" stroke="' + INK + '" stroke-width="2"/>';
     return svg(s, '0 -6 64 80'); };
   const ico = (inner, px) => '<span style="display:inline-block;width:' + px + 'px;height:' + px + 'px;vertical-align:-3px">' + svg(inner) + '</span>';
-  const field = pat => { const f = el('div',{position:'absolute',inset:0,pointerEvents:'none'}); f.dataset.gp = 'wk-field';
+  const field = (pat, par) => { const f = el('div',{position:'absolute',inset:0,pointerEvents:'none'}); f.dataset.gp = 'wk-field';
     let t = ''; [[22,96],[448,118],[236,84],[18,300],[462,292],[150,418],[330,412],[452,440],[60,452]].forEach(([x,y]) => { t += '<path d="M' + x + ' ' + y + ' l3 -8 l3 8 l3 -7 l3 7" fill="none" stroke="#5f7d42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; });
     if (pat) [[240,412],[16,196],[464,202],[14,330],[466,338],[240,300],[240,192]].forEach(([x,y]) => { t += '<path d="M' + x + ' ' + y + ' l-6 -11 M' + x + ' ' + y + ' v-13 M' + x + ' ' + y + ' l6 -11" fill="none" stroke="#3f6b30" stroke-width="3" stroke-linecap="round"/><path d="M' + (x - 5) + ' ' + y + ' h10 l-5 8 Z" fill="#e58a3a" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/>'; });
+    else if (par) { const FC = ['#d97a8c','#f6d266','#8fb7c9','#e58a3a','#bfe3df'], yAt = x => { const u = (x % 240)/240, e = x >= 240 ? [76,92,72] : [72,92,76]; return (1-u)*(1-u)*e[0] + 2*u*(1-u)*e[1] + u*u*e[2]; };
+      t += '<path d="M0 72 Q120 92 240 76 Q360 92 480 72" fill="none" stroke="' + INK + '" stroke-width="2.4"/>';
+      for (let n = 0; n < 12; n++) { const x = 20 + n*40, y = yAt(x) - 1; t += '<path d="M' + (x - 9) + ' ' + y.toFixed(1) + ' h18 l-9 17 Z" fill="' + FC[n % 5] + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>'; }
+      [[14,214,0],[466,196,2],[240,300,1],[16,330,3],[464,344,4],[240,196,2],[240,410,0],[12,440,1],[468,452,3]].forEach(([x,y,c],n) => { t += '<rect x="' + x + '" y="' + y + '" width="7" height="4" rx="1" transform="rotate(' + (n*37 % 90 - 45) + ' ' + x + ' ' + y + ')" fill="' + FC[c] + '" stroke="' + INK + '" stroke-width="1.2"/>'; }); }
     else [[240,410],[24,200],[458,206]].forEach(([x,y]) => { t += '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="#f4ecd2" stroke="' + INK + '" stroke-width="1.4"/><circle cx="' + x + '" cy="' + y + '" r="1.2" fill="#e9b33b"/>'; });
     f.innerHTML = '<svg viewBox="0 0 480 480" width="480" height="480" style="display:block"><rect x="0" y="0" width="480" height="68" fill="#8D5B1D"/><path d="M0 22 H480 M0 45 H480" stroke="#7a4d17" stroke-width="2"/><path d="M0 68 H480" stroke="' + INK + '" stroke-width="3"/>' + t + '</svg>';
     b.appendChild(f); };
@@ -75,11 +82,11 @@ A.register('whack', { mount(host, api){
   const RK = 'wl-whack-rec'; let REC = {g:0,lv:0,sc:0,cb:0,k:0,t:0,mal:'wood'}, recBad = false;
   try { const t = localStorage.getItem(RK); if (t) { const o = JSON.parse(t); if (o && typeof o == 'object' && !Array.isArray(o)) REC = Object.assign(REC, o); else recBad = true; } } catch(e) { recBad = true; }
   const recSave = () => { if (recBad) return; try { localStorage.setItem(RK, JSON.stringify(REC)); } catch(e) {} };
-  const malOpen = k => k == 'wood' || (k == 'pine' && REC.lv >= 5) || (k == 'gold' && REC.k >= 1) || (k == 'carrot' && REC.pb >= CARROT_NEED);
+  const malOpen = k => k == 'wood' || (k == 'pine' && REC.lv >= 5) || (k == 'gold' && REC.k >= 1) || (k == 'carrot' && REC.pb >= CARROT_NEED) || (k == 'party' && REC.qb >= PARTY_NEED);
   const malNow = () => MAL[REC.mal] && malOpen(REC.mal) ? REC.mal : 'wood';
   let mode = 'normal', paused = false, pauseAt = 0, readyT = 0, pauseEl = null, readyEl = null;   // 42t
-  const PN = 40, PATCH_NEED = 3, CARROT_NEED = 30, PMAX = 38;   // Bunny Patch: 26 gophers (1), 4 gold (3), 10 bunnies
-  let inRush = false, st = null, running = false, offL = null, sayTo, G = null, scr = null, scrAt = 0, scrGo = null, card = null, endTo = null, fresh = {};
+  const PN = 40, PATCH_NEED = 3, CARROT_NEED = 30, PMAX = 38, PAR_T = 45, PAR_NEED = 2, PARTY_NEED = 25, PAR_MAX = 7, PAR_BONUS = 2;   // 44u Gopher Parade: 45 seconds, waves of 3 up to 7, 2 more for a whole wave;   // Bunny Patch: 26 gophers (1), 4 gold (3), 10 bunnies
+  let inRush = false, st = null, running = false, offL = null, sayTo, G = null, scr = null, scrAt = 0, scrGo = null, scrB = [], card = null, endTo = null, fresh = {};
   const R = api.resume; let pend = R && typeof R == 'object' ? R : null;   // the loaded game: kept as it is until it is resumed, or a new game has its first bonk
   const need = lv => 8 + lv*2;
 
@@ -91,19 +98,19 @@ A.register('whack', { mount(host, api){
     lines.forEach(t => { if (t) o.append(el('div',{fontSize:'15px',fontWeight:500,lineHeight:'20px',maxWidth:'420px'},t)); });
     const row = el('div',{display:'flex',gap:'10px',flexWrap:'wrap',justifyContent:'center',marginTop:'8px'});
     btns.forEach(([t,fn],i) => { const x = btn(t, () => { if (performance.now() < scrAt) return; fn(); }); x.dataset.gp = 'wk-b' + i;
-      if (/reach level|play 3 games/.test(t)) { x.style.background = 'rgba(255,255,255,.16)'; x.style.color = 'rgba(255,255,255,.6)'; x.style.cursor = 'not-allowed'; x.dataset.locked = '1'; }
+      if (/reach level|play 3 games|play 2 patches/.test(t)) { x.style.background = 'rgba(255,255,255,.16)'; x.style.color = 'rgba(255,255,255,.6)'; x.style.cursor = 'not-allowed'; x.dataset.locked = '1'; }
       if (/How to play/.test(t)) { x.style.background = 'rgba(255,255,255,.16)'; x.style.color = '#fff'; } row.appendChild(x); });
-    o.appendChild(row); scrAt = performance.now() + (wait || 0); scrGo = btns[0][1]; b.appendChild(o); scr = o; };
-  const startScreen = () => screen('WHACK-A-GOPHER', ['No clock: you have lives.', 'Bonk the gophers before they duck.', 'Leave the red bombs alone.', TOUCH ? 'Tap Quake, Freeze and Shield to use them.' : 'Q, W and E fire Quake, Freeze and Shield.'], [['Start',()=>run()],rushBtn(),['How to play',()=>openHelp()],patchBtn()]);
+    o.appendChild(row); scrAt = performance.now() + (wait || 0); scrGo = btns[0][1]; scrB = btns; b.appendChild(o); scr = o; };
+  const startScreen = () => screen('WHACK-A-GOPHER', ['No clock: you have lives.', 'Bonk the gophers before they duck.', 'Leave the red bombs alone.', TOUCH ? 'Tap Quake, Freeze and Shield to use them.' : 'Q, W and E fire Quake, Freeze and Shield.', TOUCH ? '' : 'Arrow keys and Space bonk too. H opens How to play.'], [['Start',()=>run()],rushBtn(),['How to play',()=>openHelp()],patchBtn(),parBtn()]);
 
   // ---- How to play card (Escape, Enter, Space or Got it leave it first) ----
   const closeHelp = () => { if (card) { card.remove(); card = null; } };
   let helpPage = 0;
-  const openHelp = pg => { if (running) return; if (card) closeHelp(); helpPage = pg == 1 ? 1 : 0;
+  const openHelp = pg => { if (running) return; if (card) closeHelp(); helpPage = pg == 1 ? 1 : pg == 2 ? 2 : 0;
     const o = el('div',{position:'absolute',inset:0,background:'rgba(20,16,10,.55)',zIndex:50,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:A.font}); o.dataset.gp = 'wk-card';
     const k = el('div',{width:'464px',maxHeight:'472px',overflowY:'auto',boxSizing:'border-box',background:PAPER,color:INK,border:'3px solid ' + INK,borderRadius:'14px',padding:'8px 12px 9px',textAlign:'left'});
     const tabs = el('div',{display:'flex',gap:'6px',justifyContent:'center'});
-    ['How to play','Bunny Patch'].forEach((t,i) => { const on = i == helpPage, x = el('button',{fontFamily:A.font,fontSize:'13px',lineHeight:'16px',fontWeight:700,padding:'2px 14px',borderRadius:'999px',border:'2px solid ' + INK,background:on ? INK : '#efe6cf',color:on ? PAPER : INK,cursor:'pointer'},t);
+    ['How to play','Bunny Patch','Parade'].forEach((t,i) => { const on = i == helpPage, x = el('button',{fontFamily:A.font,fontSize:'13px',lineHeight:'16px',fontWeight:700,padding:'2px 14px',borderRadius:'999px',border:'2px solid ' + INK,background:on ? INK : '#efe6cf',color:on ? PAPER : INK,cursor:'pointer'},t);
       x.dataset.tab = i; x.dataset.on = on ? '1' : '0'; x.dataset.live = '1'; x.onclick = e => { e.stopPropagation(); if (i != helpPage) { A.sfx('flip'); openHelp(i); const nb = card && card.querySelector('[data-tab="' + i + '"]'); if (nb) nb.focus(); } }; tabs.appendChild(x); });
     k.append(tabs);
     const line = t => { const d = el('div',{fontSize:'11px',lineHeight:'14px',fontWeight:500,marginTop:'3px'},t); k.append(d); return d; };
@@ -127,33 +134,56 @@ A.register('whack', { mount(host, api){
       else if (pend) { foot.dataset.gp = 'wk-pbusy'; foot.textContent = 'A saved game is waiting. Resume it or start a new game first.'; }
       else { const go = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',padding:'6px 20px',borderRadius:'999px',border:'2px solid ' + INK,background:'#f2c46a',color:INK,cursor:'pointer'},'Play Bunny Patch'); go.dataset.gp = 'wk-pgo'; go.dataset.live = '1'; go.onclick = e => { e.stopPropagation(); closeHelp(); run(null,'patch'); }; foot.appendChild(go); }
       k.appendChild(foot); okBtn(); return; }
+    if (helpPage == 2) {   // 44u
+      line('Gopher Parade is a third game. The gophers pop up together in party hats and each holds a number. Bonk them in counting order: 1, 2, 3 and so on.').style.fontSize = '12px';
+      const row = el('div',{display:'flex',justifyContent:'center',gap:'14px',marginTop:'6px'}); row.dataset.gp = 'wk-qpics';
+      [1,2,3,4].forEach(n => { const p = el('div',{width:'50px',height:'62px',flex:'0 0 50px',position:'relative',overflow:'hidden'}); p.dataset.pic = 'party'; p.innerHTML = art('party');
+        p.appendChild(el('div',{position:'absolute',left:'50%',top:'60%',transform:'translateX(-50%)',background:'#fbf3dc',border:'2px solid ' + INK,borderRadius:'5px',padding:'0 5px',fontWeight:700,fontSize:'13px',lineHeight:'15px',color:INK}, String(n))); row.appendChild(p); });
+      k.appendChild(row);
+      line('The right number: 1 point. A whole wave counted: ' + PAR_BONUS + ' more, and the next wave has one more gopher (3 at first, up to ' + PAR_MAX + ').').style.fontSize = '12px';
+      line('A wrong number hurts nobody: the wave ducks and a smaller one comes, so you count from 1 again.').style.fontSize = '12px';
+      line('You have ' + PAR_T + ' seconds. No lives and no powers. The clock waits while the game is paused. It pays no tickets and is not saved. Its records stay on this device.').style.fontSize = '12px';
+      const qr = el('div',{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'6px',marginTop:'8px'});
+      [['qb','Best parade'],['qg','Parades'],['qw','Longest wave counted']].forEach(([f,n]) => { const c = el('div',{background:'#efe6cf',border:'2px solid ' + INK,borderRadius:'8px',padding:'3px 2px',textAlign:'center'});
+        const v = el('div',{fontSize:'15px',fontWeight:700}, String(REC[f] || 0)); v.dataset.qrec = f; c.append(v, el('div',{fontSize:'9.5px',lineHeight:'11px',fontWeight:600,opacity:.8},n)); qr.appendChild(c); });
+      k.appendChild(qr);
+      const ql = line(malOpen('party') ? 'You have the Party mallet. Pick it on the How to play page.' : 'Score ' + PARTY_NEED + ' in one parade to earn the Party mallet.'); ql.style.fontSize = '12px'; ql.dataset.gp = 'wk-party';
+      const foot = el('div',{marginTop:'8px',textAlign:'center',fontSize:'12px',lineHeight:'15px',fontWeight:700});
+      if (!parOpen()) { foot.dataset.gp = 'wk-qlock'; foot.innerHTML = ico(LOCK,18) + ' Opens after ' + PAR_NEED + ' rounds of Bunny Patch. Rounds so far: ' + Math.min(PAR_NEED, REC.pg || 0) + ' of ' + PAR_NEED + '.'; }
+      else if (pend) { foot.dataset.gp = 'wk-qbusy'; foot.textContent = 'A saved game is waiting. Resume it or start a new game first.'; }
+      else { const go = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',padding:'6px 20px',borderRadius:'999px',border:'2px solid ' + INK,background:'#f2c46a',color:INK,cursor:'pointer'},'Play Gopher Parade'); go.dataset.gp = 'wk-qgo'; go.dataset.live = '1'; go.onclick = e => { e.stopPropagation(); closeHelp(); run(null,'parade'); }; foot.appendChild(go); }
+      k.appendChild(foot); okBtn(); return; }
     const learn = !!(A.edu && A.edu.on);
-    line((TOUCH ? 'Tap' : 'Click') + ' a gopher to bonk it before it ducks. No clock: the game ends when your lives run out. Fill the green bar for the next level. ' + (TOUCH ? 'The round button pauses.' : 'Enter or the round button pauses.'));
+    line((TOUCH ? 'Tap' : 'Click') + ' a gopher to bonk it before it ducks. No clock: the game ends when your lives run out. Fill the green bar for the next level. ' + (TOUCH ? 'The round button pauses.' : 'Enter or the round button pauses. Arrow keys move a ring and Space bonks.'));
     if (learn) line('Learning is on: bonk only a gopher that holds the right answer. A wrong one costs a life.');
     const grid = el('div',{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'2px 10px',marginTop:'5px'});
     [['normal','Gopher: 10 points. If it ducks first, you lose a life.'],['gold','Gold: 30 points. No harm if it gets away.'],['bomb','Bomb: do NOT bonk it. It costs a life.'],['helmet','Helmet (from level 3): two bonks.'],
      ['speedy','Speedy (from level 4): ducks very soon.'],['thief','Thief (from level 6): takes points if it escapes.'],['heart','Heart: one more life.'],['ice','Ice: freezes the field for 3.5 seconds.'],
      ['king','King (every 5 levels): bonk him out in 14 seconds or lose 2 lives.'],['tank','Tank mole: a pile of helmets, a big bonus, no harm.']].forEach(([t,txt]) => {
-      const r = el('div',{display:'flex',alignItems:'center',gap:'6px',minHeight:'26px'}); const p = el('div',{width:'22px',height:'26px',flex:'0 0 22px',overflow:'hidden'}); p.dataset.pic = t; p.innerHTML = art(t);
+      const r = el('div',{display:'flex',alignItems:'center',gap:'6px',minHeight:'24px'}); const p = el('div',{width:'20px',height:'24px',flex:'0 0 20px',overflow:'hidden'}); p.dataset.pic = t; p.innerHTML = art(t);
       r.append(p, el('div',{fontSize:'10.5px',lineHeight:'12px',fontWeight:500},txt)); grid.appendChild(r); });
     k.appendChild(grid);
     line('Every 5 hits in a row raise the points (up to 4 times). Every 15 earn a power. An empty hole or a lost life ends the row.');
     line('Powers' + (TOUCH ? ' (tap the buttons)' : ' (Q, W, E or 1, 2, 3)') + ': Quake bonks every gopher that is up, never a bomb. Freeze stops the field for 4 seconds. Shield blocks the next 3 lost lives. Each new level gives one more.');
-    const recs = el('div',{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:'4px',marginTop:'6px'});
+    const recs = el('div',{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:'4px',marginTop:'4px'});
     [['lv','Best level'],['sc','Best score'],['cb','Best combo'],['k','Kings'],['t','Tank moles'],['g','Games']].forEach(([f,n]) => { const c = el('div',{background:'#efe6cf',border:'2px solid ' + INK,borderRadius:'8px',padding:'2px 0',textAlign:'center'});
       const v = el('div',{fontSize:'13px',fontWeight:700}, f == 'sc' ? A.fmt(REC[f] || 0) : String(REC[f] || 0)); v.dataset.rec = f; c.append(v, el('div',{fontSize:'8.5px',fontWeight:600,opacity:.8},n)); recs.appendChild(c); });
     k.appendChild(recs);
-    const mals = el('div',{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'4px',marginTop:'5px'});
+    const mals = el('div',{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:'3px',marginTop:'4px'});
     const drawMals = () => { mals.innerHTML = ''; Object.keys(MAL).forEach(id => { const open = malOpen(id), on = malNow() == id;
-      const x = el('button',{fontFamily:A.font,display:'flex',alignItems:'center',gap:'6px',background:on ? '#dfeab0' : '#efe6cf',border:(on ? '3px' : '2px') + ' solid ' + INK,borderRadius:'10px',padding:'2px 4px',cursor:open ? 'pointer' : 'not-allowed',opacity:open ? 1 : .55,color:INK,textAlign:'left',minHeight:'38px'});
+      const x = el('button',{fontFamily:A.font,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'6px',background:on ? '#dfeab0' : '#efe6cf',border:(on ? '3px' : '2px') + ' solid ' + INK,borderRadius:'10px',padding:'2px 3px',cursor:open ? 'pointer' : 'not-allowed',opacity:open ? 1 : .55,color:INK,textAlign:'left',minHeight:'38px',minWidth:0});
       x.dataset.mal = id; x.dataset.open = open ? '1' : '0'; x.dataset.on = on ? '1' : '0'; if (open) x.dataset.live = '1';
-      const p = el('div',{width:'22px',height:'22px',flex:'0 0 22px'}); p.innerHTML = svg(mallet(id));
-      const tx = el('div',{fontSize:'9px',lineHeight:'10.5px',fontWeight:600}); tx.append(el('div',{fontSize:'11px',lineHeight:'13px',fontWeight:700},MAL[id][0]), el('div',{},on ? 'in your hand' : open ? 'pick it' : 'to earn: ' + MAL[id][2]));
-      x.append(p, tx); x.onclick = e => { e.stopPropagation(); if (!open) { A.sfx('bad'); return; } REC.mal = id; recSave(); A.sfx('flip'); drawMals(); const nb = mals.querySelector('[data-mal=' + id + ']'); if (nb) nb.focus(); }; mals.appendChild(x); }); };
+      const p = el('div',{width:'20px',height:'20px',flex:'0 0 20px'}); p.innerHTML = svg(mallet(id));
+      const top = el('div',{display:'flex',alignItems:'center',gap:'4px'}); top.append(p, el('div',{fontSize:'11px',lineHeight:'13px',fontWeight:700},MAL[id][0]));
+      const tx = el('div',{fontSize:'9px',lineHeight:'10.5px',fontWeight:600,whiteSpace:'nowrap'}, on ? 'in your hand' : open ? 'pick it' : MAL[id][2]); if (!open) x.title = 'To earn: ' + MAL[id][2];
+      x.style.gap = '0px'; x.append(top, tx); x.onclick = e => { e.stopPropagation(); if (!open) { A.sfx('bad'); return; } REC.mal = id; recSave(); A.sfx('flip'); drawMals(); const nb = mals.querySelector('[data-mal=' + id + ']'); if (nb) nb.focus(); }; mals.appendChild(x); }); };
     drawMals(); k.appendChild(mals);
     line('Rush (opens at level 3): 60 seconds, no lives. A bomb or a gopher that ducks takes 3 seconds, a heart gives 3. It pays no tickets and is not saved. Best Rush score: ' + A.fmt(REC.rb || 0) + '. Records stay on this device.');
     okBtn(); };
   const helpKey = e => { if (!card) return; const ae = document.activeElement;
+    if (e.key == 'Tab') { const Ls = [...card.querySelectorAll('[data-live="1"]')]; e.preventDefault(); e.stopPropagation(); if (!Ls.length) return;   // 44u: Tab walks the card's own buttons in a ring and never leaves it
+      let n = Ls.indexOf(ae); n = n < 0 ? (e.shiftKey ? Ls.length - 1 : 0) : (n + (e.shiftKey ? -1 : 1) + Ls.length) % Ls.length; Ls[n].focus(); return; }
+    if ((e.key == 'h' || e.key == 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) closeHelp(); return; }
     if ((e.key == 'Enter' || e.key == ' ') && ae && card.contains(ae) && ae.dataset && ae.dataset.live == '1') { e.stopPropagation(); return; }   // 42t: a focused tab or button of the card is pressed, the card stays
     if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) closeHelp(); } };
   window.addEventListener('keydown', helpKey, true);
@@ -163,7 +193,7 @@ A.register('whack', { mount(host, api){
     const o = el('div',{position:'absolute',inset:0,background:'#01543f',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'8px',color:'#fff',textAlign:'center',zIndex:6,cursor:'pointer',touchAction:'none'}); o.dataset.gp = 'wk-pause';
     const ic = el('div',{width:'54px',height:'54px'}); ic.innerHTML = svg(PAUSE);
     o.append(ic, el('div',{fontSize:'32px',fontWeight:700,color:C.lime},'PAUSED'),
-      el('div',{fontSize:'15px',fontWeight:500}, mode == 'patch' ? 'Bunny Patch' + DOT + st.score + ' points' : mode == 'rush' ? 'Rush' + DOT + A.fmt(st.score) + ' points' : 'Level ' + st.level + DOT + A.fmt(st.score) + ' points' + DOT + (st.lives == 1 ? '1 life left' : st.lives + ' lives left')),
+      el('div',{fontSize:'15px',fontWeight:500}, mode == 'parade' ? 'Gopher Parade' + DOT + st.score + ' points' : mode == 'patch' ? 'Bunny Patch' + DOT + st.score + ' points' : mode == 'rush' ? 'Rush' + DOT + A.fmt(st.score) + ' points' : 'Level ' + st.level + DOT + A.fmt(st.score) + ' points' + DOT + (st.lives == 1 ? '1 life left' : st.lives + ' lives left')),
       el('div',{fontSize:'15px',fontWeight:500}, TOUCH ? 'Tap to go on.' : 'Click, Space or Enter to go on.'));
     o.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); unpause(); }); b.appendChild(o); pauseEl = o; };
   const unpause = () => { if (!paused || performance.now() < pauseAt) return; paused = false; if (pauseEl) { pauseEl.remove(); pauseEl = null; } readyT = .6;
@@ -171,11 +201,11 @@ A.register('whack', { mount(host, api){
   const onBlur = () => pause(), onVis = () => { if (document.hidden) pause(); };
   window.addEventListener('blur', onBlur); document.addEventListener('visibilitychange', onVis);
 
-  const run = (init, rush) => { const patch = rush == 'patch'; rush = rush === true || rush == 'rush'; inRush = rush || patch; mode = patch ? 'patch' : rush ? 'rush' : 'normal';
+  const run = (init, rush) => { const patch = rush == 'patch', par = rush == 'parade'; rush = rush === true || rush == 'rush'; inRush = rush || patch || par; mode = par ? 'parade' : patch ? 'patch' : rush ? 'rush' : 'normal';
     paused = false; readyT = 0; pauseEl = null; readyEl = null;
     if (offL) { offL(); offL = null; }
     clearTimeout(endTo); closeHelp(); scr = null; scrGo = null;
-    b.innerHTML = ''; field(patch); b.dataset.fx = fxOn() ? '1' : '0';
+    b.innerHTML = ''; field(patch, par); b.dataset.fx = fxOn() ? '1' : '0';
     if (init && !rush) pend = null;
     st = Object.assign({level:1,score:0,lives:A.lives(A.D(7,5,3)+A.U('life')),whacks:0,charges:{quake:1+A.U('charge'),freeze:1+A.U('charge'),shield:1+A.U('charge')},shield:0,bestCombo:0}, init||{});
     st.charges = Object.assign({quake:0,freeze:0,shield:0}, st.charges); st.combo = 0;
@@ -184,9 +214,11 @@ A.register('whack', { mount(host, api){
     let spawnT = .7, frozen = 0, king = null, kingT = 0, tankT = 3 + Math.random()*4, fxN = {stars:0, mallets:0, shakes:0}, pops = [], tl = 60;   // tl: the Rush clock
     let pq = [], restT = 0, pBump = 0;   // 42t Bunny Patch: the visitors still to come, the mallet's rest, bunnies bumped
     if (patch) { for (let n = 0; n < PN; n++) pq.push(n < 26 ? 'normal' : n < 30 ? 'gold' : 'bunny'); for (let n = pq.length - 1; n > 0; n--) { const j = Math.random()*(n + 1)|0, t = pq[n]; pq[n] = pq[j]; pq[j] = t; } st.score = 0; st.level = 1; }
-    const sstat = rush || patch ? () => {} : (k,v,m) => stat(api,k,v,m), putScore = () => { if (!rush && !patch) api.score(st.score); };   // Rush pays nothing and reports nothing
-    const learn = !patch && !!(A.edu && A.edu.on); let prob = learn ? A.problem() : null;
-    const edu = ok => { if (rush || patch) return; try { api.edu && api.edu(ok); } catch(e){} };
+    let wN = 3, wNext = 1, wGap = .5, wBig = 0, wDone = 0, wMiss = 0, cur = -1;   // 44u Gopher Parade: the wave's size, the number to bonk next, the wait before the next wave; cur: the keyboard's ring
+    if (par) { st.score = 0; st.level = 1; tl = PAR_T; }
+    const sstat = rush || patch || par ? () => {} : (k,v,m) => stat(api,k,v,m), putScore = () => { if (!rush && !patch && !par) api.score(st.score); };   // Rush pays nothing and reports nothing
+    const learn = !patch && !par && !!(A.edu && A.edu.on); let prob = learn ? A.problem() : null;
+    const edu = ok => { if (rush || patch || par) return; try { api.edu && api.edu(ok); } catch(e){} };
     putScore();
     const hud = el('div',{position:'absolute',top:'10px',left:'16px',right:'16px',display:'flex',justifyContent:'space-between',alignItems:'center',color:C.cream,fontWeight:700,fontSize:'16px',gap:'8px',height:'22px',whiteSpace:'nowrap'});
     const hL = el('span'), hH = el('span',{color:'#ffd0e8',letterSpacing:'1px'}), hC = el('span',{color:C.lime,minWidth:'96px',textAlign:'right',fontSize:'14px'});
@@ -207,19 +239,25 @@ A.register('whack', { mount(host, api){
       const front = el('div',{position:'absolute',left:0,right:0,bottom:0,height:'42%',pointerEvents:'none',zIndex:2}); front.innerHTML = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" width="100%" height="100%" style="display:block"><path d="M8 15 A42 12 0 0 0 92 15 C99 17 100 32 97 41 L3 41 C0 32 1 17 8 15 Z" fill="#a5733a" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 33 h9 M40 36 h12 M70 32 h10" fill="none" stroke="#8a5d2c" stroke-width="2" stroke-linecap="round"/></svg>';
       const tag = el('div',{position:'absolute',left:'50%',bottom:'3px',transform:'translateX(-50%)',zIndex:3,background:'rgba(43,33,24,.86)',color:'#fbf3dc',borderRadius:'999px',padding:'1px 7px',fontSize:'9.5px',lineHeight:'13px',fontWeight:700,letterSpacing:'.06em',whiteSpace:'nowrap',pointerEvents:'none',display:'none'});
       hEl.append(back,m,front,tag); grid.appendChild(hEl);
-      hEl.addEventListener('pointerdown', e=>{ e.preventDefault(); hit(i); });
+      hEl.addEventListener('pointerdown', e=>{ e.preventDefault(); if (cur >= 0) ring(-1); hit(i); });
       return {el:hEl,m,pic,sign,tagEl:tag,up:false,type:null,hp:0,ttl:0,cracked:false,label:null};
     });
     const ab = el('div',{position:'absolute',left:'24px',right:'76px',bottom:'12px',display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'8px'}); b.appendChild(ab);
     const PB = el('button',{position:'absolute',right:'22px',bottom:'14px',width:'42px',height:'42px',padding:0,border:'none',background:'transparent',cursor:'pointer',zIndex:3,touchAction:'manipulation'}); PB.dataset.gp = 'wk-pb'; PB.title = 'Pause'; PB.setAttribute('aria-label','Pause'); PB.innerHTML = svg(PAUSE);
     PB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pause(); }); b.appendChild(PB);
-    if (patch) { ab.style.display = 'none'; const pl = el('div',{position:'absolute',left:'24px',right:'76px',bottom:'12px',height:'46px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px',color:C.cream,fontWeight:700,fontSize:'14px',textAlign:'center',pointerEvents:'none'}); pl.dataset.gp = 'wk-pline';
-      const bp = el('div',{width:'30px',height:'38px',flex:'0 0 30px',overflow:'hidden'}); bp.innerHTML = art('bunny'); pl.append(bp, el('div',{},'Bunnies are friends: do not bonk them.')); b.appendChild(pl); }
+    if (patch || par) { ab.style.display = 'none'; const pl = el('div',{position:'absolute',left:'24px',right:'76px',bottom:'12px',height:'46px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px',color:C.cream,fontWeight:700,fontSize:'14px',textAlign:'center',pointerEvents:'none'}); pl.dataset.gp = 'wk-pline';
+      const bp = el('div',{width:'30px',height:'38px',flex:'0 0 30px',overflow:'hidden'}); bp.innerHTML = art(par ? 'party' : 'bunny'); pl.append(bp, el('div',{}, par ? 'Bonk them in counting order: 1, 2, 3 ...' : 'Bunnies are friends: do not bonk them.')); b.appendChild(pl); }
     const abBtn = {};
     ABIL.forEach(([id,name,key,pic])=>{ const x = el('button',{fontFamily:A.font,border:'2px solid ' + INK,borderRadius:'12px',padding:'4px 4px',fontWeight:700,fontSize:'14px',lineHeight:1.15,display:'flex',alignItems:'center',justifyContent:'center',gap:'5px',minHeight:'44px',touchAction:'manipulation'});
       x.dataset.ab = id; const ic = el('div',{width:'26px',height:'26px',flex:'0 0 26px'}); ic.innerHTML = svg(pic); const tx = el('div',{textAlign:'left'});
       const t1 = el('div'), t2 = el('div',{fontSize:'10px',fontWeight:500,opacity:.85},TOUCH ? 'tap' : key); tx.append(t1,t2); x.append(ic,tx); x.onclick = ()=>use(id); ab.appendChild(x); abBtn[id] = [x,t1,name]; });
 
+    const ring = i => { cur = i; holes.forEach((h,n) => { h.el.style.outline = n == i ? '3px dashed #fbf3dc' : ''; h.el.style.outlineOffset = '-3px'; h.el.style.borderRadius = '14px'; h.el.dataset.cur = n == i ? '1' : ''; }); };
+    run.key = e => { const d = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];   // 44u: arrow keys move a ring over the holes (it shows at the first press), Space bonks the hole in the ring
+      if (d) { if (cur < 0) ring(4); else ring(Math.max(0, Math.min(2, (cur/3|0) + d[1]))*3 + Math.max(0, Math.min(2, cur%3 + d[0]))); return true; }
+      if (e.key == ' ') { if (cur >= 0 && !e.repeat) hit(cur); return true; } return false; };
+    const wave = () => { holes.forEach(x => { if (x.up) hide(x); }); const ix = [0,1,2,3,4,5,6,7,8]; for (let n = 8; n > 0; n--) { const j = Math.random()*(n + 1)|0, t = ix[n]; ix[n] = ix[j]; ix[j] = t; }
+      for (let n = 0; n < wN; n++) { const h = holes[ix[n]]; show(h,'party'); setLabel(h, n + 1); h.ttl = 1e9; } wNext = 1; };
     const tagSet = (h,t) => { h.tagEl.textContent = t || ''; h.tagEl.style.display = t ? 'block' : 'none'; };
     const say = t => { msg.textContent = t; msg.style.opacity = 1; msg.style.color = C.lime; msg.style.fontSize = '13px'; clearTimeout(sayTo); sayTo = setTimeout(()=>{ if (learn) showProb(); else msg.style.opacity = 0; }, 2300); };
     const showProb = () => { if (!learn) return; msg.textContent = 'WHACK THE ANSWER' + DOT + A.qText(prob); msg.style.opacity = 1; msg.style.color = '#ffffff'; msg.style.fontSize = '16px'; };
@@ -241,12 +279,12 @@ A.register('whack', { mount(host, api){
     const bonkSound = () => { try { A.tone(300 + Math.min(30, st.combo)*14, .07, 'square'); A.tone(150, .05, 'triangle', .05); } catch(e) { A.sfx('hit'); } };
     let hudKey = '';
     const paint = () => { if (!st) return;
-      hL.textContent = patch ? 'PATCH'+DOT+st.score : 'LV '+st.level+DOT+A.fmt(st.score);
+      hL.textContent = par ? 'PARADE'+DOT+st.score : patch ? 'PATCH'+DOT+st.score : 'LV '+st.level+DOT+A.fmt(st.score);
       const left = patch ? pq.length + holes.filter(h=>h.up).length : 0;
-      const lv = Math.max(0, st.lives), key = (patch ? 'P' + left : rush ? 'T' + Math.ceil(tl) : lv) + '/' + st.shield;
-      if (key != hudKey) { hudKey = key; hH.innerHTML = (patch ? '<span style="color:#fff">LEFT ' + left + '</span>' : rush ? '<span style="color:' + (tl < 10 ? '#ffb3ab' : '#fff') + '">TIME ' + Math.max(0, Math.ceil(tl)) + '</span>' : lv <= 7 ? ico(HEART,17).repeat(lv) : ico(HEART,17) + ' <span style="color:#fff">' + lv + '</span>') + (st.shield ? ' &nbsp;' + ico(SHIELD,17) + ' <span style="color:#d9eef2">' + st.shield + '</span>' : ''); hH.dataset.n = lv; }
+      const lv = Math.max(0, st.lives), key = (patch ? 'P' + left : rush || par ? 'T' + Math.ceil(tl) : lv) + '/' + st.shield;
+      if (key != hudKey) { hudKey = key; hH.innerHTML = (patch ? '<span style="color:#fff">LEFT ' + left + '</span>' : rush || par ? '<span style="color:' + (tl < 10 ? '#ffb3ab' : '#fff') + '">TIME ' + Math.max(0, Math.ceil(tl)) + '</span>' : lv <= 7 ? ico(HEART,17).repeat(lv) : ico(HEART,17) + ' <span style="color:#fff">' + lv + '</span>') + (st.shield ? ' &nbsp;' + ico(SHIELD,17) + ' <span style="color:#d9eef2">' + st.shield + '</span>' : ''); hH.dataset.n = lv; }
       hC.textContent = st.combo>1 ? 'COMBO '+st.combo+DOT+'x'+mult() : '';
-      barIn.style.width = (patch ? (1 - left/PN)*100 : king ? Math.max(0,kingT/14*100) : Math.min(100, st.whacks/need(st.level)*100)) + '%';
+      barIn.style.width = (par ? Math.max(0, tl/PAR_T*100) : patch ? (1 - left/PN)*100 : king ? Math.max(0,kingT/14*100) : Math.min(100, st.whacks/need(st.level)*100)) + '%';
       barIn.style.background = king ? C.lavender : C.lime;
       ABIL.forEach(([id])=>{ const [x,t1,name] = abBtn[id], n = st.charges[id]||0; t1.textContent = name+' x'+n; x.dataset.n = n;
         x.style.background = n ? C.lime : 'rgba(43,33,24,.45)'; x.style.color = n ? C.forest : '#e6d3b3'; x.style.cursor = n ? 'pointer' : 'not-allowed'; x.firstChild.style.opacity = n ? 1 : .45; }); };
@@ -289,9 +327,15 @@ A.register('whack', { mount(host, api){
       if (st.combo%15==0) { const gg = ['quake','freeze','shield'][Math.random()*3|0]; st.charges[gg]++; say(st.combo+' COMBO' + DOT + '+1 '+gg.toUpperCase()); }
       if (!king && !wasKing) { st.whacks++; if (st.whacks >= need(st.level)) levelUp(); } };
     function hit(i){ if (!running || !st || paused || readyT > 0) return; const h = holes[i];
+      if (par) {   // 44u Gopher Parade: only the number that comes next counts; a wrong one sends the wave down, nothing else
+        if (!h.up) { st.combo = 0; A.sfx('step'); swing(i,0); paint(); return; }
+        if (h.label === wNext) { st.combo++; st.bestCombo = Math.max(st.bestCombo, st.combo); st.score++; pop('+1',i,C.lime); bonkSound(); swing(i,3); hide(h, true); wNext++;
+          if (wNext > wN) { st.score += PAR_BONUS; wDone++; wBig = Math.max(wBig, wN); say('WAVE OF ' + wN + ' COUNTED' + DOT + '+' + PAR_BONUS); A.sfx('coin'); wN = Math.min(PAR_MAX, wN + 1); wGap = .45; }
+          paint(); return; }
+        const was = h.label; wMiss++; st.combo = 0; pop('NOT YET',i,'#ffb3ab'); say('THAT WAS ' + was + ', NOT ' + wNext + DOT + 'A NEW WAVE' + DOT + 'COUNT FROM 1'); A.sfx('bad'); holes.forEach(x => { if (x.up) hide(x); }); wN = Math.max(3, wN - 1); wGap = .8; paint(); return; }
       if (patch) { if (restT > 0) return;   // 42t Bunny Patch: its own small rules, none of the normal game's
         if (!h.up) { st.combo = 0; A.sfx('step'); swing(i,0); paint(); return; }
-        if (h.type == 'bunny') { hide(h); restT = 1; pBump++; st.combo = 0; pop('A FRIEND!',i,'#ffb3ab'); say('SORRY, BUNNY' + DOT + 'THE MALLET RESTS FOR 1 SECOND'); A.sfx('bad'); grid.style.opacity = .55; paint(); return; }
+        if (h.type == 'bunny') { hide(h); restT = 1; pBump++; st.combo = 0; pop('A FRIEND!',i,'#ffb3ab'); say('SORRY, BUNNY' + DOT + 'THE MALLET RESTS FOR 1 SECOND'); try { A.tone(520,.09,'sine',.07); A.tone(390,.16,'sine',.07,.09); } catch(e) { A.sfx('bad'); } grid.style.opacity = .55; paint(); return; }
         const pts = h.type == 'gold' ? 3 : 1; st.combo++; st.bestCombo = Math.max(st.bestCombo, st.combo); st.score += pts; pop('+'+pts,i,h.type=='gold'?C.gold:C.lime);
         if (h.type == 'gold') A.sfx('coin'); else bonkSound(); swing(i, h.type=='gold' ? 5 : 3); hide(h, true); paint(); return; }
       if (!h.up) { if (st.combo) { if (st.combo >= 5) pop('COMBO LOST',i,'#ffb3ab'); st.combo = 0; A.sfx('step'); } swing(i,0); paint(); return; }
@@ -306,20 +350,23 @@ A.register('whack', { mount(host, api){
         if (h.type=='king') { const hp = h.hp, free = holes.filter(x=>!x.up); if (free.length) { hide(h); const n = free[Math.random()*free.length|0]; show(n,'king',hp); king = n; } else tagSet(h,'KING '+hp); }
         paint(); return; }
       whacked(h,i); paint(); }
-    function use(id){ if (!running || !st || patch || paused || readyT > 0 || !(st.charges[id]>0)) return; st.charges[id]--; A.sfx('coin');
+    function use(id){ if (!running || !st || patch || par || paused || readyT > 0 || !(st.charges[id]>0)) return; st.charges[id]--; A.sfx('coin');
       if (id=='quake') { shake(5);
         holes.forEach((h,i)=>{ if (!h.up || TYPES[h.type].bomb || (learn && h.label!=null && h.label!==prob.a)) return; if (h.type=='king') { h.hp = Math.max(1,h.hp-2); tagSet(h,'KING '+h.hp); } else if (h.type=='tank') { h.hp = Math.max(1,h.hp-10); tagSet(h,'TANK x'+h.hp); } else { h.hp = 1; hit(i); } }); say('QUAKE!'); }
       if (id=='freeze') { frozen = 4; say('FROZEN SOLID' + DOT + '4 SECONDS'); }
       if (id=='shield') { st.shield += 3; say('SHIELD UP' + DOT + 'BLOCKS THE NEXT 3 LOST LIVES'); }
       paint(); }
     run.use = use;
-    G = { holes, show, hide, hit, use, get:() => ({rush, patch, left:pq.length + holes.filter(h=>h.up).length, pq:pq.slice(), restT, pBump, tl, ans:prob ? prob.a : null, frozen, king:!!king, kingT, spawnT, tankT, fx:{...fxN}, pops:pops.slice(), msg:msg.textContent, learn}),
-      set:o => { if (o.pq) pq = o.pq.slice(); if (o.restT != null) restT = o.restT; if (o.ttl != null) holes.forEach(h => { if (h.up) h.ttl = o.ttl; }); if (o.tl != null) tl = o.tl; if (o.spawnT != null) spawnT = o.spawnT; if (o.tankT != null) tankT = o.tankT; if (o.frozen != null) frozen = o.frozen; if (o.lives != null) st.lives = o.lives; if (o.level != null) st.level = o.level; if (o.whacks != null) st.whacks = o.whacks; if (o.combo != null) st.combo = o.combo; if (o.shield != null) st.shield = o.shield; if (o.clear) { holes.forEach(h => { if (h.up) hide(h); }); king = null; } if (o.kingT != null) kingT = o.kingT; if (o.king) spawnKing(); paint(); } };
+    G = { holes, show, hide, hit, use, get:() => ({rush, patch, par, wN, wNext, wGap, wBig, wDone, wMiss, cur, left:pq.length + holes.filter(h=>h.up).length, pq:pq.slice(), restT, pBump, tl, ans:prob ? prob.a : null, frozen, king:!!king, kingT, spawnT, tankT, fx:{...fxN}, pops:pops.slice(), msg:msg.textContent, learn}),
+      set:o => { if (o.wN != null) wN = o.wN; if (o.wGap != null) wGap = o.wGap; if (o.wave) wave(); if (o.pq) pq = o.pq.slice(); if (o.restT != null) restT = o.restT; if (o.ttl != null) holes.forEach(h => { if (h.up) h.ttl = o.ttl; }); if (o.tl != null) tl = o.tl; if (o.spawnT != null) spawnT = o.spawnT; if (o.tankT != null) tankT = o.tankT; if (o.frozen != null) frozen = o.frozen; if (o.lives != null) st.lives = o.lives; if (o.level != null) st.level = o.level; if (o.whacks != null) st.whacks = o.whacks; if (o.combo != null) st.combo = o.combo; if (o.shield != null) st.shield = o.shield; if (o.clear) { holes.forEach(h => { if (h.up) hide(h); }); king = null; } if (o.kingT != null) kingT = o.kingT; if (o.king) spawnKing(); paint(); } };
     running = true; paint();
-    if (patch) say('BUNNY PATCH' + DOT + PN + ' VISITORS' + DOT + 'LEAVE THE BUNNIES ALONE'); else if (rush) say('RUSH' + DOT + '60 SECONDS' + DOT + 'NO LIVES'); else if (init && init.level) say('WELCOME BACK' + DOT + 'LEVEL '+st.level); else showProb();
+    if (par) say('GOPHER PARADE' + DOT + PAR_T + ' SECONDS' + DOT + 'BONK THEM IN COUNTING ORDER'); else if (patch) say('BUNNY PATCH' + DOT + PN + ' VISITORS' + DOT + 'LEAVE THE BUNNIES ALONE'); else if (rush) say('RUSH' + DOT + '60 SECONDS' + DOT + 'NO LIVES'); else if (init && init.level) say('WELCOME BACK' + DOT + 'LEVEL '+st.level); else showProb();
     let pt = 0;
-    offL = A.loop(dt=>{ A.mood(() => ({danger: !!(st && !patch && (rush ? tl < 10 : st.lives==1)), boss: !!king})); if (!running) return;
+    offL = A.loop(dt=>{ A.mood(() => ({danger: !!(st && !patch && (rush || par ? tl < 10 : st.lives==1)), boss: !!king})); if (!running) return;
       if (paused) return; if (readyT > 0) { readyT -= dt; if (readyT <= 0 && readyEl) { readyEl.remove(); readyEl = null; } return; }
+      if (par) { tl -= dt; if (tl <= 0) { tl = 0; paint(); endParade({wBig, wDone, wMiss}); return; }
+        if (wGap > 0) { wGap -= dt; if (wGap <= 0) wave(); }
+        pt += dt; if (pt>.2) { pt = 0; b.dataset.fx = fxOn() ? '1' : '0'; paint(); } return; }
       if (patch) { if (restT > 0) { restT -= dt; if (restT <= 0) grid.style.opacity = 1; }
         const prog = 1 - pq.length/PN; spawnT -= dt;
         if (spawnT <= 0 && pq.length) { const free = holes.filter(h=>!h.up); if (free.length > 6) { const h = free[Math.random()*free.length|0]; show(h, pq.pop()); h.ttl = 1.3 - .45*prog; spawnT = .62 - .2*prog; } else spawnT = .08; }
@@ -349,7 +396,7 @@ A.register('whack', { mount(host, api){
     REC.g = (REC.g || 0) + 1; if (s.score > (REC.sc || 0)) { REC.sc = s.score; fresh.sc = 1; } recSave();
     const best = [fresh.sc && 'score', fresh.lv && 'level', fresh.cb && 'combo'].filter(Boolean), nm = [fresh.pine && 'Pine', fresh.gold && 'Gold'].filter(Boolean);
     const F = {best, nm}; lastEnd = F;
-    clearTimeout(endTo); endTo = setTimeout(()=>screen('OUT OF LIVES', ['Level '+s.level+DOT+A.fmt(s.score)+' points'+DOT+'best combo '+s.bestCombo, best.length ? 'New best on this device: ' + best.join(', ') + '.' : '', nm.length ? 'New mallet: ' + nm.join(' and ') + '. Pick it in How to play.' : ''], [['Play again',()=>run()],rushBtn(),['How to play',()=>openHelp()],patchBtn()], 700), 450); };
+    clearTimeout(endTo); endTo = setTimeout(()=>screen('OUT OF LIVES', ['Level '+s.level+DOT+A.fmt(s.score)+' points'+DOT+'best combo '+s.bestCombo, best.length ? 'New best on this device: ' + best.join(', ') + '.' : '', nm.length ? 'New mallet: ' + nm.join(' and ') + '. Pick it in How to play.' : ''], [['Play again',()=>run()],rushBtn(),['How to play',()=>openHelp()],patchBtn(),parBtn()], 700), 450); };
   let lastEnd = null;
   // ---- Rush (40n): 60 seconds, no lives. Its own best score (REC.rb); it pays no tickets, reports no score or stats, and is never the saved game ----
   const rushOpen = () => (REC.lv || 0) >= 3;
@@ -363,16 +410,25 @@ A.register('whack', { mount(host, api){
   const endPatch = bump => { running = false; if (offL) { offL(); offL = null; } const s = st; st = null; A.sfx('win');
     const had = malOpen('carrot'); REC.pg = (REC.pg || 0) + 1; const nb = s.score > (REC.pb || 0); if (nb) REC.pb = s.score; if (!bump) REC.pc = (REC.pc || 0) + 1; const nm = !had && malOpen('carrot'); recSave(); lastEnd = {patch:1, score:s.score, nb, bump, nm};
     clearTimeout(endTo); endTo = setTimeout(()=>screen('PATCH DONE', ['Bunny Patch'+DOT+s.score+' of '+PMAX+' points'+DOT+(bump ? (bump == 1 ? '1 bunny bumped' : bump+' bunnies bumped') : 'no bunny bumped'), nb ? 'A new best round on this device.' : 'Best round: ' + (REC.pb || 0) + '.', nm ? 'New mallet: Carrot. Pick it in How to play.' : '', 'Bunny Patch pays no tickets.'], [['Patch again',()=>run(null,'patch')],['Normal game',()=>run()],['How to play',()=>openHelp(1)]], 700), 450); };
+  // ---- Gopher Parade (44u): 45 seconds, bonk in counting order. Own records (REC.qb, qg, qw); it pays nothing, reports nothing and is never the saved game ----
+  const parOpen = () => (REC.pg || 0) >= PAR_NEED;
+  const parBtn = () => parOpen() ? ['Gopher Parade',()=>run(null,'parade')] : ['Gopher Parade: play 2 patches',()=>{ A.sfx('bad'); openHelp(2); }];
+  const endParade = w => { running = false; if (offL) { offL(); offL = null; } const s = st; st = null; A.sfx('win');
+    const had = malOpen('party'); REC.qg = (REC.qg || 0) + 1; const nb = s.score > (REC.qb || 0); if (nb) REC.qb = s.score; if (w.wBig > (REC.qw || 0)) REC.qw = w.wBig; const nm = !had && malOpen('party'); recSave(); lastEnd = {parade:1, score:s.score, nb, nm, w};
+    clearTimeout(endTo); endTo = setTimeout(()=>screen('PARADE OVER', ['Gopher Parade'+DOT+s.score+' points'+DOT+(w.wDone == 1 ? '1 wave counted' : w.wDone+' waves counted'), nb ? 'A new best parade on this device.' : 'Best parade: ' + (REC.qb || 0) + '.', nm ? 'New mallet: Party. Pick it in How to play.' : '', 'Gopher Parade pays no tickets.'], [['Parade again',()=>run(null,'parade')],['Normal game',()=>run()],['How to play',()=>openHelp(2)]], 700), 450); };
   const offK = A.keys(e=>{ if (card) return; const k = String(e.key).toLowerCase();
     if (running && paused) { if ((e.key == 'Enter' || e.key == ' ') && !e.repeat) { e.preventDefault(); unpause(); } return; }
     if (running && e.key == 'Enter') { e.preventDefault(); if (!e.repeat) pause(); return; }
-    if (scr && !running) { if ((e.key == 'Enter' || e.key == ' ') && !e.repeat && performance.now() >= scrAt && scrGo) { scrGo(); } return; }
+    if (running && run.key && run.key(e)) return;
+    if (scr && !running) { if ((e.key == 'Enter' || e.key == ' ') && !e.repeat && performance.now() >= scrAt && scrGo) { scrGo(); }
+      else if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && performance.now() >= scrAt) { const re = {h:/^How to play/, b:/^Bunny Patch|^Patch again/, g:/^Gopher Parade|^Parade again/}[k], x = re && scrB.find(q => re.test(q[0])); if (x) x[1](); }   // 44u: H, B and G press the screen's own buttons (none is an arcade-wide key)
+      return; }
     const id = {q:'quake','1':'quake',w:'freeze','2':'freeze',e:'shield','3':'shield'}[k]; if (id && running && !e.repeat && run.use) run.use(id); });
   api.snap && api.snap(()=> pend ? pend : running && st && !inRush ? {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:st.charges,shield:st.shield,bestCombo:st.bestCombo} : null);
-  A._dbg = A._dbg || {}; A._dbg.whack = { gp:() => Object.assign({run:running, inRush, mode, paused, readyT, pauseEl:!!pauseEl, readyEl:!!readyEl, patchOpen:patchOpen(), helpPage, PN, PATCH_NEED, CARROT_NEED, PMAX, rushOpen:rushOpen(), scr:!!scr, scrTxt:scr ? scr.textContent : '', card:!!card, rec:REC, recBad, pend:!!pend, touch:TOUCH, mal:malNow(), lastEnd,
+  A._dbg = A._dbg || {}; A._dbg.whack = { gp:() => Object.assign({run:running, inRush, mode, paused, readyT, pauseEl:!!pauseEl, readyEl:!!readyEl, patchOpen:patchOpen(), parOpen:parOpen(), PAR_T, PAR_NEED, PARTY_NEED, PAR_MAX, PAR_BONUS, helpPage, PN, PATCH_NEED, CARROT_NEED, PMAX, rushOpen:rushOpen(), scr:!!scr, scrTxt:scr ? scr.textContent : '', card:!!card, rec:REC, recBad, pend:!!pend, touch:TOUCH, mal:malNow(), lastEnd,
       st:st && {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:{...st.charges},shield:st.shield,bestCombo:st.bestCombo,combo:st.combo},
       holes:G && running ? G.holes.map(h => ({up:h.up, type:h.type, hp:h.hp, label:h.label, tag:h.tagEl.textContent})) : []}, G && running ? G.get() : {}),
-    show:(i,t,hp) => G.show(G.holes[i],t,hp), hit:i => G.hit(i), set:o => G.set(o), use:id => G.use(id), help:pg => openHelp(pg), pause, unpause, blur:onBlur, vis:onVis, patch:() => run(null,'patch'), snapNow:() => pend ? pend : running && st && !inRush ? {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:st.charges,shield:st.shield,bestCombo:st.bestCombo} : null,
+    show:(i,t,hp) => G.show(G.holes[i],t,hp), hit:i => G.hit(i), set:o => G.set(o), use:id => G.use(id), help:pg => openHelp(pg), pause, unpause, blur:onBlur, vis:onVis, patch:() => run(null,'patch'), parade:() => run(null,'parade'), snapNow:() => pend ? pend : running && st && !inRush ? {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:st.charges,shield:st.shield,bestCombo:st.bestCombo} : null,
     setM:o => { if (o.pauseAt != null) pauseAt = o.pauseAt; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); recSave(); } } };
   field();
   if (R && R.level) screen('WELCOME BACK', ['Level '+R.level+DOT+A.fmt(R.score||0)+' points'+DOT+(R.lives == 1 ? '1 life left' : R.lives+' lives left')], [['Resume',()=>run(R)],['New game',()=>run()],['How to play',()=>openHelp()]]);

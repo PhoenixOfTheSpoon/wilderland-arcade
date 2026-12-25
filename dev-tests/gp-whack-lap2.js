@@ -19,17 +19,17 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('no emoji or symbol characters in the Whack-a-Gopher code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
  await quiet(p); await open(p, app); await quiet(p);
  let B = await box(p), r = await H('return g'), c, bs = await btns(p);
- ok('start screen: four buttons inside the board, Bunny Patch locked', !r.run && bs.length == 4 && bs.every(x => x.in) && bs[3].t == 'Bunny Patch: play 3 games' && bs[3].l == '1' && !r.patchOpen && r.mode == 'normal', bs);
+ ok('start screen: five buttons inside the board, Bunny Patch locked', !r.run && bs.length == 5 && bs.every(x => x.in) && bs[3].t == 'Bunny Patch: play 3 games' && bs[3].l == '1' && !r.patchOpen && r.mode == 'normal', bs);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.click('[data-gp=wk-b3]'); await W(250); c = await card(p); r = await H('return g');
- ok('the locked button opens the Bunny Patch page and starts nothing', c && c.tabs == '01' && c.lock && !c.go && !c.busy && c.pics == 3 && /Bonk the gophers and leave the bunnies alone/.test(c.txt) && /Your mallet rests for 1 second/.test(c.txt) && /pays no tickets and is not saved/.test(c.txt) && /Games so far: 0 of 3/.test(c.txt) && c.prec == '0|0|0' && /Score 30 in one round/.test(c.carrot) && !c.bad && !r.run, c);
+ ok('the locked button opens the Bunny Patch page and starts nothing', c && c.tabs == '010' && c.lock && !c.go && !c.busy && c.pics == 3 && /Bonk the gophers and leave the bunnies alone/.test(c.txt) && /Your mallet rests for 1 second/.test(c.txt) && /pays no tickets and is not saved/.test(c.txt) && /Games so far: 0 of 3/.test(c.txt) && c.prec == '0|0|0' && /Score 30 in one round/.test(c.carrot) && !c.bad && !r.run, c);
  ok('the Bunny Patch page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && {sh:c.sh, ch:c.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await W(200); c = await card(p);
- ok('the How to play tab by a click: four mallets, the pause is named, it fits', c && c.tabs == '10' && c.mals == 'wood11,pine00,gold00,carrot00' && /Enter or the round button pauses/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && c.malFit && c.pics == 10, c);
+ ok('the How to play tab by a click: four mallets, the pause is named, it fits', c && c.tabs == '100' && c.mals == 'wood11,pine00,gold00,carrot00,party00' && /Enter or the round button pauses/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && c.malFit && c.pics == 10, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.focus('[data-tab="1"]'); await p.keyboard.press('Enter'); await W(200); c = await card(p);
- ok('Enter on a focused tab presses the tab, the card stays', c && c.tabs == '01', c && c.tabs);
+ ok('Enter on a focused tab presses the tab, the card stays', c && c.tabs == '010', c && c.tabs);
  await p.keyboard.press('Escape'); await W(200); ok('Escape closes the card, the game stays open', !(await hasCard(p)) && !!(await H('return 1')));
  // ---- the pause in the normal game ----
  const m0 = await money(p, app);
@@ -66,7 +66,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('Resume: level, score and lives are back', r.run && !r.pend && r.st.level == 4 && r.st.score == s0 + 10 && r.st.lives == 4 && !r.paused, r.st);
  // ---- the third game opens Bunny Patch ----
  await H('h.setM({rec:{g:2}}); h.set({clear:1, lives:1, shield:0}); h.show(1, "bomb"); h.hit(1); return 1'); await W(1400); r = await H('return g'); bs = await btns(p);
- ok('the last life: OUT OF LIVES as before, the third game opens Bunny Patch', !r.run && /OUT OF LIVES/.test(r.scrTxt) && r.rec.g == 3 && r.patchOpen && bs.length == 4 && bs[3].t == 'Bunny Patch' && !bs[3].l && bs.every(x => x.in), {bs, rec:r.rec});
+ ok('the last life: OUT OF LIVES as before, the third game opens Bunny Patch', !r.run && /OUT OF LIVES/.test(r.scrTxt) && r.rec.g == 3 && r.patchOpen && bs.length == 5 && bs[3].t == 'Bunny Patch' && !bs[3].l && bs.every(x => x.in), {bs, rec:r.rec});
  ok('the finished game paid as before (tickets went up)', JSON.parse(await money(p, app))[0] >= JSON.parse(m0)[0] && (await saved(p, app)) == 'null', {m0, m1:await money(p, app), sv:await saved(p, app)});
  const m1 = await money(p, app), rec0 = await H('return JSON.stringify([g.rec.g, g.rec.lv, g.rec.sc, g.rec.cb, g.rec.k, g.rec.t, g.rec.rb])');
  await p.click('[data-gp=wk-b2]'); await W(250); await p.click('[data-tab="1"]'); await W(200); c = await card(p);
@@ -105,7 +105,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('30 points with no bunny bumped: a clean round and the Carrot mallet', !r.run && r.lastEnd.score == 30 && r.lastEnd.nm && !r.lastEnd.bump && r.rec.pb == 30 && r.rec.pg == 2 && r.rec.pc == 1, {le:r.lastEnd, rec:r.rec});
  await W(1300); r = await H('return g'); ok('the end screen names the new mallet', /New mallet: Carrot/.test(r.scrTxt) && /no bunny bumped/.test(r.scrTxt), r.scrTxt);
  await p.click('[data-gp=wk-b2]'); await W(250); c = await card(p);
- ok('How to play from a patch opens its page: records 30, 2, 1', c && c.tabs == '01' && c.prec == '30|2|1' && /You have the Carrot mallet/.test(c.carrot) && c.go && c.sh <= c.ch + 1, c && {p:c.prec, t:c.carrot});
+ ok('How to play from a patch opens its page: records 30, 2, 1', c && c.tabs == '010' && c.prec == '30|2|1' && /You have the Carrot mallet/.test(c.carrot) && c.go && c.sh <= c.ch + 1, c && {p:c.prec, t:c.carrot});
  await p.click('[data-tab="0"]'); await W(200); await p.click('[data-mal=carrot]'); await W(150); c = await card(p);
  ok('the Carrot mallet can be picked and is kept', c && /carrot11/.test(c.mals) && (await H('return g.mal')) == 'carrot' && JSON.parse(await p.evaluate(() => localStorage.getItem('wl-whack-rec'))).mal == 'carrot' && c.malFit && c.sh <= c.ch + 1, c && c.mals);
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
@@ -135,7 +135,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await q.screenshot({path:shot.replace('.png','-8.png')});
  await q.tap('[data-gp=wk-pause]'); await q.waitForTimeout(900); r = await HM('return g'); ok('phone: a tap goes on', !r.paused && r.readyT <= 0 && r.st.score == 900, {p:r.paused, rt:r.readyT});
  await HM('h.set({clear:1, lives:1, shield:0}); h.show(1, "bomb"); h.hit(1); return 1'); await q.waitForTimeout(1500); bs = await btns(q);
- ok('phone: the end screen has four buttons on the board', bs.length == 4 && bs.every(x => x.in) && bs[3].t == 'Bunny Patch', bs);
+ ok('phone: the end screen has five buttons on the board', bs.length == 5 && bs.every(x => x.in) && bs[3].t == 'Bunny Patch', bs);
  await q.tap('[data-gp=wk-b3]'); await q.waitForTimeout(300); await HM('h.set({pq:["bunny"], spawnT:1e9}); h.show(4, "bunny"); h.show(3, "normal"); h.set({ttl:60}); return 1'); await q.waitForTimeout(250);
  if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
  await q.tap('[data-hole="3"]'); await q.waitForTimeout(100); r = await HM('return g'); ok('phone: a tap bonks a gopher in the patch', r.mode == 'patch' && r.st.score == 1, r.st);
