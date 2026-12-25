@@ -73,7 +73,7 @@ const L = require('./lib.js');
  await click(0); await p.waitForTimeout(800);
  await p.click('[data-gp=ttt-help]'); await p.waitForTimeout(250);
  r = await p.evaluate(() => { const c = document.querySelector('[data-gp=ttt-card]'); if (!c) return null; const k = c.firstChild; return {txt:c.textContent, sh:k.scrollHeight, ch:k.clientHeight, recs:c.querySelector('[data-gp=ttt-recs]').textContent, cw:c.querySelector('[data-rec=classic-w]').textContent, looks:[...c.querySelectorAll('[data-look]')].map(x => x.dataset.look + x.dataset.have + x.dataset.on), svgs:c.querySelectorAll('[data-look] svg').length}; });
- ok('How to play opens with the rules, the records and five mark sets (Twigs and Oars earned, Oars in use)', r && /How to play/.test(r.txt) && /Goal\./.test(r.txt) && /wins 4 · draws 1 · losses 1 · rounds 4 · best streak 2/.test(r.recs) && r.cw == '2' && r.looks.join() == 'twig10,oar11,arrow00,star00,stone00' && r.svgs == 10 && clean(r.txt), r);
+ ok('How to play opens with the rules, the records and five mark sets (Twigs and Oars earned, Oars in use)', r && /How to play/.test(r.txt) && /Goal\./.test(r.txt) && /wins 4 · draws 1 · losses 1 · rounds 4 · best streak 2/.test(r.recs) && r.cw == '2' && r.looks.join() == 'twig10,oar11,arrow00,star00,stone00,leaf00' && r.svgs == 12 && clean(r.txt), r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip});
  const before = await G('return g'); await p.keyboard.press('ArrowRight'); await p.keyboard.press(' '); await p.waitForTimeout(500);
