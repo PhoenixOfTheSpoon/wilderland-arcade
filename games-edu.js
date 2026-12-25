@@ -117,11 +117,12 @@ A.register('trace', { mount(host, api){
   };
   const mkb = (t,fn,main,ic) => { const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'11px 3px',cursor:'pointer',background:main?C.lime:'rgba(255,255,255,.18)',color:main?C.forest:'#fff',whiteSpace:'nowrap'}); if (ic) x.innerHTML = ic; x.appendChild(document.createTextNode(t)); x.onclick = () => { fn(); x.blur(); }; return x; };
   const SETS = {upper:['ABC','ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')], lower:['abc','abcdefghijklmnopqrstuvwxyz'.split('')], digits:['123','0123456789'.split('')], words:['Words',['cat','dog','sun','map','owl','fox','bee','elk','pine','moss','lake','fern','bug','hat','tree','fish']],
-    trail:['Trail',['camp','tent','trail','creek','ridge','cabin','river','acorn','maple','otter','stone','cedar','brook','hawk','deer','frog']]};
-  const TRAIL_NEED = 24;
-  const PENS = [{k:'pine',n:'Pine green',c:C.forest,need:0},{k:'berry',n:'Berry',c:'#8E2F5A',need:30},{k:'lake',n:'Lake blue',c:'#1F5F9E',need:90},{k:'gold',n:'Gold star',c:'#A8770B',need:200},{k:'ink',n:'Night ink',c:'#2E2A4F',need:20,m:1}];
+    trail:['Trail',['camp','tent','trail','creek','ridge','cabin','river','acorn','maple','otter','stone','cedar','brook','hawk','deer','frog']],
+    days:['Days',['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December']]};   // 44o: the days of the week and the months, each with its capital letter
+  const TRAIL_NEED = 24, DAYS_NEED = 60, MAPLE_NEED = 12, LOCKS = {trail:TRAIL_NEED, days:DAYS_NEED}, LNAME = {trail:'Trail words open', days:'Days and months open'};
+  const PENS = [{k:'pine',n:'Pine green',c:C.forest,need:0},{k:'berry',n:'Berry',c:'#8E2F5A',need:30},{k:'lake',n:'Lake blue',c:'#1F5F9E',need:90},{k:'gold',n:'Gold star',c:'#A8770B',need:200},{k:'ink',n:'Night ink',c:'#2E2A4F',need:20,m:1},{k:'maple',n:'Maple red',c:'#A83E2B',need:MAPLE_NEED,m:2}];
   const NEED_M = 3, MN = 6;   // 42q: From Memory opens after 3 finished rounds; a memory round is 6
-  let mode = 'c', kept = null, lookT = 0, lookLen = 1, dots = [], helpPage = 0, helpAt = 0, mNew = false;
+  let mode = 'c', kept = null, lookT = 0, lookLen = 1, dots = [], helpPage = 0, helpAt = 0, mNew = false, held = 0, kbFoc = false, focId = '';
   let set = 'upper', round = [], idx = 0, strokes = [], cur = null, score = 0, stars = [], guide = null, feedback = null, done = false, live = true, adv = null, advMs = 2200;
   let cam = false, stream = null, video = null, camMsg = '', countdown = 0, cdTimer = null, inkC = null, badC = null;
   let noteM = null, sure = null, pid = null, pMouse = false, helpOpen = false, helpEl = null, endEl = null, ban = null, banQ = [], said = [], parts = [], badSnap = null, pendingEnd = false;
@@ -130,18 +131,18 @@ A.register('trace', { mount(host, api){
   try { const s = localStorage.getItem(RK); if (s != null) { const o = JSON.parse(s); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
   const rn = k => { const v = Number(REC[k]); return v > 0 && isFinite(v) ? Math.floor(v) : 0; };
   const saveRec = () => { if (recBad) return; try { localStorage.setItem(RK, JSON.stringify(REC)); } catch(e){} };
-  const trailOpen = () => rn('st') >= TRAIL_NEED;
-  const has = e => rn(e.m ? 'ms' : 'st') >= e.need, mOpen = () => rn('rd') >= NEED_M;
+  const trailOpen = () => rn('st') >= TRAIL_NEED, setOpen = k => !LOCKS[k] || rn('st') >= LOCKS[k];
+  const has = e => rn(e.m == 2 ? 'dw' : e.m ? 'ms' : 'st') >= e.need, mOpen = () => rn('rd') >= NEED_M;
   const penNow = () => PENS.find(e => e.k == REC.pk && has(e)) || PENS[0];
   const note = m => { noteM = {m, t:now()+2200}; };
   const say = t => { said.push(t); banQ.push(t); };
   const segBtns = {};
   const pickSet = k => { if (set==k || helpOpen || countdown) return;
-    if (k=='trail' && !trailOpen()) { note('Trail words open at '+TRAIL_NEED+' stars. You have '+rn('st')+'.'); A.sfx('flip'); return; }
+    if (!setOpen(k)) { note(LNAME[k]+' at '+LOCKS[k]+' stars. You have '+rn('st')+'.'); A.sfx('flip'); return; }
     if (!done && stars.length && !(sure && sure.k==k && now() < sure.t)) { sure = {k, t:now()+3000}; note('Tap '+SETS[k][0]+' again to leave this round'); A.sfx('flip'); return; }
     sure = null; noteM = null; set = k; paintSeg(); newRound(); A.sfx('blip'); };
   Object.entries(SETS).forEach(([k])=>{ const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',border:'none',borderRadius:'999px',padding:'5px 10px',cursor:'pointer',whiteSpace:'nowrap'}); x.dataset.set = k; x.onclick = () => { pickSet(k); x.blur(); }; segBtns[k] = x; setBox.appendChild(x); });
-  const paintSeg = () => Object.entries(segBtns).forEach(([k,x])=>{ const shut = k=='trail' && !trailOpen() && set!=k; x.style.background = set==k ? C.lime : 'transparent'; x.style.color = set==k ? C.forest : '#fff'; x.style.opacity = shut ? '.7' : '1'; x.dataset.open = shut ? '0' : '1'; x.innerHTML = shut ? IC.lock : ''; x.appendChild(document.createTextNode(SETS[k][0])); });
+  const paintSeg = () => Object.entries(segBtns).forEach(([k,x])=>{ const shut = !setOpen(k) && set!=k; x.style.background = set==k ? C.lime : 'transparent'; x.style.color = set==k ? C.forest : '#fff'; x.style.opacity = shut ? '.7' : '1'; x.dataset.open = shut ? '0' : '1'; x.innerHTML = shut ? IC.lock : ''; x.appendChild(document.createTextNode(SETS[k][0])); });
   const fontSize = t => t.length>1 ? Math.min(230, 430/(t.length*.62)) : 250;
   const BASE = 290, CELL = 4, GW = Math.ceil(w/CELL), GH = Math.ceil(h/CELL), TOL = 9, INK = 12;
   const mk = () => { const o = document.createElement('canvas'); o.width = w; o.height = h; return o; };
@@ -175,10 +176,13 @@ A.register('trace', { mount(host, api){
       if (x1 < 0) continue; let tx = x0 + sp[0]*(x1-x0), ty = y0 + sp[1]*(y1-y0), bd = 1e9, bx = -1, by = -1;
       for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) if (G[gy*GW+gx]) { const d = (gx-tx)*(gx-tx)+(gy-ty)*(gy-ty); if (d < bd) { bd = d; bx = gx; by = gy; } }
       for (let it = 0; it < 2; it++) { let sx = 0, sy = 0, c2 = 0; for (let gy = Math.max(y0, Math.round(by)-R); gy <= Math.min(y1, Math.round(by)+R); gy++) for (let gx = Math.max(x0, Math.round(bx)-R); gx <= Math.min(x1, Math.round(bx)+R); gx++) if (G[gy*GW+gx]) { sx += gx; sy += gy; c2++; } if (c2) { bx = sx/c2; by = sy/c2; } }
-      out.push({x:bx*CELL+CELL/2, y:by*CELL+CELL/2, r:t.length > 1 ? 5 : 7}); }
+      out.push({x:bx*CELL+CELL/2, y:by*CELL+CELL/2, r:t.length > 5 ? Math.max(3, Math.min(5, guide.fs/24)) : t.length > 1 ? 5 : 7, q:t.length > 5 && n > 0}); }   /* 44o: smaller dots on the long Days words, and only the capital's dot has a ring */
     x.restore(); return out; };
-  const looking = () => mode == 'm' && !feedback && !done && now() < lookT;
-  const load = () => { strokes = []; cur = null; pid = null; feedback = null; inkC = null; badC = null; camMsg = ''; guide = makeGuide(round[idx]); dots = mode == 'c' ? mkDots() : [];
+  const looking = () => mode == 'm' && !feedback && !done && (held > 0 || now() < lookT);
+  // 44o: the look does not run down behind the card or while the window is away
+  const hold = () => { if (!held && mode == 'm' && !feedback && !done && now() < lookT) held = lookT - now(); };
+  const letGo = () => { if (held && !helpOpen) { lookT = now() + held; held = 0; } };
+  const load = () => { held = 0; strokes = []; cur = null; pid = null; feedback = null; inkC = null; badC = null; camMsg = ''; guide = makeGuide(round[idx]); dots = mode == 'c' ? mkDots() : [];
     if (mode == 'm') { lookLen = round[idx].length > 1 ? 3600 : 2600; lookT = now() + lookLen; } };
   const newRound = () => { clearTimeout(adv); if (endEl) { endEl.remove(); endEl = null; } const pool = SETS[set][1].slice().sort(()=>Math.random()-.5); round = pool.slice(0, mode=='m' ? MN : set=='digits'?10:8); idx = 0; score = 0; stars = []; done = false; if (mode == 'c') api.score(0); load(); };
   const step = () => { adv = null; if (!live) return; if (idx+1 < round.length) { idx++; load(); } else (mode == 'm' ? finishM : finishRound)(); };
@@ -189,6 +193,8 @@ A.register('trace', { mount(host, api){
     A.sfx(['flip','blip','point','coin'][r.st]); if (r.st==3 && !A.lowFx) burst();
     if (!A.immortal) { const was = rn('st'); REC.n = rn('n')+1; REC.st = was + r.st; if (r.st==3) REC.p3 = rn('p3')+1;
       if (was < TRAIL_NEED && REC.st >= TRAIL_NEED) { say('TRAIL WORDS ARE OPEN'); paintSeg(); }
+      if (was < DAYS_NEED && REC.st >= DAYS_NEED) { say('DAYS AND MONTHS ARE OPEN'); paintSeg(); }
+      if (set == 'days' && r.st >= 2) { const d0 = rn('dw'); REC.dw = d0 + 1; if (d0 < MAPLE_NEED && REC.dw >= MAPLE_NEED) { REC.pk = 'maple'; say('NEW PEN: MAPLE RED'); } }
       PENS.forEach(e=>{ if (e.need && !e.m && was < e.need && REC.st >= e.need) { REC.pk = e.k; say('NEW PEN: '+e.n.toUpperCase()); } });
       saveRec(); }
     adv = setTimeout(step, advMs); };
@@ -279,14 +285,15 @@ A.register('trace', { mount(host, api){
 
   // one finger or the mouse owns the line: a second finger (or the side of the hand) cannot break it
   const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX-r.left)*w/r.width, y:(e.clientY-r.top)*h/r.height}; };
-  c.addEventListener('pointerdown', e=>{ if (feedback && !helpOpen) { e.preventDefault(); goOn(); return; } if (done || feedback || cam || helpOpen || pid != null || looking()) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch(_){} pid = e.pointerId; pMouse = e.pointerType == 'mouse'; cur = [pt(e)]; strokes.push(cur); noteM = null; });
+  c.addEventListener('pointerdown', e=>{ letGo(); if (feedback && !helpOpen) { e.preventDefault(); goOn(); return; } if (done || feedback || cam || helpOpen || pid != null || looking()) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch(_){} pid = e.pointerId; pMouse = e.pointerType == 'mouse'; cur = [pt(e)]; strokes.push(cur); noteM = null; });
   c.addEventListener('pointermove', e=>{ if (!cur || e.pointerId != pid) return; e.preventDefault(); const p = pt(e), l = cur[cur.length-1]; if (Math.hypot(p.x-l.x,p.y-l.y)>2) cur.push(p); });
   const up = e => { if (e && e.pointerId != pid) return; cur = null; pid = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  const onBlur = () => { cur = null; pid = null; }; window.addEventListener('blur', onBlur);
+  const onBlur = () => { cur = null; pid = null; hold(); }; window.addEventListener('blur', onBlur); const onFocus = () => letGo(); window.addEventListener('focus', onFocus);
   const offK = A.keys(e=>{ if (helpOpen || e.ctrlKey || e.metaKey || e.altKey) return false; const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
     if (k=='Enter' || k==' ') { if (e.repeat) return; if (done && endEl) { endEl.remove(); endEl = null; newRound(); A.sfx('blip'); } else if (feedback) goOn(); else check(); }
     else if (k=='z') { if (!e.repeat) undo(); }
     else if (k=='Backspace' || k=='c') { if (!e.repeat) wipe(); }
+    else if (k=='h') { if (!e.repeat) { kbFoc = false; openHelp(mode == 'm' ? 1 : 0); } }
     else return false; });
 
   // ---- drawing ----
@@ -298,7 +305,7 @@ A.register('trace', { mount(host, api){
   const strip = () => { const n = round.length, tw = 34, gp = n>8 ? 6 : 10, x0 = (w - (n*tw+(n-1)*gp))/2; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let i=0;i<n;i++) { const x = x0+i*(tw+gp), dn = i < stars.length, cu = !done && !dn && i==idx, t = round[i];
       g.globalAlpha = dn || cu ? 1 : .6; rrect(g,x,7,tw,28,7); g.fillStyle = cu ? '#FFF3C4' : dn ? (stars[i]>=2 ? '#DCEBC6' : '#F0E2CB') : '#F1EDDD'; g.fill(); g.lineWidth = cu ? 2.6 : 1.6; g.strokeStyle = DK; g.stroke();
-      g.fillStyle = C.forest; g.font = '700 '+(t.length>1 ? (t.length>4 ? 9 : 10) : 16)+'px '+A.font; A.FT(g, t, x+tw/2, 21.5); g.globalAlpha = 1;
+      g.fillStyle = C.forest; g.font = '700 '+(t.length>1 ? (t.length>4 ? 9 : 10) : 16)+'px '+A.font; A.FT(g, t.length>5 ? t.slice(0,3) : t, x+tw/2, 21.5); g.globalAlpha = 1;
       if (dn) for (let j=0;j<3;j++) starAt(g, x+tw/2+(j-1)*11, 45.5, 5.4, j < stars[i]); }
     g.textBaseline = 'alphabetic'; };
   const drawGuide = (alpha, ga) => { const fs = guide.fs; g.save(); g.globalAlpha = alpha;
@@ -310,13 +317,16 @@ A.register('trace', { mount(host, api){
     g.strokeStyle = feedback ? 'rgba(0,180,81,.16)' : 'rgba(1,86,64,.07)'; g.lineWidth = TOL*2; g.lineJoin = 'round'; g.strokeText(guide.t, w/2, BASE);
     g.fillStyle = feedback ? '#cfe9d6' : '#e3e0d0'; A.FT(g, guide.t, w/2, BASE);
     g.setLineDash([3,7]); g.strokeStyle = '#9a9a9b'; g.lineWidth = 2; g.strokeText(guide.t, w/2, BASE); g.setLineDash([]); g.restore(); };
-  const dotAt = (d, T) => { if (!A.lowFx) { g.globalAlpha = .35 + .25*Math.sin(T/260); g.beginPath(); g.arc(d.x, d.y, d.r+4+1.5*Math.sin(T/260), 0, 7); g.lineWidth = 2; g.strokeStyle = '#1E7A46'; g.stroke(); g.globalAlpha = 1; }
+  const dotAt = (d, T) => { if (!A.lowFx && !d.q) { g.globalAlpha = .35 + .25*Math.sin(T/260); g.beginPath(); g.arc(d.x, d.y, d.r+4+1.5*Math.sin(T/260), 0, 7); g.lineWidth = 2; g.strokeStyle = '#1E7A46'; g.stroke(); g.globalAlpha = 1; }
     g.beginPath(); g.arc(d.x, d.y, d.r, 0, 7); g.fillStyle = '#3FA65A'; g.fill(); g.lineWidth = 2; g.strokeStyle = DK; g.stroke(); g.beginPath(); g.arc(d.x-d.r*.3, d.y-d.r*.3, d.r*.28, 0, 7); g.fillStyle = '#DDF2C4'; g.fill(); };
   const eyeAt = (x, y) => { g.beginPath(); g.moveTo(x-11, y); g.quadraticCurveTo(x, y-10, x+11, y); g.quadraticCurveTo(x, y+10, x-11, y); g.closePath(); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 2; g.lineJoin = 'round'; g.strokeStyle = DK; g.stroke();
     g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fillStyle = '#5B4B8A'; g.fill(); g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fillStyle = DK; g.fill(); };
   const pill = (txt, y, fill, col, eye) => { g.font = '700 14px '+A.font; const tw = g.measureText(txt).width, bw = tw + 30 + (eye ? 30 : 0); rrect(g, w/2-bw/2, y, bw, 28, 14); g.fillStyle = fill; g.fill(); g.lineWidth = 2.2; g.strokeStyle = DK; g.stroke();
     if (eye) eyeAt(w/2-bw/2+24, y+14); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; A.FT(g, txt, w/2 + (eye ? 15 : 0), y+14.5); g.textBaseline = 'alphabetic'; };
-  const draw = () => { const T = now(); g.fillStyle = mode == 'm' ? '#F1EFF8' : '#fbf8ec'; g.fillRect(0,0,w,h);
+  const calAt = (q, x, y) => { q.lineJoin = 'round'; q.lineWidth = 1.8; q.strokeStyle = DK; rrect(q, x, y+2, 18, 15, 3); q.fillStyle = '#FBF7EE'; q.fill(); q.stroke(); q.beginPath(); q.moveTo(x+3, y+2); q.arcTo(x, y+2, x, y+5, 3); q.lineTo(x, y+7); q.lineTo(x+18, y+7); q.lineTo(x+18, y+5); q.arcTo(x+18, y+2, x+15, y+2, 3); q.closePath(); q.fillStyle = '#C9553D'; q.fill(); q.stroke();
+    q.lineCap = 'round'; q.beginPath(); q.moveTo(x+5, y); q.lineTo(x+5, y+4); q.moveTo(x+13, y); q.lineTo(x+13, y+4); q.stroke(); q.fillStyle = DK; [[5,10.5],[9,10.5],[13,10.5],[5,14],[9,14]].forEach(d => q.fillRect(x+d[0]-1, y+d[1]-1, 2.2, 2.2)); };
+  const DAYS7 = SETS.days[1].slice(0, 7);
+  const draw = () => { const T = now(), lT = held ? T + held : lookT; g.fillStyle = mode == 'm' ? '#F1EFF8' : '#fbf8ec'; g.fillRect(0,0,w,h);
     const camLive = cam && !feedback && video && video.videoWidth;
     if (camLive) { const {s, ox, oy} = vidRect(); g.drawImage(video, ox, oy, video.videoWidth*s, video.videoHeight*s);
       g.fillStyle = 'rgba(1,86,64,.55)'; g.fillRect(0,0,w,FR.y); g.fillRect(0,FR.y+FR.h,w,h-FR.y-FR.h); g.fillRect(0,FR.y,FR.x,FR.h); g.fillRect(FR.x+FR.w,FR.y,w-FR.x-FR.w,FR.h);
@@ -326,16 +336,19 @@ A.register('trace', { mount(host, api){
       g.textAlign = 'center'; g.font = '500 13px '+A.font; g.fillStyle = '#fff'; A.FT(g, 'Dark marker on white paper works best. Then press Snap.', w/2, h-10);
       if (countdown) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(w/2,h/2,52,0,7); g.fill(); g.fillStyle = '#fff'; g.font = '700 64px '+A.font; g.textBaseline = 'middle'; A.FT(g, countdown, w/2, h/2+2); g.textBaseline = 'alphabetic'; } }
     else if (cam && !feedback) { drawGuide(.5); g.fillStyle = C.forest; g.textAlign = 'center'; g.font = '700 16px '+A.font; A.FT(g, camMsg || 'Waiting for the camera...', w/2, 78); }
-    else if (guide && mode == 'm' && !feedback) drawGuide(1, done ? 0 : Math.max(0, Math.min(1, (lookT-T)/350)));
+    else if (guide && mode == 'm' && !feedback) drawGuide(1, done ? 0 : Math.max(0, Math.min(1, (lT-T)/350)));
     else if (guide) drawGuide(1);
     if (!camLive) {
       if (inkC) { g.drawImage(inkC,0,0,w,h); if (badC) g.drawImage(badC,0,0,w,h); }
       else if (!cam) { inkTo(g, penNow().c); if (cur && pMouse) { const p = cur[cur.length-1]; pencilAt(g, p.x, p.y, penNow().c); } }
       if (mode == 'c' && !cam && !feedback && !done && !inkC) dots.forEach(d => { if (!strokes.some(s => s.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256))) dotAt(d, T); });
       strip();
-      if (mode == 'm' && !done && !feedback) { if (T < lookT) { if (!(ban || banQ.length)) pill('LOOK CLOSELY', 60, '#E4DDF5', DK, 1); const f = Math.max(0, (lookT-T)/lookLen); rrect(g, w/2-70, 93, 140, 7, 3.5); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = DK; g.stroke(); if (f > .03) { rrect(g, w/2-69, 94, 138*f, 5, 2.5); g.fillStyle = '#5B4B8A'; g.fill(); } }
+      if (mode == 'm' && !done && !feedback) { if (T < lT) { if (!(ban || banQ.length)) pill('LOOK CLOSELY', 60, '#E4DDF5', DK, 1); const f = Math.max(0, (lT-T)/lookLen); rrect(g, w/2-70, 93, 140, 7, 3.5); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = DK; g.stroke(); if (f > .03) { rrect(g, w/2-69, 94, 138*f, 5, 2.5); g.fillStyle = '#5B4B8A'; g.fill(); } }
         else if (!strokes.length && !(ban || banQ.length)) pill('FROM MEMORY: WRITE  ' + (idx+1) + ' OF ' + round.length, 60, '#E4DDF5', DK); }
-      if (!cam && !strokes.length && !feedback && !(noteM && T < noteM.t)) { g.fillStyle = '#4a4a4a'; g.font = '500 14px '+A.font; g.textAlign = 'center'; A.FT(g, mode == 'm' ? (T < lookT ? 'Look at the shape. It will hide in a moment.' : 'Now write it on the lines. Then press Check.') : dots.length ? 'Start at the green dot. Ink outside the grey shape costs points.' : 'Trace inside the grey shape. Ink outside the lines costs points.', w/2, h-14); } }
+      if (!cam && !strokes.length && !feedback && !(noteM && T < noteM.t)) { g.fillStyle = '#4a4a4a'; g.font = '500 14px '+A.font; g.textAlign = 'center'; A.FT(g, mode == 'm' ? (T < lT ? 'Look at the shape. It will hide in a moment.' : 'Now write it on the lines. Then press Check.') : dots.length && set == 'days' ? 'Days and months start with a capital letter. Start at the green dots.' : dots.length ? 'Start at the green dot. Ink outside the grey shape costs points.' : 'Trace inside the grey shape. Ink outside the lines costs points.', w/2, h-14); } }
+    // 44o: the best round on the page, and what kind of word a Days word is
+    if (!camLive && !cam && !done && !(ban || banQ.length)) { const bv = mode == 'm' ? rn('mb') : rn('bs'); if (bv > 0) { const tx = 'BEST ' + A.fmt(bv); g.font = '700 11px '+A.font; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, tx, w-14, 68); starAt(g, w-14-g.measureText(tx).width-9, 67.5, 5.4, true); g.textBaseline = 'alphabetic'; }
+      if (set == 'days' && guide && !feedback && !(mode == 'm' && T >= lT)) { calAt(g, 14, 58); g.font = '700 11px '+A.font; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, DAYS7.includes(guide.t) ? 'A DAY OF THE WEEK' : 'A MONTH', 38, 68); g.textBaseline = 'alphabetic'; } }
     // a banner under the strip, one at a time
     if (ban && T > ban.t) ban = null; if (!ban && banQ.length) ban = {txt:banQ.shift(), t:T+1800};
     if (ban && !camLive) { g.font = '700 15px '+A.font; const bw = g.measureText(ban.txt).width+36; rrect(g,w/2-bw/2,58,bw,30,15); g.fillStyle = '#F2C14E'; g.fill(); g.lineWidth = 2.4; g.strokeStyle = DK; g.stroke(); g.fillStyle = DK; g.textAlign = 'center'; g.textBaseline = 'middle'; A.FT(g, ban.txt, w/2, 73.5); g.textBaseline = 'alphabetic'; }
@@ -349,26 +362,30 @@ A.register('trace', { mount(host, api){
   const offL = A.loop(draw);
 
   // ---- the How to play card ----
-  const cardKey = e => { if (!helpOpen) return; const k = e.key; const a = document.activeElement; if ((k=='Enter' || k==' ') && a && helpEl && helpEl.contains(a) && a.dataset.live == '1') { e.stopImmediatePropagation(); return; }   /* 42q: a focused tab or button is pressed, not the card closed */
+  const cardFoc = () => helpEl ? [...helpEl.querySelectorAll('button')].filter(x => x.dataset.live == '1' || x.dataset.gp == 'tw-ok') : [];
+  const cardKey = e => { if (!helpOpen) return; const k = e.key; const a = document.activeElement;
+    if (k == 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const L = cardFoc(); if (!L.length) return; let i = L.indexOf(a); i = i < 0 ? (e.shiftKey ? L.length-1 : 0) : (i + (e.shiftKey ? L.length-1 : 1)) % L.length; kbFoc = true; helpEl.dataset.kb = '1'; focId = L[i].dataset.fid || ''; L[i].focus(); return; }   /* 44o: Tab walks the card and stays in it */
+    if ((k == 'h' || k == 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) closeHelp(); return; } if ((k=='Enter' || k==' ') && a && helpEl && helpEl.contains(a) && a.dataset.live == '1') { e.stopImmediatePropagation(); return; }   /* 42q: a focused tab or button is pressed, not the card closed */
     if (k=='Escape' || k=='Enter' || k==' ') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) closeHelp(); } else if (k.length==1 || k=='Backspace') e.stopImmediatePropagation(); };
-  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; window.removeEventListener('keydown', cardKey, true); if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = (pg, same) => { if (helpOpen || countdown || !live) return; helpOpen = true; helpPage = pg ? 1 : 0; if (!same) helpAt = now(); cur = null; pid = null; window.addEventListener('keydown', cardKey, true);
+  const closeHelp = () => { if (!helpOpen) return; helpOpen = false; window.removeEventListener('keydown', cardKey, true); if (helpEl) { helpEl.remove(); helpEl = null; } letGo(); };
+  const openHelp = (pg, same) => { if (helpOpen || countdown || !live) return; hold(); helpOpen = true; helpPage = pg == 2 ? 2 : pg ? 1 : 0; if (!same) helpAt = now(); cur = null; pid = null; window.addEventListener('keydown', cardKey, true);
     const m = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     const pic = (W, H, fn, css) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;' + (css || 'display:block;margin:0 auto'); const q = cv.getContext('2d'); q.scale(2,2); fn(q); return cv; };
     helpEl = m('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'tw-card';
     const card = m('div', 'background:#FBF7EE;border:3px solid '+DK+';border-radius:16px;padding:9px 13px;width:462px;max-height:456px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); let downOut = false; helpEl.onpointerdown = () => { downOut = true; }; helpEl.onclick = () => { if (downOut) closeHelp(); };
-    const liveB = (bt, fn) => { bt.dataset.live = '1'; bt.onclick = () => { if (now() - helpAt < 350) return; fn(); }; return bt; };   // the tap that opened the card cannot press what the card put under the finger
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => { e.stopPropagation(); kbFoc = false; if (helpEl) helpEl.dataset.kb = '0'; };
+    const sty = m('style', '', '[data-gp=tw-card] button:focus{outline:none}[data-gp=tw-card][data-kb="1"] button:focus{outline:3px solid #1F5F9E;outline-offset:1px}'); let downOut = false; helpEl.onpointerdown = () => { downOut = true; }; helpEl.onclick = () => { if (downOut) closeHelp(); };
+    const liveB = (bt, fn, id) => { bt.dataset.live = '1'; bt.dataset.fid = id || ''; bt.onclick = () => { if (now() - helpAt < 350) return; fn(); }; return bt; };   // the tap that opened the card cannot press what the card put under the finger
     const line = (hd, txt, icon) => { const d = m('div', 'font-size:12.5px;line-height:1.23;margin:0 0 3px'); if (icon) d.appendChild(icon); d.append(m('b', '', hd+' '), document.createTextNode(txt)); card.appendChild(d); };
     const head = s => card.appendChild(m('div', 'font-size:12.5px;font-weight:700;margin:5px 0 3px', s));
     const ic = 'display:inline-block;vertical-align:-4px;margin-right:4px', sp = html => { const s = m('span', ''); s.innerHTML = html; return s; };
     const tabs = m('div', 'display:flex;gap:6px;margin:0 0 6px');
-    ['How to play', 'From Memory'].forEach((t, i) => { const on = helpPage == i, bt = m('button', 'flex:1;border:'+(on ? '3px' : '1.5px')+' solid '+DK+';border-radius:999px;background:'+(on ? '#F6E3A1' : '#EDE9D8')+';padding:4px 6px;font-family:'+A.font+';font-weight:700;font-size:14px;color:#015640;cursor:pointer', t); bt.dataset.tab = i; bt.dataset.on = on ? '1' : '0';
-      if (i == 1 && !mOpen()) bt.innerHTML = IC.lock.replace(/#EDE9D8/g, DK) + t; liveB(bt, () => { if (helpPage == i) return; closeHelp(); openHelp(i, 1); }); tabs.appendChild(bt); });
+    ['How to play', 'From Memory', 'Days'].forEach((t, i) => { const on = helpPage == i, bt = m('button', 'flex:1;border:'+(on ? '3px' : '1.5px')+' solid '+DK+';border-radius:999px;background:'+(on ? '#F6E3A1' : '#EDE9D8')+';padding:4px 6px;font-family:'+A.font+';font-weight:700;font-size:14px;color:#015640;cursor:pointer', t); bt.dataset.tab = i; bt.dataset.on = on ? '1' : '0';
+      if (i == 1 && !mOpen() || i == 2 && !setOpen('days')) bt.innerHTML = IC.lock.replace(/#EDE9D8/g, DK) + t; liveB(bt, () => { if (helpPage == i) return; closeHelp(); openHelp(i, 1); }, 'tab'+i); tabs.appendChild(bt); });
     card.appendChild(tabs);
     const penBtn = e => { const cu = penNow().k, open = has(e), bt = m('button', 'border:'+(cu==e.k ? '3px' : '1.5px')+' solid '+DK+';border-radius:10px;background:'+(cu==e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 1px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
-      bt.append(pic(72, 30, q => { q.strokeStyle = e.c; q.lineWidth = 6; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(8,20); q.bezierCurveTo(18,-4,26,34,36,14); q.bezierCurveTo(42,2,50,30,64,10); q.stroke(); }), m('div', '', open ? e.n : e.m ? e.need+' by memory' : e.need+' stars'));
-      if (open) liveB(bt, () => { REC.pk = e.k; saveRec(); const pg = helpPage; closeHelp(); openHelp(pg, 1); }); return bt; };
+      bt.append(pic(72, 30, q => { q.strokeStyle = e.c; q.lineWidth = 6; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(8,20); q.bezierCurveTo(18,-4,26,34,36,14); q.bezierCurveTo(42,2,50,30,64,10); q.stroke(); }), m('div', '', open ? e.n : e.m == 2 ? e.need+' day words' : e.m ? e.need+' by memory' : e.need+' stars'));
+      if (open) liveB(bt, () => { REC.pk = e.k; saveRec(); const pg = helpPage; closeHelp(); openHelp(pg, 1); }, 'pen'+e.k); return bt; };
     const recGrid = (list, key, cols) => { const gr = m('div', 'display:grid;grid-template-columns:repeat('+cols+',1fr);gap:4px;text-align:center'); gr.dataset.gp = key;
       list.forEach(([n, k]) => { const d = m('div', 'background:#EDE9D8;border:1.5px solid '+DK+';border-radius:8px;padding:2px 1px'); d.append(m('div', 'font-size:14px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), m('div', 'font-size:9.5px;font-weight:600;line-height:1.1', n)); d.firstChild.dataset.rec = k; gr.appendChild(d); }); card.appendChild(gr); };
     if (!helpPage) {
@@ -376,13 +393,24 @@ A.register('trace', { mount(host, api){
       line('Green dot.', 'Every letter and number has a green dot. Start your line there.', pic(18, 18, q => { q.beginPath(); q.arc(9, 9.5, 6, 0, 7); q.fillStyle = '#3FA65A'; q.fill(); q.lineWidth = 2; q.strokeStyle = DK; q.stroke(); }, ic));
       line('Check.', 'Press Check' + (TOUCH ? '' : ' (Enter or Space)') + '. Points for the part of the shape you covered, points off for ink outside the lines. That ink turns red.');
       line('Stars.', 'Three for a careful trace, two for a good one, one for a start. Every star adds 50 points. ' + (TOUCH ? 'Tap the page' : 'Click or press Enter') + ' to go on.', pic(18, 18, q => starAt(q, 9, 9.5, 7.5, true), ic));
-      line('Undo and Clear.', 'Undo takes back your last line' + (TOUCH ? '' : ' (Z)') + '. Clear wipes the page' + (TOUCH ? '' : ' (C or Backspace)') + '. Skip moves on with no stars.');
+      line('Undo and Clear.', 'Undo takes back your last line' + (TOUCH ? '' : ' (Z)') + '. Clear wipes the page' + (TOUCH ? '' : ' (C or Backspace)') + '. Skip moves on with no stars.' + (TOUCH ? '' : ' H opens this card.'));
       line('Camera.', 'Write big on white paper with a dark marker and press Snap.', sp(IC.cam));
-      line('Sets.', 'ABC, abc, 123 and Words. A round is 8 letters or words, or all 10 numbers. Trail words open when you have ' + TRAIL_NEED + ' stars.');
+      line('Sets.', 'ABC, abc, 123 and Words. A round is 8 letters or words, or all 10 numbers. Trail words open at ' + TRAIL_NEED + ' stars, Days at ' + DAYS_NEED + '.');
       head('Your records on this device');
       recGrid([['Best round', 'bs'], ['Stars', 'st'], ['Three-star traces', 'p3'], ['Traces checked', 'n'], ['Rounds', 'rd'], ['Perfect rounds', 'pr']], 'tw-rec', 6);
       head('Pens (earn stars to get more)');
-      const row = m('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); PENS.forEach(e => row.appendChild(penBtn(e))); card.appendChild(row);
+      const row = m('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); PENS.filter(e => e.m != 2).forEach(e => row.appendChild(penBtn(e))); card.appendChild(row);
+    } else if (helpPage == 2) {
+      line('Days.', 'A sixth set: the seven days of the week and the twelve months of the year. A round is 8 of them. They count for points, stars and your best round like every other set.', pic(20, 18, q => calAt(q, 1, 1), ic));
+      line('Capital letter.', 'In English the name of a day or a month always starts with a capital letter: Monday, June. The rest is small letters.');
+      line('Long words.', 'Wednesday and September are the longest. Long words are written smaller, so go slowly. A small label on the page says if the word is a day or a month.');
+      line('From Memory.', 'Pick Days and then play From Memory to write them with the shape hidden.');
+      head('Days records on this device');
+      recGrid([['Day and month words traced for 2 or 3 stars', 'dw'], ['Stars in total', 'st']], 'tw-drec', 2);
+      head('The pen to earn here');
+      const row = m('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px'), e = PENS.find(q => q.m == 2); row.append(m('div', ''), penBtn(e), m('div', '')); card.appendChild(row);
+      if (!setOpen('days')) { const lk = m('div', 'margin:8px 0 0;background:#EDE9D8;border:1.5px solid '+DK+';border-radius:10px;padding:6px 8px;font-size:12.5px;font-weight:700;text-align:center'); lk.dataset.gp = 'tw-dlock'; lk.innerHTML = IC.lock.replace(/#EDE9D8/g, DK); lk.appendChild(document.createTextNode('Opens at ' + DAYS_NEED + ' stars. You have ' + Math.min(rn('st'), DAYS_NEED) + '.')); card.appendChild(lk); }
+      else if (set != 'days' || mode == 'm') { const go = liveB(m('button', 'display:block;margin:8px auto 0;border:2px solid '+DK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#F2C14E;color:'+DK, 'Trace Days'), () => { closeHelp(); if (mode == 'm' && !swap('c')) { note('Finish this one first'); return; } pickSet('days'); }, 'dgo'); go.dataset.gp = 'tw-dgo'; card.appendChild(go); }
     } else {
       line('Look.', 'A letter, number or word from the set you picked shows for a moment. Look closely: then the shape hides and only the lines stay.', pic(26, 18, q => { q.beginPath(); q.moveTo(2, 9); q.quadraticCurveTo(13, -1, 24, 9); q.quadraticCurveTo(13, 19, 2, 9); q.closePath(); q.fillStyle = '#FBF7EE'; q.fill(); q.lineWidth = 2; q.lineJoin = 'round'; q.strokeStyle = DK; q.stroke(); q.beginPath(); q.arc(13, 9, 4, 0, 7); q.fillStyle = '#5B4B8A'; q.fill(); q.stroke(); }, ic));
       line('Write.', 'Write it by yourself, as big or as small as you like, anywhere on the page. Then press Check.');
@@ -393,14 +421,15 @@ A.register('trace', { mount(host, api){
       head('The pen to earn here');
       const row = m('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px'), e = PENS.find(q => q.m); row.append(m('div', ''), penBtn(e), m('div', '')); card.appendChild(row);
       if (!mOpen()) { const lk = m('div', 'margin:8px 0 0;background:#EDE9D8;border:1.5px solid '+DK+';border-radius:10px;padding:6px 8px;font-size:12.5px;font-weight:700;text-align:center'); lk.dataset.gp = 'tw-mlock'; lk.innerHTML = IC.lock.replace(/#EDE9D8/g, DK); lk.appendChild(document.createTextNode('Opens after ' + NEED_M + ' finished tracing rounds. You have ' + Math.min(rn('rd'), NEED_M) + '.')); card.appendChild(lk); }
-      else { const go = liveB(m('button', 'display:block;margin:8px auto 0;border:2px solid '+DK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#F2C14E;color:'+DK, mode == 'm' ? 'Back to tracing' : 'Play From Memory'), () => { const to = mode == 'm' ? 'c' : 'm'; closeHelp(); if (!swap(to)) note('Finish this one first'); }); go.dataset.gp = 'tw-mgo'; card.appendChild(go); }
+      else { const go = liveB(m('button', 'display:block;margin:8px auto 0;border:2px solid '+DK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#F2C14E;color:'+DK, mode == 'm' ? 'Back to tracing' : 'Play From Memory'), () => { const to = mode == 'm' ? 'c' : 'm'; closeHelp(); if (!swap(to)) note('Finish this one first'); }, 'mgo'); go.dataset.gp = 'tw-mgo'; card.appendChild(go); }
     }
     const ok = m('button', 'display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'tw-ok'; ok.onclick = closeHelp; card.appendChild(ok);
-    helpEl.appendChild(card); wrap.appendChild(helpEl); };
+    helpEl.appendChild(card); helpEl.appendChild(sty); wrap.appendChild(helpEl); helpEl.dataset.kb = kbFoc ? '1' : '0';
+    if (same && kbFoc && focId) { const f = cardFoc().find(x => x.dataset.fid == focId); if (f) f.focus(); } };
   helpB.onclick = () => { openHelp(mode == 'm' ? 1 : 0); helpB.blur(); };
 
   // ---- the saved round ----
-  const okSnap = s => !!s && typeof s == 'object' && !!SETS[s.set] && Array.isArray(s.round) && s.round.length >= 1 && s.round.length <= 26 && s.round.every(t => typeof t == 'string' && t.length >= 1 && t.length <= 8)
+  const okSnap = s => !!s && typeof s == 'object' && !!SETS[s.set] && Array.isArray(s.round) && s.round.length >= 1 && s.round.length <= 26 && s.round.every(t => typeof t == 'string' && t.length >= 1 && t.length <= 9)
     && Number.isInteger(s.idx) && s.idx >= 0 && s.idx <= s.round.length && typeof s.score == 'number' && isFinite(s.score) && s.score >= 0 && Array.isArray(s.stars) && s.stars.length <= s.round.length && s.stars.every(v => v === 0 || v === 1 || v === 2 || v === 3)
     && (s.idx < s.round.length || s.stars.length == s.round.length);
   paintSeg();
@@ -416,9 +445,9 @@ A.register('trace', { mount(host, api){
   const fillGuide = () => { strokes = []; cur = null; pid = null; const G = guide.G; for (let y=1;y<GH;y+=2) { let x = 0; while (x < GW) { if (G[y*GW+x]) { let x1 = x; while (x1+1 < GW && G[y*GW+x1+1]) x1++; strokes.push([{x:x*CELL+2,y:y*CELL+2},{x:x1*CELL+2,y:y*CELL+2}]); x = x1+1; } else x++; } } };
   (A._dbg = A._dbg || {}).trace = { gp:()=>({set, round:round.slice(), idx, score, stars:stars.slice(), done, cam, helpOpen, fb:feedback ? {s:feedback.s, pts:feedback.pts, cov:feedback.cov, out:feedback.out} : null, note:noteM && now() < noteM.t ? noteM.m : '', strokes:strokes.length, pts:strokes.reduce((a,s)=>a+s.length,0),
       rec:Object.assign({}, REC), recBad, pen:penNow().k, trail:trailOpen(), said:said.slice(), sparks:parts.length, badSnap:!!badSnap, box:guide && guide.box, end:!!endEl,
-      mode, looking:looking(), kept:!!kept, helpPage, mOpen:mOpen(), dots:dots.map(d => ({x:d.x, y:d.y, r:d.r, hit:strokes.some(q => q.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256)), on:!!guide.G[Math.floor(d.y/CELL)*GW+Math.floor(d.x/CELL)]})), fbm:!!(feedback && feedback.m), t:guide && guide.t, NEED_M, MN}),
+      mode, looking:looking(), kept:!!kept, helpPage, mOpen:mOpen(), dots:dots.map(d => ({x:d.x, y:d.y, r:d.r, hit:strokes.some(q => q.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256)), on:!!guide.G[Math.floor(d.y/CELL)*GW+Math.floor(d.x/CELL)]})), fbm:!!(feedback && feedback.m), t:guide && guide.t, NEED_M, MN, DAYS_NEED, MAPLE_NEED, daysOpen:setOpen('days'), held, kbFoc, foc:focId, lookLeft:held ? held : Math.max(0, lookT-now()), fs:guide && guide.fs}),
     help:openHelp, fill:fillGuide, check, swap, snapNow:snapFn, goOn, set:o=>{ if (o.adv != null) advMs = o.adv; if (o.st != null) { REC.st = o.st; paintSeg(); } if (o.round) { round = o.round.slice(); idx = 0; stars = []; score = 0; done = false; load(); } if (o.look != null) lookT = now() + o.look; if (o.rec) { Object.assign(REC, o.rec); saveRec(); paintSeg(); } } };
-  return () => { live = false; clearTimeout(adv); closeHelp(); stopCam(); offK(); offL(); window.removeEventListener('blur', onBlur); try { delete A._dbg.trace; } catch(e){} };
+  return () => { live = false; clearTimeout(adv); closeHelp(); stopCam(); offK(); offL(); window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); try { delete A._dbg.trace; } catch(e){} };
 }});
 
 // ================= ROOT OUT THE CORRUPTION (invasive-species tower stacker) =================

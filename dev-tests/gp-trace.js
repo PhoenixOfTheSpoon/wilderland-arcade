@@ -20,12 +20,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('opens on a round of 8 capital letters, records empty, the pine pen, Trail words shut', r.set == 'upper' && r.round.length == 8 && r.idx == 0 && !r.stars.length && r.pen == 'pine' && !r.trail && !r.recBad && !r.rec.st, r);
  ok('the game is centred in its space', Math.abs((B.x + B.w/2) - (B.hx + B.hw/2)) < 2, B);
  r = await p.evaluate(() => { const w = document.querySelector('[data-gp=tw-wrap]'); return {txt:w.textContent, svgs:w.querySelectorAll('button svg').length, btns:[...w.querySelectorAll('button')].map(e => { const q = e.getBoundingClientRect(); return [e.textContent, Math.round(q.left), Math.round(q.right), e.scrollWidth <= e.clientWidth + 1]; }), wr:w.getBoundingClientRect().right, wl:w.getBoundingClientRect().left}; });
- ok('the buttons are words with drawn pictures (Undo, Clear, Skip, Camera, Check, a lock on Trail), nothing runs off the board', !/[^\x00-\x7F]/.test(r.txt) && /Undo/.test(r.txt) && /Camera/.test(r.txt) && r.svgs == 3 && r.btns.every(e => e[1] >= r.wl && e[2] <= r.wr && e[3]), r);
+ ok('the buttons are words with drawn pictures (Undo, Clear, Skip, Camera, Check, a lock on Trail and on Days), nothing runs off the board', !/[^\x00-\x7F]/.test(r.txt) && /Undo/.test(r.txt) && /Camera/.test(r.txt) && r.svgs == 4 && r.btns.every(e => e[1] >= r.wl && e[2] <= r.wr && e[3]), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // the card
  await p.click('[data-gp=tw-help]'); await p.waitForTimeout(250);
  r = await card(p);
- ok('How to play opens the card: rules, records, pens, no symbol characters', r && /How to play/.test(r.txt) && /Every star adds 50 points/.test(r.txt) && /Trail words open when you have 24 stars/.test(r.txt) && /Undo takes back/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'pine1,berry0,lake0,gold0,ink0' && !r.sym, r);
+ ok('How to play opens the card: rules, records, pens, no symbol characters', r && /How to play/.test(r.txt) && /Every star adds 50 points/.test(r.txt) && /Trail words open at 24 stars, Days at 60/.test(r.txt) && /Undo takes back/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'pine1,berry0,lake0,gold0,ink0' && !r.sym, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=gold]', {force:true}); await p.waitForTimeout(150);

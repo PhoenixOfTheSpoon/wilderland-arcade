@@ -38,15 +38,15 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('Enter goes on too, once for a held key (nothing is checked on the next page)', r.idx == 2 && !r.fb && !r.note, r);
  // the card, From Memory locked
  await p.click('[data-gp=tw-help]'); await p.waitForTimeout(450); r = await card(p);
- ok('the card has two tabs, the green dot line and five pens', r && r.tabs == 'How to play1,From Memory0' && /Green dot\./.test(r.txt) && /to go on/.test(r.txt) && r.sks == 'pine1,berry0,lake0,gold0,ink0' && !r.sym, r);
+ ok('the card has two tabs, the green dot line and five pens', r && r.tabs == 'How to play1,From Memory0,Days0' && /Green dot\./.test(r.txt) && /to go on/.test(r.txt) && r.sks == 'pine1,berry0,lake0,gold0,ink0' && !r.sym, r);
  ok('page one fits without scrolling and no label is cut', r && r.sh <= r.ch + 1 && r.okVis && r.wide, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.click('[data-tab="1"]'); await p.waitForTimeout(200); r = await card(p);
- ok('the From Memory page: rules, its own records, the pen, and a lock that says what is missing', r && r.tabs == 'How to play0,From Memory1' && /no points and no tickets/.test(r.txt) && r.mrec == '0,0,0' && r.sks == 'ink0' && /Opens after 3 finished tracing rounds. You have 0\./.test(r.lock) && !r.go && !r.sym, r);
+ ok('the From Memory page: rules, its own records, the pen, and a lock that says what is missing', r && r.tabs == 'How to play0,From Memory1,Days0' && /no points and no tickets/.test(r.txt) && r.mrec == '0,0,0' && r.sks == 'ink0' && /Opens after 3 finished tracing rounds. You have 0\./.test(r.lock) && !r.go && !r.sym, r);
  ok('page two fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis && r.wide, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  await p.focus('[data-tab="0"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await card(p);
- ok('Enter on a focused tab presses the tab (the card stays)', r && r.tabs == 'How to play1,From Memory0', r);
+ ok('Enter on a focused tab presses the tab (the card stays)', r && r.tabs == 'How to play1,From Memory0,Days0', r);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  ok('Escape closes the card and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'trace');
  r = await H('return [h.swap("m"), g.mode, g.mOpen]'); ok('From Memory cannot be started while locked', r[0] === false && r[1] == 'c' && !r[2], r);
