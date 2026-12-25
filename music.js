@@ -297,7 +297,7 @@ const playFile = () => { const key = fileNow(), F = FILES[key]; if (!F) return; 
 const pauseFile = () => { if (audio) audio.pause(); };
 const dramatic = () => flagsNow.danger || flagsNow.boss;
 // RECORDED AREA MUSIC (43t): a mood that plays a sound file on a loop without a gap. The file has PAD seconds of its own end in front and of its own start behind, so it does not matter how many empty samples an mp3 decoder leaves at the start.
-const REC = {arcfall:{src:'assets/music/arcfall-long-loop.mp3', n:'Arcfall', dur:74.563125, vol:1.35}, floor:{src:'assets/music/arcade-loop.mp3', n:'Arcade Loop', dur:64, vol:2.6}}, PAD = .1, RB = {}; let recS = null, recHold = false; MOODS.arcfall = {root:62, sc:DOR, bpm:96, prog:[0,5,3,4], lead:'triangle', arp:'sine', bass:'triangle', drums:1, seed:311, vol:1};
+const REC = {arcfall:{src:'assets/music/arcfall-kingdom.mp3', n:'Arcfall Kingdom', dur:69.818188, vol:.85}, floor:{src:'assets/music/arcade-loop.mp3', n:'Arcade Loop', dur:64, vol:2.6}}, PAD = .1, RB = {}; let recS = null, recHold = false; MOODS.arcfall = {root:62, sc:DOR, bpm:96, prog:[0,5,3,4], lead:'triangle', arp:'sine', bass:'triangle', drums:1, seed:311, vol:1};
 const recNow = () => tk() == 'chip' && !dramatic() && REC[moodName] && RB[moodName] !== 'no' ? moodName : '';
 const recStop = secs => { if (!recS) return; const r = recS; recS = null; const t = ctx.currentTime; RB[r.k + '@'] = (r.off + t - r.t0) % REC[r.k].dur; r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.linearRampToValueAtTime(0, t + secs); try { r.s.stop(t + secs + .05); } catch (e) {} };
 // true = the recording has the floor (it plays, or is still loading)
