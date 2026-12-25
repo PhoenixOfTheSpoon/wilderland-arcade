@@ -24,11 +24,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  r = await p.evaluate(() => { const m = document.querySelector('[data-gp=ms-mode]'); return m && {t:m.textContent, open:m.dataset.open, lock:!!m.querySelector('svg')}; });
  ok('the start screen has a Big Meadow button with a drawn padlock', r && r.t == 'Big Meadow' && r.open == '0' && r.lock, r);
  await p.click('[data-gp=ms-mode]'); await p.waitForTimeout(200); r = await card(p);
- ok('locked, the button opens the Big Meadow page: it says why, shows a drawn field, has no play button', r && r.lock && !r.go && r.pic > 190 && r.tabs == '0,1' && /cleared 2 Minesweeper fields\. You have cleared 0/.test(r.txt) && /14 by 14 tiles with 34 mines/.test(r.txt) && /nothing to your arcade score or tickets/.test(r.txt) && /cleared 0 · fastest none yet/.test(r.rec) && (await H('return g')).st == 'ready', r);
+ ok('locked, the button opens the Big Meadow page: it says why, shows a drawn field, has no play button', r && r.lock && !r.go && r.pic > 190 && r.tabs == '0,1,2' && /cleared 2 Minesweeper fields\. You have cleared 0/.test(r.txt) && /14 by 14 tiles with 34 mines/.test(r.txt) && /nothing to your arcade score or tickets/.test(r.txt) && /cleared 0 · fastest none yet/.test(r.rec) && (await H('return g')).st == 'ready', r);
  ok('the Big Meadow page fits without scrolling', r && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
  await wshot('0');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await card(p);
- ok('the How to play page: a Pause line, five flags, and it still fits', r && /Pause\. The round button stops the clock/.test(r.txt) && r.sks == 'plain1,leaf0,camp0,star0,flower0' && r.sh <= r.ch + 1, r);
+ ok('the How to play page: a Pause line, five flags, and it still fits', r && /Pause\. The round button or Q stops the clock/.test(r.txt) && r.sks == 'plain1,leaf0,camp0,star0,flower0,sun0' && r.sh <= r.ch + 1, r);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card, the game stays open', !(await card(p)) && (await H('return g')).st == 'ready');
  r = await H('h.meadow(); return 1').catch(() => 0); // the hook can force it; the button cannot (checked above)
  await H('h.back()'); r = await H('return g'); ok('back on the Minesweeper start screen', r.st == 'ready' && !r.big && /MINESWEEPER/.test(await scr(p)), r.st);

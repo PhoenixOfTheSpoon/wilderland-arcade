@@ -670,7 +670,7 @@ A.register('simon', { mount(host, api){
 A.register('mines', { mount(host, api){
   const INK='#2B2A26', PAPER='#FBF7EE', TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
   const wrap=el('div',{width:'480px',height:'480px',margin:'0 auto',position:'relative'}); wrap.dataset.gp='ms-wrap'; host.appendChild(wrap);
-  const css=document.createElement('style'); css.textContent='@keyframes msPop{0%{transform:scale(.55);opacity:.25}100%{transform:none;opacity:1}}@keyframes msBlink{50%{opacity:.35}}'; wrap.appendChild(css);
+  const css=document.createElement('style'); css.textContent='@keyframes msPop{0%{transform:scale(.55);opacity:.25}100%{transform:none;opacity:1}}@keyframes msBlink{50%{opacity:.35}}[data-gp=card] button:focus-visible{outline:3px solid #E8843A;outline-offset:1px}'; wrap.appendChild(css);
   const b=el('div',{width:'480px',height:'480px',boxSizing:'border-box',background:'#2E6B4A',backgroundImage:'repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 12px,rgba(0,0,0,0) 12px 24px)',border:'3px solid '+INK,boxShadow:'inset 0 0 0 7px #8A5A35, inset 0 0 0 9.5px '+INK,borderRadius:'12px',position:'relative',fontFamily:A.font,overflow:'hidden',userSelect:'none',touchAction:'manipulation'}); wrap.appendChild(b);
   const svg=(inner,sw)=>'<svg viewBox="0 0 48 48" width="100%" height="100%" fill="none" stroke="'+INK+'" stroke-width="'+(sw||2.8)+'" stroke-linejoin="round" stroke-linecap="round" style="display:block">'+inner+'</svg>';
   /* drawn pieces */
@@ -681,11 +681,20 @@ A.register('mines', { mount(host, api){
     {k:'camp',n:'Camp Banner',need:8,art:pole+'<path d="M16 6 H42 L35 15.5 L42 25 H16 Z" fill="#E8843A"/><path d="M21 21 L27 10 L33 21 Z" fill="#FBF7EE" stroke-width="2"/>'},
     {k:'star',n:'Gold Star',need:15,art:pole+'<path d="M16 6 H42 L35 15.5 L42 25 H16 Z" fill="#E9B93A"/><path d="M26 9.5 L27.9 13.6 L32.4 14 L29 17 L30 21.4 L26 19.1 L22 21.4 L23 17 L19.6 14 L24.1 13.6 Z" fill="#FBF7EE" stroke-width="1.6"/>'},
     {k:'flower',n:'Flower Flag',need:1,big:1,art:pole+'<path d="M16 6 H42 L35 15.5 L42 25 H16 Z" fill="#D98A9C"/><g fill="#FBF7EE" stroke-width="1.4"><circle cx="27" cy="11" r="2.7"/><circle cx="27" cy="20" r="2.7"/><circle cx="22.5" cy="15.5" r="2.7"/><circle cx="31.5" cy="15.5" r="2.7"/></g><circle cx="27" cy="15.5" r="2.3" fill="#E9B93A" stroke-width="1.4"/>'}   /* 41u: earned in the Big Meadow */
+    ,{k:'sun',n:'Sun Flag',need:3,day:1,art:pole+'<path d="M16 6 H42 L35 15.5 L42 25 H16 Z" fill="#8FC3D8"/><path d="M26 8.4 V10.2 M26 20.8 V22.6 M19.4 15.5 H21.2 M30.8 15.5 H32.6 M21.3 10.8 L22.6 12.1 M29.4 18.9 L30.7 20.2 M30.7 10.8 L29.4 12.1 M22.6 18.9 L21.3 20.2" stroke-width="1.5"/><circle cx="26" cy="15.5" r="3.3" fill="#E9B93A" stroke-width="1.5"/>'}   /* 43x: earned by Daily Fields */
   ];
   /* 41u Games Polish lap 2: a pause that covers the field, and the Big Meadow (14 by 14, its own records, never the arcade score or the saved field) */
   const PAUSEI='<rect x="11" y="9" width="9" height="30" rx="2" fill="'+INK+'" stroke="none"/><rect x="28" y="9" width="9" height="30" rx="2" fill="'+INK+'" stroke="none"/>';
   const LOCK='<path d="M16 22 V15 C16 5 32 5 32 15 V22" stroke-width="4"/><rect x="9" y="21" width="30" height="22" rx="4" fill="#E9B93A" stroke-width="3.4"/><circle cx="24" cy="32" r="3" fill="'+INK+'" stroke="none"/>';
   const BN=14, BM=34, M_NEED=2;
+  /* 43x Games Polish lap 3: the Daily Field (one seeded 12 by 12 field a day, its own records, never the arcade score or the saved field), H / Q / Tab keys */
+  const DN=12, DM=22, D_NEED=3, DS_NEED=3;
+  const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let dayFake=null; const dfm=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const dayKey=()=>dayFake||dfm(new Date()), dayName=k=>{ const q=String(k).split('-'); return (MON[+q[1]-1]||'')+' '+(+q[2]); }, dayBefore=k=>{ const q=String(k).split('-'); return dfm(new Date(+q[0],+q[1]-1,+q[2]-1)); };
+  const rng=str=>{ let h=2166136261; for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619); let a=h>>>0; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; };
+  const dailyPic=()=>{ let t=''; const k=dayKey(), r=rng('pic'+k); for(let y=0;y<12;y++)for(let x=0;x<12;x++){ const o=(x>2&&x<8&&y>4&&y<10)||(x>5&&x<10&&y>6&&y<11); t+='<rect x="'+(x*9+2)+'" y="'+(y*9+2)+'" width="9" height="9" fill="'+(o?(((x+y)&1)?'#E2CD9C':'#ECDBB1'):(((x+y)&1)?'#8FB257':'#9DBF62'))+'" stroke="'+INK+'" stroke-width=".7"/>'; }
+    return '<svg viewBox="-3 -3 118 118" width="100%" height="100%" style="display:block"><rect x="-1.5" y="-1.5" width="115" height="115" rx="4" fill="#8A5A35" stroke="'+INK+'" stroke-width="3"/>'+t+'<g stroke="'+INK+'" stroke-linejoin="round" stroke-linecap="round"><path d="M83 12 V7 M83 39 V44 M65 25.5 H60 M101 25.5 H106 M70.5 13 L67 9.5 M95.5 38 L99 41.5 M95.5 13 L99 9.5 M70.5 38 L67 41.5" stroke-width="2.6"/><circle cx="83" cy="25.5" r="11" fill="#E9B93A" stroke-width="2.6"/><rect x="8" y="10" width="34" height="36" rx="4" fill="#FBF7EE" stroke-width="2.6"/><path d="M8 20 V14 Q8 10 12 10 H38 Q42 10 42 14 V20 Z" fill="#C8503C" stroke-width="2.6"/><path d="M17 7 V13 M33 7 V13" stroke-width="2.6"/></g><text x="25" y="39" text-anchor="middle" font-family="'+A.font+'" font-weight="700" font-size="17" fill="'+INK+'">'+(+k.split('-')[2]||1)+'</text></svg>'; };
   const meadowPic=()=>{ let t=''; const fl=[[2,2],[11,3],[5,11],[12,9]]; for(let y=0;y<14;y++)for(let x=0;x<14;x++){ const o=(x>3&&x<10&&y>3&&y<9)||(x>6&&x<12&&y>7&&y<12); t+='<rect x="'+x*8+'" y="'+y*8+'" width="8" height="8" fill="'+(o?(((x+y)&1)?'#E2CD9C':'#ECDBB1'):(((x+y)&1)?'#5FA65C':'#6CB368'))+'" stroke="'+INK+'" stroke-width=".7"/>'; }
     fl.forEach(([x,y])=>{ t+='<path d="M'+(x*8+2.5)+' '+(y*8+1.2)+' V'+(y*8+7)+'" stroke="'+INK+'" stroke-width="1.1"/><path d="M'+(x*8+2.5)+' '+(y*8+1.2)+' L'+(x*8+7)+' '+(y*8+2.9)+' L'+(x*8+2.5)+' '+(y*8+4.6)+' Z" fill="#C8503C" stroke="'+INK+'" stroke-width=".7" stroke-linejoin="round"/>'; });
     return '<svg viewBox="-3 -3 118 118" width="100%" height="100%" style="display:block"><rect x="-1.5" y="-1.5" width="115" height="115" rx="4" fill="#8A5A35" stroke="'+INK+'" stroke-width="3"/>'+t+'</svg>'; };
@@ -700,10 +709,11 @@ A.register('mines', { mount(host, api){
   const RK='wl-mines-rec'; let REC={g:0,gd:{},bt:{},bs:{},op:0,bo:0,pl:0,sv:0,ws:0,bw:0,sk:'plain'}, recBad=false;
   try{ const t=localStorage.getItem(RK); if(t){ const o=JSON.parse(t); if(o&&typeof o=='object'){ REC=Object.assign(REC,o); ['gd','bt','bs'].forEach(k=>{ if(!REC[k]||typeof REC[k]!='object')REC[k]={}; }); } else recBad=true; } }catch(e){ recBad=true; }
   const recSave=()=>{ if(recBad)return; try{ localStorage.setItem(RK,JSON.stringify(REC)); }catch(e){} };
-  const earned=s=>s.big?(REC.mc||0)>=s.need:(REC.g||0)>=s.need, mOpen=()=>(REC.g||0)>=M_NEED, skNow=()=>{ const s=SK.find(x=>x.k==REC.sk); return s&&earned(s)?s:SK[0]; };
+  const dOpen=()=>(REC.g||0)>=D_NEED, dRun=()=>{ const k=dayKey(); return (REC.dd==k||REC.dd==dayBefore(k))?(REC.ds||0):0; }, dToday=()=>(REC.dt&&REC.dt.k==dayKey()&&REC.dt.t!=null)?REC.dt.t:null;
+  const earned=s=>s.day?(REC.dc||0)>=s.need:s.big?(REC.mc||0)>=s.need:(REC.g||0)>=s.need, mOpen=()=>(REC.g||0)>=M_NEED, skNow=()=>{ const s=SK.find(x=>x.k==REC.sk); return s&&earned(s)?s:SK[0]; };
   const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   let gone=false; const tos=new Set(), later=(fn,ms)=>{ const id=setTimeout(()=>{ tos.delete(id); if(!gone)fn(); },ms); tos.add(id); return id; };
-  let N=10, M=14, iv, st='ready', ov=null, ovGo=null, overT=0, helpEl=null, G=null, cur=0, kb=false, fmode=false, keep=null, againEl=null, lp=null, paused=false, padT=0, big=false, helpTab=0, modeOk=false;
+  let N=10, M=14, iv, st='ready', ov=null, ovGo=null, overT=0, helpEl=null, G=null, cur=0, kb=false, fmode=false, keep=null, againEl=null, lp=null, paused=false, padT=0, big=false, helpTab=0, modeOk=false, daily=false, kbFoc=false, kbHit=false;
   /* the top line */
   const hud=el('div',{position:'absolute',left:'20px',right:'20px',top:'17px',height:'26px',display:'flex',gap:'6px',alignItems:'center',justifyContent:'center'}); b.appendChild(hud);
   const pill=(k,icon)=>{ const p=el('div',{background:PAPER,border:'2px solid '+INK,borderRadius:'999px',padding:'2px 10px 2px '+(icon?'5px':'10px'),fontSize:'12px',fontWeight:700,color:C.forest,whiteSpace:'nowrap',display:'flex',alignItems:'center',gap:'3px',height:'18px'}); if(icon){ const d=el('div',{width:'17px',height:'17px'}); d.innerHTML=svg(icon,3.6); p.appendChild(d); } const s=el('span',{},''); s.dataset.gp='ms-'+k; p.appendChild(s); hud.appendChild(p); p._t=s; return p; };
@@ -714,7 +724,7 @@ A.register('mines', { mount(host, api){
   PB.onclick=e=>{ e.stopPropagation(); PB.blur(); pause(); };
   fb.onclick=e=>{ e.stopPropagation(); fb.blur(); if(st!='play'||paused)return; fmode=!fmode; A.sfx('blip'); hudShow(); };
   const gridBox=el('div',{position:'absolute',left:'32px',top:'50px',width:'416px',height:'416px'}); b.appendChild(gridBox);
-  const hudShow=()=>{ const g=G; hM._t.textContent='MINES '+(g?g.M-g.flags():big?BM:A.D(8,14,26)); hT._t.textContent='TIME '+fmtT(g?g.t():0); const sh=g?g.shield():A.U('shield'); hS.style.display=(sh>0||A.U('shield')>0)?'flex':'none'; hS._t.textContent='x '+sh;
+  const hudShow=()=>{ const g=G; hM._t.textContent='MINES '+(g?g.M-g.flags():daily?DM:big?BM:A.D(8,14,26)); hT._t.textContent='TIME '+fmtT(g?g.t():0); const sh=g?g.shield():A.U('shield'); hS.style.display=(sh>0||A.U('shield')>0)?'flex':'none'; hS._t.textContent='x '+sh;
     fbI.innerHTML=svg(skNow().art,3.6); fbT.textContent='Flag mode: '+(fmode?'ON':'off'); fb.style.background=fmode?'#FFE9A8':PAPER; fb.style.borderColor=fmode?'#B8860B':INK; fb.style.opacity=st=='play'?1:.6; PB.style.opacity=(st=='play'&&!paused&&g&&!g.first()&&!g.dead())?1:.5; };
   /* effects */
   const pop=(i,txt,col)=>{ if(!G)return; const cw=410/G.N, x=35+(i%G.N+.5)*cw, y=53+(i/G.N|0)*cw;
@@ -735,7 +745,10 @@ A.register('mines', { mount(host, api){
     const hr=el('div',{display:'flex',gap:'8px',justifyContent:'center',alignItems:'center',margin:'6px 0 0'}); hb.style.margin='0'; hr.appendChild(hb);
     if(!noMode){ const o=mOpen(), mb=el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',padding:'7px 16px',borderRadius:'999px',border:'2px solid '+INK,background:PAPER,color:C.forest,cursor:'pointer',display:'flex',alignItems:'center',gap:'5px'}); mb.dataset.gp='ms-mode'; mb.dataset.open=o?1:0;
       if(!big&&!o){ const d=el('div',{width:'14px',height:'14px'}); d.innerHTML=svg(LOCK); mb.appendChild(d); } mb.appendChild(document.createTextNode(big?'Minesweeper':'Big Meadow'));
-      mb.onclick=e=>{ e.stopPropagation(); mb.blur(); if(performance.now()<overT)return; if(big)swap(false); else if(o)swap(true); else openHelp(1); }; hr.appendChild(mb); }
+      mb.onclick=e=>{ e.stopPropagation(); mb.blur(); if(performance.now()<overT)return; if(big)swap(false); else if(o)swap(true); else openHelp(1); }; hr.appendChild(mb);
+      if(!big){ const o2=dOpen(), db=el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',padding:'7px 14px',borderRadius:'999px',border:'2px solid '+INK,background:PAPER,color:C.forest,cursor:'pointer',display:'flex',alignItems:'center',gap:'5px'}); db.dataset.gp='ms-daily'; db.dataset.open=o2?1:0; hb.style.padding=mb.style.padding='7px 14px';
+        if(!o2){ const d=el('div',{width:'14px',height:'14px'}); d.innerHTML=svg(LOCK); db.appendChild(d); } db.appendChild(document.createTextNode('Daily Field'));
+        db.onclick=e=>{ e.stopPropagation(); db.blur(); if(performance.now()<overT)return; if(o2)swap('d'); else openHelp(2); }; hr.appendChild(db); } }
     ov.appendChild(hr);
     b.appendChild(ov); };
   const unscreen=()=>{ if(ov){ ov.remove(); ov=null; } ovGo=null; if(againEl){ againEl.remove(); againEl=null; } };
@@ -749,24 +762,25 @@ A.register('mines', { mount(host, api){
   const ring=()=>{ if(!G||!kb||st!='play'){ curEl.style.display='none'; return; } const cw=(410-(G.N-1)*2)/G.N; curEl.style.display='block'; curEl.style.left=(3+(cur%G.N)*(cw+2))+'px'; curEl.style.top=(3+(cur/G.N|0)*(cw+2))+'px'; curEl.style.width=cw+'px'; curEl.style.height=cw+'px'; };
   let hintFn=()=>false; const hints=A.hinter(api,()=>hintFn());
   let snapM=null; api.snap&&api.snap(()=>keep?keep:(snapM&&snapM()));
-  const start=(R,bg)=>{ bg=!!bg&&!R; big=bg; paused=false; N=R?R.N:bg?BN:A.D(8,10,12); M=R?R.M:bg?BM:A.D(8,14,26); unscreen(); gridBox.innerHTML=''; let cells, first=true, dead=false, quizOn=false, opened=0, t=0, mShield=A.U('shield'), used=0, clicks=0; clearInterval(iv);
+  const start=(R,bg)=>{ const dy=bg=='d'&&!R, md=dy?'d':(!!bg&&!R), dKey=dayKey(); bg=!!bg&&!R; big=bg; daily=dy; paused=false; N=R?R.N:dy?DN:bg?BN:A.D(8,10,12); M=R?R.M:dy?DM:bg?BM:A.D(8,14,26); unscreen(); gridBox.innerHTML=''; let cells, first=true, dead=false, quizOn=false, opened=0, t=0, mShield=A.U('shield'), used=0, clicks=0; clearInterval(iv);
     if(R){ keep=null; if(typeof R.sh=='number'){ used=Math.max(0,R.sh|0); mShield=Math.max(0,mShield-used); } }
     snapM=()=>(!bg&&st=='play'&&!first&&(!dead||quizOn))?{N,M,t,hard:A.diff=='hard',cells:cells.map(q=>q.m|(q.o<<1)|(q.f<<2)),sh:used,sc:cells.map((q,i)=>q.s&&q.f?i:-1).filter(i=>i>=0),cl:clicks}:null;
     const look=skNow(), cw=(410-(N-1)*2)/N, fs=Math.round(cw*.56);
-    const grid=el('div',{position:'absolute',inset:0,display:'grid',gridTemplateColumns:'repeat('+N+',1fr)',gridTemplateRows:'repeat('+N+',1fr)',gap:'2px',background:INK,border:'3px solid '+INK,borderRadius:'8px',boxSizing:'border-box',overflow:'hidden',touchAction:'manipulation'}); grid.dataset.gp='ms-grid'; gridBox.appendChild(grid); gridBox.appendChild(curEl);
+    const grid=el('div',{position:'absolute',inset:0,display:'grid',gridTemplateColumns:'repeat('+N+',1fr)',gridTemplateRows:'repeat('+N+',1fr)',gap:'2px',background:INK,border:'3px solid '+INK,borderRadius:'8px',boxSizing:'border-box',overflow:'hidden',touchAction:'manipulation'}); grid.dataset.gp='ms-grid'; grid.dataset.mode=dy?'d':bg?'m':'c'; gridBox.appendChild(grid); gridBox.appendChild(curEl);
     cells=[...Array(N*N)].map((_,i)=>{const c=el('div',{display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:fs+'px',lineHeight:1,cursor:'pointer',position:'relative'}); c.dataset.gp='ms-cell'; c.dataset.i=i; grid.appendChild(c); return {c,m:0,o:0,f:0,s:0,n:0};});
     const paint=i=>{ const q=cells[i], c=q.c, alt=((i%N)+(i/N|0))&1; c.dataset.s=q.o?'o':q.shown?'m':q.f?(q.wrong?'w':q.sh?'h':q.s?'b':'f'):'c';
       if(q.o){ c.style.background=alt?'#E2CD9C':'#ECDBB1'; c.style.boxShadow='none'; c.style.cursor=q.n?'pointer':'default'; c.textContent=q.n||''; c.style.color=NUMC[q.n]||INK; return; }
-      c.style.background=q.boom?'#C8503C':q.shown?'#DDA08F':alt?'#5FA65C':'#6CB368'; c.style.boxShadow=TURF; c.style.cursor='pointer';
+      c.style.background=q.boom?'#C8503C':q.shown?'#DDA08F':dy?(alt?'#8FB257':'#9DBF62'):alt?'#5FA65C':'#6CB368'; c.style.boxShadow=TURF; c.style.cursor='pointer';
       c.innerHTML=q.shown?ic(MINE):q.f?ic(q.sh?SHIELD:q.s?SCAN:look.art)+(q.wrong?'<div style="position:absolute;inset:9%;pointer-events:none">'+svg(CROSS)+'</div>':''):''; };
     const fx=(i,d)=>{ if(A.lowFx)return; const c=cells[i].c; c.style.animation='none'; void c.offsetWidth; c.style.animation='msPop .2s ease-out '+(d||0)+'ms both'; };
     const nb=i=>{const x=i%N,y=i/N|0,r=[];for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++){const X=x+dx,Y=y+dy;if((dx||dy)&&X>=0&&Y>=0&&X<N&&Y<N)r.push(Y*N+X);}return r;};
     const lay=safe=>{let k=0;while(k<M){const i=Math.random()*N*N|0;if(i!=safe&&!nb(safe).includes(i)&&!cells[i].m){cells[i].m=1;k++;}}};
+    const dR=dy?rng('wl-daily-'+dKey):null, dS=dy?((2+(dR()*(N-4)|0))*N+2+(dR()*(N-4)|0)):-1, layD=safe=>{ let k=0, n=0; while(k<M&&n++<99999){ const i=dR()*N*N|0; if(i!=safe&&!nb(safe).includes(i)&&!cells[i].m){ cells[i].m=1; k++; } } };
     const flags=()=>cells.reduce((a,q)=>a+(q.f?1:0),0);
     hintFn=()=>{ if(dead||st!='play'||paused)return false; if(first){A.pulse(cells[(N>>1)*N+(N>>1)].c,C.gold);return;} const safe=cells.map((q,i)=>i).filter(i=>!cells[i].o&&!cells[i].m&&!cells[i].f); const front=safe.filter(i=>nb(i).some(z=>cells[z].o)); const pool=front.length?front:safe; if(!pool.length)return false; A.pulse(cells[pool[Math.random()*pool.length|0]].c,C.gold); }; hints.reset();
     const tick=()=>{ let last=performance.now(), acc=0; iv=setInterval(()=>{ const now=performance.now(), d=Math.min(1500,now-last); last=now; if(paused)return; acc+=d; let ch=false; while(acc>=1000){ acc-=1000; ++t; ch=true; } if(ch)hudShow(); },200); };   /* 41u: counts played time only */
     function flag(i){const k=cells[i];if(k.o)return;k.f^=1;if(!k.f){k.s=0;k.sh=0;}paint(i);fx(i);A.sfx('blip');hudShow();}
-    function open(i){ const k=cells[i]; if(k.o||k.f)return; if(first){first=false;if(!bg)keep=null;lay(i);tick(); const mm=cells.filter(q=>q.m&&!q.f).sort(()=>Math.random()-.5).slice(0,2*A.U('scan')); mm.forEach(q=>{q.f=1;q.s=1;paint(cells.indexOf(q));fx(cells.indexOf(q),120);}); }
+    function open(i){ const k=cells[i]; if(k.o||k.f)return; if(first){first=false;if(!bg)keep=null;dy?layD(i):lay(i);tick(); const mm=cells.filter(q=>q.m&&!q.f).sort(()=>Math.random()-.5).slice(0,2*A.U('scan')); mm.forEach(q=>{q.f=1;q.s=1;paint(cells.indexOf(q));fx(cells.indexOf(q),120);}); }
       if(k.m&&!bg&&A.learnOn()&&!k.qz){ k.qz=1; dead=true; quizOn=true; A.quiz(b,'MINE! ANSWER TO DEFUSE IT',ok=>{ try{api.edu&&api.edu(ok);}catch(e){} dead=false; quizOn=false; if(ok){ k.f=1; paint(i); pop(i,'DEFUSED',C.lime); hudShow(); } else open(i); }); return; }
       if(k.m&&mShield>0&&!A.immortal){ mShield--; used++; k.f=1; k.sh=1; paint(i); fx(i); A.sfx('hit'); shake(); pop(i,'BLAST SHIELD! '+mShield+' left','#BFE2F5'); if(!bg){ REC.sv=(REC.sv||0)+1; recSave(); } hudShow(); return; }
       if(k.m&&A.immortal){ k.f=1; paint(i); A.sfx('blip'); hudShow(); return; }
@@ -793,19 +807,20 @@ A.register('mines', { mount(host, api){
     grid.oncontextmenu=e=>e.preventDefault();
     const endRun=(won,sc,at)=>{ st='over'; fmode=false; ring(); const k=String(N), news=[]; const b4=skNow().k, had=SK.filter(earned);
       let fast=false;
-      if(bg){ REC.mp=(REC.mp||0)+1; if(won&&!A.immortal){ REC.mc=(REC.mc||0)+1; if(REC.mf==null||t<REC.mf){ fast=REC.mf!=null; REC.mf=t; } } if(!A.immortal&&sc>(REC.mb||0))REC.mb=sc; }
+      if(dy){ REC.dp=(REC.dp||0)+1; if(!REC.dt||REC.dt.k!=dKey)REC.dt={k:dKey}; if(won&&!A.immortal){ if(REC.dt.t==null){ REC.dc=(REC.dc||0)+1; REC.ds=(REC.dd==dayBefore(dKey))?(REC.ds||0)+1:1; if(REC.ds>(REC.db||0))REC.db=REC.ds; REC.dd=dKey; } if(REC.dt.t==null||t<REC.dt.t){ fast=REC.dt.t!=null; REC.dt.t=t; } if(REC.df==null||t<REC.df)REC.df=t; } if(!A.immortal&&sc>(REC.dbs||0))REC.dbs=sc; }
+      else if(bg){ REC.mp=(REC.mp||0)+1; if(won&&!A.immortal){ REC.mc=(REC.mc||0)+1; if(REC.mf==null||t<REC.mf){ fast=REC.mf!=null; REC.mf=t; } } if(!A.immortal&&sc>(REC.mb||0))REC.mb=sc; }
       else { REC.pl=(REC.pl||0)+1; REC.op=(REC.op||0)+opened; if(!won)REC.bo=(REC.bo||0)+1;
       if(won&&!A.immortal){ REC.g=(REC.g||0)+1; REC.gd[k]=(REC.gd[k]||0)+1; if(REC.bt[k]==null||t<REC.bt[k]){ fast=REC.bt[k]!=null; REC.bt[k]=t; } }
       if(!A.immortal&&sc>(REC.bs[k]||0))REC.bs[k]=sc;
       if(!A.immortal){ if(won){ REC.ws=(REC.ws||0)+1; if(REC.ws>(REC.bw||0))REC.bw=REC.ws; } else REC.ws=0; } }
       if(won){ cells.forEach((q,j)=>{ if(q.m&&!q.f){ q.f=1; paint(j); } }); if(!A.lowFx)cells.forEach((q,j)=>fx(j,((j%N)+(j/N|0))*22)); sparks(at,'#E9B93A'); }
       const got=SK.filter(earned).filter(x=>!had.includes(x)); if(got.length){ const s=got[got.length-1]; if(REC.sk==b4||!REC.sk)REC.sk=s.k; news.push('New flag: '+s.n+'!'); }
-      if(!bg&&won&&(REC.g||0)==M_NEED)news.push('The Big Meadow is open!');
+      if(!bg&&won&&(REC.g||0)==M_NEED)news.push('The Big Meadow is open!'); if(!bg&&won&&!A.immortal&&(REC.g||0)==D_NEED)news.push('The Daily Field is open!');
       recSave(); hudShow();
       const left=N*N-M-opened, wrong=cells.filter(q=>q.wrong).length;
-      const lines=won?(bg?[fmtT(t)+' on the clock · score '+sc, (fast?'A new fastest Big Meadow!':'Fastest Big Meadow: '+(REC.mf!=null?fmtT(REC.mf):fmtT(t))), 'Big Meadows cleared: '+(REC.mc||0)]:[fmtT(t)+' on the clock · score '+sc, (fast?'A new fastest time on this field!':'Fastest on this field: '+(REC.bt[k]!=null?fmtT(REC.bt[k]):fmtT(t))), 'Fields cleared: '+(REC.g||0)+((REC.ws||0)>1?' · '+REC.ws+' in a row':'')]).concat(news)
+      const lines=won?(dy?[fmtT(t)+' on the clock · score '+sc, (fast?'A new best time for today!':'Best time today: '+fmtT(REC.dt&&REC.dt.t!=null?REC.dt.t:t)), 'Daily Fields cleared: '+(REC.dc||0)+((REC.ds||0)>1&&REC.dd==dKey?' · '+REC.ds+' days in a row':'')]:bg?[fmtT(t)+' on the clock · score '+sc, (fast?'A new fastest Big Meadow!':'Fastest Big Meadow: '+(REC.mf!=null?fmtT(REC.mf):fmtT(t))), 'Big Meadows cleared: '+(REC.mc||0)]:[fmtT(t)+' on the clock · score '+sc, (fast?'A new fastest time on this field!':'Fastest on this field: '+(REC.bt[k]!=null?fmtT(REC.bt[k]):fmtT(t))), 'Fields cleared: '+(REC.g||0)+((REC.ws||0)>1?' · '+REC.ws+' in a row':'')]).concat(news)
         :['Cleared '+opened+' tiles · score '+sc, left==1?'One safe tile was left.':left+' safe tiles were left.', wrong?(wrong==1?'One flag stood on a safe tile (crossed out).':wrong+' flags stood on safe tiles (crossed out).'):''];
-      later(()=>{ overT=performance.now()+700; const show=()=>screen(won?(bg?'MEADOW CLEARED':'FIELD CLEARED'):'BOOM',lines,[['New field',()=>start(null,bg)],['See the field',()=>{ unscreen(); againEl=btn('New field',()=>{ if(performance.now()<overT)return; start(null,bg); }); Object.assign(againEl.style,{position:'absolute',left:'50%',bottom:'22px',transform:'translateX(-50%)',zIndex:6,border:'3px solid '+INK,padding:'9px 20px'}); againEl.dataset.gp='ms-again'; b.appendChild(againEl); ovGo=()=>start(null,bg); }]],won?'rgba(70,52,10,.9)':'rgba(70,22,16,.9)'); show(); },won?(A.lowFx?500:1000):(A.lowFx?700:1150)); };
+      later(()=>{ overT=performance.now()+700; const show=()=>screen(won?(dy?'DAILY FIELD CLEARED':bg?'MEADOW CLEARED':'FIELD CLEARED'):'BOOM',lines,[[dy?'Same field again':'New field',()=>start(null,md)],['See the field',()=>{ unscreen(); againEl=btn(dy?'Same field again':'New field',()=>{ if(performance.now()<overT)return; start(null,md); }); Object.assign(againEl.style,{position:'absolute',left:'50%',bottom:'22px',transform:'translateX(-50%)',zIndex:6,border:'3px solid '+INK,padding:'9px 20px'}); againEl.dataset.gp='ms-again'; b.appendChild(againEl); ovGo=()=>start(null,md); }]],won?'rgba(70,52,10,.9)':'rgba(70,22,16,.9)'); show(); },won?(A.lowFx?500:1000):(A.lowFx?700:1150)); };
     if(R){ R.cells.forEach((v,i)=>{ cells[i].m=v&1; if(v&4){cells[i].f=1;} });
       if(Array.isArray(R.sc))R.sc.forEach(i=>{ if(cells[i]&&cells[i].f)cells[i].s=1; });
       R.cells.forEach((v,i)=>{ if(v&2)reveal(i); }); first=false; t=R.t||0; clicks=R.cl|0; tick(); }
@@ -813,15 +828,28 @@ A.register('mines', { mount(host, api){
     G={N,M,t:()=>t,flags,shield:()=>mShield,opened:()=>opened,first:()=>first,dead:()=>dead,bits:()=>cells.map(q=>q.m|(q.o<<1)|(q.f<<2)),marks:()=>cells.map(q=>q.c.dataset.s).join(''),nums:()=>cells.map(q=>q.o?q.n:-1),act,alt,open,nb,setT:v=>{ t=v; },lay:(list)=>{ if(!first)return false; first=false; keep=null; list.forEach(i=>{ cells[i].m=1; }); tick(); return true; },clicks:()=>clicks};
     st='play'; cur=Math.min(cur,N*N-1); if(!R||cur>=N*N)cur=(N>>1)*N+(N>>1); ring(); hudShow();
     if(!bg)api.score(R?opened*5:0);
+    if(dy)open(dS);   /* the Daily Field begins with the same open patch for everyone */
   };
   /* the How to play card: only on the start, saved-game and end screens (the clock costs points) */
-  const closeHelp=()=>{ if(helpEl){ helpEl.remove(); helpEl=null; hudShow(); } };
-  const openHelp=(tab)=>{ if(helpEl||(st=='play'&&!paused))return; helpTab=tab==1?1:0;
-    helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,40,30,.6)',zIndex:30,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'12px',fontFamily:A.font}); helpEl.dataset.gp='card'; helpEl.onclick=closeHelp;
+  const closeHelp=()=>{ if(helpEl){ helpEl.remove(); helpEl=null; kbHit=false; hudShow(); } };
+  const openHelp=(tab)=>{ if(helpEl||(st=='play'&&!paused))return; helpTab=tab==1?1:tab==2?2:0;
+    helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,40,30,.6)',zIndex:30,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'12px',fontFamily:A.font}); helpEl.dataset.gp='card'; helpEl.onclick=closeHelp; helpEl.addEventListener('pointerdown',()=>{ kbFoc=false; kbHit=false; },true);
     const card=el('div',{background:PAPER,border:'3px solid '+INK,borderRadius:'16px',padding:'8px 13px',width:'456px',maxHeight:'478px',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'}); card.onclick=e=>e.stopPropagation();
     const line=(h,t)=>{ const d=el('div',{fontSize:'11.5px',lineHeight:1.22,margin:'0 0 3px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
     const fill=()=>{ card.innerHTML='';
-    const tr=el('div',{display:'flex',gap:'6px',margin:'0 0 4px'}); ['How to play','Big Meadow'].forEach((n,i)=>{ const x=el('button',{fontFamily:A.font,fontSize:'13px',fontWeight:700,padding:'1px 12px',borderRadius:'999px',border:'2px solid '+INK,background:helpTab==i?C.forest:PAPER,color:helpTab==i?PAPER:C.forest,cursor:'pointer'},n); x.dataset.tab=i; x.onclick=e=>{ e.stopPropagation(); x.blur(); if(helpTab!=i){ helpTab=i; A.sfx('blip'); fill(); } }; tr.appendChild(x); }); card.appendChild(tr);
+    const tr=el('div',{display:'flex',gap:'6px',margin:'0 0 4px'}); ['How to play','Big Meadow','Daily Field'].forEach((n,i)=>{ const x=el('button',{fontFamily:A.font,fontSize:'13px',fontWeight:700,padding:'1px 12px',borderRadius:'999px',border:'2px solid '+INK,background:helpTab==i?C.forest:PAPER,color:helpTab==i?PAPER:C.forest,cursor:'pointer'},n); x.dataset.tab=i; x.onclick=e=>{ e.stopPropagation(); const v=kbHit; kbHit=false; if(!v)x.blur(); if(helpTab!=i){ helpTab=i; A.sfx('blip'); fill(); if(v){ const y=card.querySelector('[data-tab="'+i+'"]'); if(y)y.focus(); } } }; tr.appendChild(x); }); card.appendChild(tr);
+    if(helpTab==2){ const o=dOpen(), td=dToday(), run=dRun(); card.dataset.page='daily';
+      const top=el('div',{display:'flex',gap:'14px',alignItems:'center',margin:'8px 0 10px'}), pic=el('div',{flex:'0 0 auto',width:'132px',height:'132px'}), tx=el('div',{fontSize:'13px',lineHeight:1.3}); pic.dataset.gp='ms-dpic'; pic.innerHTML=dailyPic();
+      tx.append(el('div',{fontSize:'19px',fontWeight:700,margin:'0 0 5px'},'Daily Field'),el('div',{},'One new field every day: '+DN+' by '+DN+' tiles with '+DM+' mines. Today it is the field of '+dayName(dayKey())+'.')); top.append(pic,tx); card.appendChild(top);
+      const big2=(h,t)=>{ const d=el('div',{fontSize:'12.5px',lineHeight:1.3,margin:'0 0 6px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
+      big2('The same for everyone.','Everybody gets the same mines today, and the first patch is open already. Play it again as often as you like to beat your time.');
+      big2('Its own game.','It keeps its own records. It adds nothing to your arcade score or tickets, asks no Learning question, and never changes the Minesweeper records or a saved field. It is not saved.');
+      big2('Prize.','Clear the Daily Field on '+DS_NEED+' days to earn the Sun Flag.');
+      const rc=el('div',{fontSize:'12.5px',fontWeight:700,lineHeight:1.35,margin:'8px 0',padding:'7px 10px',border:'2px solid '+INK,borderRadius:'10px',background:'#F1E7CC'},'On this device: today '+(td!=null?'cleared in '+fmtT(td):'not cleared yet')+' · days cleared '+(REC.dc||0)+' · days in a row '+run+' (most '+(REC.db||0)+') · fastest ever '+(REC.df!=null?fmtT(REC.df):'none yet')); rc.dataset.gp='ms-drec'; card.appendChild(rc);
+      if(!o){ const lk=el('div',{display:'flex',gap:'8px',alignItems:'center',fontSize:'13px',fontWeight:700,margin:'0 0 10px'}), d=el('div',{flex:'0 0 auto',width:'24px',height:'24px'}); d.innerHTML=svg(LOCK); lk.append(d,document.createTextNode('Opens when you have cleared '+D_NEED+' Minesweeper fields. You have cleared '+(REC.g||0)+'.')); lk.dataset.gp='ms-dlock'; card.appendChild(lk); }
+      else if(modeOk&&!paused&&!big){ const go=el('button',{display:'block',margin:'0 auto 10px',fontFamily:A.font,fontWeight:700,fontSize:'14px',padding:'7px 22px',borderRadius:'999px',border:'2px solid '+INK,background:C.gold,color:INK,cursor:'pointer'},'Play the Daily Field'); go.dataset.gp='ms-dgo'; go.onclick=e=>{ e.stopPropagation(); if(performance.now()<overT)return; closeHelp(); swap('d'); }; card.appendChild(go); }
+      card.appendChild(gb); return; }
+    card.dataset.page=helpTab==1?'meadow':'how';
     if(helpTab==1){ const o=mOpen();
       const top=el('div',{display:'flex',gap:'14px',alignItems:'center',margin:'8px 0 10px'}), pic=el('div',{flex:'0 0 auto',width:'132px',height:'132px'}), tx=el('div',{fontSize:'13px',lineHeight:1.3}); pic.dataset.gp='ms-mpic'; pic.innerHTML=meadowPic();
       tx.append(el('div',{fontSize:'19px',fontWeight:700,margin:'0 0 5px'},'Big Meadow'),el('div',{},'A wide field: '+BN+' by '+BN+' tiles with '+BM+' mines. The same rules, more ground to work out.')); top.append(pic,tx); card.appendChild(top);
@@ -838,20 +866,20 @@ A.register('mines', { mount(host, api){
     line('Numbers.','A number counts the mines in the eight tiles around it.');
     line('Flags.',TOUCH?'Press and hold a tile to flag a mine you have worked out. Or switch Flag mode on: then a tap flags and a long press opens.':'Right-click a tile to flag a mine you have worked out, or switch Flag mode on and click. A flagged tile cannot be opened by mistake.');
     line('Quick open.',(TOUCH?'Tap':'Click')+' a number that has that many flags around it and the rest around it opens. A wrong flag makes this open a mine.');
-    if(!TOUCH)line('Keys.','Arrows or W A S D move a gold frame, Space or Enter opens, F flags.');
+    if(!TOUCH)line('Keys.','Arrows or W A S D move, Space opens, F flags, H opens this card.');
     line('Score.','5 a tile. A cleared field adds 1,000 minus 5 for every second on the clock.');
     line('Help.','The Mine Scanner plants blue flags, a Blast Shield takes one mine, and with Learning on a right answer defuses one. Hint lights up a safe tile.');
-    line('Pause.','The round button stops the clock and covers the field.');
+    line('Pause.',TOUCH?'The round button stops the clock and covers the field.':'The round button or Q stops the clock and covers the field.');
     const pr=el('div',{display:'flex',gap:'4px',margin:'3px 0 3px',justifyContent:'space-between'}); pr.dataset.gp='ms-pics'; card.appendChild(pr);
     [['Covered',''],['Flag',skNow().art],['Scanner flag',SCAN],['Mine',MINE],['Blast Shield',SHIELD],['Wrong flag',skNow().art+CROSS]].forEach(([n,g],i)=>{ const d=el('div',{width:'66px',textAlign:'center',fontSize:'8.5px',fontWeight:700}); d.innerHTML='<div style="width:26px;height:26px;margin:0 auto 1px;border:2px solid '+INK+';border-radius:5px;background:'+(i==3?'#DDA08F':'#6CB368')+';box-shadow:'+TURF+';display:flex;align-items:center;justify-content:center;box-sizing:border-box">'+(g?'<div style="width:19px;height:19px">'+svg(g,3.2)+'</div>':'')+'</div>'; d.appendChild(document.createTextNode(n)); pr.appendChild(d); });
     const r1=el('div',{fontSize:'11.5px',margin:'0 0 3px'},'On this device: fields cleared '+(REC.g||0)+' · most in a row '+(REC.bw||0)+' · tiles opened '+(REC.op||0)+' · shield saves '+(REC.sv||0)); r1.dataset.gp='ms-rec'; card.appendChild(r1);
     const tb=el('div',{display:'grid',gridTemplateColumns:'2.3fr 1fr 1fr 1fr',gap:'1px 6px',fontSize:'11.5px',margin:'0 0 4px'}); ['Field','Cleared','Fastest','Best score'].forEach(t=>tb.appendChild(el('b',{},t)));
     [[8,'8 by 8, 8 mines (Easy)'],[10,'10 by 10, 14 mines (Normal)'],[12,'12 by 12, 26 mines (Hard)']].forEach(([n,t])=>{ const k=String(n); const cell=(v,key)=>{ const d=el('div',{},v); d.dataset.rec=key+n; tb.appendChild(d); }; tb.appendChild(el('div',{},t)); cell(String(REC.gd[k]||0),'gd'); cell(REC.bt[k]!=null?fmtT(REC.bt[k]):'none yet','bt'); cell(REC.bs[k]!=null?String(REC.bs[k]):'none yet','bs'); }); card.appendChild(tb);
     card.appendChild(el('div',{fontSize:'13px',fontWeight:700,margin:'0 0 3px'},'Flags (earned by clearing fields)'));
-    const sr=el('div',{display:'flex',gap:'6px',margin:'0 0 5px'});
-    const paintS=()=>{ sr.innerHTML=''; SK.forEach(s=>{ const ok=earned(s), on=skNow().k==s.k; const x=el('button',{flex:'1',fontFamily:A.font,fontSize:'10.5px',fontWeight:700,padding:'4px 2px',borderRadius:'10px',border:(on?'3px solid '+C.gold:'2px solid '+INK),background:on?'#FFF6D6':PAPER,color:C.forest,cursor:ok?'pointer':'default',opacity:ok?1:.55});
+    const sr=el('div',{display:'flex',gap:'4px',margin:'0 0 5px'});
+    const paintS=()=>{ sr.innerHTML=''; SK.forEach(s=>{ const ok=earned(s), on=skNow().k==s.k; const x=el('button',{flex:'1 1 0',minWidth:0,fontFamily:A.font,fontSize:'9.8px',fontWeight:700,padding:'4px 0',borderRadius:'10px',border:(on?'3px solid '+C.gold:'2px solid '+INK),background:on?'#FFF6D6':PAPER,color:C.forest,cursor:ok?'pointer':'default',opacity:ok?1:.55});
         x.innerHTML='<div style="width:25px;height:25px;margin:0 auto">'+svg(s.art,3.2)+'</div>';
-        x.appendChild(document.createTextNode(s.n)); x.appendChild(el('div',{fontSize:'9.5px',fontWeight:500},ok?(on?'In use':'Use this'):s.big?'1 Big Meadow':'Clear '+s.need+' fields')); x.dataset.sk=s.k; x.dataset.ok=ok?1:0; x.onclick=e=>{ e.stopPropagation(); x.blur(); if(!ok)return; REC.sk=s.k; recSave(); A.sfx('blip'); paintS(); }; sr.appendChild(x); }); };
+        x.appendChild(document.createTextNode(s.n)); x.appendChild(el('div',{fontSize:'9.5px',fontWeight:500},ok?(on?'In use':'Use this'):s.day?s.need+' Daily Fields':s.big?'1 Big Meadow':'Clear '+s.need+' fields')); x.dataset.sk=s.k; x.dataset.ok=ok?1:0; if(!ok)x.tabIndex=-1; x.onclick=e=>{ e.stopPropagation(); const v=kbHit; kbHit=false; if(!v)x.blur(); if(!ok)return; REC.sk=s.k; recSave(); A.sfx('blip'); paintS(); if(v){ const y=sr.querySelector('[data-sk="'+s.k+'"]'); if(y)y.focus(); } }; sr.appendChild(x); }); };
     paintS(); card.appendChild(sr);
     card.appendChild(gb); };
     const gb=el('button',{display:'block',margin:'0 auto',fontFamily:A.font,fontWeight:700,fontSize:'13px',padding:'6px 22px',borderRadius:'999px',border:'2px solid '+INK,background:C.lime,color:C.forest,cursor:'pointer'},'Got it'); gb.dataset.gp='gotit'; gb.onclick=e=>{ e.stopPropagation(); closeHelp(); };
@@ -861,25 +889,32 @@ A.register('mines', { mount(host, api){
   const MOVE={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
   const kd=e=>{ if(e.ctrlKey||e.metaKey||e.altKey)return; const tg=e.target&&e.target.tagName; if(tg=='INPUT'||tg=='TEXTAREA'||tg=='SELECT')return;
     const k=String(e.key).toLowerCase(), go=(k==' '||k=='enter');
-    if(helpEl){ if(k=='escape'||go){ e.preventDefault(); e.stopPropagation(); if(!e.repeat)closeHelp(); } else if(MOVE[k]||k=='f'){ e.preventDefault(); e.stopPropagation(); } return; }
+    if(helpEl){
+      if(k=='tab'){ e.preventDefault(); e.stopPropagation(); kbFoc=true; const L=[...helpEl.querySelectorAll('button')].filter(x=>x.dataset.ok!=='0'); if(!L.length)return; let j=L.indexOf(document.activeElement); j=j<0?(e.shiftKey?L.length-1:0):(j+(e.shiftKey?-1:1)+L.length)%L.length; L[j].focus(); return; }
+      if(go&&kbFoc&&document.activeElement&&document.activeElement.tagName=='BUTTON'&&helpEl.contains(document.activeElement)){ e.stopPropagation(); if(e.repeat)e.preventDefault(); else kbHit=true; return; }
+      if(k=='h'){ e.preventDefault(); e.stopPropagation(); if(!e.repeat)closeHelp(); return; }
+      if(k=='escape'||go){ e.preventDefault(); e.stopPropagation(); if(!e.repeat)closeHelp(); } else if(MOVE[k]||k=='f'){ e.preventDefault(); e.stopPropagation(); } return; }
     if(tg=='BUTTON'&&go)return;
-    if(paused){ if(go){ e.preventDefault(); if(!e.repeat)resume(); } else if(MOVE[k]||k=='f')e.preventDefault(); return; }
+    if(k=='h'&&(st!='play'||paused)){ e.preventDefault(); if(e.repeat||performance.now()<overT)return; kbFoc=true; openHelp(daily?2:big?1:0); return; }
+    if(paused){ if(go||k=='q'){ e.preventDefault(); if(!e.repeat)resume(); } else if(MOVE[k]||k=='f')e.preventDefault(); return; }
     if(st!='play'){ if(go){ e.preventDefault(); if(e.repeat||performance.now()<overT)return; if(ovGo)ovGo(); } return; }
     if(!G||G.dead())return;
+    if(k=='q'){ e.preventDefault(); if(!e.repeat)pause(); return; }
     if(MOVE[k]){ e.preventDefault(); let x=cur%G.N, y=cur/G.N|0; x=Math.max(0,Math.min(G.N-1,x+MOVE[k][0])); y=Math.max(0,Math.min(G.N-1,y+MOVE[k][1])); cur=y*G.N+x; kb=true; ring(); return; }
     if(go){ e.preventDefault(); if(e.repeat)return; kb=true; ring(); const f=fmode; fmode=false; G.act(cur); fmode=f&&st=='play'; hudShow(); return; }
     if(k=='f'){ e.preventDefault(); if(e.repeat)return; kb=true; ring(); const f=fmode; fmode=false; G.alt(cur); fmode=f; hudShow(); } };
   window.addEventListener('keydown',kd,true);
   hudShow();
-  const swap=m=>{ clearInterval(iv); G=null; gridBox.innerHTML=''; curEl.style.display='none'; paused=false; fmode=false; big=!!m; if(!big){ intro(); hudShow(); return; } st='ready'; screen('BIG MEADOW',['A wide field with the same rules.',BN+' by '+BN+' tiles · '+BM+' mines','Its own records. No tickets, no saved field.'],[['Start',()=>start(null,true)]],'rgba(60,44,20,.93)'); hudShow(); };
-  const intro=()=>{ st='ready'; big=false; const n=A.D(8,10,12), m=A.D(8,14,26); screen('MINESWEEPER',['Open every tile that hides no mine.','A number counts the mines touching it.',TOUCH?'Tap to open. Press and hold to plant a flag.':'Click to open. Right-click to plant a flag.',n+' by '+n+' tiles · '+m+' mines'],[['Start',()=>start()]]); };
+  const swap=m=>{ clearInterval(iv); G=null; gridBox.innerHTML=''; curEl.style.display='none'; paused=false; fmode=false; big=!!m; daily=m=='d'; if(!big){ intro(); hudShow(); return; } st='ready'; if(daily){ const td=dToday(); screen('DAILY FIELD',['The field of '+dayName(dayKey())+'. The same for everyone today.',DN+' by '+DN+' tiles · '+DM+' mines · the first patch is open',td!=null?'Cleared today in '+fmtT(td)+'. Can you beat it?':'Its own records. No tickets, no saved field.'],[['Start',()=>start(null,'d')]],'rgba(36,58,80,.94)'); hudShow(); return; } screen('BIG MEADOW',['A wide field with the same rules.',BN+' by '+BN+' tiles · '+BM+' mines','Its own records. No tickets, no saved field.'],[['Start',()=>start(null,true)]],'rgba(60,44,20,.93)'); hudShow(); };
+  const intro=()=>{ st='ready'; big=false; daily=false; const n=A.D(8,10,12), m=A.D(8,14,26); screen('MINESWEEPER',['Open every tile that hides no mine.','A number counts the mines touching it.',TOUCH?'Tap to open. Press and hold to plant a flag.':'Click to open. Right-click to plant a flag.',n+' by '+n+' tiles · '+m+' mines'],[['Start',()=>start()]]); };
   const okSave=R=>{ try{ if(!R||!Array.isArray(R.cells))return false; const n=R.N, m=R.M; if(!(Number.isInteger(n)&&n>=4&&n<=20&&Number.isInteger(m)&&m>0&&m<n*n))return false; if(R.cells.length!=n*n)return false;
       let mines=0, op=0; for(const v of R.cells){ if(!Number.isInteger(v)||v<0||v>7)return false; if((v&1)&&(v&2))return false; if(v&1)mines++; if(v&2)op++; } return mines==m&&op>0&&op<n*n-m&&(R.t==null||(typeof R.t=='number'&&R.t>=0)); }catch(e){ return false; } };
   const RS=api.resume&&api.resume.cells?api.resume:null;
   if(RS&&okSave(RS)){ keep=RS; const op=RS.cells.filter(v=>v&2).length; screen('WELCOME BACK',[op+' of '+(RS.N*RS.N-RS.M)+' safe tiles open · '+fmtT(RS.t||0)+' on the clock','Your saved field is waiting.'],[['Resume',()=>start(RS)],['New field',()=>start()]],null,true); }
   else { if(RS){ keep=RS; try{ console.warn('Minesweeper: the saved field could not be read and was left alone'); }catch(e){} } intro(); }
-  A._dbg=A._dbg||{}; A._dbg.mines={gp:()=>({st,N:G?G.N:N,M:G?G.M:M,t:G?G.t():0,opened:G?G.opened():0,flags:G?G.flags():0,first:G?G.first():true,dead:G?G.dead():false,shield:G?G.shield():A.U('shield'),bits:G?G.bits():[],marks:G?G.marks():'',nums:G?G.nums():[],clicks:G?G.clicks():0,cur,kb,fmode,help:!!helpEl,screen:!!ov,again:!!againEl,keep:!!keep,rec:JSON.parse(JSON.stringify(REC)),look:skNow().k,recBad,paused,big,mOpen:mOpen(),helpTab,modeOk}),
-    pause, resume, blur:onBlur, meadow:()=>swap(true), back:()=>swap(false), go:(bg)=>start(null,bg), help:openHelp, snap:()=>keep?keep:(snapM&&snapM()), act:i=>G&&G.act(i), alt:(i,l)=>G&&G.alt(i,l), nb:i=>G?G.nb(i):[], lay:l=>G?G.lay(l):false, set:o=>{ if(o.t!=null&&G)G.setT(o.t); if(o.overT!=null)overT=performance.now()+o.overT; if(o.g!=null&&o.g>(REC.g||0)){ REC.g=o.g; recSave(); } if(o.padT!=null)padT=performance.now()+o.padT; hudShow(); }};
+  A._dbg=A._dbg||{}; A._dbg.mines={gp:()=>({st,N:G?G.N:N,M:G?G.M:M,t:G?G.t():0,opened:G?G.opened():0,flags:G?G.flags():0,first:G?G.first():true,dead:G?G.dead():false,shield:G?G.shield():A.U('shield'),bits:G?G.bits():[],marks:G?G.marks():'',nums:G?G.nums():[],clicks:G?G.clicks():0,cur,kb,fmode,help:!!helpEl,screen:!!ov,again:!!againEl,keep:!!keep,rec:JSON.parse(JSON.stringify(REC)),look:skNow().k,recBad,paused,big,mOpen:mOpen(),helpTab,modeOk,daily,dOpen:dOpen(),dRun:dRun(),dToday:dToday(),day:dayKey(),kbFoc,DN,DM,D_NEED,DS_NEED,looks:SK.map(x=>x.k)}),
+    daily:()=>swap('d'),
+    pause, resume, blur:onBlur, meadow:()=>swap(true), back:()=>swap(false), go:(bg)=>start(null,bg), help:openHelp, snap:()=>keep?keep:(snapM&&snapM()), act:i=>G&&G.act(i), alt:(i,l)=>G&&G.alt(i,l), nb:i=>G?G.nb(i):[], lay:l=>G?G.lay(l):false, set:o=>{ if(o.t!=null&&G)G.setT(o.t); if(o.overT!=null)overT=performance.now()+o.overT; if(o.g!=null&&o.g>(REC.g||0)){ REC.g=o.g; recSave(); } if(o.padT!=null)padT=performance.now()+o.padT; if('day' in o)dayFake=o.day||null; hudShow(); }};
   return()=>{ gone=true; clearInterval(iv); clearTimeout(lp); tos.forEach(clearTimeout); window.removeEventListener('keydown',kd,true); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVis); if(A._dbg)delete A._dbg.mines; };
 }});
 })();

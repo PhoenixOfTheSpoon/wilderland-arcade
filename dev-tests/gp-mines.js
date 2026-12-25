@@ -27,7 +27,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // the card
  await p.click('[data-gp=help]'); await p.waitForTimeout(200);
  r = await p.evaluate(() => { const c = document.querySelector('[data-gp=card]'); if (!c) return null; const k = c.firstChild; return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, pics:c.querySelectorAll('[data-gp=ms-pics] svg').length, sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.ok).join(), emoji:/\p{Extended_Pictographic}|[\u25A0-\u27BF\u2190-\u21FF]/u.test(k.textContent)}; });
- ok('How to play opens: rules, drawn pieces, records, four flags (three locked)', r && /How to play/.test(r.txt) && /Goal\./.test(r.txt) && /Numbers\./.test(r.txt) && /Flags\./.test(r.txt) && /Quick open\./.test(r.txt) && /Keys\./.test(r.txt) && /Score\./.test(r.txt) && r.pics == 5 && r.sks == 'plain1,leaf0,camp0,star0,flower0' && /fields cleared 0/.test(r.txt) && !r.emoji, r);
+ ok('How to play opens: rules, drawn pieces, records, four flags (three locked)', r && /How to play/.test(r.txt) && /Goal\./.test(r.txt) && /Numbers\./.test(r.txt) && /Flags\./.test(r.txt) && /Quick open\./.test(r.txt) && /Keys\./.test(r.txt) && /Score\./.test(r.txt) && r.pics == 5 && r.sks == 'plain1,leaf0,camp0,star0,flower0,sun0' && /fields cleared 0/.test(r.txt) && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.evaluate(() => document.querySelector('[data-sk=leaf]').click()); r = await H('return g'); ok('a locked flag cannot be picked', r.look == 'plain' && r.rec.sk == 'plain', r.rec);
@@ -108,7 +108,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.set({g:2})'); await H('return h.lay(' + JSON.stringify(A3) + ')'); await click(55); await p.waitForTimeout(1300); r = await H('return g'); s = await scr(p);
  ok('the third cleared field earns the Leaf Flag and puts it on', r.st == 'over' && r.rec.g == 3 && r.look == 'leaf' && /New flag: Leaf Flag!/.test(s) && r.rec.bt['10'] == 0, {rec:r.rec, look:r.look, s});
  await p.click('[data-gp=help]'); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('[data-sk=plain]').click()); r = await H('return g'); const c1 = await p.evaluate(() => [...document.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.ok).join());
- ok('an earned flag can be picked in the card', r.look == 'plain' && c1 == 'plain1,leaf1,camp0,star0,flower0' && JSON.parse(await lsRec(p)).sk == 'plain', {look:r.look, c1});
+ ok('an earned flag can be picked in the card', r.look == 'plain' && c1 == 'plain1,leaf1,camp0,star0,flower0,sun0' && JSON.parse(await lsRec(p)).sk == 'plain', {look:r.look, c1});
  await p.evaluate(() => document.querySelector('[data-sk=leaf]').click()); await p.click('[data-gp=gotit]'); await p.waitForTimeout(900);
  // the Mine Scanner, a natural first click
  await p.evaluate(() => { window.Arcade.upg = {scan:1}; }); await p.keyboard.press('Space'); await p.waitForTimeout(200); await click(55); await p.waitForTimeout(80); r = await H('return g');
