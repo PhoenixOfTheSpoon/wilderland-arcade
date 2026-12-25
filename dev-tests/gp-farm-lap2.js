@@ -20,7 +20,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: the day game, two buttons, the Greenhouse is locked', r.st == 'ready' && r.mode == 'c' && r.showMB && !r.rOpen && r.NEED_R == 3 && r.GN == 10, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, ...mid(r.MB))); await p.waitForTimeout(250); c2 = await card(p); r = await H('return g');
- ok('locked: the Greenhouse button opens its card page and nothing starts', c2 && c2.tabs == '0,1' && c2.lock && !c2.go && /finish 3 days/.test(c2.txt) && /0 of 3/.test(c2.txt) && /whole row/.test(c2.txt) && c2.rrec == '0,0' && c2.sks == 'glass0' && c2.ascii && r.st == 'ready' && r.mode == 'c' && r.helpPage == 1, [c2, r.st, r.mode]);
+ ok('locked: the Greenhouse button opens its card page and nothing starts', c2 && c2.tabs == '0,1' && c2.lock && !c2.go && /finish 3 days/.test(c2.txt) && /0 of 3/.test(c2.txt) && /whole row/.test(c2.txt) && c2.rrec == '0,0,0,0' && c2.sks == 'glass0,moon0' && c2.ascii && r.st == 'ready' && r.mode == 'c' && r.helpPage == 1, [c2, r.st, r.mode]);
  ok('the Greenhouse page fits without scrolling', c2 && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide, c2 && [c2.sh, c2.ch, c2.wide]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=glass]', {force:true}); await p.waitForTimeout(100); ok('the locked look cannot be picked', (await H('return g.skin')) == 'plain');
@@ -38,7 +38,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.click(...at(B, ...P[1])); r = await H('return g'); ok('a click in the first third of a second neither goes on nor plants', r.paused && !r.plots[1].c, r.padT);
  await p.waitForTimeout(700); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  r = await H('return g'); ok('paused: the clock and the plant stand still', r.timeLeft == t1 && r.plots[0].g == g1 && r.paused, [r.timeLeft, t1]);
- await H('h.help(); return 1'); ok('the card cannot open in a pause', !(await hasCard(p)));
+ await H('h.help(); return 1'); ok('44h: the card can open in a pause (H), and the day stays paused under it', (await hasCard(p)) && (await H('return g.paused'))); await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('44h: Escape closes it, still paused', !(await hasCard(p)) && (await H('return g.paused')) && (await H('return g.timeLeft')) == t1);
  await p.mouse.click(...at(B, ...P[1])); r = await H('return g'); ok('a click goes on, and that click plants nothing', !r.paused && !r.plots[1].c, r);
  await p.waitForTimeout(350); await p.mouse.click(...at(B, ...P[1])); r = await H('return g'); ok('the next click plants again, the clock runs again', r.plots[1].c == 'carrot' && r.timeLeft < t1, [r.plots[1], r.timeLeft]);
  await H('h.blur(); return 1'); r = await H('return g'); ok('leaving the window pauses', r.paused);
@@ -114,7 +114,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); snap = JSON.parse(await saved(p, app)); ok('the day is saved', snap && snap.v == 1 && snap.score == 115);
  await p.reload(); await p.waitForTimeout(5000); await open(p, app); await resume(p); await p.waitForTimeout(1000); r = await H('return g');
  ok('after a reload: the saved day and every record are there', r.st == 'ready' && r.resumed && r.score == 115 && r.rec.gb == 800 && r.rec.gg == 4 && r.rec.g == 3 && r.rec.bs == 300 && r.rec.pk == 'glass' && r.skin == 'glass', r.rec);
- await H('h.help(1); return 1'); await p.waitForTimeout(200); c2 = await card(p); ok('over a saved day the card shows the records but no Open button', c2 && !c2.go && c2.rrec == '800,4' && /80\.0 s/.test(c2.txt) && c2.sks == 'glass1', c2);
+ await H('h.help(1); return 1'); await p.waitForTimeout(200); c2 = await card(p); ok('over a saved day the card shows the records but no Open button', c2 && !c2.go && c2.rrec == '800,4,0,0' && /80\.0 s/.test(c2.txt) && c2.sks == 'glass1,moon0', c2);
  ok('no page errors on the computer', errs.filter(e => !/Failed to load/.test(e)).length == 0, errs.slice(0, 3));
  await b.close();
  // a phone
