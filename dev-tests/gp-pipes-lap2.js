@@ -29,11 +29,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: the old buttons, and a locked Dry Season button under them', r.st == 'ready' && r.mode == 'c' && r.btns.map(q => q.k).join() == 'sp,help' && r.showMB && !r.dOpen && r.MB.y > r.btns[0].y + r.btns[0].h && r.MB.y + r.MB.h < 600, r.MB);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...mid(B, r.MB)); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('locked: the button opens the card on the Dry Season page, which says what opens it', c && r.helpPage == 1 && r.mode == 'c' && r.st == 'ready' && c.tabs == '0,1' && /Fix 5 streams/.test(c.lock) && /0 of 5/.test(c.lock) && !c.go && c.drec == '0,0,0' && /Right-click a pipe/.test(c.txt) && /no tickets/.test(c.txt), c);
+ ok('locked: the button opens the card on the Dry Season page, which says what opens it', c && r.helpPage == 1 && r.mode == 'c' && r.st == 'ready' && c.tabs == '0,1,0' && /Fix 5 streams/.test(c.lock) && /0 of 5/.test(c.lock) && !c.go && c.drec == '0,0,0' && /Right-click a pipe/.test(c.txt) && /no tickets/.test(c.txt), c);
  ok('the Dry Season page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.evaluate(() => document.querySelector('[data-tab="0"]').click()); await p.waitForTimeout(200); c = await card(p);
- ok('the first tab is the old card: it fits, names the other way and the pause, and has five pipe looks', c && c.tabs == '1,0' && c.sh <= c.ch + 1 && c.okVis && /right-click for the other way/.test(c.txt) && /round button stops the clock/.test(c.txt) && c.sks == 'clay1,bamboo0,copper0,gold0,stone0' && /Dry Season: 5/.test(c.txt), c && [c.sh, c.ch, c.sks]);
+ ok('the first tab is the old card: it fits, names the other way and the pause, and has six pipe looks (44j: three tabs, the Birch pipes)', c && c.tabs == '1,0,0' && c.sh <= c.ch + 1 && c.okVis && /right-click for the other way/.test(c.txt) && /round button stops the clock/.test(c.txt) && c.sks == 'clay1,bamboo0,copper0,gold0,stone0,birch0' && /Dry Season: 5/.test(c.txt), c && [c.sh, c.ch, c.sks]);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  ok('Dry Season cannot be started while it is locked', (await H('return [h.swap("d"), h.startD()].join()')) == 'false,false' && (await H('return g.mode')) == 'c');
