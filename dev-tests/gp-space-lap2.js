@@ -81,7 +81,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  r = await down(); ok('boss 1 down: counted, no points, then boss 2 is the Grand Hive Mother', r.rDown == 1 && r.rN == 2 && r.wave == 10 && r.boss && r.boss.kind == 'big' && r.score == 0 && r.state == 'play', [r.rDown, r.rN, r.wave, r.boss, r.score, r.state]);
  await p.mouse.click(...at(B, r.PB.x, r.PB.y)); await p.waitForTimeout(500); r = await H('return g'); ok('the pause works in a rush too', r.paused); if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.keyboard.press('Enter'); await p.waitForTimeout(800); ok('Enter goes on', !(await H('return g.paused')));
- r = await down(); ok('boss 2 down, boss 3 is the Chief again', r.rDown == 2 && r.rN == 3 && r.boss && r.boss.kind == 'mini', [r.rDown, r.rN]);
+ r = await down(); ok('boss 2 down, boss 3 is Captain Pincer (44i: it was the Chief again)', r.rDown == 2 && r.rN == 3 && r.boss && r.boss.kind == 'crab', [r.rDown, r.rN]);
  r = await down(); r = await down(); ok('four bosses down', r.rDown == 4 && r.rN == 5 && r.wave == 25, [r.rDown, r.rN, r.wave]);
  await H(`h.set({quiet:true, lives:1, inv:0, shield:0, wing:0}); h.shot(g.ship.x, g.ship.y - 30); return 1`); await p.waitForTimeout(500); r = await H('return g');
  ok('the last ship ends the rush: best rush 4, one rush flown, the Comet Tail ship is earned and put on', r.state == 'over' && r.rec.rb == 4 && r.rec.rg == 1 && r.rNew && r.newSk == 'Comet Tail' && r.look == 'comet' && r.rec.sk == 'comet', [r.state, r.rec, r.newSk, r.look]);

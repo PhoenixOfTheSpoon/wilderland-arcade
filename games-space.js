@@ -7,6 +7,8 @@
 // 42k (Games Polish, lap 2): a pause (round button, leaving the window), the wing mate flies and is hit where it is drawn, a continued run keeps its
 // hit rate, Boss Rush (mode 'r': one boss after another, 3 ships, no points, tickets, stats or saves; own records rb / rg; opens after 3 games),
 // card tabs, the Comet Tail ship, a dusk sky for the rush.
+// 44i (Games Polish, lap 3): Captain Pincer, a third boss that only comes in a Boss Rush (every third boss; record pk), Enter pauses, H opens the card,
+// Tab and Enter / Space work the card's buttons, mossy cracked rocks.
 (function(){
 const A = window.Arcade, C = A.C, el = A.el;
 const stat = (api,k,v,m) => { try { api.stat && api.stat(k,v,m); } catch(e){} };
@@ -61,11 +63,14 @@ A.register('space', { mount(host, api){
       if (typeof R0 == 'object' && (R0.wave || R0.v3) && okN(R0.wave, 0, 1e6) && okN(R0.score, 0, 1e15) && okN(R0.lives, 1, 1e3)) saved = R0; else { badSnap = R0; console.error('[save] space: a saved run that cannot be read is left alone'); } } }
   // ---------------- waves ----------------
   const makeBunkers = () => { bunkers = []; const n = A.D(4,4,3); for (let b=0;b<n;b++) { const bx = W*(b+1)/(n+1) - 24, by = H-140; const cells = [];
-      for (let r=0;r<5;r++) for (let q=0;q<8;q++) { if (r==4 && q>=2 && q<=5) continue; if (r==0 && (q==0||q==7)) continue; cells.push({x:bx+q*6, y:by+r*6, hp:2}); } bunkers.push(cells); } };
+      for (let r=0;r<5;r++) for (let q=0;q<8;q++) { if (r==4 && q>=2 && q<=5) continue; if (r==0 && (q==0||q==7)) continue; cells.push({x:bx+q*6, y:by+r*6, hp:2, top:r==0 || (r==1 && (q==0||q==7))}); } bunkers.push(cells); } };
   const startWave = () => { if (mode == 'r') { rN++; wave = rN*5; } else wave++; sh0 = shots; hi0 = hits; aliens = []; ebul = []; boss = null; formX = 0; formY = 0; formDir = 1; diveT = 2.5; stepT = 0;
-    if (wave % 10 == 0) { boss = {kind:'big', n:'Grand Hive Mother', x:W/2, y:110, hp:0, max:0, t:0, phase:1, shootT:1, armT:3, spawnT:5};
+    const rk = mode == 'r' ? ['crab','mini','big'][rN % 3] : '';   /* 44i: in a rush every third boss is Captain Pincer; Star Ranger itself picks by the wave as before */
+    if (rk ? rk == 'big' : wave % 10 == 0) { boss = {kind:'big', n:'Grand Hive Mother', x:W/2, y:110, hp:0, max:0, t:0, phase:1, shootT:1, armT:3, spawnT:5};
       boss.max = boss.hp = Math.round((240 + wave*24) * A.D(.7,1,1.4)); say(mode == 'r' ? 'BOSS '+rN+': GRAND HIVE MOTHER' : 'WAVE '+wave+': BOSS', 'The Grand Hive Mother arrives! Hit her glowing core.'); }
-    else if (wave % 5 == 0) { boss = {kind:'mini', n:'Saucer Chief', x:W/2, y:90, hp:0, max:0, t:0, vx:90, shootT:1};
+    else if (rk == 'crab') { boss = {kind:'crab', n:'Captain Pincer', x:W/2, y:100, hp:0, max:0, t:0, tx:W/2, hopT:1, shootT:1.4, wallT:5, open:0, side:1};
+      boss.max = boss.hp = Math.round((110 + wave*13) * A.D(.7,1,1.4)); say('BOSS '+rN+': CAPTAIN PINCER', 'Shots count double while his mouth is open'); }
+    else if (rk ? rk == 'mini' : wave % 5 == 0) { boss = {kind:'mini', n:'Saucer Chief', x:W/2, y:90, hp:0, max:0, t:0, vx:90, shootT:1};
       boss.max = boss.hp = Math.round((70 + wave*10) * A.D(.7,1,1.4)); say(mode == 'r' ? 'BOSS '+rN+': SAUCER CHIEF' : 'WAVE '+wave+': MINI-BOSS', mode == 'r' ? 'He brings his escort. Clear them all.' : 'The Saucer Chief is zooming in!'); }
     const rowsN = Math.min(5, 2 + Math.floor(wave/4)), colsN = Math.min(9, 6 + Math.floor(wave/5));
     if (!boss || boss.kind=='mini') { const order = ['shell','zapper','zapper','swooper','bloop','bloop'];
@@ -135,6 +140,11 @@ A.register('space', { mount(host, api){
     // boss
     if (boss && !quiet) { boss.t += dt; if (boss.fl > 0) boss.fl -= dt;
       if (boss.kind=='mini') { boss.x += boss.vx*dt; if (boss.x < 60 || boss.x > W-60) boss.vx *= -1; boss.shootT -= dt; if (boss.shootT <= 0) { boss.shootT = A.D(2,1.6,1.1); for (const a of [-.3,0,.3]) ebul.push({x:boss.x, y:boss.y+18, vx:Math.sin(a)*180, vy:Math.cos(a)*190}); } }
+      else if (boss.kind=='crab') { boss.hopT -= dt; if (boss.hopT <= 0) { boss.hopT = A.D(1.9,1.5,1.2); boss.tx = 70 + Math.random()*(W-140); } boss.x += (boss.tx - boss.x)*Math.min(1, dt*3.2);
+        boss.shootT -= dt; if (boss.shootT <= 0 && !(boss.open > 0)) { boss.shootT = A.D(1.9,1.5,1.15); boss.side = -boss.side; const cx = boss.x + boss.side*58, ax = (ship.x - cx)*.55; ebul.push({x:cx, y:boss.y+10, vx:ax, vy:185, big:1}); for (const a of [-1, 1]) ebul.push({x:cx, y:boss.y+10, vx:ax + a*46, vy:176}); }
+        boss.wallT -= dt; if (boss.wallT <= 0) { boss.wallT = A.D(8,6.5,5.5); boss.open = 1.5; A.tone(196, .12, 'triangle', .04); }
+        /* the row of bubbles: eight places across the sky, one of them is always empty */
+        if (boss.open > 0) { const o0 = boss.open; boss.open -= dt; if (o0 > .5 && boss.open <= .5) { const gap = Math.random()*8|0; boss.gap = gap; for (let i=0;i<8;i++) if (i != gap) ebul.push({x:30 + i*60, y:boss.y+34, vx:0, vy:A.D(105,120,138), big:1, bub:1}); A.tone(262, .08, 'sine', .04); } } }
       else { boss.x = W/2 + Math.sin(boss.t*.6)*140; boss.phase = boss.hp < boss.max*.35 ? 3 : boss.hp < boss.max*.7 ? 2 : 1;
         boss.shootT -= dt; if (boss.shootT <= 0) { boss.shootT = [0, 1.8, 1.4, 1.1][boss.phase] * A.D(1.3,1,.8); const n = 3 + boss.phase; for (let i=0;i<n;i++) { ebul.push({x:boss.x, y:boss.y+30, vx:Math.sin((i-(n-1)/2)*.22)*200, vy:190}); } }
         boss.armT -= dt; if (boss.armT <= 0) { boss.armT = 4 - boss.phase; ebul.push({x:boss.x-60, y:boss.y+10, vx:(ship.x-boss.x+60)*.5, vy:180, big:1}); ebul.push({x:boss.x+60, y:boss.y+10, vx:(ship.x-boss.x-60)*.5, vy:180, big:1}); }
@@ -143,10 +153,10 @@ A.register('space', { mount(host, api){
     for (const b of bullets) { b.x += b.vx*dt; b.y += b.vy*dt; if (b.y < -10 || b.x < -10 || b.x > W+10) { b.dead = 1; continue; }
       if (hitBunker(b)) { b.dead = 1; continue; }
       for (const a of aliens) { if (a.dead) continue; if (Math.abs(b.x-a.x) < 15 && Math.abs(b.y-a.y) < 13) { b.dead = 1; a.hp--; if (a.hp <= 0) killAlien(a); else { a.fl = .12; burst(b.x, b.y, '#fff', 3); A.tone(300, .03, 'square', .02); } break; } }
-      if (!b.dead && boss) { const bw = boss.kind=='mini' ? 44 : 90, bh = boss.kind=='mini' ? 18 : 40;
-        if (Math.abs(b.x-boss.x) < bw && Math.abs(b.y-boss.y) < bh) { b.dead = 1; const core = boss.kind=='big' && Math.abs(b.x-boss.x) < 22; boss.hp -= core ? 3 : 1; hits++; boss.fl = .08; burst(b.x, b.y, core ? '#E2B84A' : '#ffffff', core ? 5 : 2);
+      if (!b.dead && boss) { const bw = boss.kind=='mini' ? 44 : boss.kind=='crab' ? 46 : 90, bh = boss.kind=='mini' ? 18 : boss.kind=='crab' ? 24 : 40;
+        if (Math.abs(b.x-boss.x) < bw && Math.abs(b.y-boss.y) < bh) { b.dead = 1; const core = boss.kind=='big' && Math.abs(b.x-boss.x) < 22; const dbl = boss.kind=='crab' && boss.open > 0; boss.hp -= core ? 3 : dbl ? 2 : 1; hits++; boss.fl = .08; burst(b.x, b.y, core || dbl ? '#E2B84A' : '#ffffff', core || dbl ? 5 : 2);
           if (boss.hp <= 0) { const big = boss.kind=='big'; bossK++; if (counts()) REC.bk = rn('bk') + 1; addScore((big ? 5000 : 1500) * Math.ceil(wave/5)); burst(boss.x, boss.y, '#E2B84A', 60); burst(boss.x, boss.y, '#D9799F', 40); shake = .6; A.sfx('win');
-            if (mode == 'r') { rDown++; pop(boss.x, boss.y, 'BOSS DOWN', '#E2B84A', true, 1.4); say(boss.n.toUpperCase()+' DEFEATED!', rDown+(rDown == 1 ? ' boss' : ' bosses')+' beaten in this rush'); }
+            if (mode == 'r') { rDown++; if (boss.kind == 'crab' && !A.immortal) REC.pk = rn('pk') + 1; pop(boss.x, boss.y, 'BOSS DOWN', '#E2B84A', true, 1.4); say(boss.n.toUpperCase()+' DEFEATED!', rDown+(rDown == 1 ? ' boss' : ' bosses')+' beaten in this rush'); }
             else { stat(api,'spaceBoss',1,'add'); pop(boss.x, boss.y, '+'+A.fmt((big ? 5000 : 1500) * Math.ceil(wave/5)), '#E2B84A', true, 1.4);
             say(boss.n.toUpperCase()+' DEFEATED!', '+'+A.fmt((big ? 5000 : 1500) * Math.ceil(wave/5))+' points'); } drops.push({x:boss.x, y:boss.y, k:'rescue', vy:90}); drops.push({x:boss.x+30, y:boss.y, k:PKEYS[Math.random()*3|0], vy:80}); boss = null; saveRec(); } } } }
     // enemy bullets
@@ -235,6 +245,15 @@ A.register('space', { mount(host, api){
       g.fillStyle = '#8DBF7A'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -9, 6, 0, TAU); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(-2.2, -10, 1.2, 0, TAU); g.arc(2.2, -10, 1.2, 0, TAU); g.fill();
       g.lineWidth = 3; g.fillStyle = hot ? '#FBF7EE' : '#C9C2AE'; g.beginPath(); g.ellipse(0, 4, 44, 13, 0, 0, TAU); g.fill(); g.stroke();
       g.lineWidth = 1.4; for (let i=-3;i<=3;i++) { g.fillStyle = (Math.floor(b.t*6)+i)%2 ? '#E2B84A' : '#D9644A'; g.beginPath(); g.arc(i*12, 6, 3, 0, TAU); g.fill(); g.stroke(); } }
+    else if (b.kind == 'crab') { const sc = low() ? 0 : Math.sin(b.t*9), op = b.open > 0 ? Math.max(0, Math.min(1, (1.5 - b.open)*4, b.open*4)) : 0, red = hot ? '#FBF7EE' : '#D9644A'; g.lineCap = 'round';
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const w = sc*(i % 2 ? 2 : -2), leg = () => { g.beginPath(); g.moveTo(s*(20 + i*8), 12); g.lineTo(s*(31 + i*9), 22 + w); g.lineTo(s*(33 + i*9), 31 + w); g.stroke(); }; g.strokeStyle = INK; g.lineWidth = 6.5; leg(); g.strokeStyle = '#B5503C'; g.lineWidth = 2.6; leg(); }
+      for (const s of [-1, 1]) { const up = b.side == s && b.shootT < .35 ? -5 : 0, arm = () => { g.beginPath(); g.moveTo(s*38, 0); g.lineTo(s*52, -9 + up); g.lineTo(s*58, 0 + up); g.stroke(); }; g.strokeStyle = INK; g.lineWidth = 9; arm(); g.strokeStyle = '#B5503C'; g.lineWidth = 4.6; arm();
+        g.strokeStyle = INK; g.lineWidth = 2.5; g.fillStyle = red; g.beginPath(); g.arc(s*58, 8 + up, 11.5, 0, TAU); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.moveTo(s*58 - 4.5, 20 + up); g.lineTo(s*58, 9 + up); g.lineTo(s*58 + 4.5, 20 + up); g.closePath(); g.fill(); }
+      g.strokeStyle = INK; g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s*13, -14); g.lineTo(s*14, -26); g.stroke(); }
+      g.fillStyle = red; g.beginPath(); g.ellipse(0, 2, 46, 22, 0, 0, TAU); g.fill(); g.stroke(); if (!hot) { g.fillStyle = '#E58B6E'; g.beginPath(); g.ellipse(0, -7, 31, 8, 0, 0, TAU); g.fill(); g.fillStyle = '#B5503C'; for (const [x, y, r2] of [[-30, 4, 3.2], [30, 4, 3.2], [-22, 13, 2.2], [22, 13, 2.2]]) { g.beginPath(); g.arc(x, y, r2, 0, TAU); g.fill(); } }
+      eyes(g, -14, 14, -29, 5.6);
+      g.strokeStyle = INK; g.lineWidth = 2.2; g.fillStyle = '#3C4E7A'; rr(g, -9, -25, 18, 9, 3); g.fill(); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(-12, -16); g.lineTo(12, -16); g.stroke(); g.fillStyle = '#E2B84A'; g.beginPath(); g.arc(0, -20.5, 2.1, 0, TAU); g.fill();
+      g.lineWidth = 2.2; g.strokeStyle = INK; if (op > 0) { g.fillStyle = INK; g.beginPath(); g.ellipse(0, 9, 4 + 9*op, 2 + 7*op, 0, 0, TAU); g.fill(); g.fillStyle = '#F6E3A1'; g.beginPath(); g.arc(0, 10, 4.5*op, 0, TAU); g.fill(); } else { g.beginPath(); g.arc(0, 4, 9, Math.PI*.2, Math.PI*.8); g.stroke(); } }
     else { const pul = low() ? 0 : Math.sin(b.t*4)*3; g.lineWidth = 3; g.fillStyle = hot ? '#B79AC9' : '#6E4A86'; g.beginPath(); g.ellipse(0, 0, 90, 39, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = hot ? '#CDB7DB' : '#8E68A8'; g.beginPath(); g.ellipse(0, -12, 66, 19, 0, 0, TAU); g.fill();
       for (const sx of [-1,1]) { g.lineWidth = 2.5; g.fillStyle = '#D9799F'; g.beginPath(); g.ellipse(sx*60, 14, 16, 10, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(sx*60, 14, 4, 0, TAU); g.fill(); }
       if (!low()) { g.fillStyle = 'rgba(246,227,161,.25)'; g.beginPath(); g.arc(0, 9, 27+pul, 0, TAU); g.fill(); }
@@ -245,6 +264,7 @@ A.register('space', { mount(host, api){
     g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, W/2, H/2 - 58 + i*23, W - 28));
     btn(hb(), 'How to play', '#FBF7EE');
     if (showMB()) { const lk = mode == 'c' && !rOpen(); if (!lk) btn(MB, mode == 'c' ? 'Boss Rush' : 'Star Ranger', '#E2B84A'); else { g.fillStyle = '#EDE9D8'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, MB.x, MB.y, MB.w, MB.h, MB.h/2); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.textAlign = 'center'; g.font = '700 15px '+A.font; A.FT(g, 'Boss Rush', MB.x + MB.w/2 + 9, MB.y + MB.h/2 + 5, MB.w - 40); lockAt(g, MB.x + 27, MB.y + MB.h/2 + 1); } }
+    if (!TOUCH) { g.fillStyle = '#D5F367'; g.font = '600 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'H: How to play', W/2, H/2 + (two ? 180 : 134), W - 28); }
     if (two) btn(NB, sureT > 0 ? 'Press again: the saved run goes' : 'New game from wave 1', sureT > 0 ? '#E2B84A' : '#EDE9D8'); };
   const draw = () => { const look = skNow(); if (!bgC) bgC = mkBg(); if (mode == 'r' && !bgR) bgR = mkBg(1);
     g.save(); if (shake > 0 && !low()) g.translate((Math.random()-.5)*shake*14, (Math.random()-.5)*shake*14);
@@ -252,11 +272,14 @@ A.register('space', { mount(host, api){
     for (const s of stars) { g.fillStyle = s.z > 1.2 ? '#FBF7EE' : s.z > .8 ? '#A9B8E0' : '#5C6A96'; g.fillRect(s.x, s.y, s.z > 1 ? 2 : 1, s.z > 1 ? 2 : 1); }
     // rocks: a dark edge under every piece that is left, then the piece (a hit piece is darker)
     g.fillStyle = INK; for (const B of bunkers) for (const cell of B) if (cell.hp > 0) g.fillRect(cell.x-2, cell.y-2, 10, 10);
-    for (const B of bunkers) for (const cell of B) if (cell.hp > 0) { g.fillStyle = cell.hp > 1 ? '#A9825C' : '#7A6350'; g.fillRect(cell.x, cell.y, 6, 6); if (cell.hp > 1 && ((cell.x + cell.y) / 6 | 0) % 3 == 0) { g.fillStyle = '#C29B6B'; g.fillRect(cell.x + 1, cell.y + 1, 3, 2); } }
+    for (const B of bunkers) for (const cell of B) if (cell.hp > 0) { const v = ((cell.x*7 + cell.y*13) / 6 | 0) % 4; g.fillStyle = cell.hp > 1 ? (v == 1 ? '#B48C63' : v == 2 ? '#9C7753' : '#A9825C') : '#7A6350'; g.fillRect(cell.x, cell.y, 6, 6); if (cell.hp > 1 && ((cell.x + cell.y) / 6 | 0) % 3 == 0) { g.fillStyle = '#C29B6B'; g.fillRect(cell.x + 1, cell.y + 1, 3, 2); }
+      /* 44i: moss on the top stones, a crack in a stone that was hit */
+      if (cell.top) { g.fillStyle = cell.hp > 1 ? '#8DBF7A' : '#6F9163'; g.fillRect(cell.x, cell.y, 6, 2.2); if (v % 2) g.fillRect(cell.x + 1, cell.y + 2, 2, 1.4); }
+      if (cell.hp == 1) { g.fillStyle = INK; g.fillRect(cell.x + 1, cell.y + (cell.top ? 2.4 : 1), 1.4, 1.6); g.fillRect(cell.x + 2.4, cell.y + 2.6, 1.4, 1.6); g.fillRect(cell.x + 3.8, cell.y + 4, 1.4, 1.6); } }
     for (const a of aliens) drawAlien(a);
     if (boss) drawBoss(g, boss);
     for (const b of bullets) { if (!low()) { g.fillStyle = 'rgba(213,243,103,.3)'; g.fillRect(b.x-1.5, b.y+3, 3, 12); } g.fillStyle = INK; g.fillRect(b.x-3, b.y-8.5, 6, 13); g.fillStyle = pw.rapid > 0 ? '#E2B84A' : '#D5F367'; g.fillRect(b.x-1.5, b.y-7, 3, 10); }
-    for (const b of ebul) { g.fillStyle = b.big ? '#D9799F' : '#E08A4A'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(b.x, b.y, b.big ? 7.5 : 5, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(b.x - (b.big ? 2 : 1.3), b.y - (b.big ? 2 : 1.3), b.big ? 2.2 : 1.5, 0, TAU); g.fill(); }
+    for (const b of ebul) { g.fillStyle = b.bub ? '#9CCBDA' : b.big ? '#D9799F' : '#E08A4A'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(b.x, b.y, b.big ? 7.5 : 5, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#FBF7EE'; g.beginPath(); g.arc(b.x - (b.big ? 2 : 1.3), b.y - (b.big ? 2 : 1.3), b.big ? 2.2 : 1.5, 0, TAU); g.fill(); }
     for (const d of drops) powTo(g, d.k, d.x, d.y + (low() ? 0 : Math.sin(t*6 + d.x)*1.5), 12);
     if (state=='play' || state=='clear' || state=='quiz') { const fl = low() ? .7 : .5 + .5*Math.abs(Math.sin(t*38));
       g.save(); g.translate(ship.x, ship.y); A.charAnim(g, 0, 0, {seed:3, box:[-26, -24, 52, 46], feet:16}, performance.now()/1000, g2 => shipTo(g2, look, fl)); g.restore();
@@ -278,7 +301,7 @@ A.register('space', { mount(host, api){
     // shot capsules that are running: the capsule with a ring that empties, in the strip (the old bars sat on top of the ship)
     { let px = 206; for (const k of ['double','spread','rapid']) if (pw[k] > 0) { powTo(g, k, px, H-14.5, 7.5); g.strokeStyle = '#FBF7EE'; g.lineWidth = 2.5; g.beginPath(); g.arc(px, H-14.5, 11, -Math.PI/2, -Math.PI/2 + TAU*Math.min(1, pw[k]/POW[k].t)); g.stroke(); px += 28; } }
     if (combo >= 5) { const left = ship.x > W/2; g.font = '800 15px '+A.font; g.textAlign = left ? 'left' : 'right'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 4; g.strokeText('COMBO x'+combo, left ? 10 : W-10, H-40); g.fillStyle = '#E2B84A'; g.fillText('COMBO x'+combo, left ? 10 : W-10, H-40); }
-    if (boss) { const bw = 360, bx = (W-bw)/2; g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, bx-10, 5, bw+20, 35, 10); g.fill(); g.stroke(); g.fillStyle = INK; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, boss.n.toUpperCase()+(boss.kind=='big' ? ', PHASE '+boss.phase : ''), W/2, 19);
+    if (boss) { const bw = 360, bx = (W-bw)/2; g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, bx-10, 5, bw+20, 35, 10); g.fill(); g.stroke(); g.fillStyle = INK; g.font = '700 12px '+A.font; g.textAlign = 'center'; A.FT(g, boss.n.toUpperCase()+(boss.kind=='big' ? ', PHASE '+boss.phase : boss.kind=='crab' && boss.open > 0 ? ': MOUTH OPEN' : ''), W/2, 19);
       g.fillStyle = '#4A2E2A'; g.fillRect(bx, 24, bw, 10); g.fillStyle = boss.kind=='big' ? '#8E68A8' : '#D9644A'; g.fillRect(bx, 24, bw*Math.max(0, boss.hp/boss.max), 10); g.lineWidth = 2; g.strokeRect(bx, 24, bw, 10); }
     // banners sit at the top (under the boss bar when there is one), never over the middle of the sky
     if (banner && banner.life > 0 && state != 'menu' && state != 'over') { const y0 = boss ? 44 : 6, bh = banner.s ? 37 : 26; g.globalAlpha = Math.min(.94, banner.life/.3); g.fillStyle = '#E2B84A'; g.strokeStyle = INK; g.lineWidth = 2.5; rr(g, 36, y0, W-72, bh, 13); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '800 15px '+A.font; A.FT(g, banner.t, W/2, y0 + 17, W-96);
@@ -288,7 +311,7 @@ A.register('space', { mount(host, api){
       if (readyT > 0) { g.font = '800 30px '+A.font; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 6; g.strokeText('READY', W/2, H/2 - 40); g.fillStyle = '#E2B84A'; g.fillText('READY', W/2, H/2 - 40); } }
     if (paused) { g.fillStyle = 'rgba(1,86,64,.78)'; g.fillRect(0, 0, W, H); g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, W/2 - 21, H/2 - 150, 16, 44, 4); g.fill(); g.stroke(); rr(g, W/2 + 5, H/2 - 150, 16, 44, 4); g.fill(); g.stroke();
       g.textAlign = 'center'; g.fillStyle = '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, 'PAUSED', W/2, H/2 - 60, W - 24); g.fillStyle = '#fff'; g.font = '500 15px '+A.font;
-      [TOUCH ? 'Tap to fly on' : 'Click, or press Space or a steering key, to fly on', 'Your run is safe: closing the game saves it'].slice(0, mode == 'r' ? 1 : 2).forEach((s2, i) => A.FT(g, s2, W/2, H/2 - 24 + i*23, W - 28)); }
+      [TOUCH ? 'Tap to fly on' : 'Click, or press Enter, Space or a steering key, to fly on', 'Your run is safe: closing the game saves it'].slice(0, mode == 'r' ? 1 : 2).forEach((s2, i) => A.FT(g, s2, W/2, H/2 - 24 + i*23, W - 28)); }
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, W-4, H-4, 11); g.stroke();
     const go = TOUCH ? 'Tap' : 'Click or press Space';
     if (state=='menu' && mode == 'r') overlay('BOSS RUSH', ['One boss after another. You have 3 ships.', 'The Saucer Chief brings his escort', 'No points and no tickets here:', 'your best rush is kept', (TOUCH ? 'Tap' : 'Click or press Space')+' to launch'], '#E2B84A');
@@ -298,27 +321,33 @@ A.register('space', { mount(host, api){
     if (state=='over' && mode == 'c') { const acc = shots ? hits/shots : 0, bon = Math.round(Math.min(.5, acc*.5)*100), best = newBest && fin > 0;
       overlay(best ? 'NEW BEST!' : 'GAME OVER', [A.fmt(fin)+' points', bon > 0 ? 'with +'+bon+'% for good aim' : '', 'Wave '+wave+', '+kills+(kills == 1 ? ' critter' : ' critters')+(bossK ? ', '+bossK+(bossK == 1 ? ' boss' : ' bosses') : ''), 'Best score: '+A.fmt(rn('bs')), newSk ? 'New ship: '+newSk+'!' : '', go+' to fly again'].filter(Boolean), best ? '#E2B84A' : null); } };
   // ---------------- How to play ----------------
-  const closeHelp = () => { helpOpen = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
+  let kbFoc = false;   /* 44i: true after Tab walked the card; then Enter / Space press the button in the ring */
+  const liveBtns = () => helpEl ? [...helpEl.querySelectorAll('button')].filter(b => !b.disabled && b.dataset.open != '0') : [];
+  const keyOf = b => b.dataset.tab != null ? 't'+b.dataset.tab : b.dataset.sk ? 's'+b.dataset.sk : (b.dataset.gp || '');
+  const reopen = pg => { const kf = kbFoc, ae = document.activeElement, id = kf && helpEl && ae && helpEl.contains(ae) ? keyOf(ae) : ''; closeHelp(); openHelp(pg); if (kf && helpEl) { kbFoc = true; helpEl.dataset.kb = '1'; const b = liveBtns().find(x => keyOf(x) == id); if (b) b.focus(); } };
+  const closeHelp = () => { helpOpen = false; kbFoc = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
   const openHelp = pg0 => { if (helpOpen || state == 'play' || state == 'clear' || state == 'quiz') return; helpOpen = true; helpPage = pg0 == 1 ? 1 : 0; sureT = 0; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'sr-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:4px 12px;width:466px;max-height:592px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
-    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => e.stopPropagation(); helpEl.onclick = closeHelp;
+    card.onclick = e => e.stopPropagation(); card.onpointerdown = e => { e.stopPropagation(); kbFoc = false; if (helpEl) helpEl.dataset.kb = '0'; }; helpEl.onclick = closeHelp; helpEl.dataset.kb = '0';
     const line = (hd, tx) => { const d = mk('div', 'font-size:11.3px;line-height:1.18;margin:0 0 1px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
     const pic = (w2, h2, fn) => { const cv = document.createElement('canvas'); cv.width = w2*2; cv.height = h2*2; cv.style.cssText = 'width:'+w2+'px;height:'+h2+'px;display:block;flex:none'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
-    { const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 2px'); ['How to play', 'Boss Rush'].forEach((n, i) => { const on = helpPage == i, tb = mk('button', 'flex:1;border:'+(on ? '2.5px' : '1.5px')+' solid '+INK+';border-radius:999px;padding:1px 6px;font-family:'+A.font+';font-weight:700;font-size:12.5px;cursor:pointer;color:#015640;background:'+(on ? '#F6E3A1' : '#EDE9D8'), n); tb.dataset.tab = i; tb.dataset.on = on ? '1' : '0'; tb.onclick = () => { closeHelp(); openHelp(i); }; tabs.appendChild(tb); }); card.appendChild(tabs); }
+    { const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 2px'); ['How to play', 'Boss Rush'].forEach((n, i) => { const on = helpPage == i, tb = mk('button', 'flex:1;border:'+(on ? '2.5px' : '1.5px')+' solid '+INK+';border-radius:999px;padding:1px 6px;font-family:'+A.font+';font-weight:700;font-size:12.5px;cursor:pointer;color:#015640;background:'+(on ? '#F6E3A1' : '#EDE9D8'), n); tb.dataset.tab = i; tb.dataset.on = on ? '1' : '0'; tb.onclick = () => reopen(i); tabs.appendChild(tb); }); card.appendChild(tabs); }
     const lookBtn = e => { const cur = skNow(), open = has(e), bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
       const cv = pic(40, 32, q => { q.translate(20, 15); q.scale(.8, .8); shipTo(q, e.k, .6); }); cv.style.margin = '0 auto';
-      bt.append(cv, mk('div', '', open ? e.n : e.m ? e.need+' bosses in one rush' : e.need.toLocaleString('en-US')+' points')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); const pg2 = helpPage; closeHelp(); openHelp(pg2); }; return bt; };
-    const okBtn = () => { const ok = mk('button', 'display:block;margin:4px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:13.5px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'sr-ok'; ok.onclick = closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
+      bt.append(cv, mk('div', '', open ? e.n : e.m ? e.need+' bosses in one rush' : e.need.toLocaleString('en-US')+' points')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); reopen(helpPage); }; return bt; };
+    const okBtn = () => { const ok = mk('button', 'display:block;margin:4px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:13.5px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'sr-ok'; ok.onclick = closeHelp; card.appendChild(ok); helpEl.appendChild(card); helpEl.appendChild(mk('style', '', '[data-gp=sr-card] button:focus{outline:none}[data-gp=sr-card][data-kb="1"] button:focus{outline:3px solid #D9644A;outline-offset:1px}')); wrap.appendChild(helpEl); };
     if (helpPage == 1) { const big = (tx) => card.appendChild(mk('div', 'font-size:13px;line-height:1.3;margin:0 0 5px', tx));
       const bp = mk('div', 'display:flex;justify-content:space-around;align-items:flex-end;margin:4px 0 6px;text-align:center;font-size:12px;font-weight:700'); bp.dataset.gp = 'sr-boss';
-      [['Saucer Chief', 110, 50, q => { q.translate(55, 30); drawBoss(q, {kind:'mini', t:0, fl:0}); }], ['Grand Hive Mother', 150, 70, q => { q.translate(75, 36); q.scale(.74, .74); drawBoss(q, {kind:'big', t:0, fl:0, phase:1}); }]].forEach(([n, w2, h2, fn]) => { const d = mk('div', ''); const cv = pic(w2, h2, fn); cv.style.margin = '0 auto'; d.append(cv, mk('div', '', n)); bp.appendChild(d); });
+      [['Saucer Chief', 104, 50, q => { q.translate(52, 30); drawBoss(q, {kind:'mini', t:0, fl:0}); }], ['Grand Hive Mother', 144, 70, q => { q.translate(72, 36); q.scale(.74, .74); drawBoss(q, {kind:'big', t:0, fl:0, phase:1}); }], ['Captain Pincer', 132, 66, q => { q.translate(66, 36); q.scale(.9, .9); drawBoss(q, {kind:'crab', x:0, y:0, t:0, fl:0, open:0, side:1, shootT:9}); }]].forEach(([n, w2, h2, fn]) => { const d = mk('div', ''); const cv = pic(w2, h2, fn); cv.style.margin = '0 auto'; d.append(cv, mk('div', '', n)); bp.appendChild(d); });
       card.appendChild(bp);
-      big('Boss Rush is one boss after another, with nothing in between. The Saucer Chief comes first and brings his escort: clear them all. Then the Grand Hive Mother. Then the Chief again, stronger, and so on.');
+      big('Boss Rush is one boss after another, with nothing in between. The Saucer Chief comes first and brings his escort: clear them all. Then the Grand Hive Mother. Then Captain Pincer, who only comes here. Then all three again, stronger.');
+      big('Captain Pincer shoots from his claws. Before he blows a row of bubbles he opens his mouth: shots count double while it is open, and the row always has one gap to fly through.');
       big('You have 3 ships and no upgrades. Capsules fall as usual, and a beaten boss drops a Wing Mate.');
       big('A rush gives no points and no tickets, counts for no goal and is never saved. Only your best rush is kept. Your Star Ranger scores and records stay as they are.');
-      const rg = mk('div', 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;text-align:center;margin:0 0 6px'); rg.dataset.gp = 'sr-rrec';
+      const rg = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin:0 0 6px'); rg.dataset.gp = 'sr-rrec';
       [['Most bosses in one rush', rn('rb'), 'rb'], ['Rushes flown', rn('rg'), 'rg']].forEach(([n, v, k]) => { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div', 'font-size:17px;font-weight:700;line-height:1.1', A.fmt(v)), mk('div', 'font-size:11px;font-weight:600', n)); d.firstChild.dataset.rrec = k; rg.appendChild(d); });
+      { const d = mk('div', 'background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px'); d.append(mk('div', 'font-size:17px;font-weight:700;line-height:1.1', A.fmt(rn('pk'))), mk('div', 'font-size:11px;font-weight:600', 'Captain Pincer beaten')); d.firstChild.dataset.prec = 'pk'; rg.appendChild(d); }
       card.appendChild(rg);
       card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:2px 0 3px', 'The rush ship'));
       { const rw = mk('div', 'display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin:0 0 6px'); rw.append(lookBtn(SK.find(x => x.m)), mk('div', 'font-size:12px;line-height:1.3', 'The Comet Tail is yours once you beat 4 bosses in one rush. It flies in Star Ranger too.')); card.appendChild(rw); }
@@ -327,7 +356,7 @@ A.register('space', { mount(host, api){
       okBtn(); return; }
     line('Keys.', 'Left and Right (or A and D) move the ship. Hold Space to fire.');
     line('Finger or mouse.', 'Hold a finger on the sky. The ship flies under it and fires by itself.');
-    line('Pause.', 'The round button at the top left pauses. So does leaving the window.');
+    line('Pause.', 'Enter or the round button at the top left pauses. So does leaving the window.');
     line('Waves.', 'Shoot every space critter to clear the wave (bonus: 250 times the wave number). They never land.');
     const cg = mk('div', 'display:grid;grid-template-columns:repeat(2,1fr);gap:2px 6px;margin:2px 0 3px'); cg.dataset.gp = 'sr-crit';
     [['bloop', '10 points, 1 hit'], ['zapper', '20, 1 hit, shoots often'], ['swooper', '30, 2 hits, dives'], ['shell', '40 points, 3 hits']].forEach(([k, tx]) => { const d = mk('div', 'font-size:11px;display:flex;align-items:center;gap:5px'); d.dataset.crit = k; d.append(pic(42, 28, q => { q.translate(21, 15.5); q.scale(.9, .9); alienTo(q, k, true, false); }), mk('span', '', '')); d.lastChild.append(mk('b', '', KIND[k].n+': '), document.createTextNode(tx)); cg.appendChild(d); });
@@ -351,8 +380,13 @@ A.register('space', { mount(host, api){
     card.appendChild(row);
     okBtn(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
-  const helpKey = e => { if (!helpOpen) return; if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
-  window.addEventListener('keydown', helpKey, true);
+  /* 44i: Tab and Shift+Tab walk the card's buttons (tabs, the ships you have, Play, Got it) with a red ring; Enter or Space press the one in the ring; H closes the card too */
+  const helpKey = e => { if (!helpOpen) return; const k = e.key, eat = () => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+    if (k == 'Tab') { eat(); const Lb = liveBtns(); if (!Lb.length) return; let i = Lb.indexOf(document.activeElement); i = i < 0 ? (e.shiftKey ? Lb.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + Lb.length) % Lb.length; kbFoc = true; helpEl.dataset.kb = '1'; Lb[i].focus(); return; }
+    if ((k == 'Enter' || k == ' ') && kbFoc && helpEl && helpEl.contains(document.activeElement) && document.activeElement.tagName == 'BUTTON') { eat(); if (!e.repeat) document.activeElement.click(); return; }
+    if (k == 'Escape' || k == 'Enter' || k == ' ' || k == 'h' || k == 'H') { eat(); if (e.repeat && k != 'Escape') return; closeHelp(); } };
+  const helpKeyUp = e => { if (helpOpen && (e.key == 'Enter' || e.key == ' ')) e.preventDefault(); };   /* the browser's own click on a focused button would press it a second time */
+  window.addEventListener('keydown', helpKey, true); window.addEventListener('keyup', helpKeyUp, true);
   // ---------------- input ----------------
   // a game starts (or the saved run goes on) unless the card is open, a question is up, or the end screen has only just appeared (0.7 s)
   /* 42k: pause and the two modes */
@@ -367,8 +401,9 @@ A.register('space', { mount(host, api){
   // 40b: a held Space (you were firing when the last ship went) no longer starts the next game at once
   const offK = A.keys(e => { if (helpOpen) return; const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
     if (paused) { if (!e.repeat && (k == ' ' || k == 'Enter' || k == 'ArrowLeft' || k == 'ArrowRight' || k == 'a' || k == 'd')) resume(); return; }
+    if (k == 'Enter' && (state == 'play' || state == 'clear')) { if (!e.repeat) pause(); return; }   /* 44i: Enter pauses */
     keys[k] = true;
-    if (state == 'menu' || state == 'over') { if (e.repeat) return; if (k == ' ' || k == 'Enter') begin(); else if (state == 'menu' && saved && k == 'r') begin(); else if (state == 'menu' && saved && k == 'n') askNew(); } });
+    if (state == 'menu' || state == 'over') { if (e.repeat) return; if (k == 'h') { openHelp(mode == 'r' ? 1 : 0); return; } if (k == ' ' || k == 'Enter') begin(); else if (state == 'menu' && saved && k == 'r') begin(); else if (state == 'menu' && saved && k == 'n') askNew(); } });
   const ku = e => { const k = e.key.length==1 ? e.key.toLowerCase() : e.key; keys[k] = false; }; window.addEventListener('keyup', ku);
   const blur = () => { for (const k in keys) keys[k] = false; touching = false; touchX = null; tid = null; pause(); }; window.addEventListener('blur', blur);
   const vis = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', vis);   /* no stuck keys after the window loses focus */
@@ -396,13 +431,13 @@ A.register('space', { mount(host, api){
   const snapFn = () => mode == 'r' ? (badSnap || null) : (state=='play' || state=='clear' || state=='quiz') && wave >= 1 ? {v3:1, wave: state=='play' ? wave-1 : wave, score, lives, wing, kills, lost, bossK, shots: state=='play' ? sh0 : shots, hits: state=='play' ? hi0 : hits} : state == 'menu' ? (saved || badSnap || null) : null;
   api.snap && api.snap(snapFn);
   A._space = {get: () => ({state, wave, score, lives, shots, hits, aliens: aliens.length, boss: boss ? {n:boss.n, hp:boss.hp} : null, wing, shield, pw:{...pw}}), newGame, kill: () => { aliens.forEach(a => a.dead = 1); }, hurtBoss: n => { if (boss) boss.hp = Math.min(boss.hp, n); }, jump: w => { wave = w - 1; startWave(); }};
-  A._dbg = A._dbg || {}; A._dbg.space = { gp: () => ({state, wave, score, lives, shield, wing, pw:{...pw}, kills, lost, bossK, shots, hits, fin, combo, aliens:aliens.map(a => [a.k, Math.round(a.x), Math.round(a.y), a.hp, a.dive ? 1 : 0]), boss:boss ? {kind:boss.kind, x:boss.x, y:boss.y, hp:boss.hp, max:boss.max} : null, drops:drops.map(d => [d.k, Math.round(d.x), Math.round(d.y)]), bullets:bullets.length, ebul:ebul.length, parts:parts.length, rocks:bunkers.reduce((n, B) => n + B.filter(q => q.hp > 0).length, 0),
+  A._dbg = A._dbg || {}; A._dbg.space = { gp: () => ({state, wave, score, lives, shield, wing, pw:{...pw}, kills, lost, bossK, shots, hits, fin, combo, aliens:aliens.map(a => [a.k, Math.round(a.x), Math.round(a.y), a.hp, a.dive ? 1 : 0]), boss:boss ? {kind:boss.kind, x:boss.x, y:boss.y, hp:boss.hp, max:boss.max, open:boss.open || 0, gap:boss.gap, wallT:boss.wallT} : null, bubs:ebul.filter(q => q.bub).map(q => [Math.round(q.x), Math.round(q.y)]), kbFoc, foc:helpEl && helpEl.contains(document.activeElement) ? keyOf(document.activeElement) : '', drops:drops.map(d => [d.k, Math.round(d.x), Math.round(d.y)]), bullets:bullets.length, ebul:ebul.length, parts:parts.length, rocks:bunkers.reduce((n, B) => n + B.filter(q => q.hp > 0).length, 0),
       pops:pops.map(q => q.txt), ban:banner && banner.life > 0 ? banner.t : '', banS:banner && banner.life > 0 ? (banner.s || '') : '', banQ:banQ.map(b => b.t), helpOpen, HB:hb(), NB, MB, PB, mode, paused, padT, readyT, rN, rDown, rNew, wOff, helpPage, rOpen:rOpen(), showMB:showMB(), NEED_R, rec:REC, recBad, look:skNow(), newSk, newBest, overT, clearT, sureT, saved:!!saved, bad:!!badSnap, ship:{x:ship.x, y:ship.y, inv:ship.inv}, touching, touchX, isTouch:TOUCH, quiet, hold}),
     help: pg => openHelp(pg), pause, resume, blur: () => blur(), swap, mb: mbPress, snapNow: () => snapFn(),
-    set: o => { if (o.lives != null) lives = o.lives; if (o.shield != null) shield = o.shield; if (o.inv != null) ship.inv = o.inv; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); track(score); } if (o.wing != null) wing = !!o.wing; if (o.quiet != null) quiet = !!o.quiet; if (o.hold != null) hold = !!o.hold; if (o.x != null) ship.x = o.x; if (o.combo != null) { combo = o.combo; comboT = 2.2; } if (o.shots != null) shots = o.shots; if (o.hits != null) hits = o.hits; if (o.pw) Object.assign(pw, o.pw); if (o.padT != null) padT = o.padT; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); saveRec(); } },
+    set: o => { if (o.lives != null) lives = o.lives; if (o.shield != null) shield = o.shield; if (o.inv != null) ship.inv = o.inv; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); track(score); } if (o.wing != null) wing = !!o.wing; if (o.quiet != null) quiet = !!o.quiet; if (o.hold != null) hold = !!o.hold; if (o.x != null) ship.x = o.x; if (o.combo != null) { combo = o.combo; comboT = 2.2; } if (o.shots != null) shots = o.shots; if (o.hits != null) hits = o.hits; if (o.pw) Object.assign(pw, o.pw); if (o.padT != null) padT = o.padT; if (o.rN != null) rN = o.rN; if (boss && o.wallT != null) boss.wallT = o.wallT; if (boss && o.bossHp != null) boss.hp = o.bossHp; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); saveRec(); } },
     // put still critters on the sky ([kind, x, y, hits] each); with an empty list the wave is cleared on the next frame
     put: list => { ebul = []; bullets = []; aliens = list.map(q => ({k:q[0], K:KIND[q[0]], hx:q[1] - W/2 - formX, hy:q[2] - formY, x:q[1], y:q[2], hp:q[3] || KIND[q[0]].hp, dive:null, flap:0})); },
     drop: (k, x, y) => { drops.push({x, y, k, vy:90}); }, shot: (x, y, big) => { ebul.push({x, y, vx:0, vy:200, big:big ? 1 : 0}); }, norocks: () => { bunkers = []; } };
-  return () => { offK(); offL(); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', vis); window.removeEventListener('keydown', helpKey, true); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); closeHelp(); saveRec(); A._space = null; try { delete A._dbg.space; } catch(e) {} };
+  return () => { offK(); offL(); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', vis); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('keyup', helpKeyUp, true); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); closeHelp(); saveRec(); A._space = null; try { delete A._dbg.space; } catch(e) {} };
 }});
 })();
