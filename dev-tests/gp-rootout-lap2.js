@@ -26,12 +26,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, B, 1);
  ok('a locked Field Check cannot be opened', (await H('return h.swap("q")')) === false && (await H('return g.mode')) == 'c');
  await p.mouse.click(...at(B, r.MB.x + r.MB.w/2, r.MB.y + r.MB.h/2)); await p.waitForTimeout(250); r = await card(p);
- ok('the locked button opens the Field Check page, which says how to open it', r && r.tabs == '01' && /Locked\. Field Check opens after 2 tower games: 0 of 2 played/.test(r.lock) && r.go == '0Play Field Check' && r.qrec == '0 of 12,0,0' && /no score and no tickets/.test(r.txt) && !r.emoji, r);
+ ok('the locked button opens the Field Check page, which says how to open it', r && r.tabs == '010' && /Locked\. Field Check opens after 2 tower games: 0 of 2 played/.test(r.lock) && r.go == '0Play Field Check' && r.qrec == '0 of 12,0,0' && /no score and no tickets/.test(r.txt) && !r.emoji, r);
  ok('the Field Check page fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
  await pic(p, B, 2);
  await p.click('[data-gp=ro-qgo]', {force:true}); await p.waitForTimeout(150); ok('the locked Play button does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); r = await card(p);
- ok('the first tab is the old card, with a Pause line and five bases', r && r.tabs == '10' && /Pause\. Press Enter or the round button/.test(r.txt) && r.sks == 'soil1,log0,stone0,gold0,book0' && r.sh <= r.ch + 1 && r.okVis && !r.emoji, r);
+ ok('the first tab is the old card, with a Pause line and five bases', r && r.tabs == '100' && /Pause\. Press Enter or the round button/.test(r.txt) && r.sks == 'soil1,log0,stone0,gold0,book0' && r.sh <= r.ch + 1 && r.okVis && !r.emoji, r);
  await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && !!(await H('return g.state')));
  // ---- pause ----
  await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g'); ok('Space starts the tower', r.state == 'play' && !r.paused && !r.showMB, r);
@@ -109,7 +109,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.set({qT:0}); h.next(); return 1'); await p.waitForTimeout(120); rec = await lsRec(p); r = await H('return g');
  ok('a round with nothing right does not lower the best', r.qRight == 0 && rec.qb == 12 && rec.qg == 3 && rec.qp == 1 && r.skin == 'book', rec);
  await H('h.set({overT:0}); return 1'); await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250); r = await card(p);
- ok('the card in Field Check opens on its page: records and the way back', r && r.tabs == '01' && r.qrec == '12 of 12,3,1' && r.go == '1Back to the tower' && r.sh <= r.ch + 1, r);
+ ok('the card in Field Check opens on its page: records and the way back', r && r.tabs == '010' && r.qrec == '12 of 12,3,1' && r.go == '1Back to the tower' && r.sh <= r.ch + 1, r);
  await pic(p, B, 10);
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); r = await card(p); ok('the bases: the Field Notebook is open and on, the card still fits', r && r.sks == 'soil1,log0,stone0,gold0,book1' && r.sh <= r.ch + 1 && r.okVis, r);
  await pic(p, B, 11);

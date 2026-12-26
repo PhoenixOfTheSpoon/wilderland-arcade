@@ -28,14 +28,14 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('records from before this build load unchanged, nothing on the list', r.rec.g == 3 && r.rec.bh == 13 && r.rec.qb == 9 && r.rec.qg == 2 && r.skin == 'log' && r.miss.length == 0 && !r.recBad, r.rec);
  // ---- H, Tab and Enter on the card ----
  await p.keyboard.press('h'); await p.waitForTimeout(250); r = await card(p);
- ok('H opens the card on the tower page; it names H and Tab and still fits', r && r.tabs == '10' && /H opens this card, Tab walks it/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis && !r.emoji && r.foc == null, r);
+ ok('H opens the card on the tower page; it names H and Tab and still fits', r && r.tabs == '100' && /H opens this card, Tab walks it/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis && !r.emoji && r.foc == null, r);
  await pic(p, B, 1);
  await p.keyboard.press('Tab'); await p.waitForTimeout(80); r = await card(p); ok('Tab rings the first tab', r.foc == 'tab0' && r.ring, r);
  await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(80); r = await card(p); ok('Shift+Tab goes round to Got it', r.foc == 'ro-ok' && r.ring, r);
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(80); r = await card(p); ok('Tab again: the Field Check tab', r.foc == 'tab1' && r.ring, r);
  await pic(p, B, 2);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await card(p);
- ok('Enter presses the ringed tab: the Field Check page, the ring stays on its tab', r && r.tabs == '01' && r.foc == 'tab1' && r.ring, r);
+ ok('Enter presses the ringed tab: the Field Check page, the ring stays on its tab', r && r.tabs == '010' && r.foc == 'tab1' && r.ring, r);
  ok('the page has Second Look and Keys, the old three records and two new ones, and fits', /Second Look\. A name you get wrong goes on a list/.test(r.txt) && /or the L key/.test(r.txt) && /Keys\. H opens and closes this card/.test(r.txt) && r.qrec == '9 of 12,2,0' && r.xrec == '0,0' && r.sh <= r.ch + 1 && r.okVis && !r.emoji, r);
  await pic(p, B, 3);
  await p.mouse.click(B.x + B.w/2, B.y + 150); await p.waitForTimeout(100); r = await card(p); ok('a mouse press on the card turns the ring off, the card stays', r && !r.ring && r.foc == null, r);
@@ -75,7 +75,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.set({overT:0}); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(150); r = await H('return g'); ok('Space after Second Look starts a normal round of 12', r.qKind == 'n' && r.qLen == 12 && r.qList.length == 12 && r.qs == 'ask', r);
  for (let i = 0; i < 12; i++) await ans(H, i != 4); await H('h.set({qT:0}); h.next(); h.set({overT:0}); return 1'); await p.waitForTimeout(120);
  await p.keyboard.press('h'); await p.waitForTimeout(250); r = await card(p);
- ok('H in Field Check opens its page: one name on the list, two put right', r && r.tabs == '01' && r.xrec == '1,2' && r.sh <= r.ch + 1, r);
+ ok('H in Field Check opens its page: one name on the list, two put right', r && r.tabs == '010' && r.xrec == '1,2' && r.sh <= r.ch + 1, r);
  await pic(p, B, 8);
  await p.keyboard.press('h'); await p.waitForTimeout(150); ok('H closes the card', !(await hasCard(p)) && (await H('return g.mode')) == 'q');
  // ---- the field guide picture ----
@@ -116,7 +116,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await q.screenshot({path:shot.replace('.png','-11.png')});
  await HM('h.set({qT:0}); h.next(); h.pick(0); h.set({qT:0}); h.next(); h.pick(0); h.set({qT:0}); h.next(); h.set({overT:0}); return 1'); await q.waitForTimeout(150);
  await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(300); r = await card(q);
- ok('phone: the Field Check page names no keys and fits', r && r.tabs == '01' && !/L key|Keys\.|Tab walks/.test(r.txt) && /Second Look button asks/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
+ ok('phone: the Field Check page names no keys and fits', r && r.tabs == '010' && !/L key|Keys\.|Tab walks/.test(r.txt) && /Second Look button asks/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
  if (shot) await q.screenshot({path:shot.replace('.png','-12.png')});
  ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
  await M.b.close();
