@@ -34,7 +34,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('Escape leaves the card first', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  // H, Tab, Enter and Space
  await p.keyboard.press('h'); await p.waitForTimeout(450); r = await H('return g'); cd = await card(p);
- ok('H opens How to play: six looks that fit their buttons, the pause line names Enter, it fits', r.helpOpen && r.helpPage == 0 && cd.sks == 'plain1,spots0,lily0,star0,cap0,band0' && cd.skFit && /Enter or the round button by your score pauses/.test(cd.txt) && cd.sh <= cd.ch + 1, cd && [cd.sks, cd.skFit, cd.sh, cd.ch]);
+ ok('H opens How to play: six looks that fit their buttons, the pause line names Enter, it fits', r.helpOpen && r.helpPage == 0 && cd.sks == 'plain1,spots0,lily0,star0,cap0,band0,crown0' && cd.skFit && /Enter or the round button by your score pauses/.test(cd.txt) && cd.sh <= cd.ch + 1, cd && [cd.sks, cd.skFit, cd.sh, cd.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(80); cd = await card(p); ok('Tab walks the tabs', cd.foc == 'cx-tab1', cd.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g'); cd = await card(p); ok('Enter on a focused tab opens that page and the focus stays on the tab', r.helpOpen && r.helpPage == 1 && cd.foc == 'cx-tab1', [r.helpPage, cd && cd.foc]);
@@ -99,7 +99,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  ok('Back to the road gives the Critter Crossing start screen', r.mode == 'c' && r.st == 'ready' && !r.resumed && r.showDB, r);
  await H('h.help(2); return 1'); await p.waitForTimeout(450); cd = await card(p);
  ok('the page shows the dash records and an open Start', cd && cd.open == '1' && cd.note == '' && cd.go == 'Start Sunset Dash' && new RegExp('^[\\d,]+\\|5\\|2$').test(cd.drec) && cd.sh <= cd.ch + 1, cd);
- await click(p, '[data-gp=cx-tab0]'); await p.waitForTimeout(150); cd = await card(p); ok('the Headband is open and picked, the card still fits', cd && /band1$/.test(cd.sks) && cd.skFit && cd.sh <= cd.ch + 1, cd && [cd.sks, cd.sh, cd.ch]);
+ await click(p, '[data-gp=cx-tab0]'); await p.waitForTimeout(150); cd = await card(p); ok('the Headband is open and picked, the card still fits', cd && /band1,crown0$/.test(cd.sks) && cd.skFit && cd.sh <= cd.ch + 1, cd && [cd.sks, cd.sh, cd.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
  await click(p, '[data-gp=cx-tab2]'); await p.waitForTimeout(150); await click(p, '[data-gp=cx-dstart]'); await p.waitForTimeout(200); r = await H('return g'); ok('Start on the page starts the dash', r.mode == 'd' && r.st == 'play' && !r.helpOpen, r);
  await H('h.set({dashT:.2}); return 1'); await p.waitForTimeout(1200); await H('h.back(); return 1');
