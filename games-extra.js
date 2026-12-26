@@ -347,6 +347,8 @@ let c4Pz=-1, c4Keep=null, c4Pend=null, c4Bad=null;
 let c4Two=[0,0,0], c4TwoN=0;
 const C4TWO_DISC=5;
 const C4PZ_NEED=2, C4PZ_DISC=6;
+// 45e (Games Polish, lap 4): PINE PUZZLES, six boards won in 3 drops (same writing as C4PZ; exactly one first drop works whatever the rival answers, checked by dev-tests/gp-connect4-lap4.js). They open after C4PZ3_NEED Leaf Puzzles. Their own progress: `pz3` in wl-c4-rec. Index in c4Pz: C4PZ.length + i.
+const C4PZ3=[['2/1121//211/12/2/2',3],['/2/221112/12/2/11/',3],['2/21/211/121/12//2',3],['2/1/21/12/1112/221/2',3],['2/21/1/12122/1112/221/',3],['11212/211/21/22/11/12/22',3]], C4PZ3_NEED=6;
 // a board is seven columns, left to right, each written from the bottom up (1 = you, 2 = the rival); the number is the drops you get. Every board has exactly one first drop that works (checked by dev-tests/gp-connect4-lap2.js).
 const C4PZ=[['///111/2/2/2',1],['/11/1/122/2/2/',1],['/1/21/121122/212/2/1',1],['/12//112122/22/211/1',1],
   ['2/2/2/11/11/2/',2],['/2//12/121//',2],['22///11/1//2',2],['/1/21/21/2/1/2',2],['//112/122//21/',2],['/12/2/21/112/2/1',2],['//22/1112/21/121/2',2],['1/2212/1121/2/2/11212/',2]];
@@ -354,7 +356,7 @@ const c4Mount=(host,api,remount)=>{
   let V={size:'7x6',n:4}; try{Object.assign(V,JSON.parse(localStorage.getItem('wl-c4-var'))||{});}catch(e){}
   if(!/^(7x6|8x8|9x9|10x10)$/.test(V.size))V.size='7x6'; if(!(V.n>=1&&V.n<=6))V.n=4;
   if(!api._c4used){ c4Pz=-1; c4Keep=null; c4Pend=null; c4Bad=null; c4Two=[0,0,0]; c4TwoN=0; }
-  const PZI=c4Pz, PZ=PZI>=0?C4PZ[PZI]:null; if(PZ)V={size:'7x6',n:4};
+  const PZALL=C4PZ.concat(C4PZ3), PZI=c4Pz, PZ=PZI>=0?PZALL[PZI]:null, PINE=!!PZ&&PZI>=C4PZ.length, PJ=PZI-C4PZ.length; if(PZ)V={size:'7x6',n:4};
   const [K,R]=V.size.split('x').map(Number), N=Math.min(V.n,R,K);
   const CS=Math.min(58,Math.floor(420/K),Math.floor(420/R)), DS=CS-10, W=K*CS, H=R*CS, L=(480-W)/2, TOP=104;
   const b = board(host, C.cream); b.style.height=(TOP+H+184)+'px';
@@ -385,9 +387,10 @@ const c4Mount=(host,api,remount)=>{
   // records on this device; a save that cannot be read is never written over
   let REC={w:0,w4:0,l:0,d:0,bs:0,fast:0,g:0,beat:{},look:'leaf'}, recBad=false;
   try{ const raw=localStorage.getItem('wl-c4-rec'); if(raw){ const o=JSON.parse(raw); if(o&&typeof o=='object'&&!Array.isArray(o))Object.assign(REC,o); else recBad=true; } }catch(e){ recBad=true; }
-  if(!REC.beat||typeof REC.beat!='object')REC.beat={}; if(!REC.pz||typeof REC.pz!='object')REC.pz={};
+  if(!REC.beat||typeof REC.beat!='object')REC.beat={}; if(!REC.pz||typeof REC.pz!='object')REC.pz={}; if(!REC.pz3||typeof REC.pz3!='object'||Array.isArray(REC.pz3))REC.pz3={};
   const twoG=()=>(REC.tp&&typeof REC.tp=='object'&&REC.tp.g>0)?REC.tp.g:0;
   const pzCount=()=>C4PZ.filter((x,i)=>REC.pz[i]).length, pzOpen=()=>(REC.w||0)>=C4PZ_NEED;
+  const pz3Count=()=>C4PZ3.filter((x,i)=>REC.pz3[i]).length, pz3Open=()=>pzOpen()&&pzCount()>=C4PZ3_NEED, pzCan=i=>i<C4PZ.length?pzOpen():pz3Open();
   const saveRec=()=>{ if(recBad)return; try{localStorage.setItem('wl-c4-rec',JSON.stringify(REC));}catch(e){} };
   const lookOk=id=>{ const k=LOOKS.find(x=>x[0]==id); return !!k&&(REC.w4||0)>=k[2]&&(!k[3]||pzCount()>=k[3])&&(!k[4]||twoG()>=k[4]); };
   const myLook=()=>lookOk(REC.look)?REC.look:'leaf';
@@ -396,12 +399,12 @@ const c4Mount=(host,api,remount)=>{
   const mkDisc=(p,x)=>{ const d=el('div',{position:'absolute',left:x+'px',top:'0px',width:DS+'px',height:DS+'px',borderRadius:'50%',background:p==1?P1:P2,border:'2.5px solid '+INK,boxSizing:'border-box',boxShadow:'inset 0 -4px 0 rgba(0,0,0,.15)'});
     const m=el('div',{position:'absolute',left:'22%',top:'19%',width:'56%',height:'56%',pointerEvents:'none'}); m.dataset.gp='mark'; d.appendChild(m); d.dataset.p=p; setMark(d,p); return d; };
   { // 43e: a drawn backdrop behind the stand (two hills, pines, a sun, clouds, a plank table); a picture only, it takes no presses
-    const hh=H+74, gy=H+34, bgd=el('div',{position:'absolute',left:0,top:'52px',width:'480px',height:hh+'px',zIndex:0,pointerEvents:'none'}); bgd.dataset.gp='backdrop';
+    const hh=H+74, gy=H+34, bgd=el('div',{position:'absolute',left:0,top:'52px',width:'480px',height:hh+'px',zIndex:0,pointerEvents:'none'}); bgd.dataset.gp='backdrop'; bgd.dataset.dusk=PINE?1:0;
     const pine=(x,y,k)=>'<g transform="translate('+x+' '+y+') scale('+k+')"><path d="M-3 0v-9h6v9z" fill="#A8683A"/><path d="M0 -30l14 21h-28z" fill="#2F7D55"/><path d="M0 -44l10 17h-20z" fill="#3F8F5F"/></g>';
     const cloud=(x,y)=>'<path d="M'+x+' '+y+'h34a7 7 0 0 0 0-14a6 6 0 0 0-9-5a10 10 0 0 0-19 3a8 8 0 0 0-6 16z" fill="#FBF7EE"/>';
     bgd.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="480" height="'+hh+'" viewBox="0 0 480 '+hh+'" style="display:block" stroke="'+INK+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><defs><clipPath id="c4bgc"><rect x="7" y="2" width="466" height="'+(hh-4)+'" rx="13"/></clipPath></defs>'
-      +'<rect x="7" y="2" width="466" height="'+(hh-4)+'" rx="13" fill="#DDEBE0"/><g clip-path="url(#c4bgc)">'
-      +'<circle cx="418" cy="30" r="15" fill="#F6E3A1"/>'+cloud(60,34)+cloud(300,26)
+      +'<rect x="7" y="2" width="466" height="'+(hh-4)+'" rx="13" fill="'+(PINE?'#F3DCC2':'#DDEBE0')+'"/><g clip-path="url(#c4bgc)">'
+      +(PINE?'<circle cx="418" cy="31" r="17" fill="#E9A15B"/><path d="M150 20h44M166 30h52" fill="none" stroke="#C98A4B" stroke-width="2"/>':'<circle cx="418" cy="30" r="15" fill="#F6E3A1"/>')+cloud(60,34)+cloud(300,26)
       +'<path d="M0 '+(gy-70)+'Q90 '+(gy-150)+' 210 '+(gy-84)+'T490 '+(gy-110)+'V'+hh+'H0z" fill="#BCD4A8"/>'
       +'<path d="M0 '+(gy-20)+'Q130 '+(gy-74)+' 260 '+(gy-30)+'T490 '+(gy-46)+'V'+hh+'H0z" fill="#9CC27A"/>'
       +pine(21,gy-18,1.15)+pine(461,gy-26,1.25)+pine(40,gy-4,.8)+pine(444,gy-6,.75)
@@ -413,7 +416,11 @@ const c4Mount=(host,api,remount)=>{
   const landP=el('div',{position:'absolute',width:DS+'px',height:DS+'px',borderRadius:'50%',background:P1,opacity:0,transition:'opacity .15s'}); landP.dataset.gp='land'; under.append(colHi,landP);
   const status=el('div',{position:'absolute',top:'10px',left:L+'px',right:L+'px',display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:'16px',color:C.forest}); b.appendChild(status);
   const sL=el('span'); status.append(sL);
-  const help=el('div',{position:'absolute',top:'30px',left:L+'px',color:'#666',fontWeight:500,fontSize:'12px',lineHeight:1},(PZ?'Puzzle '+(PZI+1)+' of '+C4PZ.length+' · win in '+PZ[1]+(PZ[1]>1?' drops':' drop'):'Connect '+N+' on '+K+' x '+R)+(TOUCH?' · tap a column to drop a disc':' · click a column, or Left / Right and Space')); help.dataset.gp='line'; b.appendChild(help);
+  // 45e: in a puzzle, one small disc for every drop you still have
+  const pips=el('span',{display:PZ?'flex':'none',gap:'4px',alignItems:'center'}); pips.dataset.gp='pz-pips'; status.append(pips);
+  const paintPips=()=>{ if(!PZ)return; const left=Math.max(0,PZ[1]-(moves||0)); pips.dataset.left=left; pips.innerHTML=''; pips.title='Drops left: '+left;
+    for(let i=0;i<PZ[1];i++)pips.appendChild(el('span',{width:'14px',height:'14px',borderRadius:'50%',boxSizing:'border-box',border:'2px solid '+INK,background:i<left?P1:'transparent',opacity:i<left?1:.35})); };
+  const help=el('div',{position:'absolute',top:'30px',left:L+'px',color:'#666',fontWeight:500,fontSize:'12px',lineHeight:1},(PZ?(PINE?'Pine puzzle '+(PJ+1)+' of '+C4PZ3.length:'Puzzle '+(PZI+1)+' of '+C4PZ.length)+' · win in '+PZ[1]+(PZ[1]>1?' drops':' drop'):'Connect '+N+' on '+K+' x '+R)+(TOUCH?' · tap a column to drop a disc':' · click a column, or Left / Right and Space')); help.dataset.gp='line'; b.appendChild(help);
   const layer=el('div',{position:'absolute',left:L+'px',top:TOP+'px',width:W+'px',height:H+'px',zIndex:1}); b.appendChild(layer);
   const plate=el('div',{position:'absolute',left:L+'px',top:TOP+'px',width:W+'px',height:H+'px',zIndex:2,borderRadius:'12px',
     backgroundImage:'radial-gradient(circle at center, transparent '+(DS/2-2.5)+'px, '+INK+' '+(DS/2-1.5)+'px, '+INK+' '+(DS/2+.5)+'px, '+C.blue+' '+(DS/2+1.5)+'px)',backgroundSize:CS+'px '+CS+'px',boxShadow:'0 8px 0 #01335e'}); b.appendChild(plate);
@@ -440,7 +447,7 @@ const c4Mount=(host,api,remount)=>{
   vrow.dataset.gp='vrow';
   const row4=el('div',{position:'absolute',left:'12px',right:'12px',top:(TOP+H+144)+'px',height:'26px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:'8px'}); b.appendChild(row4);
   const recL=el('div',{fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.06em',whiteSpace:'nowrap'}); recL.dataset.gp='rec';
-  const helpB=el('button',{border:'none',borderRadius:'999px',padding:'5px 12px',fontFamily:A.font,fontWeight:700,fontSize:'12px',cursor:'pointer',background:C.forest,color:'#fff',whiteSpace:'nowrap',flexShrink:0},'How to play'); helpB.dataset.gp='help';
+  const helpB=el('button',{border:'none',borderRadius:'999px',padding:'5px 12px',fontFamily:A.font,fontWeight:700,fontSize:'12px',cursor:'pointer',background:C.forest,color:'#fff',whiteSpace:'nowrap',flexShrink:0},TOUCH?'How to play':'How to play (H)'); helpB.dataset.gp='help';
   const pzB=el('button',{border:'none',borderRadius:'999px',padding:'5px 12px',fontFamily:A.font,fontWeight:700,fontSize:'12px',cursor:'pointer',background:'#A8683A',color:'#fff',whiteSpace:'nowrap',flexShrink:0,marginLeft:'auto'},'Puzzles'); pzB.dataset.gp='pz-btn';
   row4.append(recL,pzB,helpB);
   if(PZ){ ctl.style.display='none'; vrow.style.display='none'; pzB.style.display='none';
@@ -448,7 +455,7 @@ const c4Mount=(host,api,remount)=>{
     const pb=(t,k,bg,fn)=>{ const x=el('button',{border:'none',borderRadius:'999px',padding:'6px 14px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:'pointer',background:bg,color:'#fff',whiteSpace:'nowrap'},t); x.dataset.gp=k; x.onclick=e=>{ e.stopPropagation(); x.blur(); fn(); }; return x; };
     prow.append(pb('Back to game','pz-back',C.forest,()=>pzBack()),pb('Start again','pz-retry','#A8683A',()=>{ A.sfx('blip'); restart(); }),pb('All puzzles','pz-all','#A8683A',()=>openHelp(1))); b.appendChild(prow);
     const pn=el('div',{position:'absolute',left:'12px',right:'12px',top:(TOP+H+108)+'px',textAlign:'center',fontSize:'12px',fontWeight:500,color:'#666',lineHeight:1.3},'Puzzles give no score and no tickets. A game you were in the middle of is kept.'); pn.dataset.gp='pz-note'; b.appendChild(pn); }
-  const paintRec=()=>{ recL.textContent=PZ?'PUZZLES SOLVED '+pzCount()+' OF '+C4PZ.length:mode=='two'?'LIME '+c4Two[0]+' · PINK '+c4Two[1]+' · NO SCORE':mode=='play'?'WINS '+(REC.w||0)+' · STREAK '+(streak||0)+' · BEST STREAK '+(REC.bs||0):'WATCHING · NO SCORE'; };
+  const paintRec=()=>{ recL.textContent=PINE?'PINE PUZZLES SOLVED '+pz3Count()+' OF '+C4PZ3.length:PZ?'PUZZLES SOLVED '+pzCount()+' OF '+C4PZ.length:mode=='two'?'LIME '+c4Two[0]+' · PINK '+c4Two[1]+' · NO SCORE':mode=='play'?'WINS '+(REC.w||0)+' · STREAK '+(streak||0)+' · BEST STREAK '+(REC.bs||0):'WATCHING · NO SCORE'; };
   const firstSeg=grp('You go',segBox([['1st',true],['2nd',false]],()=>first,v=>{first=v;store('wl-c4-first',v?'1':'0');}));
   const sel=el('select',{border:'none',borderRadius:'999px',padding:'5px 8px',fontFamily:A.font,fontWeight:700,fontSize:'12px',color:C.forest,background:'#fff',cursor:'pointer',maxWidth:'132px'});
   Object.entries({easy:'Easy CPU',normal:'Normal CPU',hard:'Hard CPU',littletimmy:'Little Timmy',jimmy:'Jimmy',timmy:'Timmy',baubau:'Lord Emperor Bau Bau',thetimmy:'THE TIMMY'}).forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);});
@@ -475,17 +482,19 @@ const c4Mount=(host,api,remount)=>{
   const liveSnap=()=>mode=='play'&&!PZ&&!done&&moves>0&&g?{g:g.map(r=>r.slice()),moves,streak,turn:busy?3-turn:turn,n:N}:null;
   const snapFn=()=>PZ?((c4Keep&&c4Keep.snap)||c4Pend||c4Bad||null):(liveSnap()||c4Pend||c4Bad||null);
   const swapBoard=()=>{ const sn=liveSnap(); if(sn)c4Pend=sn; remount(); };   // 41l: the game you leave waits on its own board
-  const pzGo=i=>{ if(quizUp||!pzOpen()||!C4PZ[i])return false; if(c4Pz<0)c4Keep={snap:liveSnap(),streak}; c4Pz=i; A.sfx('blip'); remount(); return true; };
+  const pzGo=i=>{ if(quizUp||!PZALL[i]||!pzCan(i))return false; if(c4Pz<0)c4Keep={snap:liveSnap(),streak}; c4Pz=i; A.sfx('blip'); remount(); return true; };
   const pzBack=()=>{ if(!PZ)return; c4Pz=-1; A.sfx('blip'); remount(); };
   const pzDone=who=>{ const won=who==1; let note='';
-    if(won){ A.sfx('win'); if(!REC.pz[PZI]){ const was=pzCount(); REC.pz[PZI]=1; saveRec(); if(was<C4PZ_DISC&&pzCount()>=C4PZ_DISC)note='New disc: Mushroom (pick it in How to play)'; } } else A.sfx('over');
+    let note2='';
+    if(won){ A.sfx('win'); if(PINE){ if(!REC.pz3[PJ]){ REC.pz3[PJ]=1; saveRec(); if(pz3Count()>=C4PZ3.length)note='Every Pine Puzzle solved: the pine badge is on the Puzzles page'; } }
+      else if(!REC.pz[PZI]){ const was=pzCount(); REC.pz[PZI]=1; saveRec(); if(was<C4PZ_DISC&&pzCount()>=C4PZ_DISC)note='New disc: Mushroom (pick it in How to play)'; if(was<C4PZ3_NEED&&pzCount()>=C4PZ3_NEED)note2='The Pine Puzzles are open: six boards won in 3 drops'; } } else A.sfx('over');
     paintRec(); tos.push(setTimeout(()=>{ if(!live)return;
       const o=el('div',{position:'absolute',inset:0,background:'rgba(1,86,64,.9)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'10px',color:'#fff',textAlign:'center',zIndex:5,padding:'20px',boxSizing:'border-box',borderRadius:'inherit'}); o.dataset.ov=1; o.dataset.gp='pz-end'; o.dataset.won=won?1:0;
       o.append(el('div',{fontSize:'34px',fontWeight:700,lineHeight:1.05},won?'SOLVED':'NOT THIS TIME'),
-        el('div',{fontSize:'15px',fontWeight:500,maxWidth:'380px',lineHeight:1.35},won?'Puzzle '+(PZI+1)+' · '+pzCount()+' of '+C4PZ.length+' solved'+(pzCount()>=C4PZ.length?' · that is every one':''):who==2?'The rival got four in a row first.':'That drop does not win in '+PZ[1]+(PZ[1]>1?' drops.':' drop.')+' The board is put back as it was.'));
-      if(note)o.append(el('div',{fontSize:'14px',fontWeight:700,color:'#F9BF01'},note));
+        el('div',{fontSize:'15px',fontWeight:500,maxWidth:'380px',lineHeight:1.35},won?(PINE?'Pine puzzle '+(PJ+1)+' · '+pz3Count()+' of '+C4PZ3.length+' solved'+(pz3Count()>=C4PZ3.length?' · that is every one':''):'Puzzle '+(PZI+1)+' · '+pzCount()+' of '+C4PZ.length+' solved'+(pzCount()>=C4PZ.length?' · that is every one':'')):who==2?'The rival got four in a row first.':'That drop does not win in '+PZ[1]+(PZ[1]>1?' drops.':' drop.')+' The board is put back as it was.'));
+      if(note)o.append(el('div',{fontSize:'14px',fontWeight:700,color:'#F9BF01'},note)); if(note2){ const n2=el('div',{fontSize:'14px',fontWeight:700,color:'#F9BF01'},note2); n2.dataset.gp='pz-note2'; o.append(n2); }
       const ob=(t,k,bg,col,fn)=>{ const x=el('button',{fontFamily:A.font,fontWeight:700,fontSize:'15px',padding:'10px 20px',borderRadius:'999px',border:'none',background:bg,color:col,cursor:'pointer'},t); x.dataset.gp=k; x.onclick=e=>{ e.stopPropagation(); fn(); }; return x; };
-      const nx=(PZI+1)%C4PZ.length, rowB=el('div',{display:'flex',gap:'8px',flexWrap:'wrap',justifyContent:'center',marginTop:'8px'});
+      const nx=pzCan(PZI+1)&&PZALL[PZI+1]?PZI+1:PINE?C4PZ.length:0, rowB=el('div',{display:'flex',gap:'8px',flexWrap:'wrap',justifyContent:'center',marginTop:'8px'});
       if(won)rowB.append(ob('Next puzzle','pz-next',C.lime,C.forest,()=>pzGo(nx))); else rowB.append(ob('Try again','pz-again',C.lime,C.forest,()=>{ A.sfx('blip'); restart(); }));
       rowB.append(ob('All puzzles','pz-all2','#FBF7EE',C.forest,()=>openHelp(1)),ob('Back to game','pz-back2','#FBF7EE',C.forest,()=>pzBack())); o.append(rowB);
       b.appendChild(o); pzEl=o; pzAt=Date.now(); },won?1100:700)); };
@@ -543,7 +552,7 @@ const c4Mount=(host,api,remount)=>{
         el('div',{fontFamily:"'Cinzel Decorative',serif",fontWeight:900,fontSize:'30px',lineHeight:1.15,color:C.gold,textShadow:'0 3px 0 #7a5200'},'LORD EMPEROR BAU BAU')); }
     o.appendChild(wrap); const sm=el('div',{color:blood?'#f3c9cf':'#E9D9FF',fontSize:'15px',fontWeight:500,marginTop:blood?'70px':'18px',opacity:0,transition:'opacity .5s'},small); o.appendChild(sm);
     b.appendChild(o); tos.push(setTimeout(()=>{ sm.style.opacity=1; o.appendChild(btn(label,restart)); },1700)); };
-  const finish=(who,cells)=>{ done=true; ghost.style.opacity=0; paintAim(); paintUndo();
+  const finish=(who,cells)=>{ done=true; ghost.style.opacity=0; paintAim(); paintUndo(); paintPips();
     if(cells){ lastR.style.opacity=0; const cs=cells.slice().sort((x,y)=>x[1]-y[1]||x[0]-y[0]);
       cs.forEach(([r,c],i)=>{ tos.push(setTimeout(()=>{ if(!live)return; const w=el('div',{position:'absolute',left:(c*CS+5)+'px',top:(r*CS+5)+'px',width:DS+'px',height:DS+'px',borderRadius:'50%',border:'4px solid #F9BF01',boxShadow:'0 0 0 2px '+INK+', inset 0 0 0 2px '+INK,boxSizing:'border-box'}); w.dataset.gp='win'; fx.appendChild(w); if(i<8)A.tone(440*Math.pow(1.122,i*2),.09,'triangle',.07);
           if(!A.lowFx&&(mode!='play'||who==1)) for(let k=0;k<5;k++){ const a=Math.random()*6.283, dd=CS*(.6+Math.random()*.7), sp=el('div',{position:'absolute',left:(c*CS+CS/2-4)+'px',top:(r*CS+CS/2-4)+'px',width:'8px',height:'8px',borderRadius:k%2?'50%':'2px',background:k%2?'#F9BF01':'#FBF7EE',border:'1.5px solid '+INK,transition:'transform .6s cubic-bezier(.2,.7,.3,1), opacity .6s ease-in'}); sp.dataset.gp='spark';
@@ -568,7 +577,7 @@ const c4Mount=(host,api,remount)=>{
       splash(b,big,small,label,restart); b.lastChild.dataset.ov=1; },1100)); };
   const after=(p,r,c)=>{ const w=winAt(g,p,r,c); if(w)return finish(p,w); if(PZ&&p==1&&moves>=PZ[1])return finish(0); if(g[0].every(x=>x))return finish(0); next(3-p); };
   const next=p=>{ turn=p; ghost.style.background=p==1?P1:P2; setMark(ghost,p); paintAim();
-    paintUndo(); if(human(p)){ sL.textContent=mode=='two'?(p==1?'Lime to move':'Pink to move')+' · take turns':PZ?(PZ[1]-moves>1?'Your move · win in '+(PZ[1]-moves)+' drops':'Your move · one drop to win'):'Your move · you are lime'; return; }
+    paintUndo(); paintPips(); if(human(p)){ sL.textContent=mode=='two'?(p==1?'Lime to move':'Pink to move')+' · take turns':PZ?(PZ[1]-moves>1?'Your move · win in '+(PZ[1]-moves)+' drops':'Your move · one drop to win'):'Your move · you are lime'; return; }
     sL.textContent=PZ?'The rival answers':nameOf(p)+' is thinking…';
     tos.push(setTimeout(()=>{ if(!live||done)return; const cc=pickFor(p,sides[p]); aimAt(cc);
       tos.push(setTimeout(()=>dropDisc(cc,p,rr=>{ const w=winAt(g,p,rr,cc); if(!w){ if(threatFor(p))talk(sides[p],'threat',.7); else talk(sides[p],'move',mode=='watch'?.3:.4); } after(p,rr,cc); }),180/A.speed)); },(mode=='watch'?420:260)/A.speed)); };
@@ -600,31 +609,47 @@ const c4Mount=(host,api,remount)=>{
     if(!human(turn)||done)return; pid=e.pointerId; try{hit.setPointerCapture(pid);}catch(x){} aimAt(colAt(e)); });
   hit.addEventListener('pointerup',e=>{ if(e.pointerId!==pid)return; pid=null; const bx=hit.getBoundingClientRect(); if(e.clientX<bx.left-24||e.clientX>bx.right+24||e.clientY<bx.top-40||e.clientY>bx.bottom+40)return; play(); });
   hit.addEventListener('pointercancel',()=>{ pid=null; });
-  const offK=A.keys(e=>{ if(helpEl||!human(turn)||done)return; const k=e.key.length==1?e.key.toLowerCase():e.key; if(k=='ArrowLeft'||k=='a')aimAt(aim-1); else if(k=='ArrowRight'||k=='d')aimAt(aim+1); else if(k==' '||k=='ArrowDown'||k=='Enter'||k=='s'){ if(!e.repeat)play(); } else if(k=='z'&&mode=='two'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)undo(); });
+  const offK=A.keys(e=>{ const k=e.key.length==1?e.key.toLowerCase():e.key;
+    // 45e: H opens How to play on the page of what you are in (never over a Learning question)
+    if(k=='h'){ const tg=e.target, typing=!!tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName||'')||tg.isContentEditable); if(!helpEl&&!quizUp&&!typing&&live&&b.isConnected&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ openHelp(PZ?1:mode=='two'?2:0); kbd=true; } return; }
+    if(helpEl||!human(turn)||done)return; if(k=='ArrowLeft'||k=='a')aimAt(aim-1); else if(k=='ArrowRight'||k=='d')aimAt(aim+1); else if(k==' '||k=='ArrowDown'||k=='Enter'||k=='s'){ if(!e.repeat)play(); } else if(k=='z'&&mode=='two'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)undo(); });
   // How to play card: Escape, Enter, Space or Got it leave it first
-  let helpEl=null;
+  let helpEl=null, kbd=false;
   const closeHelp=()=>{ if(helpEl){ helpEl.remove(); helpEl=null; } };
   const repaintLime=()=>{ [...layer.children].forEach(d=>{ if(d.dataset.p=='1')setMark(d,1); }); if(turn==1||!turn)setMark(ghost,1); };
   let helpPage=0;
   const openHelp=pg=>{ if(pg!=null)helpPage=pg==2?2:pg?1:0; if(helpEl)closeHelp();
     helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,40,30,.55)',zIndex:30,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'inherit'}); helpEl.dataset.gp='card';
     const card=el('div',{background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'16px',padding:'12px 14px',width:'452px',maxHeight:'calc(100% - 20px)',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'});
+    if(!document.getElementById('wl-c4-ring')){ const st=document.createElement('style'); st.id='wl-c4-ring'; st.textContent='[data-gp=card] [data-live]:focus-visible{outline:3px solid #C8553D;outline-offset:2px}'; document.head.appendChild(st); }
     card.onclick=e=>e.stopPropagation(); let dn=false; helpEl.addEventListener('pointerdown',e=>{ dn=e.target===helpEl; }); helpEl.onclick=e=>{ if(e.target===helpEl&&dn)closeHelp(); dn=false; };
     const line=(h,t)=>{ const d=el('div',{fontSize:'12.5px',lineHeight:1.3,margin:'0 0 5px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
     { const tabs=el('div',{display:'flex',gap:'6px',margin:'0 0 7px'}); [['How to play',0],['Puzzles',1],['Two players',2]].forEach(([t,i])=>{ const on=helpPage==i, x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'3px 14px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:'pointer',background:on?C.forest:'#EDE9D8',color:on?'#fff':C.forest},t); x.dataset.gp='c4-tab'+i; x.dataset.on=on?1:0; x.dataset.live=1; x.onclick=e=>{ e.stopPropagation(); if(helpPage!=i){ A.sfx('blip'); openHelp(i); if(!e.detail&&helpEl){ const t=helpEl.querySelector('[data-gp=c4-tab'+i+']'); if(t)try{t.focus();}catch(x){} } } }; tabs.appendChild(x); }); card.appendChild(tabs); }
-    const okB=()=>{ const ok=el('button',{display:'block',margin:'9px auto 0',border:'none',borderRadius:'999px',padding:'6px 22px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:'pointer',background:C.forest,color:'#fff'},'Got it'); ok.dataset.gp='ok'; ok.onclick=closeHelp; card.appendChild(ok); helpEl.appendChild(card); b.appendChild(helpEl); };
+    const okB=()=>{ const ok=el('button',{display:'block',margin:'9px auto 0',border:'none',borderRadius:'999px',padding:'6px 22px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:'pointer',background:C.forest,color:'#fff'},'Got it'); ok.dataset.gp='ok'; ok.dataset.live=1; ok.onclick=closeHelp; card.appendChild(ok); helpEl.appendChild(card); b.appendChild(helpEl); };
     if(helpPage==1){ card.dataset.gp='c4-pg1';
       line('Leaf Puzzles.','Each board has one drop that works. Find it. The first four are won in 1 drop. After that you get 2 drops: your first one must leave the rival no way out, whatever it answers.');
       line('No score.','Puzzles give no score and no tickets, and the Hint button rests. A game you were in the middle of is kept and waits for you.');
       const open=pzOpen();
       if(!open){ const lk=el('div',{fontSize:'12.5px',fontWeight:700,margin:'2px 0 6px',color:'#A8683A'},'Win '+C4PZ_NEED+' rounds of Connect 4 to open the puzzles ('+(REC.w||0)+' so far).'); lk.dataset.gp='c4-pzlock'; card.appendChild(lk); }
       const pg=el('div',{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'5px',margin:'4px 0 0'});
-      C4PZ.forEach((z,i)=>{ const dnn=!!REC.pz[i], cur=PZI==i, x=el('button',{border:(cur?'3px':'1.5px')+' solid '+INK,borderRadius:'10px',background:dnn?'#DDEBC4':'#EDE9D8',padding:'4px 4px',fontFamily:A.font,fontWeight:700,fontSize:'12px',color:C.forest,cursor:open?'pointer':'default',display:'flex',alignItems:'center',gap:'6px',opacity:open?1:.55,textAlign:'left'}); x.dataset.pz=i; x.dataset.open=open?1:0; x.dataset.done=dnn?1:0;
+      C4PZ.forEach((z,i)=>{ const dnn=!!REC.pz[i], cur=PZI==i, x=el('button',{border:(cur?'3px':'1.5px')+' solid '+INK,borderRadius:'10px',background:dnn?'#DDEBC4':'#EDE9D8',padding:'4px 4px',fontFamily:A.font,fontWeight:700,fontSize:'12px',color:C.forest,cursor:open?'pointer':'default',display:'flex',alignItems:'center',gap:'6px',opacity:open?1:.55,textAlign:'left'}); x.dataset.pz=i; x.dataset.open=open?1:0; x.dataset.done=dnn?1:0; if(open)x.dataset.live=1;
         const ic=el('div',{width:'24px',height:'24px',flexShrink:0}); ic.innerHTML=sv(dnn?'<circle cx="12" cy="12" r="9.5" fill="#8FBF5A"/><path d="M7.5 12.5l3 3 6-7" fill="none" stroke-width="2.6"/>':'<circle cx="12" cy="12" r="9.5" fill="#FBF7EE"/><path d="M9 9.5c0-4 6-4 6 0 0 2.2-3 2.3-3 4.6" fill="none"/><circle cx="12" cy="17.6" r=".7" fill="'+INK+'"/>');
         const tx=el('div',{lineHeight:1.15}); tx.append(el('div',{},'Puzzle '+(i+1)),el('div',{fontWeight:500,fontSize:'10.5px',color:'#555'},dnn?'Solved':'Win in '+z[1])); x.append(ic,tx);
         x.onclick=e=>{ e.stopPropagation(); if(!open){ A.sfx('bad'); return; } closeHelp(); pzGo(i); }; pg.appendChild(x); });
       card.appendChild(pg);
       const tot=el('div',{fontSize:'12px',fontWeight:700,margin:'7px 0 0'},'Solved '+pzCount()+' of '+C4PZ.length+' · '+C4PZ_DISC+' solved earn the Mushroom disc'); tot.dataset.gp='c4-pztot'; card.appendChild(tot);
+      { // 45e: the Pine Puzzles (won in 3 drops)
+        const o3=pz3Open(), all3=pz3Count()>=C4PZ3.length, hd=el('div',{display:'flex',alignItems:'center',gap:'7px',margin:'9px 0 3px',fontSize:'12.5px',lineHeight:1.3}); hd.dataset.gp='c4-pz3head';
+        const pi=el('div',{width:'26px',height:'26px',flexShrink:0}); pi.innerHTML=sv(all3?'<circle cx="12" cy="12" r="10.5" fill="#F9BF01"/><path d="M11 19.5v-3h2v3z" fill="#A8683A" stroke-width="1.4"/><path d="M12 9.5l5 7H7z" fill="#2F7D55" stroke-width="1.4"/><path d="M12 4.5l3.6 6H8.4z" fill="#3F8F5F" stroke-width="1.4"/>':MARK.pine); pi.dataset.gp='c4-pz3badge'; pi.dataset.all=all3?1:0;
+        const ht=el('div',{}); ht.append(el('b',{},'Pine Puzzles. '),document.createTextNode('Six harder boards. You get 3 drops: again only one first drop works, and your second drop has to keep the rival with no way out.')); hd.append(pi,ht); card.appendChild(hd);
+        if(!o3){ const lk=el('div',{fontSize:'12.5px',fontWeight:700,margin:'2px 0 5px',color:'#A8683A'},'Solve '+C4PZ3_NEED+' Leaf Puzzles to open them ('+pzCount()+' so far).'); lk.dataset.gp='c4-pz3lock'; card.appendChild(lk); }
+        const g3=el('div',{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:'5px',margin:'4px 0 0'});
+        C4PZ3.forEach((z,i)=>{ const dnn=!!REC.pz3[i], cur=PINE&&PJ==i, x=el('button',{border:(cur?'3px':'1.5px')+' solid '+INK,borderRadius:'10px',background:dnn?'#DDEBC4':'#EDE9D8',padding:'4px 2px 3px',fontFamily:A.font,fontWeight:700,fontSize:'12px',color:C.forest,cursor:o3?'pointer':'default',display:'flex',flexDirection:'column',alignItems:'center',gap:'1px',opacity:o3?1:.55}); x.dataset.pz3=i; x.dataset.open=o3?1:0; x.dataset.done=dnn?1:0; if(o3)x.dataset.live=1;
+          const ic=el('div',{width:'24px',height:'24px'}); ic.innerHTML=sv(dnn?'<circle cx="12" cy="12" r="9.5" fill="#8FBF5A"/><path d="M7.5 12.5l3 3 6-7" fill="none" stroke-width="2.6"/>':MARK.pine);
+          x.append(ic,el('div',{lineHeight:1.1},'Pine '+(i+1)),el('div',{fontWeight:500,fontSize:'10.5px',color:'#555',lineHeight:1.1},dnn?'Solved':'Win in 3'));
+          x.onclick=e=>{ e.stopPropagation(); if(!o3){ A.sfx('bad'); return; } closeHelp(); pzGo(C4PZ.length+i); }; g3.appendChild(x); });
+        card.appendChild(g3);
+        const t3=el('div',{fontSize:'12px',fontWeight:700,margin:'6px 0 0'},'Pine Puzzles solved '+pz3Count()+' of '+C4PZ3.length+(all3?' · the gold pine badge is yours':'')); t3.dataset.gp='c4-pz3tot'; card.appendChild(t3); }
       okB(); return; }
     if(helpPage==2){ card.dataset.gp='c4-pg2';
       line('Two players.','Two people share this device and take turns: one is lime, the other is pink. Lime drops first in the first round, then the colours take turns to start.');
@@ -646,6 +671,7 @@ const c4Mount=(host,api,remount)=>{
     line('Rounds.','A quick win scores more, and every win in a row adds 50. A full board scores 50. A white ring marks the last disc played.');
     line('Rival.','The Options button at the top picks how strong the rival is. The Hint button lights up a good column.');
     line('Under the board.','Board and Connect switch boards; a game you leave waits on its own board. You go picks who starts. 2 players lets two people take turns on this device, and Watch AIs lets two computer players face each other; both score nothing.');
+    if(!TOUCH)line('Keys.','H opens and closes this card (on the page of what you are playing). Tab and Shift+Tab walk its buttons, Enter presses the one with the red ring.');
     card.appendChild(el('div',{fontSize:'12.5px',fontWeight:700,margin:'6px 0 4px'},'Your records on this device'));
     const grid=el('div',{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'4px',fontSize:'11.5px',fontWeight:700,textAlign:'center'});
     [['Wins',REC.w||0,'w'],['Losses',REC.l||0,'l'],['Full boards',REC.d||0,'d'],['Best streak',REC.bs||0,'bs'],['Fastest win, 7 x 6',REC.fast?REC.fast+' moves':'-','fast'],['Rivals beaten',Object.keys(REC.beat).filter(k=>C4AI[k]).length+' of '+Object.keys(C4AI).length,'beat']].forEach(([t,v,k])=>{
@@ -654,21 +680,24 @@ const c4Mount=(host,api,remount)=>{
     card.appendChild(el('div',{fontSize:'12.5px',fontWeight:700,margin:'7px 0 4px'},'Your disc (earned by wins at Connect 4 or more: '+(REC.w4||0)+' so far)'));
     const lrow=el('div',{display:'grid',gridTemplateColumns:'repeat('+LOOKS.length+',1fr)',gap:'3px'}); card.appendChild(lrow);
     const paintLooks=()=>{ lrow.innerHTML=''; LOOKS.forEach(([id,nm,need,nPz,nTwo])=>{ const have=lookOk(id), on=myLook()==id;
-        const x=el('button',{border:(on?'3px':'1.5px')+' solid '+INK,borderRadius:'10px',background:on?'#F6E3A1':'#EDE9D8',padding:'5px 2px 4px',fontFamily:A.font,fontWeight:700,fontSize:'11px',color:C.forest,cursor:have?'pointer':'default',display:'flex',flexDirection:'column',alignItems:'center',gap:'2px',opacity:have?1:.55}); x.dataset.look=id; x.dataset.have=have?1:0;
+        const x=el('button',{border:(on?'3px':'1.5px')+' solid '+INK,borderRadius:'10px',background:on?'#F6E3A1':'#EDE9D8',padding:'5px 2px 4px',fontFamily:A.font,fontWeight:700,fontSize:'11px',color:C.forest,cursor:have?'pointer':'default',display:'flex',flexDirection:'column',alignItems:'center',gap:'2px',opacity:have?1:.55}); x.dataset.look=id; x.dataset.have=have?1:0; if(have)x.dataset.live=1;
         const dv=el('div',{width:'30px',height:'30px',borderRadius:'50%',background:P1,border:'2.5px solid '+INK,boxSizing:'border-box',position:'relative'}), mk=el('div',{position:'absolute',left:'20%',top:'18%',width:'60%',height:'60%'}); mk.innerHTML=sv(MARK[id]); dv.appendChild(mk);
-        x.append(dv,el('span',{},nm),el('span',{fontWeight:500,fontSize:'10px',color:'#555'},have?(on?'In use':'Tap to use'):nTwo?nTwo+' two-player':nPz?C4PZ_DISC+' puzzles':need+' wins')); x.onclick=e=>{ e.stopPropagation(); if(!have){A.sfx('bad');return;} REC.look=id; saveRec(); A.sfx('blip'); repaintLime(); paintLooks(); }; lrow.appendChild(x); }); };
+        x.append(dv,el('span',{},nm),el('span',{fontWeight:500,fontSize:'10px',color:'#555'},have?(on?'In use':'Tap to use'):nTwo?nTwo+' two-player':nPz?C4PZ_DISC+' puzzles':need+' wins')); x.onclick=e=>{ e.stopPropagation(); if(!have){A.sfx('bad');return;} REC.look=id; saveRec(); A.sfx('blip'); repaintLime(); paintLooks(); if(!e.detail){ const t=lrow.querySelector('[data-look='+id+']'); if(t)try{t.focus();}catch(x){} } }; lrow.appendChild(x); }); };
     paintLooks();
     okB(); };
   helpB.onclick=e=>{ e.stopPropagation(); helpB.blur(); openHelp(0); };
   pzB.onclick=e=>{ e.stopPropagation(); pzB.blur(); openHelp(1); };
   const kd=e=>{ if(!helpEl&&pzEl&&pzEl.isConnected){ if(e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(!e.repeat&&Date.now()-pzAt>500)pzEl.querySelector('button').click(); } return; }
     if(!helpEl)return; e.stopPropagation(); e.stopImmediatePropagation();
+    // 45e: Tab stays inside the card and walks its buttons; H closes the card
+    if(e.key=='Tab'){ e.preventDefault(); const Ls=[...helpEl.querySelectorAll('[data-live]')]; if(Ls.length){ let i=Ls.indexOf(document.activeElement); i=i<0?(e.shiftKey?Ls.length-1:0):(i+(e.shiftKey?-1:1)+Ls.length)%Ls.length; kbd=true; try{Ls[i].focus();}catch(x){} } return; }
+    if((e.key=='h'||e.key=='H')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault(); if(!e.repeat)closeHelp(); return; }
     // 43e: Enter or Space on a card button reached with Tab presses that button (it used to close the card)
     if(e.key=='Enter'||e.key==' '){ const fe=document.activeElement; let fv=false; try{ fv=!!fe&&helpEl.contains(fe)&&fe.tagName=='BUTTON'&&fe.matches(':focus-visible'); }catch(x){} if(fv)return; }
     if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); closeHelp(); } };
   window.addEventListener('keydown',kd,true);
   const paintBoard=()=>{ layer.innerHTML=''; g.forEach((row,r)=>row.forEach((p,c)=>{ if(!p)return; const d=mkDisc(p,c*CS+5); d.style.transform='translateY('+(r*CS+5)+'px)'; d.dataset.rc=r+','+c; layer.appendChild(d); })); };
-  A._dbg=A._dbg||{}; A._dbg.c4=()=>({K,R,N,g:g.map(r=>r.slice()),turn,busy,done,moves,streak,aim,mode,rival:pinkId,help:!!helpEl,rec:REC,look:myLook(),pz:PZI,pzOpen:pzOpen(),pzCount:pzCount(),pzList:C4PZ,pend:!!c4Pend,bad:!!c4Bad,keep:!!c4Keep,helpPage,quizUp,snapNow:()=>snapFn(),pzGo:i=>pzGo(i),pzBack:()=>pzBack(),say:id=>talk(id,'start'),helpPg:pg=>openHelp(pg),two:c4Two.slice(),twoN:c4TwoN,twoG:twoG(),hist:hist.slice(),undo:()=>undo(),splash:k=>bigSplash(k,'test','Rematch'),
+  A._dbg=A._dbg||{}; A._dbg.c4=()=>({K,R,N,g:g.map(r=>r.slice()),turn,busy,done,moves,streak,aim,mode,rival:pinkId,help:!!helpEl,rec:REC,look:myLook(),pz:PZI,pzOpen:pzOpen(),pzCount:pzCount(),pzList:C4PZ,pz3List:C4PZ3,pine:PINE,pz3Count:pz3Count(),pz3Open:pz3Open(),kbd,foc:(document.activeElement&&document.activeElement.dataset&&(document.activeElement.dataset.gp||document.activeElement.dataset.pz||document.activeElement.dataset.look))||'',pend:!!c4Pend,bad:!!c4Bad,keep:!!c4Keep,helpPage,quizUp,snapNow:()=>snapFn(),pzGo:i=>pzGo(i),pzBack:()=>pzBack(),say:id=>talk(id,'start'),helpPg:pg=>openHelp(pg),two:c4Two.slice(),twoN:c4TwoN,twoG:twoG(),hist:hist.slice(),undo:()=>undo(),splash:k=>bigSplash(k,'test','Rematch'),
     set:(bd,mv)=>{ tos.forEach(clearTimeout); tos=[]; cancelAnimationFrame(raf); [...b.children].forEach(x=>x.dataset.ov&&x.remove()); [...fx.children].forEach(x=>x!=lastR&&x.remove()); g=bd.map(r=>r.slice()); moves=mv||0; done=false; busy=false; ghost.style.opacity=1; paintBoard(); next(1); }});
   api.snap&&api.snap(snapFn);
   if(!api._c4used){ api._c4used=true; const RS=api.resume; if(RS){ if(okSnap(RS))c4Pend=JSON.parse(JSON.stringify(RS)); else c4Bad=RS; } }
