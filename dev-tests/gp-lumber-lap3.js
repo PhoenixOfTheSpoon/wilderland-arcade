@@ -30,7 +30,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=lj-hstart]', {force:true}); await p.waitForTimeout(150); ok('the locked start button does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
  await p.click('[data-gp=lj-tab0]'); await p.waitForTimeout(450); c = await card(p);
- ok('How to play: six looks that fit their buttons, the Enter line, and the page fits', c && c.sks == 'plain1,green0,hat0,gold0,fall0,night0' && /Hollow 50/.test(c.txt) && /or Enter, pauses/.test(c.txt) && c.skFit && c.sh <= c.ch + 1 && c.okVis, c);
+ ok('How to play: six looks that fit their buttons, the Enter line, and the page fits', c && c.sks == 'plain1,green0,hat0,gold0,fall0,night0,crown0' && /Hollow 50/.test(c.txt) && /or Enter, pauses/.test(c.txt) && c.skFit && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  ok('after a mouse click on a tab, Space closes the card (it does not press the tab again)', await (async () => { await p.keyboard.press(' '); await p.waitForTimeout(150); return !(await hasCard(p)) && (await H('return g.st')) == 'ready'; })());
  // H, Tab, Enter and Space on the card
@@ -119,9 +119,9 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('in the hollow the page shows its records and the way back', c && c.stTxt == 'Back to Lumber Jump' && c.open == '1' && c.hrec.startsWith(hb1 + ',2,') && c.sh <= c.ch + 1 && c.foc == 'lj-tab2', c);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(450); c = await card(p);
- ok('How to play shows the Night Watch look open and picked', c && c.sks == 'plain1,green1,hat0,gold0,fall0,night1' && c.skFit && c.sh <= c.ch + 1, c);
+ ok('How to play shows the Night Watch look open and picked', c && c.sks == 'plain1,green1,hat0,gold0,fall0,night1,crown0' && c.skFit && c.sh <= c.ch + 1, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-13.png'), clip:clip(B)});
- await p.click('[data-sk=plain]'); await p.waitForTimeout(450); ok('another look can be picked, the earned one stays open', (await H('return g.skin')) == 'plain' && (await card(p)).sks.endsWith('night1'));
+ await p.click('[data-sk=plain]'); await p.waitForTimeout(450); ok('another look can be picked, the earned one stays open', (await H('return g.skin')) == 'plain' && (await card(p)).sks.endsWith('night1,crown0'));
  await p.click('[data-sk=night]'); await p.waitForTimeout(450); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  r = await H('return g'); await p.mouse.click(...at(B, ...mid(r.BK))); await p.waitForTimeout(150); r = await H('return g');
  ok('the Back button on the screen leads to Lumber Jump with both buttons open', r.mode == 'c' && r.st == 'ready' && r.open && r.hOpen && r.GB.w == 146, r);

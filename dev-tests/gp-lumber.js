@@ -21,7 +21,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, looks, no emoji', r && /How to play/.test(r.txt) && /switch sides in time/.test(r.txt) && /Hard Hat/.test(r.txt) && /sunset after 40 logs/.test(r.txt) && r.recs == '0,0,0,0' && r.sks == 'plain1,green0,hat0,gold0,fall0,night0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, looks, no emoji', r && /How to play/.test(r.txt) && /switch sides in time/.test(r.txt) && /Hard Hat/.test(r.txt) && /sunset after 40 logs/.test(r.txt) && r.recs == '0,0,0,0' && r.sks == 'plain1,green0,hat0,gold0,fall0,night0,crown0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -100,7 +100,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('a finished game leaves no saved game behind', (await p.evaluate(`JSON.stringify((${app}.P.saves||{})['lumber'])`)) == null);
  // pick a look in the card
  await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(450); r = await card(p);   // 41r: the card ignores presses for its first 0.35 s
- ok('the card shows the records and the earned looks', r && r.sks == 'plain1,green1,hat1,gold0,fall0,night0' && /^92,/.test(r.recs) && /,2,2$/.test(r.recs), r);
+ ok('the card shows the records and the earned looks', r && r.sks == 'plain1,green1,hat1,gold0,fall0,night0,crown0' && /^92,/.test(r.recs) && /,2,2$/.test(r.recs), r);
  if (shot) { B = await box(p); await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)}); }
  await p.click('[data-sk=green]'); await p.waitForTimeout(200); ok('picking a look puts it on and keeps it', (await H('return g.skin')) == 'green' && JSON.parse(await lsRec(p)).sk == 'green' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
