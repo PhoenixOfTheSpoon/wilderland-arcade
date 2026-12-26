@@ -39,7 +39,7 @@ const optOf = Lv => { const W = Math.max(...Lv.map(r => r.length)), g = Lv.map(r
  await p.evaluate(() => document.querySelector('[data-gp=cc-tab0]').focus()); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g');
  ok('Enter on the focused Night Camp tab opens that page (the card stays)', r.helpOpen && r.helpPage == 1 && (await p.evaluate(() => document.activeElement && document.activeElement.dataset.gp)) == 'cc-tab1', [r.helpOpen, r.helpPage]);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press(' '); await p.waitForTimeout(250); r = await H('return g'); c = await card(p);
- ok('Space on the focused How to play tab opens it: six campers on one line, still fits', r.helpOpen && r.helpPage == 0 && c && c.pieces && c.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0' && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
+ ok('Space on the focused How to play tab opens it: six campers on one line, still fits', r.helpOpen && r.helpPage == 0 && c && c.pieces && c.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0,moon0' && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
  ok('Enter with no card button in focus still closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
@@ -83,7 +83,7 @@ const optOf = Lv => { const W = Math.max(...Lv.map(r => r.length)), g = Lv.map(r
  ok('a practice that brings star 24 earns and wears the Medal', r.st == 'over' && r.starN >= 24 && r.look == 'medal' && r.newSk == 'Medal' && r.rec.sk == 'medal', [r.starN, r.look, r.newSk, r.moves]);
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await p.keyboard.press(' '); await p.waitForTimeout(500); await H('h.help(0); return 1'); await p.waitForTimeout(200); c = await card(p);
- ok('the card shows the Medal camper open and still fits', c && /medal1$/.test(c.sks) && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
+ ok('the card shows the Medal camper open and still fits', c && /medal1,moon0$/.test(c.sks) && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  // the normal game: plays and scores as before, tells about a star

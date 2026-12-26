@@ -22,7 +22,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
  if (r) console.log('   card', r.pieces, r.lv, r.recs, r.sks, r.emoji);
- ok('the How to play button opens the card: rules, pieces, 12 levels, records, campers, no emoji', r && /How to play/.test(r.txt) && /never pull/.test(r.txt) && /asks twice/.test(r.txt) && /still counts as a move/.test(r.txt) && r.pieces == 'Crate,Circle,Home,Rock wall' && r.lv == Array(12).fill('-').join() && r.recs == '0,0,0,0' && r.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, pieces, 12 levels, records, campers, no emoji', r && /How to play/.test(r.txt) && /never pull/.test(r.txt) && /asks twice/.test(r.txt) && /still counts as a move/.test(r.txt) && r.pieces == 'Crate,Circle,Home,Rock wall' && r.lv == Array(12).fill('-').join() && r.recs == '0,0,0,0' && r.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0,moon0' && !r.emoji, r);
  ok('the card fits without scrolling and its button is on screen', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
  ok('the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -93,7 +93,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.waitForTimeout(1100);
  // the card: pick a camper
  await p.keyboard.press('n'); await p.keyboard.press('n'); await p.waitForTimeout(900); await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the best moves and the open Scarf', r && /^1,\d+,\d+(,-){9}$/.test(r.lv) && r.sks == 'plain1,scarf1,hat0,star0,lamp0,medal0', r);
+ ok('the card shows the best moves and the open Scarf', r && /^1,\d+,\d+(,-){9}$/.test(r.lv) && r.sks == 'plain1,scarf1,hat0,star0,lamp0,medal0,moon0', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); r = await H('return g'); ok('picking Plain puts it on and keeps the card open', r.look == 'plain' && r.helpOpen, r);
  await p.click('[data-sk=hat]', {force:true}); r = await H('return g'); ok('a camper that is not earned cannot be picked', r.look == 'plain', r);
