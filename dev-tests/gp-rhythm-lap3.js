@@ -22,7 +22,7 @@ const L = require('./lib.js');
  for (let j = 0; j < S4.length; j++) { const ch = S4[j], lo = 'ldur'.indexOf(ch), up = 'LDUR'.indexOf(ch); for (const k in busy) if (busy[k] <= j) delete busy[k];
    const lanes = lo >= 0 ? [lo] : up >= 0 ? [up] : ch == '1' ? [0, 3] : ch == '2' ? [2, 1] : []; if (ch != '.' && !lanes.length) clash += 100; lanes.forEach(l => { if (busy[l] != null) clash++; }); if (lo >= 0) { longs++; busy[lo] = j + 4; } taps += lanes.length; }
  ok('Song 4 is written in whole 16-step lines, has long notes, and never asks for a tap on a side that is being held', S4.length == 256 && longs >= 20 && taps >= 90 && clash == 0, {len:S4.length, longs, taps, clash});
- ok('four songs, 12 stars to earn', r.songs == 4 && r.STARMAX == 12, r);
+ ok('four songs, 12 stars to earn', r.songs == 5 && r.STARMAX == 15, r);
  // cards
  await p.mouse.click(...mid(r.HB, B)); await p.waitForTimeout(250); c = await helpCard(p);
  ok('How to play: tells about Enter and the Song Book, fits, no emoji', c && /Enter or the round button pauses/.test(c.txt) && /Song Book/.test(c.txt) && c.sh <= c.ch + 1 && !c.emoji, c);
@@ -30,14 +30,14 @@ const L = require('./lib.js');
  await p.focus('[data-gp=bh-ok]'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g');
  ok('Enter on the focused Got it closes the card and starts nothing', !(await helpCard(p)) && r.st == 'ready', r);
  await p.mouse.click(...mid(r.SBB, B)); await p.waitForTimeout(250); c = await bookCard(p);
- ok('Song Book: four songs, all locked at first, of 12 stars, fits, no emoji', c && /Four written songs/.test(c.txt) && /Song 4 has long notes/.test(c.txt) && /0 of 12 stars/.test(c.txt) && c.songs == '10,20,30,40,0' && c.stars == '0,0,0,0' && /Earn a star in Song 3 to open it/.test(c.txt) && c.sh <= c.ch + 1 && !c.emoji, c);
+ ok('Song Book: four songs, all locked at first, of 15 stars, fits, no emoji', c && /Five written songs/.test(c.txt) && /Songs 4 and 5 have long notes/.test(c.txt) && /0 of 15 stars/.test(c.txt) && c.songs == '10,20,30,40,50,0' && c.stars == '0,0,0,0,0' && /Earn a star in Song 3 to open it/.test(c.txt) && c.sh <= c.ch + 1 && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  ok('the locked Song 4 cannot be started', (await H('return h.book(4)')) === false);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  // records that open Song 4 (one endless song danced, a star in each of the first three)
  await H(`h.set({rec:{sg:1, bc:12, sb:{1:{s:1, p:900}, 2:{s:1, p:800}, 3:{s:1, p:700}}}}); return 1`);
  r = await H('return g'); await p.mouse.click(...mid(r.SBB, B)); await p.waitForTimeout(250); c = await bookCard(p);
- ok('with a star in Song 3, Song 4 is open: 100 beats a minute', c && c.songs == '11,21,31,41,0' && /Moonlit Glide/.test(c.txt) && /100 beats a minute/.test(c.txt) && /3 of 12 stars/.test(c.txt) && c.hats == 'none1,straw1,flower0,crown0' && c.sh <= c.ch + 1, c);
+ ok('with a star in Song 3, Song 4 is open: 100 beats a minute', c && c.songs == '11,21,31,41,50,0' && /Moonlit Glide/.test(c.txt) && /100 beats a minute/.test(c.txt) && /3 of 15 stars/.test(c.txt) && c.hats == 'none1,straw1,flower0,crown0,feather0' && c.sh <= c.ch + 1, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  const live0 = await live(), tix0 = await tix(), earn0 = await earned();
  await p.focus('[data-bk="4"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(350); r = await H('return g');
@@ -108,7 +108,7 @@ const L = require('./lib.js');
  // phone
  { const {devices} = require('playwright'); const ph = await L.start({ctx:{...devices['iPhone 12']}}); const q = ph.p; await q.evaluate(() => { localStorage.setItem('wl-rhythm-rec', JSON.stringify({sg:2, sb:{1:{s:3, p:5000}, 2:{s:1, p:10}, 3:{s:1, p:10}}, ht:'straw'})); }); await open(q, ph.app); const HQ = mk(q);
    let P = await box(q), t = await HQ('return g'); await q.touchscreen.tap(...mid(t.SBB, P)); await q.waitForTimeout(300); let k = await bookCard(q);
-   ok('phone: the Song Book card with four songs fits', k && k.songs == '11,21,31,41,0' && k.sh <= k.ch + 1, k);
+   ok('phone: the Song Book card with four songs fits', k && k.songs == '11,21,31,41,50,0' && k.sh <= k.ch + 1, k);
    if (shot) await q.screenshot({path:shot.replace('.png','-8.png')});
    await q.tap('[data-bk="4"]'); await q.waitForTimeout(300); t = await HQ('return g'); ok('phone: a tap on Play starts Song 4', t.st == 'play' && t.book == 4, t);
    const cdp = await q.context().newCDPSession(q); const [fx, fy] = at(P, 60, 254), [gx, gy] = at(P, 420, 254);
