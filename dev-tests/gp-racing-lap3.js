@@ -25,11 +25,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(o => localStorage.setItem('wl-rally-rec', JSON.stringify(o)), old);
  await quiet(p); await open(p, app); await quiet(p);
  let B = await box(p), r = await H('return g');
- ok('an old record loads: its best time already counts as a silver medal, nothing else moved', r.medal == 2 && r.looks == 'red1,stripe1,buggy0,gold0,pond0,check0' && r.skin == 'stripe' && JSON.stringify(await lsRec(p)) == JSON.stringify(old) && r.MED.join() == '25,20,17', {m:r.medal, l:r.looks});
+ ok('an old record loads: its best time already counts as a silver medal, nothing else moved', r.medal == 2 && r.looks == 'red1,stripe1,buggy0,gold0,pond0,check0,crown0' && r.skin == 'stripe' && JSON.stringify(await lsRec(p)) == JSON.stringify(old) && r.MED.join() == '25,20,17', {m:r.medal, l:r.looks});
  // ---- the keyboard on the card ----
  await p.keyboard.press('h'); await p.waitForTimeout(200); let c = await card(p); r = await H('return g');
  ok('H opens How to play on the start screen, on the race page', c && r.helpTab == 0 && /H opens this card\. Tab walks it\./.test(c.txt) && !r.kbFoc, c && c.txt.slice(0, 40));
- ok('the first page fits with six cars on one line', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.tops == 1 && c.sks == 'red1,stripe1,buggy0,gold0,pond0,check0' && !c.emoji, c && {sh:c.sh, ch:c.ch, tops:c.tops, sks:c.sks});
+ ok('the first page fits with six cars on one line', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.tops == 1 && c.sks == 'red1,stripe1,buggy0,gold0,pond0,check0,crown0' && !c.emoji, c && {sh:c.sh, ch:c.ch, tops:c.tops, sks:c.sks});
  ok('the stops for Tab: two tabs, the open cars, Got it (locked cars are left out)', c && c.live == 'tab-0,tab-1,sk-red,sk-stripe,rc-ok', c && c.live);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.keyboard.press('h'); await p.waitForTimeout(150); ok('H closes it again', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
@@ -66,7 +66,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Enter'); await p.waitForTimeout(150); await p.keyboard.press('h'); await p.waitForTimeout(150); ok('H in a pause opens the card', (await hasCard(p)) && await H('return g.paused'));
  await p.keyboard.press('h'); await p.waitForTimeout(100); await H('h.set({padT:0}); return 1'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); await H('h.set({countdown:.02}); return 1'); await p.waitForTimeout(150);
  await H('h.set({raceT:20.5}); return 1'); await gates(p, H, 24); await p.waitForTimeout(1700); r = await H('return g');
- ok('a trial of about 23 s: a bronze run, the silver from the old best time is kept', r.st == 'over' && r.raceT > 20.5 && r.raceT < 25 && r.medRun == 1 && r.medal == 2 && !r.medNew && r.rec.tm == 1 && r.rec.tt == 1900 && r.newSk == '' && r.looks.endsWith('check0'), {t:r.raceT, run:r.medRun, m:r.medal, rec:r.rec});
+ ok('a trial of about 23 s: a bronze run, the silver from the old best time is kept', r.st == 'over' && r.raceT > 20.5 && r.raceT < 25 && r.medRun == 1 && r.medal == 2 && !r.medNew && r.rec.tm == 1 && r.rec.tt == 1900 && r.newSk == '' && r.looks.endsWith('check0,crown0'), {t:r.raceT, run:r.medRun, m:r.medal, rec:r.rec});
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  await p.waitForTimeout(800); await p.keyboard.press(' '); await p.waitForTimeout(250); await H('h.set({countdown:.02}); return 1'); await p.waitForTimeout(150);
  await H('h.set({raceT:30}); return 1'); await gates(p, H, 24); await p.waitForTimeout(1700); r = await H('return g');
@@ -74,7 +74,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(800); await p.keyboard.press(' '); await p.waitForTimeout(250); await H('h.set({countdown:.02}); return 1'); await p.waitForTimeout(150);
  await gates(p, H, 24); await p.waitForTimeout(1700); r = await H('return g');
  ok('a trial under 17 s: GOLD MEDAL, kept in the record', r.st == 'over' && r.raceT < 17 && r.medRun == 3 && r.medal == 3 && r.medNew && r.rec.tm == 3 && (r.ban == 'GOLD MEDAL' || r.banQ.includes('GOLD MEDAL')), {t:r.raceT, run:r.medRun, ban:r.ban, q:r.banQ});
- ok('the gold medal earns the Checkered car and puts it on', r.skin == 'check' && r.newSk == 'Checkered' && r.rec.sk == 'check' && /check1$/.test(r.looks), {skin:r.skin, n:r.newSk, l:r.looks});
+ ok('the gold medal earns the Checkered car and puts it on', r.skin == 'crown' && r.newSk == 'Checkered and Crown' && r.rec.sk == 'crown' && /check1,crown1$/.test(r.looks), {skin:r.skin, n:r.newSk, l:r.looks});
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
  const k1 = await lsRec(p);
  ok('the record only gained a field: every old race field is as it was', ['r','w','bt','bl','lp','bs','sb','sn'].every(k => k1[k] === old[k]) && k1.tm == 3 && k1.tg == 4 && k1.tt < 1700, k1);
@@ -83,7 +83,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the Time Trial page now shows three earned medals and says so, and still fits', c && c.med == '11,21,31' && /Your gold medal earned the Checkered car\./.test(c.txt) && c.sh <= c.ch + 1, c && {med:c.med, sh:c.sh, ch:c.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
- ok('the car row shows the Checkered car as earned and picked, the page fits', c && /check1$/.test(c.sks) && c.tops == 1 && c.sh <= c.ch + 1 && /Checkered/.test(c.txt), c && {sks:c.sks, sh:c.sh, ch:c.ch});
+ ok('the car row shows the Checkered car as earned and picked, the page fits', c && /check1,crown1$/.test(c.sks) && c.tops == 1 && c.sh <= c.ch + 1 && /Checkered/.test(c.txt), c && {sks:c.sks, sh:c.sh, ch:c.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  // ---- the race: rival names and the finishing order ----
@@ -109,7 +109,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('a third race is running and is offered to the save', r.st == 'play' && r.me.lap == 1 && await H('const s = h.snapNow(); return !!s && s.v == 2 && s.cars.length == 4'));
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
  await p.reload(); await p.waitForTimeout(5500); await quiet(p); await open(p, app); await resume(p); await p.waitForTimeout(1200); r = await H('return g');
- ok('after a reload: the saved race, the medal, the cars and the records are all there', r.st == 'ready' && r.skip && r.me.lap == 1 && r.me.cp == mid.me.cp && r.medal == 3 && r.rec.tm == 3 && r.rec.w == 3 && r.rec.r == 7 && /check1$/.test(r.looks) && r.skin == 'buggy', {st:r.st, skip:r.skip, rec:r.rec, skin:r.skin});
+ ok('after a reload: the saved race, the medal, the cars and the records are all there', r.st == 'ready' && r.skip && r.me.lap == 1 && r.me.cp == mid.me.cp && r.medal == 3 && r.rec.tm == 3 && r.rec.w == 3 && r.rec.r == 7 && /check1,crown1$/.test(r.looks) && r.skin == 'buggy', {st:r.st, skip:r.skip, rec:r.rec, skin:r.skin});
  await p.keyboard.press('h'); await p.waitForTimeout(150); ok('H works on the saved-race screen', await hasCard(p)); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
  await p.keyboard.press(' '); await p.waitForTimeout(400); r = await H('return g'); ok('the saved race goes on', r.st == 'play' && r.me.lap == 1 && r.n == 4, r.st);
  ok('no page errors on desktop', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.filter(e => !/Failed to load resource/.test(e)).slice(0, 4));
@@ -118,7 +118,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const Z = await L.start({ctx:{...devices['iPhone 12']}}); const z = Z.p, HZ = mk(z);
  await z.evaluate(() => localStorage.setItem('wl-rally-rec', JSON.stringify({r:9, w:8, tg:3, tt:1650, tl:520, tm:3, sk:'check'})));
  await quiet(z); await open(z, Z.app); await quiet(z); const BZ = await box(z); r = await HZ('return g');
- ok('phone: the record loads with every car open', r.looks == 'red1,stripe1,buggy1,gold1,pond1,check1' && r.skin == 'check' && r.medal == 3, r.looks);
+ ok('phone: the record loads with every car open', r.looks == 'red1,stripe1,buggy1,gold1,pond1,check1,crown1' && r.skin == 'check' && r.medal == 3, r.looks);
  await HZ('h.help(0); return 1'); await z.waitForTimeout(250); c = await card(z);
  ok('phone: the first page fits, six cars on one line', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.tops == 1, c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, tops:c.tops});
  if (shot) await z.screenshot({path:shot.replace('.png','-11.png')});

@@ -26,7 +26,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, cars, no emoji', r && /How to play/.test(r.txt) && /The up arrow or Space goes/.test(r.txt) && /Pass every gate in order/.test(r.txt) && /25 seconds/.test(r.txt) && /put back at the last gate/.test(r.txt) && /Much slower than the road/.test(r.txt) && r.recs == '0|0|0|-|-|0' && r.sks == 'red1,stripe0,buggy0,gold0,pond0,check0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, cars, no emoji', r && /How to play/.test(r.txt) && /The up arrow or Space goes/.test(r.txt) && /Pass every gate in order/.test(r.txt) && /25 seconds/.test(r.txt) && /put back at the last gate/.test(r.txt) && /Much slower than the road/.test(r.txt) && r.recs == '0|0|0|-|-|0' && r.sks == 'red1,stripe0,buggy0,gold0,pond0,check0,crown0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && {sh:r.sh, ch:r.ch});
  ok('opening the card did not start a race', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -117,7 +117,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(600);
  // the card: records and cars
  await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p); const rk = await lsRec(p);
- ok('the card shows the records and the earned car', r && r.sks == 'red1,stripe1,buggy0,gold0,pond0,check0' && r.recs == ['1', '3', '1', (Math.round(rk.bt/10)/10).toFixed(1) + ' s', (Math.round(rk.bl/10)/10).toFixed(1) + ' s', String(rk.lp)].join('|') && rk.lp == 4, {r, rk});
+ ok('the card shows the records and the earned car', r && r.sks == 'red1,stripe1,buggy0,gold0,pond0,check0,crown0' && r.recs == ['1', '3', '1', (Math.round(rk.bt/10)/10).toFixed(1) + ' s', (Math.round(rk.bl/10)/10).toFixed(1) + ' s', String(rk.lp)].join('|') && rk.lp == 4, {r, rk});
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(await box(p))});
  await p.click('[data-sk=red]'); await p.waitForTimeout(200); ok('picking a car puts it on and keeps it', (await H('return g.skin')) == 'red' && (await lsRec(p)).sk == 'red' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
