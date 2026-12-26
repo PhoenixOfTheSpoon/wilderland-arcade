@@ -25,7 +25,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  ok('the hook cannot start a locked game', (await H('return h.lights()')) === false && (await H('return g.mode')) == 'c');
  await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card has two tabs and its first page still fits', r && r.tabs && /How to play/.test(r.txt) && /higher number counts/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
+ ok('the card has two tabs and its first page still fits', r && r.tabs && /Carnival Toss/.test(r.txt) && /higher number counts/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
  await p.evaluate(() => document.querySelector('[data-gp=sk-tab1]').click()); await p.waitForTimeout(200); r = await card(p);
  ok('the Moving Lights page: rules, records, four prizes not won, says how it opens, fits, no emoji', r && /WILL be/.test(r.txt) && /12 balls/.test(r.txt) && /no tickets/.test(r.txt) && r.prizes == 'kite0,boat0,top0,lamp0' && r.lock && !r.go && r.mrec == '0,0,0' && r.sh <= r.ch + 1 && r.okVis && !/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(r.txt), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});

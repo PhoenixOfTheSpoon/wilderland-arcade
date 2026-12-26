@@ -19,7 +19,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, six rings, records, balls, no emoji', r && /How to play/.test(r.txt) && /higher number counts/.test(r.txt) && /about 85%/.test(r.txt) && /gutter/.test(r.txt) && /9 balls/.test(r.txt) && r.rings == '10,20,30,40,50,100' && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,stripe0,cone0,star0,dot0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, six rings, records, balls, no emoji', r && /Carnival Toss/.test(r.txt) && /higher number counts/.test(r.txt) && /about 85%/.test(r.txt) && /gutter/.test(r.txt) && /9 balls/.test(r.txt) && r.rings == '10,20,30,40,50,100' && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,stripe0,cone0,star0,dot0' && !r.emoji, r);
  ok('the card fits without scrolling and its button is on screen', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch]);
  ok('the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
