@@ -33,7 +33,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.set({helpAt:performance.now() + 5000}); return 1'); await p.click('[data-gp=pb-tab0]'); await p.waitForTimeout(150);
  ok('in its first moment the card ignores presses', (await H('return g.helpPage')) == 1 && (await hasCard(p)));
  await H('h.set({helpAt:0}); return 1'); await p.click('[data-gp=pb-tab0]'); await p.waitForTimeout(200); c = await card(p);
- ok('the How to play tab: the old page with a Pause line and five balls, and it fits', c && (await H('return g.helpPage')) == 0 && /Pause\. Enter or the round button/.test(c.txt) && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember0' && c.sh <= c.ch + 1 && c.okVis && !c.bad, c);
+ ok('the How to play tab: the old page with a Pause line and five balls, and it fits', c && (await H('return g.helpPage')) == 0 && /Pause\. Enter or the round button/.test(c.txt) && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember0,crown0' && c.sh <= c.ch + 1 && c.okVis && !c.bad, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'pinball');
@@ -108,7 +108,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.help(1); return 1'); await p.waitForTimeout(450); c = await card(p); rk = await lsRec(p);
  ok('the Moonlight page shows its records, offers the way back, and the Moon ball is in the list', c && c.mrec == [rk.nb, rk.ns, rk.nk, rk.ng].map(v => (v || 0).toLocaleString('en-US')).join('|') && c.go == '1Back to Pine Pinball' && c.note === '' && c.sh <= c.ch + 1, {c, rk});
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
- await p.click('[data-gp=pb-tab0]'); await p.waitForTimeout(200); c = await card(p); ok('the ball list has the Moon open', c && c.sks == 'steel1,marble1,acorn0,gold0,moon1,ember0' || (c && /moon1/.test(c.sks)), c && c.sks);
+ await p.click('[data-gp=pb-tab0]'); await p.waitForTimeout(200); c = await card(p); ok('the ball list has the Moon open', c && c.sks == 'steel1,marble1,acorn0,gold0,moon1,ember0,crown0' || (c && /moon1/.test(c.sks)), c && c.sks);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g'); ok('Space after a Moonlight game plays the Moonlight Table again', r.st == 'play' && r.mode == 'm' && r.score == 0 && r.run2.join() == '0,0', r);

@@ -32,7 +32,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(o => localStorage.setItem('wl-pinball-rec', JSON.stringify(o)), OLD);
  await open(p, app); await quiet(p);
  let B = await box(p), r = await H('return g');
- ok('an old record loads unchanged; Sunset Rush is locked at 2 sets, the Moonlight Table is open', r.st == 'ready' && r.mode == 'c' && r.showMB && !r.rushOpen && r.moonOpen && Object.keys(OLD).every(k => r.rec[k] === OLD[k]) && r.looks == 'steel1,marble0,acorn0,gold0,moon0,ember0', r);
+ ok('an old record loads unchanged; Sunset Rush is locked at 2 sets, the Moonlight Table is open', r.st == 'ready' && r.mode == 'c' && r.showMB && !r.rushOpen && r.moonOpen && Object.keys(OLD).every(k => r.rec[k] === OLD[k]) && r.looks == 'steel1,marble0,acorn0,gold0,moon0,ember0,crown0', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  const rbAt = () => at(B, r.RB.x + r.RB.w/2, r.RB.y + r.RB.h/2), mbAt = () => at(B, r.MB.x + r.MB.w/2, r.MB.y + r.MB.h/2), nbAt = () => at(B, r.NB.x, r.NB.y);
  ok('three buttons, one under the other, inside the board', r.HB.y + r.HB.h < r.MB.y && r.MB.y + r.MB.h < r.RB.y && r.RB.y + r.RB.h < 600 && r.RB.x == r.MB.x, [r.HB, r.MB, r.RB]);
@@ -44,9 +44,10 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.rush(); return 1'); ok('the hook cannot open a locked rush either', (await H('return g.mode')) == 'c');
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape closes the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'pinball');
  // ---- the keyboard on the card ----
+ await p.mouse.move(5, 5);   /* 45p: with seven balls the resting mouse sat on a ball button, and the shell lifts a hovered button by a pixel */
  await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p); r = await H('return g');
  ok('H opens How to play', c && r.helpPage == 0 && c.foc == 'card' && /H opens this card/.test(c.txt), c);
- ok('the How to play page fits; six balls on one line inside the card', c && c.sh <= c.ch + 1 && c.okVis && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember0' && c.skTops == 1 && c.skIn, c);
+ ok('the How to play page fits; six balls on one line inside the card', c && c.sh <= c.ch + 1 && c.okVis && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember0,crown0' && c.skTops == 1 && c.skIn, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  ok('locked balls are skipped: tabs, Steel and Got it are the stops', c.live == 5, c.live);
  await p.keyboard.press('Tab'); c = await card(p); ok('Tab goes to the first tab and shows a ring', c.foc == 'pb-tab0' && /solid/.test(c.ring), c);
@@ -122,7 +123,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.helpK(2); return 1'); await p.waitForTimeout(450); c = await card(p); let rk = await lsRec(p);
  ok('the Sunset Rush page shows its records and offers the way back; it fits', c && c.qrec == [rk.qb, rk.qs, rk.qt, rk.qg].map(v => (v || 0).toLocaleString('en-US')).join('|') && c.go == '1Back to Pine Pinball' && c.note === '' && c.sh <= c.ch + 1 && c.okVis, {c, rk});
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
- await p.click('[data-gp=pb-tab0]'); await p.waitForTimeout(200); c = await card(p); ok('the ball list has the Ember open and picked; six on one line; the page fits', c && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember1' && c.skTops == 1 && c.skIn && c.sh <= c.ch + 1 && c.live == 6, c);
+ await p.click('[data-gp=pb-tab0]'); await p.waitForTimeout(200); c = await card(p); ok('the ball list has the Ember open and picked; six on one line; the page fits', c && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember1,crown0' && c.skTops == 1 && c.skIn && c.sh <= c.ch + 1 && c.live == 6, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  await p.keyboard.press(' '); await p.waitForTimeout(250); r = await H('return g'); ok('Space after a rush plays another rush with a full clock', r.st == 'play' && r.mode == 'r' && r.score == 0 && r.rushT == 90 && !r.rushGo && r.runSet == 0, r);
