@@ -29,11 +29,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  let B = await box(p), r = await H('return g'), c;
  const lv2 = await H('return h.lv2()'), flag = i => { const y = lv2[i].findIndex(row => row.includes('F')); return {x:lv2[i][y].indexOf('F')*28 + 4, y:y*28}; }, nCoins = i => lv2[i].join('').split('o').length - 1;
  const toFlag = async i => { const f = flag(i); await H(`h.set({x:${f.x}, y:${f.y}, vx:0, vy:0}); return 1`); await p.waitForTimeout(220); };
- ok('old records load: no stars yet, the scarf is on, five looks with the Snow Hat locked', r.st == 'ready' && r.starSum == 0 && r.stars.join('') == '00000' && r.skin == 'scarf' && r.looks == 'plain1,scarf1,cap0,gold0,hat0' && r.HAT_NEED == 8 && r.open, r);
+ ok('old records load: no stars yet, the scarf is on, five looks with the Snow Hat locked', r.st == 'ready' && r.starSum == 0 && r.stars.join('') == '00000' && r.skin == 'scarf' && r.looks == 'plain1,scarf1,cap0,gold0,hat0,crown0' && r.HAT_NEED == 8 && r.open, r);
  // K opens the card; the keyboard works in it
  await key(p, 'k'); c = await card(p); r = await H('return g');
  ok('K opens How to play on the start screen, no game starts', c && r.helpPg == 0 && r.st == 'ready', r);
- ok('the first page fits, five looks on one line, the hat says what it needs', c && c.sh <= c.ch + 1 && c.okVis && c.oneRow && c.looks == 'plain1,scarf1,cap0,gold0,hat0' && /8 trail stars/.test(c.lookTxt) && /K opens this card/.test(c.txt) && !c.emoji, c);
+ ok('the first page fits, five looks on one line, the hat says what it needs', c && c.sh <= c.ch + 1 && c.okVis && c.oneRow && c.looks == 'plain1,scarf1,cap0,gold0,hat0,crown0' && /8 trail stars/.test(c.lookTxt) && /K opens this card/.test(c.txt) && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await key(p, 'Tab'); c = await card(p); ok('Tab goes to the first tab and shows a ring', c.foc == 'tab0' && /217|D9624F/i.test(c.ring), c);
  await key(p, 'Tab'); c = await card(p); ok('Tab again: the High Trail tab', c.foc == 'tab1', c.foc);
@@ -68,7 +68,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H(`h.set({coins:${nCoins(2)}}); return 1`); await toFlag(2); r = await H('return g'); ok('trail 3 with every coin and no lost life: 3 stars, no hat yet (6 stars)', r.lvl == 3 && r.stars.join('') == '21300' && r.starShow.n == 3 && r.starSum == 6 && r.skin == 'scarf', r);
  await p.waitForTimeout(950); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  await toFlag(3); r = await H('return g');
- ok('trail 4: 8 stars earn the Snow Hat, it is put on and a banner says so', r.lvl == 4 && r.starSum == 8 && r.skin == 'hat' && r.rec.sk == 'hat' && /NEW LOOK: SNOW HAT/.test(bans(r)) && r.looks == 'plain1,scarf1,cap0,gold0,hat1' && (await lsRec(p)).sk == 'hat', r);
+ ok('trail 4: 8 stars earn the Snow Hat, it is put on and a banner says so', r.lvl == 4 && r.starSum == 8 && r.skin == 'hat' && r.rec.sk == 'hat' && /NEW LOOK: SNOW HAT/.test(bans(r)) && r.looks == 'plain1,scarf1,cap0,gold0,hat1,crown0' && (await lsRec(p)).sk == 'hat', r);
  await H('h.set({x:6*28, y:198, vx:0, vy:0, inv:0}); return 1'); await p.waitForTimeout(3200); if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
  await toFlag(4); r = await H('return g'); ok('trail 5: round 2 starts', r.lvl == 5 && r.stars.join('') == '21322' && /ROUND 2/.test(bans(r)), r);
  await H(`h.set({coins:${nCoins(0)}}); return 1`); await toFlag(0); r = await H('return g'); ok('trail 1 again in round 2 with every coin: its stars go up to 3', r.lvl == 6 && r.stars.join('') == '31322' && r.starShow.up, r);
@@ -95,8 +95,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('a paused Mossy Leap game is saved with the same fields as before', (() => { try { const o = JSON.parse(snap); return Object.keys(o).sort().join() == 'lives,lvl,rc,rk,rl,score,total,v' && o.lvl == 1 && o.score == mid.score; } catch(e) { return false; } })(), snap);
  await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
  await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); await quiet(p); B = await box(p); r = await H('return g');
- ok('after a reload: the saved game waits, the stars and the hat are kept', r.st == 'ready' && r.skip && r.lvl == 1 && r.score == mid.score && r.lives == mid.lives && r.stars.join('') == '32322' && r.skin == 'hat' && r.rec.bs == 2500 && r.rec.cn == 40, r);
- await key(p, 'k', 220); c = await card(p); r = await H('return g'); ok('K on the saved-game screen opens the card and starts nothing; the hat can be picked', c && r.st == 'ready' && r.skip && c.looks == 'plain1,scarf1,cap0,gold0,hat1' && c.oneRow && c.sh <= c.ch + 1 && /Snow Hat/.test(c.lookTxt), c);
+ ok('after a reload: the saved game waits, the stars and the hat are kept', r.st == 'ready' && r.skip && r.lvl == 1 && r.score == mid.score && r.lives == mid.lives && r.stars.join('') == '32322' && r.skin == 'crown' && r.rec.bs == 2500 && r.rec.cn == 40, r);
+ await key(p, 'k', 220); c = await card(p); r = await H('return g'); ok('K on the saved-game screen opens the card and starts nothing; the hat can be picked', c && r.st == 'ready' && r.skip && c.looks == 'plain1,scarf1,cap0,gold0,hat1,crown1' && c.oneRow && c.sh <= c.ch + 1 && /Snow Hat/.test(c.lookTxt), c);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await key(p, 'Escape'); await key(p, ' ', 300); r = await H('return g'); ok('Space continues the saved game', r.st == 'play' && !r.trail && r.lvl == 1 && r.score == mid.score, r);
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(600);
@@ -108,7 +108,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await quiet(q); await open(q, M.app); await quiet(q); B = await box(q); r = await HM('return g');
  ok('phone: a broken star list is read safely (only the good entry counts), the unearned hat is not worn', r.st == 'ready' && r.stars.join('') == '00200' && r.skin == 'plain' && r.rec.bs == 2500, r);
  await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(450); c = await card(q);
- ok('phone: the card is inside the screen with five looks on one line', c && c.l >= -1 && c.r <= c.iw + 1 && c.oneRow && c.looks == 'plain1,scarf1,cap0,gold0,hat0', c);
+ ok('phone: the card is inside the screen with five looks on one line', c && c.l >= -1 && c.r <= c.iw + 1 && c.oneRow && c.looks == 'plain1,scarf1,cap0,gold0,hat0,crown0', c);
  if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
  await q.evaluate(() => document.querySelector('[data-tab="1"]').click()); await q.waitForTimeout(300); c = await card(q); ok('phone: the High Trail page shows the stars', c && c.stars == '00200' && c.sum == '2' && c.l >= -1 && c.r <= c.iw + 1, c);
  if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});

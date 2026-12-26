@@ -21,7 +21,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, looks, no emoji', r && /How to play/.test(r.txt) && /Reach the red flag/.test(r.txt) && /Land on his head/.test(r.txt) && /arrow keys or A and D/.test(r.txt) && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,scarf0,cap0,gold0,hat0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, looks, no emoji', r && /How to play/.test(r.txt) && /Reach the red flag/.test(r.txt) && /Land on his head/.test(r.txt) && /arrow keys or A and D/.test(r.txt) && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,scarf0,cap0,gold0,hat0,crown0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -102,7 +102,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(600);
  // the card: records and looks
  await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records and the earned look', r && r.sks == 'plain1,scarf1,cap0,gold0,hat0' && new RegExp('^' + mid.score.toLocaleString('en-US').replace(/,/g, ',') + '\\|6\\|').test(r.recs), r);
+ ok('the card shows the records and the earned look', r && r.sks == 'plain1,scarf1,cap0,gold0,hat0,crown0' && new RegExp('^' + mid.score.toLocaleString('en-US').replace(/,/g, ',') + '\\|6\\|').test(r.recs), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(await box(p))});
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('picking a look puts it on and keeps it', (await H('return g.skin')) == 'plain' && (await lsRec(p)).sk == 'plain' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
