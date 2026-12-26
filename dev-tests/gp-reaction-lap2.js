@@ -29,7 +29,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, B, 2);
  await p.click('[data-gp=rx-pgo]', {force:true}); await p.waitForTimeout(150); ok('the locked Play button does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); r = await card(p);
- ok('the How to play tab: five lanterns, the Moon Lamp locked, fits', r && r.tabs == '100' && r.sks == 'plain1,jar0,pine0,gold0,moon0,acorn0' && /600 minus your average/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
+ ok('the How to play tab: five lanterns, the Moon Lamp locked, fits', r && r.tabs == '100' && r.sks == 'plain1,jar0,pine0,gold0,moon0,acorn0,crown0' && /600 minus your average/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
  await pic(p, B, 3);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250); ok('Escape closes the card first, the game stays', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'reaction');
  // leaving the window in a round
@@ -75,7 +75,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.go(1); h.blur(); return 1'); r = await H('return g'); ok('leaving the window stops a Lantern Pick round too', r.st == 'early' && r.why == 'away' && r.pMiss == 2, r);
  await H('h.set({pTimes:[300,300,300,300,300,300,300], pMiss:1}); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(60); await H('h.go(1); h.set({ago:300}); return 1'); await p.keyboard.press('2'); await p.waitForTimeout(150); r = await H('return g');
  const ls = await lsRec(p);
- ok('round 8 ends it: 700 - average - 20 per wrong lantern, own records, the Moon Lamp is earned and put on', r.st == 'done' && r.pSc == 700 - r.pAvg - 20 && r.pSc >= 250 && r.rec.pb == r.pSc && r.rec.pa == r.pAvg && r.rec.pg == 1 && r.skin == 'moon' && r.newSk == 'Moon Lamp' && ls.pb == r.pSc && ls.pk == 'moon' && ls.bs == sc1 && ls.g == 3, {r, ls});
+ ok('round 8 ends it: 700 - average - 20 per wrong lantern, own records, the Moon Lamp is earned and put on', r.st == 'done' && r.pSc == 700 - r.pAvg - 20 && r.pSc >= 250 && r.rec.pb == r.pSc && r.rec.pa == r.pAvg && r.rec.pg == 1 && r.skin == 'crown' && r.newSk == 'Moon Lamp and Crown' && ls.pb == r.pSc && ls.pk == 'crown' && ls.bs == sc1 && ls.g == 3, {r, ls});
  ok('Lantern Pick gave no arcade score, no tickets and no saved game', (await p.evaluate(app+'.state.liveScore')) == live1 && (await p.evaluate(app+'.P.tickets')) == tk0 && (await p.evaluate(`(${app}.snapFn && ${app}.snapFn()) || null`)) == null);
  await p.keyboard.press(' '); await p.waitForTimeout(80); ok('a key in the first moment does not skip the end screen', (await H('return g.st')) == 'done');
  await p.waitForTimeout(900); await pic(p, B, 9);
@@ -93,7 +93,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('its snapshot is still {times}', snap && Object.keys(JSON.parse(snap)).join() == 'times' && JSON.parse(snap).times.length == 1, snap);
  await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
  await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); r = await H('return g');
- ok('after a reload: the saved test waits, records and the Moon Lamp are kept, no mode button over a saved test', r.st == 'between' && r.resumed && r.times.length == 1 && r.rec.pb == ls.pb && r.skin == 'moon' && r.hist.length == 1 && !r.canMB && (await H('return h.swap("p")')) === false, r);
+ ok('after a reload: the saved test waits, records and the Moon Lamp are kept, no mode button over a saved test', r.st == 'between' && r.resumed && r.times.length == 1 && r.rec.pb == ls.pb && r.skin == 'crown' && r.hist.length == 1 && !r.canMB && (await H('return h.swap("p")')) === false, r);
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); ok('the waiting saved test is still saved', (await saved(p, app)) == snap);
  ok('no page errors on desktop', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 4));
  await b.close();

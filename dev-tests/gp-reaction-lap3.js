@@ -29,7 +29,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(o => localStorage.setItem('wl-react-rec', JSON.stringify(o)), old);
  await quiet(p); await open(p, app); await quiet(p);
  let B = await box(p), r = await H('return g'), c;
- ok('an old record loads unchanged: Pine Lamp, Lantern Pick open, Steady Ten locked at 4 tests', r.st == 'idle' && r.mode == 'c' && r.skin == 'pine' && r.pOpen && !r.tOpen && r.looks == 'plain1,jar1,pine1,gold0,moon0,acorn0' && JSON.stringify(await lsRec(p)) == JSON.stringify(old) && r.TB.y == 306 && r.MB.y == 342, r);
+ ok('an old record loads unchanged: Pine Lamp, Lantern Pick open, Steady Ten locked at 4 tests', r.st == 'idle' && r.mode == 'c' && r.skin == 'pine' && r.pOpen && !r.tOpen && r.looks == 'plain1,jar1,pine1,gold0,moon0,acorn0,crown0' && JSON.stringify(await lsRec(p)) == JSON.stringify(old) && r.TB.y == 306 && r.MB.y == 342, r);
  await pic(p, B, 1);
  ok('a locked Steady Ten cannot be opened', (await H('return h.swap("t")')) === false && (await H('return g.mode')) == 'c');
  await p.mouse.click(...at(B, r.TB.x + r.TB.w/2, r.TB.y + r.TB.h/2)); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
@@ -41,7 +41,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.move(5, 5);
  // ---- the keyboard on the card ----
  await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
- ok('H opens How to play: six lanterns on one line, the page fits', c && r.helpPage == 0 && c.tabs == '100' && /H opens this card and Tab walks it/.test(c.txt) && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.skTops == 1 && c.sks == 'plain1,jar1,pine1,gold0,moon0,acorn0' && !r.kbFoc && !c.emoji, c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, sks:c.sks, t:c.skTops});
+ ok('H opens How to play: six lanterns on one line, the page fits', c && r.helpPage == 0 && c.tabs == '100' && /H opens this card and Tab walks it/.test(c.txt) && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.skTops == 1 && c.sks == 'plain1,jar1,pine1,gold0,moon0,acorn0,crown0' && !r.kbFoc && !c.emoji, c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, sks:c.sks, t:c.skTops});
  ok('the stops for Tab: three tabs, the open lanterns, Got it', c && c.live == 'tab-0,tab-1,tab-2,sk-plain,sk-jar,sk-pine,rx-ok', c && c.live);
  await pic(p, B, 3);
  await p.keyboard.press('h'); await p.waitForTimeout(150); ok('H closes it again', !(await hasCard(p)) && (await H('return g.st')) == 'idle');
@@ -101,7 +101,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('H in Steady Ten opens its page: records, a way back, fits', c && c.tabs == '001' && c.trec == [600 - avg, avg + ' ms', spr + ' ms', 1].join() && c.go == '1Back to the Reaction Test' && c.lock === '' && c.sh <= c.ch + 1 && c.okVis && c.live == 'tab-0,tab-1,tab-2,rx-tgo,rx-ok', c);
  await pic(p, B, 8);
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
- ok('How to play with six open or locked lanterns still fits, the Acorn Lamp is On', c && c.sks == 'plain1,jar1,pine1,gold0,moon0,acorn1' && c.skTops == 1 && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis, c && {sks:c.sks, sh:c.sh, ch:c.ch});
+ ok('How to play with six open or locked lanterns still fits, the Acorn Lamp is On', c && c.sks == 'plain1,jar1,pine1,gold0,moon0,acorn1,crown0' && c.skTops == 1 && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis, c && {sks:c.sks, sh:c.sh, ch:c.ch});
  await pic(p, B, 9);
  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
  // a worse game never lowers a record

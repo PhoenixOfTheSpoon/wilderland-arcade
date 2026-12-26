@@ -24,8 +24,17 @@ A.register('reaction', { mount(host, api){
   const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
   const saveRec=()=>{ if(recBad)return; try{ localStorage.setItem('wl-react-rec',JSON.stringify(REC)); }catch(e){} };
   const upR=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, dnR=(k,v)=>{ v=Math.max(1,Math.floor(v)); if(!rn(k)||v<rn(k))REC[k]=v; }, inc=k=>{ REC[k]=rn(k)+1; };
-  const SK=[{k:'plain',n:'Camp Lantern',need:0},{k:'jar',n:'Firefly Jar',need:200},{k:'pine',n:'Pine Lamp',need:300},{k:'gold',n:'Gold Star',need:380},{k:'moon',n:'Moon Lamp',need:250,m:1},{k:'acorn',n:'Acorn Lamp',need:T_LAMP,m:2}];   // lanterns, earned by best score (m: by the best Lantern Pick score)
-  const has=s=>rn(s.m==2?'tb':s.m?'pb':'bs')>=s.need, pOpen=()=>rn('g')>=NEED_P, tOpen=()=>rn('g')>=T_NEED;
+  // 45s (Games Polish, lap 4): MEDALS for Lantern Pick and Steady Ten, read from the best scores players already have (pb, tb): nothing new is stored.
+  // A gold medal in either one opens the Crown lantern. The Reaction Test itself has no medal and plays by its old rules.
+  const PMED=[200,260,310], TMED=[250,300,340], MEDN=['','Bronze','Silver','Gold'], MEDC=['','#C08552','#AEB4BA','#E0B84A'];
+  const medOf=(v,L)=>v>=L[2]?3:v>=L[1]?2:v>=L[0]?1:0, medP=()=>medOf(rn('pb'),PMED), medT=()=>medOf(rn('tb'),TMED), crownOpen=()=>medP()>=3||medT()>=3;
+  const medLine=(m,L)=>m>=3?'Gold medal.':m>0?MEDN[m]+' medal. '+MEDN[m+1]+' at '+L[m]+'.':'Next: Bronze medal at '+L[0]+'.';
+  const endLine=(m,L,best)=>newMed?'New: '+MEDN[newMed]+' medal!'+(newMed<3?' '+MEDN[newMed+1]+' at '+L[newMed]+'.':''):(best?'Your best: '+best+'. ':'')+medLine(m,L);
+  const pace=(sc,L)=>{ const m=medOf(sc,L); return m?' ('+MEDN[m].toLowerCase()+' pace)':''; };
+  const avgOf=a=>Math.round(a.reduce((x,y)=>x+y)/a.length);
+  let newMed=0;
+  const SK=[{k:'plain',n:'Camp Lantern',need:0},{k:'jar',n:'Firefly Jar',need:200},{k:'pine',n:'Pine Lamp',need:300},{k:'gold',n:'Gold Star',need:380},{k:'moon',n:'Moon Lamp',need:250,m:1},{k:'acorn',n:'Acorn Lamp',need:T_LAMP,m:2},{k:'crown',n:'Crown',need:0,c:1}];   // lanterns, earned by best score (m: by the best Lantern Pick score)
+  const has=s=>s.c?crownOpen():rn(s.m==2?'tb':s.m?'pb':'bs')>=s.need, pOpen=()=>rn('g')>=NEED_P, tOpen=()=>rn('g')>=T_NEED;
   const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'plain'; };
   let t=0, overT=0, shT=0, parts=[], pops=[], lr=null, lastT=0, wasBest=false, avgT=0, scT=0, newSk='', resumed=false, fresh=false, badSnap=null, helpOpen=false, helpEl=null, forceGo=null;
   const burst=(x,y,n,sp,cols)=>{ if(A.lowFx)return; for(let i=0;i<n;i++){ const a=Math.random()*TAU, v=sp*(.35+Math.random()*.65); parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.4+Math.random()*.35,col:cols[i%cols.length],sz:2.5+Math.random()*2.5}); } if(parts.length>80)parts.splice(0,parts.length-80); };
@@ -35,7 +44,7 @@ A.register('reaction', { mount(host, api){
   // ---- drawing ----
   // lit: 0 dark, 1 a small flame, 2 gold (the trick), 3 bright with rays
   const lantern=(q,x,y,s,look,lit,tt)=>{ q.save(); q.translate(x,y); q.scale(s,s); q.lineJoin='round'; q.lineCap='round'; q.strokeStyle=INK;
-    const F=look=='jar'?'#8A5A35':look=='pine'?'#3F7A55':look=='gold'?'#E2B84A':look=='moon'?'#5E7391':look=='acorn'?'#A8743F':'#6B5F55', F2=look=='jar'?'#6E4526':look=='pine'?'#2E5C40':look=='gold'?'#B98F2E':look=='moon'?'#445670':look=='acorn'?'#7A5230':'#4E453E';
+    const F=look=='jar'?'#8A5A35':look=='pine'?'#3F7A55':look=='gold'?'#E2B84A':look=='moon'?'#5E7391':look=='acorn'?'#A8743F':look=='crown'?'#8E3B32':'#6B5F55', F2=look=='jar'?'#6E4526':look=='pine'?'#2E5C40':look=='gold'?'#B98F2E':look=='moon'?'#445670':look=='acorn'?'#7A5230':look=='crown'?'#6B2A24':'#4E453E';
     if(lit==3){ const k=A.lowFx?0:Math.sin(tt*9)*3; for(let i=0;i<10;i++){ const a=i*TAU/10+.3, r1=56, r2=74+k+(i%2)*7; q.beginPath(); q.moveTo(Math.cos(a)*r1,-64+Math.sin(a)*r1); q.lineTo(Math.cos(a)*r2,-64+Math.sin(a)*r2); q.lineWidth=9; q.strokeStyle=INK; q.stroke(); q.lineWidth=4.5; q.strokeStyle='#FBF2C0'; q.stroke(); } q.strokeStyle=INK; }
     q.lineWidth=3; q.beginPath(); q.arc(0,-130,11,0,TAU); q.stroke();
     q.beginPath(); q.moveTo(-31,-106); q.lineTo(-20,-123); q.lineTo(20,-123); q.lineTo(31,-106); q.closePath(); q.fillStyle=F; q.fill(); q.stroke();
@@ -48,7 +57,13 @@ A.register('reaction', { mount(host, api){
     if(look=='gold'){ q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, r=i%2?3.4:7.5; q.lineTo(Math.cos(a)*r,-114.5+Math.sin(a)*r); } q.closePath(); q.fillStyle='#FBF7EE'; q.fill(); q.lineWidth=1.8; q.stroke(); }
     if(look=='moon'){ q.beginPath(); q.arc(0,-114.5,7,.25*Math.PI,1.75*Math.PI); q.quadraticCurveTo(-3.5,-114.5,7*Math.cos(.25*Math.PI),-114.5+7*Math.sin(.25*Math.PI)); q.closePath(); q.fillStyle='#FBF7EE'; q.fill(); q.lineWidth=1.8; q.stroke(); }
     if(look=='acorn'){ q.lineWidth=1.8; q.beginPath(); q.ellipse(0,-111.5,4.6,5.6,0,0,TAU); q.fillStyle='#FBF7EE'; q.fill(); q.stroke(); q.beginPath(); q.arc(0,-114,6.2,Math.PI,0); q.closePath(); q.fillStyle='#5A3B22'; q.fill(); q.stroke(); q.beginPath(); q.moveTo(0,-120.2); q.lineTo(0,-122); q.stroke(); }
+    if(look=='crown'){ q.lineWidth=1.8; q.beginPath(); [[-9,-108.5],[-9,-119],[-4.5,-114],[0,-121.5],[4.5,-114],[9,-119],[9,-108.5]].forEach(v=>q.lineTo(v[0],v[1])); q.closePath(); q.fillStyle='#E2B84A'; q.fill(); q.stroke(); }
     q.restore(); };
+  // a drawn medal: two red ribbon tails and a disc with a star; tier 0 is a dashed ring for an empty place
+  const medalAt=(q,x,y,r,tier)=>{ q.save(); q.lineJoin='round'; q.strokeStyle=INK; q.lineWidth=Math.max(1.3,r*.17);
+    if(!tier){ q.globalAlpha*=.55; q.setLineDash([r*.42,r*.36]); q.beginPath(); q.arc(x,y+r*.15,r*.75,0,TAU); q.stroke(); q.restore(); return; }
+    q.fillStyle='#C8553D'; for(const d of [-1,1]){ q.beginPath(); q.moveTo(x+d*r*.85,y-r*1.45); q.lineTo(x+d*r*.25,y-r*1.45); q.lineTo(x-d*r*.15,y-r*.35); q.lineTo(x+d*r*.45,y-r*.35); q.closePath(); q.fill(); q.stroke(); }
+    q.fillStyle=MEDC[tier]; q.beginPath(); q.arc(x,y+r*.15,r*.75,0,TAU); q.fill(); q.stroke(); q.fillStyle='#FBF7EE'; q.lineWidth=Math.max(1,r*.1); q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, k=i%2?r*.19:r*.42; q.lineTo(x+Math.cos(a)*k,y+r*.15+Math.sin(a)*k); } q.closePath(); q.fill(); q.stroke(); q.restore(); };
   const starAt=(x,y,r)=>{ g.beginPath(); for(let i=0;i<8;i++){ const a=i*TAU/8-Math.PI/2, k=i%2?r*.4:r; g.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k); } g.closePath(); g.fillStyle='#FBF2C0'; g.fill(); g.lineWidth=2; g.strokeStyle=INK; g.stroke(); };
   const stump=(x,y,s)=>{ g.save(); g.translate(x,y); g.scale(s,s); g.strokeStyle=INK; g.lineWidth=3; rr(g,-44,0,88,42,8); g.fillStyle='#8A5A35'; g.fill(); g.stroke(); g.beginPath(); g.ellipse(0,4,44,11,0,0,TAU); g.fillStyle='#C9A06A'; g.fill(); g.stroke(); g.beginPath(); g.ellipse(0,4,24,5.5,0,0,TAU); g.lineWidth=1.8; g.stroke(); g.restore(); };
   const lockAt=(q,x,y,s)=>{ q.save(); q.translate(x,y); q.scale(s,s); q.lineJoin='round'; q.strokeStyle=INK; q.lineWidth=2.6; q.beginPath(); q.arc(0,-4,5.5,Math.PI,0); q.lineTo(5.5,0); q.moveTo(-5.5,-4); q.lineTo(-5.5,0); q.stroke(); rr(q,-8.5,-1,17,13,3); q.fillStyle='#E2B84A'; q.fill(); q.stroke(); q.beginPath(); q.arc(0,5.5,1.8,0,TAU); q.fillStyle=INK; q.fill(); q.restore(); };
@@ -59,21 +74,21 @@ A.register('reaction', { mount(host, api){
   const canMB=()=>st=='idle'||st=='done';
   const oops=()=>why=='wrong'?['WRONG LANTERN',['That costs 20 points',tap+' to try this round again']]:why=='guess'?['THAT WAS A GUESS',['Nobody can see it that fast. It does not count',tap+' to try this round again']]:why=='away'?['ROUND STOPPED',['You looked away, so this round does not count',tap+' to try this round again']]:['TOO EARLY',[tap+' to try this round again']];
   const viewP=()=>{ const n=pTimes.length, rd='Round '+(n+1)+' of '+PN;
-    if(st=='idle')return ['LANTERN PICK',['Three lanterns. One lights up green',TOUCH?'Tap that lantern as fast as you can':'Click it, or press 1, 2 or 3 for it',PN+' rounds. A wrong lantern costs 20 points',tap+' to start']];
+    if(st=='idle')return ['LANTERN PICK',['Three lanterns. One lights up green',TOUCH?'Tap that lantern as fast as you can':'Click it, or press 1, 2 or 3 for it',PN+' rounds. A wrong lantern costs 20 points',medLine(medP(),PMED),tap+' to start']];
     if(st=='wait')return ['WAIT FOR GREEN',[rd]];
     if(st=='decoy')return ['NOT YET',['Gold is a trick. Hold still.']];
     if(st=='go')return [TOUCH?'TAP IT!':'PICK IT!',[]];
     if(st=='early')return oops();
-    if(st=='between')return [lastT+' ms',['Next: '+rd.toLowerCase(),tap+' for the next round']];
-    return [pAvg+' ms average',['Score '+pSc+(pMiss?' ('+pMiss+' wrong: minus '+pMiss*20+')':'')+(pNew?' - a new best!':''),'Fastest round: '+Math.min.apply(null,pTimes)+' ms',rn('pb')?'Your best Lantern Pick score: '+rn('pb'):'',newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
+    if(st=='between'){ const a=avgOf(pTimes); return [lastT+' ms',['Next: '+rd.toLowerCase(),'Average so far: '+a+' ms'+pace(700-a-20*pMiss,PMED),tap+' for the next round']]; }
+    return [pAvg+' ms average',['Score '+pSc+(pMiss?' ('+pMiss+' wrong: minus '+pMiss*20+')':'')+(pNew?' - a new best!':''),'Fastest round: '+Math.min.apply(null,pTimes)+' ms',endLine(medP(),PMED,rn('pb')),newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
   const viewT=()=>{ const n=tTimes.length, rd='Round '+(n+1)+' of '+TN;
-    if(st=='idle')return ['STEADY TEN',['Ten rounds on one lantern. Stay quick every time','A press under 100 ms is a guess and does not count','Score: 600 minus your average',tap+' to start']];
+    if(st=='idle')return ['STEADY TEN',['Ten rounds on one lantern. Stay quick every time','A press under 100 ms is a guess and does not count','Score: 600 minus your average. '+medLine(medT(),TMED),tap+' to start']];
     if(st=='wait')return ['WAIT FOR GREEN',[rd]];
     if(st=='decoy')return ['NOT YET',['Gold is a trick. Hold still.']];
     if(st=='go')return [TOUCH?'TAP!':'CLICK!',[]];
     if(st=='early')return oops();
-    if(st=='between')return [lastT+' ms',[rate(lastT)+(stdy?' And steady!':''),'Next: '+rd.toLowerCase(),tap+' for the next round']];
-    return [tAvg+' ms average',['Score '+tSc+(tNew?' - a new best!':''),'Fastest '+Math.min.apply(null,tTimes)+' ms, slowest '+Math.max.apply(null,tTimes)+' ms (spread '+tSpr+')',rn('tb')?'Your best Steady Ten score: '+rn('tb'):'',newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
+    if(st=='between'){ const a=avgOf(tTimes); return [lastT+' ms',[rate(lastT)+(stdy?' And steady!':''),'Next: '+rd.toLowerCase(),'Average so far: '+a+' ms'+pace(600-a,TMED),tap+' for the next round']]; }
+    return [tAvg+' ms average',['Score '+tSc+(tNew?' - a new best!':''),'Fastest '+Math.min.apply(null,tTimes)+' ms, slowest '+Math.max.apply(null,tTimes)+' ms (spread '+tSpr+')',endLine(medT(),TMED,rn('tb')),newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
   const view=()=>{ if(mode=='p')return viewP(); if(mode=='t')return viewT(); const n=times.length, rd='Round '+(n+1)+' of 5';
     if(st=='idle')return ['REACTION TEST',['Red means wait','When the lantern lights up green: '+(TOUCH?'tap!':'click!'),'Five rounds. A faster average scores more',tap+' to start']];
     if(st=='wait')return lr?[lr.q,[rd,'Press only when the RIGHT answer shows']]:['WAIT FOR GREEN',[rd]];
@@ -93,15 +108,16 @@ A.register('reaction', { mount(host, api){
     else for(let i=0;i<3;i++){ stump(PX[i],330,.74); g.lineWidth=3; lantern(g,PX[i],330,.74,sk,st=='go'?(i==target?3:0):st=='decoy'?(i==trick?2:0):(st=='wait'||st=='early')?0:1,t+i*1.3);
       if(!TOUCH){ g.font='800 13px '+A.font; g.textAlign='center'; g.fillStyle='#FBF7EE'; g.fillText(String(i+1),PX[i],353); } }
     // the five rounds
-    const TS=P?pTimes:T?tTimes:times, NP=P?PN:T?TN:5, cur=(st=='wait'||st=='decoy'||st=='go'||st=='early')?TS.length:-1;
-    for(let i=0;i<NP;i++){ const x=P?14+i*57:T?10+i*46.4:22+i*89, pw=P?52:T?42:80, done=i<TS.length; rr(g,x,420,pw,32,10); g.fillStyle=done?'#FBF7EE':'rgba(0,0,0,.22)'; g.fill(); g.lineWidth=i==cur?4:2.5; g.strokeStyle=i==cur?'#FBF2C0':INK; g.stroke(); g.textAlign='center';
+    const TS=P?pTimes:T?tTimes:times, NP=P?PN:T?TN:5, fast=((P||T)&&st=='done'&&TS.length)?TS.indexOf(Math.min.apply(null,TS)):-1, cur=(st=='wait'||st=='decoy'||st=='go'||st=='early')?TS.length:-1;
+    for(let i=0;i<NP;i++){ const x=P?14+i*57:T?10+i*46.4:22+i*89, pw=P?52:T?42:80, done=i<TS.length; rr(g,x,420,pw,32,10); g.fillStyle=i==fast?'#F6E3A1':done?'#FBF7EE':'rgba(0,0,0,.22)'; g.fill(); g.lineWidth=i==cur?4:2.5; g.strokeStyle=i==cur?'#FBF2C0':INK; g.stroke(); g.textAlign='center';
       if(done){ g.fillStyle='#015640'; g.font='800 '+(T?12:P?13:14)+'px '+A.font; g.fillText((P||T)?String(TS[i]):TS[i]+' ms',x+pw/2,441,pw-6); } else { g.fillStyle='rgba(255,255,255,.75)'; g.font='700 13px '+A.font; g.fillText(String(i+1),x+pw/2,441); } }
+    if((P||T)&&(st=='idle'||st=='done')){ const m=P?medP():medT(); if(m)medalAt(g,w/2,30,13,m); }
     const v=view(); txt(v[0],w/2,84,v[0].length>16?32:40,'800',st=='done'?'#F6E3A1':'#fff',444); v[1].forEach((s2,i)=>txt(s2,w/2,113+i*21,15,'700','#fff',452));
     for(const p of parts){ g.globalAlpha=Math.min(1,p.life/.25); g.fillStyle=p.col; g.strokeStyle=INK; g.lineWidth=1.5; g.beginPath(); g.arc(p.x,p.y,p.sz,0,TAU); g.fill(); g.stroke(); } g.globalAlpha=1;
     for(const q of pops){ g.globalAlpha=Math.min(1,q.life/.3); const yy=q.y-(1.1-q.life)*26; txt(q.txt,q.x,yy,16,'800',q.col); } g.globalAlpha=1;
     if(canHelp()){ g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText('How to play',HB.x+HB.w/2,HB.y+20); }
-    if(canMB()){ const lk=!P&&!pOpen(); g.fillStyle=lk?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText(P?'Reaction Test':'Lantern Pick',MB.x+MB.w/2+(lk?9:0),MB.y+20); if(lk)lockAt(g,MB.x+20,MB.y+12,1);
-      const lk2=!T&&!tOpen(); g.fillStyle=lk2?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,TB.x,TB.y,TB.w,TB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText(T?'Reaction Test':'Steady Ten',TB.x+TB.w/2+(lk2?9:0),TB.y+20); if(lk2)lockAt(g,TB.x+20,TB.y+12,1); }
+    if(canMB()){ const lk=!P&&!pOpen(); g.fillStyle=lk?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; { const md=P?0:medP(); g.fillText(P?'Reaction Test':'Lantern Pick',MB.x+MB.w/2+(lk?9:md?-8:0),MB.y+20); if(lk)lockAt(g,MB.x+20,MB.y+12,1); if(md)medalAt(g,MB.x+MB.w-18,MB.y+15,9,md); }
+      const lk2=!T&&!tOpen(); g.fillStyle=lk2?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,TB.x,TB.y,TB.w,TB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; { const md=T?0:medT(); g.fillText(T?'Reaction Test':'Steady Ten',TB.x+TB.w/2+(lk2?9:md?-8:0),TB.y+20); if(lk2)lockAt(g,TB.x+20,TB.y+12,1); if(md)medalAt(g,TB.x+TB.w-18,TB.y+15,9,md); } }
     g.restore(); g.strokeStyle=INK; g.lineWidth=5; rr(g,1.5,1.5,w-3,h-3,11); g.stroke(); };
   // ---- How to play card ----
   const liv=e2=>{ e2.dataset.live='1'; e2.style.outline='none'; e2.addEventListener('focus',()=>{ if(kbFoc){ e2.style.outline='3px solid #C8553D'; e2.style.outlineOffset='1px'; } }); e2.addEventListener('blur',()=>{ e2.style.outline='none'; }); return e2; };
@@ -115,6 +131,9 @@ A.register('reaction', { mount(host, api){
     const tabs=mk('div','display:flex;gap:6px;margin:0 0 6px');
     ['How to play','Lantern Pick','Steady Ten'].forEach((n,i)=>{ const on=i==helpPage, tb=mk('button','flex:1;border:'+(on?'3px':'1.5px')+' solid '+INK+';border-radius:10px;padding:3px 4px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;color:#015640;background:'+(on?'#F6E3A1':'#EDE9D8'),n); tb.dataset.tab=String(i); tb.dataset.on=on?'1':'0'; tb.onclick=e=>{ e.stopPropagation(); if(on)return; reopen(i,'[data-tab="'+i+'"]'); }; tabs.appendChild(liv(tb)); });
     card.appendChild(tabs);
+    const medRow=(L,have,id)=>{ const r=mk('div','display:flex;align-items:center;gap:6px;margin:5px 0 0;font-size:11px;line-height:1.15'); r.dataset.gp=id; r.dataset.medal=String(have); r.appendChild(mk('b','font-size:13px','Medals'));
+      [1,2,3].forEach(tr=>{ const got=have>=tr, it=mk('div','display:flex;align-items:center;gap:2px;font-weight:700;white-space:nowrap;opacity:'+(got?1:.7)); it.dataset.tier=String(tr); it.dataset.got=got?'1':'0'; const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=22*d; cv.height=26*d; cv.style.cssText='width:22px;height:26px;display:block'; const q=cv.getContext('2d'); q.scale(d,d); medalAt(q,11,14,8.5,got?tr:0); it.append(cv,mk('span','',MEDN[tr]+' '+L[tr-1])); r.appendChild(it); });
+      r.appendChild(mk('span','margin-left:auto;font-size:10.5px;white-space:nowrap','Gold: the Crown')); card.appendChild(r); };
     const cell=(r,key)=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px;text-align:center'); const v=mk('div','font-size:14px;font-weight:700',String(r[1])); v.dataset[key]='1'; d.append(v,mk('div','font-size:10px;line-height:1.15',r[0])); return d; };
     if(helpPage==0){
     line('Wait, then go!','Red and a dark lantern mean wait. The moment the screen turns green and the lantern lights up, '+(TOUCH?'tap anywhere.':'click anywhere or press Space.'));
@@ -127,10 +146,10 @@ A.register('reaction', { mount(host, api){
     [['Best average',rn('ba')?rn('ba')+' ms':'-'],['Fastest round',rn('bf')?rn('bf')+' ms':'-'],['Best score',rn('bs')],['Tests done',rn('g')],['Too early',rn('e')]].forEach(r=>grid.appendChild(cell(r,'rec')));
     card.appendChild(grid);
     card.appendChild(mk('div','font-size:13px;font-weight:700;margin:6px 0 3px','Your lantern (better best scores earn more)'));
-    const row=mk('div','display:grid;grid-template-columns:repeat(6,1fr);gap:3px'), cur=skNow(); row.dataset.gp='rx-sks';
-    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(cur==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==s.k?'#F6E3A1':'#EDE9D8')+';padding:4px 1px;font-family:'+A.font+';font-weight:700;font-size:10px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
-      const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=56*d; cv.height=46*d; cv.style.cssText='width:56px;height:46px;display:block;margin:0 auto'; const q=cv.getContext('2d'); q.scale(d,d); lantern(q,28,44.5,.3,s.k,open?1:0,0);
-      bt.append(cv,mk('div','white-space:nowrap;font-size:9.5px;letter-spacing:-.3px',s.n),mk('div','font-weight:500;font-size:10px',open?(cur==s.k?'On':'Pick'):(s.m==2?'Ten '+s.need:s.m?'Pick '+s.need:'Score '+s.need))); bt.onclick=e=>{ e.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); reopen(0,'[data-sk="'+s.k+'"]'); }; if(open)liv(bt); row.appendChild(bt); });
+    const row=mk('div','display:grid;grid-template-columns:repeat(7,1fr);gap:3px'), cur=skNow(); row.dataset.gp='rx-sks';
+    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(cur==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur==s.k?'#F6E3A1':'#EDE9D8')+';padding:4px 0;min-width:0;font-family:'+A.font+';font-weight:700;font-size:10px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+      const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=44*d; cv.height=46*d; cv.style.cssText='width:44px;height:46px;display:block;margin:0 auto'; const q=cv.getContext('2d'); q.scale(d,d); lantern(q,22,44.5,.3,s.k,open?1:0,0);
+      bt.append(cv,mk('div','white-space:nowrap;font-size:8.5px;letter-spacing:-.35px',s.n),mk('div','font-weight:500;font-size:9.5px;white-space:nowrap;letter-spacing:-.2px',open?(cur==s.k?'On':'Pick'):(s.c?'Gold medal':s.m==2?'Ten '+s.need:s.m?'Pick '+s.need:'Score '+s.need))); bt.onclick=e=>{ e.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); reopen(0,'[data-sk="'+s.k+'"]'); }; if(open)liv(bt); row.appendChild(bt); });
     card.appendChild(row);
     } else if(helpPage==1){
     line('Three lanterns.','After a wait one of them lights up green: '+(TOUCH?'tap that lantern.':'click it, or press 1, 2 or 3 (or Left, Down, Right).'));
@@ -138,7 +157,7 @@ A.register('reaction', { mount(host, api){
     line('Score.',PN+' rounds: 700 minus your average ms, minus 20 per wrong lantern. 250 or more earns the Moon Lamp. Its records are its own: no arcade points, no tickets, never a saved game.');
     const pg=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 0'); pg.dataset.gp='rx-prec';
     [['Best score',rn('pb')],['Best average',rn('pa')?rn('pa')+' ms':'-'],['Games done',rn('pg')],['Wrong lanterns',rn('pw')]].forEach(r=>pg.appendChild(cell(r,'prec')));
-    card.appendChild(pg);
+    card.appendChild(pg); medRow(PMED,medP(),'rx-pmed');
     card.appendChild(mk('div','font-size:13px;font-weight:700;margin:7px 0 4px','Your last Reaction Tests (a taller bar is a faster average)'));
     { const Hs=hist(), cv=document.createElement('canvas'), d=window.devicePixelRatio||1, CW=418, CH=62; cv.width=CW*d; cv.height=CH*d; cv.style.cssText='width:'+CW+'px;height:'+CH+'px;display:block;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;box-sizing:border-box'; cv.dataset.gp='rx-chart'; cv.dataset.n=String(Hs.length);
       const q=cv.getContext('2d'); q.scale(d,d); q.textAlign='center'; q.fillStyle='#015640';
@@ -157,8 +176,8 @@ A.register('reaction', { mount(host, api){
     line('Steady.','Spread is your slowest round minus your fastest. A smaller spread is a steadier hand.');
     const tg=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 0'); tg.dataset.gp='rx-trec';
     [['Best score',rn('tb')],['Best average',rn('ta')?rn('ta')+' ms':'-'],['Smallest spread',rn('ts')?rn('ts')+' ms':'-'],['Games done',rn('tg')]].forEach(r=>tg.appendChild(cell(r,'trec')));
-    card.appendChild(tg);
-    { const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=120*d; cv.height=84*d; cv.style.cssText='width:120px;height:84px;display:block;margin:6px auto 0'; cv.dataset.gp='rx-tpic'; const q=cv.getContext('2d'); q.scale(d,d); lantern(q,60,80,.52,'acorn',has(SK[SK.length-1])?1:0,0); card.appendChild(cv); }
+    card.appendChild(tg); medRow(TMED,medT(),'rx-tmed');
+    { const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=120*d; cv.height=56*d; cv.style.cssText='width:120px;height:56px;display:block;margin:3px auto 0'; cv.dataset.gp='rx-tpic'; const q=cv.getContext('2d'); q.scale(d,d); lantern(q,60,54,.36,'acorn',has(SK.find(s=>s.k=='acorn'))?1:0,0); card.appendChild(cv); }
     const open=tOpen(), can=open&&canMB(), left=T_NEED-rn('g');
     card.appendChild(mk('div','font-size:12px;line-height:1.3;margin:6px 0 0;text-align:center',open?(can?'':'Finish your saved test first.'):'Locked. Finish '+left+' more Reaction Test'+(left==1?'':'s')+' to open it ('+rn('g')+' of '+T_NEED+' done).'));
     card.lastChild.dataset.gp='rx-tlock';
@@ -184,33 +203,34 @@ A.register('reaction', { mount(host, api){
   const armP=()=>{ lr=null; st='wait'; trick=-1; forceGo=goP; const d=900+Math.random()*2300;
     if(Math.random()<A.D(0,.25,.45)){ to=setTimeout(()=>{ trick=Math.floor(Math.random()*3); st='decoy'; to=setTimeout(()=>{ st='wait'; trick=-1; to=setTimeout(goP,500+Math.random()*1200); },500); },d*.6); } else to=setTimeout(goP,d); };
   // the mode button and the card's button: never during a test, never over a waiting saved test
-  const swap=m=>{ if(!canMB()||overT>0||helpOpen||m==mode||(m!='c'&&m!='p'&&m!='t')||(m=='p'&&!pOpen())||(m=='t'&&!tOpen()))return false; clearTimeout(to); mode=m; st='idle'; times=[]; pTimes=[]; pMiss=0; pNew=false; tTimes=[]; tNew=false; stdy=false; newSk=''; lr=null; parts.length=0; pops.length=0; HB.y=MB.y=m=='p'?381:342; if(m=='p'){ TB.x=165; TB.y=381; TB.w=150; } else { TB.x=14; TB.y=306; TB.w=140; } A.sfx('blip'); return true; };
+  const medUp=(m0,m1,c0)=>{ if(m1>m0){ newMed=m1; pop(w/2,244,MEDN[m1].toUpperCase()+' MEDAL!',MEDC[m1]); A.tone(988,.09,'triangle',.06,.2); A.tone(1319,.14,'triangle',.06,.29); burst(w/2,244,16,240,[MEDC[m1],'#FBF7EE']); } if(!c0&&crownOpen()){ REC.pk='crown'; newSk=(newSk?newSk+' and ':'')+'Crown'; } };
+  const swap=m=>{ if(!canMB()||overT>0||helpOpen||m==mode||(m!='c'&&m!='p'&&m!='t')||(m=='p'&&!pOpen())||(m=='t'&&!tOpen()))return false; clearTimeout(to); newMed=0; mode=m; st='idle'; times=[]; pTimes=[]; pMiss=0; pNew=false; tTimes=[]; tNew=false; stdy=false; newSk=''; lr=null; parts.length=0; pops.length=0; HB.y=MB.y=m=='p'?381:342; if(m=='p'){ TB.x=165; TB.y=381; TB.w=150; } else { TB.x=14; TB.y=306; TB.w=140; } A.sfx('blip'); return true; };
   const mbPress=()=>{ if(overT>0)return; if(mode=='p')swap('c'); else if(pOpen())swap('p'); else openHelp(1); };
   const tbPress=()=>{ if(overT>0)return; if(mode=='t')swap('c'); else if(tOpen())swap('t'); else openHelp(2); };
   const pressT=()=>{
-    if(st=='idle'||st=='done'){ if(overT>0)return; tTimes=[]; tNew=false; stdy=false; newSk=''; parts.length=0; pops.length=0; arm(); }
+    if(st=='idle'||st=='done'){ if(overT>0)return; tTimes=[]; tNew=false; stdy=false; newSk=''; newMed=0; parts.length=0; pops.length=0; arm(); }
     else if(st=='wait'||st=='decoy'){ clearTimeout(to); A.sfx('bad'); st='early'; why='early'; inc('e'); if(!A.lowFx)shT=.25; }
     else if(st=='early'||st=='between')arm();
     else if(st=='go'){ const tm=Math.round(performance.now()-t0);
       if(tm<100){ A.sfx('bad'); st='early'; why='guess'; return; }
       const n0=tTimes.length; stdy=n0>0&&Math.abs(tm-tTimes[n0-1])<=STDY; tTimes.push(tm); lastT=tm; wasBest=false; A.sfx('point'); A.tone(440+tTimes.length*35,.08,'triangle',.05);
       burst(w/2,286,stdy?18:12,240,stdy?['#E2B84A','#FBF7EE','#F6E3A1']:['#FBF2C0','#9CC63A','#FBF7EE']);
-      if(tTimes.length==TN/2)pop(w/2,206,'HALFWAY','#F6E3A1'); else if(stdy&&tTimes.length<TN){ pop(w/2,206,'STEADY','#F6E3A1'); A.tone(880,.07,'triangle',.05,.09); }
-      if(tTimes.length>=TN){ const avg=Math.round(tTimes.reduce((a,b)=>a+b)/TN), sc=Math.max(0,600-avg), tb=rn('tb'), ac=SK.find(s=>s.m==2); st='done'; overT=.7; tAvg=avg; tSc=sc; tNew=tb>0&&sc>tb; tSpr=Math.max.apply(null,tTimes)-Math.min.apply(null,tTimes);
-        upR('tb',sc); dnR('ta',avg); dnR('ts',tSpr); inc('tg'); if(tb<ac.need&&sc>=ac.need){ REC.pk=ac.k; newSk=ac.n; }
+      if(tTimes.length==TN/2)pop(w/2,224,'HALFWAY','#F6E3A1'); else if(stdy&&tTimes.length<TN){ pop(w/2,224,'STEADY','#F6E3A1'); A.tone(880,.07,'triangle',.05,.09); }
+      if(tTimes.length>=TN){ const avg=Math.round(tTimes.reduce((a,b)=>a+b)/TN), sc=Math.max(0,600-avg), tb=rn('tb'), ac=SK.find(s=>s.m==2); st='done'; overT=.7; tAvg=avg; tSc=sc; tNew=tb>0&&sc>tb; tSpr=Math.max.apply(null,tTimes)-Math.min.apply(null,tTimes); const m0=medT(), c0=crownOpen();
+        upR('tb',sc); dnR('ta',avg); dnR('ts',tSpr); inc('tg'); if(tb<ac.need&&sc>=ac.need){ REC.pk=ac.k; newSk=ac.n; } medUp(m0,medT(),c0);
         saveRec(); A.sfx('win'); if(tNew)A.tone(1175,.1,'square',.05,.14); burst(w/2,150,30,320,['#E2B84A','#FBF7EE','#3F9B5B']); }
       else { st='between'; saveRec(); } } };
   const inR=(q,R)=>q.x>=R.x&&q.x<=R.x+R.w&&q.y>=R.y&&q.y<=R.y+R.h;
   const pressP=(q,k)=>{
-    if(st=='idle'||st=='done'){ if(overT>0)return; pTimes=[]; pMiss=0; pNew=false; newSk=''; parts.length=0; pops.length=0; arm(); }
+    if(st=='idle'||st=='done'){ if(overT>0)return; pTimes=[]; pMiss=0; pNew=false; newSk=''; newMed=0; parts.length=0; pops.length=0; arm(); }
     else if(st=='wait'||st=='decoy'){ clearTimeout(to); A.sfx('bad'); st='early'; why='early'; trick=-1; inc('e'); if(!A.lowFx)shT=.25; }
     else if(st=='early'||st=='between')arm();
     else if(st=='go'){ const i=k!=null?k:(q?(q.x<175?0:q.x<305?1:2):null); if(i==null)return; const tm=Math.round(performance.now()-t0);
       if(tm<100){ A.sfx('bad'); st='early'; why='guess'; return; }
       if(i!=target){ pMiss++; inc('pw'); A.sfx('bad'); st='early'; why='wrong'; if(!A.lowFx)shT=.25; saveRec(); return; }
       pTimes.push(tm); lastT=tm; wasBest=false; A.sfx('point'); A.tone(520+pTimes.length*45,.08,'triangle',.05); burst(PX[i],283,12,220,['#FBF2C0','#9CC63A','#FBF7EE']);
-      if(pTimes.length>=PN){ const avg=Math.round(pTimes.reduce((a,b)=>a+b)/PN), sc=Math.max(0,700-avg-20*pMiss), pb=rn('pb'), mo=SK.find(s=>s.m==1); st='done'; overT=.7; pAvg=avg; pSc=sc; pNew=pb>0&&sc>pb;
-        upR('pb',sc); dnR('pa',avg); inc('pg'); if(pb<mo.need&&sc>=mo.need){ REC.pk=mo.k; newSk=mo.n; }
+      if(pTimes.length>=PN){ const avg=Math.round(pTimes.reduce((a,b)=>a+b)/PN), sc=Math.max(0,700-avg-20*pMiss), pb=rn('pb'), mo=SK.find(s=>s.m==1); st='done'; overT=.7; pAvg=avg; pSc=sc; pNew=pb>0&&sc>pb; const m0=medP(), c0=crownOpen();
+        upR('pb',sc); dnR('pa',avg); inc('pg'); if(pb<mo.need&&sc>=mo.need){ REC.pk=mo.k; newSk=mo.n; } medUp(m0,medP(),c0);
         saveRec(); A.sfx('win'); if(pNew)A.tone(1175,.1,'square',.05,.14); burst(w/2,150,30,320,['#E2B84A','#FBF7EE','#3F9B5B']); }
       else { st='between'; saveRec(); } } };
   // leaving the window in the middle of a round: the round stops and starts again (it is not counted as too early, and no time is taken)
@@ -251,8 +271,8 @@ A.register('reaction', { mount(host, api){
     for(let i=pops.length-1;i>=0;i--){ pops[i].life-=dt; if(pops[i].life<=0)pops.splice(i,1); }
     draw(); });
   draw();
-  A._dbg=A._dbg||{}; A._dbg.reaction={ gp:()=>({st,times:times.slice(),overT,shT,resumed,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,lastT,wasBest,avgT,scT,learn:lr?{q:lr.q,v:lr.v,a:lr.a}:null,pops:pops.map(q=>q.txt),parts:parts.length,bad:!!badSnap,view:view(),mode,why,pTimes:pTimes.slice(),pMiss,target,trick,MB,pOpen:pOpen(),helpPage,pAvg,pSc,pNew,hist:hist(),canMB:canMB(),TB,tOpen:tOpen(),tTimes:tTimes.slice(),tAvg,tSc,tNew,tSpr,stdy,kbFoc,T_NEED,TN,T_LAMP,looks:SK.map(s=>s.k+(has(s)?1:0)).join(),foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:'tab-'+a.dataset.tab)):'')(document.activeElement)}),
-    help:pg=>openHelp(pg), press:k=>press(null,k), swap:m=>swap(m), mb:()=>mbPress(), tb:()=>tbPress(), blur:()=>away(), go:tg=>{ if(st=='wait'||st=='decoy'){ clearTimeout(to); if(mode=='p')goP(tg); else go(); } }, set:o=>{ if(o.rec){ Object.assign(REC,o.rec); saveRec(); } if(o.pTimes)pTimes=o.pTimes.slice(); if(o.tTimes)tTimes=o.tTimes.slice(); if(o.pMiss!=null)pMiss=o.pMiss; if(o.ago!=null)t0=performance.now()-o.ago; if(o.overT!=null)overT=o.overT; if(o.st){ clearTimeout(to); st=o.st; } if(o.times)times=o.times.slice(); } };
+  A._dbg=A._dbg||{}; A._dbg.reaction={ gp:()=>({st,times:times.slice(),overT,shT,resumed,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,lastT,wasBest,avgT,scT,learn:lr?{q:lr.q,v:lr.v,a:lr.a}:null,pops:pops.map(q=>q.txt),parts:parts.length,bad:!!badSnap,view:view(),mode,why,pTimes:pTimes.slice(),pMiss,target,trick,MB,pOpen:pOpen(),helpPage,pAvg,pSc,pNew,hist:hist(),canMB:canMB(),TB,tOpen:tOpen(),tTimes:tTimes.slice(),tAvg,tSc,tNew,tSpr,stdy,kbFoc,T_NEED,TN,T_LAMP,looks:SK.map(s=>s.k+(has(s)?1:0)).join(),PMED,TMED,medP:medP(),medT:medT(),crown:crownOpen(),newMed,medLineP:medLine(medP(),PMED),medLineT:medLine(medT(),TMED),foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:'tab-'+a.dataset.tab)):'')(document.activeElement)}),
+    art:{medalAt,lantern}, help:pg=>openHelp(pg), press:k=>press(null,k), swap:m=>swap(m), mb:()=>mbPress(), tb:()=>tbPress(), blur:()=>away(), go:tg=>{ if(st=='wait'||st=='decoy'){ clearTimeout(to); if(mode=='p')goP(tg); else go(); } }, set:o=>{ if(o.rec){ Object.assign(REC,o.rec); saveRec(); } if(o.pTimes)pTimes=o.pTimes.slice(); if(o.tTimes)tTimes=o.tTimes.slice(); if(o.pMiss!=null)pMiss=o.pMiss; if(o.ago!=null)t0=performance.now()-o.ago; if(o.overT!=null)overT=o.overT; if(o.st){ clearTimeout(to); st=o.st; } if(o.times)times=o.times.slice(); } };
   return()=>{ clearTimeout(to); offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); window.removeEventListener('blur',away); document.removeEventListener('visibilitychange',vis); closeHelp(); saveRec(); if(A._dbg)delete A._dbg.reaction; };
 }});
 
