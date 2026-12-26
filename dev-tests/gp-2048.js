@@ -1,6 +1,7 @@
 // Games Polish, lap 1: 2048 (38p). Growth badges, merge popups, the goal moment, best tiles, the How to play card, the save after a reload.
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ const seenWN = pg => pg.evaluate(() => { try { window.WLQ.whatsNew(); } catch (e) {} document.querySelectorAll('.wlq-ov .wlq-btn').forEach(x => x.click()); }); await seenWN(p);   /* 44w: the What's New window must not lie over the game */
  let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
  const G = s => p.evaluate('(()=>{ const g = window.Arcade._dbg.g2048(); ' + s + ' })()');
  const shot = process.argv[2];
@@ -53,7 +54,7 @@ const L = require('./lib.js');
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800);
  const savedOld = await p.evaluate(`JSON.stringify((${app}.P.saves||{})['2048'])`);
  await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
- await p.reload(); await p.waitForTimeout(5500);
+ await p.reload(); await p.waitForTimeout(5500); await seenWN(p);
  await p.evaluate(app+`.open('2048')`); await p.waitForTimeout(1500);
  for (let i=0;i<4;i++){ const hasRes = await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent)); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await p.waitForTimeout(300); }
  await p.waitForTimeout(1200);
@@ -80,7 +81,7 @@ const L = require('./lib.js');
  ok('base 3 goal tile 2187 gets the golden pine and its own record', r.goalDone && r.top && r.top[3] == 6 && r.rec['6x3'].g == 1 && !(r.rec['4x2']||{}).g, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:{x:300,y:40,width:770,height:760}});
  // a phone with touch: the line says SWIPE, the card opens by tap and fits the screen, a swipe moves the board
- { const {devices} = require('playwright'); const ph = await L.start({ctx:{...devices['iPhone 12']}}); const q = ph.p;
+ { const {devices} = require('playwright'); const ph = await L.start({ctx:{...devices['iPhone 12']}}); const q = ph.p; await seenWN(q);
    await q.evaluate(ph.app+`.open('2048')`); await q.waitForTimeout(1800);
    const GQ = s2 => q.evaluate('(()=>{ const g = window.Arcade._dbg.g2048(); ' + s2 + ' })()');
    let t = await q.evaluate(() => { const h = document.querySelector('[data-gp=help]'), r = h.getBoundingClientRect(); return {txt:h.parentElement.textContent, x:r.left + r.width/2, y:r.top + r.height/2, vis:r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.width > 0}; });

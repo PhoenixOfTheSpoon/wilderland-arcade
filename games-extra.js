@@ -55,7 +55,7 @@ A.register('2048', { mount(host, api){
   const saveRec=()=>{ if(recBad)return; try{localStorage.setItem('wl-2048-rec',JSON.stringify(REC));}catch(e){} };
   const bestL=el('div',{fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.06em',whiteSpace:'nowrap'}); bestL.dataset.gp='best';
   const paintBest=()=>{ const r=REC[rk()]; bestL.textContent=r&&r.t?'BEST TILE '+r.t:''; };
-  const noteBest=v=>{ const k=rk(), r=REC[k]||(REC[k]={t:0}); let ch=false; if(v>(r.t||0)){ r.t=v; ch=true; } if(v>=goalV&&!r.g){ r.g=1; ch=true; } if(ch){ saveRec(); paintBest(); } };
+  const noteBest=v=>{ const k=rk(), r=REC[k]||(REC[k]={t:0}); let ch=false; if(v>(r.t||0)){ if(best0>=cfg.base*cfg.base*cfg.base&&v>best0&&v<goalV){ note('NEW BEST TILE '+v); area.dataset.newbest=v; } r.t=v; ch=true; } if(v>=goalV&&!r.g){ r.g=1; ch=true; } if(ch){ saveRec(); paintBest(); } };
   const goalParty=t=>{ A.sfx('win'); const ban=el('div',{position:'absolute',left:'50%',[t.r==0?'bottom':'top']:'10px',transform:'translateX(-50%)',background:C.forest,color:'#fff',borderRadius:'999px',padding:'7px 16px',fontSize:'14px',fontWeight:700,whiteSpace:'nowrap',zIndex:8,pointerEvents:'none',boxShadow:'0 3px 0 rgba(0,0,0,.2)',transition:'opacity .5s',display:'flex',alignItems:'center',gap:'8px'});
     const ic=el('div',{width:'22px',height:'22px',flexShrink:0}); ic.innerHTML=GROW(6); ban.append(ic,el('span',{},'GOAL TILE '+goalV+'! Keep going for a bigger one')); ban.dataset.gp='goal'; area.appendChild(ban);
     setTimeout(()=>ban.style.opacity=0,2800); setTimeout(()=>ban.remove(),3400);
@@ -75,7 +75,7 @@ A.register('2048', { mount(host, api){
   const note=m=>{ if(noteEl)noteEl.remove(); clearTimeout(noteTo); noteEl=el('div',{position:'absolute',left:'50%',bottom:'12px',transform:'translateX(-50%)',background:'#FBF7EE',color:INK,border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',fontSize:'13px',fontWeight:700,whiteSpace:'nowrap',zIndex:9,pointerEvents:'none'},m); noteEl.dataset.gp='note'; area.appendChild(noteEl); const mine=noteEl; noteTo=setTimeout(()=>{ mine.remove(); if(noteEl===mine)noteEl=null; },2400); };
   let sureK='', sureAt=0;
   const sure=(k,m)=>{ const now=Date.now(); if(sureK===k&&now-sureAt<3000){ sureK=''; return true; } sureK=k; sureAt=now; note(m); A.sfx('blip'); return false; };
-  const guardNew=k=>{ if(sprint){ note(daily?'Leave the daily garden first':'End the sprint first'); return false; } if(!movedAny||over||score<=0)return true; return sure(k,'Tap again to start a new board'); };
+  const guardNew=k=>{ if(sprint){ note(daily?'Leave the daily garden first':dash?'End the dash first':'End the sprint first'); return false; } if(!movedAny||over||score<=0)return true; return sure(k,'Tap again to start a new board'); };
   const goalTxt=()=>cfg.base+'+'+cfg.base+'='+(cfg.base*cfg.base)+' · goal '+goalV;
   // mouse or pen drag on the board is a swipe (fingers already swipe through the arcade)
   let drag=null;
@@ -84,22 +84,51 @@ A.register('2048', { mount(host, api){
   window.addEventListener('pointerup',dragUp,true); window.addEventListener('pointercancel',dragUp,true);
   // Seed Sprint: 60 moves on the board you have picked. It calls no score, over, stat or edu hook and is never the saved game.
   const SPN=60; let sprint=false, spLeft=0, kept=null, spEnd=null, spEndAt=0;
+  let dash=false, tLeft=0, tRun=false, tLast=0, dashMv=0, tTick=0, kbd=false, best0=0;   /* 44w */
   const spOpen=()=>Object.keys(REC).some(k=>REC[k]&&REC[k].t>=64);
   const clearEnd=()=>{ if(spEnd){ spEnd.remove(); spEnd=null; } };
-  const paintSprint=()=>{ area.style.background=daily?'#C7A56C':'#B79A6E'; sunEl.style.display=daily?'':'none'; endB.textContent=daily?'My board':'End sprint';
+  const paintSprint=()=>{ area.style.background=daily?'#C7A56C':dash?'#BF9577':'#B79A6E'; sunEl.style.display=daily?'':'none'; duskEl.style.display=dash?'':'none'; endB.textContent=daily?'My board':dash?'End dash':'End sprint';
     if(daily){ hint.textContent='DAILY GARDEN: '+dMoves+(dMoves==1?' MOVE':' MOVES'); hint.style.color=C.forest; goal.textContent='DAILY SCORE '+Math.floor(score); const r=REC[rk()]; bestL.textContent='TODAY BEST '+((r&&r.dd===dDate&&r.dt)||0); endB.style.display=''; undoB.style.display='none'; }
+    else if(dash){ const sL=Math.ceil(tLeft-1e-6); hint.textContent=tRun||over?'SUNDOWN IN '+sL+' S':'MOVE TO START THE CLOCK'; hint.style.color=tRun&&sL<=10?'#B23A2E':C.forest; goal.textContent='DASH SCORE '+Math.floor(score); const r=REC[rk()]; bestL.textContent='DASH BEST '+((r&&r.tb)||0); endB.style.display=''; undoB.style.display='none'; duskEl.style.top=Math.round(74+(1-tLeft/DASH_S)*DUSK_RUN)+'px'; }
     else if(sprint){ hint.textContent=spLeft+(spLeft==1?' MOVE':' MOVES')+' LEFT'; hint.style.color=spLeft<=5?'#B23A2E':C.forest; goal.textContent='SPRINT SCORE '+Math.floor(score); const r=REC[rk()]; bestL.textContent='SPRINT BEST '+((r&&r.sp)||0); endB.style.display=''; undoB.style.display='none'; }
     else { hint.textContent=HINT_TXT; hint.style.color=C.forest; goal.textContent=goalTxt(); paintBest(); endB.style.display='none'; undoB.style.display=U2('undo')?'':'none'; } };
   const newSprint=()=>{ clearEnd(); if(pending){clearTimeout(pending.to);pending=null;} tiles.forEach(t=>t.el.remove()); tiles=[]; score=0; over=false; hist=[]; undos=0; spLeft=SPN; spawn(); spawn(); if(N>=5)spawn(); paintSprint(); note('SEED SPRINT: '+SPN+' moves'); A.sfx('blip'); };
   const startSprint=()=>{ if(sprint||!spOpen())return; if(pending)settle(); if(over)return; closeHelp();
     kept={score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v]),hist,undos,chances,movedAny,goalDone}; sprint=true; newSprint(); };
-  const leaveSprint=()=>{ if(!sprint)return; if(pending){ if(daily)settle(); else {clearTimeout(pending.to);pending=null;} } const wasD=daily&&!over; clearEnd(); tiles.forEach(t=>t.el.remove()); tiles=[]; const k=kept; kept=null; sprint=false; daily=false;
+  const leaveSprint=()=>{ if(!sprint)return; if(pending){ if(daily)settle(); else {clearTimeout(pending.to);pending=null;} } const wasD=daily&&!over; clearEnd(); tiles.forEach(t=>t.el.remove()); tiles=[]; const k=kept; kept=null; sprint=false; daily=false; dash=false; tRun=false;
     k.vals.forEach(([r,c,v])=>make(r,c,v)); score=k.score; hist=k.hist; undos=k.undos; chances=k.chances; movedAny=k.movedAny; goalDone=k.goalDone; over=false; paintUndo(); paintSprint(); note(wasD&&!dayBad?'Your daily garden waits until midnight':'Back on your own board'); };
   const endSprint=()=>{ over=true; const sc=Math.floor(score), used=SPN-spLeft, k=rk(), r=REC[k]||(REC[k]={t:0}), old=r.sp||0, nb=sc>old; if(nb)r.sp=sc; r.sn=(r.sn||0)+1; saveRec(); paintSprint(); A.sfx(nb?'win':'over'); spEndAt=Date.now();
     spEnd=el('div',{position:'absolute',left:'8px',right:'8px',bottom:'8px',background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'14px',padding:'9px 10px 10px',zIndex:10,textAlign:'center',color:C.forest,boxShadow:'0 4px 0 rgba(0,0,0,.25)'}); spEnd.dataset.gp='sp-done';
     spEnd.append(el('div',{fontSize:'17px',fontWeight:700},nb?'NEW BEST SPRINT':'SPRINT DONE'), el('div',{fontSize:'13px',fontWeight:700,margin:'3px 0 7px'},sc+' points in '+used+' moves'+(spLeft>0?' (the board filled up)':'')+(nb?(old?', was '+old:''):', best '+old)));
     const mk=(t,gp,bgc,fg,fn)=>{ const x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',margin:'0 4px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:'pointer',background:bgc,color:fg},t); x.dataset.gp=gp; x.onclick=e=>{ e.stopPropagation(); if(Date.now()-spEndAt<700)return; fn(); }; return x; };
     spEnd.append(mk('Sprint again','sp-again',C.gold,INK,newSprint), mk('Back to my board','sp-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
+  // ---- 44w (Games Polish, lap 4): the Sundown Dash. 90 seconds on the board you have picked; the clock starts with the first move and stands
+  // still while the card is open or the window is away. A side game like the sprint (sprint is true while it runs): no score, over, stat or edu
+  // hook, no tickets, never the saved game. Own best per board (`tb`, and `tn` = dashes finished, in `wl-2048-rec`).
+  const DASH_S=90, DASH_NEED=256, DUSK_RUN=300;
+  const DUSK_ART='<path d="M2 19h20" fill="none"/><path d="M6 19a6 6 0 0 1 12 0z" fill="#E8823A"/><path d="M12 10V7M7.2 12.6L5 10.4M16.8 12.6L19 10.4M4.5 22h8M15.5 22h4" fill="none"/>';
+  const LOWSUN_ART='<path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" fill="none"/><circle cx="12" cy="12" r="5.6" fill="#E8823A"/>';
+  const BLOOM_ART='<path d="M12 22v-9" fill="none"/><path d="M12 18c0-2.6 2-4 5-4 0 2.6-2 4-5 4z" fill="#6FA35A"/><circle cx="12" cy="4.6" r="2.6" fill="#F9BF01"/><circle cx="16.2" cy="7.6" r="2.6" fill="#F9BF01"/><circle cx="14.6" cy="12.2" r="2.6" fill="#F9BF01"/><circle cx="9.4" cy="12.2" r="2.6" fill="#F9BF01"/><circle cx="7.8" cy="7.6" r="2.6" fill="#F9BF01"/><circle cx="12" cy="8.6" r="2.7" fill="#A8683A"/>';
+  const duskEl=el('div',{position:'absolute',left:'5px',top:'74px',width:'36px',height:'36px',pointerEvents:'none',zIndex:0,display:'none'}); duskEl.dataset.gp='ds-sun'; duskEl.innerHTML=sv(LOWSUN_ART); b.insertBefore(duskEl,b.firstChild);   /* under the drawn pines: it sets behind them */
+  const dashOpen=()=>Object.keys(REC).some(k=>REC[k]&&REC[k].t>=DASH_NEED);
+  const newDash=()=>{ clearEnd(); if(pending){clearTimeout(pending.to);pending=null;} tiles.forEach(t=>t.el.remove()); tiles=[]; score=0; over=false; hist=[]; undos=0; spLeft=SPN; tLeft=DASH_S; tRun=false; dashMv=0; spawn(); spawn(); if(N>=5)spawn(); paintSprint(); note('SUNDOWN DASH: '+DASH_S+' seconds'); A.sfx('blip'); };
+  const startDash=()=>{ if(sprint||!dashOpen())return; if(pending)settle(); if(over)return; closeHelp();
+    kept={score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v]),hist,undos,chances,movedAny,goalDone}; sprint=true; dash=true; newDash(); };
+  const endDash=()=>{ over=true; tRun=false; const sc=Math.floor(score), k=rk(), r=REC[k]||(REC[k]={t:0}), old=r.tb||0, nb=sc>old; if(nb)r.tb=sc; r.tn=(r.tn||0)+1; saveRec(); paintSprint(); A.sfx(nb?'win':'over'); spEndAt=Date.now();
+    spEnd=el('div',{position:'absolute',left:'8px',right:'8px',bottom:'8px',background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'14px',padding:'9px 10px 10px',zIndex:10,textAlign:'center',color:C.forest,boxShadow:'0 4px 0 rgba(0,0,0,.25)'}); spEnd.dataset.gp='ds-done';
+    const hd=el('div',{display:'flex',alignItems:'center',justifyContent:'center',gap:'7px',fontSize:'17px',fontWeight:700}), ic=el('div',{width:'22px',height:'22px',flexShrink:0}); ic.innerHTML=sv(DUSK_ART); hd.append(ic,el('span',{},nb?'NEW BEST DASH':tLeft>0?'THE BOARD FILLED UP':'SUNDOWN'));
+    spEnd.append(hd, el('div',{fontSize:'13px',fontWeight:700,margin:'3px 0 7px'},sc+(sc==1?' point in ':' points in ')+dashMv+(dashMv==1?' move':' moves')+(tLeft>0?' with '+Math.ceil(tLeft)+' s left':'')+(nb?(old?', was '+old:''):', best '+old)));
+    const mk=(t,gp,bgc,fg,fn)=>{ const x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',margin:'0 4px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:'pointer',background:bgc,color:fg},t); x.dataset.gp=gp; x.onclick=e=>{ e.stopPropagation(); if(Date.now()-spEndAt<700)return; fn(); }; return x; };
+    spEnd.append(mk('Dash again','ds-again',C.gold,INK,newDash), mk('Back to my board','ds-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
+  const dashTick=()=>{ const now=Date.now(), dt=Math.min(250,now-tLast); tLast=now; if(!dash||!tRun||over||helpOpen||document.hidden)return; const was=Math.ceil(tLeft); tLeft=Math.max(0,tLeft-dt/1000);
+    if(tLeft<=0){ if(pending)settle(); if(!over)endDash(); return; } const sL=Math.ceil(tLeft); if(sL!=was&&sL<=10){ try{ A.tone(sL<=3?880:660,.05,'sine',.05); }catch(e){} } paintSprint(); };
+  const dashIv=setInterval(dashTick,100);
+  // a merge of two or more pairs in one move: a short word and a rising pair of notes (Animations on only)
+  const chain=n=>{ if(A.lowFx||n<2)return; const e=el('div',{position:'absolute',left:'50%',top:'38%',transform:'translate(-50%,-50%) scale(.6)',fontSize:'30px',fontWeight:700,color:'#FBF7EE',textShadow:'-2px 0 '+INK+', 2px 0 '+INK+', 0 -2px '+INK+', 0 2px '+INK+', 0 4px 0 rgba(34,30,31,.35)',letterSpacing:'.04em',whiteSpace:'nowrap',zIndex:8,pointerEvents:'none',opacity:1,transition:'transform .22s cubic-bezier(.3,1.6,.5,1), opacity .35s ease-in .45s'},n==2?'DOUBLE!':n==3?'TRIPLE!':n+' MERGES!');
+    e.dataset.gp='chain'; e.dataset.n=n; area.dataset.chains=(+area.dataset.chains||0)+1; area.appendChild(e); requestAnimationFrame(()=>{ e.style.transform='translate(-50%,-50%) scale(1)'; e.style.opacity=0; }); setTimeout(()=>e.remove(),900); try{ A.tone(660,.07,'triangle',.05,.1); A.tone(880,.09,'triangle',.05,.18); }catch(x){} };
+  // day streak of the Daily Garden: one entry for all boards under `_d` in `wl-2048-rec` ({l: last day finished, n: days in a row, b: best row})
+  const prevDay=s=>{ const d=new Date(+s.slice(0,4),(+s.slice(5,7)||1)-1,(+s.slice(8,10)||1)-1), z=n=>(n<10?'0':'')+n; return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); };
+  const strk=()=>{ const q=REC._d, t=today(); return q&&typeof q=='object'&&q.n>0?{n:(q.l===t||q.l===prevDay(t))?q.n:0,b:Math.max(q.b||0,q.n),done:q.l===t}:{n:0,b:0,done:false}; };
   // ---- 42v (Games Polish, lap 3): the Daily Garden. One garden a day per board: the same start and the same luck for everyone (a seeded
   // generator picks every new tile). It is a side game like the sprint (sprint is true while it runs): no score, over, stat or edu hook, no
   // tickets, never the saved game. It has no move limit and its unfinished board waits in `wl-2048-day` until the day is over.
@@ -128,10 +157,11 @@ A.register('2048', { mount(host, api){
   const startDaily=()=>{ if(sprint||!dayOpen())return; if(pending)settle(); if(over)return; closeHelp();
     kept={score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v]),hist,undos,chances,movedAny,goalDone}; sprint=true; daily=true; dDate=today(); newDaily(false); };
   const endDaily=()=>{ over=true; const sc=Math.floor(score), k=rk(), r=REC[k]||(REC[k]={t:0}), tOld=r.dd===dDate?(r.dt||0):0, aOld=r.db||0, nb=sc>aOld, nt=sc>tOld;
-    if(r.dd!==dDate){ r.dd=dDate; r.dt=sc; r.dc=(r.dc||0)+1; } else if(nt)r.dt=sc; if(nb)r.db=sc; r.dn=(r.dn||0)+1; saveRec(); saveDay(true); paintSprint(); A.sfx(nb||nt?'win':'over'); spEndAt=Date.now();
+    if(r.dd!==dDate){ if(r.dd){ r.yd=r.dd; r.yt=r.dt||0; } r.dd=dDate; r.dt=sc; r.dc=(r.dc||0)+1; } else if(nt)r.dt=sc; if(nb)r.db=sc; r.dn=(r.dn||0)+1;
+    { let q=REC._d; if(!q||typeof q!='object')q=REC._d={l:'',n:0,b:0}; if(q.l!==dDate){ q.n=q.l===prevDay(dDate)?(q.n||0)+1:1; q.l=dDate; if(q.n>(q.b||0))q.b=q.n; } } saveRec(); saveDay(true); paintSprint(); A.sfx(nb||nt?'win':'over'); spEndAt=Date.now();
     spEnd=el('div',{position:'absolute',left:'8px',right:'8px',bottom:'8px',background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'14px',padding:'9px 10px 10px',zIndex:10,textAlign:'center',color:C.forest,boxShadow:'0 4px 0 rgba(0,0,0,.25)'}); spEnd.dataset.gp='dy-done';
     const hd=el('div',{display:'flex',alignItems:'center',justifyContent:'center',gap:'7px',fontSize:'17px',fontWeight:700}), ic=el('div',{width:'22px',height:'22px',flexShrink:0}); ic.innerHTML=sv(SUN_ART); hd.append(ic,el('span',{},nb?'NEW BEST DAILY GARDEN':nt&&tOld?'YOUR BEST OF TODAY':'DAILY GARDEN DONE'));
-    spEnd.append(hd, el('div',{fontSize:'13px',fontWeight:700,margin:'3px 0 7px'},sc+(sc==1?' point in ':' points in ')+dMoves+(dMoves==1?' move':' moves')+'. Today '+Math.max(sc,tOld)+', all days '+Math.max(sc,aOld)));
+    spEnd.append(hd, el('div',{fontSize:'13px',fontWeight:700,margin:'3px 0 7px'},sc+(sc==1?' point in ':' points in ')+dMoves+(dMoves==1?' move':' moves')+'. Today '+Math.max(sc,tOld)+', all days '+Math.max(sc,aOld)+'. Day streak '+strk().n+'.'));
     const mk=(t,gp,bgc,fg,fn)=>{ const x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',margin:'0 4px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:'pointer',background:bgc,color:fg},t); x.dataset.gp=gp; x.onclick=e=>{ e.stopPropagation(); if(Date.now()-spEndAt<700)return; fn(); }; return x; };
     spEnd.append(mk('Same garden again','dy-again',C.gold,INK,()=>newDaily(true)), mk('Back to my board','dy-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
   // a move that moves nothing: the board gives a small nudge (Animations on only)
@@ -141,14 +171,15 @@ A.register('2048', { mount(host, api){
     try{ area.animate([{transform:'translate(0,0)'},{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate(0,0)'}],{duration:150,easing:'ease-out'}); A.tone(150,.05,'sine',.04); }catch(e){} };
   let helpEl=null, helpPage=0;
   const closeHelp=()=>{ helpOpen=false; if(helpEl){helpEl.remove();helpEl=null;} };
-  const openHelp=pg=>{ if(helpOpen)return; if(pending)settle(); helpOpen=true; helpPage=pg==1?1:0;
+  const ring=x=>{ if(!helpEl)return; helpEl.querySelectorAll('[data-live]').forEach(q=>{ q.style.outline=q===x?'3px solid #B23A2E':'none'; q.style.outlineOffset='2px'; q.dataset.ring=q===x?1:0; }); if(x){ try{x.focus();}catch(e){} } else { const fe=document.activeElement; if(fe&&helpEl.contains(fe)){ try{fe.blur();}catch(e){} } } };
+  const openHelp=pg=>{ if(helpOpen)return; if(pending)settle(); helpOpen=true; helpPage=pg==1?1:pg==2?2:0;
     helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,40,30,.55)',zIndex:30,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'inherit'}); helpEl.dataset.gp='card';
     const card=el('div',{background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'16px',padding:'10px 14px',width:'456px',maxHeight:'470px',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'});
-    card.onclick=e=>e.stopPropagation(); helpEl.onclick=closeHelp;
+    card.onclick=e=>e.stopPropagation(); helpEl.onclick=closeHelp; helpEl.addEventListener('pointerdown',()=>{ kbd=false; ring(null); });
     const line=(h,t)=>{ const d=el('div',{fontSize:'12.5px',lineHeight:1.3,margin:'0 0 5px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
     { const head=el('div',{display:'flex',alignItems:'center',justifyContent:'space-between',margin:'0 0 5px'}), tabs=el('div',{display:'flex',background:'rgba(1,86,64,.15)',borderRadius:'999px',padding:'2px',gap:'2px'});
-      [['Rules',0],['Daily Garden',1]].forEach(([t,i])=>{ const on=helpPage==i, x=el('button',{border:'none',borderRadius:'999px',padding:'2px 10px',fontFamily:A.font,fontWeight:700,fontSize:'12px',lineHeight:'16px',cursor:'pointer',whiteSpace:'nowrap',background:on?C.forest:'transparent',color:on?'#fff':C.forest},t); x.dataset.tab=i; x.dataset.on=on?1:0; x.dataset.live=1; x.onclick=e=>{ e.stopPropagation(); if(helpPage==i)return; closeHelp(); openHelp(i); A.sfx('blip'); }; tabs.appendChild(x); });
-      head.append(el('div',{fontSize:'17px',fontWeight:700,lineHeight:'20px'},helpPage?'Daily Garden':'How to play'),tabs); card.appendChild(head); }
+      [['Rules',0],['Daily Garden',1],['Sundown Dash',2]].forEach(([t,i])=>{ const on=helpPage==i, x=el('button',{border:'none',borderRadius:'999px',padding:'2px 10px',fontFamily:A.font,fontWeight:700,fontSize:'12px',lineHeight:'16px',cursor:'pointer',whiteSpace:'nowrap',background:on?C.forest:'transparent',color:on?'#fff':C.forest},t); x.dataset.tab=i; x.dataset.on=on?1:0; x.dataset.live=1; x.onclick=e=>{ e.stopPropagation(); if(helpPage==i)return; const kb=kbd; closeHelp(); openHelp(i); A.sfx('blip'); if(kb){ kbd=true; ring(helpEl.querySelector('[data-tab="'+i+'"]')); } }; tabs.appendChild(x); });
+      head.append(el('div',{fontSize:'17px',fontWeight:700,lineHeight:'20px'},helpPage==2?'Sundown Dash':helpPage?'Daily Garden':'How to play'),tabs); card.appendChild(head); }
     const ok=el('button',{border:'none',borderRadius:'999px',padding:'6px 22px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:'pointer',background:C.forest,color:'#fff'},'Got it'); ok.dataset.gp='ok'; ok.dataset.live=1; ok.onclick=closeHelp;
     if(helpPage==1){ const td=today(), r=REC[rk()]||{}, w=dayOpen()?dayWait():null, bd=cfg.size+' x '+cfg.size+', '+cfg.base+'s';
       const pic=el('div',{display:'flex',alignItems:'center',gap:'10px',margin:'0 0 7px',background:'#F6E3A1',border:'2px solid '+INK,borderRadius:'12px',padding:'6px 10px'}), ic=el('div',{width:'38px',height:'38px',flexShrink:0}); ic.innerHTML=sv(SUN_ART); pic.dataset.gp='dy-pic';
@@ -156,15 +187,34 @@ A.register('2048', { mount(host, api){
       line('Same for everyone.','Everybody on this board today starts with the same tiles and gets the same luck. Only your moves differ.');
       line('No hurry.','No move limit: it ends when the board is full. If you leave, it waits for you until midnight.');
       line('Fair.','Same points per merge, no undo, no tickets, its own best scores. Your own board waits for you.');
-      const stt=el('div',{fontSize:'12.5px',fontWeight:700,margin:'6px 0 4px'},w?'Today here: waiting for you at '+Math.floor(w.score)+' points after '+w.mv+' moves.':(r.dd===td?'Today here: your best is '+(r.dt||0)+'.':'Today here: not played yet.')+(r.dc?' Days played here: '+r.dc+'.':'')); stt.dataset.gp='dy-status'; card.appendChild(stt);
+      const stt=el('div',{fontSize:'12.5px',fontWeight:700,margin:'6px 0 4px'},w?'Today here: waiting for you at '+Math.floor(w.score)+' points after '+w.mv+' moves.':(r.dd===td?'Today here: your best is '+(r.dt||0)+'.':'Today here: not played yet.')+(r.dc?' Days played here: '+r.dc+'.':'')+(r.dd===td?(r.yd?' Last time ('+dayName(r.yd)+'): '+(r.yt||0)+'.':''):(r.dd?' Last time ('+dayName(r.dd)+'): '+(r.dt||0)+'.':''))); stt.dataset.gp='dy-status'; card.appendChild(stt);
+      if(dayOpen()){ const q=strk(), sr=el('div',{display:'flex',alignItems:'center',gap:'6px',fontSize:'12.5px',fontWeight:700,margin:'0 0 4px'}), si=el('div',{width:'20px',height:'20px',flexShrink:0}); si.innerHTML=sv(BLOOM_ART); sr.dataset.gp='dy-streak'; sr.dataset.n=q.n;
+        sr.append(si,el('span',{},q.n?'Day streak: '+q.n+(q.n==1?' day':' days')+(q.done?'':' (finish a garden today to keep it)')+'. Longest: '+q.b+'.':q.b?'Day streak: none right now. Longest: '+q.b+'.':'Day streak: finish a garden on days in a row, on any board.')); card.appendChild(sr); }
       card.appendChild(el('div',{fontSize:'12.5px',fontWeight:700,margin:'6px 0 4px'},'Best Seed Sprint / best Daily Garden on each board'));
       const grid=el('div',{display:'grid',gridTemplateColumns:'44px repeat(4,1fr)',gap:'4px',fontSize:'12px',fontWeight:700,textAlign:'center',alignItems:'center'});
       grid.appendChild(el('div')); [3,4,5,6].forEach(n=>grid.appendChild(el('div',{},n+' x '+n)));
       [2,3,4,5].forEach(bs=>{ grid.appendChild(el('div',{},bs+'s')); [3,4,5,6].forEach(n=>{ const q=REC[n+'x'+bs]||{}, here=(n==cfg.size&&bs==cfg.base);
-        const c=el('div',{background:q.db?'#F6E3A1':'#EDE9D8',border:(here?'2.5px':'1.5px')+' solid '+INK,borderRadius:'8px',height:'24px',display:'flex',alignItems:'center',justifyContent:'center'},(q.sp||'-')+' / '+(q.db||'-')); c.dataset.drec=n+'x'+bs; grid.appendChild(c); }); });
+        const c=el('div',{background:q.db?'#F6E3A1':'#EDE9D8',border:(here?'2.5px':'1.5px')+' solid '+INK,borderRadius:'8px',height:'21px',display:'flex',alignItems:'center',justifyContent:'center'},(q.sp||'-')+' / '+(q.db||'-')); c.dataset.drec=n+'x'+bs; grid.appendChild(c); }); });
       card.appendChild(grid);
       if(!dayOpen()){ const lk=el('div',{fontSize:'12.5px',fontWeight:700,margin:'7px 0 0',color:'#8A4B2A'},'It opens when you make a '+DAY_NEED+' tile or bigger on any board.'); lk.dataset.gp='dy-lock'; card.appendChild(lk); }
-      const can=dayOpen()&&!over&&!sprint, db=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'4px 16px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:can?'pointer':'default',background:can?C.gold:'#EDE9D8',color:INK,opacity:can?1:.6},daily?'The garden is on':sprint?'End the sprint first':!dayOpen()?'Daily Garden: locked':over?'Start a new board first':w?"Go on with today's garden":"Play today's garden"); db.dataset.gp='dy-start'; db.dataset.can=can?1:0; if(can)db.dataset.live=1; db.onclick=()=>{ if(can)startDaily(); };
+      const can=dayOpen()&&!over&&!sprint, db=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'4px 16px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:can?'pointer':'default',background:can?C.gold:'#EDE9D8',color:INK,opacity:can?1:.6},daily?'The garden is on':dash?'End the dash first':sprint?'End the sprint first':!dayOpen()?'Daily Garden: locked':over?'Start a new board first':w?"Go on with today's garden":"Play today's garden"); db.dataset.gp='dy-start'; db.dataset.can=can?1:0; if(can)db.dataset.live=1; db.onclick=()=>{ if(can)startDaily(); };
+      const rw=el('div',{display:'flex',justifyContent:'center',alignItems:'center',gap:'10px',margin:'8px 0 0'}); rw.append(ok,db); card.appendChild(rw);
+      helpEl.appendChild(card); b.appendChild(helpEl); return; }
+    if(helpPage==2){ const r=REC[rk()]||{}, bd=cfg.size+' x '+cfg.size+', '+cfg.base+'s';
+      const pic=el('div',{display:'flex',alignItems:'center',gap:'10px',margin:'0 0 7px',background:'#F3D2B0',border:'2px solid '+INK,borderRadius:'12px',padding:'6px 10px'}), ic=el('div',{width:'38px',height:'38px',flexShrink:0}); ic.innerHTML=sv(DUSK_ART); pic.dataset.gp='ds-pic';
+      pic.append(ic,el('div',{fontSize:'13px',fontWeight:700,lineHeight:1.3},DASH_S+' seconds on the '+bd+' board before the sun goes down. How many points can you grow?')); card.appendChild(pic);
+      line('The clock.','It starts with your first move and stands still while this card is open. The sun at the left sinks with it.');
+      line('The end.','When the sun is down, or sooner if the board is full.');
+      line('Fair.','Same points per merge, no undo, no tickets, its own best scores. Your own board waits for you.');
+      const stt=el('div',{fontSize:'12.5px',fontWeight:700,margin:'6px 0 4px'},(r.tb?'Your best here: '+r.tb+'.':'Not played here yet.')+(r.tn?' Dashes finished here: '+r.tn+'.':'')); stt.dataset.gp='ds-status'; card.appendChild(stt);
+      card.appendChild(el('div',{fontSize:'12.5px',fontWeight:700,margin:'6px 0 4px'},'Best Sundown Dash on each board'));
+      const grid=el('div',{display:'grid',gridTemplateColumns:'44px repeat(4,1fr)',gap:'4px',fontSize:'12px',fontWeight:700,textAlign:'center',alignItems:'center'});
+      grid.appendChild(el('div')); [3,4,5,6].forEach(n=>grid.appendChild(el('div',{},n+' x '+n)));
+      [2,3,4,5].forEach(bs=>{ grid.appendChild(el('div',{},bs+'s')); [3,4,5,6].forEach(n=>{ const q=REC[n+'x'+bs]||{}, here=(n==cfg.size&&bs==cfg.base);
+        const c=el('div',{background:q.tb?'#F3D2B0':'#EDE9D8',border:(here?'2.5px':'1.5px')+' solid '+INK,borderRadius:'8px',height:'24px',display:'flex',alignItems:'center',justifyContent:'center'},String(q.tb||'-')); c.dataset.trec=n+'x'+bs; grid.appendChild(c); }); });
+      card.appendChild(grid);
+      if(!dashOpen()){ const lk=el('div',{fontSize:'12.5px',fontWeight:700,margin:'7px 0 0',color:'#8A4B2A'},'It opens when you make a '+DASH_NEED+' tile or bigger on any board.'); lk.dataset.gp='ds-lock'; card.appendChild(lk); }
+      const can=dashOpen()&&!over&&!sprint, db=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'4px 16px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:can?'pointer':'default',background:can?C.gold:'#EDE9D8',color:INK,opacity:can?1:.6},dash?'The dash is on':daily?'Leave the garden first':sprint?'End the sprint first':!dashOpen()?'Sundown Dash: locked':over?'Start a new board first':'Start a Sundown Dash'); db.dataset.gp='ds-start'; db.dataset.can=can?1:0; if(can)db.dataset.live=1; db.onclick=()=>{ if(can)startDash(); };
       const rw=el('div',{display:'flex',justifyContent:'center',alignItems:'center',gap:'10px',margin:'8px 0 0'}); rw.append(ok,db); card.appendChild(rw);
       helpEl.appendChild(card); b.appendChild(helpEl); return; }
     line('Move.',(TOUCH?'Swipe the board, or use the arrow keys, W A S D or I J K L.':'Arrow keys, W A S D, I J K L, or drag the board with the mouse.')+' Tiles slide as far as they can.');
@@ -180,7 +230,7 @@ A.register('2048', { mount(host, api){
       const c=el('div',{background:r&&r.g?'#F6E3A1':'#EDE9D8',border:(here?'2.5px':'1.5px')+' solid '+INK,borderRadius:'8px',height:'22px',display:'flex',alignItems:'center',justifyContent:'center',gap:'3px'}); c.dataset.rec=n+'x'+bs;
       if(r&&r.g){ const ic=el('div',{width:'16px',height:'16px'}); ic.innerHTML=GROW(6); c.appendChild(ic); } c.appendChild(el('span',{},r&&r.t?String(r.t):'-')); grid.appendChild(c); }); });
     card.appendChild(grid);
-    { const can=spOpen()&&!over&&!sprint, sb=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'4px 16px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:can?'pointer':'default',background:can?C.gold:'#EDE9D8',color:INK,opacity:can?1:.6},sprint?'Sprint is on':!spOpen()?'Sprint: locked':over?'Sprint: start a new board first':'Start a Seed Sprint'); sb.dataset.gp='sp-start'; sb.dataset.can=can?1:0; if(can)sb.dataset.live=1; sb.onclick=()=>{ if(can)startSprint(); };
+    { const can=spOpen()&&!over&&!sprint, sb=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'4px 16px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:can?'pointer':'default',background:can?C.gold:'#EDE9D8',color:INK,opacity:can?1:.6},daily?'Leave the garden first':dash?'End the dash first':sprint?'Sprint is on':!spOpen()?'Sprint: locked':over?'Sprint: start a new board first':'Start a Seed Sprint'); sb.dataset.gp='sp-start'; sb.dataset.can=can?1:0; if(can)sb.dataset.live=1; sb.onclick=()=>{ if(can)startSprint(); };
       const rw=el('div',{display:'flex',justifyContent:'center',alignItems:'center',gap:'10px',margin:'8px 0 0'}); rw.append(ok,sb); card.appendChild(rw); }
     helpEl.appendChild(card); b.appendChild(helpEl); };
   const lvl=v=>Math.round(Math.log(v)/Math.log(cfg.base));
@@ -201,8 +251,8 @@ A.register('2048', { mount(host, api){
   const settle=()=>{ if(!pending)return; clearTimeout(pending.to); const {merged}=pending; pending=null;
     tiles.filter(t=>t.dead).forEach(t=>t.el.remove()); tiles=tiles.filter(t=>!t.dead);
     merged.forEach(t=>{t.v*=cfg.base;look(t);bump(t,1.22);t.el.style.zIndex=2;});
-    if(merged.length){ const mL=Math.max(...merged.map(t=>lvl(t.v))); mergeSound(mL); merged.forEach(popUp); if(!sprint){ api.stat&&api.stat('tileLvl',mL); noteBest(Math.max(...merged.map(t=>t.v))); const gt=merged.find(t=>t.v>=goalV); if(gt&&!goalDone){ goalDone=true; goalParty(gt); } } else if(daily){ const gt=merged.find(t=>t.v>=goalV); if(gt&&!dGoal){ dGoal=true; goalParty(gt); } } }
-    spawn(); if(sprint){ if(daily){ saveDay(); paintSprint(); if(!canMove())endDaily(); return; } paintSprint(); if(spLeft<=0||!canMove())endSprint(); return; } api.score(score);
+    if(merged.length){ const mL=Math.max(...merged.map(t=>lvl(t.v))); mergeSound(mL); merged.forEach(popUp); chain(merged.length); if(!sprint){ api.stat&&api.stat('tileLvl',mL); noteBest(Math.max(...merged.map(t=>t.v))); const gt=merged.find(t=>t.v>=goalV); if(gt&&!goalDone){ goalDone=true; goalParty(gt); } } else if(daily){ const gt=merged.find(t=>t.v>=goalV); if(gt&&!dGoal){ dGoal=true; goalParty(gt); } } }
+    spawn(); if(sprint){ if(daily){ saveDay(); paintSprint(); if(!canMove())endDaily(); return; } paintSprint(); if(dash){ if(!canMove())endDash(); return; } if(spLeft<=0||!canMove())endSprint(); return; } api.score(score);
     if(!canMove()&&A.learnOn()&&chances>0){ chances--; over=true; A.quiz(b,'STUCK! ANSWER TO CLEAR YOUR TWO SMALLEST TILES',ok=>{ try{api.edu&&api.edu(ok);}catch(e){} if(ok){ tiles.filter(t=>!t.dead).sort((a,c)=>a.v-c.v).slice(0,2).forEach(t=>{t.dead=true;t.el.remove();}); tiles=tiles.filter(t=>!t.dead); over=false; } else { A.sfx('over'); api.over(score); setTimeout(()=>splash(b,'NO MOVES LEFT','Score '+score,'New board',reset),300); } }); return; }
     if(!canMove()&&undos>0&&hist.length&&!A.learnOn()){ over=true; A.ui.choice(b,'STUCK!','Spend an undo? You have '+undos+' left.',[['Undo',()=>undo()],['End game',()=>{ over=false; endNow(); }]]); return; }
     endNow(); };
@@ -218,7 +268,7 @@ A.register('2048', { mount(host, api){
           run[0].el.style.zIndex=3; merged.push(run[0]); score=Math.min(2e6, score+run[0].v*cfg.base/10); moved=true; i+=n; }
         else { const x=list[i]; if(x.r!=nr||x.c!=nc)moved=true; x.r=nr;x.c=nc; i++; }
         t++; } }
-    if(!moved){ nudge(d); return; } if(sprint){ if(daily)dMoves++; else spLeft--; paintSprint(); } else { movedAny=true; badRS=null; hist.push({cells:snapB,score:scB}); if(hist.length>30)hist.shift(); paintUndo(); }
+    if(!moved){ nudge(d); return; } if(sprint){ if(daily)dMoves++; else if(dash){ dashMv++; if(!tRun){ tRun=true; tLast=Date.now(); } } else spLeft--; paintSprint(); } else { movedAny=true; badRS=null; hist.push({cells:snapB,score:scB}); if(hist.length>30)hist.shift(); paintUndo(); }
     tiles.forEach(t=>place(t,D)); A.sfx('blip');
     pending={merged,to:setTimeout(settle,D)}; };
   const simMove=(V,d)=>{ const n=2; let gain=0, moved=false; const out=V.map(r=>r.slice());
@@ -238,22 +288,24 @@ A.register('2048', { mount(host, api){
     [...area.children].forEach(x=>x.remove());
     N=cfg.size; P=N>=5?7:10; G=N>=5?7:10; CELL=(S-2*P-(N-1)*G)/N; at=i=>P+i*(CELL+G);
     for(let r=0;r<N;r++)for(let c=0;c<N;c++)area.appendChild(el('div',{position:'absolute',left:at(c)+'px',top:at(r)+'px',width:CELL+'px',height:CELL+'px',borderRadius:N>=5?'8px':'10px',background:'rgba(251,247,238,.42)',boxShadow:'inset 0 0 0 1.5px rgba(34,30,31,.28)'}));
-    { let gv=cfg.base; while(gv<2000)gv*=cfg.base; goalV=gv; goalDone=false; goal.textContent=goalTxt(); paintBest(); }
+    { let gv=cfg.base; while(gv<2000)gv*=cfg.base; goalV=gv; goalDone=false; goal.textContent=goalTxt(); paintBest(); best0=(REC[rk()]&&REC[rk()].t)||0; }
     spawn(); spawn(); if(N>=5)spawn(); api.score(0); hints.reset(); };
   const kmap={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',j:'L',l:'R',i:'U',k:'D',a:'L',d:'R',w:'U',s:'D'};
-  const kd=e=>{ if(helpOpen){ const fe=document.activeElement; if((e.key=='Enter'||e.key==' ')&&fe&&fe.dataset&&fe.dataset.live&&helpEl&&helpEl.contains(fe))return; if(e.key=='Escape'||e.key=='Enter'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(kmap[e.key.length==1?e.key.toLowerCase():e.key]){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } return; }
-    if(sprint&&over){ if(e.key=='Enter'||e.key=='Escape'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(e.repeat||Date.now()-spEndAt<700)return; if(e.key=='Enter'){ if(daily)newDaily(true); else newSprint(); } else leaveSprint(); } return; }
+  const kd=e=>{ if(helpOpen){ const fe=document.activeElement; if((e.key=='Enter'||e.key==' ')&&fe&&fe.dataset&&fe.dataset.live&&helpEl&&helpEl.contains(fe))return; if(e.key=='Tab'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const Ls=[...helpEl.querySelectorAll('[data-live]')]; if(!Ls.length)return; let i=Ls.indexOf(fe); i=i<0?(e.shiftKey?Ls.length-1:0):(i+(e.shiftKey?-1:1)+Ls.length)%Ls.length; kbd=true; ring(Ls[i]); return; }
+    if(e.key=='Escape'||e.key=='Enter'||((e.key=='h'||e.key=='H')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat)){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(kmap[e.key.length==1?e.key.toLowerCase():e.key]){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } return; }
+    if((e.key=='h'||e.key=='H')&&!e.metaKey&&!e.ctrlKey&&!e.altKey){ if(e.repeat||(over&&!sprint))return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); openHelp(daily?1:dash?2:0); kbd=true; ring(helpEl&&helpEl.querySelector('[data-gp=ok]')); return; }   /* 44w: H is read inside this game only; not over a Learning question or the end screen */
+    if(sprint&&over){ if(e.key=='Enter'||e.key=='Escape'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(e.repeat||Date.now()-spEndAt<700)return; if(e.key=='Enter'){ if(daily)newDaily(true); else if(dash)newDash(); else newSprint(); } else leaveSprint(); } return; }
     if(e.metaKey||e.ctrlKey||e.altKey)return; const d=kmap[e.key.length==1?e.key.toLowerCase():e.key]; if(!d)return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(!e.repeat||(cfg.mode!='glide'&&cfg.mode!='crawl'))move(d); };
   window.addEventListener('keydown',kd,true);
   const TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
   const row3=el('div',{position:'absolute',bottom:'2px',left:'16px',right:'16px',height:'22px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:'6px'});
   const hint=el('div',{flex:'1',textAlign:'center',fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.08em',whiteSpace:'nowrap'},TOUCH?'SWIPE OR ARROW KEYS':'ARROW KEYS, W A S D OR I J K L');
-  const helpB=el('button',{border:'none',borderRadius:'999px',padding:'3px 10px',fontFamily:A.font,fontWeight:700,fontSize:'11px',cursor:'pointer',background:C.forest,color:'#fff',whiteSpace:'nowrap',flexShrink:0},'How to play');
+  const helpB=el('button',{border:'none',borderRadius:'999px',padding:'3px 10px',fontFamily:A.font,fontWeight:700,fontSize:'11px',cursor:'pointer',background:C.forest,color:'#fff',whiteSpace:'nowrap',flexShrink:0},TOUCH?'How to play':'How to play (H)');   /* 44w: H opens and closes the card on a computer */
   helpB.dataset.gp='help'; helpB.onclick=e=>{e.stopPropagation();helpB.blur();openHelp(0);};
   const HINT_TXT=hint.textContent;
   const endB=el('button',{border:'none',borderRadius:'999px',padding:'3px 10px',fontFamily:A.font,fontWeight:700,fontSize:'11px',cursor:'pointer',background:'#A8683A',color:'#fff',whiteSpace:'nowrap',flexShrink:0,display:'none'},'End sprint'); endB.dataset.gp='sp-end';
-  endB.onclick=e=>{ e.stopPropagation(); endB.blur(); if(!sprint)return; if(daily){ leaveSprint(); return; } if(over||spLeft>=SPN||sure('end','Tap again to end the sprint'))leaveSprint(); };
+  endB.onclick=e=>{ e.stopPropagation(); endB.blur(); if(!sprint)return; if(daily){ leaveSprint(); return; } if(dash){ if(over||!tRun||sure('end','Tap again to end the dash'))leaveSprint(); return; } if(over||spLeft>=SPN||sure('end','Tap again to end the sprint'))leaveSprint(); };
   bestL.style.minWidth='96px'; row3.append(bestL,hint,endB,helpB); b.appendChild(row3);
   let badRS=null;   /* 42v: a saved board that cannot be played is never used and never thrown away: it is handed back until a new board has a move */
   api.snap&&api.snap(()=>{ if(sprint)return kept&&kept.movedAny?{size:N,base:cfg.base,score:kept.score,vals:kept.vals}:(badRS||null); if(!movedAny)return badRS||null; if(over)return null; if(pending)settle(); return over?null:{size:N,base:cfg.base,score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v])}; });
@@ -261,9 +313,9 @@ A.register('2048', { mount(host, api){
   if(RS&&!okBoard(RS)){ badRS=RS; try{console.warn('2048: the saved board cannot be read; it is kept as it is');}catch(e){} reset(); }
   else if(RS&&RS.vals){ cfg.size=RS.size; cfg.base=RS.base; segs.forEach(p=>p()); reset(); tiles.forEach(t=>t.el.remove()); tiles=[]; RS.vals.forEach(([r,c,v])=>make(r,c,v)); score=RS.score; api.score(score); movedAny=true; goalDone=tiles.some(t=>t.v>=goalV); if(tiles.length)noteBest(Math.max(...tiles.map(t=>t.v))); }
   else reset();
-  A._dbg=A._dbg||{}; A._dbg.g2048=()=>({size:N,base:cfg.base,score,over,goalV,goalDone,helpOpen,rec:REC,recKey:rk(),sprint,spLeft,spOpen:spOpen(),movedAny,daily,dGoal,dMoves,dSeed,dDate,dayBad,dayOpen:dayOpen(),helpPage,today:today(),badRS:!!badRS,nudges:+area.dataset.nudge||0,setDay:t=>{ dayFake=t; },startDaily:()=>startDaily(),help:pg=>{ closeHelp(); openHelp(pg); },setLeft:n=>{ spLeft=n; paintSprint(); },move:d=>move(d),tiles:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v,t.st]),
+  A._dbg=A._dbg||{}; A._dbg.g2048=()=>({size:N,base:cfg.base,score,over,goalV,goalDone,helpOpen,rec:REC,recKey:rk(),sprint,spLeft,spOpen:spOpen(),movedAny,daily,dGoal,dMoves,dSeed,dDate,dayBad,dayOpen:dayOpen(),helpPage,today:today(),badRS:!!badRS,nudges:+area.dataset.nudge||0,dash,tLeft,tRun,dashMv,dashOpen:dashOpen(),chains:+area.dataset.chains||0,newBest:+area.dataset.newbest||0,streak:strk(),kbd,startDash:()=>startDash(),setT:n=>{ tLeft=n; paintSprint(); },setDay:t=>{ dayFake=t; },startDaily:()=>startDaily(),help:pg=>{ closeHelp(); openHelp(pg); },setLeft:n=>{ spLeft=n; paintSprint(); },move:d=>move(d),tiles:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v,t.st]),
     set:vals=>{ if(pending)settle(); tiles.forEach(t=>t.el.remove()); tiles=[]; vals.forEach(([r,c,v])=>make(r,c,v)); over=false; movedAny=true; }});
-  return ()=>{window.removeEventListener('keydown',kd,true); window.removeEventListener('pointerup',dragUp,true); window.removeEventListener('pointercancel',dragUp,true); if(pending)clearTimeout(pending.to); if(A._dbg)delete A._dbg.g2048;};
+  return ()=>{window.removeEventListener('keydown',kd,true); window.removeEventListener('pointerup',dragUp,true); window.removeEventListener('pointercancel',dragUp,true); if(pending)clearTimeout(pending.to); clearInterval(dashIv); if(A._dbg)delete A._dbg.g2048;};
 }});
 
 // ---------- Connect 4 ----------

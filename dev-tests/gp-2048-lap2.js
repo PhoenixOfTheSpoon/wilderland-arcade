@@ -1,6 +1,7 @@
 // Games Polish, lap 2: 2048 (40y). Garden backdrop, mouse drag, ask twice before a new board, the Seed Sprint (own best score, pays nothing, never the saved game).
 const L = require('./lib.js');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ const seenWN = pg => pg.evaluate(() => { try { window.WLQ.whatsNew(); } catch (e) {} document.querySelectorAll('.wlq-ov .wlq-btn').forEach(x => x.click()); }); await seenWN(p);   /* 44w: the What's New window must not lie over the game */
  let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
  const G = s => p.evaluate('(()=>{ const g = window.Arcade._dbg.g2048(); ' + s + ' })()');
  const shot = process.argv[2]; const clip = {x:300,y:40,width:770,height:760};
@@ -98,7 +99,7 @@ const L = require('./lib.js');
  // reload: the sprint best and the classic board are still there
  await p.keyboard.press('ArrowUp'); await W(250); const cl2 = await G('return {score:g.score, t:g.tiles.map(t => t[2]).sort((a,b)=>a-b)}');
  await p.evaluate(app+'.closeAll()'); await W(800); await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await W(6500);
- await p.reload(); await W(5500); await reopen();
+ await p.reload(); await W(5500); await seenWN(p); await reopen();
  r = await G('return {score:g.score, t:g.tiles.map(t => t[2]).sort((a,b)=>a-b), rec:g.rec["4x2"], open:g.spOpen, sprint:g.sprint}');
  ok('after a reload: your board, the best tile and the sprint best are all still there', JSON.stringify(r.t) == JSON.stringify(cl2.t) && Math.floor(r.score) == Math.floor(cl2.score) && r.rec.t == 64 && r.rec.sp == 3 && r.open && !r.sprint, {r, cl2});
  // an unreadable record file is never written by a sprint
@@ -107,7 +108,7 @@ const L = require('./lib.js');
  await G('g.set([[0,0,16],[0,1,16],[3,3,2]]); g.setLeft(1)'); await p.keyboard.press('ArrowLeft'); await W(300);
  r = {done:await txt('[data-gp="sp-done"]'), file:await p.evaluate(() => localStorage.getItem('wl-2048-rec'))}; ok('an unreadable record file is left alone even when a sprint ends', /SPRINT/.test(r.done || '') && r.file == '{not json', r);
  // phone
- { const {devices} = require('playwright'); const ph = await L.start({ctx:{...devices['iPhone 12']}}); const q = ph.p;
+ { const {devices} = require('playwright'); const ph = await L.start({ctx:{...devices['iPhone 12']}}); const q = ph.p; await seenWN(q);
    await q.evaluate(() => { localStorage.setItem('wl-2048-cfg', JSON.stringify({size:4, base:2, mode:'fast'})); localStorage.setItem('wl-2048-rec', JSON.stringify({'4x2':{t:128}})); });
    await q.evaluate(ph.app+`.open('2048')`); await q.waitForTimeout(1800);
    const GQ = s2 => q.evaluate('(()=>{ const g = window.Arcade._dbg.g2048(); ' + s2 + ' })()');

@@ -38,16 +38,16 @@ const L = require('./lib.js');
  // the card: two pages
  await p.click('[data-gp=help]'); await W(200);
  const fit = () => p.evaluate(() => { const c = document.querySelector('[data-gp=card]'), k = c.firstChild; return {sh:k.scrollHeight, ch:k.clientHeight, txt:c.textContent, tabs:[...c.querySelectorAll('[data-tab]')].map(x => x.dataset.on).join(''), emoji:/\p{Extended_Pictographic}|[\u2190-\u21ff]/u.test(c.textContent)}; });
- r = await fit(); ok('the Rules page is first, fits without scrolling and still has the Seed Sprint', r.tabs == '10' && r.sh <= r.ch + 1 && /Seed Sprint\./.test(r.txt) && /W A S D/.test(r.txt), r);
+ r = await fit(); ok('the Rules page is first, fits without scrolling and still has the Seed Sprint', r.tabs == '100' && r.sh <= r.ch + 1 && /Seed Sprint\./.test(r.txt) && /W A S D/.test(r.txt), r);
  await p.click('[data-tab="1"]'); await W(200);
  r = await fit(); const lockT = await txt('[data-gp="dy-lock"]'), st0 = await p.evaluate(() => { const s = document.querySelector('[data-gp="dy-start"]'); return {can:s.dataset.can, t:s.textContent}; });
- ok('the Daily Garden page fits, has a drawn picture, no emoji, and is locked before a 128 tile', r.tabs == '01' && r.sh <= r.ch + 1 && !r.emoji && /opens when you make a 128/.test(lockT || '') && st0.can == '0' && /locked/.test(st0.t) && await p.evaluate(() => document.querySelectorAll('[data-gp="dy-pic"] svg path').length >= 3), {r, lockT, st0});
+ ok('the Daily Garden page fits, has a drawn picture, no emoji, and is locked before a 128 tile', r.tabs == '010' && r.sh <= r.ch + 1 && !r.emoji && /opens when you make a 128/.test(lockT || '') && st0.can == '0' && /locked/.test(st0.t) && await p.evaluate(() => document.querySelectorAll('[data-gp="dy-pic"] svg path').length >= 3), {r, lockT, st0});
  r = await txt('[data-drec="4x2"]'); ok('the grid shows the sprint best next to the daily best', r == '7 / -', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip});
  await p.click('[data-gp="dy-start"]'); await W(150);
  ok('a locked garden button does nothing', (await G('return g.daily')) === false && (await G('return g.helpOpen')) === true);
  await p.focus('[data-tab="0"]'); await p.keyboard.press('Enter'); await W(200);
- r = await fit(); ok('Enter on a focused tab turns the page and does not close the card', r.tabs == '10', r);
+ r = await fit(); ok('Enter on a focused tab turns the page and does not close the card', r.tabs == '100', r);
  await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press('Escape'); await W(200);
  ok('Escape closes the card, not the game', (await G('return g.helpOpen')) === false);
  // unlock
