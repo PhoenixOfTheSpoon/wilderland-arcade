@@ -133,6 +133,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await q.evaluate(() => document.querySelector('[data-gp=bk-ok]').click()); await q.waitForTimeout(200); r = await HM('return g');
  await q.touchscreen.tap(...at(B, ...mid(r.WB))); await q.waitForTimeout(300); r = await HM('return g'); ok('phone: a tap on Picture Walls starts wall 1', r.mode == 'w' && r.st == 'play' && r.level == 1, r);
  await q.touchscreen.tap(...at(B, 240, 300)); await q.waitForTimeout(300); r = await HM('return g'); ok('phone: a tap launches the ball', !r.balls[0].stuck, r.balls);
+ await q.evaluate(() => document.querySelectorAll('.wla-pop').forEach(e => e.remove()));   /* 45a: the arcade's achievement note can lie over the pause button for a moment */
  await q.touchscreen.tap(...at(B, ...mid(r.PB))); await q.waitForTimeout(200); r = await HM('return g'); ok('phone: a tap on the pause button pauses', r.paused && r.st == 'ready', r);
  if (shot) await q.screenshot({path:shot.replace('.png','-p3.png')});
  await q.touchscreen.tap(...at(B, 240, 250)); await q.waitForTimeout(200); r = await HM('return g'); ok('phone: a tap goes on', r.st == 'play' && r.cntT > 0, r);
