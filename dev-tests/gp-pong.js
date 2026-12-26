@@ -21,7 +21,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, paddles, no emoji', r && /How to play/.test(r.txt) && /first to 5 points wins/.test(r.txt) && /adds 300/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,log0,moss0,gold0,birch0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, paddles, no emoji', r && /How to play/.test(r.txt) && /first to 5 points wins/.test(r.txt) && /adds 300/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.sks == 'plain1,log0,moss0,gold0,birch0,crown0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  ok('opening the card did not start a match', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -103,7 +103,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  // the card: records and paddles
  await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
- ok('the card shows the records and the earned paddle', r && r.sks == 'plain1,log1,moss0,gold0,birch0' && r.recs == '1,1,0,1,30,1', r);
+ ok('the card shows the records and the earned paddle', r && r.sks == 'plain1,log1,moss0,gold0,birch0,crown0' && r.recs == '1,1,0,1,30,1', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('picking a paddle puts it on and keeps it', (await H('return g.skin')) == 'plain' && JSON.parse(await lsRec(p)).pk == 'plain' && (await hasCard(p)));
  await p.click('[data-sk=log]'); await p.waitForTimeout(200); await p.keyboard.press('Enter'); await p.waitForTimeout(150); ok('Enter closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.st')) == 'dead');

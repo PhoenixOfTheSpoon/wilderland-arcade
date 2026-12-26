@@ -24,7 +24,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the Wall Rally page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
- ok('the first tab is the How to play page: rules, pause line, five paddles', c && /first to 5 points wins/.test(c.txt) && /Pause\./.test(c.txt) && c.sks == 'plain1,log0,moss0,gold0,birch0' && /Wall: 25/.test(c.txt) && c.recs == '0,0,0,0,0,0', c);
+ ok('the first tab is the How to play page: rules, pause line, five paddles', c && /first to 5 points wins/.test(c.txt) && /Pause\./.test(c.txt) && c.sks == 'plain1,log0,moss0,gold0,birch0,crown0' && /Wall: 25/.test(c.txt) && c.recs == '0,0,0,0,0,0', c);
  ok('the How to play page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
