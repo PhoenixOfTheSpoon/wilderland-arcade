@@ -88,7 +88,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
  await p.waitForTimeout(800); await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g'); ok('Space flies another shower', r.st == 'play' && r.mode == 'r' && r.rs == 0 && r.rT > 73, r);
  await H('h.set({rs:300, rT:0.05}); return 1'); await p.waitForTimeout(1100); r = await H('return g'); ok('a lower score does not lower the best', r.st == 'over' && r.rec.rb == 900 && r.rec.rg == 2 && !r.rNew, r);
- await p.mouse.click(...at(B, r.RB.x + r.RB.w/2, r.RB.y + r.RB.h/2)); await p.waitForTimeout(200); r = await H('return g'); ok('Back to Comet Dash', r.st == 'ready' && r.mode == 'c', r);
+ await p.mouse.click(...at(B, r.BK.x + r.BK.w/2, r.BK.y + r.BK.h/2)); await p.waitForTimeout(200); r = await H('return g'); ok('Back to Comet Dash', r.st == 'ready' && r.mode == 'c', r);
  // ---- the Sky Rider ship ----
  await H('h.set({rec:{rc:11}}); h.rush(); return 1'); await p.waitForTimeout(150); await H(`h.set({gT:99, rSp:99}); h.rocks([${FAR}]); h.ship(240, 240, -1.57); h.cap(240, 240, 'clock'); return 1`); await p.waitForTimeout(150); r = await H('return g');
  ok('the 12th capsule earns the Sky Rider and puts it on', r.rec.rc == 12 && r.rec.sk == 'rider' && r.look == 'rider' && r.newSk == 'Sky Rider', r);
