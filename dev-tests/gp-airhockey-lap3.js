@@ -27,7 +27,7 @@ const L = require('./lib.js');
  ok('the locked button and B do nothing', r.st == 'ready' && !r.range, r);
  // the card
  await p.mouse.click(...at(B, ...HBm)); await W(250); r = await card();
- ok('card page 1: three tabs on one line, no emoji, fits', r && r.p.join() == 'true,false,false' && r.tabs == 'Rules,Records,Range' && r.headH < 40 && !r.emoji && r.sh <= r.ch + 1, {...r, full:0});
+ ok('card page 1: four tabs on one line, no emoji, fits', r && r.p.join() == 'true,false,false' && r.tabs == 'Rules,Records,Range,Drift' && r.headH < 40 && !r.emoji && r.sh <= r.ch + 1, {...r, full:0});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=ah-tab1]'); await W(200); r = await card(); ok('card page 2 (records and gear) still fits', r && r.p.join() == 'false,true,false' && r.sh <= r.ch + 1, {...r, full:0});
  await p.focus('[data-gp=ah-tab2]'); await p.keyboard.press('Enter'); await W(250); r = await card();

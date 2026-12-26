@@ -15,7 +15,7 @@ const L = require('./lib.js');
  // the How to play card
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await p.evaluate(() => { const c = document.querySelector('[data-gp=ah-card]'); if (!c) return null; const k = c.firstChild; return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, emoji:/\p{Extended_Pictographic}/u.test(k.textContent), ems:[...k.querySelectorAll('[data-em]')].map(x => x.dataset.em + x.dataset.open), recs:[...k.querySelectorAll('[data-rec]')].map(x => x.textContent).join(',')}; });
- ok('the How to play button opens the card with rules, records and badges', r && /How to play/.test(r.txt) && /first to 7 goals/i.test(r.txt) && /100 points/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.ems.join() == 'plain1,leaf0,pine0,star0' && !r.emoji, r);
+ ok('the How to play button opens the card with rules, records and badges', r && /How to play/.test(r.txt) && /first to 7 goals/i.test(r.txt) && /100 points/.test(r.txt) && r.recs == '0,0,0,0,0,0' && r.ems.join() == 'plain1,leaf0,pine0,star0,bull0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1, r);
  ok('opening the card did not start a match', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:{x:B.x-8,y:B.y-4,width:B.w+16,height:B.h+8}});
@@ -70,7 +70,7 @@ const L = require('./lib.js');
  if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:{x:B.x-8,y:B.y-4,width:B.w+16,height:B.h+8}});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await p.evaluate(() => { const k = document.querySelector('[data-gp=ah-card]'); return k && {w:k.querySelector('[data-rec=w]').textContent, ems:[...k.querySelectorAll('[data-em]')].map(x => x.dataset.em + x.dataset.open).join()}; });
- ok('the card on the end screen shows 1 win and the Leaf badge open', r && r.w == '1' && r.ems == 'plain1,leaf1,pine0,star0', r);
+ ok('the card on the end screen shows 1 win and the Leaf badge open', r && r.w == '1' && r.ems == 'plain1,leaf1,pine0,star0,bull0', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:{x:B.x-8,y:B.y-4,width:B.w+16,height:B.h+8}});
  await p.click('[data-gp=ah-tab1]'); await p.waitForTimeout(150);
  await p.click('[data-em=plain]'); await p.waitForTimeout(200); ok('an earned badge can be swapped (back to Plain), the card stays', (await H('return g.em')) == 'plain' && await p.evaluate(() => !!document.querySelector('[data-gp=ah-card]')));
