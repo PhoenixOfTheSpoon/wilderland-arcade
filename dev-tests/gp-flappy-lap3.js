@@ -24,7 +24,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // H, Tab, Enter and Space on the card
  await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
  ok('H opens How to play on the start screen, and no flight starts', c && /one wing beat/.test(c.txt) && (await H('return g.st')) == 'ready', c);
- ok('the Flapper page: six birds, a Close calls record, the keys line, three tabs on one line, nothing cut off, no symbols', c && c.sks == 'plain1,blue0,red0,gold0,glow0,scarf0' && /12 on ridge/.test(c.txt) && /cl0/.test(c.recs) && /Enter pauses and H opens this card/.test(c.txt) && c.tabRow && c.skW <= 0 && !c.bad, c);
+ ok('the Flapper page: six birds, a Close calls record, the keys line, three tabs on one line, nothing cut off, no symbols', c && c.sks == 'plain1,blue0,red0,gold0,glow0,scarf0,crown0' && /12 on ridge/.test(c.txt) && /cl0/.test(c.recs) && /Enter pauses and H opens this card/.test(c.txt) && c.tabRow && c.skW <= 0 && !c.bad, c);
  ok('the Flapper page still fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('Tab walks to the third tab', c && c.foc == 'fl-tab2', c && c.foc);
@@ -85,7 +85,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.click(...at(B, r.NB.x + r.NB.w/2, r.NB.y + r.NB.h/2)); await p.waitForTimeout(300); r = await H('return g');
  ok('Back to Flapper: the old game, day sky', r.mode == 'c' && r.st == 'ready' && r.duskT == 0 && r.showWB, r);
  await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
- ok('the card shows the Red Scarf earned and picked, and still fits', c && c.sks == 'plain1,blue1,red0,gold0,glow0,scarf1' && /Red Scarf/.test(c.txt) && c.sh <= c.ch + 1 && c.skW <= 0, c);
+ ok('the card shows the Red Scarf earned and picked, and still fits', c && c.sks == 'plain1,blue1,red0,gold0,glow0,scarf1,crown0' && /Red Scarf/.test(c.txt) && c.sh <= c.ch + 1 && c.skW <= 0, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
  await p.click('[data-gp=fl-tab2]'); await p.waitForTimeout(200); c = await card(p);
  ok('the Windy Ridge page shows the records and an open start button', c && c.wrec == '12,2,1' && c.open == '1' && /Fly Windy Ridge/.test(c.go) && /Open\./.test(c.note) && c.sh <= c.ch + 1, c);
@@ -115,7 +115,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: records from before this build load unchanged and Windy Ridge is open', r.skin == 'blue' && r.rec.bs == 22 && r.rec.nb == 14 && r.windOpen && r.showWB && r.touch, r);
  if (shot) await q.screenshot({path:shot.replace('.png','-13.png')});
  await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(500); c = await card(q);
- ok('phone: the Flapper page is inside the screen, fits, six birds', c && c.l >= -1 && c.r <= c.iw + 1 && c.sh <= c.ch + 1 && c.tabRow && c.skW <= 0 && c.sks == 'plain1,blue1,red0,gold0,glow0,scarf0' && !/Enter pauses/.test(c.txt), c);
+ ok('phone: the Flapper page is inside the screen, fits, six birds', c && c.l >= -1 && c.r <= c.iw + 1 && c.sh <= c.ch + 1 && c.tabRow && c.skW <= 0 && c.sks == 'plain1,blue1,red0,gold0,glow0,scarf0,crown0' && !/Enter pauses/.test(c.txt), c);
  if (shot) await q.screenshot({path:shot.replace('.png','-14.png')});
  await q.tap('[data-gp=fl-tab2]'); await q.waitForTimeout(300); c = await card(q);
  ok('phone: the Windy Ridge page is inside the screen and fits', c && c.pic && c.l >= -1 && c.r <= c.iw + 1 && c.sh <= c.ch + 1 && c.tabRow && c.open == '1', c);

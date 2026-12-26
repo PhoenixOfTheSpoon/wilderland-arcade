@@ -1,0 +1,140 @@
+// Games Polish, lap 4: Flapper. Medals for Firefly Night and Windy Ridge (read from the best scores players already have, no new save field),
+// the Crown bird, leaves that ride the wind, Tab stays inside the card, H closes it.
+// Run: node -r ./dev-tests/disk-serve.js dev-tests/gp-flappy-lap4.js [shot.png]
+const L = require('./lib.js'); const { devices } = require('playwright'); const fs = require('fs');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.flappy, g = h.gp(); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2];
+ const resume = async q => { for (let i=0;i<4;i++){ const hasRes = await q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent)); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await q.waitForTimeout(300); } };
+ const open = async (q, a) => { await q.evaluate(a+`.open('flappy')`); await q.waitForTimeout(1500); };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=fl-wrap]'), r = w.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/480, iw:innerWidth}; });
+ const at = (B, x, y) => [B.x + x*B.k, B.y + y*B.k], clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h});
+ const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=fl-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=fl-ok]').getBoundingClientRect(), a = document.activeElement;
+   return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, iw:innerWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, bad:/[^\x00-\x7F]/.test(k.textContent),
+     sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.open).join(), skW:Math.max(...[...c.querySelectorAll('[data-sk]')].map(e => e.scrollWidth - e.clientWidth), 0), skTxt:[...c.querySelectorAll('[data-sk]')].map(e => e.textContent).join('|'),
+     med:[...c.querySelectorAll('[data-med]')].map(e => e.dataset.med).join(''), medTxt:[...c.querySelectorAll('[data-med]')].map(e => e.textContent).join('|'), medW:Math.max(...[...c.querySelectorAll('[data-med]')].map(e => e.scrollWidth - e.clientWidth), 0),
+     foc:a ? (a.dataset.gp || a.dataset.sk || a.tagName) : '', inCard:!!a && c.contains(a), live:[...c.querySelectorAll('button')].filter(e => e.dataset.open != '0').map(e => e.dataset.gp || e.dataset.sk).join()}; });
+ const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=fl-card]'));
+ const tix = () => p.evaluate(app+'.state.tickets'), live = () => p.evaluate(app+'.state.liveScore||0'), saved = () => p.evaluate(`JSON.stringify((${app}.P.saves||{})['flappy'] || null)`);
+ const recLS = q => q.evaluate(() => JSON.parse(localStorage.getItem('wl-flappy-rec') || '{}'));
+ const said = (r, t) => r.ban == t || r.banQ.includes(t);
+ const src = fs.readFileSync('games-action.js', 'utf8'), blk = src.slice(src.indexOf("A.register('flappy'"), src.indexOf("A.register('pong'"));
+ ok('no emoji or symbol characters in the Flapper code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
+ await open(p, app);
+ let B = await box(p), r, c;
+ await H('h.set({rec:{bs:10, nb:7, nf:3, ng:2, g:4, lg:30, fl:99}}); return 1'); r = await H('return g');
+ ok('no medals and no Crown to begin with', r.med.join() == '0,0' && !r.crown && r.NMED.join() == '8,20,40' && r.WMED.join() == '6,15,30', r.med);
+ // the card: seven birds, Tab stays inside, H closes
+ await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
+ ok('the Flapper page: seven birds on one line, the Crown shut with its rule, nothing cut off, fits, no symbols', c && c.sks == 'plain1,blue1,red0,gold0,glow0,scarf0,crown0' && /Gold medal$/.test(c.skTxt) && /gold medal on a side course/.test(c.txt) && c.skW <= 0 && c.sh <= c.ch + 1 && c.okVis && !c.bad, c);
+ ok('the buttons Tab can reach: three tabs, the two open birds, Got it', c && c.live == 'fl-tab0,fl-tab1,fl-tab2,plain,blue,fl-ok', c && c.live);
+ if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
+ const seen = []; for (let i = 0; i < 7; i++) { await p.keyboard.press('Tab'); c = await card(p); seen.push(c.foc + (c.inCard ? '' : '!OUT')); }
+ ok('Tab goes round inside the card and skips the shut birds', seen.join() == 'fl-tab0,fl-tab1,fl-tab2,plain,blue,fl-ok,fl-tab0', seen);
+ await p.keyboard.press('Shift+Tab'); c = await card(p); ok('Shift+Tab from the first button goes to Got it', c.foc == 'fl-ok' && c.inCard, c.foc);
+ await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
+ ok('Enter on a bird reached with Tab picks it, and the card stays', c && r.skin == 'blue' && r.rec.sk == 'blue' && c.foc == 'blue', [r.skin, c && c.foc]);
+ await p.waitForTimeout(400); await p.keyboard.press('h'); await p.waitForTimeout(150);
+ ok('H closes the card, and no flight starts', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
+ await p.keyboard.press('h'); await p.waitForTimeout(80); await p.keyboard.press('h'); await p.waitForTimeout(100);
+ ok('H in the card\'s first 0.35 s does not close it again', await hasCard(p));
+ await p.waitForTimeout(350); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+ ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'flappy');
+ // the medal places on both side pages
+ await H('h.help(1); return 1'); await p.waitForTimeout(450); c = await card(p);
+ ok('the Firefly Night page: three empty medal places with their limits beside the records, fits, no symbols', c && c.med == '000' && c.medTxt == 'Bronze 8|Silver 20|Gold 40' && /records and medals \(gold opens the Crown bird\)/.test(c.txt) && c.medW <= 0 && c.sh <= c.ch + 1 && c.okVis && !c.bad, c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
+ await p.click('[data-gp=fl-tab2]'); await p.waitForTimeout(250); c = await card(p);
+ ok('the Windy Ridge page: its own limits, fits, no symbols', c && c.med == '000' && c.medTxt == 'Bronze 6|Silver 15|Gold 30' && c.medW <= 0 && c.sh <= c.ch + 1 && c.okVis && !c.bad, c);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+ // Firefly Night: bronze, silver, gold, the Crown
+ const tix0 = await tix(), live0 = await live(), rec0 = await H('return JSON.parse(JSON.stringify(g.rec))');
+ ok('Firefly Night starts', (await H('return h.night()')) === true);
+ await H('h.float(1); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(200);
+ const catchAt = async sc => { await H(`h.set({score:${sc}, pipes:[], flies:[], t:0}); h.fly(g.BX + 4, 240); return 1`); await p.waitForTimeout(350); return H('return g'); };
+ r = await catchAt(6);
+ ok('8 points on Firefly Night: a bronze medal, a banner, and the record moves as before', r.score == 8 && r.med[0] == 1 && r.newMed == 'Bronze' && said(r, 'BRONZE MEDAL') && r.rec.nb == 8 && !r.crown, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
+ await p.waitForTimeout(3600); r = await catchAt(18);
+ ok('20 points: silver', r.score == 20 && r.med[0] == 2 && r.newMed == 'Silver' && said(r, 'SILVER MEDAL') && !r.crown, r);
+ await p.waitForTimeout(5400); r = await catchAt(38);
+ ok('40 points: gold, and the Crown bird is opened and put on', r.score == 40 && r.med[0] == 3 && r.newMed == 'Gold' && said(r, 'GOLD MEDAL') && said(r, 'NEW LOOK: CROWN') && r.crown && r.skin == 'crown' && r.rec.sk == 'crown' && r.newSk == 'Crown', r);
+ await p.waitForTimeout(600); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
+ ok('the medals never move the arcade score or the tickets', (await live()) == live0 && (await tix()) == tix0, [await live(), live0]);
+ await H('h.float(0); h.set({shields:0, inv:0, pipes:[], flies:[], t:0, y:100, vy:0}); h.pipe(90, 250); return 1'); await p.waitForTimeout(1500); r = await H('return g');
+ ok('the end screen names the new medal', r.st == 'dead' && r.endMed == 'New medal: Gold!' && r.rec.ng == 3, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
+ await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g');
+ ok('the next start screen keeps the medal but not the "new" line', r.st == 'ready' && r.mode == 'n' && r.newMed == '' && r.endMed == 'Gold medal', r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
+ await p.mouse.click(...at(B, r.NB.x + r.NB.w/2, r.NB.y + r.NB.h/2)); await p.waitForTimeout(300); r = await H('return g');
+ ok('Back to Flapper', r.mode == 'c' && r.st == 'ready' && r.showWB && r.windOpen, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
+ // Windy Ridge: leaves and a bronze medal
+ await p.mouse.click(...at(B, r.WB.x + r.WB.w/2, r.WB.y + r.WB.h/2)); await p.waitForTimeout(600);
+ await H('h.float(1); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g');
+ ok('Windy Ridge flies with the Crown on, seven leaves in the air', r.mode == 'w' && r.st == 'play' && r.skin == 'crown' && r.leaves.length == 7, r);
+ await H('h.set({pipes:[], t:0}); h.gust(1); h.set({gPh:2, gT:1.6}); return 1'); await p.waitForTimeout(600); r = await H('return g');
+ ok('a down gust blows the leaves down', r.gPh == 2 && r.leaves.every(l => l.vy > 120), r.leaves.map(l => Math.round(l.vy)));
+ if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
+ await H('h.set({pipes:[], t:0}); h.gust(-1); h.set({gPh:2, gT:1.6}); return 1'); await p.waitForTimeout(900); r = await H('return g');
+ ok('an up gust blows them up', r.gPh == 2 && r.leaves.every(l => l.vy < -120), r.leaves.map(l => Math.round(l.vy)));
+ await H('h.set({score:5, gPh:2, gT:.1, pipes:[], t:0}); return 1'); await p.waitForTimeout(500); r = await H('return g');
+ ok('6 points on Windy Ridge: bronze there, the gust point as before', r.score == 6 && r.med[1] == 1 && r.med[0] == 3 && r.newMed == 'Bronze' && r.rec.wb == 6 && r.rec.wg == 1, r);
+ await p.evaluate(() => { window.Arcade.lowFx = true; }); r = await H('h.set({gT:9, gPh:0}); return g'); await p.waitForTimeout(400); const r2 = await H('return g');
+ ok('with Animations off the leaves are not moved or drawn', JSON.stringify(r.leaves) == JSON.stringify(r2.leaves) && r2.st == 'play', [r.leaves[0], r2.leaves[0]]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
+ await p.evaluate(() => { window.Arcade.lowFx = false; });
+ await H('h.float(0); h.set({shields:0, inv:0, pipes:[], t:0, y:100, vy:0, gT:9}); h.pipe(90, 250); return 1'); await p.waitForTimeout(1500); r = await H('return g');
+ ok('the Windy Ridge end screen: the new medal; Flapper records unmoved', r.st == 'dead' && r.endMed == 'New medal: Bronze!' && r.rec.g == rec0.g && r.rec.bs == rec0.bs && r.rec.lg == rec0.lg, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
+ ok('still no tickets, no arcade score, no saved flight', (await live()) == live0 && (await tix()) == tix0 && (await H('return h.snapNow()')) === null && (await saved()) == 'null', await saved());
+ await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g');
+ ok('a ready screen shows what the next medal needs', r.endMed == 'Bronze medal. Silver medal at 15 points', r.endMed);
+ await p.mouse.click(...at(B, r.NB.x + r.NB.w/2, r.NB.y + r.NB.h/2)); await p.waitForTimeout(300);
+ await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
+ ok('the card shows the Crown earned and picked, still on one line', c && c.sks == 'plain1,blue1,red0,gold0,glow1,scarf0,crown1' && /Crown$/.test(c.skTxt) && c.skW <= 0 && c.sh <= c.ch + 1, c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
+ await p.click('[data-gp=fl-tab1]'); await p.waitForTimeout(250); c = await card(p);
+ ok('the Firefly Night page shows three medals earned and still fits', c && c.med == '111' && c.sh <= c.ch + 1 && c.okVis, c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
+ await p.click('[data-gp=fl-tab2]'); await p.waitForTimeout(250); c = await card(p);
+ ok('the Windy Ridge page shows bronze only and still fits', c && c.med == '100' && c.sh <= c.ch + 1 && c.okVis, c);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+ // Flapper itself plays and saves as before
+ await H('h.float(1); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(150);
+ await H('h.set({pipes:[], t:0}); h.pipe(170, 200); return 1'); await p.waitForTimeout(900); r = await H('return g');
+ ok('Flapper: a pair of logs is 1 point and reaches the arcade score', r.mode == 'c' && r.score == 1 && (await live()) == 1 && r.newMed == '', r);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(80);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); let snap = await saved();
+ ok('the Flapper flight is saved with the same fields as before', (() => { try { const o = JSON.parse(snap); return Object.keys(o).sort().join() == 'fl,pipes,score,shields,sv,y' && o.score == 1 && o.pipes.every(q => Object.keys(q).sort().join() == 'gy,p,x'); } catch(e) { return false; } })(), snap && snap.slice(0, 160));
+ const KEYS = 'bs,cl,fl,g,lg,nb,nf,ng,sk,sv,wb,wf,wg'.split(','); let ls = await recLS(p);
+ ok('the record file gained no field in this build', Object.keys(ls).every(k => KEYS.includes(k)) && ls.nb == 40 && ls.wb == 6 && ls.sk == 'crown', ls);
+ await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
+ await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); B = await box(p); r = await H('return g');
+ ok('after a reload the flight waits (1 log) with the Crown, both medals and every record', r.st == 'ready' && r.resumed && r.score == 1 && r.skin == 'crown' && r.med.join() == '3,1' && r.crown && r.rec.nb == 40 && r.rec.wb == 6 && r.rec.bs == 10 && r.rec.nf >= rec0.nf + 3, r);
+ if (shot) await p.screenshot({path:shot.replace('.png','-13.png'), clip:clip(B)});
+ ok('no page errors (desktop)', errs.filter(e => !/Failed to load resource/.test(e)).length == 0, errs.slice(0, 4));
+ await b.close();
+ // phone: a record file from before this build already holds the medals
+ const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
+ await q.evaluate(() => localStorage.setItem('wl-flappy-rec', JSON.stringify({bs:22, sk:'blue', nb:41, nf:9, ng:3, wb:16, wg:5, wf:2})));
+ await open(q, M.app); await q.waitForTimeout(600); B = await box(q); r = await HM('return g');
+ ok('phone: old records load unchanged and already count: gold at night, silver on the ridge, the Crown open but not put on', r.skin == 'blue' && r.rec.bs == 22 && r.rec.nb == 41 && r.rec.wb == 16 && r.med.join() == '3,2' && r.crown && r.touch, r);
+ if (shot) await q.screenshot({path:shot.replace('.png','-14.png')});
+ await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(500); c = await card(q);
+ ok('phone: the Flapper page is inside the screen, fits, seven birds, nothing cut off', c && c.l >= -1 && c.r <= c.iw + 1 && c.sh <= c.ch + 1 && c.skW <= 0 && c.sks == 'plain1,blue1,red0,gold0,glow1,scarf1,crown1', c);
+ if (shot) await q.screenshot({path:shot.replace('.png','-15.png')});
+ await q.tap('[data-sk=crown]'); await q.waitForTimeout(400); r = await HM('return g');
+ ok('phone: a tap puts the Crown on', r.skin == 'crown' && r.rec.sk == 'crown' && (await hasCard(q)), r.skin);
+ await q.tap('[data-gp=fl-tab1]'); await q.waitForTimeout(300); c = await card(q);
+ ok('phone: the Firefly Night page is inside the screen and fits, three medals', c && c.l >= -1 && c.r <= c.iw + 1 && c.sh <= c.ch + 1 && c.med == '111' && c.medW <= 0, c);
+ if (shot) await q.screenshot({path:shot.replace('.png','-16.png')});
+ await q.tap('[data-gp=fl-tab2]'); await q.waitForTimeout(300); c = await card(q);
+ ok('phone: the Windy Ridge page is inside the screen and fits, two medals', c && c.l >= -1 && c.r <= c.iw + 1 && c.sh <= c.ch + 1 && c.med == '110' && c.medW <= 0, c);
+ ls = await recLS(q);
+ ok('phone: the record file only changed the picked bird', ls.bs == 22 && ls.nb == 41 && ls.nf == 9 && ls.ng == 3 && ls.wb == 16 && ls.wg == 5 && ls.wf == 2 && ls.sk == 'crown' && Object.keys(ls).every(k => KEYS.includes(k)), ls);
+ ok('no page errors (phone)', M.errs.filter(e => !/Failed to load resource/.test(e)).length == 0, M.errs.slice(0, 4));
+ await M.b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
