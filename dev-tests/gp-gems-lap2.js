@@ -36,7 +36,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-ord="0"]', {force:true}); await p.waitForTimeout(150); ok('a locked order does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c');
  await p.click('[data-gp=gm-tab0]'); await p.waitForTimeout(150); c = await card(p);
- ok('the How to play tab shows the old page with five looks, and it still fits', c && /lines up 3 or more/.test(c.txt) && /Gem Orders opens at a best score of 1,000/.test(c.txt) && c.sks == 'plain1,frost0,carved0,gold0,facet0' && /All 10 orders/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpTab')) == 0, c && [c.sks, c.sh, c.ch]);
+ ok('the How to play tab shows the old page with six looks (45j: the Crown), and it still fits', c && /lines up 3 or more/.test(c.txt) && /Gem Orders opens at a best score of 1,000/.test(c.txt) && c.sks == 'plain1,frost0,carved0,gold0,facet0,crown0' && /All 10 orders/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && (await H('return g.helpTab')) == 0, c && [c.sks, c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.mouse.click(...at(B, 6, 300)); await p.waitForTimeout(150); ok('a click on the backdrop closes the card', !(await hasCard(p)));
  await p.mouse.click(...at(B, ...mid(r.HB))); await p.waitForTimeout(450); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
@@ -97,7 +97,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.click('[data-gp=gm-classic]'); await p.waitForTimeout(200); r = await H('return g');
  ok('Back to Gem Match: the start screen, no card', r.mode == 'c' && r.st == 'ready' && !(await hasCard(p)), r.st);
  await p.waitForTimeout(400); await p.mouse.click(...at(B, ...mid(r.HB))); await p.waitForTimeout(450); c = await card(p);
- ok('the card shows the Faceted look as earned and on', c && c.sks == 'plain1,frost0,carved0,gold0,facet1' && c.sh <= c.ch + 1, c && c.sks);
+ ok('the card shows the Faceted look as earned and on', c && c.sks == 'plain1,frost0,carved0,gold0,facet1,crown0' && c.sh <= c.ch + 1, c && c.sks);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  // Gem Match itself plays, scores and saves as before
