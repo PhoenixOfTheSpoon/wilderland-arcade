@@ -43,7 +43,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  ok('a best score of 300 opens the puzzles', r.pzOn && r.st == 'ready' && !r.skipW, r);
  const t0 = await tix();
  await p.mouse.click(...pbXY(B)); await p.waitForTimeout(300); r = await card(p);
- ok('the Pond Puzzles button opens the puzzle page: two tabs, rules, ten puzzles, only the first open, no emoji', r && r.tabs == 'help,pz,rush' && /Pond Puzzles/.test(r.txt) && /Stones/.test(r.txt) && /no points and no tickets/.test(r.txt) && r.pz == '10,00,00,00,00,00,00,00,00,00' && /1\. Two Bunches/.test(r.names) && /Solve 1 first/.test(r.names) && /Stars: 0 of 30/.test(r.tot) && !r.classic && !r.emoji, r);
+ ok('the Pond Puzzles button opens the puzzle page: two tabs, rules, ten puzzles, only the first open, no emoji', r && r.tabs == 'help,pz,rush,ln' && /Pond Puzzles/.test(r.txt) && /Stones/.test(r.txt) && /no points and no tickets/.test(r.txt) && r.pz == '10,00,00,00,00,00,00,00,00,00' && /1\. Two Bunches/.test(r.names) && /Solve 1 first/.test(r.names) && /Stars: 0 of 30/.test(r.tot) && !r.classic && !r.emoji, r);
  ok('the puzzle page fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-pz="1"]', {force:true}); await p.waitForTimeout(200); ok('a locked puzzle cannot be picked', (await H('return g.pz')) == -1 && (await hasCard(p)));
