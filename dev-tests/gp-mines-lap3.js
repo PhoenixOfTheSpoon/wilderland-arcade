@@ -22,7 +22,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('no emoji or symbol characters in the block', blk.length > 5000 && !/\p{Extended_Pictographic}|[\u25A0-\u27BF\u2190-\u21FF]/u.test(blk));
  await open(p, app); await H('h.set({day:"2026-12-25"})');
  // locked
- r = await p.evaluate(() => { const w = document.querySelector('[data-gp=ms-wrap]').getBoundingClientRect(), bs = ['help','ms-mode','ms-daily'].map(k => document.querySelector('[data-gp='+k+']')), rs = bs.map(e => e.getBoundingClientRect()), d = bs[2]; return {t:d.textContent, open:d.dataset.open, lock:!!d.querySelector('svg'), row:rs.every(q => Math.abs(q.top - rs[0].top) < 2), inside:rs[0].left > w.left + 12 && rs[2].right < w.right - 12}; });
+ r = await p.evaluate(() => { const w = document.querySelector('[data-gp=ms-wrap]').getBoundingClientRect(), bs = ['help','ms-mode','ms-daily'].map(k => document.querySelector('[data-gp='+k+']')), rs = bs.map(e => e.getBoundingClientRect()), d = bs[2]; return {t:d.textContent, open:d.dataset.open, lock:!!d.querySelector('svg rect'), row:rs.every(q => Math.abs(q.top - rs[0].top) < 2), inside:rs[0].left > w.left + 12 && rs[2].right < w.right - 12}; });
  ok('the start screen has a Daily Field button with a drawn padlock; the three buttons sit on one line inside the board', r.t == 'Daily Field' && r.open == '0' && r.lock && r.row && r.inside, r);
  await wshot('0');
  await p.click('[data-gp=ms-daily]'); await p.waitForTimeout(200); r = await card(p);
@@ -31,7 +31,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await wshot('1');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await card(p);
  const sk = await p.evaluate(() => [...document.querySelectorAll('[data-sk]')].map(e => { const q = e.getBoundingClientRect(); return {w:Math.round(q.width), h:Math.round(q.height), over:e.scrollWidth > e.clientWidth + 1}; }));
- ok('the How to play page: the Keys line names Q and H, six flags of one size on one line each, and it still fits', r && /F flags, H opens this card\./.test(r.txt) && /The round button or Q stops the clock/.test(r.txt) && r.sks == 'plain1,leaf0,camp0,star0,flower0,sun0' && /3 Daily Fields/.test(r.txt) && r.sh <= r.ch + 1 && sk.length == 6 && sk.every(q => Math.abs(q.w - sk[0].w) < 5 && q.h == sk[0].h && !q.over), {sh:r.sh, ch:r.ch, sk});
+ ok('the How to play page: the Keys line names Q and H, six flags of one size on one line each, and it still fits', r && /F flags, H opens this card\./.test(r.txt) && /The round button or Q stops the clock/.test(r.txt) && r.sks == 'plain1,leaf0,camp0,star0,flower0,sun0,crown0' && /3 Daily Fields/.test(r.txt) && r.sh <= r.ch + 1 && sk.length == 7 && sk.every(q => Math.abs(q.w - sk[0].w) < 5 && q.h == sk[0].h && !q.over), {sh:r.sh, ch:r.ch, sk});
  await wshot('2');
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card, the game stays open', !(await card(p)) && (await H('return g')).st == 'ready');
  // keys on the card
@@ -98,8 +98,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(750); await p.keyboard.press('h'); await p.waitForTimeout(200); r = await card(p);
  ok('H on a Daily Field end screen opens its page with the records', r && r.page == 'daily' && /today cleared in 1:40 · days cleared 3 · days in a row 1 \(most 2\) · fastest ever 1:00/.test(r.rec) && !r.go && r.sh <= r.ch + 1, r && r.rec);
  await wshot('7');
- await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); r = await card(p);
- ok('on the How to play page Tab reaches the earned flags, and the page still fits with real records', r && r.page == 'how' && r.foc == 'sk-plain' && r.sh <= r.ch + 1 && r.sks == 'plain1,leaf1,camp0,star0,flower0,sun1', r && {f:r.foc, s:r.sks});
+ await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); for (let i = 0; i < 4; i++) await p.keyboard.press('Tab'); r = await card(p);
+ ok('on the How to play page Tab reaches the earned flags, and the page still fits with real records', r && r.page == 'how' && r.foc == 'sk-plain' && r.sh <= r.ch + 1 && r.sks == 'plain1,leaf1,camp0,star0,flower0,sun1,crown0', r && {f:r.foc, s:r.sks});
  await p.evaluate(() => document.querySelector('[data-sk=leaf]').focus()); await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await card(p); ok('Enter on a flag picks it and the focus stays on it', (await H('return g')).look == 'leaf' && r.foc == 'sk-leaf', r.foc);
  await p.evaluate(() => document.querySelector('[data-sk=sun]').focus()); await p.keyboard.press('Space'); await p.waitForTimeout(150); ok('Space picks the Sun Flag again', (await H('return g')).look == 'sun');
  await wshot('8');

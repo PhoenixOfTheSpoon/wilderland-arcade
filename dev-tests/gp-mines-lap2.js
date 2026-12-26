@@ -21,14 +21,14 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('no emoji or symbol characters in the block', blk.length > 5000 && !/\p{Extended_Pictographic}|[\u25A0-\u27BF\u2190-\u21FF]/u.test(blk));
  await open(p, app);
  // locked
- r = await p.evaluate(() => { const m = document.querySelector('[data-gp=ms-mode]'); return m && {t:m.textContent, open:m.dataset.open, lock:!!m.querySelector('svg')}; });
+ r = await p.evaluate(() => { const m = document.querySelector('[data-gp=ms-mode]'); return m && {t:m.textContent, open:m.dataset.open, lock:!!m.querySelector('svg rect')}; });
  ok('the start screen has a Big Meadow button with a drawn padlock', r && r.t == 'Big Meadow' && r.open == '0' && r.lock, r);
  await p.click('[data-gp=ms-mode]'); await p.waitForTimeout(200); r = await card(p);
  ok('locked, the button opens the Big Meadow page: it says why, shows a drawn field, has no play button', r && r.lock && !r.go && r.pic > 190 && r.tabs == '0,1,2' && /cleared 2 Minesweeper fields\. You have cleared 0/.test(r.txt) && /14 by 14 tiles with 34 mines/.test(r.txt) && /nothing to your arcade score or tickets/.test(r.txt) && /cleared 0 · fastest none yet/.test(r.rec) && (await H('return g')).st == 'ready', r);
  ok('the Big Meadow page fits without scrolling', r && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
  await wshot('0');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await card(p);
- ok('the How to play page: a Pause line, five flags, and it still fits', r && /Pause\. The round button or Q stops the clock/.test(r.txt) && r.sks == 'plain1,leaf0,camp0,star0,flower0,sun0' && r.sh <= r.ch + 1, r);
+ ok('the How to play page: a Pause line, five flags, and it still fits', r && /Pause\. The round button or Q stops the clock/.test(r.txt) && r.sks == 'plain1,leaf0,camp0,star0,flower0,sun0,crown0' && r.sh <= r.ch + 1, r);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card, the game stays open', !(await card(p)) && (await H('return g')).st == 'ready');
  r = await H('h.meadow(); return 1').catch(() => 0); // the hook can force it; the button cannot (checked above)
  await H('h.back()'); r = await H('return g'); ok('back on the Minesweeper start screen', r.st == 'ready' && !r.big && /MINESWEEPER/.test(await scr(p)), r.st);
@@ -68,7 +68,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('field 1 cleared; the Big Meadow is still locked', r.st == 'over' && r.rec.g == 1 && !r.mOpen && /FIELD CLEARED/.test(s) && !/Big Meadow is open/.test(s) && (await p.evaluate(() => document.querySelector('[data-gp=ms-mode]').dataset.open)) == '0', {g:r.rec.g, s});
  await p.waitForTimeout(700); await p.keyboard.press('Space'); await p.waitForTimeout(300); await H('return h.lay(' + JSON.stringify(A3) + ')'); await click(55); await p.waitForTimeout(1400); r = await H('return g'); s = await scr(p);
  ok('field 2 cleared: the end screen says the Big Meadow is open', r.st == 'over' && r.rec.g == 2 && r.mOpen && /The Big Meadow is open!/.test(s), {g:r.rec.g, s});
- r = await p.evaluate(() => { const m = document.querySelector('[data-gp=ms-mode]'); return {open:m.dataset.open, lock:!!m.querySelector('svg')}; }); ok('the button has lost its padlock', r.open == '1' && !r.lock, r);
+ r = await p.evaluate(() => { const m = document.querySelector('[data-gp=ms-mode]'); return {open:m.dataset.open, lock:!!m.querySelector('svg rect')}; }); ok('the button has lost its padlock', r.open == '1' && !r.lock, r);
  const rec0 = (await H('return g')).rec, t2 = await tix(), l2 = await live(), sv2 = await saved();
  // into the meadow
  await p.click('[data-gp=help]'); await p.waitForTimeout(200); await p.click('[data-tab="1"]'); await p.waitForTimeout(150); r = await card(p); ok('open, the page has a play button and no lock note', r && r.go && !r.lock, r && {go:r.go, lock:r.lock});
@@ -89,19 +89,19 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('its end screen offers Minesweeper as the way back', (await p.evaluate(() => document.querySelector('[data-gp=ms-mode]').textContent)) == 'Minesweeper');
  await p.waitForTimeout(750); await p.keyboard.press('Space'); await p.waitForTimeout(300); r = await H('return g'); ok('New field stays in the meadow', r.st == 'play' && r.big && r.N == 14);
  await H('return h.lay(' + JSON.stringify(M1) + ')'); await H('h.set({t:75})'); await click(105); await p.waitForTimeout(1500); r = await H('return g'); s = await scr(p);
- ok('a cleared meadow: MEADOW CLEARED, its own records, the Flower Flag earned and put on', r.st == 'over' && /MEADOW CLEARED/.test(s) && /1:15 on the clock · score 1435/.test(s) && /Big Meadows cleared: 1/.test(s) && /New flag: Flower Flag!/.test(s) && r.rec.mc == 1 && r.rec.mf == 75 && r.rec.mb == 1435 && r.rec.mp == 2 && r.look == 'flower', {s, rec:r.rec, look:r.look});
+ ok('a cleared meadow: MEADOW CLEARED, its own records, the Flower Flag earned and put on', r.st == 'over' && /MEADOW CLEARED/.test(s) && /1:15 on the clock · score 1435/.test(s) && /Big Meadows cleared: 1/.test(s) && /New flag: Flower Flag!/.test(s) && /New flag: Crown!/.test(s) && r.rec.mc == 1 && r.rec.mf == 75 && r.rec.mb == 1435 && r.rec.mp == 2 && r.look == 'crown', {s, rec:r.rec, look:r.look});
  ok('Minesweeper records, the arcade score, tickets and the saved slot still have not moved', r.rec.g == 2 && r.rec.pl == rec0.pl && JSON.stringify(r.rec.gd) == JSON.stringify(rec0.gd) && JSON.stringify(r.rec.bt) == JSON.stringify(rec0.bt) && r.rec.bw == rec0.bw && (await tix()) == t2 && (await live()) == l2 && (await saved()) == sv2, {rec:r.rec, t:await tix(), t2});
  await wshot('4');
  // back to Minesweeper
  await p.waitForTimeout(750); await p.click('[data-gp=ms-mode]'); await p.waitForTimeout(250); r = await H('return g'); s = await scr(p);
  ok('the button leads back to the Minesweeper start screen', r.st == 'ready' && !r.big && /MINESWEEPER/.test(s) && /10 by 10 tiles · 14 mines/.test(s), {s});
  await p.keyboard.press('Space'); await p.waitForTimeout(300); await H('return h.lay(' + JSON.stringify(A1) + ')'); await click(55); r = await H('return g');
- const fl = await p.evaluate(() => { window.Arcade._dbg.mines.alt(30); return document.querySelector('[data-gp=ms-cell][data-i="30"]').innerHTML.includes('#D98A9C'); });
+ const fl = await p.evaluate(() => { window.Arcade._dbg.mines.alt(30); return document.querySelector('[data-gp=ms-cell][data-i="30"]').innerHTML.includes('#8E2F2B'); });
  ok('Minesweeper plays as before (10 by 10, score to the arcade, a save) and plants the Flower Flag', r.N == 10 && r.opened == 60 && !r.big && (await live()) == 300 && !!(await H('return h.snap()')) && fl, {N:r.N, l:await live(), fl});
  await wshot('5');
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
  await p.reload(); await p.waitForTimeout(5500); await open(p, app); r = await H('return g');
- ok('after a reload the meadow records, the flag and the saved Minesweeper field are all there', r.rec.mc == 1 && r.rec.mf == 75 && r.rec.mb == 1435 && r.rec.mp == 2 && r.rec.g == 2 && r.look == 'flower' && r.keep && /WELCOME BACK/.test(await scr(p)), r.rec);
+ ok('after a reload the meadow records, the flag and the saved Minesweeper field are all there', r.rec.mc == 1 && r.rec.mf == 75 && r.rec.mb == 1435 && r.rec.mp == 2 && r.rec.g == 2 && r.look == 'crown' && r.keep && /WELCOME BACK/.test(await scr(p)), r.rec);
  ok('no page errors (desktop)', errs.filter(e => !/Failed to load resource/.test(e)).length == 0, errs);
  await b.close();
  // an old record file (lap 1 fields only) and a phone
