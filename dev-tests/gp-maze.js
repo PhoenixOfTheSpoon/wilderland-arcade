@@ -21,7 +21,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, looks, no emoji', r && /How to play/.test(r.txt) && /Every seed is 10 points/.test(r.txt) && /blue ghost for 200 points/.test(r.txt) && /pauses when you leave the window/.test(r.txt) && /autumn at level 3/.test(r.txt) && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,cap0,fox0,gold0,blossom0,lamp0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, looks, no emoji', r && /How to play/.test(r.txt) && /Every seed is 10 points/.test(r.txt) && /blue ghost for 200 points/.test(r.txt) && /pauses when you leave the window/.test(r.txt) && /autumn at level 3/.test(r.txt) && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,cap0,fox0,gold0,blossom0,lamp0,crown0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -111,7 +111,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // end that game, pick a look in the card
  await H('h.hold(1); h.set({pac:{x:5, y:13, dx:0, dy:0, prog:0}, want:null, power:0, lives:1, ghosts:[{x:5, y:13, dx:0, dy:0, prog:0, wait:0, dead:0}]}); return 1'); await p.waitForTimeout(1100);
  await H('h.help(); return 1'); await p.waitForTimeout(450); r = await card(p);
- ok('the card shows the records and the earned look', r && r.recs.startsWith(bsTop.toLocaleString('en-US') + '|9|') && r.sks == 'plain1,cap1,fox0,gold0,blossom0,lamp0', r && {recs:r.recs, sks:r.sks});
+ ok('the card shows the records and the earned look', r && r.recs.startsWith(bsTop.toLocaleString('en-US') + '|9|') && r.sks == 'plain1,cap1,fox0,gold0,blossom0,lamp0,crown0', r && {recs:r.recs, sks:r.sks});
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.click('[data-sk=plain]', {force:true}); await p.waitForTimeout(200); ok('a look that was earned can be picked', (await H('return g.skin')) == 'plain' && (await H('return g.rec.sk')) == 'plain');
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);

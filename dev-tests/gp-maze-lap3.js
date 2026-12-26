@@ -28,7 +28,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.lantern(); return 1'); ok('locked: the Lantern Maze cannot be started', (await H('return g.st')) == 'ready' && !(await H('return g.lan')));
  // H, Tab, Enter and Space on the card
  await p.waitForTimeout(800); await p.keyboard.press('h'); await p.waitForTimeout(450); r = await card(p);
- ok('H opens How to play with the focus on its tab; six looks; three tabs on one line; it fits', r && r.page == 'rules' && r.foc == 'tab0' && r.sks == 'plain1,cap0,fox0,gold0,blossom0,lamp0' && r.skLine && r.tabLine && r.sh <= r.ch + 1 && /Enter works too/.test(r.txt), r);
+ ok('H opens How to play with the focus on its tab; six looks; three tabs on one line; it fits', r && r.page == 'rules' && r.foc == 'tab0' && r.sks == 'plain1,cap0,fox0,gold0,blossom0,lamp0,crown0' && r.skLine && r.tabLine && r.sh <= r.ch + 1 && /Enter works too/.test(r.txt), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await card(p);
  ok('Tab then Enter presses the Orchard Maze tab and the focus stays on it', r && r.page == 'orchard' && r.foc == 'tab1', r && {page:r.page, foc:r.foc});
@@ -122,7 +122,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await p.waitForTimeout(450); r = await card(p);
  ok('H on its end screen opens the Lantern page: records, the look line, a Play button, it fits', r && r.page == 'lantern' && r.foc == 'tab2' && r.play && !r.lock && /^[\d,]+\|2\|5\|1$/.test(r.lrecs) && /You earned the Lantern look/.test(r.txt) && r.sh <= r.ch + 1, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
- await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await card(p); ok('the first page shows the Lantern look as earned and still fits', r && r.sks.endsWith('lamp1') && r.skLine && r.sh <= r.ch + 1, r && {sks:r.sks, sh:r.sh, ch:r.ch});
+ await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await card(p); ok('the first page shows the Lantern look as earned and still fits', r && r.sks.endsWith('lamp1,crown0') && r.skLine && r.sh <= r.ch + 1, r && {sks:r.sks, sh:r.sh, ch:r.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
  await p.keyboard.press(' '); await p.waitForTimeout(100); r = await H('return g'); ok('Space plays the Lantern Maze again', r.st == 'play' && r.lan && r.score == 0 && r.dots == r.lfull);
@@ -160,7 +160,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await HM('h.help(2); return 1'); await q.waitForTimeout(450); r = await card(q);
  ok('phone: the Lantern page sits inside the screen, fits and has its Play button', r && r.page == 'lantern' && r.play && r.l >= -1 && r.r <= r.iw + 1 && r.tabLine, r);
  if (shot) await q.screenshot({path:shot.replace('.png','-14.png')});
- await q.evaluate(() => document.querySelector('[data-tab="0"]').click()); await q.waitForTimeout(200); r = await card(q); ok('phone: six looks on the first page, each on one line', r && r.page == 'rules' && r.skLine && r.sks.split(',').length == 6, r && {sks:r.sks, skLine:r.skLine});
+ await q.evaluate(() => document.querySelector('[data-tab="0"]').click()); await q.waitForTimeout(200); r = await card(q); ok('phone: six looks on the first page, each on one line', r && r.page == 'rules' && r.skLine && r.sks.split(',').length == 7, r && {sks:r.sks, skLine:r.skLine});
  if (shot) await q.screenshot({path:shot.replace('.png','-15.png')});
  await q.evaluate(() => document.querySelector('[data-gp=mz-ok]').click()); await q.waitForTimeout(200);
  await q.touchscreen.tap(...at(B, ...mid(LB))); await q.waitForTimeout(200); await HM('h.hold(1); return 1'); r = await HM('return g'); ok('phone: a tap on the button starts the Lantern Maze', r.st == 'play' && r.lan);

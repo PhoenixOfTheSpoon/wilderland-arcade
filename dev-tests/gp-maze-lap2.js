@@ -29,7 +29,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // the 0.35 s guard: a press right after the card opened does nothing
  await p.keyboard.press('Escape'); await p.waitForTimeout(100); await p.evaluate(() => { window.Arcade._dbg.maze.help(1); document.querySelector('[data-gp=mz-ok]').click(); }); ok('a press in the first 0.35 s of the card does nothing', await hasCard(p));
  await p.waitForTimeout(400); await p.click('[data-tab="0"]'); await p.waitForTimeout(100); r = await card(p);
- ok('the first tab shows the rules, with the pause and five looks', r && r.page == 'rules' && /Space, or the round button/.test(r.txt) && r.sks == 'plain1,cap0,fox0,gold0,blossom0,lamp0' && r.sh <= r.ch + 1, r);
+ ok('the first tab shows the rules, with the pause and five looks', r && r.page == 'rules' && /Space, or the round button/.test(r.txt) && r.sks == 'plain1,cap0,fox0,gold0,blossom0,lamp0,crown0' && r.sh <= r.ch + 1, r);
  // only a press that began on the backdrop closes the card
  const cr = await p.evaluate(() => { const c = document.querySelector('[data-gp=mz-card]'), k = c.firstChild.getBoundingClientRect(), o = c.getBoundingClientRect(); return {in:[k.left + 40, k.top + 40], out:[o.left + 4, o.top + 4]}; });
  await p.mouse.move(...cr.in); await p.mouse.down(); await p.mouse.move(...cr.out, {steps:3}); await p.mouse.up(); await p.waitForTimeout(80);
