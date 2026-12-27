@@ -167,7 +167,7 @@ rogue
 necro
  Lifestealer|Blood whirlpool|A red whirlpool pulls enemies in and sends their hearts to you, wherever you stand|zone R=150 n=10 ev=.32 pull at=aim gain=5 vis=whirl col=e0244a; area n=1 wait=.05 R=70 w=.1 vis=ring col=ff5d7d
   Reaper|Soul cleave|A wide blue scythe arc that marks enemies. The next hit on a mark does huge damage|cone R=230 n=1 a=1.5 mark=8 col=6ac8ff pic=soul:2; buff life=10 dmg=.35 col=6ac8ff
-   Grim Reaper|Beyond the veil|A ring of ghost fire opens, and your souls feed three pulses, each stronger than the last|area R=270 n=3 ev=.9 wait=.5 up souls col=6ac8ff pic=big:0
+   Grim Reaper|Beyond the veil|You become Death for 8 seconds. A giant scythe falls on the strongest enemy, everyone else on the screen is reaped, the fallen fight for you, and every kill brings this move back sooner|area R=270 n=3 ev=.9 wait=.5 up souls col=6ac8ff pic=big:0
    Death Stealer|Phantom hands|Ghost hands grab enemies, steal their speed and give you a shield|zone R=200 n=6 ev=.5 stun=.6 col=b07aff pic=big:1; deb R=300 slow=6 weak=.4 life=6 col=b07aff; buff life=7 guard=.7 spd=.35 col=b07aff vis=shield
    Eldritch Omen|Hundred eyes|Eyes watch a big ring for 10 seconds. Every enemy inside is hit again and again|zone at=me R=260 n=20 ev=.5 weak=.3 col=3fe0c0 pic=big:2
   Death Artist|Red paint|Paint a line on the ground, then everything on it is cut|beam len=400 wid=100 wait=.55 n=2 ev=.2 col=ff3b4d vis=paint

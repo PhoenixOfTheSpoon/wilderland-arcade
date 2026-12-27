@@ -37,6 +37,7 @@ try { const c = await Promise.race([ctrlGet(), new Promise((_, no) => setTimeout
 const board = game => collection(db, 'boards', game + '@' + SEASON, 'scores');
 
 const PL = {rows:null, at:0};   // shared cache for the player boards
+const sigOf = z => typeof z == 'string' ? z.length + ':' + z.slice(0, 40) + z.slice(-60) : '';   /* 46o: tells two packed saves apart (gzip ends with a checksum) */
 const PART_MAX = 800000;   // 35o: one piece of a split save (the rules allow < 900,000 per document)
 const joinParts = async (uid, str) => { if (typeof str != 'string' || !str.startsWith('ZP:')) return str; const m = /^ZP:(\d+):([a-z0-9]+):/.exec(str); if (!m) throw new Error('split save: bad header'); const n = +m[1], stamp = m[2]; let out = str.slice(m[0].length);
   for (let i = 1; i < n; i++) { const p = await getDocFromServer(doc(db, 'profiles', uid, 'parts', String(i))); if (!p.exists() || p.data().stamp !== stamp) throw new Error('split save: piece ' + i + ' missing or from another save'); out += p.data().data; } return out; };
@@ -51,7 +52,9 @@ const WLCloud = {
   reset: email => sendPasswordResetEmail(auth, email),
   // SAVE SAFETY (17c): read from the SERVER (never a stale or empty local cache). It throws when the server can't be reached, and the game then uploads nothing.
   // 'prev' = the save as it was when an earlier session started (one step of history, kept only while it fits), so a bad upload can be undone by hand.
-  async loadProfile(uid) { const s = await getDocFromServer(doc(db, 'profiles', uid)); if (!s.exists()) return null; const d = s.data(); let P = null, bk = null, prev = null; const raw = await unz(await joinParts(uid, d.data)), rbk = await unz(d.bk), rprev = await unz(d.prev); try { P = JSON.parse(raw); } catch (e) {} try { bk = rbk ? JSON.parse(rbk) : null; } catch (e) {} try { prev = rprev ? JSON.parse(rprev) : null; } catch (e) {} return { P, bk, prev, raw: typeof raw == 'string' && raw ? raw : null, prevLife: Number(d.prevLife) || 0, name: d.name || '', created: d.created || '', updated: (d.updated && d.updated.toMillis) ? d.updated.toMillis() : 0 }; },
+  // 46o: has another device written this profile since we last read or wrote it? null = no (one small read, nothing unpacked), else the whole profile, like loadProfile
+  async newer(uid) { const s = await getDocFromServer(doc(db, 'profiles', uid)); if (!s.exists() || (this._sig && this._sig === sigOf(s.data().data))) return null; return this.loadProfile(uid); },
+  async loadProfile(uid) { const s = await getDocFromServer(doc(db, 'profiles', uid)); if (!s.exists()) return null; const d = s.data(); this._sig = sigOf(d.data); let P = null, bk = null, prev = null; const raw = await unz(await joinParts(uid, d.data)), rbk = await unz(d.bk), rprev = await unz(d.prev); try { P = JSON.parse(raw); } catch (e) {} try { bk = rbk ? JSON.parse(rbk) : null; } catch (e) {} try { prev = rprev ? JSON.parse(rprev) : null; } catch (e) {} return { P, bk, prev, raw: typeof raw == 'string' && raw ? raw : null, prevLife: Number(d.prevLife) || 0, name: d.name || '', created: d.created || '', updated: (d.updated && d.updated.toMillis) ? d.updated.toMillis() : 0 }; },
   // 32c (Jonah: "I got reset to where I was 5 days ago on the Chromebook"): a big save (Cog Hollow factories) went over the
   // cloud's size limit, so every upload was refused without a word and other devices kept loading the last copy that fitted.
   // Saves now go up gzip-compressed ('Z1:' + base64, ~10x smaller), old bk/prev copies that no longer fit are cleared
@@ -65,11 +68,11 @@ const WLCloud = {
       const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), b = writeBatch(db);
       for (let i = 1; i < n; i++) b.set(doc(db, 'profiles', uid, 'parts', String(i)), { data: data.slice(i*PART_MAX, (i + 1)*PART_MAX), stamp, updated: serverTimestamp() });
       b.set(doc(db, 'profiles', uid), { data: 'ZP:' + n + ':' + stamp + ':' + data.slice(0, PART_MAX), bk: '', prev: '', name: (meta && meta.name) || '', created: (meta && meta.created) || '', updated: serverTimestamp() }, { merge: true });
-      return b.commit(); }
+      const hd = 'ZP:' + n + ':' + stamp + ':' + data.slice(0, PART_MAX); return b.commit().then(v => { this._sig = sigOf(hd); return v; }); }
     const extra = {}; if (zbk) extra.bk = data.length + zbk.length < 850000 ? zbk : '';
     if (zprev && data.length + (extra.bk || '').length + zprev.length < 900000) { extra.prev = zprev; extra.prevLife = prev.life || 0; extra.prevAt = Date.now(); }
     if (!this._zMig) { this._zMig = 1; if (!('bk' in extra)) extra.bk = ''; if (!('prev' in extra)) extra.prev = ''; }   /* first upload this visit: clear old uncompressed copies */
-    return setDoc(doc(db, 'profiles', uid), { ...extra, data, name: (meta && meta.name) || '', created: (meta && meta.created) || '', updated: serverTimestamp() }, { merge: true }); },
+    return setDoc(doc(db, 'profiles', uid), { ...extra, data, name: (meta && meta.name) || '', created: (meta && meta.created) || '', updated: serverTimestamp() }, { merge: true }).then(v => { this._sig = sigOf(data); return v; }); },
   _zip: s => zip(s), _unz: s => unz(s),
   claimUsername(name, uid, old) { const key = name.toLowerCase();
     return runTransaction(db, async tx => { const ref = doc(db, 'usernames', key), s = await tx.get(ref);
