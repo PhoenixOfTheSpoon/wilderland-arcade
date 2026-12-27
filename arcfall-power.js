@@ -49,7 +49,7 @@ D.parts.push(X => { const {$, P, TS, TAU, say, puff, toast, clamp, angDiff} = X,
   return { upgraded() { D.recalc(); },
     swordHit(e, sw) { crit(e, sw.dmg); }, arrowHit(e, s) { crit(e, s.dmg); },
     hurt() { const b = X.gear.block; if (b && Math.random() < b) { P.inv = .6; say('Blocked!', P.x, P.y - 30, '#cfd8e8'); puff(P.x, P.y, '#e8eef5', 8); return true; } },
-    kill(e) { const L = X.gear.luck || 0, big = e.k == 'golem' || e.k == 'gargoyle', ch = e.boss ? 1 : big ? .4 : e.legend ? 1 : e.tr >= 3 ? .07 + e.tr*.02 : .025; if (Math.random() < ch + L*.5) ore(e.boss ? 4 + Math.round(e.tier) : e.legend ? 5 : e.tr >= 4 ? 2 : 1, e.x, e.y); },
+    kill(e) { if (e.adm) return; const L = X.gear.luck || 0, big = e.k == 'golem' || e.k == 'gargoyle', ch = e.boss ? 1 : big ? .4 : e.legend ? 1 : e.tr >= 3 ? .07 + e.tr*.02 : .025; if (Math.random() < ch + L*.5) ore(e.boss ? 4 + Math.round(e.tier) : e.legend ? 5 : e.tr >= 4 ? 2 : 1, e.x, e.y); },
     chest(c) { ore((c && c.id >= 100 ? 2 : 1) + (Math.random() < .3 + (X.gear.luck || 0)*2 ? 1 : 0), P.x, P.y); }, dgChest(b) { ore(b ? 5 : 2, P.x, P.y); },
     tick(dt) { const h = X.gear.heal; if (h && P.hp < X.maxHp()) { healT += dt; if (healT > healS(h)) { healT = 0; P.hp++; } } }}; });
 })();

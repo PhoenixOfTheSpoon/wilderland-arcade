@@ -9,7 +9,12 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-46v', items:[
+const WN = {v:'2026-12-46w', items:[
+  ['◆', 'Arcfall: real combos', 'Sword, daggers, scythe, staff and bow each have four attacks of their own now, in the colour of your weapon, with a burst on the third hit.'],
+  ['◆', 'Arcfall: Serpentine Escape', 'A new snake, a new lake, new platforms and splashes.'],
+  ['◆', 'Arcfall: Tier 11', 'Ascended rivals walk the kingdom. They only come when you are Ascended or level 400.'],
+  ['◆', 'New arcade music', 'The arcade has a new song.'],
+  ['◆', 'Lighter', 'Arcfall needs far less memory.'],
   ['◆', 'Connect 4: medals, the Ribbon disc and a puzzle hint', 'Connect 4 has medals now. Bronze, Silver and Gold in five places: wins, wins in a row, quick wins, rivals beaten and puzzles. They come from the records you already have, so you may own some right away. Open How to play and press Medals to see them. Six medal points earn the Ribbon disc. Stuck on a puzzle? After three tries that did not work it can show you the first drop.'],
   ['◆', 'Comet Dash: medals and Star Shots', 'Comet Dash has medals now. Bronze, Silver and Gold in five places, across all four of its games. They come from the records you already have, so you may own some right away. Open How to play and press Medals to see them. Six medal points turn your shots into gold stars. In the Star Shower, the Giant Hunt and the Gate Run the pause screen has a Give up button.'],
   ['◆', 'Arcfall on a phone', 'The map, the quest and the move buttons no longer lie on top of each other, also when you turn the phone.'],
