@@ -25,15 +25,15 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  let r = await H('return g'), s = await scrTxt(p), bt = await btn(p, 'ty-sprint'), c;
  ok('the start screen has a locked Sprint button with a drawn lock', r.st == 'idle' && !r.sOpen && bt && bt.locked == '1' && bt.svg == 1 && bt.txt == 'Sprint' && !/[^\x00-\x7F]/.test(s), {r:r.st, bt, s});
  await p.click('[data-gp=ty-sprint]'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('the locked button opens the Sprint page of the card and starts nothing', c && c.tabs == '010' && c.lock && !c.go && c.pic && /finish 3 races to open the Sprint \(0 of 3\)/.test(c.txt) && /starts with your first letter/.test(c.txt) && /pays no points and no tickets/.test(c.txt) && c.srec == 'none|none|none|0|0' && /Finish 5 sprints/.test(c.txt) && !c.bad && r.st == 'idle' && r.mode == 'c', c);
+ ok('the locked button opens the Sprint page of the card and starts nothing', c && c.tabs == '0100' && c.lock && !c.go && c.pic && /finish 3 races to open the Sprint \(0 of 3\)/.test(c.txt) && /starts with your first letter/.test(c.txt) && /pays no points and no tickets/.test(c.txt) && c.srec == 'none|none|none|0|0' && /Finish 5 sprints/.test(c.txt) && !c.bad && r.st == 'idle' && r.mode == 'c', c);
  ok('the Sprint page fits the board without scrolling', c && c.sh <= c.ch + 1 && c.in, c);
  await pic(p, 1);
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
- ok('the How to play tab: the old page with five canoes, and it still fits', c && c.tabs == '100' && /takes 5 off at the end/.test(c.txt) && c.sks == 'birch1,red0,lake0,gold0,cedar0,maple0' && c.sh <= c.ch + 1 && c.in && !c.bad, c);
+ ok('the How to play tab: the old page with five canoes, and it still fits', c && c.tabs == '1000' && /takes 5 off at the end/.test(c.txt) && c.sks == 'birch1,red0,lake0,gold0,cedar0,maple0' && c.sh <= c.ch + 1 && c.in && !c.bad, c);
  await pic(p, 2);
  await p.click('[data-sk=cedar]', {force:true}); await p.waitForTimeout(150); ok('the locked Cedar Racer cannot be picked', (await H('return g.skin')) == 'birch');
  await p.focus('[data-tab="1"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('Enter on a focused tab presses it (the card stays open, no race starts)', c && c.tabs == '010' && r.st == 'idle', {c, st:r.st});
+ ok('Enter on a focused tab presses it (the card stays open, no race starts)', c && c.tabs == '0100' && r.st == 'idle', {c, st:r.st});
  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
  ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'typing');
  await H('h.startS(); return 1'); r = await H('return g'); ok('a locked Sprint cannot be started', r.st == 'idle' && r.mode == 'c', r);
@@ -112,7 +112,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the fifth sprint earns the Cedar Racer and puts it on', r.rec.sg == 5 && r.skin == 'cedar' && /New canoe: Cedar Racer!/.test(s), {rec:r.rec, s});
  await pic(p, 7);
  await p.click('[data-gp=ty-help]'); await p.waitForTimeout(250); c = await card(p);
- ok('the card opens on the Sprint page after a sprint: records, a start button, it fits', c && c.tabs == '010' && c.go && !c.lock && /^30\.\d s$/.test(c.srec.split('|')[1]) && c.srec.split('|').slice(3).join() == '5,3' && /Cedar Racer canoe is yours/.test(c.txt) && c.sh <= c.ch + 1 && c.in, c);
+ ok('the card opens on the Sprint page after a sprint: records, a start button, it fits', c && c.tabs == '0100' && c.go && !c.lock && /^30\.\d s$/.test(c.srec.split('|')[1]) && c.srec.split('|').slice(3).join() == '5,3' && /Cedar Racer canoe is yours/.test(c.txt) && c.sh <= c.ch + 1 && c.in, c);
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p); ok('the canoe list shows the Cedar Racer earned', c && /cedar1/.test(c.sks) && c.sh <= c.ch + 1 && c.in, c);
  await pic(p, 8);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
@@ -140,7 +140,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: words that start with a capital are right; the sprint ends with a time', r.st == 'done' && r.end.s == 1 && r.end.errs == 0 && r.rec.sg == 1 && r.rec.sc == 1 && r.rec.sp_n >= 10 && !/Press Enter/.test(s), {e:r.end, s});
  await q.evaluate(M.app+'.closeAll()'); await q.waitForTimeout(800);
  ok('phone: the unreadable saved race is still in the save, untouched, after a sprint', (await saved(q, M.app)) == bad0, bad0);
- ok('phone: the old record fields are all still there', await q.evaluate(() => { const o = JSON.parse(localStorage.getItem('wl-typing-rec')); return o.bw_n == 44 && o.bs == 300 && o.w == 120 && o.g == 7 && o.ms == 9 && o.pk == 'red' && o.sg == 1; }));
+ ok('phone: the old record fields are all still there', await q.evaluate(() => { const o = JSON.parse(localStorage.getItem('wl-typing-rec')); return o.bw_n == 44 && o.bs == 300 && o.w == 120 && o.g == 7 && o.ms == 9 && o.pk == 'loon' /* 46g: the sprint here is a gold medal, 6 medal points with the old 44 WPM, so the Night Loon is put on */ && o.sg == 1; }));
  ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource|saved race not readable/.test(e)).length, M.errs.filter(e => !/Failed to load resource/.test(e)).slice(0, 4));
  await M.b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })();

@@ -277,7 +277,8 @@ A.register('reaction', { mount(host, api){
 }});
 
 A.register('typing', { mount(host, api){
-  /* 44t Games Polish lap 3: Key Lessons (mode 'l': four lessons of 12 words, a finger for every key, stars l0..l3 and lg in wl-typing-rec; pays nothing), H / S / L on the screens, Tab inside the card, the Maple Leaf canoe. Marked 44t below.
+  /* 46g Games Polish lap 4: bronze, silver and gold medals read from the records that already exist (MED; no medal is stored), a Medals page (card page 3), the Night Loon canoe for 5 medal points, MEDAL REACHED in a race, a Pause button, no banner left behind the end screen. Marked 46g below.
+     44t Games Polish lap 3: Key Lessons (mode 'l': four lessons of 12 words, a finger for every key, stars l0..l3 and lg in wl-typing-rec; pays nothing), H / S / L on the screens, Tab inside the card, the Maple Leaf canoe. Marked 44t below.
      42s Games Polish lap 2: the Sprint (its own records sp_*, sg, sc in wl-typing-rec; pays nothing), the pause when you leave the window, card tabs, the Cedar Racer canoe. Marked 42s below.
      40l Games Polish lap 1: Typing Race. The rule lines are the old ones (the word lists, 45 / 30 / 25 seconds, a word is handed in with Space, 10 points a right word, 5 off a missed one at the end, the wpm stat, the snapshot's six fields).
      New: a drawn river with your canoe and the pace canoe of your best race, letter by letter feedback, a drawn keyboard that lights the next key, own screens, the How to play card, records and canoes. Plain ASCII on purpose. */
@@ -294,10 +295,10 @@ A.register('typing', { mount(host, api){
   const rn=k=>{ const v=Number(REC[k]); return v===v&&v>0&&v<1e15?Math.floor(v):0; };
   const saveRec=()=>{ if(recBad||A.immortal)return; try{ localStorage.setItem('wl-typing-rec',JSON.stringify(REC)); }catch(e){} };
   const upR=(k,v)=>{ if(v>rn(k))REC[k]=Math.floor(v); }, addR=(k,v)=>{ REC[k]=rn(k)+Math.max(0,Math.floor(v)); };
-  const SK=[{k:'birch',n:'Birch Bark',need:0},{k:'red',n:'Red Paint',need:100},{k:'lake',n:'Lake Blue',need:400},{k:'gold',n:'Gold Star',need:1200},{k:'cedar',n:'Cedar Racer',need:5,m:1},{k:'maple',n:'Maple Leaf',need:4,m:2}];   /* 42s: m = earned by finished sprints (sg), not by words */
+  const SK=[{k:'birch',n:'Birch Bark',need:0},{k:'red',n:'Red Paint',need:100},{k:'lake',n:'Lake Blue',need:400},{k:'gold',n:'Gold Star',need:1200},{k:'cedar',n:'Cedar Racer',need:5,m:1},{k:'maple',n:'Maple Leaf',need:4,m:2},{k:'loon',n:'Night Loon',need:5,m:3}];   /* 42s: m = earned by finished sprints (sg), not by words */
   const lDone=()=>[0,1,2,3].filter(i=>rn('l'+i)>=1).length;   /* 44t: m 2 = earned by finished lessons */
-  const has=s=>(s.m==2?lDone():s.m?rn('sg'):rn('w'))>=s.need;   /* canoes, earned by right words typed in all */
-  const HULL={birch:'#E8DCC0',red:'#C8503C',lake:'#5B7FB5',gold:'#E2B84A',cedar:'#2F6F73',maple:'#C97B3C'};
+  const has=s=>(s.m==3?mPts():s.m==2?lDone():s.m?rn('sg'):rn('w'))>=s.need;   /* canoes, earned by right words typed in all */
+  const HULL={birch:'#E8DCC0',red:'#C8503C',lake:'#5B7FB5',gold:'#E2B84A',cedar:'#2F6F73',maple:'#C97B3C',loon:'#39424E'};
   const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'birch'; };
   /* state */
   let st='idle', iv=null, T=30, left=30, typed=0, errs=0, line=[], wi=0, pool=[], res={}, streak=0, mxs=0, dk='n';
@@ -305,6 +306,26 @@ A.register('typing', { mount(host, api){
   /* 42s: Sprint (25 words against a stopwatch, own records, pays nothing) and the pause when you leave the window */
   const SN=25, NEED_S=3, sOpen=()=>rn('g')>=NEED_S, fmtT=x=>(Math.floor(x)/10).toFixed(1)+' s';
   let mode='c', sT=0, sGo=false, lastNow=0, paused=false, frac=0, rt=null, helpPage=0;
+  /* 46g: MEDALS. Worked out each time from records that already exist, so old bests count and nothing new is stored. lim = bronze, silver, gold; lo = lower is better (tenths of a second). They pay nothing. */
+  const DKS=['e','n','h','el','nl','hl'];
+  const MED=[{k:'r',n:'Race',lim:[15,25,40],v:()=>Math.max.apply(null,DKS.map(k=>rn('bw_'+k)))},
+    {k:'s',n:'Sprint',lo:1,lim:[900,600,400],v:()=>{ const a=DKS.map(k=>rn('sp_'+k)).filter(Boolean); return a.length?Math.min.apply(null,a):0; }},
+    {k:'l',n:'Key Lessons',lim:[4,8,12],v:()=>[0,1,2,3].reduce((s,i)=>s+Math.min(3,rn('l'+i)),0)}];
+  const MN=['','Bronze','Silver','Gold'], MC=['','#C9814A','#C9CED1','#E2B84A'], LOON_NEED=5;
+  const tierOf=(e,v)=>{ let m=0; if(v>0)e.lim.forEach((L,i)=>{ if(e.lo?v<=L:v>=L)m=i+1; }); return m; };
+  const medalOf=e=>recBad?0:tierOf(e,e.v()), mPts=()=>MED.reduce((s,e)=>s+medalOf(e),0);
+  const limTxt=(e,i)=>e.k=='r'?e.lim[i]+' WPM':e.k=='s'?fmtT(e.lim[i])+' or less':e.lim[i]+' stars';
+  const medLine=e=>{ if(recBad)return ''; const m=medalOf(e); return m>=3?'You hold the gold '+e.n+' medal.':'Next medal: '+MN[m+1].toLowerCase()+' at '+limTxt(e,m)+(e.k=='r'?' in a race.':e.k=='s'?' in a sprint.':' in the four lessons.'); };
+  let newMd='', loonNew=false, medSaid=0;
+  /* called after a record has moved, before it is saved: says which medal is new and puts the Night Loon on when the points pass 5 */
+  const gotMedal=(e,m0,p0)=>{ newMd=''; loonNew=false; if(A.immortal||recBad)return 0; const m=medalOf(e); if(m<=m0)return 0; newMd=MN[m]+' medal: '+e.n; if(p0<LOON_NEED&&mPts()>=LOON_NEED){ REC.pk='loon'; loonNew=true; }
+    setTimeout(()=>{ try{ A.tone(784,.1,'triangle',.05); }catch(x){} },260); setTimeout(()=>{ try{ A.tone(1047,.18,'triangle',.05); }catch(x){} },390); return m; };
+  const medalAt=(q,x,y,R,m)=>{ q.save(); q.translate(x,y); q.lineJoin='round'; q.lineCap='round'; q.strokeStyle=INK; q.lineWidth=Math.max(1.5,R*.17);
+    if(!m){ q.setLineDash([R*.4,R*.34]); q.globalAlpha=.6; q.beginPath(); q.arc(0,R*.3,R,0,TAU); q.stroke(); q.restore(); return; }
+    [[-1,'#C8503C'],[1,'#5B7FB5']].forEach(v=>{ const d=v[0]; q.beginPath(); q.moveTo(d*R*.95,-R*1.45); q.lineTo(d*R*.3,-R*1.45); q.lineTo(-d*R*.15,-R*.3); q.lineTo(d*R*.5,-R*.1); q.closePath(); q.fillStyle=v[1]; q.fill(); q.stroke(); });
+    q.beginPath(); q.arc(0,R*.3,R,0,TAU); q.fillStyle=MC[m]; q.fill(); q.stroke(); q.lineWidth=Math.max(1,R*.1); q.beginPath(); q.arc(0,R*.3,R*.68,0,TAU); q.stroke();
+    q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, r=i%2?R*.2:R*.46; q.lineTo(Math.cos(a)*r,R*.3+Math.sin(a)*r); } q.closePath(); q.fillStyle=PAPER; q.fill(); q.stroke(); q.restore(); };
+  const medCv=(m,R)=>{ const W=Math.ceil(R*2.6), H=Math.ceil(R*3.2), c=document.createElement('canvas'); c.width=W*DPR; c.height=H*DPR; c.style.cssText='display:block;width:'+W+'px;height:'+H+'px;flex:none'; const q=c.getContext('2d'); q.scale(DPR,DPR); medalAt(q,W/2,R*1.7,R,m); c.dataset.m=String(m); return c; };
   /* 44t: Key Lessons. Every word of a lesson uses only the keys of its rows (the test checks the lists). The finger for each key is the usual touch typing one. */
   const LN=12, LES=[{n:'Home row',d:'A S D F and J K L',w:'sad dad lad ask all add has had gas lag fall hall dash flag glad half flash glass salad flask shall alas'.split(' ')},
     {n:'Top row',d:'Q W E R T Y U I O P',w:'tree tire your quit tour type wire trip pipe rope riot pour poet were tower power quiet write route outer upper pretty'.split(' ')},
@@ -334,6 +355,7 @@ A.register('typing', { mount(host, api){
       if(look=='lake'){ q.strokeStyle=PAPER; q.beginPath(); q.moveTo(-26,-1); q.quadraticCurveTo(-20,-5,-14,-1); q.quadraticCurveTo(-8,3,-2,-1); q.stroke(); q.strokeStyle=INK; }
       if(look=='cedar'){ q.strokeStyle=PAPER; q.lineWidth=2.4; q.beginPath(); q.moveTo(-30,3); q.quadraticCurveTo(0,8,30,3); q.stroke(); q.strokeStyle=INK; q.lineWidth=2; q.beginPath(); q.moveTo(-44,-8); q.lineTo(-44,-30); q.stroke(); q.beginPath(); q.moveTo(-44,-30); q.lineTo(-27,-25); q.lineTo(-44,-20); q.closePath(); q.fillStyle='#E2B84A'; q.fill(); q.stroke(); q.lineWidth=1.8; }
       if(look=='maple'){ q.save(); q.translate(20,1); q.rotate(-.45); q.beginPath(); q.ellipse(0,0,7.5,3.8,0,0,TAU); q.fillStyle='#F6E3A1'; q.fill(); q.lineWidth=1.5; q.stroke(); q.beginPath(); q.moveTo(-10,0); q.lineTo(6,0); q.stroke(); q.restore(); q.lineWidth=1.8; }
+      if(look=='loon'){ q.fillStyle=PAPER; [[-25,0],[-15,3],[-5,0],[5,3]].forEach(v=>{ q.beginPath(); q.arc(v[0],v[1],1.9,0,TAU); q.fill(); }); q.beginPath(); q.arc(23,1,5.2,0,TAU); q.fillStyle='#E2B84A'; q.fill(); q.lineWidth=1.5; q.stroke(); q.lineWidth=1.8; }   /* 46g */
       if(look=='gold'){ q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, r=i%2?2.6:6; q.lineTo(22+Math.cos(a)*r,1+Math.sin(a)*r); } q.closePath(); q.fillStyle=PAPER; q.fill(); q.lineWidth=1.5; q.stroke(); }
       /* the paddle: one stroke for every right word */
       const a=.35+Math.sin(ph)*.75; q.save(); q.translate(5,-17); q.rotate(a); q.lineWidth=5.4; q.strokeStyle=INK; q.beginPath(); q.moveTo(0,-12); q.lineTo(0,30); q.stroke(); q.lineWidth=2.4; q.strokeStyle='#C9A06A'; q.beginPath(); q.moveTo(0,-12); q.lineTo(0,30); q.stroke();
@@ -392,6 +414,9 @@ A.register('typing', { mount(host, api){
   else kb.appendChild(mk('div','padding:26px 20px 0;font-size:14px;line-height:1.4;font-weight:500;color:#015640;text-align:center','Tap the white box to bring up your keyboard. Every right word paddles the canoe on.'));
   b.appendChild(kb);
   const frame=mk('div','position:absolute;inset:0;border:4px solid '+INK+';border-radius:12px;pointer-events:none;z-index:8'); b.appendChild(frame);
+  /* 46g: a Pause button (a race could only be paused by leaving the window). It is the same pause: the words are hidden and no time is won. */
+  const pBtn=mk('button','position:absolute;left:207px;top:7px;width:56px;height:22px;box-sizing:border-box;border:2.4px solid '+INK+';border-radius:11px;background:'+PAPER+';color:#015640;font-family:'+A.font+';font-weight:700;font-size:10px;line-height:17px;padding:0;cursor:pointer;display:none;z-index:2'); pBtn.dataset.gp='ty-pause'; pBtn.tabIndex=-1; pBtn.setAttribute('aria-label','Pause');
+  pBtn.innerHTML='<svg viewBox="0 0 10 10" width="9" height="9" style="vertical-align:-1px;margin:0 4px 0 0"><rect x="1" y="0.5" width="3" height="9" rx="1" fill="'+INK+'"/><rect x="6" y="0.5" width="3" height="9" rx="1" fill="'+INK+'"/></svg>PAUSE'; pBtn.onclick=e=>{ e.stopPropagation(); if(st=='play'&&!paused)pause(); }; b.appendChild(pBtn);
   let litK=null; const light=k=>{ if(litK==k)return; if(litK&&KEYEL[litK]){ const e=KEYEL[litK], home='asdfjkl;'.indexOf(litK)>=0&&litK.length==1; e.style.background=home?'#EDE4C8':PAPER; e.style.boxShadow=fSh(litK); } litK=k; if(k&&KEYEL[k]){ KEYEL[k].style.background=k=='back'?'#F3C9BD':'#D5F367'; KEYEL[k].style.boxShadow='0 0 0 2px #E2B84A'+(fSh(k)!='none'?','+fSh(k):''); } };
   /* 44t: in a lesson every key carries the colour of its finger */
   const fSh=k=>mode=='l'&&k.length==1&&fOf(k)>=0?'inset 0 -5px 0 '+FCOL[fOf(k)]:'none', paintK=()=>{ for(const k in KEYEL)if(k!=litK)KEYEL[k].style.boxShadow=fSh(k); };
@@ -404,7 +429,7 @@ A.register('typing', { mount(host, api){
         if(st=='play'&&!paused){ const nk=bad?'back':n>=w.length?' ':w.charAt(n); light(nk); if(mode=='l'&&!TOUCH)fingH=nk=='back'?'Back: right little finger':nk==' '?'Space: either thumb':fOf(nk)>=0?nk.toUpperCase()+': '+FN[fOf(nk)]:''; inp.style.borderColor=bad?'#B4483C':'#015640'; } }
       else s.textContent=w;
       wordsEl.appendChild(s); }
-    if(st!='play'||paused)light(null);
+    if(st!='play'||paused)light(null); pBtn.style.display=st=='play'&&!paused?'':'none';
     hint.textContent=st!='play'||paused?'':mode=='l'&&inp.dataset.slip!='1'&&fingH?fingH:mode=='s'&&!sGo?'The stopwatch starts with your first letter':mode!='c'&&inp.dataset.slip=='1'?'Not quite: fix the word, then hand it in again':streak>=3?streak+' right in a row':TOUCH?'Type the green word, then tap space':'Type the green word, then press Space'; };
   const grow=()=>{ if(mode!='c')return; while(line.length<wi+30)line.push(pool[Math.random()*pool.length|0]); };
   /* a word is handed in (Space, or Enter): the old rule, but capital letters count the same and an empty box hands nothing in */
@@ -414,7 +439,8 @@ A.register('typing', { mount(host, api){
       else { errs++; streak=0; inp.value=raw; inp.dataset.slip='1'; A.sfx('bad'); pop(CX+34,74,'TRY AGAIN','#F3C9BD'); if(!A.lowFx)shT=.25; refresh(); }
       return; }
     if(v==cur()){ typed++; res[wi]=1; streak++; if(streak>mxs)mxs=streak; A.sfx('blip'); strokeT=.3; pop(CX+34,74,'+10',PAPER); burst(CX+26,112,6,['#FBF7EE','#CFE6E0']);
-      if(streak%5==0){ banner(streak+' IN A ROW'); A.tone(660+Math.min(8,streak/5)*70,.09,'square',.045,.12); } if(typed%10==0)burst(CX,96,10,['#E2B84A','#FBF7EE']); }
+      if(streak%5==0){ banner(streak+' IN A ROW'); A.tone(660+Math.min(8,streak/5)*70,.09,'square',.045,.12); } if(typed%10==0)burst(CX,96,10,['#E2B84A','#FBF7EE']);
+      { const m=tierOf(MED[0],Math.round(typed*60/T)); if(m>medSaid&&!A.immortal&&!recBad){ medSaid=m; banner(MN[m].toUpperCase()+' MEDAL REACHED'); A.tone(880,.1,'triangle',.05,.1); burst(CX,90,12,[MC[m],'#FBF7EE']); } } }   /* 46g: said once, only for a medal you do not hold yet */
     else { errs++; res[wi]=0; streak=0; A.sfx('bad'); pop(CX+34,74,'MISS','#F3C9BD'); if(!A.lowFx)shT=.25; }
     wi++; grow(); api.score(typed*10); refresh(); };
   inp.addEventListener('input',()=>{ if(st!='play'){ inp.value=''; return; } const v=inp.value; if(mode!='c'){ if(!sGo&&v.trim()){ sGo=true; lastNow=performance.now(); } if(inp.dataset.slip=='1'&&!/\s$/.test(v))inp.dataset.slip='0'; } if(/\s$/.test(v))submit(v); else refresh(); });
@@ -429,42 +455,45 @@ A.register('typing', { mount(host, api){
     const row=mk('div','display:flex;gap:'+(btns.length>3?6:10)+'px;margin:10px 0 0;flex-wrap:wrap;justify-content:center');
     btns.forEach(q=>{ const bt=mk('button','border:3px solid '+INK+';border-radius:999px;padding:9px '+(btns.length>3?13:20)+'px;font-family:'+A.font+';font-weight:700;font-size:16px;cursor:pointer;background:'+(q[2]?PAPER:'#D5F367')+';color:#015640',q[0]); bt.dataset.gp=q[3]; if(q[4]){ bt.dataset.locked='1'; const lk=mk('span','display:inline-block;vertical-align:-3px;margin:0 6px 0 0'); lk.innerHTML=LOCK; bt.insertBefore(lk,bt.firstChild); } bt.onclick=e=>{ e.stopPropagation(); if(overT>0||helpOpen)return; q[1](bt); }; row.appendChild(bt); });
     scr.appendChild(row); b.appendChild(scr); };
+  /* 46g: the medal held in this game above the title (an empty dashed ring when none) */
+  const scrMedal=e=>{ if(!scr||recBad)return; const c=medCv(medalOf(e),13); c.dataset.gp='ty-endmed'; c.dataset.md=e.k; c.style.margin='0 auto -4px'; scr.insertBefore(c,scr.firstChild); };
+  const mdLines=(e,i)=>[i&&i.newMd?'New: the '+i.newMd.replace(' medal: ',' ')+' medal!':medLine(e),i&&i.loon?'New canoe: Night Loon!':''];
   const tap=TOUCH?'Tap Start':'Press Enter or Space';
   const LOCK='<svg viewBox="0 0 16 18" width="14" height="16"><path d="M4.5 8V5.5a3.5 3.5 0 0 1 7 0V8" fill="none" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round"/><rect x="2" y="8" width="12" height="9" rx="2.5" fill="#E2B84A" stroke="'+INK+'" stroke-width="2.2"/></svg>';
   const lBtn=()=>['Lessons',()=>openHelp(2),1,'ty-lessons'], KL=TOUCH?[]:['H opens How to play, S the Sprint, L the lessons.'];
   const sBtn=()=>sOpen()?['Sprint',()=>startS(),1,'ty-sprint']:['Sprint',()=>openHelp(1),1,'ty-sprint',1];
-  const showStart=()=>{ st='idle'; screen('TYPING RACE',['Type the green word, then '+(TOUCH?'tap':'press')+' space.','Every right word paddles your canoe on: 10 points.','A missed word scores nothing and costs 5 at the end.','Easy is longer with short words. Hard is shorter with long ones.',tap+' to start. The clock starts at once.'].concat(KL),[['Start',()=>start(),0,'ty-start'],sBtn(),lBtn(),['How to play',()=>openHelp(),1,'ty-help']]); refresh(); };
+  const showStart=()=>{ st='idle'; screen('TYPING RACE',['Type the green word, then '+(TOUCH?'tap':'press')+' space.','Every right word paddles your canoe on: 10 points.','A missed word scores nothing and costs 5 at the end.','Easy is longer with short words. Hard is shorter with long ones.',tap+' to start. The clock starts at once.'].concat(KL,mdLines(MED[0])).filter(Boolean),[['Start',()=>start(),0,'ty-start'],sBtn(),lBtn(),['How to play',()=>openHelp(),1,'ty-help']]); scrMedal(MED[0]); refresh(); };
   const showSaved=()=>{ st='saved'; askNew=0; screen('SAVED RACE',[R0.left+' seconds left, '+R0.typed+' right words so far.',(TOUCH?'Tap Go on':'Press Enter or Space')+' and the clock runs again at once.'],[['Go on',()=>start(R0),0,'ty-resume'],['New race',bt=>{ if(t<askNew){ start(); } else { askNew=t+3; bt.textContent='Sure? Tap again'; } },1,'ty-new'],['How to play',()=>openHelp(),1,'ty-help']]); refresh(); };
-  const showEnd=()=>{ const e=endInfo; screen(e.wpm+' WPM',[e.typed+' right words, '+e.errs+' missed. Score '+e.sc+'.','Most in a row: '+e.mx+'. '+(e.acc!=null?e.acc+' in 100 words were right.':''),e.newBest?'NEW BEST for '+e.dn+'!':(e.best?'Your best for '+e.dn+': '+e.best+' WPM.':''),e.newSk?'New canoe: '+e.newSk+'!':'',e.newS?'New: the Sprint is open!':'',TOUCH?'':'Press Enter to race again.'].filter(Boolean),[['Race again',()=>start(),0,'ty-again'],sBtn(),lBtn(),['How to play',()=>openHelp(),1,'ty-help']]); };
-  const showEndS=()=>{ const e=endInfo; screen(fmtT(e.tt),[SN+' words, '+(e.errs==1?'1 slip':e.errs+' slips')+'. '+e.wpm+' WPM.',e.newBest?'NEW BEST sprint for '+e.dn+'!':'Your best sprint for '+e.dn+': '+fmtT(e.best)+'.',e.newSk?'New canoe: '+e.newSk+'!':'','A sprint pays no points and no tickets.',TOUCH?'':'Press Enter to sprint again.'].filter(Boolean),[['Sprint again',()=>startS(),0,'ty-sagain'],['Race',()=>start(),1,'ty-race'],['How to play',()=>openHelp(1),1,'ty-help']]); };
+  const showEnd=()=>{ const e=endInfo; screen(e.wpm+' WPM',[e.typed+' right words, '+e.errs+' missed. Score '+e.sc+'.','Most in a row: '+e.mx+'. '+(e.acc!=null?e.acc+' in 100 words were right.':''),e.newBest?'NEW BEST for '+e.dn+'!':(e.best?'Your best for '+e.dn+': '+e.best+' WPM.':''),e.newSk?'New canoe: '+e.newSk+'!':'',e.newS?'New: the Sprint is open!':''].concat(mdLines(MED[0],e),[TOUCH?'':'Press Enter to race again.']).filter(Boolean),[['Race again',()=>start(),0,'ty-again'],sBtn(),lBtn(),['How to play',()=>openHelp(),1,'ty-help']]); scrMedal(MED[0]); };
+  const showEndS=()=>{ const e=endInfo; screen(fmtT(e.tt),[SN+' words, '+(e.errs==1?'1 slip':e.errs+' slips')+'. '+e.wpm+' WPM.',e.newBest?'NEW BEST sprint for '+e.dn+'!':'Your best sprint for '+e.dn+': '+fmtT(e.best)+'.',e.newSk?'New canoe: '+e.newSk+'!':''].concat(mdLines(MED[1],e),['A sprint pays no points and no tickets.',TOUCH?'':'Press Enter to sprint again.']).filter(Boolean),[['Sprint again',()=>startS(),0,'ty-sagain'],['Race',()=>start(),1,'ty-race'],['How to play',()=>openHelp(1),1,'ty-help']]); scrMedal(MED[1]); };
   const tick=()=>{ if(st!='play'||mode!='c'||paused)return; left--; secT=0; if(left<T)fresh=true; if(left<=5&&left>0)A.tone(520,.05,'square',.03,.07); if(left==10)banner('10 SECONDS'); if(left<=0)finish(); };
   const start=R=>{ mode='c'; paintK(); paused=false; clearTimeout(rt); inp.dataset.slip='0'; wordsEl.style.visibility=''; closeScr(); clearInterval(iv); pool=mkPool(); res={}; parts.length=0; pops.length=0; banQ.length=0; ban=null; endInfo=null; streak=0; mxs=0; scroll=0; secT=0;
     if(R){ T=R.T; left=R.left; typed=R.typed; errs=R.errs; line=R.line.slice(); wi=R.wi; streak=R.sk>0?Math.floor(R.sk):0; mxs=Math.max(streak,R.mx>0?Math.floor(R.mx):0); scroll=typed*STEP; }
     else { T=A.D(45,30,25); left=T; typed=0; errs=0; wi=0; line=[...Array(60)].map(()=>pool[Math.random()*pool.length|0]); }
-    dk=(T>=45?'e':T>=30?'n':'h')+((A.edu&&A.edu.on)?'l':''); R0=null; grow(); st='play'; api.score(typed*10); inp.disabled=false; inp.value=''; inp.style.borderColor='#015640'; refresh(); setTimeout(()=>{ if(st=='play'&&!helpOpen)inp.focus(); },50); try{ inp.focus(); }catch(e){}
+    dk=(T>=45?'e':T>=30?'n':'h')+((A.edu&&A.edu.on)?'l':''); newMd=''; loonNew=false; medSaid=Math.max(medalOf(MED[0]),R?tierOf(MED[0],Math.round(typed*60/T)):0); R0=null; grow(); st='play'; api.score(typed*10); inp.disabled=false; inp.value=''; inp.style.borderColor='#015640'; refresh(); setTimeout(()=>{ if(st=='play'&&!helpOpen)inp.focus(); },50); try{ inp.focus(); }catch(e){}
     iv=setInterval(tick,1000); };
   /* 42s: the Sprint. No api.score, api.over or stat: it pays nothing and never touches the race's records or the saved race. */
   const startS=()=>{ if(!sOpen()||st=='saved'||st=='play')return; mode='s'; paintK(); paused=false; clearTimeout(rt); clearInterval(iv); iv=null; closeScr(); wordsEl.style.visibility=''; pool=mkPool(); res={}; parts.length=0; pops.length=0; banQ.length=0; ban=null; endInfo=null; streak=0; mxs=0; scroll=0; secT=0;
     typed=0; errs=0; wi=0; sT=0; sGo=false; line=[]; while(line.length<SN){ const w=pool[Math.random()*pool.length|0]; if(pool.length<2||w!=line[line.length-1])line.push(w); }
     dk=A.D('e','n','h')+((A.edu&&A.edu.on)?'l':''); st='play'; inp.disabled=false; inp.value=''; inp.dataset.slip='0'; inp.style.borderColor='#015640'; refresh(); setTimeout(()=>{ if(st=='play'&&!helpOpen&&!paused)inp.focus(); },50); try{ inp.focus(); }catch(e){} };
-  const finishS=()=>{ doneAt=t; inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const tt=Math.max(10,Math.round(sT*10)), pb=rn('sp_'+dk), g0=rn('sg'); st='done'; overT=.7;
+  const finishS=()=>{ doneAt=t; inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const tt=Math.max(10,Math.round(sT*10)), pb=rn('sp_'+dk), g0=rn('sg'), md0=medalOf(MED[1]), mp0=mPts(); st='done'; overT=.7; banQ.length=0; ban=null;
     if(!pb||tt<pb)REC['sp_'+dk]=tt; addR('sg',1); if(!errs)addR('sc',1);
-    const got=SK.filter(s=>s.m==1&&s.need>g0&&s.need<=rn('sg')).pop(); if(got&&!A.immortal)REC.pk=got.k; saveRec();
-    endInfo={s:1,tt,errs,wpm:Math.round(SN*600/tt),mx:mxs,best:pb&&pb<tt?pb:tt,newBest:!!pb&&tt<pb,newSk:got?got.n:'',dn:A.D('Easy','Normal','Hard')+(dk.length>1?' with Learning on':'')};
+    const got=SK.filter(s=>s.m==1&&s.need>g0&&s.need<=rn('sg')).pop(); if(got&&!A.immortal)REC.pk=got.k; gotMedal(MED[1],md0,mp0); saveRec();
+    endInfo={s:1,newMd,loon:loonNew,tt,errs,wpm:Math.round(SN*600/tt),mx:mxs,best:pb&&pb<tt?pb:tt,newBest:!!pb&&tt<pb,newSk:got?got.n:'',dn:A.D('Easy','Normal','Hard')+(dk.length>1?' with Learning on':'')};
     A.tone(660,.09,'square',.045); setTimeout(()=>{ try{ A.tone(880,.14,'square',.045); }catch(e){} },110); burst(CX,90,endInfo.newBest||got?24:12,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); showEndS(); };
   /* 44t: Key Lessons. No api.score, api.over or stat: a lesson pays nothing, is never a saved game and never touches the race's or the sprint's records. */
   const startL=i=>{ i=i|0; if(i<0||i>3||!lOpen(i)||st=='saved'||st=='play')return; mode='l'; li=i; paintK(); paused=false; clearTimeout(rt); clearInterval(iv); iv=null; closeScr(); wordsEl.style.visibility=''; pool=LES[i].w||words.filter(w=>w.length<=6); res={}; parts.length=0; pops.length=0; banQ.length=0; ban=null; endInfo=null; streak=0; mxs=0; scroll=0; secT=0;
     typed=0; errs=0; wi=0; sT=0; sGo=false; line=[]; while(line.length<LN){ const w=pool[Math.random()*pool.length|0]; if(w!=line[line.length-1])line.push(w); }
     st='play'; inp.disabled=false; inp.value=''; inp.dataset.slip='0'; inp.style.borderColor='#015640'; refresh(); setTimeout(()=>{ if(st=='play'&&!helpOpen&&!paused)inp.focus(); },50); try{ inp.focus(); }catch(e){} };
-  const finishL=()=>{ doneAt=t; inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const stars=starOf(errs), b0=rn('l'+li), d0=lDone(); st='done'; overT=.7;
+  const finishL=()=>{ doneAt=t; inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const stars=starOf(errs), b0=rn('l'+li), d0=lDone(), md0=medalOf(MED[2]), mp0=mPts(); st='done'; overT=.7; banQ.length=0; ban=null;
     upR('l'+li,stars); addR('lg',1);
-    const got=SK.filter(s=>s.m==2&&d0<s.need&&lDone()>=s.need).pop(); if(got&&!A.immortal)REC.pk=got.k; saveRec();
-    endInfo={l:1,li,stars,errs,best:Math.max(b0,stars),newBest:b0>0&&stars>b0,newL:b0==0&&li<3?li+1:0,newSk:got?got.n:''};
+    const got=SK.filter(s=>s.m==2&&d0<s.need&&lDone()>=s.need).pop(); if(got&&!A.immortal)REC.pk=got.k; gotMedal(MED[2],md0,mp0); saveRec();
+    endInfo={l:1,newMd,loon:loonNew,li,stars,errs,best:Math.max(b0,stars),newBest:b0>0&&stars>b0,newL:b0==0&&li<3?li+1:0,newSk:got?got.n:''};
     A.tone(660,.09,'square',.045); setTimeout(()=>{ try{ A.tone(880,.14,'square',.045); }catch(e){} },110); burst(CX,90,stars==3||got?24:12,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); paintK(); showEndL(); };
   const lNext=()=>li<3&&lOpen(li+1);
-  const showEndL=()=>{ const e=endInfo, nx=lNext(); screen('LESSON '+(li+1)+' DONE',[LN+' words, '+(e.errs==1?'1 slip':e.errs+' slips')+'.',e.stars==3?'No slips: 3 stars!':e.stars==2?'2 stars. No slips at all is 3 stars.':'1 star. 3 slips or fewer is 2 stars.',e.newL?'New: Lesson '+(e.newL+1)+' is open: '+LES[e.newL].n+'.':'',e.newSk?'New canoe: '+e.newSk+'!':'','A lesson pays no points and no tickets.',TOUCH?'':'Press Enter for '+(nx?'the next lesson.':'this lesson again.')].filter(Boolean),
+  const showEndL=()=>{ const e=endInfo, nx=lNext(); screen('LESSON '+(li+1)+' DONE',[LN+' words, '+(e.errs==1?'1 slip':e.errs+' slips')+'.',e.stars==3?'No slips: 3 stars!':e.stars==2?'2 stars. No slips at all is 3 stars.':'1 star. 3 slips or fewer is 2 stars.',e.newL?'New: Lesson '+(e.newL+1)+' is open: '+LES[e.newL].n+'.':'',e.newSk?'New canoe: '+e.newSk+'!':''].concat(mdLines(MED[2],e),['A lesson pays no points and no tickets.',TOUCH?'':'Press Enter for '+(nx?'the next lesson.':'this lesson again.')]).filter(Boolean),
     (nx?[['Next lesson',()=>startL(li+1),0,'ty-lnext']]:[]).concat([['Again',()=>startL(li),nx?1:0,'ty-lagain'],['Lessons',()=>openHelp(2),1,'ty-lessons'],['Race',()=>start(),1,'ty-race']]));
-    const sd=mk('div','margin:0 0 2px'); sd.dataset.gp='ty-stars'; sd.dataset.n=String(e.stars); sd.innerHTML=STAR(e.stars,34); scr.insertBefore(sd,scr.children[1]); };
+    const sd=mk('div','margin:0 0 2px'); sd.dataset.gp='ty-stars'; sd.dataset.n=String(e.stars); sd.innerHTML=STAR(e.stars,34); scr.insertBefore(sd,scr.children[1]); scrMedal(MED[2]); };
   /* 42s: leaving the window stops the clock. The words are hidden under the PAUSED screen, so a pause is never a free look ahead; the part of the second that was already gone stays gone. */
   const pause=()=>{ if(st!='play'||paused||(mode=='c'&&left<=0))return; paused=true; frac=secT; clearInterval(iv); iv=null; clearTimeout(rt); inp.disabled=true; try{ inp.blur(); }catch(e){} wordsEl.style.visibility='hidden'; light(null);
     screen('PAUSED',[mode=='l'?typed+' of '+LN+' words of Lesson '+(li+1)+'.':mode=='s'?typed+' of '+SN+' words, '+fmtT(sT*10)+' on the stopwatch.':left+' seconds left, '+(typed==1?'1 right word':typed+' right words')+' so far.','The clock waits for you. The words are hidden until you go on.',TOUCH?'Tap Go on.':'Press Enter or Space to go on.'],[['Go on',()=>resume(),0,'ty-goon']]); scr.style.background='#014232'; overT=.35; refresh(); };
@@ -472,23 +501,38 @@ A.register('typing', { mount(host, api){
     if(mode=='c'){ clearTimeout(rt); rt=setTimeout(()=>{ rt=null; if(st!='play'||paused||mode!='c')return; tick(); if(st=='play')iv=setInterval(tick,1000); },Math.max(0,(1-frac)*1000)); } };
   const onBlur=()=>pause(), onVis=()=>{ if(document.hidden)pause(); }; window.addEventListener('blur',onBlur); document.addEventListener('visibilitychange',onVis);
   const finish=()=>{ doneAt=t; clearInterval(iv); iv=null; inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const wpm=Math.round(typed*60/T), sc=Math.max(0,typed*10-errs*5);
-    const pb=rn('bw_'+dk), w0=rn('w'), g0=rn('g'); st='done'; overT=.7;
+    const pb=rn('bw_'+dk), w0=rn('w'), g0=rn('g'), md0=medalOf(MED[0]), mp0=mPts(); st='done'; overT=.7; banQ.length=0; ban=null;   /* 46g: the last word's banner no longer shows behind the end screen */
     upR('bw_'+dk,wpm); upR('bs',sc); addR('w',typed); addR('g',1); upR('ms',mxs); if(!errs&&typed>=5)addR('cl',1);
-    const got=SK.filter(s=>!s.m&&s.need>w0&&s.need<=rn('w')).pop(); if(got&&!A.immortal)REC.pk=got.k; saveRec();
-    endInfo={wpm,sc,typed,errs,mx:mxs,acc:typed+errs?Math.round(typed*100/(typed+errs)):null,best:Math.max(pb,wpm),newBest:pb>0&&wpm>pb,newSk:got?got.n:'',newS:g0<NEED_S&&rn('g')>=NEED_S,dn:(T>=45?'Easy':T>=30?'Normal':'Hard')+(dk.length>1?' with Learning on':'')};
-    api.stat&&api.stat('wpm',wpm); api.score(sc); api.over(sc); A.sfx('over'); if(endInfo.newBest||got)burst(CX,90,24,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); showEnd(); };
+    const got=SK.filter(s=>!s.m&&s.need>w0&&s.need<=rn('w')).pop(); if(got&&!A.immortal)REC.pk=got.k; gotMedal(MED[0],md0,mp0); saveRec();
+    endInfo={newMd,loon:loonNew,wpm,sc,typed,errs,mx:mxs,acc:typed+errs?Math.round(typed*100/(typed+errs)):null,best:Math.max(pb,wpm),newBest:pb>0&&wpm>pb,newSk:got?got.n:'',newS:g0<NEED_S&&rn('g')>=NEED_S,dn:(T>=45?'Easy':T>=30?'Normal':'Hard')+(dk.length>1?' with Learning on':'')};
+    api.stat&&api.stat('wpm',wpm); api.score(sc); api.over(sc); A.sfx('over'); if(endInfo.newBest||got||newMd)burst(CX,90,24,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); showEnd(); };
   /* ---- How to play card ---- */
   const canHelp=()=>st=='idle'||st=='done'||st=='saved';
   const closeHelp=()=>{ helpOpen=false; kbFoc=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=pg=>{ if(helpOpen||!canHelp())return; helpOpen=true; helpPage=pg==1?1:pg==2?2:0;
+  const openHelp=pg=>{ if(helpOpen||!canHelp())return; helpOpen=true; helpPage=pg==1?1:pg==2?2:pg==3?3:0;
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='ty-card';
     const card=mk('div','background:'+PAPER+';border:3px solid '+INK+';border-radius:16px;padding:9px 13px;width:456px;max-height:468px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>{ e.stopPropagation(); unring(); }; helpEl.onclick=closeHelp;
     let helpAt=t; const ln2=tx=>card.appendChild(mk('div','font-size:12.5px;line-height:1.28;margin:6px 0 0;text-align:center',tx));
     const ln=(hd,tx)=>{ const d=mk('div','font-size:12.5px;line-height:1.28;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
     const okBtn=()=>{ const ok=mk('button','display:block;margin:7px auto 0;border:none;border-radius:999px;padding:6px 24px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='ty-ok'; ok.onclick=closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
-    const head=mk('div','display:flex;align-items:center;justify-content:space-between;margin:0 0 5px'); head.appendChild(mk('div','font-size:18px;font-weight:700',helpPage==2?'Key Lessons':helpPage?'Sprint':'How to play'));
-    const tabs=mk('div','display:flex;gap:5px'); [['How to play',0],['Sprint',1],['Lessons',2]].forEach(q=>{ const on=helpPage==q[1], tb=mk('button','border:2px solid '+INK+';border-radius:999px;padding:2px 11px;font-family:'+A.font+';font-weight:700;font-size:12px;cursor:pointer;color:#015640;background:'+(on?'#D5F367':'#EDE9D8'),q[0]); tb.dataset.tab=String(q[1]); tb.dataset.on=on?'1':'0'; tb.onclick=e=>{ e.stopPropagation(); if(on)return; reopen(q[1],'[data-tab="'+q[1]+'"]',1); }; tabs.appendChild(tb); }); head.appendChild(tabs); card.appendChild(head);
+    const head=mk('div','display:flex;align-items:center;justify-content:space-between;margin:0 0 5px'); head.appendChild(mk('div','font-size:18px;font-weight:700',helpPage==3?'Medals':helpPage==2?'Key Lessons':helpPage?'Sprint':'How to play'));
+    const tabs=mk('div','display:flex;gap:5px'); [['How to play',0],['Sprint',1],['Lessons',2],['Medals',3]].forEach(q=>{ const on=helpPage==q[1], tb=mk('button','border:2px solid '+INK+';border-radius:999px;padding:2px 8px;white-space:nowrap;font-family:'+A.font+';font-weight:700;font-size:12px;cursor:pointer;color:#015640;background:'+(on?'#D5F367':'#EDE9D8'),q[0]); tb.dataset.tab=String(q[1]); tb.dataset.on=on?'1':'0'; tb.onclick=e=>{ e.stopPropagation(); if(on)return; reopen(q[1],'[data-tab="'+q[1]+'"]',1); }; tabs.appendChild(tb); }); head.appendChild(tabs); card.appendChild(head);
+    if(helpPage==3){ /* 46g: the Medals page */
+      ln('What they are.','A bronze, a silver and a gold medal for your best race, your best sprint and your lesson stars.');
+      ln('Old bests count.','Medals are read from your records on this device, so a best from before is already a medal.');
+      ln('No prizes.','Medals pay no points and no tickets. Bronze is 1 medal point, silver 2, gold 3.');
+      MED.forEach(e=>{ const m=medalOf(e), v=recBad?0:e.v(), rw=mk('div','display:flex;align-items:center;gap:8px;margin:5px 0 0;padding:3px 8px;background:#EDE9D8;border:2px solid '+INK+';border-radius:10px'); rw.dataset.md=e.k; rw.dataset.m=String(m); rw.dataset.v=String(v);
+        rw.appendChild(medCv(m,12)); const nm=mk('div','flex:1 1 0;min-width:0'); nm.append(mk('div','font-size:14px;font-weight:700',e.n),mk('div','font-size:11.5px;line-height:1.2',e.k=='r'?(v?'Best: '+v+' WPM':'No race yet'):e.k=='s'?(v?'Best: '+fmtT(v):'No sprint yet'):v+' of 12 stars')); rw.appendChild(nm);
+        e.lim.forEach((L,i)=>{ const got=m>i, tc=mk('div','flex:none;width:76px;text-align:center;font-size:10.5px;font-weight:700;line-height:1.15;opacity:'+(got?1:.6)); tc.dataset.tier=String(i+1); tc.dataset.got=got?'1':'0'; const c=medCv(got?i+1:0,8); c.style.margin='0 auto'; tc.append(c,mk('div','',MN[i+1]),mk('div','font-weight:500;white-space:nowrap',limTxt(e,i))); rw.appendChild(tc); });
+        card.appendChild(rw); });
+      if(!recBad){ const pts=mPts(), s=SK.find(x=>x.k=='loon'), open=has(s), now=skNow(), bx=mk('div','display:flex;align-items:center;gap:10px;margin:7px 0 0');
+        const pt=mk('div','flex:1 1 0;font-size:12.5px;line-height:1.3',open?'Medal points: '+pts+' of 9. The Night Loon canoe is yours.':'Medal points: '+pts+' of 9. The Night Loon canoe is yours at '+LOON_NEED+' medal points.'); pt.dataset.gp='ty-mpts'; pt.dataset.pts=String(pts); bx.appendChild(pt);
+        const bt=mk('button','flex:none;width:96px;border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 0;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+        const c2=document.createElement('canvas'); c2.width=58*DPR; c2.height=38*DPR; c2.style.cssText='width:58px;height:38px;display:block;margin:0 auto'; const q=c2.getContext('2d'); q.scale(DPR,DPR); canoe(q,29,29,.5,s.k,-Math.PI/2,false);
+        bt.append(c2,mk('div','',s.n),mk('div','font-weight:500;font-size:10px',open?(now==s.k?'On':'Pick'):LOON_NEED+' medal points')); bt.onclick=ev=>{ ev.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); reopen(3,'[data-sk="'+s.k+'"]',0); }; bx.appendChild(bt); card.appendChild(bx); }
+      if(recBad)ln2('Your records on this device cannot be read, so no medal is shown.');
+      okBtn(); return; }
     if(helpPage==2){ /* 44t: the Key Lessons page */
       ln('What it is.','Four short lessons, one for each part of the keyboard. '+LN+' words each, and no clock.');
       ln('Fingers.','Every finger has its own keys, in the colours of the picture. The keyboard lights the next key and the line under the box names the finger for it.');
@@ -547,7 +591,7 @@ A.register('typing', { mount(host, api){
     card.appendChild(grid);
     card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 3px','Your canoe (right words typed in all earn more)'));
     const row=mk('div','display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px'), now=skNow();
-    SK.forEach(s=>{ const open=has(s), bt=mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 0;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
+    SK.filter(s=>s.m!=3).forEach(s=>{ const open=has(s), bt=mk('button','border:'+(now==s.k?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(now==s.k?'#F6E3A1':'#EDE9D8')+';padding:3px 0;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.sk=s.k; bt.dataset.open=open?'1':'0';
       const c2=document.createElement('canvas'); c2.width=58*DPR; c2.height=38*DPR; c2.style.cssText='width:58px;height:38px;display:block;margin:0 auto'; const q=c2.getContext('2d'); q.scale(DPR,DPR); canoe(q,29,29,.5,s.k,-Math.PI/2,false);
       bt.append(c2,mk('div','',s.n),mk('div','font-weight:500;font-size:10px',open?(now==s.k?'On':'Pick'):s.m==2?'4 lessons':s.need+(s.m?' sprints':' words'))); bt.onclick=e=>{ e.stopPropagation(); if(!open)return; REC.pk=s.k; saveRec(); reopen(0,'[data-sk="'+s.k+'"]',0); }; row.appendChild(bt); });
     card.appendChild(row);
@@ -582,7 +626,7 @@ A.register('typing', { mount(host, api){
   const snapFn=()=>{ if(mode=='c'&&st=='play'&&left>0&&left<T)return {T,left,typed,errs,line,wi,sk:streak,mx:mxs}; if(st=='saved'&&R0)return R0; return (badSnap&&!fresh)?badSnap:null; }; api.snap&&api.snap(snapFn);
   if(R0){ line=R0.line.slice(); wi=R0.wi; typed=R0.typed; errs=R0.errs; T=R0.T; left=R0.left; scroll=typed*STEP; showSaved(); } else showStart();
   draw();
-  A._dbg=A._dbg||{}; A._dbg.typing={ gp:()=>({st,T,left,typed,errs,wi,word:cur(),len:line.length,streak,mxs,dk,overT,helpOpen,touch:TOUCH,rec:REC,recBad,skin:skNow(),bad:!!badSnap,fresh,lit:litK,val:inp.value,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,end:endInfo,pace:gPace(),scroll,focus:document.activeElement==inp,mode,sT,sGo,paused,frac,helpPage,sOpen:sOpen(),SN,NEED_S,slip:inp.dataset.slip,line:line.slice(0,30),li,LN,fing:fingH,hint:hint.textContent,kbFoc,lOpen:[0,1,2,3].map(i=>lOpen(i)?1:0).join(''),lDone:lDone(),LES:LES.map(L=>L.w),FKEYS,FN,doneAt,t,foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:a.dataset.les?'les-'+a.dataset.les:'tab-'+a.dataset.tab)):'')(document.activeElement),keySh:Object.keys(KEYEL).filter(k=>/inset/.test(KEYEL[k].style.boxShadow)).length}),
+  A._dbg=A._dbg||{}; A._dbg.typing={ gp:()=>({st,T,left,typed,errs,wi,word:cur(),len:line.length,streak,mxs,dk,overT,helpOpen,touch:TOUCH,rec:REC,recBad,skin:skNow(),bad:!!badSnap,fresh,lit:litK,val:inp.value,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,end:endInfo,pace:gPace(),scroll,focus:document.activeElement==inp,mode,sT,sGo,paused,frac,helpPage,sOpen:sOpen(),SN,NEED_S,slip:inp.dataset.slip,line:line.slice(0,30),li,LN,fing:fingH,hint:hint.textContent,kbFoc,lOpen:[0,1,2,3].map(i=>lOpen(i)?1:0).join(''),lDone:lDone(),LES:LES.map(L=>L.w),FKEYS,FN,doneAt,t,MED:MED.map(e=>({k:e.k,lim:e.lim,lo:e.lo?1:0,v:recBad?0:e.v()})),LOON_NEED,med:MED.map(e=>medalOf(e)).join(''),mpts:mPts(),newMd,loonNew,medSaid,mline:MED.map(e=>medLine(e)),pauseBtn:pBtn.style.display!='none',foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:a.dataset.les?'les-'+a.dataset.les:'tab-'+a.dataset.tab)):'')(document.activeElement),keySh:Object.keys(KEYEL).filter(k=>/inset/.test(KEYEL[k].style.boxShadow)).length}),
     startS:()=>startS(), startL:i=>startL(i), pause:()=>pause(), resume:()=>resume(), blur:()=>onBlur(), snapNow:()=>{ const f=snapFn(); return f?JSON.parse(JSON.stringify(f)):f; },
     help:pg=>openHelp(pg), tick:n=>{ for(let i=0;i<(n||1);i++)tick(); }, set:o=>{ if(o.left!=null)left=o.left; if(o.overT!=null)overT=o.overT; if(o.wi!=null){ wi=o.wi; grow(); refresh(); } if(o.typed!=null)typed=o.typed; if(o.streak!=null)streak=o.streak; if(o.sT!=null)sT=o.sT; if(o.overT2!=null)overT=o.overT2; if(o.errs!=null)errs=o.errs; if(o.doneAt!=null)doneAt=o.doneAt; if(o.rec){ Object.assign(REC,o.rec); saveRec(); } } };
   return()=>{ clearInterval(iv); clearTimeout(rt); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVis); offK(); offL(); window.removeEventListener('keydown',helpKey,true); b.removeEventListener('pointerdown',refocus); closeHelp(); if(A._dbg)delete A._dbg.typing; };

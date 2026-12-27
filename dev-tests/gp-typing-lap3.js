@@ -34,21 +34,21 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('every letter key has exactly one finger', 'abcdefghijklmnopqrstuvwxyz'.split('').every(ch => r.FKEYS.filter(k => k.indexOf(ch) >= 0).length == 1) && r.FKEYS.join('|') == 'qaz|wsx|edc|rfvtgb|yhnujm|ik,|ol.|p;/' && r.FN.length == 8, r.FKEYS);
  // H, L, S and the card's ring
  await p.keyboard.press('h'); await p.waitForTimeout(250); c = await card(p);
- ok('H opens How to play: three tabs on one line, six canoes on one line, it fits', c && c.tabs == '100' && c.tabsY == 1 && c.sks == 'birch1,red1,lake0,gold0,cedar0,maple0' && c.skY == 1 && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && /4 lessons/.test(c.txt) && !c.bad, c);
+ ok('H opens How to play: three tabs on one line, six canoes on one line, it fits', c && c.tabs == '1000' && c.tabsY == 1 && c.sks == 'birch1,red1,lake0,gold0,cedar0,maple0' && c.skY == 1 && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && /4 lessons/.test(c.txt) && !c.bad, c);
  await pic(p, 2);
  await p.keyboard.press('Tab'); r = await H('return g'); c = await card(p); ok('Tab puts a ring on the first tab', r.foc == 'tab-0' && r.kbFoc && c.kb == 1, r.foc);
  await p.keyboard.press('Shift+Tab'); r = await H('return g'); ok('Shift+Tab goes round to Got it', r.foc == 'ty-ok', r.foc);
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab walks on to the Lessons tab', r.foc == 'tab-2', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('Enter presses the tab: the Lessons page, the ring stays on it', c && c.tabs == '001' && r.foc == 'tab-2' && r.kbFoc && c.kb == 1 && r.st == 'idle', {c, f:r.foc});
+ ok('Enter presses the tab: the Lessons page, the ring stays on it', c && c.tabs == '0010' && r.foc == 'tab-2' && r.kbFoc && c.kb == 1 && r.st == 'idle', {c, f:r.foc});
  ok('the Lessons page: hands picture, lesson 1 open and the others locked, it fits', c.hands && c.les == '10,00,00,00' && /Finish lesson 1 first/.test(c.txt) && /Maple Leaf canoe \(0 of 4\)/.test(c.txt) && /pays no points and no tickets/.test(c.txt) && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && !c.bad, c);
  await pic(p, 3);
- await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab after the tabs lands on lesson 1 and skips the locked ones', r.foc == 'les-0', r.foc);
+ await p.keyboard.press('Tab'); /* 46g: the Medals tab */ await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab after the tabs lands on lesson 1 and skips the locked ones', r.foc == 'les-0', r.foc);
  await p.keyboard.press('Tab'); r = await H('return g'); ok('...then Got it', r.foc == 'ty-ok', r.foc);
  await p.mouse.click(...(await p.evaluate(() => { const r = document.querySelector('[data-gp=ty-hands]').getBoundingClientRect(); return [r.x + 20, r.y + 20]; }))); c = await card(p); r = await H('return g');
  ok('a mouse press on the card takes the ring away', c && c.kb == 0 && !r.kbFoc, c);
  await p.keyboard.press('H'); await p.waitForTimeout(200); ok('capital H closes the card', !(await hasCard(p)));
- await p.keyboard.press('l'); await p.waitForTimeout(250); c = await card(p); ok('L opens the Lessons page', c && c.tabs == '001', c && c.tabs);
+ await p.keyboard.press('l'); await p.waitForTimeout(250); c = await card(p); ok('L opens the Lessons page', c && c.tabs == '0010', c && c.tabs);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250); ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'typing');
  await H('h.startL(1); return 1'); r = await H('return g'); ok('a locked lesson cannot be started', r.st == 'idle' && r.mode == 'c', r.st);
  // lesson 1
@@ -78,7 +78,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.set({overT2:0}); return 1'); await p.keyboard.press('l'); await p.keyboard.press('h'); await p.keyboard.press('s'); await p.waitForTimeout(150); r = await H('return g');
  ok('H, S and L are ignored for the first 1.5 s after the end (you may still be typing)', !(await hasCard(p)) && r.st == 'done' && r.mode == 'l', r.st);
  await p.waitForTimeout(1600); await p.keyboard.press('h'); await p.waitForTimeout(250); c = await card(p);
- ok('later H opens the card on the Lessons page: 2 stars on lesson 1, lesson 2 open', c && c.tabs == '001' && c.les == '12,10,00,00', c && c.les);
+ ok('later H opens the card on the Lessons page: 2 stars on lesson 1, lesson 2 open', c && c.tabs == '0010' && c.les == '12,10,00,00', c && c.les);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g');
  ok('Enter goes to the next lesson: top row words only', r.st == 'play' && r.mode == 'l' && r.li == 1 && r.line.every(x => /^[qwertyuiop]+$/.test(x)), r.line);
@@ -101,7 +101,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, 7);
  await p.click('[data-tab="0"]'); await p.waitForTimeout(250); c = await card(p); ok('the canoe list shows the Maple Leaf earned', c && /maple1/.test(c.sks) && c.sh <= c.ch + 1 && c.in, c && c.sks);
  await pic(p, 8);
- await p.keyboard.press('Tab'); for (let i = 0; i < 4; i++) await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab reaches the canoes (locked ones skipped)', r.foc == 'sk-red', r.foc);
+ await p.keyboard.press('Tab'); for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab reaches the canoes (locked ones skipped)', r.foc == 'sk-red', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g'); c = await card(p);
  ok('Enter picks a canoe and the ring stays on it', r.skin == 'red' && r.foc == 'sk-red' && c && c.kb == 1, {sk:r.skin, f:r.foc});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
@@ -133,7 +133,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await open(q, M.app); r = await HM('return g'); s = await scrTxt(q); bb = await btns(q);
  ok('phone: the start screen has the Lessons button, every button inside the board, no key line', r.touch && bb.map(x => x.k).join() == 'ty-start,ty-sprint,ty-lessons,ty-help' && bb.every(x => x.in) && !/H opens/.test(s), {bb, s});
  await q.tap('[data-gp=ty-lessons]'); await q.waitForTimeout(500); c = await card(q);
- ok('phone: the Lessons page fits', c && c.tabs == '001' && c.sh <= c.ch + 1 && c.in && c.hands, c);
+ ok('phone: the Lessons page fits', c && c.tabs == '0010' && c.sh <= c.ch + 1 && c.in && c.hands, c);
  if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
  await q.tap('[data-les="0"]'); await q.waitForTimeout(300); r = await HM('return g');
  ok('phone: a tap starts lesson 1; the line under the box names no finger', r.st == 'play' && r.mode == 'l' && r.fing == '' && /tap space/.test(r.hint), r.hint);
