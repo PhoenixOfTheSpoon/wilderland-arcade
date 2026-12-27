@@ -29,19 +29,19 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // H opens and closes the card; Tab walks it
  await p.waitForTimeout(100); await p.keyboard.press('h'); await p.waitForTimeout(450); r = await card(p);
  ok('H opens the card on page one, no ring yet, nothing has the focus', r && /Trace\./.test(r.txt) && r.kb == '0' && r.foc == '', r && {kb:r.kb, foc:r.foc});
- ok('the card fits with no scrolling, has the five old pens on one row and three tabs, and its text is plain', r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && r.okVis && !r.sym && r.sks == 'pine1,berry0,lake0,gold0,ink0' && r.penRow == 0 && r.tabs == 'How to play1,From Memory0,Days0', {sh:r.sh, ch:r.ch, sks:r.sks, row:r.penRow, clip:r.penClip});
+ ok('the card fits with no scrolling, has the five old pens on one row and three tabs, and its text is plain', r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && r.okVis && !r.sym && r.sks == 'pine1,berry0,lake0,gold0,ink0' && r.penRow == 0 && r.tabs == 'How to play1,From Memory0,Days0,Medals0', {sh:r.sh, ch:r.ch, sks:r.sks, row:r.penRow, clip:r.penClip});
  ok('page one names Days and the H key', /Days at 60/.test(r.txt) && /H opens this card/.test(r.txt), r.txt);
  await p.click('[data-tab="2"]'); await p.waitForTimeout(150); r = await card(p);
- ok('the Days page: the rules, the capital letter, its records, the locked Maple red pen and the lock line; it fits', r && /seven days of the week and the twelve months/.test(r.txt) && /starts with a capital letter/.test(r.txt) && r.drec == 'dw=0,st=20' && r.sks == 'maple0' && /12 day words/.test(r.txt) && r.lock && !r.go && /Opens at 60 stars. You have 20/.test(r.txt) && r.sh <= r.ch + 1 && !r.sym && r.tabs == 'How to play0,From Memory0,Days1', r);
+ ok('the Days page: the rules, the capital letter, its records, the locked Maple red pen and the lock line; it fits', r && /seven days of the week and the twelve months/.test(r.txt) && /starts with a capital letter/.test(r.txt) && r.drec == 'dw=0,st=20' && r.sks == 'maple0' && /12 day words/.test(r.txt) && r.lock && !r.go && /Opens at 60 stars. You have 20/.test(r.txt) && r.sh <= r.ch + 1 && !r.sym && r.tabs == 'How to play0,From Memory0,Days1,Medals0', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-2b.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(150);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('Tab'); r = await card(p); ok('Tab goes to the first tab and shows a ring', r.foc == 'tab0' && r.kb == '1' && /solid3px/.test(r.ring), r);
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); r = await card(p); await p.keyboard.press('Tab'); r = await card(p); ok('Tab goes on: three tabs, then the Pine pen (locked pens are skipped)', r.foc == 'penpine', r.foc);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); r = await card(p); await p.keyboard.press('Tab'); r = await card(p); ok('Tab goes on: four tabs (46e), then the Pine pen (locked pens are skipped)', r.foc == 'penpine', r.foc);
  await p.keyboard.press('Tab'); r = await card(p); ok('then Got it', r.foc == 'tw-ok', r.foc);
  await p.keyboard.press('Tab'); r = await card(p); ok('and round again to the first tab (the focus stays in the card)', r.foc == 'tab0', r.foc);
  await p.keyboard.press('Shift+Tab'); r = await card(p); ok('Shift+Tab goes back to Got it', r.foc == 'tw-ok', r.foc);
- await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(100); await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await card(p); t = await H('return g');
+ await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(100); await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await card(p); t = await H('return g');
  ok('Enter on the focused From Memory tab turns the page and the ring stays on that tab', r && t.helpPage == 1 && r.foc == 'tab1' && r.kb == '1' && /Look\./.test(r.txt), r && {foc:r.foc, pg:t.helpPage});
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('H'); await p.waitForTimeout(100); ok('a capital H closes the card', !(await hasCard(p)));
@@ -73,7 +73,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await p.waitForTimeout(450); r = await card(p); ok('page one still fits', r.sh <= r.ch + 1 && r.penRow == 0, {sh:r.sh, ch:r.ch}); await p.click('[data-tab="2"]'); await p.waitForTimeout(150); r = await card(p);
  ok('the Days page shows Maple red as earned, 12 words counted, no lock and no button while Days is the set', r.sks == 'maple1' && /^dw=12,/.test(r.drec) && !r.lock && !r.go && r.sh <= r.ch + 1, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
- await p.click('[data-tab="0"]'); await p.waitForTimeout(150); for (let i = 0; i < 4; i++) await p.keyboard.press('Tab'); r = await card(p); ok('Tab reaches the pens', r.foc == 'penpine', r.foc);
+ await p.click('[data-tab="0"]'); await p.waitForTimeout(150); for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); r = await card(p); ok('Tab reaches the pens', r.foc == 'penpine', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await card(p); t = await H('return g'); ok('Enter on a focused pen puts it on and the ring stays on it', t.pen == 'pine' && r && r.foc == 'penpine', {pen:t.pen, foc:r && r.foc});
  await p.click('[data-tab="2"]'); await p.waitForTimeout(150);
  await p.mouse.click(B.x + B.w/2, B.y + B.h*0.5); await p.waitForTimeout(80); r = await card(p); ok('a mouse press on the card takes the ring away', r && r.kb == '0', r && r.kb);
