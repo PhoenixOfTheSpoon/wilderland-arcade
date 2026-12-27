@@ -9,6 +9,8 @@
 // card tabs, the Comet Tail ship, a dusk sky for the rush.
 // 44i (Games Polish, lap 3): Captain Pincer, a third boss that only comes in a Boss Rush (every third boss; record pk), Enter pauses, H opens the card,
 // Tab and Enter / Space work the card's buttons, mossy cracked rocks.
+// 46a (Games Polish, lap 4): bronze, silver and gold medals read from the records already kept (highest wave, most bosses in one rush), a Medals page,
+// the Red Claw ship for beating Captain Pincer (read from pk), the card opens in a pause (H or the button), bubbles pop with a ring on a rock.
 (function(){
 const A = window.Arcade, C = A.C, el = A.el;
 const stat = (api,k,v,m) => { try { api.stat && api.stat(k,v,m); } catch(e){} };
@@ -38,6 +40,7 @@ A.register('space', { mount(host, api){
   // 40b: banners wait their turn (three at most) and sit at the top, out of the way of the shots
   let banQ = [], pops = [], t = 0, clearT = 0, overT = 0, sureT = 0, kills = 0, lost = 0, bossK = 0, fin = 0, newSk = '', newBest = false, best0 = 0, helpOpen = false, helpEl = null, bgC = null, quiet = false, hold = false;
   /* 42k */ let mode = 'c', paused = false, padT = 0, readyT = 0, rN = 0, rDown = 0, rNew = false, wOff = 30, sh0 = 0, hi0 = 0, helpPage = 0, bgR = null;
+  /* 46a */ let rings = [], newMed = 0;
   const NEED_R = 3;
   const say = (t2, s) => { const b = {t:t2, s, life:2.4}; if (banner && banner.life > .4) { if (banQ.length < 3) banQ.push(b); banner.life = Math.min(banner.life, 1); } else banner = b; };
   const pop = (x, y, txt, col, big, life) => { pops.push({x:Math.max(34, Math.min(W-34, x)), y:Math.max(60, Math.min(H-50, y)), txt, col:col || '#FBF7EE', big:!!big, life:life || .9}); if (pops.length > 10) pops.shift(); };
@@ -47,15 +50,19 @@ A.register('space', { mount(host, api){
   let REC = {}, recBad = false; try { const raw = localStorage.getItem('wl-space-rec'); if (raw) { const o = JSON.parse(raw); if (o && typeof o == 'object' && !Array.isArray(o)) REC = o; else recBad = true; } } catch(e) { recBad = true; }
   const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-space-rec', JSON.stringify(REC)); } catch(e) {} };
-  const SK = [{k:'plain', n:'Ranger', need:0}, {k:'sky', n:'Sky Dart', need:2500}, {k:'ember', n:'Ember Wing', need:8000}, {k:'star', n:'Gold Star', need:20000}, {k:'comet', n:'Comet Tail', need:4, m:1}];   /* ship looks, earned by your best score */
-  const has = e => (e.m ? rn('rb') : rn('bs')) >= e.need;   /* 42k: an `m` look is earned in a Boss Rush (most bosses in one rush) */
+  const SK = [{k:'plain', n:'Ranger', need:0}, {k:'sky', n:'Sky Dart', need:2500}, {k:'ember', n:'Ember Wing', need:8000}, {k:'star', n:'Gold Star', need:20000}, {k:'comet', n:'Comet Tail', need:4, m:1}, {k:'claw', n:'Red Claw', need:1, p:1}];   /* ship looks, earned by your best score */
+  const has = e => (e.p ? rn('pk') : e.m ? rn('rb') : rn('bs')) >= e.need;   /* 46a: a `p` look is earned by beating Captain Pincer (the count pk that was already kept) */
+  /* 46a: medals are worked out from the records each time (no medal is stored): Star Ranger by the highest wave reached, Boss Rush by the most bosses in one rush */
+  const WMED = [3, 6, 11], RMED = [1, 3, 6], MN = ['', 'bronze', 'silver', 'gold'], MC = ['', '#C98A52', '#C9C2AE', '#E2B84A'], MD = ['', '#9C6238', '#9A9482', '#9A7420'];
+  const medOf = (v, L) => v >= L[2] ? 3 : v >= L[1] ? 2 : v >= L[0] ? 1 : 0, medW = () => medOf(rn('bw'), WMED), medR = () => medOf(rn('rb'), RMED);
+  const medLine = m => { const r = m == 'r', L = r ? RMED : WMED, tr = r ? medR() : medW(); return tr >= 3 ? 'Gold medal: '+(r ? L[2]+' bosses in one rush' : 'wave '+L[2]+' reached') : 'Next: '+MN[tr+1]+' medal '+(r ? 'for '+L[tr]+(L[tr] == 1 ? ' boss' : ' bosses')+' in one rush' : 'at wave '+L[tr]); };   /* 42k: an `m` look is earned in a Boss Rush (most bosses in one rush) */
   const skNow = () => { const e = SK.find(x => x.k == REC.sk); return e && has(e) ? e.k : 'plain'; };
   const rOpen = () => rn('g') >= NEED_R;
   const counts = () => !A.immortal && mode == 'c';   /* nothing is counted while an admin cannot be hit */
   // the best score, a new ship look, the best wave and the most critters in one game
-  const track = v => { if (!counts()) return; if (wave > rn('bw')) REC.bw = wave; if (kills > rn('bn')) REC.bn = kills;
+  const track = v => { if (!counts()) return; if (wave > rn('bw')) { const m0 = medW(); REC.bw = wave; const m1 = medW(); if (m1 > m0) { newMed = m1; say(MN[m1].toUpperCase()+' MEDAL', 'Wave '+wave+' reached. See the Medals page in How to play.'); A.tone(784, .09, 'triangle', .04); } } if (kills > rn('bn')) REC.bn = kills;
     if (v > rn('bs')) { const b4 = rn('bs'); REC.bs = v; if (best0 > 0 && !newBest) { newBest = true; if (state != 'over') say('NEW BEST SCORE'); } else if (!best0) newBest = true;
-      const ne = SK.filter(e => !e.m && e.need > b4 && e.need <= v).pop(); if (ne) { REC.sk = ne.k; newSk = ne.n; if (state != 'over') say('NEW SHIP: ' + ne.n.toUpperCase(), 'Pick your ship in How to play'); saveRec(); } } };
+      const ne = SK.filter(e => !e.m && !e.p && e.need > b4 && e.need <= v).pop(); if (ne) { REC.sk = ne.k; newSk = ne.n; if (state != 'over') say('NEW SHIP: ' + ne.n.toUpperCase(), 'Pick your ship in How to play'); saveRec(); } } };
   // ---------------- the saved run ----------------
   // 40b: a saved run stays saved until it is continued or a new game is being played; one that cannot be read is handed back untouched
   let saved = null, badSnap = null;
@@ -81,7 +88,7 @@ A.register('space', { mount(host, api){
     state = 'play'; track(score); };
   const nextWave = () => { if (mode == 'c' && A.learnOn()) { state = 'quiz'; quizOn = true; A.quiz(wrap, 'BONUS ROUND: answer for a power-up', ok => { quizOn = false; try { api.edu && api.edu(ok); } catch(e){} if (ok) { grant(PKEYS[Math.random()*PKEYS.length|0]); score += 100*wave; api.score(score); } startWave(); }); }
     else startWave(); };
-  const newGame = r => { saved = null; if (mode == 'c') badSnap = null; paused = false; padT = 0; readyT = 0; wOff = 30; rN = 0; rDown = 0; rNew = false; sureT = 0; banner = null; banQ.length = 0; pops.length = 0; newSk = ''; newBest = false; best0 = rn('bs'); kills = r ? Math.max(0, Math.floor(+r.kills || 0)) : 0; lost = r ? Math.max(0, Math.floor(+r.lost || 0)) : 0; bossK = r ? Math.max(0, Math.floor(+r.bossK || 0)) : 0; fin = 0;
+  const newGame = r => { saved = null; if (mode == 'c') badSnap = null; paused = false; padT = 0; readyT = 0; wOff = 30; rN = 0; rDown = 0; rNew = false; sureT = 0; banner = null; banQ.length = 0; pops.length = 0; rings.length = 0; newMed = 0; newSk = ''; newBest = false; best0 = rn('bs'); kills = r ? Math.max(0, Math.floor(+r.kills || 0)) : 0; lost = r ? Math.max(0, Math.floor(+r.lost || 0)) : 0; bossK = r ? Math.max(0, Math.floor(+r.bossK || 0)) : 0; fin = 0;
     wave = r ? r.wave : 0; score = r ? r.score : 0; lives = r ? r.lives : lives0(); ship = {x:W/2, y:H-56, vx:0, inv:2}; wing = !!(r && r.wing); shield = A.U('shield'); pw = {double: A.U('power') ? 20 : 0, spread:0, rapid:0};
     bullets = []; ebul = []; parts = []; drops = []; combo = 0;
     /* 42k: a continued run keeps its shots and hits (the good-aim bonus started again from nothing); an old save has none and starts at 0 as before */
@@ -156,15 +163,19 @@ A.register('space', { mount(host, api){
       if (!b.dead && boss) { const bw = boss.kind=='mini' ? 44 : boss.kind=='crab' ? 46 : 90, bh = boss.kind=='mini' ? 18 : boss.kind=='crab' ? 24 : 40;
         if (Math.abs(b.x-boss.x) < bw && Math.abs(b.y-boss.y) < bh) { b.dead = 1; const core = boss.kind=='big' && Math.abs(b.x-boss.x) < 22; const dbl = boss.kind=='crab' && boss.open > 0; boss.hp -= core ? 3 : dbl ? 2 : 1; hits++; boss.fl = .08; burst(b.x, b.y, core || dbl ? '#E2B84A' : '#ffffff', core || dbl ? 5 : 2);
           if (boss.hp <= 0) { const big = boss.kind=='big'; bossK++; if (counts()) REC.bk = rn('bk') + 1; addScore((big ? 5000 : 1500) * Math.ceil(wave/5)); burst(boss.x, boss.y, '#E2B84A', 60); burst(boss.x, boss.y, '#D9799F', 40); shake = .6; A.sfx('win');
-            if (mode == 'r') { rDown++; if (boss.kind == 'crab' && !A.immortal) REC.pk = rn('pk') + 1; pop(boss.x, boss.y, 'BOSS DOWN', '#E2B84A', true, 1.4); say(boss.n.toUpperCase()+' DEFEATED!', rDown+(rDown == 1 ? ' boss' : ' bosses')+' beaten in this rush'); }
+            if (mode == 'r') { rDown++; const pk0 = rn('pk'); if (boss.kind == 'crab' && !A.immortal) REC.pk = pk0 + 1; pop(boss.x, boss.y, 'BOSS DOWN', '#E2B84A', true, 1.4); say(boss.n.toUpperCase()+' DEFEATED!', rDown+(rDown == 1 ? ' boss' : ' bosses')+' beaten in this rush');
+              /* 46a: the Red Claw ship the first time Captain Pincer goes down; a rush medal as soon as this rush has earned it */
+              if (boss.kind == 'crab' && !A.immortal && !pk0) { REC.sk = 'claw'; newSk = 'Red Claw'; say('NEW SHIP: RED CLAW', 'Pick your ship in How to play'); }
+              if (!A.immortal) { const b4 = rn('rb'), ma = medOf(Math.max(b4, rDown - 1), RMED), mb = medOf(Math.max(b4, rDown), RMED); if (mb > ma) { newMed = mb; say(MN[mb].toUpperCase()+' MEDAL', rDown+(rDown == 1 ? ' boss' : ' bosses')+' in one rush'); A.tone(784, .09, 'triangle', .04); } } }
             else { stat(api,'spaceBoss',1,'add'); pop(boss.x, boss.y, '+'+A.fmt((big ? 5000 : 1500) * Math.ceil(wave/5)), '#E2B84A', true, 1.4);
             say(boss.n.toUpperCase()+' DEFEATED!', '+'+A.fmt((big ? 5000 : 1500) * Math.ceil(wave/5))+' points'); } drops.push({x:boss.x, y:boss.y, k:'rescue', vy:90}); drops.push({x:boss.x+30, y:boss.y, k:PKEYS[Math.random()*3|0], vy:80}); boss = null; saveRec(); } } } }
     // enemy bullets
-    for (const b of ebul) { b.x += (b.vx||0)*dt; b.y += b.vy*dt; if (b.y > H+10) { b.dead = 1; continue; } if (hitBunker(b)) { b.dead = 1; continue; }
+    for (const b of ebul) { b.x += (b.vx||0)*dt; b.y += b.vy*dt; if (b.y > H+10) { b.dead = 1; continue; } if (hitBunker(b)) { b.dead = 1; if (b.bub) { if (!low() && rings.length < 16) rings.push({x:b.x, y:b.y, t:.32}); A.tone(740, .03, 'sine', .015); } continue; }
       const r = b.big ? 10 : 5; if (Math.abs(b.x-ship.x) < 14+r*.4 && Math.abs(b.y-ship.y) < 12+r*.4) { b.dead = 1; killShip(); }
       else if (wing && Math.abs(b.x-(ship.x+wOff)) < 11 && Math.abs(b.y-(ship.y+4)) < 10) { b.dead = 1; killShip(); } }
     for (const d of drops) { d.y += d.vy*dt; if (d.y > H+20) d.dead = 1; else if (Math.abs(d.x-ship.x) < 22 && Math.abs(d.y-ship.y) < 20) { d.dead = 1; grant(d.k); } }
     for (const p of parts) { p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= .97; p.vy *= .97; p.t -= dt; }
+    for (let i = rings.length - 1; i >= 0; i--) { rings[i].t -= dt; if (rings[i].t <= 0) rings.splice(i, 1); }
     for (const s of stars) { s.y += s.z*40*dt*(1+wave*.03); if (s.y > H) { s.y = 0; s.x = Math.random()*W; } }
     // compact
     const keep = arr => { let n = 0; for (const o of arr) if (!o.dead && !(o.t <= 0)) arr[n++] = o; arr.length = n; };
@@ -176,7 +187,7 @@ A.register('space', { mount(host, api){
   const rr = (q, x, y, w2, h2, r) => { q.beginPath(); q.moveTo(x+r, y); q.lineTo(x+w2-r, y); q.quadraticCurveTo(x+w2, y, x+w2, y+r); q.lineTo(x+w2, y+h2-r); q.quadraticCurveTo(x+w2, y+h2, x+w2-r, y+h2); q.lineTo(x+r, y+h2); q.quadraticCurveTo(x, y+h2, x, y+h2-r); q.lineTo(x, y+r); q.quadraticCurveTo(x, y, x+r, y); q.closePath(); };
   const starPath = (q, x, y, s) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r2 = i % 2 ? s*.45 : s; q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*r2, y + Math.sin(a)*r2); } q.closePath(); };
   const shieldPath = (q, x, y, s) => { q.beginPath(); q.moveTo(x-s, y-s*.8); q.lineTo(x+s, y-s*.8); q.lineTo(x+s, y+s*.1); q.quadraticCurveTo(x+s*.8, y+s*.9, x, y+s*1.15); q.quadraticCurveTo(x-s*.8, y+s*.9, x-s, y+s*.1); q.closePath(); };
-  const LOOK = {plain:['#7FA66B', '#3F6B4A', '#D9E6B0'], sky:['#6FB6D9', '#3C6E8C', '#D6ECF4'], ember:['#E08A4A', '#9C4F2E', '#F6E3A1'], star:['#E2B84A', '#9A7420', '#FBF7EE'], comet:['#8E68A8', '#5A3F73', '#E6D9F0']};
+  const LOOK = {plain:['#7FA66B', '#3F6B4A', '#D9E6B0'], sky:['#6FB6D9', '#3C6E8C', '#D6ECF4'], ember:['#E08A4A', '#9C4F2E', '#F6E3A1'], star:['#E2B84A', '#9A7420', '#FBF7EE'], comet:['#8E68A8', '#5A3F73', '#E6D9F0'], claw:['#D9644A', '#3C4E7A', '#F6E3A1']};
   // the ship on any canvas, nose up, drawn around (0, 0). fl = flame length 0..1
   const shipTo = (q, look, fl) => { const L = LOOK[look] || LOOK.plain; q.lineJoin = 'round'; q.lineCap = 'round'; q.strokeStyle = INK;
     if (fl > 0 && look == 'comet') { q.fillStyle = '#6FB6D9'; q.lineWidth = 1.5; q.beginPath(); q.moveTo(-7, 15); q.lineTo(-3, 22 + 6*fl); q.lineTo(0, 18 + 3*fl); q.lineTo(3, 22 + 6*fl); q.lineTo(7, 15); q.closePath(); q.fill(); q.stroke(); q.fillStyle = '#FBF7EE'; q.beginPath(); q.moveTo(-3, 15); q.lineTo(0, 17 + 4*fl); q.lineTo(3, 15); q.closePath(); q.fill(); }
@@ -186,6 +197,8 @@ A.register('space', { mount(host, api){
     q.fillStyle = L[1]; q.lineWidth = 1.5; q.beginPath(); q.rect(-20, 10, 6, 6); q.rect(14, 10, 6, 6); q.fill(); q.stroke();
     q.fillStyle = look == 'star' ? '#FBF7EE' : '#BFE3EE'; q.lineWidth = 1.4; if (look == 'star') { starPath(q, 0, 1, 5.4); } else { q.beginPath(); q.ellipse(0, -1, 3.4, 5.4, 0, 0, TAU); } q.fill(); q.stroke();
     if (look == 'comet') { q.fillStyle = '#F6E3A1'; q.strokeStyle = INK; q.lineWidth = 1; for (const sx of [-13, 13]) { starPath(q, sx, 9.5, 3.4); q.fill(); q.stroke(); } }
+    /* 46a: the Red Claw has a small open claw at each wing tip and a captain's gold stripe */
+    if (look == 'claw') { q.strokeStyle = INK; q.lineWidth = 1.5; for (const sx of [-1, 1]) { q.fillStyle = '#E58B6E'; q.beginPath(); q.arc(sx*19, 5, 5.2, 0, TAU); q.fill(); q.stroke(); q.fillStyle = INK; q.beginPath(); q.moveTo(sx*19 - 2.4, -1.5); q.lineTo(sx*19, 5); q.lineTo(sx*19 + 2.4, -1.5); q.closePath(); q.fill(); } q.strokeStyle = '#E2B84A'; q.lineWidth = 2; q.beginPath(); q.moveTo(-10, 12.5); q.lineTo(10, 12.5); q.stroke(); }
     if (look == 'ember') { q.strokeStyle = '#F6E3A1'; q.lineWidth = 2; q.beginPath(); q.moveTo(-15, 13); q.lineTo(-9, 8); q.moveTo(15, 13); q.lineTo(9, 8); q.stroke(); } };
   const eyes = (q, x1, x2, y, r, pc) => { q.fillStyle = '#FBF7EE'; q.strokeStyle = INK; q.lineWidth = 1.2; for (const x of [x1, x2]) { q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill(); q.stroke(); } q.fillStyle = pc || INK; for (const x of [x1, x2]) { q.beginPath(); q.arc(x + .5, y + .4, r*.45, 0, TAU); q.fill(); } };
   // one space critter on any canvas, around (0, 0). f = wings up, hot = it was just hit
@@ -218,6 +231,13 @@ A.register('space', { mount(host, api){
     else if (k == 'shield') { shieldPath(q, 0, -.5, 6.5); q.fillStyle = '#FBF7EE'; q.fill(); q.lineWidth = 2; q.stroke(); }
     else { q.scale(.42, .42); q.translate(0, 1); shipTo(q, 'plain', 0); }
     q.restore(); };
+  /* 46a: a medal on any canvas (two ribbon tails, a disc with a ring and a star). tier 0 is a dashed empty place */
+  const medalAt = (q, x, y, r, tier, dash) => { q.save(); q.translate(x, y); q.lineJoin = 'round'; q.lineCap = 'round';
+    if (!tier) { q.strokeStyle = dash || '#8C8672'; q.lineWidth = Math.max(1.4, r*.13); q.setLineDash([r*.32, r*.32]); q.beginPath(); q.arc(0, 0, r*.8, 0, TAU); q.stroke(); q.setLineDash([]); q.restore(); return; }
+    q.strokeStyle = INK; q.lineWidth = Math.max(1.3, r*.13);
+    for (const s of [-1, 1]) { q.fillStyle = s < 0 ? '#3C6E8C' : '#D9644A'; q.beginPath(); q.moveTo(s*r*.12, r*.3); q.lineTo(s*r*.7, r*.4); q.lineTo(s*r*.82, r*1.45); q.lineTo(s*r*.46, r*1.12); q.lineTo(s*r*.14, r*1.4); q.closePath(); q.fill(); q.stroke(); }
+    q.fillStyle = MC[tier]; q.beginPath(); q.arc(0, 0, r*.86, 0, TAU); q.fill(); q.stroke(); q.strokeStyle = MD[tier]; q.lineWidth = Math.max(1, r*.09); q.beginPath(); q.arc(0, 0, r*.6, 0, TAU); q.stroke();
+    q.fillStyle = '#FBF7EE'; q.strokeStyle = INK; q.lineWidth = Math.max(.9, r*.07); starPath(q, 0, 0, r*.4); q.fill(); q.stroke(); q.restore(); };
   // the sky is drawn once: dust bands, far stars, a striped planet and a moon pushed well into the background
   const mkBg = dusk => { const b = document.createElement('canvas'); b.width = W*2; b.height = H*2; const q = b.getContext('2d'); q.scale(2, 2); q.lineJoin = 'round';
     let sd = 9241; const rnd = () => (sd = (sd*16807) % 2147483647) / 2147483647;
@@ -235,7 +255,7 @@ A.register('space', { mount(host, api){
   const HB = {x:W/2 - 78, y:H/2 + 74, w:156, h:40}, HB2 = {x:W/2 - 162, y:H/2 + 74, w:154, h:40}, MB = {x:W/2 + 8, y:H/2 + 74, w:154, h:40}, PB = {x:20, y:22, r:13},   /* 42k: MB = Boss Rush / Star Ranger, PB = the round pause button */
     showMB = () => (state == 'menu' || state == 'over') && !saved, hb = () => showMB() ? HB2 : HB,
     lockAt = (q, x, y) => { q.strokeStyle = INK; q.lineWidth = 2; q.beginPath(); q.arc(x, y - 3, 4, Math.PI, 0); q.stroke(); q.fillStyle = '#E2B84A'; q.lineWidth = 1.6; rr(q, x - 6, y - 3, 12, 9.5, 2); q.fill(); q.stroke(); q.fillStyle = INK; q.fillRect(x - 1, y, 2, 3.5); },
-    NB = {x:W/2 - 118, y:H/2 + 124, w:236, h:36};   /* How to play; New game (only on the saved-run screen) */
+    NB = {x:W/2 - 118, y:H/2 + 124, w:236, h:36}, HBP = {x:W/2 - 78, y:H/2 + 34, w:156, h:40};   /* 46a: HBP = How to play on the pause screen */   /* How to play; New game (only on the saved-run screen) */
   const inBox = (q, B) => q.x >= B.x && q.x <= B.x + B.w && q.y >= B.y && q.y <= B.y + B.h;
   const drawAlien = a => { const f = Math.sin(a.flap) > 0; g.save(); g.translate(a.x, a.y); alienTo(g, a.k, f, a.fl > 0);
     if (a.hp > 1) { g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 1; const n = a.hp - 1; for (let i = 0; i < n; i++) { g.beginPath(); g.rect(-n*3 + i*6 + .5, 13, 4.5, 3.5); g.fill(); g.stroke(); } }
@@ -262,6 +282,8 @@ A.register('space', { mount(host, api){
   const btn = (B, txt, fill) => { g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 3; rr(g, B.x, B.y, B.w, B.h, B.h/2); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.textAlign = 'center'; g.font = '700 15px '+A.font; A.FT(g, txt, B.x + B.w/2, B.y + B.h/2 + 5, B.w - 16); };
   const overlay = (big, lines, tint, two) => { g.fillStyle = 'rgba(1,86,64,.84)'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.fillStyle = tint || '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, big, W/2, H/2 - 96, W - 24);
     g.fillStyle = '#fff'; g.font = '500 15px '+A.font; lines.forEach((s2, i) => A.FT(g, s2, W/2, H/2 - 58 + i*23, W - 28));
+    /* 46a: the medal you hold in this game above the title, and the next one (or the one just earned) under the buttons */
+    { const tr = mode == 'r' ? medR() : medW(); if (tr > 0) medalAt(g, W/2, H/2 - 152, 15, tr); g.fillStyle = newMed ? '#E2B84A' : '#F6E3A1'; g.font = '600 12.5px '+A.font; g.textAlign = 'center'; A.FT(g, newMed ? 'New: '+MN[newMed]+' medal!' : medLine(mode), W/2, H/2 + (two ? 199 : 153), W - 28); }
     btn(hb(), 'How to play', '#FBF7EE');
     if (showMB()) { const lk = mode == 'c' && !rOpen(); if (!lk) btn(MB, mode == 'c' ? 'Boss Rush' : 'Star Ranger', '#E2B84A'); else { g.fillStyle = '#EDE9D8'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, MB.x, MB.y, MB.w, MB.h, MB.h/2); g.fill(); g.stroke(); g.fillStyle = '#015640'; g.textAlign = 'center'; g.font = '700 15px '+A.font; A.FT(g, 'Boss Rush', MB.x + MB.w/2 + 9, MB.y + MB.h/2 + 5, MB.w - 40); lockAt(g, MB.x + 27, MB.y + MB.h/2 + 1); } }
     if (!TOUCH) { g.fillStyle = '#D5F367'; g.font = '600 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'H: How to play', W/2, H/2 + (two ? 180 : 134), W - 28); }
@@ -288,6 +310,7 @@ A.register('space', { mount(host, api){
       // the dotted ring means the ship cannot be hit yet; it blinks in its last 0.8 s (the ship itself used to blink)
       if (ship.inv > 0) { g.globalAlpha = ship.inv < .8 ? (Math.sin(t*26) > 0 ? .9 : .25) : .85; g.strokeStyle = '#FBF7EE'; g.lineWidth = 2.5; g.setLineDash([5, 6]); g.lineDashOffset = low() ? 0 : -t*18; g.beginPath(); g.arc(ship.x, ship.y, 31, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; } }
     for (const p of parts) { g.globalAlpha = Math.max(0, Math.min(1, p.t)); g.fillStyle = p.c; g.fillRect(p.x, p.y, 3, 3); } g.globalAlpha = 1;
+    for (const q of rings) { const u = 1 - q.t/.32; g.globalAlpha = Math.max(0, 1 - u); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(q.x, q.y, 7 + u*11, 0, TAU); g.stroke(); g.strokeStyle = '#D6ECF4'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 7 + u*11, 0, TAU); g.stroke(); } g.globalAlpha = 1;
     for (const q of pops) { g.globalAlpha = Math.min(1, q.life/.3); g.font = '800 '+(q.big ? 19 : 14)+'px '+A.font; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 4; g.strokeText(q.txt, q.x, q.y); g.fillStyle = q.col; g.fillText(q.txt, q.x, q.y); } g.globalAlpha = 1;
     g.restore();
     // bottom strip: wave, score, shields, ships
@@ -311,7 +334,8 @@ A.register('space', { mount(host, api){
       if (readyT > 0) { g.font = '800 30px '+A.font; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 6; g.strokeText('READY', W/2, H/2 - 40); g.fillStyle = '#E2B84A'; g.fillText('READY', W/2, H/2 - 40); } }
     if (paused) { g.fillStyle = 'rgba(1,86,64,.78)'; g.fillRect(0, 0, W, H); g.fillStyle = '#FBF7EE'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, W/2 - 21, H/2 - 150, 16, 44, 4); g.fill(); g.stroke(); rr(g, W/2 + 5, H/2 - 150, 16, 44, 4); g.fill(); g.stroke();
       g.textAlign = 'center'; g.fillStyle = '#D5F367'; g.font = '700 36px '+A.font; A.FT(g, 'PAUSED', W/2, H/2 - 60, W - 24); g.fillStyle = '#fff'; g.font = '500 15px '+A.font;
-      [TOUCH ? 'Tap to fly on' : 'Click, or press Enter, Space or a steering key, to fly on', 'Your run is safe: closing the game saves it'].slice(0, mode == 'r' ? 1 : 2).forEach((s2, i) => A.FT(g, s2, W/2, H/2 - 24 + i*23, W - 28)); }
+      [TOUCH ? 'Tap to fly on' : 'Click, or press Enter, Space or a steering key, to fly on', 'Your run is safe: closing the game saves it'].slice(0, mode == 'r' ? 1 : 2).forEach((s2, i) => A.FT(g, s2, W/2, H/2 - 24 + i*23, W - 28));
+      /* 46a: the card can be read in a pause */ btn(HBP, 'How to play', '#FBF7EE'); if (!TOUCH) { g.fillStyle = '#D5F367'; g.font = '600 12px '+A.font; g.textAlign = 'center'; A.FT(g, 'H: How to play', W/2, HBP.y + HBP.h + 20, W - 28); } }
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, W-4, H-4, 11); g.stroke();
     const go = TOUCH ? 'Tap' : 'Click or press Space';
     if (state=='menu' && mode == 'r') overlay('BOSS RUSH', ['One boss after another. You have 3 ships.', 'The Saucer Chief brings his escort', 'No points and no tickets here:', 'your best rush is kept', (TOUCH ? 'Tap' : 'Click or press Space')+' to launch'], '#E2B84A');
@@ -326,16 +350,16 @@ A.register('space', { mount(host, api){
   const keyOf = b => b.dataset.tab != null ? 't'+b.dataset.tab : b.dataset.sk ? 's'+b.dataset.sk : (b.dataset.gp || '');
   const reopen = pg => { const kf = kbFoc, ae = document.activeElement, id = kf && helpEl && ae && helpEl.contains(ae) ? keyOf(ae) : ''; closeHelp(); openHelp(pg); if (kf && helpEl) { kbFoc = true; helpEl.dataset.kb = '1'; const b = liveBtns().find(x => keyOf(x) == id); if (b) b.focus(); } };
   const closeHelp = () => { helpOpen = false; kbFoc = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = pg0 => { if (helpOpen || state == 'play' || state == 'clear' || state == 'quiz') return; helpOpen = true; helpPage = pg0 == 1 ? 1 : 0; sureT = 0; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const openHelp = pg0 => { if (helpOpen || ((state == 'play' || state == 'clear') && !paused) || state == 'quiz') return;   /* 46a: it opens in a pause too, and has a third page */ helpOpen = true; helpPage = pg0 == 1 ? 1 : pg0 == 2 ? 2 : 0; sureT = 0; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'sr-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:4px 12px;width:466px;max-height:592px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick = e => e.stopPropagation(); card.onpointerdown = e => { e.stopPropagation(); kbFoc = false; if (helpEl) helpEl.dataset.kb = '0'; }; helpEl.onclick = closeHelp; helpEl.dataset.kb = '0';
     const line = (hd, tx) => { const d = mk('div', 'font-size:11.3px;line-height:1.18;margin:0 0 1px'); d.append(mk('b', '', hd+' '), document.createTextNode(tx)); card.appendChild(d); };
     const pic = (w2, h2, fn) => { const cv = document.createElement('canvas'); cv.width = w2*2; cv.height = h2*2; cv.style.cssText = 'width:'+w2+'px;height:'+h2+'px;display:block;flex:none'; const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
-    { const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 2px'); ['How to play', 'Boss Rush'].forEach((n, i) => { const on = helpPage == i, tb = mk('button', 'flex:1;border:'+(on ? '2.5px' : '1.5px')+' solid '+INK+';border-radius:999px;padding:1px 6px;font-family:'+A.font+';font-weight:700;font-size:12.5px;cursor:pointer;color:#015640;background:'+(on ? '#F6E3A1' : '#EDE9D8'), n); tb.dataset.tab = i; tb.dataset.on = on ? '1' : '0'; tb.onclick = () => reopen(i); tabs.appendChild(tb); }); card.appendChild(tabs); }
+    { const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 2px'); ['How to play', 'Boss Rush', 'Medals'].forEach((n, i) => { const on = helpPage == i, tb = mk('button', 'flex:1;border:'+(on ? '2.5px' : '1.5px')+' solid '+INK+';border-radius:999px;padding:1px 6px;font-family:'+A.font+';font-weight:700;font-size:12.5px;cursor:pointer;color:#015640;background:'+(on ? '#F6E3A1' : '#EDE9D8'), n); tb.dataset.tab = i; tb.dataset.on = on ? '1' : '0'; tb.onclick = () => reopen(i); tabs.appendChild(tb); }); card.appendChild(tabs); }
     const lookBtn = e => { const cur = skNow(), open = has(e), bt = mk('button', 'border:'+(cur == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(cur == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
       const cv = pic(40, 32, q => { q.translate(20, 15); q.scale(.8, .8); shipTo(q, e.k, .6); }); cv.style.margin = '0 auto';
-      bt.append(cv, mk('div', '', open ? e.n : e.m ? e.need+' bosses in one rush' : e.need.toLocaleString('en-US')+' points')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); reopen(helpPage); }; return bt; };
+      bt.append(cv, mk('div', '', open ? e.n : e.p ? 'Beat Captain Pincer' : e.m ? e.need+' bosses in one rush' : e.need.toLocaleString('en-US')+' points')); if (open) bt.onclick = () => { REC.sk = e.k; saveRec(); reopen(helpPage); }; return bt; };
     const okBtn = () => { const ok = mk('button', 'display:block;margin:4px auto 0;border:none;border-radius:999px;padding:5px 24px;font-family:'+A.font+';font-weight:700;font-size:13.5px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'sr-ok'; ok.onclick = closeHelp; card.appendChild(ok); helpEl.appendChild(card); helpEl.appendChild(mk('style', '', '[data-gp=sr-card] button:focus{outline:none}[data-gp=sr-card][data-kb="1"] button:focus{outline:3px solid #D9644A;outline-offset:1px}')); wrap.appendChild(helpEl); };
     if (helpPage == 1) { const big = (tx) => card.appendChild(mk('div', 'font-size:13px;line-height:1.3;margin:0 0 5px', tx));
       const bp = mk('div', 'display:flex;justify-content:space-around;align-items:flex-end;margin:4px 0 6px;text-align:center;font-size:12px;font-weight:700'); bp.dataset.gp = 'sr-boss';
@@ -352,7 +376,20 @@ A.register('space', { mount(host, api){
       card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:2px 0 3px', 'The rush ship'));
       { const rw = mk('div', 'display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin:0 0 6px'); rw.append(lookBtn(SK.find(x => x.m)), mk('div', 'font-size:12px;line-height:1.3', 'The Comet Tail is yours once you beat 4 bosses in one rush. It flies in Star Ranger too.')); card.appendChild(rw); }
       if (!rOpen()) { const lk = mk('div', 'font-size:13px;font-weight:700;background:#F6E3A1;border:1.5px solid '+INK+';border-radius:10px;padding:6px 10px;text-align:center', 'Locked. Finish '+NEED_R+' games of Star Ranger to open Boss Rush: '+Math.min(NEED_R, rn('g'))+' of '+NEED_R+' so far.'); lk.dataset.gp = 'sr-rlock'; card.appendChild(lk); }
-      else { const go2 = mk('button', 'display:block;margin:0 auto;border:2.5px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#E2B84A;color:#015640', mode == 'r' ? 'Back to Star Ranger' : 'Play Boss Rush'); go2.dataset.gp = 'sr-rgo'; go2.onclick = () => { const m = mode == 'r' ? 'c' : 'r'; closeHelp(); swap(m); }; if (saved) { go2.disabled = true; go2.style.opacity = .55; go2.textContent = 'Fly on or end your saved run first'; } card.appendChild(go2); }
+      else { const go2 = mk('button', 'display:block;margin:0 auto;border:2.5px solid '+INK+';border-radius:999px;padding:6px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#E2B84A;color:#015640', mode == 'r' ? 'Back to Star Ranger' : 'Play Boss Rush'); go2.dataset.gp = 'sr-rgo'; go2.onclick = () => { const m = mode == 'r' ? 'c' : 'r'; closeHelp(); swap(m); }; if (saved) { go2.disabled = true; go2.style.opacity = .55; go2.textContent = 'Fly on or end your saved run first'; } else if (state == 'play' || state == 'clear') { go2.disabled = true; go2.style.opacity = .55; go2.textContent = mode == 'r' ? 'Finish this rush first' : 'Finish this game first'; } card.appendChild(go2); }
+      okBtn(); return; }
+    /* 46a: the Medals page */
+    if (helpPage == 2) { const big = (tx, b) => card.appendChild(mk('div', 'font-size:13px;line-height:1.3;margin:0 0 6px'+(b ? ';font-weight:700' : ''), tx));
+      big('Medals come from the records this device already keeps, so the ones you have earned before are here from the start. Nothing is taken away, and a medal gives no points and no tickets.');
+      const mrow = (id, head, L, have, val, unit) => { card.appendChild(mk('div', 'font-size:13.5px;font-weight:700;margin:4px 0 3px', head));
+        const rw = mk('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin:0 0 3px'); rw.dataset.gp = id; rw.dataset.medal = have;
+        [1, 2, 3].forEach(tr => { const got = have >= tr, d = mk('div', 'background:'+(got ? '#F6E3A1' : '#EDE9D8')+';border:1.5px solid '+INK+';border-radius:10px;padding:4px 2px 3px'); d.dataset.tier = tr; d.dataset.got = got ? '1' : '0';
+          const cv = pic(44, 48, q => medalAt(q, 22, 19, 17, got ? tr : 0)); cv.style.margin = '0 auto'; d.append(cv, mk('div', 'font-size:12.5px;font-weight:700;line-height:1.15', MN[tr].charAt(0).toUpperCase()+MN[tr].slice(1)), mk('div', 'font-size:11.5px;font-weight:600;line-height:1.15', unit(L[tr-1]))); rw.appendChild(d); });
+        card.appendChild(rw); card.appendChild(mk('div', 'font-size:12px;line-height:1.3;margin:0 0 6px', val)); };
+      mrow('sr-wmed', 'Star Ranger: the highest wave you reached', WMED, medW(), 'Your highest wave: '+rn('bw')+'. '+medLine('c')+'.', v => 'wave '+v);
+      mrow('sr-rmed', 'Boss Rush: the most bosses in one rush', RMED, medR(), 'Your best rush: '+rn('rb')+(rn('rb') == 1 ? ' boss' : ' bosses')+'. '+medLine('r')+'.', v => v+(v == 1 ? ' boss' : ' bosses'));
+      card.appendChild(mk('div', 'font-size:13.5px;font-weight:700;margin:4px 0 3px', "Captain Pincer's ship"));
+      { const rw = mk('div', 'display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin:0 0 6px'); rw.dataset.gp = 'sr-clawrow'; rw.append(lookBtn(SK.find(x => x.p)), mk('div', 'font-size:12px;line-height:1.3', 'The Red Claw is yours once you beat Captain Pincer in a Boss Rush. He is the third boss of a rush. It flies in Star Ranger too.')); card.appendChild(rw); }
       okBtn(); return; }
     line('Keys.', 'Left and Right (or A and D) move the ship. Hold Space to fire.');
     line('Finger or mouse.', 'Hold a finger on the sky. The ship flies under it and fires by itself.');
@@ -376,7 +413,7 @@ A.register('space', { mount(host, api){
     card.appendChild(grid);
     card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:2px 0 1px', 'Your ship (a better best score earns more)'));
     const row = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px');
-    SK.filter(e => !e.m).forEach(e => row.appendChild(lookBtn(e)));
+    SK.filter(e => !e.m && !e.p).forEach(e => row.appendChild(lookBtn(e)));
     card.appendChild(row);
     okBtn(); };
   // while the card is open it takes Escape / Enter / Space first (so Escape leaves the card before it leaves the game) and no key reaches the game under it
@@ -393,14 +430,14 @@ A.register('space', { mount(host, api){
   const pause = () => { if (paused || helpOpen || (state != 'play' && state != 'clear')) return false; paused = true; padT = .35; for (const k in keys) keys[k] = false; touching = false; touchX = null; tid = null; return true; };
   const resume = () => { if (!paused || padT > 0) return false; paused = false; readyT = .6; return true; };
   const swap = m => { if ((m != 'c' && m != 'r') || m == mode || helpOpen || (state != 'menu' && state != 'over') || overT > 0 || saved || (m == 'r' && !rOpen())) return false;
-    mode = m; state = 'menu'; aliens = []; bullets = []; ebul = []; drops = []; parts = []; bunkers = []; boss = null; banner = null; banQ.length = 0; pops.length = 0; newSk = ''; rNew = false; newBest = false; wing = false; shield = 0; pw = {double:0, spread:0, rapid:0}; combo = 0; A.tone(m == 'r' ? 392 : 523, .07, 'triangle', .04); return true; };
+    mode = m; state = 'menu'; aliens = []; bullets = []; ebul = []; drops = []; parts = []; bunkers = []; boss = null; banner = null; banQ.length = 0; pops.length = 0; rings.length = 0; newMed = 0; newSk = ''; rNew = false; newBest = false; wing = false; shield = 0; pw = {double:0, spread:0, rapid:0}; combo = 0; A.tone(m == 'r' ? 392 : 523, .07, 'triangle', .04); return true; };
   const mbPress = () => { if (!showMB() || helpOpen || overT > 0) return; if (mode == 'c' && !rOpen()) openHelp(1); else swap(mode == 'c' ? 'r' : 'c'); };
   const begin = () => { if (helpOpen || state == 'quiz' || overT > 0 || (state != 'menu' && state != 'over')) return; if (state == 'menu' && saved) newGame(saved); else newGame(); };
   // a new game over a saved run asks twice
   const askNew = () => { if (helpOpen || state != 'menu' || !saved) return; if (sureT > 0) { saved = null; newGame(); } else { sureT = 3; A.tone(330, .06, 'triangle', .04); } };
   // 40b: a held Space (you were firing when the last ship went) no longer starts the next game at once
   const offK = A.keys(e => { if (helpOpen) return; const k = e.key.length==1 ? e.key.toLowerCase() : e.key;
-    if (paused) { if (!e.repeat && (k == ' ' || k == 'Enter' || k == 'ArrowLeft' || k == 'ArrowRight' || k == 'a' || k == 'd')) resume(); return; }
+    if (paused) { if (!e.repeat && k == 'h') { openHelp(mode == 'r' ? 1 : 0); return; }   /* 46a */ if (!e.repeat && (k == ' ' || k == 'Enter' || k == 'ArrowLeft' || k == 'ArrowRight' || k == 'a' || k == 'd')) resume(); return; }
     if (k == 'Enter' && (state == 'play' || state == 'clear')) { if (!e.repeat) pause(); return; }   /* 44i: Enter pauses */
     keys[k] = true;
     if (state == 'menu' || state == 'over') { if (e.repeat) return; if (k == 'h') { openHelp(mode == 'r' ? 1 : 0); return; } if (k == ' ' || k == 'Enter') begin(); else if (state == 'menu' && saved && k == 'r') begin(); else if (state == 'menu' && saved && k == 'n') askNew(); } });
@@ -410,7 +447,7 @@ A.register('space', { mount(host, api){
   const at = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height}; };
   // every finger is its own press: lifting another finger does not stop the ship
   const pd = e => { if (helpOpen || state == 'quiz') return; const q = at(e);
-    if (paused) { resume(); return; }
+    if (paused) { if (inBox(q, HBP)) { openHelp(mode == 'r' ? 1 : 0); return; } resume(); return; }
     if ((state == 'play' || state == 'clear') && Math.hypot(q.x - PB.x, q.y - PB.y) < (e.pointerType == 'touch' ? 24 : 16)) { pause(); return; }
     if (state == 'menu' || state == 'over') { if (inBox(q, hb())) { openHelp(0); return; } if (showMB() && inBox(q, MB)) { mbPress(); return; } if (state == 'menu' && saved && inBox(q, NB)) { askNew(); return; } begin(); return; }
     tid = e.pointerId; touching = true; touchX = q.x; try { c.setPointerCapture(e.pointerId); } catch(_){} };
@@ -432,12 +469,13 @@ A.register('space', { mount(host, api){
   api.snap && api.snap(snapFn);
   A._space = {get: () => ({state, wave, score, lives, shots, hits, aliens: aliens.length, boss: boss ? {n:boss.n, hp:boss.hp} : null, wing, shield, pw:{...pw}}), newGame, kill: () => { aliens.forEach(a => a.dead = 1); }, hurtBoss: n => { if (boss) boss.hp = Math.min(boss.hp, n); }, jump: w => { wave = w - 1; startWave(); }};
   A._dbg = A._dbg || {}; A._dbg.space = { gp: () => ({state, wave, score, lives, shield, wing, pw:{...pw}, kills, lost, bossK, shots, hits, fin, combo, aliens:aliens.map(a => [a.k, Math.round(a.x), Math.round(a.y), a.hp, a.dive ? 1 : 0]), boss:boss ? {kind:boss.kind, x:boss.x, y:boss.y, hp:boss.hp, max:boss.max, open:boss.open || 0, gap:boss.gap, wallT:boss.wallT} : null, bubs:ebul.filter(q => q.bub).map(q => [Math.round(q.x), Math.round(q.y)]), kbFoc, foc:helpEl && helpEl.contains(document.activeElement) ? keyOf(document.activeElement) : '', drops:drops.map(d => [d.k, Math.round(d.x), Math.round(d.y)]), bullets:bullets.length, ebul:ebul.length, parts:parts.length, rocks:bunkers.reduce((n, B) => n + B.filter(q => q.hp > 0).length, 0),
+      WMED, RMED, medW:medW(), medR:medR(), newMed, medLineW:medLine('c'), medLineR:medLine('r'), rings:rings.length, HBP, sks:SK.map(e => e.k+(has(e) ? 1 : 0)).join(),
       pops:pops.map(q => q.txt), ban:banner && banner.life > 0 ? banner.t : '', banS:banner && banner.life > 0 ? (banner.s || '') : '', banQ:banQ.map(b => b.t), helpOpen, HB:hb(), NB, MB, PB, mode, paused, padT, readyT, rN, rDown, rNew, wOff, helpPage, rOpen:rOpen(), showMB:showMB(), NEED_R, rec:REC, recBad, look:skNow(), newSk, newBest, overT, clearT, sureT, saved:!!saved, bad:!!badSnap, ship:{x:ship.x, y:ship.y, inv:ship.inv}, touching, touchX, isTouch:TOUCH, quiet, hold}),
     help: pg => openHelp(pg), pause, resume, blur: () => blur(), swap, mb: mbPress, snapNow: () => snapFn(),
     set: o => { if (o.lives != null) lives = o.lives; if (o.shield != null) shield = o.shield; if (o.inv != null) ship.inv = o.inv; if (o.overT != null) overT = o.overT; if (o.score != null) { score = o.score; api.score(score); track(score); } if (o.wing != null) wing = !!o.wing; if (o.quiet != null) quiet = !!o.quiet; if (o.hold != null) hold = !!o.hold; if (o.x != null) ship.x = o.x; if (o.combo != null) { combo = o.combo; comboT = 2.2; } if (o.shots != null) shots = o.shots; if (o.hits != null) hits = o.hits; if (o.pw) Object.assign(pw, o.pw); if (o.padT != null) padT = o.padT; if (o.rN != null) rN = o.rN; if (boss && o.wallT != null) boss.wallT = o.wallT; if (boss && o.bossHp != null) boss.hp = o.bossHp; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); saveRec(); } },
     // put still critters on the sky ([kind, x, y, hits] each); with an empty list the wave is cleared on the next frame
     put: list => { ebul = []; bullets = []; aliens = list.map(q => ({k:q[0], K:KIND[q[0]], hx:q[1] - W/2 - formX, hy:q[2] - formY, x:q[1], y:q[2], hp:q[3] || KIND[q[0]].hp, dive:null, flap:0})); },
-    drop: (k, x, y) => { drops.push({x, y, k, vy:90}); }, shot: (x, y, big) => { ebul.push({x, y, vx:0, vy:200, big:big ? 1 : 0}); }, norocks: () => { bunkers = []; } };
+    drop: (k, x, y) => { drops.push({x, y, k, vy:90}); }, shot: (x, y, big, bub) => { ebul.push({x, y, vx:0, vy:200, big:big ? 1 : 0, bub:bub ? 1 : 0}); }, art: {medalAt, shipTo}, norocks: () => { bunkers = []; } };
   return () => { offK(); offL(); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', vis); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('keyup', helpKeyUp, true); c.removeEventListener('pointerdown', pd); c.removeEventListener('pointermove', pm); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); closeHelp(); saveRec(); A._space = null; try { delete A._dbg.space; } catch(e) {} };
 }});
 })();

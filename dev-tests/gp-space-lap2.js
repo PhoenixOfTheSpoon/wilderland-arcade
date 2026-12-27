@@ -20,12 +20,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: Star Ranger, two buttons side by side, Boss Rush locked', r.state == 'menu' && r.mode == 'c' && r.showMB && !r.rOpen && r.NEED_R == 3 && r.HB.x + r.HB.w < r.MB.x && r.MB.x + r.MB.w < 470, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, ...mid(r.MB))); await p.waitForTimeout(250); c2 = await card(p); r = await H('return g');
- ok('locked: the Boss Rush button opens its card page and nothing starts', c2 && c2.tabs == '0,1' && c2.lock && !c2.go && /Finish 3 games/.test(c2.txt) && /0 of 3/.test(c2.txt) && c2.rrec == '0|0' && c2.sks == 'comet0' && c2.ascii && c2.pics >= 3 && r.state == 'menu' && r.mode == 'c' && r.helpPage == 1, [c2, r.state, r.mode]);
+ ok('locked: the Boss Rush button opens its card page and nothing starts', c2 && c2.tabs == '0,1,0' && c2.lock && !c2.go && /Finish 3 games/.test(c2.txt) && /0 of 3/.test(c2.txt) && c2.rrec == '0|0' && c2.sks == 'comet0' && c2.ascii && c2.pics >= 3 && r.state == 'menu' && r.mode == 'c' && r.helpPage == 1, [c2, r.state, r.mode]);
  ok('the Boss Rush page fits without scrolling', c2 && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide, c2 && [c2.sh, c2.ch, c2.wide]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=comet]', {force:true}); await p.waitForTimeout(100); ok('the locked ship cannot be picked', (await H('return g.look')) == 'plain');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c2 = await card(p);
- ok('the How to play tab: the old page with its four ships and a Pause line, and it still fits', c2 && c2.tabs == '1,0' && /Pause\./.test(c2.txt) && /Good aim\./.test(c2.txt) && c2.sks == 'plain1,sky0,ember0,star0' && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2);
+ ok('the How to play tab: the old page with its four ships and a Pause line, and it still fits', c2 && c2.tabs == '1,0,0' && /Pause\./.test(c2.txt) && /Good aim\./.test(c2.txt) && c2.sks == 'plain1,sky0,ember0,star0' && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(300); ok('Escape closes the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'space');
  ok('the locked rush cannot be opened by the hook either', (await H('return h.swap("r")')) === false && (await H('return g.mode')) == 'c');
@@ -37,7 +37,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.click(...at(B, 240, 300)); r = await H('return g'); ok('a click in the first third of a second does not go on', r.paused, r.padT);
  await p.waitForTimeout(700); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  r = await H('return g'); ok('paused: the critters stand still', r.paused && JSON.stringify(r.aliens) == a1);
- await H('h.help(); return 1'); ok('the card cannot open in a pause', !(await hasCard(p)));
+ await H('h.help(); return 1'); ok('46a: the card can open in a pause (it could not before lap 4), and the pause holds', (await hasCard(p)) && (await H('return g.paused'))); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  await p.mouse.click(...at(B, 240, 300)); r = await H('return g'); ok('a click goes on, with READY first, and does not steer', !r.paused && r.readyT > .3 && !r.touching && JSON.stringify(r.aliens) == a1, [r.paused, r.readyT]);
  await p.waitForTimeout(1000); r = await H('return g'); ok('after READY the wave moves again', r.readyT <= 0 && JSON.stringify(r.aliens) != a1, r.readyT);
  await H('h.blur(); return 1'); r = await H('return g'); ok('leaving the window pauses', r.paused);

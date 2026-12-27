@@ -21,14 +21,14 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // ---- H, Tab, Enter and Space on the card ----
  await p.keyboard.press('h'); await p.waitForTimeout(250); c2 = await card(p); r = await H('return g');
- ok('H opens How to play (page 1 of the card), nothing starts', c2 && c2.tabs == '1,0' && r.state == 'menu' && c2.kb == '0' && /Enter or the round button/.test(c2.txt), c2);
+ ok('H opens How to play (page 1 of the card), nothing starts', c2 && c2.tabs == '1,0,0' && r.state == 'menu' && c2.kb == '0' && /Enter or the round button/.test(c2.txt), c2);
  ok('the How to play page still fits', c2 && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2 && [c2.sh, c2.ch, c2.wide]);
  await p.keyboard.press('H'); await p.waitForTimeout(200); ok('H (capital too) closes it again, the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'space' && (await H('return g.state')) == 'menu');
  await p.keyboard.press('h'); await p.waitForTimeout(200); await p.keyboard.press('Tab'); r = await H('return g'); c2 = await card(p);
  ok('Tab puts a ring on the first tab', r.kbFoc && r.foc == 't0' && c2.kb == '1' && /solid 3px/.test(c2.ring), [r.foc, c2.ring]);
  await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab again: the Boss Rush tab', r.foc == 't1', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); c2 = await card(p); r = await H('return g');
- ok('Enter presses it: the Boss Rush page, the card stays open and the ring stays on that tab', c2 && c2.tabs == '0,1' && r.helpPage == 1 && r.foc == 't1' && r.kbFoc && /solid 3px/.test(c2.ring), [c2 && c2.tabs, r.foc]);
+ ok('Enter presses it: the Boss Rush page, the card stays open and the ring stays on that tab', c2 && c2.tabs == '0,1,0' && r.helpPage == 1 && r.foc == 't1' && r.kbFoc && /solid 3px/.test(c2.ring), [c2 && c2.tabs, r.foc]);
  ok('the Boss Rush page shows three bosses, tells about Captain Pincer, counts him (0) and fits', c2 && c2.pics == 3 && /Captain Pincer, who only comes here/.test(c2.txt) && /one gap/.test(c2.txt) && c2.prec == "0" && /0Captain Pincer beaten/.test(c2.txt) && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('Shift+Tab'); r = await H('return g'); ok('Shift+Tab walks back', r.foc == 't0', r.foc);
@@ -60,7 +60,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  for (let i = 0; i < 8 && (await H('return g.foc')) != 'sr-rgo'; i++) await p.keyboard.press('Tab');
  r = await H('return g'); ok('Tab reaches Play Boss Rush', r.foc == 'sr-rgo', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(300); r = await H('return g'); ok('Enter on it: the Boss Rush start screen, nothing started', r.mode == 'r' && r.state == 'menu' && !r.helpOpen, [r.mode, r.state, r.helpOpen]);
- await p.keyboard.press('h'); await p.waitForTimeout(200); c2 = await card(p); ok('H in the rush opens the Boss Rush page', c2 && c2.tabs == '0,1'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+ await p.keyboard.press('h'); await p.waitForTimeout(200); c2 = await card(p); ok('H in the rush opens the Boss Rush page', c2 && c2.tabs == '0,1,0'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  await p.keyboard.press(' '); await p.waitForTimeout(500); r = await H('return g');
  ok('boss 1 is the Saucer Chief with his escort', r.state == 'play' && r.rN == 1 && r.boss && r.boss.kind == 'mini' && r.aliens.length > 10, r.boss);
  const down = async () => { await H('h.set({quiet:true, x:240, inv:9}); h.norocks(); return 1'); await p.evaluate(() => { window.Arcade._space.kill(); window.Arcade._space.hurtBoss(1); }); await p.keyboard.down(' '); await p.waitForTimeout(1300); await p.keyboard.up(' '); await p.waitForTimeout(1700); return H('return g'); };
