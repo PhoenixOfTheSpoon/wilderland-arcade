@@ -42,7 +42,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press(' '); await p.waitForTimeout(150); r = await H('return g');
  ok('Space starts level 1: 5 by 5, 3 hearts, no moves, the old first board', r.st == 'play' && r.level == 1 && r.N == 5 && r.hearts == 3 && r.moves == 0 && r.score == 0 && !r.speed && r.goals > 0, r);
  const first = JSON.stringify(r.tiles);
- await H('h.help(); return 1'); ok('the card cannot open during play', !(await hasCard(p)));
+ await H('h.help(); return 1'); ok('46b: the card opens during play in a game without the clock', await hasCard(p)); await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('46b: Escape leaves the card and the game is still on', !(await hasCard(p)) && (await H('return g.st')) == 'play');
  t1 = find(r, q => q.k == 'pipe' && q.m != 15 && nb(q.m) == 2); t2 = find(r, q => q.k == 'src');
  await p.mouse.click(...tile(B, r, t1.x, t1.y)); r = await H('return g');
  ok('a click turns a pipe a quarter (one move), and it is seen turning', r.tiles[t1.y][t1.x].m == rot(t1.m) && r.moves == 1 && r.rotating == 1 && !r.kb, [t1, r.tiles[t1.y][t1.x], r.moves, r.rotating]);
