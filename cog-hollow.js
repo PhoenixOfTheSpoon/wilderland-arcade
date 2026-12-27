@@ -10,6 +10,7 @@
 (function(){
 'use strict';
 const CX = window.WLCogX = window.WLCogX || {};   /* 31h: Stage 1 add-ons (cog-machines.js, cog-belts.js, cog-quests.js) hook in through CX */
+CX.ivs = CX.ivs || []; CX.every = (fn, ms) => { const t = setInterval(fn, ms); CX.ivs.push(t); return t; }; CX.ons = CX.ons || []; CX.on = (t, k, fn, o) => { t.addEventListener(k, fn, o); CX.ons.push(() => t.removeEventListener(k, fn, o)); }; CX.unload = () => { CX.ivs.forEach(clearInterval); CX.ivs = []; CX.ons.forEach(f => f()); CX.ons = []; };   /* 45z: every open started about 12 timers that never stopped, so they piled up behind every other game. The arcade calls unload when it lets the game go (xFree). */
 const TAU = Math.PI*2, GW = 44, GH = 26, HOME_W = 22, HOME_H = 13, DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 // ---------- items (value = coins at the Truck Dock) ----------
 const IT = {

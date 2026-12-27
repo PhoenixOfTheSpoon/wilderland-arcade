@@ -119,7 +119,7 @@
   const be0 = CX.barExtra; CX.barExtra = (bar, tool) => { if (be0) be0(bar, tool); if (tool != 'box') { placing = null; return; } const k = K(), d = des(placing);
     const b = k.el('button', {font:'800 13px "Uncut Sans",system-ui,sans-serif', padding:'8px 10px', borderRadius:'10px', border:'2px solid #D5F367', background:'#3a4a2a', color:'#fff', cursor:'pointer'}, 'Stop placing' + (d ? ' "' + d.n + '"' : '')); b.dataset.boxStop = '1'; b.title = 'Leave the Factory Box tool'; b.onclick = () => stop(); bar.append(b); };
   const kd = e => { const k = K(); if (!k || !k.ov || e.key != 'Escape' || k.tool != 'box') return; stop(); e.stopImmediatePropagation(); e.preventDefault(); };   /* Escape leaves the tool before it closes the game */
-  let kdOn = false; const op0 = CX.opened; CX.opened = () => { if (op0) op0(); if (!kdOn) { kdOn = true; document.addEventListener('keydown', kd, true); } };
+  let kdOn = false; const op0 = CX.opened; CX.opened = () => { if (op0) op0(); if (!kdOn) { kdOn = true; CX.on(document, 'keydown', kd, true); } };
   // ---------- the drawn box: a small crate-like factory with a chimney and a turning gear (the body is drawn once for each size and look, then reused) ----------
   const SPR = new Map();
   const sprite = (s, tr) => { const dpr = window.devicePixelRatio || 1, key = s + '|' + tr + '|' + dpr; let c = SPR.get(key); if (c) return c; if (SPR.size > 40) SPR.clear();

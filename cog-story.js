@@ -111,6 +111,6 @@
   const ld0 = CX.loaded; CX.loaded = G => { if (ld0) ld0(G); known = -1; };
   const bz0 = CX.biz; CX.biz = dt => { if (bz0) bz0(dt); acc += dt; if (acc < 1) return; acc = 0; try { tick(); } catch (e) {} };
   const op0 = CX.opened; CX.opened = () => { if (op0) op0(); const k = K(), box = CX.btnBar; if (!box) return;
-    btn = k.el('button', {font:'800 12px ' + FONT, height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid ' + INK, background:'#d8cdb4', color:INK, cursor:'pointer'}, 'Story'); btn.dataset.b = 'story'; btn.title = 'The story of the Hollow: what the big projects dig up'; btn.onclick = () => { openList(); btn.blur(); }; box.append(btn); paint(); setInterval(() => { try { paint(); } catch (e) {} }, 1500); k.layout(); };
+    btn = k.el('button', {font:'800 12px ' + FONT, height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid ' + INK, background:'#d8cdb4', color:INK, cursor:'pointer'}, 'Story'); btn.dataset.b = 'story'; btn.title = 'The story of the Hollow: what the big projects dig up'; btn.onclick = () => { openList(); btn.blur(); }; box.append(btn); paint(); CX.every(() => { try { paint(); } catch (e) {} }, 1500); k.layout(); };
   CX.story = {CH, found, seen, mask, fresh, open:openList, piece:openPiece, _tick:tick, _scene:sceneEl, _paint:paint};
 })();

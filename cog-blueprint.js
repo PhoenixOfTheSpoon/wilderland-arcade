@@ -31,5 +31,5 @@
   const kd = e => { const k = K(); if (!k || !k.ov || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;   /* 31u: works with a card open too */
     if ((e.key == 'Escape') && (k.tool == 'copy' || k.tool == 'paste')) { sel = null; k.tool = 'belt'; k.toolBar(); e.stopImmediatePropagation(); e.preventDefault(); return; }
     if (e.key == 'c' || e.key == 'C') { setTool('copy'); e.stopImmediatePropagation(); } else if (e.key == 'v' || e.key == 'V') { setTool('paste'); e.stopImmediatePropagation(); } };
-  let on = false; const op0 = CX.opened; CX.opened = () => { if (op0) op0(); if (!on) { on = true; document.addEventListener('keydown', kd, true); } };
+  let on = false; const op0 = CX.opened; CX.opened = () => { if (op0) op0(); if (!on) { on = true; CX.on(document, 'keydown', kd, true); } };
 })();

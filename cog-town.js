@@ -81,6 +81,6 @@
   // ---------- the button ----------
   let btn = null; const paint = () => { if (!btn || btn.dataset.pzHid) return; const G = K().G; btn.style.display = G && ready(G) && !away() ? '' : 'none'; };
   const op0 = CX.opened; CX.opened = () => { if (op0) op0(); const k = K(), box = CX.btnBar; if (!box) return;
-    btn = k.el('button', {font:'800 12px ' + FONT, height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid ' + INK, background:'#d9b48a', color:INK, cursor:'pointer'}, 'Town'); btn.dataset.b = 'town'; btn.title = 'Hollow Town: your Cottages, Wells, Houses and Clock Towers are placed here'; btn.onclick = () => { open(); btn.blur(); }; box.append(btn); paint(); setInterval(() => { try { paint(); } catch (e) {} }, 1500); k.layout(); };
+    btn = k.el('button', {font:'800 12px ' + FONT, height:'30px', padding:'0 10px', borderRadius:'10px', border:'2px solid ' + INK, background:'#d9b48a', color:INK, cursor:'pointer'}, 'Town'); btn.dataset.b = 'town'; btn.title = 'Hollow Town: your Cottages, Wells, Houses and Clock Towers are placed here'; btn.onclick = () => { open(); btn.blur(); }; box.append(btn); paint(); CX.every(() => { try { paint(); } catch (e) {} }, 1500); k.layout(); };
   CX.town = {PLOTS, state, open, askTxt, _tick:tick, _scene:sceneEl};
 })();

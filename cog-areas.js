@@ -84,6 +84,6 @@
     mk(on ? 'Stop areas' : 'Areas', 'areas', on ? 'Leave the Areas tool' : 'Name and tint parts of the map: drag over a part', () => { if (on) stop(); else start(); }, on); if (on) mk('Area list', 'areaList', 'Every area of this level; hide or show them', () => open(), false); };
   // Escape leaves the tool before it closes the game (an open card or a name box takes Escape first)
   const kd = e => { const k = K(); if (!k || !k.ov || e.key != 'Escape' || k.tool != 'area') return; if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (CX.cardOpen && CX.cardOpen()) return; stop(); e.stopImmediatePropagation(); e.preventDefault(); };
-  let kdOn = false; const op0 = CX.opened; CX.opened = () => { if (op0) op0(); sel = null; editing = null; if (!kdOn) { kdOn = true; document.addEventListener('keydown', kd, true); } };
+  let kdOn = false; const op0 = CX.opened; CX.opened = () => { if (op0) op0(); sel = null; editing = null; if (!kdOn) { kdOn = true; CX.on(document, 'keydown', kd, true); } };
   CX.areas = {MAX, NAME_MAX, FAR, COLS, list, at, add, rename, recolor, del, hide, start, stop, open, touch, shown};
 })();

@@ -70,7 +70,7 @@
   CX.hud = W => { const k = K(), g = k.g, G = k.G, p = G.pw; if (!p) return; const wide = W >= 640, x = wide ? 360 : W - 10; g.textAlign = wide ? 'left' : 'right'; g.font = '800 ' + (wide ? 14 : 12) + 'px "Uncut Sans",system-ui,sans-serif'; const low = p.f < 1;   /* next to the coins a minute (the arcade's own label sits top right) */
     g.fillStyle = low ? '#ff6a5a' : '#9fd8f0'; g.fillText('Power ' + Math.round(p.d) + ' / ' + Math.round(p.s) + (low ? ' · machines at ' + Math.round(p.f*100) + '%' : ''), x, 24);
     const n = jamOn ? jamList.length : 0; if (jamOn) { g.fillStyle = n ? '#ff6a5a' : '#D5F367'; const jt = n ? n + ' stuck (J)' : 'Nothing stuck (J)'; if (wide) { g.font = '800 14px "Uncut Sans",system-ui,sans-serif'; g.fillText(jt, x + g.measureText('Power ' + Math.round(p.d) + ' / ' + Math.round(p.s) + (low ? ' · machines at ' + Math.round(p.f*100) + '%' : '')).width + 20, 24); } } g.textAlign = 'left'; };
-  const op0 = CX.opened; CX.opened = () => { if (op0) op0(); if (!kdOn) { kdOn = true; document.addEventListener('keydown', kd); } jamOn = false; };
+  const op0 = CX.opened; CX.opened = () => { if (op0) op0(); if (!kdOn) { kdOn = true; CX.on(document, 'keydown', kd); } jamOn = false; };
   const ld = CX.loaded; CX.loaded = G => { init(); if (ld) ld(G); if (G.pwBase == null) G.pwBase = Math.max(BASE_MIN, Math.ceil(CX.fullUse(G)*1.1)); };
   init();
 })();

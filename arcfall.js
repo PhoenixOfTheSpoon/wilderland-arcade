@@ -88,7 +88,7 @@ const HTML = `<canvas id="af-cv"></canvas>
   <p>The Hollow King has sealed himself in the keep at the top of the world. Four crown shards, held by the wardens of the four wild regions, open his gate. Take your sword and your bow.</p>
   <div class="keys">
     <b>Move</b><span>WASD or arrow keys &middot; left stick on touch. The hero faces the way you walk.</span>
-    <b>Sword</b><span>Left click or J. Tap for a wide arc. Hold, then let go, for a bigger sweep up to a full spin.</span>
+    <b>Sword</b><span>Left click or J. Tap, tap, tap: the third hit is 50% stronger. Hold, then let go, for a bigger sweep up to a full spin. Hold right after the third hit for a finisher.</span>
     <b>Bow</b><span>Hold right click (or F, K or Shift) to pull the string back, then let go to shoot. The bow locks onto the nearest enemy (you see marks around it) and the hero turns to face it. With no enemy near he shoots the way he faces. Hold longer for a stronger shot; a full pull turns the arrow gold and it goes through enemies. On touch, hold the Bow button and let go.</span>
     <b>Dash</b><span>Space or L. You cannot be hurt while dashing. The shrine sells Phase dash, which goes through trees, rocks and houses.</span>
     <b>Shrines</b><span>E to rest: heal, save, and spend coins on upgrades.</span>
@@ -112,7 +112,7 @@ const HTML = `<canvas id="af-cv"></canvas>
   <h2>How to play</h2>
   <div class="keys">
     <b>Move</b><span>WASD or arrow keys. On touch, the left stick. The hero faces the way you walk, and swings and shoots that way.</span>
-    <b>Sword</b><span>Left click or J. Tap for a wide arc. Hold, then let go, for a bigger sweep, up to a full spin.</span>
+    <b>Sword</b><span>Left click or J. Tap, tap, tap: the third hit is 50% stronger. Hold, then let go, for a bigger sweep, up to a full spin. Hold right after the third hit for a finisher.</span>
     <b>Bow</b><span>Hold right click (or F, K or Shift) to pull the string back, then let go to shoot. The bow locks onto the nearest enemy (you see marks around it) and the hero turns to face it. With no enemy near he shoots the way he faces. Hold longer for a stronger shot; a full pull turns the arrow gold and it goes through enemies. Arrows come back over time. On touch, hold the Bow button and let go.</span>
     <b>Dash</b><span>Space or L. You cannot be hurt while dashing. The shrine sells Phase dash, which goes through trees, rocks and houses.</span>
     <b>Enemies</b><span>They glow before they attack: step or dash away, then strike. A sword sweep knocks their shots out of the air.</span>
@@ -301,8 +301,8 @@ const keys = {}, mouse = {x:0, y:0, has:false}; let touchMode = false, stick = {
 const cv = $('cv'), g = cv.getContext('2d'); const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || ''); let VW = 0, VH = 0, DPR = 1, ZOOM = 1;
 const resize = () => { DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = Math.round(VW*DPR); cv.height = Math.round(VH*DPR); ZOOM = clamp(Math.min(VW, VH*1.6)/900, .62, 1.25); };
 on(window, 'resize', resize); resize();
-const swordDown = () => { if (!running || paused) return; if (P.charge < 0 && P.draw < 0) P.charge = 0; };
-const swordUp = () => { if (P.charge >= 0) { doSwing(P.charge); P.charge = -1; } };
+const swordDown = () => { if (!running || paused) return; if (P.charge < 0 && P.draw < 0) { P.charge = 0; P.fin = P.cbN == 3 && P.cbT > 0; } };
+const swordUp = () => { if (P.charge >= 0) { if (P.swCd > 0 && chargeK(P.charge) <= 0) P.buf = .2; else doSwing(P.charge); P.charge = -1; } };   /* 45z: a tap a moment too early is kept, so quick taps never drop out of the combo */
 const bowDown = () => { if (!running || paused) return; if (P.draw < 0 && P.charge < 0 && P.arrows > 0) P.draw = 0; else if (P.arrows <= 0) say('Out of arrows', P.x, P.y - 24, '#7cc7ff'); };
 const bowUp = () => { if (P.draw >= 0) { fire(P.draw); P.draw = -1; } };
 // PHASE DASH (Jonah, Dec 22: "add a 3000 coin dash through stuff skill 1/1"): with it a dash goes through trees, rocks, bushes, tents and houses. Never through water, the castle wall,
@@ -345,9 +345,14 @@ const aimAngle = k => { target = findTarget(); const e = target; if (!e) return 
 // the red corner marks round the enemy the bow is locked onto
 function drawTarget() { if (P.draw < 0 || !okT(target)) return; const e = target, R = e.r + 12 + (reduced ? 0 : Math.sin(T*8)*2), full = P.draw >= .7; g.save(); g.translate(e.x, e.y); g.lineCap = 'round'; for (const [col, w] of [['#1b1626', 6], [full ? '#ffd166' : '#fff', 3]]) { g.strokeStyle = col; g.lineWidth = w; for (let q = 0; q < 4; q++) { g.beginPath(); g.arc(0, 0, R, q*TAU/4 + .45, q*TAU/4 + 1.12); g.stroke(); } } g.restore(); }
 const chargeK = c => clamp((c - .28)/.85, 0, 1);
-function doSwing(c) { if (P.swCd > 0) return; const k = chargeK(c), a = S.up.arc + (gear.arc || 0);
-  P.swing = {t:0, dur:.2 + k*.12, ang:P.face, arc:lerp((150 + a*18)*Math.PI/180, TAU, k), rad:lerp(62 + a*7, 104 + a*9, k), dmg:Math.round(swordDmg()*lerp(1, 2.4 + (gear.spin || 0), k)), hit:new Set(), k, dir:Math.random() < .5 ? 1 : -1};
-  P.swCd = .26 + k*.2; if (k > .6 && !reduced) shake = Math.max(shake, 5); mod('swing', P.swing); }
+// 45z COMBOS (Jonah, Dec 26: "Yeah do it": tap 1-2-3 with the third hit 50% stronger, hold for a finisher). Taps within CBW seconds of each other count up: 1 goes one way, 2 comes back, 3 is a heavy hit (wider reach,
+// harder push). Holding right after the third hit makes the charged sweep a FINISHER: 50% stronger again, wider, and it stuns. Any other hold is the charged sweep as it always was. sw.n = 1, 2, 3 or 4 (finisher), for
+// the class weapons and for the combo pictures when they come (specs/arcfall-combo-art.md).
+const CBW = .9;
+function doSwing(c) { if (P.swCd > 0) return; const k = chargeK(c), a = S.up.arc + (gear.arc || 0), fin = k > 0 && !!P.fin, n = k > 0 ? (fin ? 4 : 0) : P.cbT > 0 && P.cbN < 3 ? P.cbN + 1 : 1; P.cbN = k > 0 ? 0 : n; P.cbT = k > 0 ? 0 : CBW; P.fin = false; P.buf = 0;
+  P.swing = {t:0, dur:.2 + k*.12, ang:P.face, arc:lerp((150 + a*18)*Math.PI/180, TAU, k), rad:lerp(62 + a*7, 104 + a*9, k), dmg:Math.round(swordDmg()*lerp(1, 2.4 + (gear.spin || 0), k)), hit:new Set(), k, n, dir:n == 2 || (!n && Math.random() < .5) ? -1 : 1};
+  if (n >= 3) { const sw = P.swing; sw.dmg = Math.round(sw.dmg*1.5); sw.rad *= n == 4 ? 1.2 : 1.15; sw.dur += .05; if (!reduced) shake = Math.max(shake, n == 4 ? 8 : 3); fx.push({f2:'light-wave', x:P.x + Math.cos(P.face)*sw.rad*.62, y:P.y + Math.sin(P.face)*sw.rad*.62, D:sw.rad*(n == 4 ? 1.9 : 1.3), a:P.face, t:0, life:.3}); if (n == 4) say('Finisher!', P.x, P.y - 40, '#ffd166'); }
+  P.swCd = .26 + k*.2 + (n == 3 ? .08 : 0); if (k > .6 && !reduced) shake = Math.max(shake, 5); mod('swing', P.swing); }
 function fire(d) { if (P.arrows <= 0) return; const k = clamp(d/.7, .25, 1), a = aimAngle(k); P.face = a; P.hold = .3; P.arrows--; P.shot = .22; const sh = {x:P.x + Math.cos(a)*14, y:P.y + Math.sin(a)*14, vx:Math.cos(a)*(330 + 330*k), vy:Math.sin(a)*(330 + 330*k), t:0, life:(.5 + k*.7)*(1 + (gear.range || 0)), dmg:Math.round(bowDmg()*(k >= 1 ? 1.6 : .6 + k*.4)), mine:true, pierce:(k >= 1 ? 3 : 1) + (gear.pierce || 0), hit:new Set(), r:5}; shots.push(sh); mod('shoot', sh, k); }
 // Jonah, Dec 25: "bosses barely give enough coins": five times the coins from every boss, and coin charms count for them too
 const BCOIN = 5;
@@ -435,7 +440,7 @@ function drawUps() { const tb = $('utabs'); tb.innerHTML = ''; UTABS.forEach((n,
 
 // ---------- update ----------
 function update(dt) { T += dt; let ix = (keys.d || keys.ArrowRight ? 1 : 0) - (keys.a || keys.ArrowLeft ? 1 : 0) + stick.x, iy = (keys.s || keys.ArrowDown ? 1 : 0) - (keys.w || keys.ArrowUp ? 1 : 0) + stick.y; const n = Math.hypot(ix, iy); if (n > 1) { ix /= n; iy /= n; } P.dx = ix; P.dy = iy; P.moving = n > .1;
-  P.inv -= dt; P.swCd -= dt; P.dashCd -= dt; P.shot = (P.shot || 0) - dt; P.slow = Math.max(0, (P.slow || 0) - dt); if (P.charge >= 0) P.charge += dt*(1 + (gear.quick || 0)); if (P.draw >= 0) P.draw += dt*(1 + (gear.draw || 0)); P.hold = Math.max(0, (P.hold || 0) - dt);
+  P.inv -= dt; P.swCd -= dt; if (P.cbT > 0 && P.charge < 0) P.cbT -= dt; if (P.buf > 0) { P.buf -= dt; if (P.swCd <= 0 && P.charge < 0 && P.draw < 0) doSwing(0); } P.dashCd -= dt; P.shot = (P.shot || 0) - dt; P.slow = Math.max(0, (P.slow || 0) - dt); if (P.charge >= 0) P.charge += dt*(1 + (gear.quick || 0)); if (P.draw >= 0) P.draw += dt*(1 + (gear.draw || 0)); P.hold = Math.max(0, (P.hold || 0) - dt);
   for (const e of enemies) { if (e.wasX != null && dt > 0) { e.mvx = lerp(e.mvx || 0, clamp((e.x - e.wasX)/dt, -200, 200), .2); e.mvy = lerp(e.mvy || 0, clamp((e.y - e.wasY)/dt, -200, 200), .2); } e.wasX = e.x; e.wasY = e.y; }   /* where it was, for leading arrows. Never lx/ly: those are the lunge direction, and sharing them flung lunging wardens and wolves off the map */
   if (P.arrows < quiver()) { P.arT += dt; const need = Math.max(.9, 2.6 - S.up.quiver*.35)*(P.rush > 0 ? .3 : 1); if (P.arT >= need) { P.arT = 0; P.arrows++; } }
   const tHere = terr[I(clamp(Math.floor(P.x/TS), 0, W - 1), clamp(Math.floor(P.y/TS), 0, H - 1))]; let sp = 172*(1 + (gear.spd || 0))*(P.rush > 0 ? 1.25 : 1)*(tHere == 6 ? .68 : tHere == 7 ? 1.12 : 1)*(P.slow > 0 ? .6 : 1)*(P.charge > .28 ? .55 : 1)*(P.draw >= 0 ? .5 : 1);
@@ -444,7 +449,7 @@ function update(dt) { T += dt; let ix = (keys.d || keys.ArrowRight ? 1 : 0) - (k
   if (P.draw >= 0) { target = findTarget(); if (target) P.face += clamp(angDiff(Math.atan2(target.y - P.y, target.x - P.x), P.face), -20*dt, 20*dt); } else if (!P.hold) target = null;
   if (!P.swing && P.moving && !P.hold && !(P.draw >= 0 && target)) P.face += clamp(angDiff(Math.atan2(iy, ix), P.face), -16*dt, 16*dt);   /* turns quickly toward the way he walks, never toward the cursor */
   // the sweep: it hits everything inside the arc the blade has passed so far
-  const sw = P.swing; if (sw) { sw.t += dt; const u = Math.min(1, sw.t/sw.dur), half = sw.arc/2*u + .2; for (const e of enemies) { if (sw.hit.has(e)) continue; const d = Math.hypot(e.x - P.x, e.y - P.y); if (d > sw.rad + e.r) continue; const a = Math.atan2(e.y - P.y, e.x - P.x); if (sw.arc >= TAU - .01 || Math.abs(angDiff(a, sw.ang)) <= sw.arc/2*Math.max(u, .55) + .12) { sw.hit.add(e); hurtE(e, sw.dmg, a, 260 + sw.k*220); mod('swordHit', e, sw); hitstop = Math.max(hitstop, .035); } }
+  const sw = P.swing; if (sw) { sw.t += dt; const u = Math.min(1, sw.t/sw.dur), half = sw.arc/2*u + .2; for (const e of enemies) { if (sw.hit.has(e)) continue; const d = Math.hypot(e.x - P.x, e.y - P.y); if (d > sw.rad + e.r) continue; const a = Math.atan2(e.y - P.y, e.x - P.x); if (sw.arc >= TAU - .01 || Math.abs(angDiff(a, sw.ang)) <= sw.arc/2*Math.max(u, .55) + .12) { sw.hit.add(e); hurtE(e, sw.dmg, a, 260 + sw.k*220 + (sw.n >= 3 ? 160 : 0)); if (sw.n == 4 && !e.boss && !e.rv) e.ice = Math.max(e.ice || 0, .8); mod('swordHit', e, sw); hitstop = Math.max(hitstop, .035); } }
     // bushes fall to the sword
     const tr = Math.ceil(sw.rad/TS), px = Math.floor(P.x/TS), py = Math.floor(P.y/TS); for (let y = py - tr; y <= py + tr; y++) for (let x = px - tr; x <= px + tr; x++) if (inb(x, y) && obj[I(x, y)] == 3) { const cx = (x + .5)*TS, cy = (y + .5)*TS; if (Math.hypot(cx - P.x, cy - P.y) < sw.rad && (sw.arc >= TAU - .01 || Math.abs(angDiff(Math.atan2(cy - P.y, cx - P.x), sw.ang)) < half)) { obj[I(x, y)] = 10; puff(cx, cy, BUSHC[reg[I(x, y)]] || '#6fcf6a', 8); mod('bush', x, y); if (hash(x + 3, y + 9) < .35) drops.push({x:cx, y:cy, vx:0, vy:-30, t:0, v:1 + Math.floor(hash(x, y + 5)*3), k:'coin'}); } }
     // a sweep knocks enemy shots out of the air
@@ -544,7 +549,7 @@ function drawPlayer() { g.save(); g.translate(P.x, P.y); g.fillStyle = 'rgba(0,0
   else if (P.draw >= 0) { const k = clamp(P.draw/.7, 0, 1); g.rotate(P.face); g.strokeStyle = '#8a5a2b'; g.lineWidth = 3; g.beginPath(); g.arc(12, 0, 13, -1.25, 1.25); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(16, -12); g.lineTo(16 - k*9, 0); g.lineTo(16, 12); g.stroke(); g.fillStyle = k >= 1 ? '#ffd166' : '#e8eef5'; g.fillRect(16 - k*9, -1.5, 22, 3); }
   else { g.rotate(P.face + .9); g.fillStyle = '#e8eef5'; g.strokeStyle = '#1b1626'; g.lineWidth = 2; g.beginPath(); g.rect(9, -2, 20, 4); g.fill(); g.stroke(); g.fillStyle = '#ffd166'; g.fillRect(7, -5, 3, 10); }
   g.restore(); drawCharge(); }
-function drawCharge() { drawTarget(); if (P.charge > .28) { const k = chargeK(P.charge), a = S.up.arc; g.strokeStyle = k >= 1 ? '#ffd166' : 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.beginPath(); const arc = lerp((150 + a*18)*Math.PI/180, TAU, k); g.arc(P.x, P.y, lerp(62 + a*7, 104 + a*9, k), P.face - arc/2, P.face + arc/2); g.stroke(); } }
+function drawCharge() { drawTarget(); if (P.charge > .28) { const k = chargeK(P.charge), a = S.up.arc; g.strokeStyle = P.fin ? (k >= 1 ? '#ff5d73' : '#ffb35c') : k >= 1 ? '#ffd166' : 'rgba(255,255,255,.7)'; g.lineWidth = P.fin ? 5 : 3; g.beginPath(); const arc = lerp((150 + a*18)*Math.PI/180, TAU, k); g.arc(P.x, P.y, lerp(62 + a*7, 104 + a*9, k), P.face - arc/2, P.face + arc/2); g.stroke(); } }
 function draw() { g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = W == WW ? '#3a76b3' : '#120d1c'; g.fillRect(0, 0, VW, VH); const sx = reduced ? 0 : (Math.random() - .5)*shake, sy = reduced ? 0 : (Math.random() - .5)*shake;
   g.translate(VW/2 + sx, VH/2 + sy); g.scale(ZOOM, ZOOM); g.translate(-cam.x, -cam.y); const hw = VW/2/ZOOM, hh = VH/2/ZOOM, x0 = cam.x - hw, y0 = cam.y - hh, x1 = cam.x + hw, y1 = cam.y + hh, CP = CH*TS;
   for (let cy = Math.floor(y0/CP); cy <= Math.floor(y1/CP); cy++) for (let cx = Math.floor(x0/CP); cx <= Math.floor(x1/CP); cx++) g.drawImage(chunk(cx, cy), cx*CP, cy*CP);

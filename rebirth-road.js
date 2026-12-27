@@ -33,7 +33,7 @@ const THEMES = [
 ];
 const prismTheme = n => { const h = (n*47) % 360; return {id:'prism'+n, n:'Prism Floor '+(n/100 - 2), rb:n, sw:['hsl('+h+',70%,78%)','hsl('+((h+40)%360)+',70%,70%)'], css:CHECK('hsl('+h+',65%,80%)','hsl('+((h+40)%360)+',65%,74%)')}; };
 const themeById = id => THEMES.find(t => t.id == id) || (/^prism\d+$/.test(id||'') ? prismTheme(+id.slice(5)) : null);
-R.themes = P => { const rb = rbOf(P), out = THEMES.slice(); for (let n = 300; n <= Math.max(300, rb + 100); n += 100) out.push(prismTheme(n)); return out.map(t => ({...t, ok: rb >= t.rb, on: (P.floorTheme || 'classic') == t.id})); };
+R.themes = P => { const rb = rbOf(P), out = THEMES.slice(); if (rb <= CUT) for (let n = 300; n <= Math.max(300, rb + 100); n += 100) out.push(prismTheme(n)); else { const on = +(/^prism(\d+)$/.exec(P.floorTheme || '') || [0, 0])[1], l = R.miles(rb).filter(n => n >= 300 && n % 100 == 0); if (on && !l.includes(on)) l.push(on); l.sort((a, b) => a - b).forEach(n => out.push(prismTheme(n))); } return out.map(t => ({...t, ok: rb >= t.rb, on: (P.floorTheme || 'classic') == t.id})); };
 R.theme = P => { const t = themeById(P.floorTheme || 'classic'); return t && rbOf(P) >= t.rb ? t : THEMES[0]; };
 R.floorCss = P => R.theme(P).css;
 // cabinet glow: your chosen skin, or gold cabinets with the Golden Arcade theme
@@ -47,7 +47,14 @@ const TIERS = ['massive', 'colossal', 'titanic', 'astronomical', 'cosmic', 'infi
 const tierOf = n => { if (!(n >= 1000)) return null; const k = Math.floor(Math.log10(n) + 1e-9) - 3, base = Math.pow(10, k + 3), d = n / base; return d >= 1 && d <= 9 && d === Math.floor(d) ? {k:Math.min(k, TIERS.length - 1), d, name:TIERS[Math.min(k, TIERS.length - 1)]} : null; };
 const tierMiles = upto => { const out = []; for (let k = 0; k < 12; k++) for (let d = 1; d <= 9; d++) { const m = d*Math.pow(10, k + 3); if (m <= (upto||0)) out.push(m); else { out.push(m); return out; } } return out; };
 R.tierOf = tierOf; R.TIERS = TIERS;
-R.miles = upto => { const out = BASE.slice(); for (let n = 300; n <= Math.max(500, (upto||0) + 200); n += 50) out.push(n); tierMiles(upto).forEach(m => { if (!out.includes(m)) out.push(m); }); return out.sort((a, b) => a - b); };   // 24n/24o: the next tier milestone is always shown as the big goal
+// 45z (Jonah, Dec 26: "the arcade tab takes up like 4 gb and is super laggy"): there is a milestone every 50 Rebirths for ever, so at 61 million Rebirths this list had 1.2 million numbers. It was
+// built several times on every redraw, and every one of them was also written into the save (30 MB). Above CUT the list only holds what can be SHOWN: the first ones, every tier milestone, the newest ones
+// and the next ones. Nothing is lost: what the skipped ones add up to is worked out by counting (CUT is a multiple of 100, and every milestone above it is a multiple of 50).
+const CUT = 40000, NEAR = 1500;
+R.CUT = CUT;
+const farMiles = upto => { const s = new Set(BASE); for (let n = 300; n <= 3000; n += 50) s.add(n); for (let n = Math.ceil((upto - NEAR)/50)*50; n <= upto + 200; n += 50) s.add(n); tierMiles(upto).forEach(m => s.add(m)); return [...s].sort((a, b) => a - b); };
+let mc = {u:-1, l:null};
+R.miles = upto => { if (upto > CUT) { if (mc.u !== upto) mc = {u:upto, l:farMiles(upto)}; return mc.l.slice(); } const out = BASE.slice(); for (let n = 300; n <= Math.max(500, (upto||0) + 200); n += 50) out.push(n); tierMiles(upto).forEach(m => { if (!out.includes(m)) out.push(m); }); return out.sort((a, b) => a - b); };   // 24n/24o: the next tier milestone is always shown as the big goal
 R.size = n => tierOf(n) ? tierOf(n).name : n == 100 || (n >= 300 && n % 100 == 0) ? 'huge' : [10,20,50,150,200,250].includes(n) ? 'big' : '';
 R.sizeLabel = sz => sz ? sz.toUpperCase() : '';
 const T = {
@@ -83,7 +90,7 @@ R.rewards = n => { if (T[n]) return T[n];
 const ICON = {access:'◆', title:'🏷️', song:'🎵', skin:'🕹️', start:'🎟️', avatar:'👕', pet:'🐾', quick:'🛠️', theme:'🎨', critter:'🦊', player:'🎧', mult:'✖️', decor:'🏠', charm:'🍀', emote:'💃', aura:'✨', keep:'🏗️', hometier:'🏡', autobuy:'🤖', rainbow:'🌈', statue:'🗽'};
 R.icon = n => { const r = R.rewards(n); const pri = ['access', 'statue','player','aura','pet','theme','song','title','mult']; for (const k of pri) { const x = r.find(y => y.k == k); if (x) return ICON[k]; } return r.length ? ICON[r[0].k] : '⭐'; };
 // cumulative values (Quick Start levels, % kept, % starting tickets) at a rebirth count
-const cum = (k, rb) => { let v = 0; R.miles(rb).forEach(n => { if (n <= rb) R.rewards(n).forEach(x => { if (x.k == k) v += x.v; }); }); return v; };
+const cum = (k, rb) => { if (rb > CUT) return cum(k, CUT) + (k == 'quick' ? Math.floor((rb - CUT)/100) : 0);   /* start and keep are at their caps long before CUT */ let v = 0; R.miles(rb).forEach(n => { if (n <= rb) R.rewards(n).forEach(x => { if (x.k == k) v += x.v; }); }); return v; };
 const CAP = {keep:50, start:10};
 R.text = (x, n) => { switch (x.k) {
   case 'title': return 'Title “'+x.v+'”';
@@ -112,7 +119,8 @@ R.lines = n => R.rewards(n).map(x => ({e:ICON[x.k] || '⭐', t:R.text(x, n), k:x
 
 // ---------------- what you have now ----------------
 let vc = {rb:-1, v:null};
-R.vals = P => { const rb = rbOf(P); if (vc.rb === rb) return vc.v; const v = {mult:1, critter:1, start:0, quick:0, keep:0, player:false, charm:false, aura:false, autobuy:false, rainbow:false, statue:false, access:false, titles:[]};
+let vCut = null;
+R.vals = P => { const rb = rbOf(P); if (vc.rb === rb) return vc.v; if (rb > CUT) { if (!vCut) { const keep = vc; vCut = R.vals({rebirths:CUT}); vc = keep; } const v = {...vCut, mult:Infinity /* it passes the biggest number near Rebirth 31,000; R.mult caps it, as before */, quick:vCut.quick + Math.floor((rb - CUT)/100), titles:[]}; R.miles(rb).forEach(n => { if (n <= rb) R.rewards(n).forEach(x => { if (x.k == 'title') v.titles.push(x.v); }); }); vc = {rb, v}; return v; } const v = {mult:1, critter:1, start:0, quick:0, keep:0, player:false, charm:false, aura:false, autobuy:false, rainbow:false, statue:false, access:false, titles:[]};
   R.miles(rb).forEach(n => { if (n > rb) return; R.rewards(n).forEach(x => { switch (x.k) {
     case 'mult': v.mult *= x.v; break; case 'critter': v.critter *= x.v; break; case 'start': v.start += x.v; break; case 'quick': v.quick += x.v; break; case 'keep': v.keep += x.v; break;
     case 'title': v.titles.push(x.v); break; case 'player': case 'charm': case 'aura': case 'autobuy': case 'rainbow': case 'statue': case 'access': v[x.k] = true; break; } }); });
@@ -121,7 +129,7 @@ R.mult = P => Math.min(1e300, R.vals(P).mult);
 R.critter = P => R.vals(P).critter;
 R.charm = P => R.vals(P).charm;
 R.player = P => R.vals(P).player;
-R.reachedCount = P => R.miles(rbOf(P)).filter(n => n <= rbOf(P)).length;
+R.reachedCount = P => rbOf(P) > CUT ? R.reachedCount({rebirths:CUT}) + Math.floor((rbOf(P) - CUT)/50) : R.miles(rbOf(P)).filter(n => n <= rbOf(P)).length;
 R.next = P => R.miles(rbOf(P)).find(n => n > rbOf(P));
 R.prev = P => { const r = R.miles(rbOf(P)).filter(n => n <= rbOf(P)); return r.length ? r[r.length-1] : 0; };
 R.aura = P => { if (!R.vals(P).aura || P.auraOff) return ''; const h = (rbOf(P) * 37) % 360; return 'drop-shadow(0 0 5px hsl('+h+',100%,62%)) drop-shadow(0 0 12px hsl('+((h+40)%360)+',100%,60%))'; };
@@ -138,7 +146,7 @@ R.head = (P, upg, exp) => { const after = {...P, rebirths:rbOf(P) + 1}, v = R.va
   return out; };
 // titles join the achievement title list
 const wrapTitles = () => { const A = window.WLA; if (!A || !A.titles || A._roadTitles) return; A._roadTitles = 1; const old = A.titles;
-  A.titles = P => { const have = old(P), names = new Set(have.map(x => x.n)); return [...have, ...R.vals(P).titles.filter(n => !names.has(n)).map(n => ({n, f:'road', t:0}))]; }; };
+  A.titles = P => { const have = old(P), names = new Set(have.map(x => x.n)); const own = R.vals(P).titles.filter(n => !names.has(n)), m = /^Reborn ×(\d+)$/.exec(P.title || ''); if (m && +m[1] >= 300 && +m[1] % 100 == 0 && +m[1] <= rbOf(P) && !own.includes(P.title) && !names.has(P.title)) own.push(P.title);   /* 45z: the title you wear stays yours, also when the short list skips it */ return [...have, ...own.map(n => ({n, f:'road', t:0}))]; }; };
 
 // ---------------- giving rewards (inventory items only — everything else is automatic) ----------------
 const grantPatch = (P, list) => { const patch = {}; const H = window.WLH;
@@ -147,8 +155,11 @@ const grantPatch = (P, list) => { const patch = {}; const H = window.WLH;
     if (x.k == 'decor' && H) { const h = patch.home || H.home(P); if (!h['got_'+x.id]) patch.home = {...h, ['got_'+x.id]:1, inv:{...h.inv, [x.id]:(h.inv[x.id]|0) + 1}}; }
     if (x.k == 'hometier' && H) { const h = patch.home || H.home(P); if (h.tier < H.TIERS.length - 1) patch.home = {...h, tier:h.tier + 1}; }
   }));
-  const got = {...((P.road||{}).got||{})}; list.forEach(n => got[n] = Date.now()); patch.road = {...(P.road||{}), v:1, got}; return patch; };
-R.pending = P => { const got = (P.road||{}).got || {}, rb = rbOf(P); return R.miles(rb).filter(n => n <= rb && !got[n]); };
+  const rd = R.slim(P.road || {}), got = {...(rd.got||{})}; let top = rd.top||0; list.forEach(n => { if (n > KEEP) top = Math.max(top, n); else got[n] = Date.now(); }); patch.road = {...rd, v:1, got}; if (top) patch.road.top = top; return patch; };
+// 45z: only milestones up to 1,000 can hold something that goes into an inventory, so only those are remembered one by one; above that the save keeps the highest one (road.top) instead of a million dates.
+const KEEP = 1000;
+R.slim = rd => { if (!rd || !rd.got) return rd; let top = 0; for (const k in rd.got) if (+k > KEEP && +k > top) top = +k; if (!top) return rd; const got = {}; for (const k in rd.got) if (+k <= KEEP) got[k] = rd.got[k]; return {...rd, got, top:Math.max(top, rd.top||0)}; };
+R.pending = P => { const got = (P.road||{}).got || {}, rb = rbOf(P), top = (P.road||{}).top||0; return R.miles(rb).filter(n => n <= rb && !got[n] && !(n > KEEP && n <= top)); };
 R.claimAll = (silent) => { if (!api) return; const P = api.P(); const list = R.pending(P); if (!list.length) return; api.setP(grantPatch(P, list)); if (!silent && !P.rbPopOff) queue(() => celebrate(list)); refresh(); };   // 24l: rebirth notifications off = no milestone pop-up either
 
 // ---------------- overlays (one at a time, after any rebirth/diamond celebration) ----------------
@@ -246,7 +257,7 @@ R.open = t => { if (!api) return; ensureCss(); if (t) tab = t; { const P = api.P
     if (tab == 'music') musicTab(body, P); else if (tab == 'looks') looksTab(body, P); else if (tab == 'stats') statsTab(body, P); else roadTab(body, P);
     if (tab == 'road' && (!scrolled || lastRb !== rb)) { scrolled = true; lastRb = rb; requestAnimationFrame(() => { const t = body.querySelector('.wlr-node.next') || body.querySelector('.wlr-node.done:last-of-type'); if (t) body.scrollTop = Math.max(0, t.offsetTop - body.clientHeight/2 + 40); }); } };
   ov._render = render; render(); };
-const roadTab = (body, P) => { const rb = rbOf(P), miles = R.miles(rb), narrow = window.innerWidth < 640, ROW = narrow ? 150 : 140, H = miles.length * ROW + 70, got = (P.road||{}).got || {};
+const roadTab = (body, P) => { const rb = rbOf(P), miles = R.miles(rb), narrow = window.innerWidth < 640, ROW = narrow ? 150 : 140, H = miles.length * ROW + 70, got = (P.road||{}).got || {}, top = (P.road||{}).top||0;
   const wrap = el('div', {cls:'wlr-trail', style:{height:H+'px'}});
   const pts = miles.map((n, i) => ({n, x: narrow ? (i % 2 ? 22 : 12) : 50 + (i % 2 ? 1 : -1) * (i % 4 < 2 ? 20 : 26), y: 50 + i*ROW}));
   const path = (a, b) => { let d = 'M'+pts[a].x+' '+pts[a].y; for (let i = a+1; i <= b; i++) { const p = pts[i-1], q = pts[i]; d += ' C'+p.x+' '+(p.y+ROW*.55)+' '+q.x+' '+(q.y-ROW*.55)+' '+q.x+' '+q.y; } return d; };
@@ -256,7 +267,7 @@ const roadTab = (body, P) => { const rb = rbOf(P), miles = R.miles(rb), narrow =
     '<path d="'+path(0, pts.length-1)+'" fill="none" stroke="#e8dcb8" stroke-width="14" stroke-dasharray="2 16" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'+
     (lastDone > 0 ? '<path d="'+path(0, lastDone)+'" fill="none" stroke="#F9BF01" stroke-width="14" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : '')+'</svg>';
   wrap.innerHTML = svg;
-  pts.forEach((p, i) => { const n = p.n, done = n <= rb, isNext = !done && (i == 0 || pts[i-1].n <= rb), size = R.size(n), pending = done && !got[n];
+  pts.forEach((p, i) => { const n = p.n, done = n <= rb, isNext = !done && (i == 0 || pts[i-1].n <= rb), size = R.size(n), pending = done && !got[n] && !(n > KEEP && n <= top);
     const node = el('div', {cls:'wlr-node'+(done ? ' done' : isNext ? ' next' : ' lock')+(size ? ' '+size : ''), style:{left:p.x+'%', top:p.y+'px'}, title:'Rebirth '+n},
       el('div', {cls:'wlr-node-e'}, R.icon(n)), el('div', {cls:'wlr-node-n'}, n), done ? el('div', {cls:'wlr-node-ok'}, '✓') : !isNext ? el('div', {cls:'wlr-node-ok lk'}, '🔒') : null);
     wrap.appendChild(node);
@@ -270,7 +281,7 @@ const roadTab = (body, P) => { const rb = rbOf(P), miles = R.miles(rb), narrow =
   const ni = pts.findIndex(p => p.n > rb); if (ni >= 0 && api.avImg) { const b = pts[ni], y = b.y - (narrow ? 62 : 70);
     wrap.appendChild(el('div', {cls:'wlr-you', title:'You are here: '+rb+' rebirth'+(rb==1?'':'s')+' · '+(b.n - rb)+' to go', style:{left:b.x+'%', top:y+'px'}}, el('img', {src:api.avImg(), alt:''}), el('div', null, 'YOU · '+rb))); }
   body.appendChild(wrap);
-  body.appendChild(el('div', {style:{textAlign:'center', color:'#9fb8ad', fontSize:'12px', padding:'0 0 18px'}}, 'After Rebirth 250 there’s a milestone every 50 rebirths, forever — every 100th one is HUGE.')); };
+  body.appendChild(el('div', {style:{textAlign:'center', color:'#9fb8ad', fontSize:'12px', padding:'0 0 18px'}}, 'After Rebirth 250 there’s a milestone every 50 rebirths, forever — every 100th one is HUGE.' + (rb > CUT ? ' This road shows the first ones, every tier milestone and your newest ones; you have every reward in between too.' : ''))); };
 
 // ---- Music Player tab ----
 let mView = 'all', mAddTo = 0;
@@ -360,6 +371,7 @@ R.attach = a => { api = a; ensureCss(); wrapTitles(); if (R._t) return;
   R._t = setInterval(() => { try { tick(); } catch(e) { console.error(e); } }, 1500); setTimeout(tick, 400); };
 const tick = () => { if (!api) return; const P = api.P(); if (!P || (api.ready && !api.ready())) return; wrapTitles();
   if (api.admin && api.admin()) return;
+  if (P.road && !P.road.top && rbOf(P) > KEEP) { const sl = R.slim(P.road); if (sl !== P.road) { api.setP({road:sl}); return; } }   /* 45z: a save that was read before this file was there */
   if (!P.rbAt) { api.setP({rbAt:Date.now(), rbEarned:P.earned||0}); return; }
   // the catch-up welcome shows once per device, even if an old (cloud) copy of the save without the road ever loads again
   if (!P.road) { const list = R.pending(P); api.setP(grantPatch(P, list)); let seen = false; try { seen = localStorage.getItem('wl-road-welcomed') == '1'; localStorage.setItem('wl-road-welcomed', '1'); } catch(e) {} if (list.length && !seen) queue(() => welcome(list)); return; }
