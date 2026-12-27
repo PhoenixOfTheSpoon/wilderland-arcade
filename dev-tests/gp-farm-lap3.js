@@ -26,17 +26,17 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('an old record loads unchanged: no Moon Garden yet, the picked look is kept', JSON.stringify(r.rec) == JSON.stringify(OLD) && r.skin == 'log' && r.gv == 0 && !r.mOpen && r.rOpen && r.NEED_M == 2 && r.M_LOOK == 3, r.rec);
  // the keyboard and the card
  await p.keyboard.press('h'); await p.waitForTimeout(200); c2 = await card(p); r = await H('return g');
- ok('H opens How to play on the start screen', c2 && c2.tabs == '1,0' && r.st == 'ready' && /H opens this card/.test(c2.txt) && c2.foc == '', c2 && c2.tabs);
+ ok('H opens How to play on the start screen', c2 && c2.tabs == '1,0,0' && r.st == 'ready' && /H opens this card/.test(c2.txt) && c2.foc == '', c2 && c2.tabs);
  ok('the How to play page still fits', c2 && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2 && [c2.sh, c2.ch, c2.wide]);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.keyboard.press('H'); await p.waitForTimeout(150); ok('capital H closes it and nothing starts', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
- await p.keyboard.press('H'); await p.waitForTimeout(150); c2 = await card(p); ok('capital H opens it too; locked looks are not stops for Tab', c2 && c2.live == 't0,t1,kplain,klog,ok', c2 && c2.live);
+ await p.keyboard.press('H'); await p.waitForTimeout(150); c2 = await card(p); ok('capital H opens it too; locked looks are not stops for Tab', c2 && c2.live == 't0,t1,t2,kplain,klog,ok', c2 && c2.live);
  await p.keyboard.press('Tab'); c2 = await card(p); ok('Tab goes to the first tab with a red ring', c2.foc == 't0' && /solid/.test(c2.ring) && (await H('return g.kbFoc')), [c2.foc, c2.ring]);
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press(' '); await p.waitForTimeout(150); c2 = await card(p); r = await H('return g');
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press(' '); await p.waitForTimeout(150); c2 = await card(p); r = await H('return g');   /* 45y: one more Tab, the Medals tab is a stop now */
  ok('Space on a look picks it, the card stays and the ring stays on it', c2 && c2.foc == 'kplain' && /solid/.test(c2.ring) && r.skin == 'plain' && r.rec.pk == 'plain' && r.st == 'ready', [c2 && c2.foc, r.skin]);
- await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); c2 = await card(p);
- ok('Shift+Tab goes back, Enter on the Greenhouse tab turns the page and keeps the ring there', c2 && c2.tabs == '0,1' && c2.foc == 't1' && /solid/.test(c2.ring), c2 && [c2.tabs, c2.foc]);
- ok('the Greenhouse page: four records, day and night and two looks on one line, the Moon Garden locked', c2.rrec == '900,1,0,0' && c2.gvs == '011,100' && c2.sks == 'glass0,moon0' && c2.gvRow == '4:1' && /The Moon Garden\./.test(c2.txt) && /2 lists/.test(c2.txt) && c2.live == 't0,t1,g0,go,ok' && c2.ascii, c2);
+ await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); c2 = await card(p);
+ ok('Shift+Tab goes back, Enter on the Greenhouse tab turns the page and keeps the ring there', c2 && c2.tabs == '0,1,0' && c2.foc == 't1' && /solid/.test(c2.ring), c2 && [c2.tabs, c2.foc]);
+ ok('the Greenhouse page: four records, day and night and two looks on one line, the Moon Garden locked', c2.rrec == '900,1,0,0' && c2.gvs == '011,100' && c2.sks == 'glass0,moon0' && c2.gvRow == '4:1' && /The Moon Garden\./.test(c2.txt) && /2 lists/.test(c2.txt) && c2.live == 't0,t1,t2,g0,go,ok' && c2.ascii, c2);
  ok('the Greenhouse page fits', c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide, [c2.sh, c2.ch, c2.wide]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gv="1"]', {force:true}); await p.waitForTimeout(100); r = await H('return g'); ok('the locked Moon Garden cannot be picked', r.rec.gv == null && r.gv == 0);
@@ -63,8 +63,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Enter'); r = await H('return g'); ok('the gold frame on the order board presses the order in that place', r.cur.z == 'o' && r.cur.i == 1 && r.score == s1 + 60, [r.cur, r.score, s1]);
  // H in a pause
  await H('h.pause(); return 1'); await p.waitForTimeout(450); const tl0 = await H('return g.timeLeft'); await p.keyboard.press('h'); await p.waitForTimeout(200); c2 = await card(p); r = await H('return g');
- ok('H in a pause opens the card and the day stays paused', c2 && c2.tabs == '1,0' && r.paused && r.st == 'play');
- await p.click('[data-tab="1"]'); await p.waitForTimeout(150); c2 = await card(p); ok('in a pause the Greenhouse page has no Open button', c2 && !c2.go && c2.tabs == '0,1', c2 && c2.live);
+ ok('H in a pause opens the card and the day stays paused', c2 && c2.tabs == '1,0,0' && r.paused && r.st == 'play');
+ await p.click('[data-tab="1"]'); await p.waitForTimeout(150); c2 = await card(p); ok('in a pause the Greenhouse page has no Open button', c2 && !c2.go && c2.tabs == '0,1,0', c2 && c2.live);
  await p.keyboard.press('h'); await p.waitForTimeout(150); r = await H('return g'); ok('H closes it: still paused, the clock did not move', !(await hasCard(p)) && r.paused && r.timeLeft == tl0, [r.timeLeft, tl0]);
  await p.keyboard.press(' '); await p.waitForTimeout(100); ok('Space goes on', !(await H('return g.paused')));
  // the snapshot gained only the place of each order
@@ -81,8 +81,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const list = async (gT) => { if ((await H('return g.mode')) != 'r') await H('return h.swap("r")'); await p.waitForTimeout(800); await H('h.set({overT:0}); return h.start()'); const k = (await H('return g.crops[0]')); await H(`h.set({hold:true, gDone:9, gT:${gT}, inv:{${k}:1}, orders:[{need:{${k}:1}}]}); return 1`); await p.waitForTimeout(100); await p.mouse.click(...at(B, 84, 90)); await p.waitForTimeout(150); return H('return g'); };
  await p.waitForTimeout(800); r = await list(70); ok('a second Greenhouse list opens the Moon Garden', r.rec.gg == 2 && r.rec.gb == 700 && r.mOpen && r.gv == 0 && r.rec.mg == null, r.rec);
  await p.waitForTimeout(800); await p.keyboard.press('h'); await p.waitForTimeout(200); c2 = await card(p);
- ok('H on the Greenhouse end screen opens its page; the Moon Garden is a stop for Tab now', c2 && c2.tabs == '0,1' && c2.gvs == '011,110' && c2.live == 't0,t1,g0,g1,ok', c2 && [c2.tabs, c2.gvs, c2.live]);
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); c2 = await card(p); r = await H('return g');
+ ok('H on the Greenhouse end screen opens its page; the Moon Garden is a stop for Tab now', c2 && c2.tabs == '0,1,0' && c2.gvs == '011,110' && c2.live == 't0,t1,t2,g0,g1,ok', c2 && [c2.tabs, c2.gvs, c2.live]);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); c2 = await card(p); r = await H('return g');
  ok('Tab and Enter pick the Moon Garden: night crops, a fresh start screen, the ring stays', c2 && c2.gvs == '010,111' && c2.foc == 'g1' && r.gv == 1 && r.rec.gv == 1 && r.mode == 'r' && r.st == 'ready' && r.crops.join() == 'beet,peas,blue,pepper,egg', [c2 && c2.gvs, r.gv, r.st, r.crops]);
  ok('the page still fits with everything open', c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.gvRow == '4:1', [c2.sh, c2.ch, c2.wide, c2.gvRow]);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
@@ -101,11 +101,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.click(...at(B, 84 + 310, 90)); r = await H('return g'); ok('an order that cannot be filled names the night crop', r.pops.includes('Need 2 more eggplant') && r.gDone == 0, r.pops);
  await p.mouse.click(...at(B, 84, 90)); r = await H('return g');
  ok('a full order is sold: 1 of 10; the other two keep their places and a new one takes the first', r.gDone == 1 && r.orders.length == 3 && r.inv.beet == 0 && r.pops.includes('1 of 10') && r.orders.find(o => o.need.egg == 3).s == 2 && r.orders.find(o => o.need.peas == 1 && o.need.pepper == 1 && o.need.egg == 1).s == 1 && r.orders[2].s == 0, r.orders);
- await H('h.pause(); return 1'); await p.waitForTimeout(450); await p.keyboard.press('h'); await p.waitForTimeout(150); c2 = await card(p); ok('H in a paused list opens the Greenhouse page, and day or night cannot be changed mid-list', c2 && c2.tabs == '0,1'); await p.click('[data-gv="0"]'); await p.waitForTimeout(150); r = await H('return g');
+ await H('h.pause(); return 1'); await p.waitForTimeout(450); await p.keyboard.press('h'); await p.waitForTimeout(150); c2 = await card(p); ok('H in a paused list opens the Greenhouse page, and day or night cannot be changed mid-list', c2 && c2.tabs == '0,1,0'); await p.click('[data-gv="0"]'); await p.waitForTimeout(150); r = await H('return g');
  ok('picking By day in a pause changes the next list only: this one goes on with its night crops', r.gv == 1 && r.st == 'play' && r.rec.gv == 0 && r.plots[1].c == 'egg' && r.orders.length == 3, [r.gv, r.st, r.rec.gv]);
  await p.click('[data-gv="1"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(150); await p.keyboard.press(' '); await p.waitForTimeout(350); await H('h.set({hold:true}); return 1'); r = await H('return g'); ok('back in the list', !r.paused && r.rec.gv == 1 && r.st == 'play');
  await H('h.set({gDone:9, gT:88.82, inv:{beet:1}, orders:[{need:{beet:1}}]}); return 1'); await p.mouse.click(...at(B, 84, 90)); await p.waitForTimeout(200); r = await H('return g');
- ok('the tenth order ends it: its own best time and count, the Greenhouse records untouched', r.st == 'over' && r.rec.mb == 888 && r.rec.mg == 1 && r.rec.gb == 700 && r.rec.gg == 2 && r.gNew && r.skin == 'plain', r.rec);
+ ok('the tenth order ends it: its own best time and count, the Greenhouse records untouched', r.st == 'over' && r.rec.mb == 888 && r.rec.mg == 1 && r.rec.gb == 700 && r.rec.gg == 2 && r.gNew && r.skin == 'sun', r.rec);   /* 45y: 88.8 s is a gold medal, the seventh medal point, so the Sunflower beds are put on */
  if (shot) { await p.waitForTimeout(200); await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)}); }
  r = await list(120); ok('a slower list keeps the best time', r.gv == 1 && r.rec.mb == 888 && r.rec.mg == 2 && !r.gNew, r.rec);
  r = await list(60.5); ok('the third Moon Garden list earns the Moonstone look', r.rec.mb == 605 && r.rec.mg == 3 && r.skin == 'moon' && r.newSk == 'Moonstone' && r.rec.pk == 'moon' && r.rec.gg == 2, r.rec);
@@ -132,7 +132,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: a tap sells the first order, and the waiting fourth order moves into the free place', r.score == 80 && r.orders.length >= 3 && r.orders.find(o => o.need.berry).s == 0 && r.orders.find(o => o.need.corn).s == 1, r.orders);
  await HM('h.set({timeLeft:.04, hold:false}); return 1'); await q.waitForTimeout(500); await HM('h.set({rec:{g:3, gg:2}}); return 1'); r = await HM('return g'); ok('phone: the day ends', r.st == 'over');
  await q.waitForTimeout(800); await q.touchscreen.tap(...at(MBx, ...mid(r.MB))); await q.waitForTimeout(200); await q.touchscreen.tap(...at(MBx, ...mid((await HM('return g')).HB))); await q.waitForTimeout(300); c2 = await card(q);
- ok('phone: the tap that opens the card presses nothing on it; the Greenhouse page fits the width, four on one line', c2 && c2.tabs == '0,1' && c2.l >= -1 && c2.r <= c2.iw + 1 && !c2.wide && c2.gvRow == '4:1' && c2.gvs == '011,110', c2 && [c2.l, c2.r, c2.iw, c2.wide, c2.gvRow, c2.gvs]);
+ ok('phone: the tap that opens the card presses nothing on it; the Greenhouse page fits the width, four on one line', c2 && c2.tabs == '0,1,0' && c2.l >= -1 && c2.r <= c2.iw + 1 && !c2.wide && c2.gvRow == '4:1' && c2.gvs == '011,110', c2 && [c2.l, c2.r, c2.iw, c2.wide, c2.gvRow, c2.gvs]);
  await q.waitForTimeout(200); await q.tap('[data-gv="1"]'); await q.waitForTimeout(200); r = await HM('return g'); ok('phone: a tap picks the Moon Garden', r.gv == 1 && r.mode == 'r' && r.st == 'ready');
  if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
  await q.evaluate(() => document.querySelector('[data-gp=fm-ok]').click()); await q.waitForTimeout(200);

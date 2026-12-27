@@ -20,12 +20,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: the day game, two buttons, the Greenhouse is locked', r.st == 'ready' && r.mode == 'c' && r.showMB && !r.rOpen && r.NEED_R == 3 && r.GN == 10, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, ...mid(r.MB))); await p.waitForTimeout(250); c2 = await card(p); r = await H('return g');
- ok('locked: the Greenhouse button opens its card page and nothing starts', c2 && c2.tabs == '0,1' && c2.lock && !c2.go && /finish 3 days/.test(c2.txt) && /0 of 3/.test(c2.txt) && /whole row/.test(c2.txt) && c2.rrec == '0,0,0,0' && c2.sks == 'glass0,moon0' && c2.ascii && r.st == 'ready' && r.mode == 'c' && r.helpPage == 1, [c2, r.st, r.mode]);
+ ok('locked: the Greenhouse button opens its card page and nothing starts', c2 && c2.tabs == '0,1,0' && c2.lock && !c2.go && /finish 3 days/.test(c2.txt) && /0 of 3/.test(c2.txt) && /whole row/.test(c2.txt) && c2.rrec == '0,0,0,0' && c2.sks == 'glass0,moon0' && c2.ascii && r.st == 'ready' && r.mode == 'c' && r.helpPage == 1, [c2, r.st, r.mode]);
  ok('the Greenhouse page fits without scrolling', c2 && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide, c2 && [c2.sh, c2.ch, c2.wide]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=glass]', {force:true}); await p.waitForTimeout(100); ok('the locked look cannot be picked', (await H('return g.skin')) == 'plain');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c2 = await card(p);
- ok('the How to play tab: the old page with its four looks, and it still fits', c2 && c2.tabs == '1,0' && /Water\./.test(c2.txt) && c2.sks == 'plain1,log0,stone0,gold0' && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2);
+ ok('the How to play tab: the old page with its four looks, and it still fits', c2 && c2.tabs == '1,0,0' && /Water\./.test(c2.txt) && c2.sks == 'plain1,log0,stone0,gold0' && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(300); ok('Escape closes the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'farm');
  ok('the locked Greenhouse cannot be opened by the hook either', (await H('return h.swap("r")')) === false && (await H('return g.mode')) == 'c');
@@ -123,7 +123,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: the board fits the screen', MBx.x >= -1 && MBx.x + MBx.w <= MBx.iw + 1 && r.touch, MBx);
  await q.touchscreen.tap(...at(MBx, ...mid(r.MB))); await q.waitForTimeout(200); r = await HM('return g'); ok('phone: a tap on Greenhouse opens it', r.mode == 'r' && r.st == 'ready');
  await q.touchscreen.tap(...at(MBx, ...mid(r.HB))); await q.waitForTimeout(300); c2 = await card(q);
- ok('phone: How to play there opens the Greenhouse page, it fits the width, says Tap', c2 && c2.tabs == '0,1' && /Tap one growing plant/.test(c2.txt) && c2.l >= -1 && c2.r <= c2.iw + 1 && !c2.wide && !c2.go, c2 && [c2.l, c2.r, c2.iw, c2.wide, c2.sh, c2.ch]);
+ ok('phone: How to play there opens the Greenhouse page, it fits the width, says Tap', c2 && c2.tabs == '0,1,0' && /Tap one growing plant/.test(c2.txt) && c2.l >= -1 && c2.r <= c2.iw + 1 && !c2.wide && !c2.go, c2 && [c2.l, c2.r, c2.iw, c2.wide, c2.sh, c2.ch]);
  if (shot) await q.screenshot({path:shot.replace('.png','-14.png')});
  await q.evaluate(() => document.querySelector('[data-gp=fm-ok]').click()); await q.waitForTimeout(200);
  await q.touchscreen.tap(...at(MBx, 240, 200)); await q.waitForTimeout(300); r = await HM('return g'); ok('phone: a tap starts the list', r.st == 'play' && r.mode == 'r');
