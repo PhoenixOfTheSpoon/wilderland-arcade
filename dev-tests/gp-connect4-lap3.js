@@ -160,7 +160,7 @@ const L = require('./lib.js');
    await q.evaluate(() => { [...document.querySelectorAll('[data-ov] button')].pop().click(); }); await q.waitForTimeout(400);
    await tapEl('[data-gp=help]'); await tapEl('[data-gp=c4-tab0]');
    t = await q.evaluate(() => { const c = document.querySelector('[data-gp=card]'), k = c.firstChild; return {looks:[...c.querySelectorAll('[data-look]')].map(x => x.dataset.look + x.dataset.have).join(), sh:k.scrollHeight, ch:k.clientHeight, tall:[...c.querySelectorAll('[data-look]')].map(x => Math.round(x.getBoundingClientRect().height))}; });
-   ok('phone: six discs in the card, the Clover can be picked, the page still fits', t.looks == 'leaf1,acorn1,pine0,star0,shroom0,clover1' && t.sh <= t.ch + 1, t);
+   ok('phone: seven discs in the card since 46v, the Clover can be picked, the page still fits', t.looks == 'leaf1,acorn1,pine0,star0,shroom0,clover1,ribbon0' && t.sh <= t.ch + 1, t);
    if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
    await tapEl('[data-look=clover]'); await q.evaluate(() => document.querySelector('[data-gp=ok]').click()); await q.waitForTimeout(200);
    t = await q.evaluate(() => ({look:window.Arcade._dbg.c4().look, saved:JSON.parse(localStorage.getItem('wl-c4-rec')).look, ghost:document.querySelector('[data-gp=ghost] [data-gp=mark]').dataset.mark, turn:window.Arcade._dbg.c4().turn}));

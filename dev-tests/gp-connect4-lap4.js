@@ -113,7 +113,7 @@ const sound = s => { const cols = s.split('/'); if (cols.length != K || cols.som
  // ---- two players: H opens its page ----
  await p.evaluate(() => { [...document.querySelector('[data-gp=hit]').parentElement.querySelectorAll('button')].forEach(x => { if (x.textContent == '2 players') x.click(); }); }); await p.waitForTimeout(600);
  await p.keyboard.press('h'); await p.waitForTimeout(250); c = await card(); ok('H in 2 players opens the Two players page', c && c.tabs == '001' && c.sh <= c.ch + 1, c && c.tabs);
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(100); c = await card(); ok('Tab reaches Back to one player', c.foc == 'c4-twogo', c.foc);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); /* five since 46v: the Medals tab */ await p.waitForTimeout(100); c = await card(); ok('Tab reaches Back to one player', c.foc == 'c4-twogo', c.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(700); ok('Enter presses it: Play again, the card is closed', (await G('return g.mode')) == 'play' && !(await card()));
 
  // ---- a normal game, the save and a reload ----

@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-46u', items:[
+const WN = {v:'2026-12-46v', items:[
+  ['◆', 'Connect 4: medals, the Ribbon disc and a puzzle hint', 'Connect 4 has medals now. Bronze, Silver and Gold in five places: wins, wins in a row, quick wins, rivals beaten and puzzles. They come from the records you already have, so you may own some right away. Open How to play and press Medals to see them. Six medal points earn the Ribbon disc. Stuck on a puzzle? After three tries that did not work it can show you the first drop.'],
   ['◆', 'Comet Dash: medals and Star Shots', 'Comet Dash has medals now. Bronze, Silver and Gold in five places, across all four of its games. They come from the records you already have, so you may own some right away. Open How to play and press Medals to see them. Six medal points turn your shots into gold stars. In the Star Shower, the Giant Hunt and the Gate Run the pause screen has a Give up button.'],
   ['◆', 'Arcfall on a phone', 'The map, the quest and the move buttons no longer lie on top of each other, also when you turn the phone.'],
   ['◆', 'Arcfall stays light', 'Pictures you have not seen for a while are let go, so a long session no longer eats more and more memory.'],['◆', 'Carnival Toss: medals and the Festival awning', 'Carnival Toss has medals now. Bronze, Silver and Gold in five places, across all four of its games. They come from the records you already have, so you may own some right away. Open How to play and press Medals to see them. Six medal points hang a blue Festival awning with gold stars over the booth. On a computer B pauses a game. In the three side games the pause screen has a Give up button.'],
