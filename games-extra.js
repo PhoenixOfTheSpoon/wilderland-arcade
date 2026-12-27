@@ -8,7 +8,7 @@ A.register('2048', { mount(host, api){
   const b = board(host, C.sand);
   const PAL=['#EDE9D8','#e4f7a8',C.lime,'#9fe07a',C.green,'#028a4e',C.forest,C.sky,C.blue,C.pink,C.gold,'#AB2372',C.orange,C.ink];
   let cfg={size:4,base:2,mode:'smooth'}; try{Object.assign(cfg,JSON.parse(localStorage.getItem('wl-2048-cfg'))||{});}catch(e){}
-  if(![3,4,5,6].includes(cfg.size))cfg.size=4; if(![2,3,4,5].includes(cfg.base))cfg.base=2; if(!['crawl','glide','smooth','fast'].includes(cfg.mode))cfg.mode='smooth';   /* 42v: a setting that cannot be read is the usual one */
+  if(![3,4,5,6].includes(cfg.size))cfg.size=4; if(![2,3,4,5].includes(cfg.base))cfg.base=2; if(!['crawl','glide','smooth','fast'].includes(cfg.mode))cfg.mode='smooth'; if(cfg.th!==1)cfg.th=0;   /* 42v: a setting that cannot be read is the usual one */
   const saveCfg=()=>{try{localStorage.setItem('wl-2048-cfg',JSON.stringify(cfg));}catch(e){}};
   const segs=[];
   const seg=(label,key,opts,host,onChange,guard)=>{ const wrap=el('div',{display:'flex',alignItems:'center',gap:'6px',flexShrink:0});
@@ -30,7 +30,7 @@ A.register('2048', { mount(host, api){
   let N, P, G, CELL, at, tiles=[], score=0, over=false, pending=null, movedAny=false, chances=3, hist=[], undos=0, goalV=2048, goalDone=false, helpOpen=false;
   const U2=k=>(A.upg&&A.upg[k])||0;
   const undoB=el('button',{border:'none',borderRadius:'999px',padding:'4px 10px',fontFamily:A.font,fontWeight:700,fontSize:'12px',cursor:'pointer',background:C.forest,color:'#fff',marginLeft:'8px',display:U2('undo')?'':'none'});
-  const paintUndo=()=>{undoB.innerHTML=''; const ic=el('span',{display:'inline-block',width:'13px',height:'13px',verticalAlign:'-2px',marginRight:'4px'}); ic.innerHTML=UNDO_ART; undoB.append(ic,document.createTextNode('Undo '+undos)); undoB.style.opacity=undos&&hist.length?1:.5;};
+  const paintUndo=()=>{undoB.innerHTML=''; const ic=el('span',{display:'inline-block',width:'13px',height:'13px',verticalAlign:'-2px',marginRight:'4px'}); ic.innerHTML=UNDO_ART; undoB.append(ic,document.createTextNode('Undo '+undos+(TOUCH?'':' (Z)'))); undoB.style.opacity=undos&&hist.length?1:.5;};
   const undo=()=>{ if(!undos||!hist.length)return; settle(); const h=hist.pop(); undos--; tiles.forEach(t=>t.el.remove()); tiles=[]; h.cells.forEach(x=>make(x.r,x.c,x.v)); score=h.score; over=false; api.score(score); [...b.children].forEach(x=>{ if(x.dataset&&x.dataset.splash)x.remove(); }); A.sfx('flip'); paintUndo(); };
   undoB.onclick=e=>{e.stopPropagation();undo();undoB.blur();}; row2.appendChild(undoB);
   // ---- 38p (Games Polish, lap 1): growth badges, merge feel, the goal moment, best tiles and a How to play card ----
@@ -55,7 +55,7 @@ A.register('2048', { mount(host, api){
   const saveRec=()=>{ if(recBad)return; try{localStorage.setItem('wl-2048-rec',JSON.stringify(REC));}catch(e){} };
   const bestL=el('div',{fontSize:'11px',fontWeight:700,color:C.forest,letterSpacing:'.06em',whiteSpace:'nowrap'}); bestL.dataset.gp='best';
   const paintBest=()=>{ const r=REC[rk()]; bestL.textContent=r&&r.t?'BEST TILE '+r.t:''; };
-  const noteBest=v=>{ const k=rk(), r=REC[k]||(REC[k]={t:0}); let ch=false; if(v>(r.t||0)){ if(best0>=cfg.base*cfg.base*cfg.base&&v>best0&&v<goalV){ note('NEW BEST TILE '+v); area.dataset.newbest=v; } r.t=v; ch=true; } if(v>=goalV&&!r.g){ r.g=1; ch=true; } if(ch){ saveRec(); paintBest(); } };
+  const noteBest=v=>{ const k=rk(), M0=medT(), r=REC[k]||(REC[k]={t:0}); let ch=false; if(v>(r.t||0)){ if(best0>=cfg.base*cfg.base*cfg.base&&v>best0&&v<goalV){ note('NEW BEST TILE '+v); area.dataset.newbest=v; } r.t=v; ch=true; } if(v>=goalV&&!r.g){ r.g=1; ch=true; } if(ch){ saveRec(); paintBest(); medNote(M0); } };
   const goalParty=t=>{ A.sfx('win'); const ban=el('div',{position:'absolute',left:'50%',[t.r==0?'bottom':'top']:'10px',transform:'translateX(-50%)',background:C.forest,color:'#fff',borderRadius:'999px',padding:'7px 16px',fontSize:'14px',fontWeight:700,whiteSpace:'nowrap',zIndex:8,pointerEvents:'none',boxShadow:'0 3px 0 rgba(0,0,0,.2)',transition:'opacity .5s',display:'flex',alignItems:'center',gap:'8px'});
     const ic=el('div',{width:'22px',height:'22px',flexShrink:0}); ic.innerHTML=GROW(6); ban.append(ic,el('span',{},'GOAL TILE '+goalV+'! Keep going for a bigger one')); ban.dataset.gp='goal'; area.appendChild(ban);
     setTimeout(()=>ban.style.opacity=0,2800); setTimeout(()=>ban.remove(),3400);
@@ -87,7 +87,7 @@ A.register('2048', { mount(host, api){
   let dash=false, tLeft=0, tRun=false, tLast=0, dashMv=0, tTick=0, kbd=false, best0=0;   /* 44w */
   const spOpen=()=>Object.keys(REC).some(k=>REC[k]&&REC[k].t>=64);
   const clearEnd=()=>{ if(spEnd){ spEnd.remove(); spEnd=null; } };
-  const paintSprint=()=>{ area.style.background=daily?'#C7A56C':dash?'#BF9577':'#B79A6E'; sunEl.style.display=daily?'':'none'; duskEl.style.display=dash?'':'none'; endB.textContent=daily?'My board':dash?'End dash':'End sprint';
+  const paintSprint=()=>{ area.style.background=daily?'#C7A56C':dash?'#BF9577':themeOn()?'#8C93A6':'#B79A6E'; moonEl.style.display=!sprint&&themeOn()?'':'none'; sunEl.style.display=daily?'':'none'; duskEl.style.display=dash?'':'none'; endB.textContent=daily?'My board':dash?'End dash':'End sprint';
     if(daily){ hint.textContent='DAILY GARDEN: '+dMoves+(dMoves==1?' MOVE':' MOVES'); hint.style.color=C.forest; goal.textContent='DAILY SCORE '+Math.floor(score); const r=REC[rk()]; bestL.textContent='TODAY BEST '+((r&&r.dd===dDate&&r.dt)||0); endB.style.display=''; undoB.style.display='none'; }
     else if(dash){ const sL=Math.ceil(tLeft-1e-6); hint.textContent=tRun||over?'SUNDOWN IN '+sL+' S':'MOVE TO START THE CLOCK'; hint.style.color=tRun&&sL<=10?'#B23A2E':C.forest; goal.textContent='DASH SCORE '+Math.floor(score); const r=REC[rk()]; bestL.textContent='DASH BEST '+((r&&r.tb)||0); endB.style.display=''; undoB.style.display='none'; duskEl.style.top=Math.round(74+(1-tLeft/DASH_S)*DUSK_RUN)+'px'; }
     else if(sprint){ hint.textContent=spLeft+(spLeft==1?' MOVE':' MOVES')+' LEFT'; hint.style.color=spLeft<=5?'#B23A2E':C.forest; goal.textContent='SPRINT SCORE '+Math.floor(score); const r=REC[rk()]; bestL.textContent='SPRINT BEST '+((r&&r.sp)||0); endB.style.display=''; undoB.style.display='none'; }
@@ -97,11 +97,11 @@ A.register('2048', { mount(host, api){
     kept={score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v]),hist,undos,chances,movedAny,goalDone}; sprint=true; newSprint(); };
   const leaveSprint=()=>{ if(!sprint)return; if(pending){ if(daily)settle(); else {clearTimeout(pending.to);pending=null;} } const wasD=daily&&!over; clearEnd(); tiles.forEach(t=>t.el.remove()); tiles=[]; const k=kept; kept=null; sprint=false; daily=false; dash=false; tRun=false;
     k.vals.forEach(([r,c,v])=>make(r,c,v)); score=k.score; hist=k.hist; undos=k.undos; chances=k.chances; movedAny=k.movedAny; goalDone=k.goalDone; over=false; paintUndo(); paintSprint(); note(wasD&&!dayBad?'Your daily garden waits until midnight':'Back on your own board'); };
-  const endSprint=()=>{ over=true; const sc=Math.floor(score), used=SPN-spLeft, k=rk(), r=REC[k]||(REC[k]={t:0}), old=r.sp||0, nb=sc>old; if(nb)r.sp=sc; r.sn=(r.sn||0)+1; saveRec(); paintSprint(); A.sfx(nb?'win':'over'); spEndAt=Date.now();
+  const endSprint=()=>{ over=true; const M0=medT(), sc=Math.floor(score), used=SPN-spLeft, k=rk(), r=REC[k]||(REC[k]={t:0}), old=r.sp||0, nb=sc>old; if(nb)r.sp=sc; r.sn=(r.sn||0)+1; saveRec(); paintSprint(); A.sfx(nb?'win':'over'); spEndAt=Date.now();
     spEnd=el('div',{position:'absolute',left:'8px',right:'8px',bottom:'8px',background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'14px',padding:'9px 10px 10px',zIndex:10,textAlign:'center',color:C.forest,boxShadow:'0 4px 0 rgba(0,0,0,.25)'}); spEnd.dataset.gp='sp-done';
     spEnd.append(el('div',{fontSize:'17px',fontWeight:700},nb?'NEW BEST SPRINT':'SPRINT DONE'), el('div',{fontSize:'13px',fontWeight:700,margin:'3px 0 7px'},sc+' points in '+used+' moves'+(spLeft>0?' (the board filled up)':'')+(nb?(old?', was '+old:''):', best '+old)));
     const mk=(t,gp,bgc,fg,fn)=>{ const x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',margin:'0 4px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:'pointer',background:bgc,color:fg},t); x.dataset.gp=gp; x.onclick=e=>{ e.stopPropagation(); if(Date.now()-spEndAt<700)return; fn(); }; return x; };
-    spEnd.append(mk('Sprint again','sp-again',C.gold,INK,newSprint), mk('Back to my board','sp-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
+    spEnd.append(medRow(MED[1],M0), mk('Sprint again','sp-again',C.gold,INK,newSprint), mk('Back to my board','sp-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
   // ---- 44w (Games Polish, lap 4): the Sundown Dash. 90 seconds on the board you have picked; the clock starts with the first move and stands
   // still while the card is open or the window is away. A side game like the sprint (sprint is true while it runs): no score, over, stat or edu
   // hook, no tickets, never the saved game. Own best per board (`tb`, and `tn` = dashes finished, in `wl-2048-rec`).
@@ -114,12 +114,12 @@ A.register('2048', { mount(host, api){
   const newDash=()=>{ clearEnd(); if(pending){clearTimeout(pending.to);pending=null;} tiles.forEach(t=>t.el.remove()); tiles=[]; score=0; over=false; hist=[]; undos=0; spLeft=SPN; tLeft=DASH_S; tRun=false; dashMv=0; spawn(); spawn(); if(N>=5)spawn(); paintSprint(); note('SUNDOWN DASH: '+DASH_S+' seconds'); A.sfx('blip'); };
   const startDash=()=>{ if(sprint||!dashOpen())return; if(pending)settle(); if(over)return; closeHelp();
     kept={score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v]),hist,undos,chances,movedAny,goalDone}; sprint=true; dash=true; newDash(); };
-  const endDash=()=>{ over=true; tRun=false; const sc=Math.floor(score), k=rk(), r=REC[k]||(REC[k]={t:0}), old=r.tb||0, nb=sc>old; if(nb)r.tb=sc; r.tn=(r.tn||0)+1; saveRec(); paintSprint(); A.sfx(nb?'win':'over'); spEndAt=Date.now();
+  const endDash=()=>{ over=true; tRun=false; const M0=medT(), sc=Math.floor(score), k=rk(), r=REC[k]||(REC[k]={t:0}), old=r.tb||0, nb=sc>old; if(nb)r.tb=sc; r.tn=(r.tn||0)+1; saveRec(); paintSprint(); A.sfx(nb?'win':'over'); spEndAt=Date.now();
     spEnd=el('div',{position:'absolute',left:'8px',right:'8px',bottom:'8px',background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'14px',padding:'9px 10px 10px',zIndex:10,textAlign:'center',color:C.forest,boxShadow:'0 4px 0 rgba(0,0,0,.25)'}); spEnd.dataset.gp='ds-done';
     const hd=el('div',{display:'flex',alignItems:'center',justifyContent:'center',gap:'7px',fontSize:'17px',fontWeight:700}), ic=el('div',{width:'22px',height:'22px',flexShrink:0}); ic.innerHTML=sv(DUSK_ART); hd.append(ic,el('span',{},nb?'NEW BEST DASH':tLeft>0?'THE BOARD FILLED UP':'SUNDOWN'));
     spEnd.append(hd, el('div',{fontSize:'13px',fontWeight:700,margin:'3px 0 7px'},sc+(sc==1?' point in ':' points in ')+dashMv+(dashMv==1?' move':' moves')+(tLeft>0?' with '+Math.ceil(tLeft)+' s left':'')+(nb?(old?', was '+old:''):', best '+old)));
     const mk=(t,gp,bgc,fg,fn)=>{ const x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',margin:'0 4px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:'pointer',background:bgc,color:fg},t); x.dataset.gp=gp; x.onclick=e=>{ e.stopPropagation(); if(Date.now()-spEndAt<700)return; fn(); }; return x; };
-    spEnd.append(mk('Dash again','ds-again',C.gold,INK,newDash), mk('Back to my board','ds-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
+    spEnd.append(medRow(MED[3],M0), mk('Dash again','ds-again',C.gold,INK,newDash), mk('Back to my board','ds-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
   const dashTick=()=>{ const now=Date.now(), dt=Math.min(250,now-tLast); tLast=now; if(!dash||!tRun||over||helpOpen||document.hidden)return; const was=Math.ceil(tLeft); tLeft=Math.max(0,tLeft-dt/1000);
     if(tLeft<=0){ if(pending)settle(); if(!over)endDash(); return; } const sL=Math.ceil(tLeft); if(sL!=was&&sL<=10){ try{ A.tone(sL<=3?880:660,.05,'sine',.05); }catch(e){} } paintSprint(); };
   const dashIv=setInterval(dashTick,100);
@@ -156,30 +156,60 @@ A.register('2048', { mount(host, api){
     dGoal=tiles.some(t=>!t.dead&&t.v>=goalV); saveDay(); paintSprint(); A.sfx('blip'); };
   const startDaily=()=>{ if(sprint||!dayOpen())return; if(pending)settle(); if(over)return; closeHelp();
     kept={score,vals:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v]),hist,undos,chances,movedAny,goalDone}; sprint=true; daily=true; dDate=today(); newDaily(false); };
-  const endDaily=()=>{ over=true; const sc=Math.floor(score), k=rk(), r=REC[k]||(REC[k]={t:0}), tOld=r.dd===dDate?(r.dt||0):0, aOld=r.db||0, nb=sc>aOld, nt=sc>tOld;
+  const endDaily=()=>{ over=true; const M0=medT(), sc=Math.floor(score), k=rk(), r=REC[k]||(REC[k]={t:0}), tOld=r.dd===dDate?(r.dt||0):0, aOld=r.db||0, nb=sc>aOld, nt=sc>tOld;
     if(r.dd!==dDate){ if(r.dd){ r.yd=r.dd; r.yt=r.dt||0; } r.dd=dDate; r.dt=sc; r.dc=(r.dc||0)+1; } else if(nt)r.dt=sc; if(nb)r.db=sc; r.dn=(r.dn||0)+1;
     { let q=REC._d; if(!q||typeof q!='object')q=REC._d={l:'',n:0,b:0}; if(q.l!==dDate){ q.n=q.l===prevDay(dDate)?(q.n||0)+1:1; q.l=dDate; if(q.n>(q.b||0))q.b=q.n; } } saveRec(); saveDay(true); paintSprint(); A.sfx(nb||nt?'win':'over'); spEndAt=Date.now();
     spEnd=el('div',{position:'absolute',left:'8px',right:'8px',bottom:'8px',background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'14px',padding:'9px 10px 10px',zIndex:10,textAlign:'center',color:C.forest,boxShadow:'0 4px 0 rgba(0,0,0,.25)'}); spEnd.dataset.gp='dy-done';
     const hd=el('div',{display:'flex',alignItems:'center',justifyContent:'center',gap:'7px',fontSize:'17px',fontWeight:700}), ic=el('div',{width:'22px',height:'22px',flexShrink:0}); ic.innerHTML=sv(SUN_ART); hd.append(ic,el('span',{},nb?'NEW BEST DAILY GARDEN':nt&&tOld?'YOUR BEST OF TODAY':'DAILY GARDEN DONE'));
     spEnd.append(hd, el('div',{fontSize:'13px',fontWeight:700,margin:'3px 0 7px'},sc+(sc==1?' point in ':' points in ')+dMoves+(dMoves==1?' move':' moves')+'. Today '+Math.max(sc,tOld)+', all days '+Math.max(sc,aOld)+'. Day streak '+strk().n+'.'));
     const mk=(t,gp,bgc,fg,fn)=>{ const x=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'5px 14px',margin:'0 4px',fontFamily:A.font,fontWeight:700,fontSize:'13px',cursor:'pointer',background:bgc,color:fg},t); x.dataset.gp=gp; x.onclick=e=>{ e.stopPropagation(); if(Date.now()-spEndAt<700)return; fn(); }; return x; };
-    spEnd.append(mk('Same garden again','dy-again',C.gold,INK,()=>newDaily(true)), mk('Back to my board','dy-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
+    spEnd.append(medRow(MED[2],M0), mk('Same garden again','dy-again',C.gold,INK,()=>newDaily(true)), mk('Back to my board','dy-back',C.forest,'#fff',leaveSprint)); area.appendChild(spEnd); };
   // a move that moves nothing: the board gives a small nudge (Animations on only)
   const sunEl=el('div',{position:'absolute',left:'5px',top:'74px',width:'36px',height:'36px',pointerEvents:'none',zIndex:1,display:'none'}); sunEl.dataset.gp='dy-sun'; sunEl.innerHTML=sv(SUN_ART); b.appendChild(sunEl);
   let nudgeAt=0;
   const nudge=d=>{ const now=Date.now(); if(A.lowFx||now-nudgeAt<260)return; nudgeAt=now; const dx=d=='L'?-5:d=='R'?5:0, dy=d=='U'?-5:d=='D'?5:0; area.dataset.nudge=(+area.dataset.nudge||0)+1;
     try{ area.animate([{transform:'translate(0,0)'},{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate(0,0)'}],{duration:150,easing:'ease-out'}); A.tone(150,.05,'sine',.04); }catch(e){} };
+  // ---- 46j (Games Polish, lap 5): medals. Bronze, silver and gold in five places, worked out each time from the records that already exist
+  // in `wl-2048-rec` (nothing new is stored there). A medal is the best one over all 16 boards. Every base is the same game with other numbers,
+  // so the limits of the 2s boards are turned into the same merges on the 3s, 4s and 5s boards (conv). 5 medal points open the Moonlit bed
+  // (a look for your own board; `th` in `wl-2048-cfg`). Medals give no points and no tickets.
+  const MNM=['','Bronze','Silver','Gold'], MFILL=['#EDE9D8','#C98A4B','#C9CED6','#F9BF01'], TH_NEED=5;
+  const MEDAL=m=>sv('<path d="M6.5 1.5h4.5l2.5 8H9z" fill="'+(m?'#B23A2E':'#D9D4C3')+'"/><path d="M17.5 1.5H13l-2.5 8H15z" fill="'+(m?'#3E6FA3':'#D9D4C3')+'"/><circle cx="12" cy="15" r="7" fill="'+MFILL[m]+'"'+(m?'':' stroke-dasharray="2.4 3"')+'/>'+(m?'<circle cx="12" cy="15" r="4.7" fill="none" stroke-width="1"/><path d="M12 12l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z" fill="#FBF7EE" stroke-width="1"/>':''));
+  const MOON_ART='<path d="M14.5 3.5a8.6 8.6 0 1 0 6.3 14.2A7.6 7.6 0 0 1 14.5 3.5z" fill="#F6E3A1"/><path d="M4.5 3.5v3M3 5h3M20 5.5v2.4M18.8 6.7h2.4" fill="none"/>';
+  const F2=(bs,L)=>{ let q=0; for(let j=2;j<=L;j++)q+=Math.pow(2,L-j)*Math.pow(bs,j)/10; return q; };
+  const conv=(T,bs)=>{ if(bs==2)return T; let out=0; for(let L=16;L>=2;L--){ const f=F2(2,L); while(T>=f-1e-9){ T-=f; out+=F2(bs,L); } } return Math.min(2e6,Math.round(out)); };   /* a score never goes over 2,000,000 */
+  const rv=(n,bs,f)=>{ const r=REC[n+'x'+bs], v=r&&typeof r=='object'?+r[f]:0; return isFinite(v)&&v>0?v:0; };
+  const LV={3:[6,7,8],4:[8,9,10],5:[9,10,11],6:[10,11,12]}, GL2={3:[28,65,150],4:[150,350,780],5:[350,780,1740],6:[780,1740,3800]};
+  const MED=[
+    {k:'tile',n:'Tall Pines',d:'the biggest tile on your own board',lim:(n,bs)=>LV[n].map(L=>Math.pow(bs,L)),val:(n,bs)=>rv(n,bs,'t')},
+    {k:'sp',n:'Seed Sprint',d:'your best sprint',lim:(n,bs)=>[40,48,54].map(x=>conv(x,bs)),val:(n,bs)=>rv(n,bs,'sp')},
+    {k:'day',n:'Daily Garden',d:'your best garden of all days',lim:(n,bs)=>GL2[n].map(x=>conv(x,bs)),val:(n,bs)=>rv(n,bs,'db')},
+    {k:'dash',n:'Sundown Dash',d:'your best dash',lim:(n,bs)=>[100,200,350].map(x=>conv(x,bs)),val:(n,bs)=>rv(n,bs,'tb')},
+    {k:'streak',n:'Day Streak',d:'your longest row of garden days',one:1,lim:()=>[2,4,7],val:()=>{ const q=REC._d; if(!q||typeof q!='object')return 0; const v=Math.max(+q.b||0,+q.n||0); return isFinite(v)&&v>0?v:0; }}];
+  const tierOn=(e,n,bs)=>{ const v=e.val(n,bs), l=e.lim(n,bs); return v>=l[2]?3:v>=l[1]?2:v>=l[0]?1:0; };
+  const medalOf=e=>{ if(e.one)return tierOn(e,4,2); let m=0; for(const n of [3,4,5,6])for(const bs of [2,3,4,5])m=Math.max(m,tierOn(e,n,bs)); return m; };
+  const medT=()=>MED.map(medalOf), mPts=()=>medT().reduce((a,x)=>a+x,0);
+  const themeOn=()=>cfg.th===1&&mPts()>=TH_NEED;
+  const moonEl=el('div',{position:'absolute',left:'439px',top:'72px',width:'36px',height:'36px',pointerEvents:'none',zIndex:1,display:'none'}); moonEl.dataset.gp='md-moon'; moonEl.innerHTML=sv(MOON_ART); b.appendChild(moonEl);
+  // the tiers are read BEFORE a record moves (M0); returns the medals that went up, and sounds two notes for them
+  const medSay=M0=>{ const M1=medT(), ups=[]; MED.forEach((e,i)=>{ if(M1[i]>M0[i])ups.push([e,M1[i]]); }); if(ups.length){ area.dataset.medal=ups.map(u=>u[0].k+u[1]).join(','); const p0=M0.reduce((a,x)=>a+x,0), p1=M1.reduce((a,x)=>a+x,0); ups.open=p0<TH_NEED&&p1>=TH_NEED; try{ A.tone(660,.1,'triangle',.05,.25); A.tone(990,.16,'triangle',.05,.37); }catch(x){} } return ups; };
+  const medNote=M0=>{ const ups=medSay(M0); if(!ups.length)return; note(MNM[ups[0][1]].toUpperCase()+' MEDAL: '+ups[0][0].n.toUpperCase()); if(ups.open)setTimeout(()=>{ if(!sprint&&!helpOpen)note('NEW: the Moonlit bed, on the Medals page'); },2500); };
+  const medLine=e=>{ const m=medalOf(e), l=e.lim(cfg.size,cfg.base); return m>=3?'Gold medal.':(m?MNM[m]+' medal. ':'')+MNM[m+1]+' at '+l[m]+(e.one?' days.':' on this board.'); };
+  // the medal line of an end card: the medal of that side game, and what is new
+  const medRow=(e,M0)=>{ const ups=medSay(M0), mine=ups.find(u=>u[0]===e), other=ups.filter(u=>u[0]!==e).map(u=>' '+u[0].n+': '+MNM[u[1]]+' medal!').join('');
+    const d=el('div',{display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',fontSize:'12.5px',fontWeight:700,margin:'-2px 0 7px'}), ic=el('div',{width:'20px',height:'20px',flexShrink:0}); ic.innerHTML=MEDAL(medalOf(e)); d.dataset.gp='md-row'; d.dataset.m=medalOf(e); d.dataset.fresh=mine?1:0;
+    d.append(ic,el('span',{},(mine?'New: the '+MNM[mine[1]]+' medal!':medLine(e))+other+(ups.open?' The Moonlit bed is open (Medals page).':''))); return d; };
   let helpEl=null, helpPage=0;
   const closeHelp=()=>{ helpOpen=false; if(helpEl){helpEl.remove();helpEl=null;} };
   const ring=x=>{ if(!helpEl)return; helpEl.querySelectorAll('[data-live]').forEach(q=>{ q.style.outline=q===x?'3px solid #B23A2E':'none'; q.style.outlineOffset='2px'; q.dataset.ring=q===x?1:0; }); if(x){ try{x.focus();}catch(e){} } else { const fe=document.activeElement; if(fe&&helpEl.contains(fe)){ try{fe.blur();}catch(e){} } } };
-  const openHelp=pg=>{ if(helpOpen)return; if(pending)settle(); helpOpen=true; helpPage=pg==1?1:pg==2?2:0;
+  const openHelp=pg=>{ if(helpOpen)return; if(pending)settle(); helpOpen=true; helpPage=pg==1?1:pg==2?2:pg==3?3:0;
     helpEl=el('div',{position:'absolute',inset:0,background:'rgba(1,40,30,.55)',zIndex:30,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:'inherit'}); helpEl.dataset.gp='card';
     const card=el('div',{background:'#FBF7EE',border:'3px solid '+INK,borderRadius:'16px',padding:'10px 14px',width:'456px',maxHeight:'470px',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'});
     card.onclick=e=>e.stopPropagation(); helpEl.onclick=closeHelp; helpEl.addEventListener('pointerdown',()=>{ kbd=false; ring(null); });
     const line=(h,t)=>{ const d=el('div',{fontSize:'12.5px',lineHeight:1.3,margin:'0 0 5px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
     { const head=el('div',{display:'flex',alignItems:'center',justifyContent:'space-between',margin:'0 0 5px'}), tabs=el('div',{display:'flex',background:'rgba(1,86,64,.15)',borderRadius:'999px',padding:'2px',gap:'2px'});
-      [['Rules',0],['Daily Garden',1],['Sundown Dash',2]].forEach(([t,i])=>{ const on=helpPage==i, x=el('button',{border:'none',borderRadius:'999px',padding:'2px 10px',fontFamily:A.font,fontWeight:700,fontSize:'12px',lineHeight:'16px',cursor:'pointer',whiteSpace:'nowrap',background:on?C.forest:'transparent',color:on?'#fff':C.forest},t); x.dataset.tab=i; x.dataset.on=on?1:0; x.dataset.live=1; x.onclick=e=>{ e.stopPropagation(); if(helpPage==i)return; const kb=kbd; closeHelp(); openHelp(i); A.sfx('blip'); if(kb){ kbd=true; ring(helpEl.querySelector('[data-tab="'+i+'"]')); } }; tabs.appendChild(x); });
-      head.append(el('div',{fontSize:'17px',fontWeight:700,lineHeight:'20px'},helpPage==2?'Sundown Dash':helpPage?'Daily Garden':'How to play'),tabs); card.appendChild(head); }
+      [['Rules',0],['Daily Garden',1],['Sundown Dash',2],['Medals',3]].forEach(([t,i])=>{ const on=helpPage==i, x=el('button',{border:'none',borderRadius:'999px',padding:'2px 8px',fontFamily:A.font,fontWeight:700,fontSize:'12px',lineHeight:'16px',cursor:'pointer',whiteSpace:'nowrap',background:on?C.forest:'transparent',color:on?'#fff':C.forest},t); x.dataset.tab=i; x.dataset.on=on?1:0; x.dataset.live=1; x.onclick=e=>{ e.stopPropagation(); if(helpPage==i)return; const kb=kbd; closeHelp(); openHelp(i); A.sfx('blip'); if(kb){ kbd=true; ring(helpEl.querySelector('[data-tab="'+i+'"]')); } }; tabs.appendChild(x); });
+      head.append(el('div',{fontSize:'17px',fontWeight:700,lineHeight:'20px'},helpPage==3?'Medals':helpPage==2?'Sundown Dash':helpPage?'Daily Garden':'How to play'),tabs); card.appendChild(head); }
     const ok=el('button',{border:'none',borderRadius:'999px',padding:'6px 22px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:'pointer',background:C.forest,color:'#fff'},'Got it'); ok.dataset.gp='ok'; ok.dataset.live=1; ok.onclick=closeHelp;
     if(helpPage==1){ const td=today(), r=REC[rk()]||{}, w=dayOpen()?dayWait():null, bd=cfg.size+' x '+cfg.size+', '+cfg.base+'s';
       const pic=el('div',{display:'flex',alignItems:'center',gap:'10px',margin:'0 0 7px',background:'#F6E3A1',border:'2px solid '+INK,borderRadius:'12px',padding:'6px 10px'}), ic=el('div',{width:'38px',height:'38px',flexShrink:0}); ic.innerHTML=sv(SUN_ART); pic.dataset.gp='dy-pic';
@@ -217,7 +247,20 @@ A.register('2048', { mount(host, api){
       const can=dashOpen()&&!over&&!sprint, db=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'4px 16px',fontFamily:A.font,fontWeight:700,fontSize:'14px',cursor:can?'pointer':'default',background:can?C.gold:'#EDE9D8',color:INK,opacity:can?1:.6},dash?'The dash is on':daily?'Leave the garden first':sprint?'End the sprint first':!dashOpen()?'Sundown Dash: locked':over?'Start a new board first':'Start a Sundown Dash'); db.dataset.gp='ds-start'; db.dataset.can=can?1:0; if(can)db.dataset.live=1; db.onclick=()=>{ if(can)startDash(); };
       const rw=el('div',{display:'flex',justifyContent:'center',alignItems:'center',gap:'10px',margin:'8px 0 0'}); rw.append(ok,db); card.appendChild(rw);
       helpEl.appendChild(card); b.appendChild(helpEl); return; }
-    line('Move.',(TOUCH?'Swipe the board, or use the arrow keys, W A S D or I J K L.':'Arrow keys, W A S D, I J K L, or drag the board with the mouse.')+' Tiles slide as far as they can.');
+    if(helpPage==3){ const M=medT(), pts=M.reduce((a,x)=>a+x,0), bd=cfg.size+' x '+cfg.size+', '+cfg.base+'s';
+      const pic=el('div',{display:'flex',alignItems:'center',gap:'10px',margin:'0 0 6px',background:'#F6E3A1',border:'2px solid '+INK,borderRadius:'12px',padding:'5px 10px'}), ic=el('div',{width:'34px',height:'34px',flexShrink:0}); ic.innerHTML=MEDAL(3); pic.dataset.gp='md-pic';
+      pic.append(ic,el('div',{fontSize:'12.5px',fontWeight:700,lineHeight:1.3},'Bronze, silver and gold in five places. They come from your records on this device, so what you did before counts. No points, no tickets.')); card.appendChild(pic);
+      MED.forEach((e,i)=>{ const m=M[i], l=e.lim(cfg.size,cfg.base), v=e.val(cfg.size,cfg.base), row=el('div',{display:'flex',alignItems:'center',gap:'8px',background:'#EDE9D8',border:'1.5px solid '+INK,borderRadius:'10px',padding:'3px 8px',margin:'0 0 4px'}), mi=el('div',{width:'28px',height:'28px',flexShrink:0}), tx=el('div',{fontSize:'12px',lineHeight:1.3,minWidth:0});
+        mi.innerHTML=MEDAL(m); row.dataset.md=e.k; row.dataset.m=m; row.dataset.v=v; row.dataset.lim=l.join(',');
+        const h=el('div',{}); h.append(el('b',{},e.n+': '+(m?MNM[m]+' medal':'no medal yet')),document.createTextNode(' for '+e.d+'.'));
+        tx.append(h,el('div',{},e.one?'Days in a row: '+l.join(' / ')+'. Your longest: '+(v||'-')+'.':'On the '+bd+' board: '+l.join(' / ')+'. Your best here: '+(v||'-')+'.')); row.append(mi,tx); card.appendChild(row); });
+      const can=pts>=TH_NEED, on=themeOn(), pr=el('div',{display:'flex',alignItems:'center',gap:'8px',fontSize:'12.5px',fontWeight:700,margin:'6px 0 0'}), mo=el('div',{width:'24px',height:'24px',flexShrink:0}); mo.innerHTML=sv(MOON_ART); pr.dataset.gp='md-pts'; pr.dataset.n=pts;
+      const tb=el('button',{border:'2px solid '+INK,borderRadius:'999px',padding:'3px 12px',fontFamily:A.font,fontWeight:700,fontSize:'12.5px',cursor:can?'pointer':'default',background:can?(on?C.forest:C.gold):'#EDE9D8',color:can&&on?'#fff':INK,opacity:can?1:.6,whiteSpace:'nowrap',marginLeft:'auto'},can?(on?'Moonlit bed: on':'Moonlit bed: off'):'Moonlit bed: '+TH_NEED+' medal points'); tb.dataset.gp='md-theme'; tb.dataset.can=can?1:0; tb.dataset.on=on?1:0; if(can)tb.dataset.live=1;
+      tb.onclick=e=>{ e.stopPropagation(); if(!can)return; cfg.th=cfg.th===1?0:1; saveCfg(); paintSprint(); const kb=kbd; closeHelp(); openHelp(3); A.sfx('blip'); if(kb){ kbd=true; ring(helpEl.querySelector('[data-gp="md-theme"]')); } };
+      pr.append(mo,el('span',{},'Medal points: '+pts+' of '+MED.length*3+'. A night look for your own board.'),tb); card.appendChild(pr);
+      const rw=el('div',{display:'flex',justifyContent:'center',alignItems:'center',gap:'10px',margin:'8px 0 0'}); rw.append(ok); card.appendChild(rw);
+      helpEl.appendChild(card); b.appendChild(helpEl); return; }
+    line('Move.',(TOUCH?'Swipe the board, or use the arrow keys, W A S D or I J K L.':'Arrow keys, W A S D, I J K L, or drag the board with the mouse.')+' Tiles slide as far as they can.'+(U2('undo')&&!TOUCH?' Z takes a move back.':''));
     line('Merge.','Two tiles with the same number that bump together become one tile, '+cfg.base+' times as big. Each merge scores a tenth of the new tile.');
     line('Goal.','Make the goal tile shown at the top right, then keep going. The game ends when the board is full and nothing can merge.');
     line('Boards.','SIZE and BASE start a new board (small is harder). MOVE only changes how fast the tiles slide.');
@@ -295,7 +338,8 @@ A.register('2048', { mount(host, api){
     if(e.key=='Escape'||e.key=='Enter'||((e.key=='h'||e.key=='H')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat)){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } else if(kmap[e.key.length==1?e.key.toLowerCase():e.key]){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } return; }
     if((e.key=='h'||e.key=='H')&&!e.metaKey&&!e.ctrlKey&&!e.altKey){ if(e.repeat||(over&&!sprint))return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); openHelp(daily?1:dash?2:0); kbd=true; ring(helpEl&&helpEl.querySelector('[data-gp=ok]')); return; }   /* 44w: H is read inside this game only; not over a Learning question or the end screen */
     if(sprint&&over){ if(e.key=='Enter'||e.key=='Escape'){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(e.repeat||Date.now()-spEndAt<700)return; if(e.key=='Enter'){ if(daily)newDaily(true); else if(dash)newDash(); else newSprint(); } else leaveSprint(); } return; }
-    if(e.metaKey||e.ctrlKey||e.altKey)return; const d=kmap[e.key.length==1?e.key.toLowerCase():e.key]; if(!d)return;
+    if(e.metaKey||e.ctrlKey||e.altKey)return; if(e.key=='z'||e.key=='Z'){ if(sprint||over||!U2('undo'))return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(!e.repeat)undo(); return; }   /* 46j: Z is read inside this game only, with the Undo upgrade */
+    const d=kmap[e.key.length==1?e.key.toLowerCase():e.key]; if(!d)return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(!e.repeat||(cfg.mode!='glide'&&cfg.mode!='crawl'))move(d); };
   window.addEventListener('keydown',kd,true);
   const TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
@@ -313,7 +357,8 @@ A.register('2048', { mount(host, api){
   if(RS&&!okBoard(RS)){ badRS=RS; try{console.warn('2048: the saved board cannot be read; it is kept as it is');}catch(e){} reset(); }
   else if(RS&&RS.vals){ cfg.size=RS.size; cfg.base=RS.base; segs.forEach(p=>p()); reset(); tiles.forEach(t=>t.el.remove()); tiles=[]; RS.vals.forEach(([r,c,v])=>make(r,c,v)); score=RS.score; api.score(score); movedAny=true; goalDone=tiles.some(t=>t.v>=goalV); if(tiles.length)noteBest(Math.max(...tiles.map(t=>t.v))); }
   else reset();
-  A._dbg=A._dbg||{}; A._dbg.g2048=()=>({size:N,base:cfg.base,score,over,goalV,goalDone,helpOpen,rec:REC,recKey:rk(),sprint,spLeft,spOpen:spOpen(),movedAny,daily,dGoal,dMoves,dSeed,dDate,dayBad,dayOpen:dayOpen(),helpPage,today:today(),badRS:!!badRS,nudges:+area.dataset.nudge||0,dash,tLeft,tRun,dashMv,dashOpen:dashOpen(),chains:+area.dataset.chains||0,newBest:+area.dataset.newbest||0,streak:strk(),kbd,startDash:()=>startDash(),setT:n=>{ tLeft=n; paintSprint(); },setDay:t=>{ dayFake=t; },startDaily:()=>startDaily(),help:pg=>{ closeHelp(); openHelp(pg); },setLeft:n=>{ spLeft=n; paintSprint(); },move:d=>move(d),tiles:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v,t.st]),
+  paintSprint();
+  A._dbg=A._dbg||{}; A._dbg.g2048=()=>({size:N,base:cfg.base,score,over,goalV,goalDone,helpOpen,rec:REC,recKey:rk(),sprint,spLeft,spOpen:spOpen(),movedAny,daily,dGoal,dMoves,dSeed,dDate,dayBad,dayOpen:dayOpen(),helpPage,today:today(),badRS:!!badRS,nudges:+area.dataset.nudge||0,dash,tLeft,tRun,dashMv,dashOpen:dashOpen(),chains:+area.dataset.chains||0,newBest:+area.dataset.newbest||0,streak:strk(),kbd,medals:medT(),pts:mPts(),theme:themeOn(),th:cfg.th,lims:MED.map(e=>e.lim(cfg.size,cfg.base)),undo:()=>undo(),startDash:()=>startDash(),setT:n=>{ tLeft=n; paintSprint(); },setDay:t=>{ dayFake=t; },startDaily:()=>startDaily(),help:pg=>{ closeHelp(); openHelp(pg); },setLeft:n=>{ spLeft=n; paintSprint(); },move:d=>move(d),tiles:tiles.filter(t=>!t.dead).map(t=>[t.r,t.c,t.v,t.st]),
     set:vals=>{ if(pending)settle(); tiles.forEach(t=>t.el.remove()); tiles=[]; vals.forEach(([r,c,v])=>make(r,c,v)); over=false; movedAny=true; }});
   return ()=>{window.removeEventListener('keydown',kd,true); window.removeEventListener('pointerup',dragUp,true); window.removeEventListener('pointercancel',dragUp,true); if(pending)clearTimeout(pending.to); clearInterval(dashIv); if(A._dbg)delete A._dbg.g2048;};
 }});
