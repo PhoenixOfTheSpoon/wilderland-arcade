@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-46w', items:[
+const WN = {v:'2026-12-47a', items:[
+  ['◆', 'Arcfall: wave 100', 'The Endless Horde has an end now. Somebody sits on a throne at wave 100. It is not a fair fight.'],
+  ['◆', 'Arcfall: jumping', 'In the throne room, Q jumps.'],
   ['◆', 'Arcfall: real combos', 'Sword, daggers, scythe, staff and bow each have four attacks of their own now, in the colour of your weapon, with a burst on the third hit.'],
   ['◆', 'Arcfall: Serpentine Escape', 'A new snake, a new lake, new platforms and splashes.'],
   ['◆', 'Arcfall: Tier 11', 'Ascended rivals walk the kingdom. They only come when you are Ascended or level 400.'],
