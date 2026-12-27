@@ -896,23 +896,35 @@ A.register('stack', { mount(host, api){
   const rn = k => { const v = Number(REC[k]); return v === v && v > 0 && v < 1e15 ? Math.floor(v) : 0; };
   const saveRec = () => { if (recBad) return; try { localStorage.setItem('wl-stack-rec', JSON.stringify(REC)); } catch(e) {} };
   const up = (k, v) => { if (v > rn(k)) REC[k] = Math.floor(v); }, inc = (k, n) => { REC[k] = rn(k) + (n || 1); };
-  const SK = [{k:'pine', n:'Pine Planks', need:0}, {k:'birch', n:'Birch', need:15}, {k:'moss', n:'Mossy Logs', need:40}, {k:'gold', n:'Gold Star', need:80}, {k:'drift', n:'Driftwood', need:3, m:1}, {k:'cedar', n:'Cedar', need:3, m:2}];   // looks, earned by the most lines cleared in one game
-  const has = e => (e.m == 2 ? rn('sg') : e.m ? rn('jg') : rn('bl')) >= e.need;   // 44l: an m:2 look is earned by finished sprints;   // 42p: an m look is earned by cleared Log Jams
+  // 46d (Games Polish, lap 4): bronze, silver and gold medals in the three games, worked out each time from records that already exist (nothing new is stored)
+  const MD = [{k:'c', n:'Timber Stack', rec:'bs', lim:[1500, 6000, 15000]}, {k:'j', n:'Log Jam', rec:'jb', lim:[1800, 1050, 600], lo:1}, {k:'s', n:'Sawmill Sprint', rec:'sb', lim:[2400, 1500, 1000], lo:1}], MN = ['', 'Bronze', 'Silver', 'Gold'], NEED_M = 5;
+  const medalOf = e => { const v = rn(e.rec); let m = 0; if (v) e.lim.forEach((L, i) => { if (e.lo ? v <= L : v >= L) m = i + 1; }); return m; };
+  const fmtN = v => String(v).replace(/\B(?=(\d{3})+$)/g, ',');
+  const mPts = () => MD.reduce((a, e) => a + medalOf(e), 0);   // bronze 1, silver 2, gold 3
+  const SK = [{k:'pine', n:'Pine Planks', need:0}, {k:'birch', n:'Birch', need:15}, {k:'moss', n:'Mossy Logs', need:40}, {k:'gold', n:'Gold Star', need:80}, {k:'drift', n:'Driftwood', need:3, m:1}, {k:'cedar', n:'Cedar', need:3, m:2}, {k:'iron', n:'Ironwood', need:NEED_M, m:3}];   // looks, earned by the most lines cleared in one game
+  const has = e => (e.m == 3 ? mPts() : e.m == 2 ? rn('sg') : e.m ? rn('jg') : rn('bl')) >= e.need;   // 44l: an m:2 look is earned by finished sprints;   // 42p: an m look is earned by cleared Log Jams
   const skNow = () => { const e = SK.find(q => q.k == REC.sk); return e && has(e) ? e.k : 'pine'; };
   let skin = skNow(), helpOpen = false, helpEl = null, overT = 0, pops = [], parts = [], shT = 0, newSk = '', pb0 = rn('bs'), saidBest = false, ban = null, banQ = [], flashes = [], trail = null, lockFx = null, sawFx = 0, sawMsgT = 0, badSave = null, quizDie = false, rf = 0, re = 0, rs = 0, dbgHold = false, pd = null, tm = 0;
   let mode = 'c', pausedF = false, readyT = 0, jT = 0, jEnd = 0, jWon = false, jNew = false, helpPage = 0, bgJ = null;   // 42p (Games Polish, lap 2): pause, Log Jam
   const pop = (x, y, txt, col) => { pops.push({x:Math.max(BX + 40, Math.min(BX + CW*S - 40, x)), y:Math.max(BY + 20, y), txt, c:col || '#FBF7EE', t:1}); if (pops.length > 8) pops.shift(); };
   let saidLog = []; const say = (txt, sub) => { saidLog.push(txt); if (saidLog.length > 12) saidLog.shift(); if (banQ.length < 4) banQ.push({txt, sub:sub || ''}); };
   const spark = (x, y, n, col) => { if (low()) return; for (let i = 0; i < n; i++) parts.push({x, y, vx:(Math.random() - .5)*260, vy:-40 - Math.random()*190, t:.5, c:col || '#F6D45A', r:1.6 + Math.random()*2}); if (parts.length > 140) parts.splice(0, parts.length - 140); };
+  let newMd = 0, fallFx = null, bgT = [];
+  const gotMedal = (e, m0, p0) => { const m1 = medalOf(e); if (m1 <= m0) return; newMd = m1; say(MN[m1].toUpperCase() + ' MEDAL', e.n); try { A.tone(660, .1, 'triangle', .05, .25); A.tone(990, .16, 'triangle', .05, .37); } catch(x) {}
+    if (p0 < NEED_M && mPts() >= NEED_M) { REC.sk = 'iron'; skin = 'iron'; newSk = 'Ironwood'; say('NEW LOOK', 'Ironwood'); } };
+  // the rows above a cleared row are seen falling into place (looks only: the rules have already moved them; Animations on only)
+  const fallSet = full => { if (low()) { fallFx = null; return; } const keep = [], n = full.length, sh = Array(CH).fill(0); for (let r = 0; r < CH; r++) if (!full.includes(r)) keep.push(r); for (let r = n; r < CH; r++) sh[r] = r - keep[r - n]; fallFx = {sh, t:.24}; };
+  const tierOf = () => mode != 'c' ? 0 : level >= 7 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0;
   // the hooks the old rule lines call: they only count, draw and make sound
-  const onClear = (full, n, pts) => { flashes.push({rows:full.slice(), t:.38}); lockFx = null; pop(BX + CW*S/2, BY + full[0]*S, '+' + A.fmt(pts), n >= 4 ? '#F6D45A' : '#FBF7EE');
+  const onClear = (full, n, pts) => { flashes.push({rows:full.slice(), t:.38}); lockFx = null; fallSet(full); pop(BX + CW*S/2, BY + full[0]*S, '+' + A.fmt(pts), n >= 4 ? '#F6D45A' : '#FBF7EE');
     full.forEach(r => { for (let i = 0; i < 5; i++) spark(BX + (i*2 + 1)*S, BY + r*S + S/2, 2, n >= 4 ? '#F6D45A' : '#FBF7EE'); }); if (n >= 2 && !low()) shT = Math.min(.3, .08*n);
     try { A.tone(520 + n*90, .08, 'triangle', .05); } catch(e) {}
     inc('ln', n); if (n >= 4) { inc('f4'); rf++; } let got = null;
     if (!A.immortal) { const pb = rn('bl'); up('bl', lines); up('lv', level); for (const e of SK) if (e.need && !e.m && lines >= e.need && pb < e.need) got = e; }
     if (got) { REC.sk = got.k; skin = got.k; newSk = got.n; say('NEW LOOK', got.n); }
     saveRec(); };
-  const onScore = () => { if (!A.immortal && pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST SCORE'); } };
+  const onScore = () => { if (!A.immortal && pb0 > 0 && score > pb0 && !saidBest) { saidBest = true; say('NEW BEST SCORE'); }
+    if (!A.immortal && mode == 'c') { const e = MD[0], m0 = medalOf(e); if (m0 < 3 && score >= e.lim[m0]) { const p0 = mPts(); up('bs', score); gotMedal(e, m0, p0); saveRec(); } } };   // 46d: the score that earns a medal is written down at once (records only go up)
   const endRun = () => { overT = .7; inc('g'); if (!A.immortal) { up('bs', score); up('bl', lines); up('lv', level); } saveRec(); if (!low()) shT = .3; };
 
   // ---- the rules (the old lines; banners go through say(), the hooks are marked 40e) ----
@@ -928,7 +940,7 @@ A.register('stack', { mount(host, api){
       if (A.learnOn() && chances>0) { chances--; quizzing = true; quizDie = true; A.quiz(host,'STACKED OUT: ANSWER FOR A SECOND CHANCE',ok=>{ quizzing = false; quizDie = false; edu(ok); if (ok) { for (let i=0;i<5;i++) { grid.pop(); grid.unshift(Array(CW).fill(0)); } say('SECOND CHANCE','Five rows cleared'); if (!fits(cur.m,cur.x,cur.y)) die(); } else die(); }); }
       else die(); } };
   const reset = () => { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); if (mode == 'j') jamFill(); score = 0; lines = 0; level = 1; saws = mode != 'c' ? 0 : 1+A.U('saw'); rep = null; pausedF = false; readyT = 0; jT = 0; jEnd = 0; jWon = false; jNew = false; hold = null; canHold = true; bag = []; next = [draw7(),draw7(),draw7()]; resumed = false;
-    rf = 0; re = 0; rs = 0; newSk = ''; pb0 = rn('bs'); saidBest = false; ban = null; banQ = []; pops = []; parts = []; flashes = []; trail = null; lockFx = null; sawFx = 0; sawMsgT = 0;
+    rf = 0; re = 0; rs = 0; newSk = ''; newMd = 0; fallFx = null; pb0 = rn('bs'); saidBest = false; ban = null; banQ = []; pops = []; parts = []; flashes = []; trail = null; lockFx = null; sawFx = 0; sawMsgT = 0;
     spawnP(); if (mode == 'c') api.score(0); };
   const clearLines = () => { const full = []; for (let r=0;r<CH;r++) if (grid[r].every(v=>v)) full.push(r); if (!full.length) return;
     if (mode == 'j') return clearJ(full);   // 42p
@@ -955,7 +967,7 @@ A.register('stack', { mount(host, api){
     if (mode == 'c') onScore(); lock(); };
   const doHold = () => { if (!canHold) return A.sfx('bad'); const k = cur.k; if (hold) spawnP(hold); else spawnP(); hold = k; canHold = false; A.sfx('flip'); };
   const saw = () => { if (mode != 'c') { pop(BX + CW*S/2, BY + 60, mode == 'j' ? 'No saws in a Log Jam' : 'No saws in a sprint', '#F2B0A0'); return A.sfx('bad'); } if (saws<=0) { pop(BX + CW*S/2, BY + CH*S - 30, 'No saws left', '#F2B0A0'); return A.sfx('bad'); } saws--; grid.pop(); grid.unshift(Array(CW).fill(0)); while (!fits(cur.m,cur.x,cur.y) && cur.y>-2) cur.y--; score += 50*level; api.score(score); A.tone(300,.2,'sawtooth',.05); say('SAWED', saws + (saws == 1 ? ' saw left' : ' saws left'));
-    rs++; inc('sw'); sawFx = .42; lockFx = null; pop(BX + CW*S/2, BY + CH*S - 30, '+' + A.fmt(50*level)); for (let i = 0; i < 6; i++) spark(BX + (i*2 - 1)*S + S, BY + CH*S - 6, 2, '#E8C98A'); onScore(); /* 40e */ };
+    rs++; inc('sw'); sawFx = .42; lockFx = null; fallSet([CH - 1]); pop(BX + CW*S/2, BY + CH*S - 30, '+' + A.fmt(50*level)); for (let i = 0; i < 6; i++) spark(BX + (i*2 - 1)*S + S, BY + CH*S - 6, 2, '#E8C98A'); onScore(); /* 40e */ };
   const tick = dt => { dropT += dt; const iv = mode != 'c' ? .5 : Math.max(.05,.8*Math.pow(.84,level-1))*A.D(1.25,1,.8);
     if (sawMsgT > 0) { sawMsgT -= dt; if (sawMsgT <= 0) say('+1 SAW', TOUCH ? 'The Saw button cuts off the bottom row' : 'Press X to saw off the bottom row'); }
     if (dbgHold) return;
@@ -971,12 +983,13 @@ A.register('stack', { mount(host, api){
       q.fillStyle = '#E8823F'; q.beginPath(); q.moveTo(11, 3.2); q.quadraticCurveTo(17.5, 9.5, 16.4, 14.2); q.quadraticCurveTo(15.6, 18.8, 11, 18.8); q.quadraticCurveTo(6.2, 18.8, 5.6, 14.2); q.quadraticCurveTo(5.2, 11.4, 7.6, 9.2); q.quadraticCurveTo(8.2, 11.6, 9.4, 11); q.quadraticCurveTo(9, 6.6, 11, 3.2); q.closePath(); q.fill(); q.stroke();
       q.fillStyle = '#F6D45A'; q.beginPath(); q.moveTo(11.2, 10.4); q.quadraticCurveTo(14, 13.4, 13.4, 15.4); q.quadraticCurveTo(12.8, 17.4, 11, 17.4); q.quadraticCurveTo(8.8, 17.4, 8.6, 15.2); q.quadraticCurveTo(8.6, 13.2, 11.2, 10.4); q.closePath(); q.fill(); q.restore(); return; }
     if (k == 'G') { q.fillStyle = col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill(); q.fillStyle = '#B9A888'; q.beginPath(); q.arc(11, 11, 7.2, 0, 7); q.fill(); q.strokeStyle = INK; q.lineWidth = 1.3; q.stroke(); q.strokeStyle = '#8C7B62'; q.lineWidth = 1.2; q.beginPath(); q.arc(11, 11, 4.3, 0, 7); q.stroke(); q.fillStyle = '#6E5F49'; q.beginPath(); q.arc(11, 11, 1.5, 0, 7); q.fill(); q.restore(); return; }   // 42p: a jammed log, seen from its end
-    q.fillStyle = sk == 'birch' ? mix(col, '#FBF7EE', .5) : sk == 'drift' ? mix(col, '#CFC8B8', .42) : sk == 'cedar' ? mix(col, '#B4573C', .3) : col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill();
+    q.fillStyle = sk == 'birch' ? mix(col, '#FBF7EE', .5) : sk == 'drift' ? mix(col, '#CFC8B8', .42) : sk == 'cedar' ? mix(col, '#B4573C', .3) : sk == 'iron' ? mix(col, '#3B302B', .42) : col; rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.fill();
     q.fillStyle = 'rgba(255,255,255,.3)'; q.fillRect(3.6, 3.2, 14.8, 2.4); q.fillStyle = 'rgba(0,0,0,.13)'; q.fillRect(1.6, 16.6, 18.8, 3.4);
     if (sk == 'birch') { q.fillStyle = col; q.fillRect(1.6, 17, 18.8, 3.2); q.fillStyle = 'rgba(43,42,38,.7)'; q.fillRect(4, 8, 6, 1.8); q.fillRect(12.5, 11.6, 5.5, 1.8); q.fillRect(6, 14, 3.4, 1.6); }
     else if (sk == 'moss') { q.fillStyle = 'rgba(0,0,0,.16)'; q.fillRect(4, 11.4, 14, 1.8); q.fillRect(6, 15, 10, 1.6); q.fillStyle = '#4F8A4A'; q.beginPath(); q.moveTo(1.6, 1.6 + 3); q.lineTo(1.6, 7.4); q.quadraticCurveTo(4.5, 9.6, 7.2, 7.2); q.quadraticCurveTo(10.6, 9.8, 13.6, 7.2); q.quadraticCurveTo(17, 9.6, 20.4, 7.2); q.lineTo(20.4, 4.6); q.quadraticCurveTo(20.4, 1.6, 17.4, 1.6); q.lineTo(4.6, 1.6); q.quadraticCurveTo(1.6, 1.6, 1.6, 4.6); q.closePath(); q.fill(); q.fillStyle = '#7DB878'; q.fillRect(4.4, 3, 5, 1.6); q.fillRect(12.6, 3.4, 4, 1.5); }
     else if (sk == 'drift') { q.strokeStyle = 'rgba(43,42,38,.42)'; q.lineWidth = 1.3; q.lineCap = 'round'; q.beginPath(); q.moveTo(4, 9); q.quadraticCurveTo(8, 6.6, 11, 9); q.quadraticCurveTo(14, 11.4, 18, 9); q.moveTo(4, 14.6); q.quadraticCurveTo(7, 12.6, 10, 14.6); q.stroke(); q.fillStyle = 'rgba(43,42,38,.5)'; q.beginPath(); q.ellipse(14.6, 14.4, 2.3, 1.5, 0, 0, 7); q.fill(); q.fillStyle = 'rgba(255,255,255,.55)'; q.beginPath(); q.ellipse(14.6, 14.4, 1, .6, 0, 0, 7); q.fill(); }
     else if (sk == 'cedar') { q.save(); rr(q, 1.6, 1.6, 18.8, 18.8, 3.2); q.clip(); q.strokeStyle = 'rgba(43,42,38,.3)'; q.lineWidth = 1.5; q.lineCap = 'round'; q.beginPath(); for (let i = 0; i < 4; i++) { q.moveTo(-1 + i*6.5, 20); q.lineTo(5 + i*6.5, 8.4); } q.stroke(); q.restore(); q.fillStyle = '#F2C9A0'; q.fillRect(4.2, 6.6, 13.6, 1.5); }   // 44l
+    else if (sk == 'iron') { q.fillStyle = 'rgba(43,42,38,.62)'; q.fillRect(1.6, 9.2, 18.8, 4.6); q.fillStyle = 'rgba(255,255,255,.16)'; q.fillRect(1.6, 9.2, 18.8, 1); q.fillStyle = '#D9DCDF'; [5.2, 11, 16.8].forEach(x => { q.beginPath(); q.arc(x, 11.6, 1.25, 0, 7); q.fill(); }); }   // 46d: dark wood with an iron band and three rivets
     else if (sk == 'gold') { q.strokeStyle = '#F6D45A'; q.lineWidth = 1.7; rr(q, 3.1, 3.1, 15.8, 15.8, 2.4); q.stroke(); q.fillStyle = '#FBF7EE'; starAt(q, 11, 11.3, 4.2); q.fill(); }
     else { q.fillStyle = 'rgba(0,0,0,.16)'; q.fillRect(4, 8.4, 14, 1.8); q.fillRect(6, 13, 10, 1.8); }
     q.restore(); };
@@ -985,6 +998,14 @@ A.register('stack', { mount(host, api){
     q.fillStyle = '#EDEFF1'; q.beginPath(); q.arc(0, 0, R*.5, 0, 7); q.fill(); q.fillStyle = '#9A6A3A'; q.beginPath(); q.arc(0, 0, R*.22, 0, 7); q.fill(); q.stroke(); q.restore(); };
   const mini = (q, k, x, y, s, sk) => { const m = SH[k]; m.forEach((row, r) => row.forEach((v, cc) => { if (v) cellAt(q, x + cc*s, y + r*s, k, sk, s/22); })); };
   const box = (q, x, y, W, H, label) => { q.fillStyle = INK; rr(q, x - 2.5, y - 2.5, W + 5, H + 5, 11.5); q.fill(); q.fillStyle = '#FBF7EE'; rr(q, x, y, W, H, 9); q.fill(); if (label) { q.fillStyle = '#015640'; q.font = '700 11px ' + A.font; q.textAlign = 'left'; q.fillText(label, x + 9, y + 16); } };
+  // 46d: a medal (two ribbon tails, a bronze, silver or gold disc with an inner ring and a small pine); m 0 is its empty dashed place
+  const MC = [[], ['#C98A52', '#8E5A30'], ['#C9CCD1', '#868C95'], ['#E8C24A', '#A9831F']];
+  const medalAt = (q, x, y, R, m) => { q.save(); q.translate(x, y); q.lineJoin = 'round'; q.lineWidth = Math.max(1.4, R*.16);
+    if (!m) { q.strokeStyle = '#9A9482'; q.setLineDash([R*.36, R*.3]); q.beginPath(); q.arc(0, 0, R*.9, 0, 7); q.stroke(); q.setLineDash([]); q.restore(); return; }
+    q.strokeStyle = INK; [[-1, '#C9584A'], [1, '#4F6F9A']].forEach(([sd, col]) => { q.fillStyle = col; q.beginPath(); q.moveTo(sd*R*.05, -R*.6); q.lineTo(sd*R*.55, -R*2.05); q.lineTo(sd*R*1.1, -R*2.05); q.lineTo(sd*R*.62, -R*.6); q.closePath(); q.fill(); q.stroke(); });
+    q.fillStyle = MC[m][0]; q.beginPath(); q.arc(0, 0, R, 0, 7); q.fill(); q.stroke(); q.strokeStyle = MC[m][1]; q.lineWidth = Math.max(1, R*.11); q.beginPath(); q.arc(0, 0, R*.7, 0, 7); q.stroke();
+    q.fillStyle = MC[m][1]; q.beginPath(); q.moveTo(0, -R*.5); q.lineTo(R*.36, R*.18); q.lineTo(-R*.36, R*.18); q.closePath(); q.fill(); q.fillRect(-R*.08, R*.18, R*.16, R*.24); q.restore(); };
+  const medalLine = (e, m) => st == 'dead' && newMd ? 'New: the ' + MN[newMd].toLowerCase() + ' medal!' : m >= 3 ? 'You hold the gold medal in ' + e.n + '.' : 'Next: the ' + MN[m + 1].toLowerCase() + ' medal, ' + (e.lo ? 'a time of ' + fmtT(e.lim[m]) + ' or less' : fmtN(e.lim[m]) + ' points');
   const PX = 256, PW = 210;
   // ---- 42p (Games Polish, lap 2): the pause, and LOG JAM (a second game with its own records; it pays nothing and is never saved) ----
   // 44l (Games Polish, lap 3): three buttons in a row; own key repeat; a step up when turning on the ground; SAWMILL SPRINT (20 lines against the clock, own records, pays nothing, never saved); the Cedar timber; H, Tab and Enter on the card
@@ -997,22 +1018,22 @@ A.register('stack', { mount(host, api){
   const jLeft = () => grid.reduce((a, r) => a + (r.some(v => v == 'G') ? 1 : 0), 0);
   const jamFill = gaps => { let last = -1; for (let i = 0; i < JR; i++) { let gp; if (gaps) gp = gaps[i]; else do { gp = Math.floor(Math.random()*CW); } while (gp == last); last = gp; grid[CH - JR + i] = Array.from({length:CW}, (_, x) => x == gp ? 0 : 'G'); } };
   const fmtT = t => { t = Math.max(0, Math.round(t)); const m = Math.floor(t/600), s = Math.floor(t/10) % 60; return m + ':' + (s < 10 ? '0' : '') + s + '.' + (t % 10); };
-  const endJ = won => { st = 'dead'; overT = .7; jWon = won; jNew = false; newSk = ''; inc('jt');
+  const endJ = won => { const e3 = MD[1], m0 = medalOf(e3), p0 = mPts(); st = 'dead'; overT = .7; jWon = won; jNew = false; newSk = ''; newMd = 0; inc('jt');
     if (won) { const t = Math.max(1, Math.round(jT*10)), had = rn('jg'), e = SK.find(q => q.m); jEnd = t; inc('jg'); if (!rn('jb') || t < rn('jb')) { REC.jb = t; jNew = true; }   // the best time is the LOWEST: set here, never through up()
-      if (had < e.need && rn('jg') >= e.need) { REC.sk = e.k; skin = e.k; newSk = e.n; } A.sfx('win'); say(jNew ? 'BEST TIME' : 'JAM CLEARED', fmtT(t)); }
+      if (had < e.need && rn('jg') >= e.need) { REC.sk = e.k; skin = e.k; newSk = e.n; } A.sfx('win'); say(jNew ? 'BEST TIME' : 'JAM CLEARED', fmtT(t)); gotMedal(e3, m0, p0); }
     else A.sfx('over');
     saveRec(); if (!low()) shT = .3; };
-  const clearJ = full => { const b4 = jLeft(); full.forEach(r => { grid.splice(r,1); grid.unshift(Array(CW).fill(0)); }); const n = full.length, left = jLeft(); lines += n; flashes.push({rows:full.slice(), t:.38}); lockFx = null;
+  const clearJ = full => { const b4 = jLeft(); full.forEach(r => { grid.splice(r,1); grid.unshift(Array(CW).fill(0)); }); const n = full.length, left = jLeft(); lines += n; flashes.push({rows:full.slice(), t:.38}); lockFx = null; fallSet(full);
     full.forEach(r => { for (let i = 0; i < 5; i++) spark(BX + (i*2 + 1)*S, BY + r*S + S/2, 2, '#BFE3EA'); }); if (n >= 2 && !low()) shT = Math.min(.3, .08*n);
     A.sfx(n >= 4 ? 'win' : 'point'); try { A.tone(520 + n*90, .08, 'triangle', .05); } catch(e) {}
     if (left < b4) pop(BX + CW*S/2, BY + full[0]*S, left ? left + (left == 1 ? ' jam row left' : ' jam rows left') : 'Jam cleared', '#BFE3EA');
     if (!left) endJ(true); };
-  const endS = won => { st = 'dead'; overT = .7; jWon = won; jNew = false; newSk = ''; inc('sr');
+  const endS = won => { const e3 = MD[2], m0 = medalOf(e3), p0 = mPts(); st = 'dead'; overT = .7; jWon = won; jNew = false; newSk = ''; newMd = 0; inc('sr');
     if (won) { const t = Math.max(1, Math.round(jT*10)), had = rn('sg'), e = SK.find(q => q.m == 2); jEnd = t; inc('sg'); if (!rn('sb') || t < rn('sb')) { REC.sb = t; jNew = true; }   // the best time is the LOWEST: set here, never through up()
-      if (had < e.need && rn('sg') >= e.need) { REC.sk = e.k; skin = e.k; newSk = e.n; } A.sfx('win'); say(jNew ? 'BEST TIME' : 'SPRINT DONE', fmtT(t)); }
+      if (had < e.need && rn('sg') >= e.need) { REC.sk = e.k; skin = e.k; newSk = e.n; } A.sfx('win'); say(jNew ? 'BEST TIME' : 'SPRINT DONE', fmtT(t)); gotMedal(e3, m0, p0); }
     else A.sfx('over');
     saveRec(); if (!low()) shT = .3; };
-  const clearS = full => { full.forEach(r => { grid.splice(r,1); grid.unshift(Array(CW).fill(0)); }); const n = full.length, b4 = lines; lines += n; const left = Math.max(0, SN - lines); flashes.push({rows:full.slice(), t:.38}); lockFx = null;
+  const clearS = full => { full.forEach(r => { grid.splice(r,1); grid.unshift(Array(CW).fill(0)); }); const n = full.length, b4 = lines; lines += n; const left = Math.max(0, SN - lines); flashes.push({rows:full.slice(), t:.38}); lockFx = null; fallSet(full);
     full.forEach(r => { for (let i = 0; i < 5; i++) spark(BX + (i*2 + 1)*S, BY + r*S + S/2, 2, '#F6E3A1'); }); if (n >= 2 && !low()) shT = Math.min(.3, .08*n);
     A.sfx(n >= 4 ? 'win' : 'point'); try { A.tone(520 + n*90, .08, 'triangle', .05); } catch(e) {}
     pop(BX + CW*S/2, BY + full[0]*S, left ? left + (left == 1 ? ' line left' : ' lines left') : 'Sprint done', '#F6E3A1');
@@ -1028,29 +1049,33 @@ A.register('stack', { mount(host, api){
   const lockAt = (q, x, y) => { q.strokeStyle = INK; q.lineWidth = 2.2; q.beginPath(); q.arc(x, y - 3, 4, Math.PI, 0); q.stroke(); q.fillStyle = '#E2B84A'; q.lineWidth = 1.8; rr(q, x - 6, y - 3, 12, 9.5, 2); q.fill(); q.stroke(); q.fillStyle = INK; q.beginPath(); q.arc(x, y + 1.6, 1.4, 0, 7); q.fill(); };
   const pauseAt = (q, x, y, r) => { q.fillStyle = '#F6E3A1'; q.strokeStyle = INK; q.lineWidth = 2.4; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); q.stroke(); q.fillStyle = INK; rr(q, x - r*.42, y - r*.45, r*.28, r*.9, 1); q.fill(); rr(q, x + r*.14, y - r*.45, r*.28, r*.9, 1); q.fill(); };
   // the still parts are drawn once: dusk backdrop with pines, the wooden frame of the board, the paper panels
-  const paint = j => { const SP = j == 2, bg = document.createElement('canvas'); { const dpr = window.devicePixelRatio || 1; bg.width = w*dpr; bg.height = h*dpr; const q = bg.getContext('2d'); q.scale(dpr, dpr);
-    const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, SP ? '#8A6549' : j ? '#3F6672' : '#3D6455'); gr.addColorStop(1, SP ? '#45302A' : j ? '#22404B' : '#27443A'); q.fillStyle = gr; q.fillRect(0, 0, w, h);
-    q.fillStyle = SP ? '#5E4234' : j ? '#2C4D57' : '#2F5043'; for (let i = 0; i < 9; i++) { const x = 6 + i*60, hh = 120 + (i*47) % 70, wd = hh*.3; q.beginPath(); q.moveTo(x, h - hh); q.lineTo(x + wd, h); q.lineTo(x - wd, h); q.closePath(); q.fill(); }
+  const paint = (j, tr) => { const SP = j == 2, TS = [null, ['#5E5570', '#2E3044', '#3A3A52', '#302E40', '#2B293A'], ['#27364F', '#141C2C', '#1C2A3A', '#1E2838', '#1A2332'], ['#1F4A4A', '#141C2C', '#16303A', '#1B3034', '#182B2F']][tr || 0], bg = document.createElement('canvas'); { const dpr = window.devicePixelRatio || 1; bg.width = w*dpr; bg.height = h*dpr; const q = bg.getContext('2d'); q.scale(dpr, dpr);
+    const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, TS ? TS[0] : SP ? '#8A6549' : j ? '#3F6672' : '#3D6455'); gr.addColorStop(1, TS ? TS[1] : SP ? '#45302A' : j ? '#22404B' : '#27443A'); q.fillStyle = gr; q.fillRect(0, 0, w, h);
+    q.fillStyle = TS ? TS[2] : SP ? '#5E4234' : j ? '#2C4D57' : '#2F5043'; for (let i = 0; i < 9; i++) { const x = 6 + i*60, hh = 120 + (i*47) % 70, wd = hh*.3; q.beginPath(); q.moveTo(x, h - hh); q.lineTo(x + wd, h); q.lineTo(x - wd, h); q.closePath(); q.fill(); }
     q.fillStyle = INK; rr(q, BX - 9, BY - 9, CW*S + 18, CH*S + 18, 9); q.fill(); q.fillStyle = '#9A6A3A'; rr(q, BX - 6.5, BY - 6.5, CW*S + 13, CH*S + 13, 7); q.fill();
     q.fillStyle = 'rgba(255,255,255,.16)'; q.fillRect(BX - 4, BY - 5.5, CW*S + 8, 1.6); q.fillStyle = INK; q.fillRect(BX - 2, BY - 2, CW*S + 4, CH*S + 4);
-    for (let x = 0; x < CW; x++) { q.fillStyle = SP ? (x % 2 ? '#3B2F2A' : '#352A26') : j ? (x % 2 ? '#284550' : '#243F49') : (x % 2 ? '#2A3A33' : '#26352F'); q.fillRect(BX + x*S, BY, S, CH*S); }
+    for (let x = 0; x < CW; x++) { q.fillStyle = TS ? (x % 2 ? TS[3] : TS[4]) : SP ? (x % 2 ? '#3B2F2A' : '#352A26') : j ? (x % 2 ? '#284550' : '#243F49') : (x % 2 ? '#2A3A33' : '#26352F'); q.fillRect(BX + x*S, BY, S, CH*S); }
     if (SP) { for (let r = 1; r < 4; r++) { const y = BY + CH*S - r*5*S; q.fillStyle = 'rgba(246,227,161,.2)'; for (let x = 0; x < CW*S; x += 12) q.fillRect(BX + x + 2, y - 1, 7, 2); q.fillStyle = 'rgba(246,227,161,.34)'; q.font = '700 10px ' + A.font; q.textAlign = 'right'; q.fillText(String(r*5), BX + CW*S - 4, y - 5); } }   // 44l: a measure on the sprint board, every five rows
     if (j == 1) { q.strokeStyle = 'rgba(191,227,234,.13)'; q.lineWidth = 1.6; q.lineCap = 'round'; for (let r = 0; r < 14; r++) for (let x = 0; x < 3; x++) { const wx = BX + 14 + x*74 + (r % 2)*30, wy = BY + 26 + r*31; q.beginPath(); q.moveTo(wx, wy); q.quadraticCurveTo(wx + 7, wy - 5, wx + 14, wy); q.quadraticCurveTo(wx + 21, wy + 5, wx + 28, wy); q.stroke(); } }
-
+    // 46d: the sky behind Timber Stack changes with the level: late dusk from level 3, night with stars and a moon from 5, northern lights from 7 (looks only)
+    if (tr == 3) { [['rgba(125,200,150,.10)', 70, 26], ['rgba(125,190,200,.08)', 150, 34], ['rgba(150,200,125,.07)', 250, 22]].forEach(([col, y0, th]) => { q.fillStyle = col; q.beginPath(); q.moveTo(BX, BY + y0); for (let x = 0; x <= CW*S; x += 11) q.lineTo(BX + x, BY + y0 + Math.sin(x/34 + y0)*12); for (let x = CW*S; x >= 0; x -= 11) q.lineTo(BX + x, BY + y0 + th + Math.sin(x/41 + y0)*10); q.closePath(); q.fill(); }); }
+    if (tr >= 2) { q.fillStyle = 'rgba(251,247,238,.3)'; for (let i = 0; i < 30; i++) { q.beginPath(); q.arc(BX + 6 + (i*53) % (CW*S - 12), BY + 8 + (i*97) % (CH*S - 16), i % 4 ? .8 : 1.3, 0, 7); q.fill(); } q.fillStyle = 'rgba(251,247,238,.55)'; for (let i = 0; i < 9; i++) { q.beginPath(); q.arc(PX + 8 + (i*47) % 150, 318 + (i*29) % 50, i % 3 ? .9 : 1.4, 0, 7); q.fill(); }
+      q.fillStyle = '#F1E9C9'; q.strokeStyle = INK; q.lineWidth = 2.2; q.beginPath(); q.arc(PX + PW - 30, 341, 13, 0, 7); q.fill(); q.stroke(); q.fillStyle = 'rgba(43,42,38,.14)'; q.beginPath(); q.arc(PX + PW - 34, 337, 3, 0, 7); q.arc(PX + PW - 25, 345, 2.2, 0, 7); q.fill(); }
     q.fillStyle = 'rgba(255,255,255,.035)'; for (let r = 1; r < CH; r++) q.fillRect(BX, BY + r*S - .5, CW*S, 1);
     box(q, PX, 14, 100, 178, 'NEXT'); box(q, PX + 110, 14, 100, 84, TOUCH ? 'HOLD' : 'HOLD (C)'); box(q, PX + 110, 108, 100, 84, SP ? 'LINES LEFT' : j ? 'JAM ROWS' : TOUCH ? 'SAWS' : 'SAWS (X)'); box(q, PX, 202, PW, 104, ''); box(q, PX, 376, PW, 90, '');
     q.fillStyle = '#015640'; q.font = '600 11.5px ' + A.font; q.textAlign = 'left';
     (TOUCH ? ['Swipe left or right: move', 'Tap the board or swipe up: turn', 'Swipe down: lower', j ? 'Buttons below: drop, hold' : 'Buttons below: drop, hold, saw', 'Round button: pause'] : ['Arrows or A / D: move', 'Up or W: turn, Z: turn back', 'Down or S: lower, Space: drop', j ? 'C or Shift: hold' : 'C or Shift: hold, X: saw', 'Enter or the round button: pause']).forEach((s, i) => q.fillText(s, PX + 10, 392 + i*17, i < 2 ? PW - 50 : PW - 18)); } return bg; };
   const bg = paint(0);
   const overlay = (big, list, col, al) => { g.fillStyle = 'rgba(1,62,48,' + (al || .84) + ')'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = col || '#D5F367'; g.font = '700 34px ' + A.font; const y0 = h/2 - 70 - list.length*11; A.FT(g, big, w/2, y0);
+    { const e = MD[mode == 'j' ? 1 : mode == 's' ? 2 : 0], m = medalOf(e); medalAt(g, w/2, y0 - 50, 14, m); g.font = '600 13.5px ' + A.font; const ml = medalLine(e, m), mw = Math.min(w - 24, g.measureText(ml).width + 28); g.fillStyle = 'rgba(1,48,38,.9)'; rr(g, w/2 - mw/2, h - 73, mw, 25, 12.5); g.fill(); g.fillStyle = '#F6E3A1'; A.FT(g, ml, w/2, h - 56, w - 36); }   // 46d
     g.fillStyle = '#fff'; g.font = '500 15px ' + A.font; list.forEach((s, i) => A.FT(g, s, w/2, y0 + 34 + i*23, w - 24));
     const hx = hb(); g.fillStyle = INK; rr(g, hx.x - 2.5, hx.y - 2.5, hx.w + 5, hx.h + 5, 20); g.fill(); g.fillStyle = '#FBF7EE'; rr(g, hx.x, hx.y, hx.w, hx.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, TOUCH ? 'How to play' : 'How to play (H)', hx.x + hx.w/2, hx.y + 23);
     if (showMB()) { const open = mode == 'j' || jOpen(); g.fillStyle = INK; rr(g, MB.x - 2.5, MB.y - 2.5, MB.w + 5, MB.h + 5, 20); g.fill(); g.fillStyle = open ? '#F6E3A1' : '#E4DFCC'; rr(g, MB.x, MB.y, MB.w, MB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, mode == 'j' ? 'Timber Stack' : 'Log Jam', MB.x + MB.w/2 + (open ? 0 : 10), MB.y + 23); if (!open) lockAt(g, MB.x + 30, MB.y + 18);
       const op2 = mode == 's' || sOpen(); g.fillStyle = INK; rr(g, SB.x - 2.5, SB.y - 2.5, SB.w + 5, SB.h + 5, 20); g.fill(); g.fillStyle = op2 ? '#F6E3A1' : '#E4DFCC'; rr(g, SB.x, SB.y, SB.w, SB.h, 18); g.fill(); g.fillStyle = '#015640'; g.font = '700 15px ' + A.font; A.FT(g, mode == 's' ? 'Timber Stack' : 'Sprint', SB.x + SB.w/2 + (op2 ? 0 : 10), SB.y + 23); if (!op2) lockAt(g, SB.x + 30, SB.y + 18); } };
   const draw = () => { g.save(); if (shT > 0 && !low()) g.translate((Math.random() - .5)*6*shT/.3, (Math.random() - .5)*6*shT/.3);
-    g.drawImage(mode == 'j' ? (bgJ || (bgJ = paint(1))) : mode == 's' ? (bgS || (bgS = paint(2))) : bg, 0, 0, w, h);
+    g.drawImage(mode == 'j' ? (bgJ || (bgJ = paint(1))) : mode == 's' ? (bgS || (bgS = paint(2))) : tierOf() ? (bgT[tierOf()] || (bgT[tierOf()] = paint(0, tierOf()))) : bg, 0, 0, w, h);
     // the stack, the outline where the piece will land, the piece
-    for (let r=0;r<CH;r++) for (let cc=0;cc<CW;cc++) if (grid[r][cc]) cellAt(g, BX+cc*S, BY+r*S, grid[r][cc], skin);
+    { const fk = fallFx ? Math.min(1, fallFx.t/.15) : 0; for (let r=0;r<CH;r++) { const dy = fk ? fallFx.sh[r]*S*fk*fk : 0; for (let cc=0;cc<CW;cc++) if (grid[r][cc]) cellAt(g, BX+cc*S, BY+r*S - dy, grid[r][cc], skin); } }
     if (st == 'dead') { g.fillStyle = 'rgba(38,53,47,.45)'; g.fillRect(BX, BY, CW*S, CH*S); }
     if (trail && trail.t > 0) { g.globalAlpha = trail.t/.2*.35; g.fillStyle = '#FBF7EE'; trail.cols.forEach(q => { const ya = BY + Math.max(0, q[1])*S, yb = BY + q[2]*S; if (yb > ya) g.fillRect(BX + q[0]*S + 3, ya, S - 6, yb - ya); }); g.globalAlpha = 1; }
     if (cur && st!='dead') { let gy = cur.y; while (fits(cur.m,cur.x,gy+1)) gy++;
@@ -1091,14 +1116,14 @@ A.register('stack', { mount(host, api){
     if (st=='ready') overlay(resumed ? 'PAUSED' : 'TIMBER STACK', resumed ? ['Lines ' + lines + ', level ' + level + ', score ' + A.fmt(score), TOUCH ? 'Tap to keep stacking' : 'Space or a click to keep stacking'] : ['Fit the falling timber together.', 'A full row is cleared and pays points.', 'Every 10 lines: faster, and one more saw.', TOUCH ? 'Tap to start' : 'Space or a click to start']);
     if (st=='dead' && overT <= 0) overlay('STACKED OUT', ['Score ' + A.fmt(score) + ', best ' + A.fmt(Math.max(rn('bs'), score)), 'Lines ' + lines + ', level ' + level + ', most lines ever ' + A.fmt(Math.max(rn('bl'), lines)), 'Four at once: ' + rf + ', blocks burned: ' + re + ', saws used: ' + rs].concat(newSk ? ['New look: ' + newSk] : [], [TOUCH ? 'Tap to stack again' : 'Space or a click to stack again']), '#F6D45A'); }
     g.strokeStyle = INK; g.lineWidth = 4; rr(g, 2, 2, w - 4, h - 4, 11); g.stroke(); };
-  const fx = dt => { tm += dt; overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); sawFx = Math.max(0, sawFx - dt); if (trail) { trail.t -= dt; if (trail.t <= 0) trail = null; } if (lockFx) { lockFx.t -= dt; if (lockFx.t <= 0) lockFx = null; }
+  const fx = dt => { tm += dt; overT = Math.max(0, overT - dt); shT = Math.max(0, shT - dt); sawFx = Math.max(0, sawFx - dt); if (trail) { trail.t -= dt; if (trail.t <= 0) trail = null; } if (lockFx) { lockFx.t -= dt; if (lockFx.t <= 0) lockFx = null; } if (fallFx) { fallFx.t -= dt; if (fallFx.t <= 0) fallFx = null; }
     flashes.forEach(f => { f.t -= dt; }); flashes = flashes.filter(f => f.t > 0); pops.forEach(q => { q.t -= dt; q.y -= 26*dt; }); pops = pops.filter(q => q.t > 0);
     parts.forEach(p => { p.t -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 620*dt; }); parts = parts.filter(p => p.t > 0);
     if (ban) { ban.t -= dt; if (ban.t <= 0) ban = null; } if (!ban && banQ.length) { const b = banQ.shift(); ban = {txt:b.txt, sub:b.sub, t:banQ.length ? 1.1 : 1.7, d:banQ.length ? 1.1 : 1.7}; } };
 
   // ---- the How to play card ----
   const closeHelp = () => { if (!helpOpen) return; helpOpen = false; kbFoc = false; if (helpEl) { helpEl.remove(); helpEl = null; } };
-  const openHelp = pg => { if (helpOpen || st == 'play' || quizzing) return; helpOpen = true; helpPage = pg == null ? (mode == 'j' ? 1 : mode == 's' ? 2 : 0) : pg == 2 ? 2 : pg ? 1 : 0; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const openHelp = pg => { if (helpOpen || st == 'play' || quizzing) return; helpOpen = true; helpPage = pg == null ? (mode == 'j' ? 1 : mode == 's' ? 2 : 0) : pg == 3 ? 3 : pg == 2 ? 2 : pg ? 1 : 0; const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
     const pic = (W, H, fn, css) => { const cv = document.createElement('canvas'); cv.width = W*2; cv.height = H*2; cv.style.cssText = 'width:'+W+'px;height:'+H+'px;' + (css || 'display:block;margin:0 auto'); const q = cv.getContext('2d'); q.scale(2, 2); fn(q); return cv; };
     helpEl = mk('div', 'position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp = 'ts-card';
     const card = mk('div', 'background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:6px 13px;width:462px;max-height:472px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
@@ -1110,7 +1135,18 @@ A.register('stack', { mount(host, api){
     const head = s => card.appendChild(mk('div', 'font-size:12.5px;font-weight:700;margin:4px 0 2px', s));
     const ic = 'display:inline-block;vertical-align:-4px;margin-right:4px';
     const okBtn = () => { const ok = mk('button', 'display:block;margin:5px auto 0;border:none;border-radius:999px;padding:5px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff', 'Got it'); ok.dataset.gp = 'ts-ok'; liv(ok, 'ok'); ok.onclick = closeHelp; card.appendChild(ok); helpEl.appendChild(card); wrap.appendChild(helpEl); };
-    const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 4px'); ['How to play', 'Log Jam', 'Sprint'].forEach((n, i) => { const t = mk('button', 'flex:1;border:'+(helpPage == i ? '3px' : '1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage == i ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:13.5px;color:#015640;cursor:pointer', n); t.dataset.tab = i; t.dataset.on = helpPage == i ? '1' : '0'; liv(t, 't' + i); t.onclick = () => reopen(i); tabs.appendChild(t); }); card.appendChild(tabs);
+    const tabs = mk('div', 'display:flex;gap:6px;margin:0 0 4px'); ['How to play', 'Log Jam', 'Sprint', 'Medals'].forEach((n, i) => { const t = mk('button', 'flex:1;border:'+(helpPage == i ? '3px' : '1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage == i ? '#F6E3A1' : '#EDE9D8')+';padding:2px 2px;font-family:'+A.font+';font-weight:700;font-size:12.5px;color:#015640;cursor:pointer', n); t.dataset.tab = i; t.dataset.on = helpPage == i ? '1' : '0'; liv(t, 't' + i); t.onclick = () => reopen(i); tabs.appendChild(t); }); card.appendChild(tabs);
+    if (helpPage == 3) {   // 46d: the Medals page
+      line('Medals.', 'Each of the three games has a bronze, a silver and a gold medal. They are worked out from your records on this device, so your old bests count. Medals pay no points and no tickets.');
+      MD.forEach(e => { const m = medalOf(e), v = rn(e.rec), rw = mk('div', 'display:flex;align-items:center;gap:6px;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:10px;padding:3px 8px;margin:5px 0'); rw.dataset.md = e.k; rw.dataset.m = m;
+        const lf = mk('div', 'flex:1;min-width:0'); lf.append(mk('div', 'font-size:13.5px;font-weight:700', e.n), mk('div', 'font-size:11.5px;font-weight:600', (e.lo ? 'Best time: ' : 'Best score: ') + (v ? (e.lo ? fmtT(v) : A.fmt(v)) : 'none yet')), mk('div', 'font-size:11.5px;font-weight:600', m ? 'You hold the ' + MN[m].toLowerCase() + ' medal.' : 'No medal yet.')); rw.appendChild(lf);
+        e.lim.forEach((L, i) => { const d = mk('div', 'width:76px;text-align:center;opacity:' + (m > i ? 1 : .42)); d.append(pic(34, 46, q => medalAt(q, 17, 31, 12, i + 1)), mk('div', 'font-size:10px;font-weight:700;line-height:1.1', e.lo ? fmtT(L) + ' or less' : fmtN(L) + ' points')); rw.appendChild(d); }); card.appendChild(rw); });
+      const pts = mPts(), ir = SK.find(q => q.m == 3), iOpen = has(ir), on = skNow() == 'iron', bx = mk('div', 'display:flex;align-items:center;gap:9px;margin:6px 0 0');
+      const ib = mk('button', 'border:'+(on ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(on ? '#F6E3A1' : '#EDE9D8')+';padding:4px 6px;font-family:'+A.font+';font-weight:700;font-size:10.5px;color:#015640;cursor:'+(iOpen ? 'pointer' : 'default')+';opacity:'+(iOpen ? 1 : .55)); ib.dataset.sk = 'iron'; ib.dataset.open = iOpen ? '1' : '0';
+      ib.append(pic(60, 31, q => { mini(q, 'T', 2, 2, 14, 'iron'); cellAt(q, 44, 16, 'L', 'iron', 14/22); }), mk('div', '', iOpen ? ir.n : NEED_M + ' medal points')); if (iOpen) { liv(ib, 'kiron'); ib.onclick = () => { REC.sk = 'iron'; skin = 'iron'; saveRec(); reopen(3); }; }
+      const it = mk('div', 'flex:1;font-size:12.5px;line-height:1.25'); it.dataset.gp = 'ts-mpts'; it.append(mk('b', '', 'Medal points: ' + pts + ' of 9. '), document.createTextNode('Bronze is 1, silver 2, gold 3. ' + NEED_M + ' points earn the Ironwood timber for all three games' + (iOpen ? (on ? '. It is on.' : '. Press it to put it on.') : '.') + ' The other kinds of timber are on the How to play page.'));
+      bx.append(ib, it); card.appendChild(bx);
+      okBtn(); return; }
     if (helpPage == 1) {   // 42p: the Log Jam page
       card.appendChild(pic(250, 92, q => { q.fillStyle = INK; rr(q, 1, 1, 248, 90, 9); q.fill(); q.fillStyle = '#243F49'; rr(q, 4, 4, 242, 84, 6.5); q.fill(); const s = 16, x0 = 45, G = [3, 7, 1];
         G.forEach((gp, r) => { for (let x = 0; x < 10; x++) if (x != gp) cellAt(q, x0 + x*s, 38 + r*s, 'G', 'pine', s/22); });
@@ -1145,10 +1181,10 @@ A.register('stack', { mount(host, api){
       okBtn(); return; }
     line('Stack.', TOUCH ? 'Swipe left or right to move the falling timber, tap the board or swipe up to turn it, swipe down to lower it. The Drop button drops it. The dashed outline shows where it lands.' : 'The arrow keys or A / D move the falling timber, Up or W turns it (Z turns it back), Down or S lowers it, Space drops it. The dashed outline shows where it lands.');
     line('Lines.', 'A row with no gaps is cleared: 100 for one, 300 for two, 500 for three, four at once 800, times the level.');
-    line('Levels.', 'Every 10 lines the timber falls faster and you get one more saw.');
+    line('Levels.', 'Every 10 lines: faster, and one more saw. A new sky at levels 3, 5 and 7.');
     line('Saw.', (TOUCH ? 'The Saw button' : 'X') + ' cuts off the bottom row for 50 times the level.', pic(18, 18, q => sawAt(q, 9, 9, 8, 0), ic));
     line('Hold.', (TOUCH ? 'The Hold button' : 'C or Shift') + ' puts the piece aside and brings back the one put there before. Once for every piece.');
-    line('Pause.', (TOUCH ? 'The round button' : 'Enter or the round button') + ' pauses. Leaving the window pauses too.', pic(18, 18, q => pauseAt(q, 9, 9, 7.5), ic));
+    line('Pause.', (TOUCH ? 'The round button pauses.' : 'Enter or the round button.') + ' Leaving the window pauses too.', pic(18, 18, q => pauseAt(q, 9, 9, 7.5), ic));
     line('Ember.', 'From level 2 an ember block falls now and then. It burns itself and every block touching it, corners too: 15 times the level each.', pic(18, 18, q => cellAt(q, 0, 0, 'B', 'pine', 18/22), ic));
     head('Your records on this device');
     const grid2 = mk('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center'); grid2.dataset.gp = 'ts-rec';
@@ -1156,7 +1192,7 @@ A.register('stack', { mount(host, api){
     card.appendChild(grid2);
     head('Timber (clear more lines in one game to earn more)');
     const row = mk('div', 'display:grid;grid-template-columns:repeat(6,1fr);gap:3px'); const now = skNow();
-    SK.forEach(e => { const open = has(e), bt = mk('button', 'border:'+(now == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(now == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 1px;white-space:nowrap;overflow:hidden;font-family:'+A.font+';font-weight:700;font-size:10px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
+    SK.filter(e => e.m != 3).forEach(e => { const open = has(e), bt = mk('button', 'border:'+(now == e.k ? '3px' : '1.5px')+' solid '+INK+';border-radius:10px;background:'+(now == e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 1px;white-space:nowrap;overflow:hidden;font-family:'+A.font+';font-weight:700;font-size:10px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
       bt.append(pic(60, 31, q => { mini(q, 'T', 2, 2, 14, e.k); cellAt(q, 44, 16, 'L', e.k, 14/22); }), mk('div', '', open ? e.n : e.need + (e.m == 2 ? ' sprints' : e.m ? ' jams' : ' lines'))); if (open) { liv(bt, 'k' + e.k); bt.onclick = () => { REC.sk = e.k; skin = e.k; saveRec(); reopen(0); }; } row.appendChild(bt); });
     card.appendChild(row);
     okBtn(); };
@@ -1199,9 +1235,9 @@ A.register('stack', { mount(host, api){
   // 42p: a Log Jam round is never the saved game (a save that could not be read is still handed back untouched)
   const snapFn = () => mode != 'c' ? (badSave || null) : st=='play' || (st=='ready' && resumed) ? {grid,score,lines,level,saws,hold,next,cur:cur ? {k:cur.k, m:cur.m, x:cur.x, y:cur.y} : null,can:canHold ? 1 : 0,ch:chances + (quizDie ? 1 : 0),rf,re,rs} : (st=='ready' && badSave) ? badSave : null;
   api.snap && api.snap(snapFn);
-  A._dbg = A._dbg || {}; A._dbg.stack = { gp:() => ({st, score, lines, level, saws, hold, canHold, next:next.slice(), cur:cur && {k:cur.k, x:cur.x, y:cur.y, m:cur.m.map(r => r.slice())}, grid:grid.map(r => r.join('').replace(/0/g, '.')), skin, newSk, rec:REC, recBad, HB:hb(), MB, PB, mode, pausedF, readyT, jT, jEnd, jWon, jNew, jLeft:jLeft(), helpPage, jOpen:jOpen(), showMB:showMB(), NEED_J, JR, SB, NEED_S, SN, sOpen:sOpen(), left:leftN(), kbFoc, foc:focId, rep:rep ? rep.k : '', DAS, ARR, touch:TOUCH, helpOpen, overT, resumed, quizzing, chances, bad:!!badSave, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banSub:ban ? ban.sub : '', banQ:banQ.map(q => q.txt), said:saidLog.slice(), parts:parts.length, shT, flashes:flashes.length, trail:!!trail, sawFx, run:[rf, re, rs]}),
+  A._dbg = A._dbg || {}; A._dbg.stack = { gp:() => ({st, score, lines, level, saws, hold, canHold, next:next.slice(), cur:cur && {k:cur.k, x:cur.x, y:cur.y, m:cur.m.map(r => r.slice())}, grid:grid.map(r => r.join('').replace(/0/g, '.')), skin, newSk, newMd, medals:MD.map(medalOf), mpts:mPts(), tier:tierOf(), fall:fallFx ? {sh:fallFx.sh.slice(), t:fallFx.t} : null, mline:medalLine(MD[mode == 'j' ? 1 : mode == 's' ? 2 : 0], medalOf(MD[mode == 'j' ? 1 : mode == 's' ? 2 : 0])), rec:REC, recBad, HB:hb(), MB, PB, mode, pausedF, readyT, jT, jEnd, jWon, jNew, jLeft:jLeft(), helpPage, jOpen:jOpen(), showMB:showMB(), NEED_J, JR, SB, NEED_S, SN, sOpen:sOpen(), left:leftN(), kbFoc, foc:focId, rep:rep ? rep.k : '', DAS, ARR, touch:TOUCH, helpOpen, overT, resumed, quizzing, chances, bad:!!badSave, pops:pops.map(q => q.txt), ban:ban ? ban.txt : '', banSub:ban ? ban.sub : '', banQ:banQ.map(q => q.txt), said:saidLog.slice(), parts:parts.length, shT, flashes:flashes.length, trail:!!trail, sawFx, run:[rf, re, rs]}),
     help:pg => openHelp(pg), pause:() => pause(), blur:() => onBlur(), swap:m => swap(m), mb:() => mbPress(), sb:() => sbPress(), snapNow:() => snapFn(), jam:gaps => { if (mode == 'j') { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); jamFill(gaps); } }, hold:v => { dbgHold = !!v; }, snap:() => JSON.parse(JSON.stringify({grid,score,lines,level,saws,hold,next,cur:{k:cur.k, m:cur.m, x:cur.x, y:cur.y},can:canHold ? 1 : 0,ch:chances,rf,re,rs})),
-    set:o => { if (o.grid) grid = o.grid; if (o.rows) { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); flashes = []; } if (o.rows) o.rows.forEach((s, i) => { grid[CH - o.rows.length + i] = s.split('').map(ch => ch == '.' ? 0 : ch); }); if (o.piece) { cur = {k:o.piece, m:SH[o.piece].map(r => r.slice()), x:o.x != null ? o.x : 3, y:o.y || 0}; lockT = 0; dropT = 0; } if (o.score != null) { score = o.score; api.score(score); } if (o.lines != null) lines = o.lines; if (o.level != null) level = o.level; if (o.saws != null) saws = o.saws; if (o.overT != null) overT = o.overT; if (o.next) next = o.next.slice(); if (o.jT != null) jT = o.jT; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); saveRec(); skin = skNow(); } } };
+    set:o => { if (o.grid) grid = o.grid; if (o.rows) { grid = [...Array(CH)].map(()=>Array(CW).fill(0)); flashes = []; fallFx = null; } if (o.rows) o.rows.forEach((s, i) => { grid[CH - o.rows.length + i] = s.split('').map(ch => ch == '.' ? 0 : ch); }); if (o.piece) { cur = {k:o.piece, m:SH[o.piece].map(r => r.slice()), x:o.x != null ? o.x : 3, y:o.y || 0}; lockT = 0; dropT = 0; } if (o.score != null) { score = o.score; api.score(score); } if (o.lines != null) lines = o.lines; if (o.level != null) level = o.level; if (o.saws != null) saws = o.saws; if (o.overT != null) overT = o.overT; if (o.next) next = o.next.slice(); if (o.jT != null) jT = o.jT; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); saveRec(); skin = skNow(); } } };
   return ()=>{ offK(); offL(); c.removeEventListener('pointerdown', onDown); c.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', helpKey, true); window.removeEventListener('keyup', onKU); window.removeEventListener('blur', onBlur); document.removeEventListener('visibilitychange', onVis); closeHelp(); saveRec(); try { delete A._dbg.stack; } catch(e) {} };
 }});
 })();

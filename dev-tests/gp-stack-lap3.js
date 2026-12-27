@@ -1,6 +1,6 @@
 // Games Polish, lap 3: Timber Stack (44l). The game's own key repeat, the step up when turning on the ground, H / Tab / Enter on the card,
 // three buttons under the start screen, Sawmill Sprint (own records, no points, tickets or saves, opens after 5 games), the Cedar timber,
-// and that Timber Stack itself scores and saves as before.
+// and that Timber Stack itself scores and saves as before. (46d, lap 4: the card has a fourth tab, Medals: the tab strings and the Tab walk below count it.)
 const L = require('./lib.js'); const { devices } = require('playwright');
 (async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
  let fails = 0, n = 0; const ok = (t, c, x) => { n++; console.log((c ? 'PASS ' : 'FAIL ') + t + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
@@ -25,7 +25,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // ---- the card by keyboard ----
  await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p);
- ok('H opens the card on the rules: three tabs on one line, six kinds of timber on one line, it fits', c && c.tabs == '100' && c.oneRow && c.sks == 'pine1,birch1,moss0,gold0,drift0,cedar0' && c.skRow == 1 && /3 sprints/.test(c.txt) && c.sh <= c.ch + 1 && !c.emoji, c);
+ ok('H opens the card on the rules: three tabs on one line, six kinds of timber on one line, it fits', c && c.tabs == '1000' && c.oneRow && c.sks == 'pine1,birch1,moss0,gold0,drift0,cedar0' && c.skRow == 1 && /3 sprints/.test(c.txt) && c.sh <= c.ch + 1 && !c.emoji, c);
  ok('nothing is in the ring until Tab is pressed', c.foc == '' && !(await H('return g.kbFoc')), c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('H'); await p.waitForTimeout(150); ok('capital H closes it again', !(await hasCard(p)));
@@ -33,22 +33,22 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.keyboard.press('Tab'); c = await card(p); ok('Tab puts a ring on the first tab', c.foc == 't0' && /3px/.test(c.ring), c);
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('Tab twice more: the Sprint tab', c.foc == 't2' && /3px/.test(c.ring), c);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
- ok('Enter opens the Sprint page and the keyboard stays on its tab', c && c.tabs == '001' && c.foc == 't2' && /3px/.test(c.ring) && r.helpPage == 2 && r.kbFoc, c);
+ ok('Enter opens the Sprint page and the keyboard stays on its tab', c && c.tabs == '0010' && c.foc == 't2' && /3px/.test(c.ring) && r.helpPage == 2 && r.kbFoc, c);
  ok('the Sprint page: locked, says how to open it, pays nothing, fits', c.slock && !c.go && /Opens after 5 games of Timber Stack. You have played 4\./.test(c.txt) && /Clear 20 lines as fast as you can/.test(c.txt) && /pays no points and no tickets/.test(c.txt) && /never saved/.test(c.txt) && c.srec == 'none yet|0|0' && /Finish 3 sprints to earn the Cedar timber/.test(c.txt) && c.sh <= c.ch + 1 && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press(' '); await p.waitForTimeout(200); c = await card(p);
- ok('Shift+Tab goes back, Space presses: the rules page', c && c.tabs == '100' && c.foc == 't0', c);
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('after the tabs come the kinds of timber you own', c.foc == 'kpine', c);
+ ok('Shift+Tab goes back, Space presses: the rules page', c && c.tabs == '1000' && c.foc == 't0', c);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('after the tabs come the kinds of timber you own', c.foc == 'kpine', c);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
  ok('Enter picks that timber, the card stays and the ring too', c && c.foc == 'kpine' && r.skin == 'pine' && r.rec.sk == 'pine', [c, r.skin]);
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('locked timber is skipped: birch, then Got it', c.foc == 'ok' && c.live == 6, c);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('locked timber is skipped: birch, then Got it', c.foc == 'ok' && c.live == 7, c);
  await p.keyboard.press('Tab'); c = await card(p); ok('Tab goes round to the first tab', c.foc == 't0', c);
  await p.mouse.click(...at(B, 240, 262)); await p.waitForTimeout(100); r = await H('return g'); ok('a mouse press on the card takes the ring away', !r.kbFoc && (await hasCard(p)), r.kbFoc);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape closes the card and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'stack');
  await H(`h.set({rec:{sk:'birch'}}); return 1`);
  // the locked Sprint button
  r = await H('return g'); await p.mouse.click(...at(B, ...mid(r.SB))); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('the locked Sprint button opens its page and starts nothing', c && c.tabs == '001' && c.slock && r.mode == 'c' && r.st == 'ready', c);
+ ok('the locked Sprint button opens its page and starts nothing', c && c.tabs == '0010' && c.slock && r.mode == 'c' && r.st == 'ready', c);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  ok('swap is refused while locked', (await H(`return h.swap('s')`)) === false && (await H('return g.mode')) == 'c');
  // ---- own key repeat and the step up ----
@@ -97,7 +97,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  const sb1 = r.rec.sb;
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await p.keyboard.press(' '); await p.waitForTimeout(150); r = await fin(120);
- ok('a slower sprint leaves the best time alone', r.st == 'dead' && r.jWon && !r.jNew && r.rec.sb == sb1 && r.rec.sg == 2 && r.skin == 'birch', r.rec);
+ ok('a slower sprint leaves the best time alone', r.st == 'dead' && r.jWon && !r.jNew && r.rec.sb == sb1 && r.rec.sg == 2 && r.skin == 'iron' /* 46d: the first sprint's gold medal was the fifth medal point, so Ironwood is on */, r.rec);
  await p.waitForTimeout(900); await p.keyboard.press(' '); await p.waitForTimeout(150); r = await fin(60);
  ok('the third finished sprint earns the Cedar timber and a faster one is the new best', r.jNew && r.rec.sb >= 600 && r.rec.sb <= 602 && r.rec.sg == 3 && r.skin == 'cedar' && r.newSk == 'Cedar' && r.rec.sk == 'cedar', r.rec);
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
@@ -107,7 +107,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  ok('four sprints: no tickets, no saved game', (await money()) == m0, [m0, await money()]);
  ok('the Timber Stack and Log Jam records did not move', r.rec.bs == 1200 && r.rec.bl == 17 && r.rec.g == 5 && r.rec.jg == 1 && r.rec.jb == 500 && r.rec.jt == 2 && r.rec.ln == 45, r.rec);
  await p.waitForTimeout(400); await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p);
- ok('in a sprint H opens its page with the records and the way back', c && c.tabs == '001' && c.go == 'Back to Timber Stack' && /^1:00\.\d\|3\|4$/.test(c.srec) && c.sh <= c.ch + 1, c);
+ ok('in a sprint H opens its page with the records and the way back', c && c.tabs == '0010' && c.go == 'Back to Timber Stack' && /^1:00\.\d\|3\|4$/.test(c.srec) && c.sh <= c.ch + 1, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p); ok('Cedar is on in the card and the page still fits', c.sks == 'pine1,birch1,moss0,gold0,drift0,cedar1' && c.skRow == 1 && c.sh <= c.ch + 1, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
