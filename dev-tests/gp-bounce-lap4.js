@@ -39,9 +39,9 @@ const L = require('./lib.js');
  await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(150); r = await H('return g'); ok('Shift+Tab goes round to Got it', r.foc == 'bu-ok*', r.foc);
  await key('Tab'); await key('Tab'); await key('Enter', 250); c = await card(p); r = await H('return g');
  ok('Enter on the second tab turns the page and the ring stays on that tab', c && c.pg == '0100' && r.foc == 'bu-tab1*' && c.rings == 1, {c, f:r.foc});
- { const seq = []; for (let i = 0; i < 9; i++) { await key('Tab', 90); seq.push((await H('return g.foc'))); }
-   ok('Tab walks the open buttons only (locked costumes and trails are skipped) and comes round', seq.join(' ') == 'bu-tab2* bu-tab3* co-none* co-scarf* tr-none* tr-leaf* bu-ok* bu-tab0* bu-tab1*', seq); }
- await key('Tab', 90); await key('Tab', 90); await key('Tab', 90); await key('Enter', 250); r = await H('return g');
+ { const seq = []; for (let i = 0; i < 10; i++) { await key('Tab', 90); seq.push((await H('return g.foc'))); }
+   ok('Tab walks the open buttons only (locked costumes and trails are skipped) and comes round', seq.join(' ') == 'bu-tab2* bu-tab3* bu-tab4* co-none* co-scarf* tr-none* tr-leaf* bu-ok* bu-tab0* bu-tab1*', seq); }   /* 46m: a fifth tab (Medals) */
+ await key('Tab', 90); await key('Tab', 90); await key('Tab', 90); await key('Tab', 90); await key('Enter', 250); r = await H('return g');
  ok('Enter on a costume puts it on and keeps the ring there', r.costume == 'none' && r.foc == 'co-none*' && r.helpOpen && r.rec.cs == 'none', {f:r.foc, cs:r.costume});
  await key('Tab', 90); await key(' ', 250); r = await H('return g'); ok('Space on the next costume works too', r.costume == 'scarf' && r.foc == 'co-scarf*' && r.st == 'ready', {f:r.foc, cs:r.costume});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
