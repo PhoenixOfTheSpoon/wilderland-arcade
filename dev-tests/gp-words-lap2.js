@@ -29,15 +29,15 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.click(...mid(B, r.btns[0])); r = await H('return g'); ok('the Quiet walk button still says its own reason', /quiet walk opens after 3 cleared pages/.test(r.lockM) && !r.calm, r.lockM);
  // the card
  await p.mouse.click(...mid(B, r.HB)); await p.waitForTimeout(250); r = await card(p);
- ok('the card opens on How to play with two tabs, a Pause line and five markers', r && r.tabs == '1,0,0' && /Pause\. The round button by the points/.test(r.txt) && r.sks == 'leaf1,berry0,lake0,gold0,lantern0,fern0' && /3 trails/.test(r.txt) && r.ascii, r);
+ ok('the card opens on How to play with two tabs, a Pause line and five markers', r && r.tabs == '1,0,0,0' && /Pause\. The round button by the points/.test(r.txt) && r.sks == 'leaf1,berry0,lake0,gold0,lantern0,fern0' && /3 trails/.test(r.txt) && r.ascii, r);
  ok('page 1 of the card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  await pic(p, B, 2);
  await p.click('[data-tab="1"]'); await p.waitForTimeout(200); r = await card(p);
- ok('the Clue trail tab: rules, a picture, records, the lock line', r && r.tabs == '0,1,0' && /one clue at a time/.test(r.txt) && /adds 10 seconds/.test(r.txt) && /pays no points and no tickets/.test(r.txt) && /Lantern marker/.test(r.txt) && r.pic && r.trec == '0,0,0,0' && r.lock && !r.go && /You have 0/.test(r.txt) && r.ascii, r);
+ ok('the Clue trail tab: rules, a picture, records, the lock line', r && r.tabs == '0,1,0,0' && /one clue at a time/.test(r.txt) && /adds 10 seconds/.test(r.txt) && /pays no points and no tickets/.test(r.txt) && /Lantern marker/.test(r.txt) && r.pic && r.trec == '0,0,0,0' && r.lock && !r.go && /You have 0/.test(r.txt) && r.ascii, r);
  ok('page 2 of the card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r && [r.sh, r.ch, r.okVis]);
  await pic(p, B, 3);
  await p.focus('[data-tab="0"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await card(p);
- ok('Enter on a focused tab turns the page and does not close the card', r && r.tabs == '1,0,0', r && r.tabs);
+ ok('Enter on a focused tab turns the page and does not close the card', r && r.tabs == '1,0,0,0', r && r.tabs);
  await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape closes the card and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'words' && (await H('return g.st')) == 'ready');
  // the pause in a timed game
