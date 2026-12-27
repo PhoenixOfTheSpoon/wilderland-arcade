@@ -21,18 +21,18 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(() => localStorage.setItem('wl-simon-rec', JSON.stringify({bp:7, bs:1270, g:4, rd:20, pd:60, rb:6, rg:2, pk:'moon'})));
  await open(p, app);
  let B = await box(p), r = await H('return g'), m = await modeBtns(p), c;
- ok('an old record loads unchanged: Moonlit still on, nothing new in it', r.look == 'moon' && r.rec.bp == 7 && r.rec.rb == 6 && r.rec.g == 4 && r.rec.fb === undefined && r.looks == 'plain1,woven1,stone0,gold0,moon1,fall0', r);
+ ok('an old record loads unchanged: Moonlit still on, nothing new in it', r.look == 'moon' && r.rec.bp == 7 && r.rec.rb == 6 && r.rec.g == 4 && r.rec.fb === undefined && r.looks == 'plain1,woven1,stone0,gold0,moon1,fall0,crown0', r);
  ok('start screen: three small buttons on one line, Fresh Mix locked with a drawn lock', m && m.open == '0' && m.svg == 1 && m.txt == 'Fresh Mix' && m.in && m.oneLine && !r.fOpen, m);
  await pic(p, B, 1);
  ok('the locked mode cannot be opened through the hook', (await H('return h.swap("f")')) === false && (await H('return g.mode')) == 'c');
  await p.click('[data-gp=sm-mode2]'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('the locked button opens the Fresh Mix page: the rule, the lock note, no play button', c && c.lock && !c.go && /brand new pattern/.test(c.txt) && /finish 5 games of Simon Says: 4 of 5/.test(c.txt) && c.frecs == '0,0' && c.tabs == '001' && c.sks == 'fall0' && !c.emoji && r.helpPage == 2 && r.st == 'ready', c);
+ ok('the locked button opens the Fresh Mix page: the rule, the lock note, no play button', c && c.lock && !c.go && /brand new pattern/.test(c.txt) && /finish 5 games of Simon Says: 4 of 5/.test(c.txt) && c.frecs == '0,0' && c.tabs == '0010' && c.sks == 'fall0' && !c.emoji && r.helpPage == 2 && r.st == 'ready', c);
  ok('three tabs on one line and the page fits', c && c.oneLine && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  await pic(p, B, 2);
  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
  // the keyboard on the card
  await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
- ok('H opens How to play on the start screen', c && c.tabs == '100' && r.helpPage == 0 && /H opens and closes this card/.test(c.txt), c && c.tabs);
+ ok('H opens How to play on the start screen', c && c.tabs == '1000' && r.helpPage == 0 && /H opens and closes this card/.test(c.txt), c && c.tabs);
  ok('the How to play page still fits with its new line', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  await pic(p, B, 3);
  await p.keyboard.press('H'); await p.waitForTimeout(150);
@@ -42,12 +42,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await p.waitForTimeout(150); await p.keyboard.press('Tab'); await p.waitForTimeout(80); r = await H('return g'); c = await card(p);
  ok('Tab goes to the first tab with a red ring', r.foc == 'tab0' && r.kbFoc && c.ring == 'tab0', [r.foc, c.ring]);
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
- ok('Tab Tab Enter opens the Fresh Mix tab and the keyboard stays on it', c && c.tabs == '001' && r.foc == 'tab2' && c.ring == 'tab2' && r.helpPage == 2, [c && c.tabs, r.foc]);
- await p.keyboard.press('Tab'); await p.waitForTimeout(60); r = await H('return g');
+ ok('Tab Tab Enter opens the Fresh Mix tab and the keyboard stays on it', c && c.tabs == '0010' && r.foc == 'tab2' && c.ring == 'tab2' && r.helpPage == 2, [c && c.tabs, r.foc]);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(60); r = await H('return g'); /* 45w: the Medals tab is a stop now */
  ok('the locked Autumn look is skipped: next stop is Got it', r.foc == 'ok', r.foc);
- await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press(' '); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
- ok('Shift+Tab back to How to play, Space opens it', c && c.tabs == '100' && r.foc == 'tab0', [c && c.tabs, r.foc]);
- for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); await p.waitForTimeout(60); r = await H('return g');
+ await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press(' '); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
+ ok('Shift+Tab back to How to play, Space opens it', c && c.tabs == '1000' && r.foc == 'tab0', [c && c.tabs, r.foc]);
+ for (let i = 0; i < 4; i++) await p.keyboard.press('Tab'); await p.waitForTimeout(60); r = await H('return g');
  ok('the looks are stops: Painted Stump first', r.foc == 'sk-plain', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g'); c = await card(p);
  ok('Enter picks it, the card stays open with the keyboard on it', r.look == 'plain' && r.help && r.foc == 'sk-plain' && c.ring == 'sk-plain' && (await lsRec(p)).pk == 'plain', [r.look, r.foc]);
@@ -66,7 +66,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the button opens the Fresh Mix start screen', r.mode == 'f' && r.screen == 'FRESH MIX' && /brand new pattern/.test(r.lines.join(' ')) && /No score/.test(r.lines.join(' ')) && !(await modeBtns(p)), r.lines);
  await pic(p, B, 4);
  await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p);
- ok('H in Fresh Mix opens its own page, which says you are in it', c && c.tabs == '001' && /You are in Fresh Mix now/.test(c.txt) && !c.go, c && c.txt.slice(-120));
+ ok('H in Fresh Mix opens its own page, which says you are in it', c && c.tabs == '0010' && /You are in Fresh Mix now/.test(c.txt) && !c.go, c && c.txt.slice(-120));
  await p.keyboard.press('h'); await p.waitForTimeout(150);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g');
  const pills = () => p.evaluate(() => ['round','best','chance'].map(k => { const e = document.querySelector('[data-gp=sm-'+k+']'); return e.style.display == 'none' ? '' : e.textContent; }).join('|'));
@@ -98,7 +98,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await p.waitForTimeout(150); await p.click('[data-gp=sm-card] [data-tab="2"]'); await p.waitForTimeout(200); c = await card(p);
  ok('the Fresh Mix page now: records 7 and 2, the Autumn look in use, a Play button, still fits', c && c.frecs == '7,2' && c.sks == 'fall1' && c.go == 'Play Fresh Mix' && !c.lock && c.sh <= c.ch + 1 && c.okVis && /In use/.test(c.txt), c);
  await pic(p, B, 7);
- await p.keyboard.press('Tab'); for (let i = 0; i < 4; i++) await p.keyboard.press('Tab'); r = await H('return g');
+ await p.keyboard.press('Tab'); for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); r = await H('return g');
  ok('Tab reaches the Play Fresh Mix button', r.foc == 'go', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g');
  ok('Enter on it closes the card and opens the mode', r.mode == 'f' && r.screen == 'FRESH MIX' && !r.help && !r.kbFoc, r);
