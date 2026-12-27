@@ -24,16 +24,16 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  // the eight night levels, by the game's own solver
  const lv = await H('return h.lv2().map(L => { const q = h.solveLv(L); return [q.cr, q.tg, q.sol.path ? q.sol.path.length : -1, L.length, Math.max(...L.map(x => x.length))]; })');
  console.log('   night levels [crates, circles, pushes, rows, cols]', JSON.stringify(lv));
- ok('8 night levels: crates = circles, every one has a solution, none bigger than 10 x 9', lv.length == 8 && lv.every(q => q[0] == q[1] && q[0] > 0 && q[2] > 0 && q[3] <= 9 && q[4] <= 10), lv);
+ ok('12 night levels (47b: 8 and the four of Deep Night): crates = circles, every one has a solution, none bigger than 10 x 9', lv.length == 12 && lv.every(q => q[0] == q[1] && q[0] > 0 && q[2] > 0 && q[3] <= 9 && q[4] <= 10), lv);
  // locked
  ok('h.night while locked is refused', (await H('return h.night(0)')) === false && (await H('return g.mode')) == 'c');
  await p.mouse.click(...at(B, r.NB.x + r.NB.w/2, r.NB.y + r.NB.h/2)); await p.waitForTimeout(250); let c = await card(p);
- ok('the Night Camp button opens the card on its page: locked note, 8 closed levels, no emoji', c && c.lock && !c.wait && c.nl == Array(8).fill('0:0').join() && /pays no points and no tickets/.test(c.txt) && /0 of 4/.test(c.txt) && /Lanterns lit: 0\/8/.test(c.tot) && !c.emoji && !c.pieces, c);
+ ok('the Night Camp button opens the card on its page: locked note, 12 closed levels, no emoji', c && c.lock && !c.wait && c.nl == Array(12).fill('0:0').join() && /pays no points and no tickets/.test(c.txt) && /0 of 4/.test(c.txt) && /Lanterns lit: 0\/12/.test(c.tot) && !c.emoji && !c.pieces, c);
  ok('the Night Camp page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-nl="0"]', {force:true}); await p.waitForTimeout(150); r = await H('return g'); ok('a locked night level cannot be started', r.mode == 'c' && r.st == 'ready' && r.helpOpen, r);
  await p.click('[data-gp=cc-tab0]'); await p.waitForTimeout(200); c = await card(p);
- ok('the How to play tab: the old page, now with five campers, still fits', c && c.pieces && c.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0,moon0' && c.sh <= c.ch + 1 && c.okVis && /never pull/.test(c.txt) && /keep walking/.test(c.txt), c);
+ ok('the How to play tab: the old page, now with five campers, still fits', c && c.pieces && c.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0,moon0,fly0' && c.sh <= c.ch + 1 && c.okVis && /never pull/.test(c.txt) && /keep walking/.test(c.txt), c);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(() => !!window.Arcade._dbg.crate)) && (await H('return g.st')) == 'ready');
  // unlock: 4 different levels solved
@@ -55,7 +55,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  // into Night Camp from the card
  await p.mouse.click(...at(B, r.NB.x + r.NB.w/2, r.NB.y + r.NB.h/2)); await p.waitForTimeout(250); c = await card(p);
- ok('open: night 1 can be played, the others wait', c && !c.lock && !c.wait && c.nl == '1:0,' + Array(7).fill('0:0').join(), c);
+ ok('open: night 1 can be played, the others wait', c && !c.lock && !c.wait && c.nl == '1:0,' + Array(11).fill('0:0').join(), c);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  await p.click('[data-nl="0"]'); await p.waitForTimeout(300); r = await H('return g');
  ok('night 1 starts: its own board, the card is gone', r.mode == 'n' && r.st == 'play' && r.lvl == 0 && r.moves == 0 && !r.helpOpen && r.map.join('|') == (await H('return h.lv2()[0].map(s => s.padEnd(7, " ").replace("@", " ")).join("|")')), r);
@@ -81,11 +81,11 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  // all eight, one after another
  let bad = ''; for (let i = 1; i < 8; i++) { r = await solve(H); if (r.bad || !r.rec.nb[i]) { bad = 'night ' + (i + 1) + ' ' + JSON.stringify(r.bad || [r.lvl, r.st, r.rec.nb]); break; } if (i == 6 && shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)}); if (i < 7) await p.waitForTimeout(1050); }
  ok('all 8 night levels can be solved one after another', !bad, bad);
- ok('after night 8: all lanterns lit, the Lantern camper earned and worn, still no points', r.st == 'over' && r.mode == 'n' && r.nightN == 8 && r.look == 'lamp' && r.newSk == 'Lantern' && r.score == sc0 && (await tix()) == t0 && (await live()) == l0 && JSON.stringify({bm:r.rec.bm, bs:r.rec.bs, n:r.rec.n, pu:r.rec.pu, g:r.rec.g}) == rec0, r);
- await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
- await H('h.help(0); return 1'); await p.waitForTimeout(200); c = await card(p); ok('the card shows the Lantern camper open', c && /^plain1,scarf1,hat0,star0,lamp1,medal0,moon[01]$/.test(c.sks) && c.sh <= c.ch + 1, c);
+ ok('after night 8: 8 lanterns lit, the Lantern camper earned and worn, still no points (47b: night 9 follows, so the board waits)', r.won && r.st == 'play' && r.mode == 'n' && r.nightN == 8 && r.look == 'lamp' && r.newSk == 'Lantern' && r.score == sc0 && (await tix()) == t0 && (await live()) == l0 && JSON.stringify({bm:r.rec.bm, bs:r.rec.bs, n:r.rec.n, pu:r.rec.pu, g:r.rec.g}) == rec0, r);
+ await p.waitForTimeout(1100); await p.keyboard.press('n'); await p.keyboard.press('n'); /* 47b: leave night 9 for the end screen */ await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
+ await H('h.help(0); return 1'); await p.waitForTimeout(200); c = await card(p); ok('the card shows the Lantern camper open', c && /^plain1,scarf1,hat0,star0,lamp1,medal0,moon[01],fly0$/.test(c.sks) && c.sh <= c.ch + 1, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
- await p.click('[data-gp=cc-tab1]'); await p.waitForTimeout(200); c = await card(p); ok('the Night Camp page shows eight lit lanterns with their moves and still fits', c && /Lanterns lit: 8\/8/.test(c.tot) && /^(1:\d+,){7}1:\d+$/.test(c.nl) && c.sh <= c.ch + 1 && c.okVis, c);
+ await p.click('[data-gp=cc-tab1]'); await p.waitForTimeout(200); c = await card(p); ok('the Night Camp page shows eight lit lanterns with their moves and still fits', c && /Lanterns lit: 8\/12/.test(c.tot) && /^(1:\d+,){8}1:0,0:0,0:0,0:0$/.test(c.nl) && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(150); await p.keyboard.press(' '); await p.waitForTimeout(500); r = await H('return g'); ok('back in Crate Camp', r.mode == 'c' && r.st == 'ready', r);
  // ---- a saved game that waits ----

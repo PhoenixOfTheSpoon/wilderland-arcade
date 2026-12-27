@@ -16,7 +16,7 @@ const optOf = Lv => { const W = Math.max(...Lv.map(r => r.length)), g = Lv.map(r
  const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=cc-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=cc-ok]').getBoundingClientRect(), has = s => !!c.querySelector('[data-gp=' + s + ']'), tabs = [0, 1, 2].map(i => c.querySelector('[data-gp=cc-tab' + i + ']')).filter(Boolean).map(e => e.getBoundingClientRect());
    return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, iw:innerWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, emoji:/\p{Extended_Pictographic}/u.test(k.textContent), pieces:has('cc-pieces'), plock:has('cc-plock'), pwait:has('cc-pwait'), night:has('cc-night'), tot:(c.querySelector('[data-gp=cc-ptot]') || {}).textContent || '',
      tabs:tabs.length, tabRow:tabs.length == 3 && Math.abs(tabs[0].top - tabs[2].top) < 2 && tabs[2].right <= r.right, pl:[...c.querySelectorAll('[data-pl]')].map(e => e.dataset.open + ':' + e.dataset.stars + ':' + e.dataset.best).join(), sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.open).join(),
-     skRow:(() => { const e = [...c.querySelectorAll('[data-sk]')].map(q => q.getBoundingClientRect()); return !e.length || (Math.abs(e[0].top - e[e.length - 1].top) < 2 && e.every(q => q.width > 50)); })()}; });
+     skRow:(() => { const e = [...c.querySelectorAll('[data-sk]')].map(q => q.getBoundingClientRect()); return !e.length || (Math.abs(e[0].top - e[e.length - 1].top) < 2 && e.every(q => q.width > 46)); })()}; });
  const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=cc-card]'));
  const tix = () => p.evaluate(app+'.state.tickets'), live = () => p.evaluate(app+'.state.liveScore||0'), saved = () => p.evaluate(`JSON.stringify((${app}.P.saves||{})['sokoban'] || null)`), gdata = () => p.evaluate(`JSON.stringify((${app}.P.gdata||{})['sokoban'] || null)`);
  const solve = HH => HH(`const sol = h.solve(); if (!sol.path) return {bad:sol}; const walk = (tx, ty) => { const m = h.gp().map, P = h.gp().P, prev = {}, q = [[P.x, P.y]]; prev[P.x+','+P.y] = null; while (q.length) { const [x, y] = q.shift(); if (x == tx && y == ty) break; for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x+dx, ny = y+dy, kk = nx+','+ny; if (kk in prev || !m[ny] || m[ny][nx] == null) continue; const ch = m[ny][nx]; if (ch == '#' || ch == '$' || ch == '*') continue; prev[kk] = [x, y, dx, dy]; q.push([nx, ny]); } } const st = []; let kk = tx+','+ty; while (prev[kk]) { const [x, y, dx, dy] = prev[kk]; st.unshift([dx, dy]); kk = x+','+y; } return st; };
@@ -39,7 +39,7 @@ const optOf = Lv => { const W = Math.max(...Lv.map(r => r.length)), g = Lv.map(r
  await p.evaluate(() => document.querySelector('[data-gp=cc-tab0]').focus()); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g');
  ok('Enter on the focused Night Camp tab opens that page (the card stays)', r.helpOpen && r.helpPage == 1 && (await p.evaluate(() => document.activeElement && document.activeElement.dataset.gp)) == 'cc-tab1', [r.helpOpen, r.helpPage]);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press(' '); await p.waitForTimeout(250); r = await H('return g'); c = await card(p);
- ok('Space on the focused How to play tab opens it: six campers on one line, still fits', r.helpOpen && r.helpPage == 0 && c && c.pieces && c.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0,moon0' && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
+ ok('Space on the focused How to play tab opens it: six campers on one line, still fits', r.helpOpen && r.helpPage == 0 && c && c.pieces && c.sks == 'plain1,scarf0,hat0,star0,lamp0,medal0,moon0,fly0' && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
  ok('Enter with no card button in focus still closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
@@ -83,7 +83,7 @@ const optOf = Lv => { const W = Math.max(...Lv.map(r => r.length)), g = Lv.map(r
  ok('a practice that brings star 24 earns and wears the Medal', r.st == 'over' && r.starN >= 24 && r.look == 'medal' && r.newSk == 'Medal' && r.rec.sk == 'medal', [r.starN, r.look, r.newSk, r.moves]);
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await p.keyboard.press(' '); await p.waitForTimeout(500); await H('h.help(0); return 1'); await p.waitForTimeout(200); c = await card(p);
- ok('the card shows the Medal camper open and still fits', c && /medal1,moon0$/.test(c.sks) && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
+ ok('the card shows the Medal camper open and still fits', c && /medal1,moon0,fly0$/.test(c.sks) && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  // the normal game: plays and scores as before, tells about a star

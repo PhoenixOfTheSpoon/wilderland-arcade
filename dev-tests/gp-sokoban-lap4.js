@@ -17,7 +17,7 @@ const OLD = JSON.stringify({bm:{0:1,1:9,2:30,3:14}, bs:777, n:4, pu:21, g:2, nb:
  const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=cc-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=cc-ok]').getBoundingClientRect();
    return {txt:k.textContent, tag:k.tagName, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, iw:innerWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, emoji:/\p{Extended_Pictographic}/u.test(k.textContent), tot:(c.querySelector('[data-gp=cc-ntot]') || {}).textContent || '',
      nl:[...c.querySelectorAll('[data-nl]')].map(e => e.dataset.open + ':' + e.dataset.best + ':' + e.dataset.moons).join(), sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.open).join(),
-     skRow:(() => { const e = [...c.querySelectorAll('[data-sk]')].map(q => q.getBoundingClientRect()); return !e.length || (Math.abs(e[0].top - e[e.length - 1].top) < 2 && Math.abs(e[0].height - e[e.length - 1].height) < 2 && e.every(q => q.width > 50)); })(), skLine:(() => { const e = [...c.querySelectorAll('[data-sk]')].map(q => q.getBoundingClientRect()); return e.length == 7 && e.every(q => Math.abs(q.top - e[0].top) < 2 && Math.abs(q.height - e[0].height) < 2); })()}; });
+     skRow:(() => { const e = [...c.querySelectorAll('[data-sk]')].map(q => q.getBoundingClientRect()); return !e.length || (Math.abs(e[0].top - e[e.length - 1].top) < 2 && Math.abs(e[0].height - e[e.length - 1].height) < 2 && e.every(q => q.width > 46)); })(), skLine:(() => { const e = [...c.querySelectorAll('[data-sk]')].map(q => q.getBoundingClientRect()); return e.length == 8 && e.every(q => Math.abs(q.top - e[0].top) < 2 && Math.abs(q.height - e[0].height) < 2); })()}; });
  const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=cc-card]'));
  const tix = () => p.evaluate(app+'.state.tickets'), live = () => p.evaluate(app+'.state.liveScore||0'), saved = () => p.evaluate(`JSON.stringify((${app}.P.saves||{})['sokoban'] || null)`), gdata = () => p.evaluate(`JSON.stringify((${app}.P.gdata||{})['sokoban'] || null)`);
  const solve = HH => HH(`const sol = h.solve(); if (!sol.path) return {bad:sol}; const walk = (tx, ty) => { const m = h.gp().map, P = h.gp().P, prev = {}, q = [[P.x, P.y]]; prev[P.x+','+P.y] = null; while (q.length) { const [x, y] = q.shift(); if (x == tx && y == ty) break; for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = x+dx, ny = y+dy, kk = nx+','+ny; if (kk in prev || !m[ny] || m[ny][nx] == null) continue; const ch = m[ny][nx]; if (ch == '#' || ch == '$' || ch == '*') continue; prev[kk] = [x, y, dx, dy]; q.push([nx, ny]); } } const st = []; let kk = tx+','+ty; while (prev[kk]) { const [x, y, dx, dy] = prev[kk]; st.unshift([dx, dy]); kk = x+','+y; } return st; };
@@ -28,14 +28,14 @@ const OLD = JSON.stringify({bm:{0:1,1:9,2:30,3:14}, bs:777, n:4, pu:21, g:2, nb:
  let B = await box(p), r = await H('return g'), c;
  ok('an old record file loads as it was and is not rewritten', JSON.stringify(r.rec) == OLD && (await p.evaluate(() => localStorage.getItem('wl-crate-rec'))) == OLD && !r.recBad && r.look == 'scarf', r.rec);
  const lv2 = await H('return h.lv2()'), opt = lv2.map(optOf); console.log('   fewest possible moves at night', JSON.stringify(opt));
- ok('OPT2 in the game is the true fewest moves of all 8 night levels', lv2.length == 8 && JSON.stringify(opt) == JSON.stringify(r.OPT2), [opt, r.OPT2]);
+ ok('OPT2 in the game is the true fewest moves of all 12 night levels', lv2.length == 12 && JSON.stringify(opt) == JSON.stringify(r.OPT2), [opt, r.OPT2]);
  ok('3 moons always allow a spare move, 2 moons more than 3', r.N3.every((v, i) => v > r.OPT2[i] && r.N2[i] > v), [r.N3, r.N2]);
- ok('old night records give moons at once: 3, 2, 1 and nothing for unsolved levels', r.moons.join() == '3,2,1,0,0,0,0,0' && r.moonN == 6 && r.MOON_NEED == 16, r.moons);
+ ok('old night records give moons at once: 3, 2, 1 and nothing for unsolved levels', r.moons.join() == '3,2,1,0,0,0,0,0,0,0,0,0' && r.moonN == 6 && r.MOON_NEED == 16, r.moons);
  const t0 = await tix(), l0 = await live(), gd0 = await gdata();
  // H and Tab
  await p.keyboard.press('h'); await p.waitForTimeout(200); r = await H('return g'); c = await card(p);
  ok('H opens How to play; the card is still the first thing inside its layer', r.helpOpen && r.helpPage == 0 && c && c.tag == 'DIV' && /never pull/.test(c.txt) && r.foc == '', [r.helpOpen, r.helpPage, c && c.tag]);
- ok('seven campers on one line, Moon Cap closed (16 moons), the page fits', c && c.sks == 'plain1,scarf1,hat0,star0,lamp0,medal0,moon0' && c.skRow && /16 moons/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
+ ok('seven campers on one line, Moon Cap closed (16 moons), the page fits', c && c.sks == 'plain1,scarf1,hat0,star0,lamp0,medal0,moon0,fly0' && c.skRow && /16 moons/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  const seq = []; for (let i = 0; i < 7; i++) { await p.keyboard.press('Tab'); const q = await H('return [g.foc, g.fv]'); seq.push(q[0] + (q[1] ? '' : '!')); }
  ok('Tab goes round the card with the ring and skips closed campers', seq.join() == 'cc-tab0,cc-tab1,cc-tab2,sk-plain,sk-scarf,cc-ok,cc-tab0', seq);
@@ -46,7 +46,7 @@ const OLD = JSON.stringify({bm:{0:1,1:9,2:30,3:14}, bs:777, n:4, pu:21, g:2, nb:
  await p.keyboard.press('H'); await p.waitForTimeout(150); ok('capital H closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  await p.keyboard.press('H'); await p.waitForTimeout(150); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g'); c = await card(p);
  ok('H again, Tab Tab Enter opens the Night Camp page with the ring on its tab', r.helpOpen && r.helpPage == 1 && r.foc == 'cc-tab1', [r.helpPage, r.foc]);
- ok('the page shows the moons of every level and still fits', c && /Lanterns lit: 3\/8/.test(c.tot) && /Moons: 6\/24/.test(c.tot) && c.nl == '1:15:3,1:25:2,1:60:1,1:0:0,0:0:0,0:0:0,0:0:0,0:0:0' && /moon at 20/.test(c.txt) && /moon at 38/.test(c.txt) && /16 of the 24 moons/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
+ ok('the page shows the moons of every level and still fits', c && /Lanterns lit: 3\/12/.test(c.tot) && /Moons: 6\/36/.test(c.tot) && c.nl == '1:15:3,1:25:2,1:60:1,1:0:0,0:0:0,0:0:0,0:0:0,0:0:0,0:0:0,0:0:0,0:0:0,0:0:0' && /moon at 20/.test(c.txt) && /moon at 38/.test(c.txt) && /16 of the 36 moons/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  const seq2 = []; for (let i = 0; i < 7; i++) { await p.keyboard.press('Tab'); seq2.push(await H('return g.foc')); }
  ok('Tab on that page: the open night levels, never a closed one, never out of the card', seq2.join() == 'cc-tab2,nl-0,nl-1,nl-2,nl-3,cc-ok,cc-tab0', seq2);
@@ -74,7 +74,7 @@ const OLD = JSON.stringify({bm:{0:1,1:9,2:30,3:14}, bs:777, n:4, pu:21, g:2, nb:
  ok('night 6 starts', (await H('return h.night(5)')) === true); r = await solve(H);
  ok('the 16th moon earns the Moon Cap and puts it on', r.moonN >= 16 && r.look == 'moon' && r.newSk == 'Moon Cap' && [r.ban].concat(r.banQ).includes('NEW LOOK: MOON CAP') && r.rec.sk == 'moon', [r.moonN, r.look, r.newSk, r.ban, r.banQ]);
  await p.waitForTimeout(1100); await p.keyboard.press('n'); await p.keyboard.press('n'); await p.waitForTimeout(900); await p.keyboard.press(' '); await p.waitForTimeout(500);
- await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p); ok('the card shows the Moon Cap open, the row still on one line, the page fits', c && /moon1$/.test(c.sks) && /Moon Cap/.test(c.txt) && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
+ await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p); ok('the card shows the Moon Cap open, the row still on one line, the page fits', c && /moon1,fly0$/.test(c.sks) && /Moon Cap/.test(c.txt) && c.skRow && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  // Practice: Next level
@@ -115,7 +115,7 @@ const OLD = JSON.stringify({bm:{0:1,1:9,2:30,3:14}, bs:777, n:4, pu:21, g:2, nb:
   await open(q, a2); let B2 = await box(q), r2 = await H2('return g');
   ok('phone: the board fits the screen', B2.x >= -1 && B2.x + B2.w <= B2.iw + 1, B2);
   await q.touchscreen.tap(...at(B2, r2.NB.x + r2.NB.w/2, r2.NB.y + r2.NB.h/2)); await q.waitForTimeout(450); let c2 = await card(q);
-  ok('phone: the Night Camp page with moons fits the width, button on screen', c2 && /Moons: 6\/24/.test(c2.tot) && c2.l >= -1 && c2.r <= c2.iw + 1 && c2.okVis && !c2.emoji && c2.sh <= c2.ch + 1, c2);
+  ok('phone: the Night Camp page with moons fits the width, button on screen', c2 && /Moons: 6\/36/.test(c2.tot) && c2.l >= -1 && c2.r <= c2.iw + 1 && c2.okVis && !c2.emoji && c2.sh <= c2.ch + 1, c2);
   if (shot) await q.screenshot({path:shot.replace('.png','-7.png')});
   await q.tap('[data-nl="0"]'); await q.waitForTimeout(300); r2 = await H2('return g'); ok('phone: a tap starts night 1', r2.mode == 'n' && r2.st == 'play' && r2.lvl == 0, [r2.mode, r2.st]);
   await q.touchscreen.tap(...at(B2, 400, 497)); await q.touchscreen.tap(...at(B2, 400, 497)); await q.waitForTimeout(900); await q.touchscreen.tap(...at(B2, 240, 100)); await q.waitForTimeout(500);
