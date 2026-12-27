@@ -32,7 +32,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  ok('a best score of 600 opens the rush (and the old record file is read as before)', r.rushOn && r.pzOn && r.rec.bs == 600 && r.rec.n == 40 && r.skin == 'plain', r);
  const t0 = await tix(), e0 = await earned();
  await p.mouse.click(...rbXY(B)); await p.waitForTimeout(300); r = await card(p);
- ok('the Pond Rush button opens its page: rules, three medals not earned, records, Play, no emoji', r && r.tabs == 'help,pz,rush,ln' && /75 seconds/.test(r.txt) && /first shot/.test(r.txt) && /no tickets/.test(r.txt) && /not saved when you leave/.test(r.txt) && /lose 5 seconds/.test(r.txt) && /Floats/.test(r.txt) && r.meds == '000' && r.rrec == '0|0|0' && r.go == 'Play' && !r.lock && !r.classic && !r.emoji, r);
+ ok('the Pond Rush button opens its page: rules, three medals not earned, records, Play, no emoji', r && r.tabs == 'help,pz,rush,ln,med' && /75 seconds/.test(r.txt) && /first shot/.test(r.txt) && /no tickets/.test(r.txt) && /not saved when you leave/.test(r.txt) && /lose 5 seconds/.test(r.txt) && /Floats/.test(r.txt) && r.meds == '000' && r.rrec == '0|0|0' && r.go == 'Play' && !r.lock && !r.classic && !r.emoji, r);
  ok('three tabs on one line and the page fits without scrolling', r && r.tabTops == 1 && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the page started nothing', (await H('return g.st')) == 'ready' && !(await H('return g.rush')));
  await S(2);
