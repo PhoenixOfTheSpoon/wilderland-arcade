@@ -8,6 +8,7 @@ const rrect = (g,x,y,w,h,r) => { g.beginPath(); if (g.roundRect) g.roundRect(x,y
 // a loaded game stays saved until it is resumed. The rules, the points, the timings and the snapshot fields are the old ones.
 // 42t (Games Polish lap 2): a pause (Enter, a round button, leaving the window), Bunny Patch (a second game with its own records), card tabs, the Carrot mallet.
 // 44u (Games Polish lap 3): arrow keys and Space bonk, H / B / G on the screens, Tab inside the card, Gopher Parade (a third game: bonk in counting order, own records), the Party mallet.
+// 46h (Games Polish lap 4): bronze, silver and gold medals for the four games (read from the records players already have), a Medals page, the Star mallet for 6 medal points, a medal banner in play.
 A.register('whack', { mount(host, api){
   const INK = '#2b2118', PAPER = '#FBF7EE', DOT = ' \u00b7 ', TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const SK = 'stroke="' + INK + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
@@ -39,8 +40,13 @@ A.register('whack', { mount(host, api){
   const SHIELD = '<path d="M32 6 L54 14 V32 C54 46 44 54 32 60 C20 54 10 46 10 32 V14 Z" fill="#8fb7c9" ' + SK + '/><path d="M32 14 V50" fill="none" stroke="#d9eef2" stroke-width="3" stroke-linecap="round"/>';
   const QUAKE = '<path d="M4 20 H24 L18 34 L34 40 L26 58 M60 20 H40 L46 34" fill="none" ' + SK + '/><path d="M8 20 l6 -10 l6 10 M44 20 l6 -10 l6 10" fill="#c99a5b" ' + SK + '/>';
   const BOMB = '<path d="M38 16 C40 8 46 8 48 5" fill="none" ' + SK + '/><path d="M48 0 L50 4 L54 4 L51 7 L52 11 L48 9 L44 11 L45 7 L42 4 L46 4 Z" fill="#f2b23a" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><rect x="26" y="14" width="12" height="9" rx="2" fill="#6b5a4a" ' + SK + '/><circle cx="32" cy="43" r="21" fill="#c9543f" ' + SK + '/><path d="M19 38 C20 31 25 27 30 26" fill="none" stroke="#f0c4b4" stroke-width="3" stroke-linecap="round"/>';
-  const MAL = {wood:['Wood','#c08a4a','yours'], pine:['Pine','#6f9a63','reach level 5'], gold:['Gold','#e9b33b','bonk a King'], carrot:['Carrot','#e58a3a','30 in a Patch'], party:['Party','#d97a8c','25 in a Parade']};
-  const mallet = k => '<rect x="29" y="26" width="6" height="36" rx="2" fill="' + (k == 'carrot' ? '#6f9a63' : '#b98a4e') + '" ' + SK + '/><rect x="9" y="6" width="46" height="24" rx="7" fill="' + (MAL[k] || MAL.wood)[1] + '" ' + SK + '/>' + (k == 'party' ? '<path d="M24 8 V28 M32 8 V28 M40 8 V28" fill="none" stroke="#fbf3dc" stroke-width="4"/>' : '') + '<path d="M19 7 V29 M45 7 V29" fill="none" stroke="' + INK + '" stroke-width="2"/>';
+  const starD = (cx,cy,R,r) => { let d = ''; for (let n = 0; n < 10; n++) { const a = -Math.PI/2 + n*Math.PI/5, q = n % 2 ? r : R; d += (n ? 'L' : 'M') + (cx + Math.cos(a)*q).toFixed(1) + ' ' + (cy + Math.sin(a)*q).toFixed(1) + ' '; } return d + 'Z'; };   // 46h
+  const MCOL = ['', '#c98a55', '#cfd5d6', '#e9b33b'];
+  // 46h: a drawn medal (two ribbon tails, a bronze, silver or gold disc with an inner ring and a pale star); m 0 is its empty dashed place
+  const MEDAL = (m, pale) => m ? '<path d="M19 3 H31 L28 28 H15 Z" fill="#c9543f" ' + SK + '/><path d="M33 3 H45 L49 28 H36 Z" fill="#5f86a8" ' + SK + '/><circle cx="32" cy="40" r="20" fill="' + MCOL[m] + '" ' + SK + '/><circle cx="32" cy="40" r="14" fill="none" stroke="' + INK + '" stroke-width="1.6" opacity=".5"/><path d="' + starD(32,40.5,9.5,4.2) + '" fill="#fbf3dc" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>'
+    : '<circle cx="32" cy="40" r="19" fill="none" stroke="' + (pale ? 'rgba(255,255,255,.6)' : '#9c8f78') + '" stroke-width="3" stroke-dasharray="6 5.9"/>';
+  const MAL = {wood:['Wood','#c08a4a','yours'], pine:['Pine','#6f9a63','reach level 5'], gold:['Gold','#e9b33b','bonk a King'], carrot:['Carrot','#e58a3a','30 in a Patch'], party:['Party','#d97a8c','25 in a Parade'], star:['Star','#3f5568','6 medal points']};
+  const mallet = k => '<rect x="29" y="26" width="6" height="36" rx="2" fill="' + (k == 'carrot' ? '#6f9a63' : '#b98a4e') + '" ' + SK + '/><rect x="9" y="6" width="46" height="24" rx="7" fill="' + (MAL[k] || MAL.wood)[1] + '" ' + SK + '/>' + (k == 'party' ? '<path d="M24 8 V28 M32 8 V28 M40 8 V28" fill="none" stroke="#fbf3dc" stroke-width="4"/>' : '') + '<path d="M19 7 V29 M45 7 V29" fill="none" stroke="' + INK + '" stroke-width="2"/>' + (k == 'star' ? '<path d="' + starD(32,18,8.5,3.7) + '" fill="#f6d266" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>' : '');
   const STAR = '<path d="M32 4 L39 24 L60 25 L43 38 L49 59 L32 46 L15 59 L21 38 L4 25 L25 24 Z" fill="#f6d266" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
   const PAUSE = '<circle cx="32" cy="32" r="28" fill="#FBF7EE" ' + SK + '/><rect x="21" y="19" width="8" height="26" rx="2" fill="' + INK + '"/><rect x="35" y="19" width="8" height="26" rx="2" fill="' + INK + '"/>';
   const LOCK = '<path d="M20 30 V22 C20 6 44 6 44 22 V30" fill="none" ' + SK + '/><rect x="12" y="29" width="40" height="29" rx="6" fill="#e9b33b" ' + SK + '/><circle cx="32" cy="42" r="4" fill="' + INK + '"/><path d="M32 43 V51" fill="none" ' + SK + '/>';
@@ -82,8 +88,23 @@ A.register('whack', { mount(host, api){
   const RK = 'wl-whack-rec'; let REC = {g:0,lv:0,sc:0,cb:0,k:0,t:0,mal:'wood'}, recBad = false;
   try { const t = localStorage.getItem(RK); if (t) { const o = JSON.parse(t); if (o && typeof o == 'object' && !Array.isArray(o)) REC = Object.assign(REC, o); else recBad = true; } } catch(e) { recBad = true; }
   const recSave = () => { if (recBad) return; try { localStorage.setItem(RK, JSON.stringify(REC)); } catch(e) {} };
-  const malOpen = k => k == 'wood' || (k == 'pine' && REC.lv >= 5) || (k == 'gold' && REC.k >= 1) || (k == 'carrot' && REC.pb >= CARROT_NEED) || (k == 'party' && REC.qb >= PARTY_NEED);
+  const malOpen = k => k == 'wood' || (k == 'pine' && REC.lv >= 5) || (k == 'gold' && REC.k >= 1) || (k == 'carrot' && REC.pb >= CARROT_NEED) || (k == 'party' && REC.qb >= PARTY_NEED) || (k == 'star' && mPts() >= STAR_NEED);
   const malNow = () => MAL[REC.mal] && malOpen(REC.mal) ? REC.mal : 'wood';
+  // ---- 46h medals: worked out each time from the records that already exist, so old bests count and no medal is stored ----
+  const MED = [{k:'n', n:'Whack-a-Gopher', rec:'lv', lim:[4,7,10], lv:1}, {k:'r', n:'Rush', rec:'rb', lim:[500,1200,2000]}, {k:'p', n:'Bunny Patch', rec:'pb', lim:[20,28,34]}, {k:'q', n:'Gopher Parade', rec:'qb', lim:[15,25,35]}];
+  const MN = ['', 'Bronze', 'Silver', 'Gold'], STAR_NEED = 6;
+  const fmtN = n => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+$)/g, ',');
+  const tierOf = (e, v) => v >= e.lim[2] ? 3 : v >= e.lim[1] ? 2 : v >= e.lim[0] ? 1 : 0;
+  const medalOf = e => recBad ? 0 : tierOf(e, +REC[e.rec] || 0);
+  const mPts = () => MED.reduce((a, e) => a + medalOf(e), 0);
+  const limTxt = (e, i) => e.lv ? 'level ' + e.lim[i] : fmtN(e.lim[i]) + ' points';
+  const medNow = () => MED[mode == 'rush' ? 1 : mode == 'patch' ? 2 : mode == 'parade' ? 3 : 0];
+  const medLine = e => { if (recBad) return ''; const m = medalOf(e); return m >= 3 ? 'You hold the Gold medal of ' + e.n + '.' : 'Next medal: ' + MN[m + 1] + ' at ' + limTxt(e, m) + '.'; };
+  let newMd = null, starNew = false, medSaid = 0;
+  const gotMedal = (e, tierBefore, ptsBefore) => { const m = medalOf(e); if (m <= tierBefore) return 0; newMd = {k:e.k, m};
+    if (ptsBefore < STAR_NEED && mPts() >= STAR_NEED) { starNew = true; REC.mal = 'star'; }
+    try { A.tone(660, .12, 'triangle', .08); A.tone(880, .2, 'triangle', .08, .13); } catch(x) {} return m; };
+  const endMedLines = e => [newMd && newMd.k == e.k ? 'New: the ' + MN[newMd.m] + ' medal of ' + e.n + '!' : medLine(e), starNew ? 'New mallet: Star, for ' + STAR_NEED + ' medal points. It is in your hand.' : ''];
   let mode = 'normal', paused = false, pauseAt = 0, readyT = 0, pauseEl = null, readyEl = null;   // 42t
   const PN = 40, PATCH_NEED = 3, CARROT_NEED = 30, PMAX = 38, PAR_T = 45, PAR_NEED = 2, PARTY_NEED = 25, PAR_MAX = 7, PAR_BONUS = 2;   // 44u Gopher Parade: 45 seconds, waves of 3 up to 7, 2 more for a whole wave;   // Bunny Patch: 26 gophers (1), 4 gold (3), 10 bunnies
   let inRush = false, st = null, running = false, offL = null, sayTo, G = null, scr = null, scrAt = 0, scrGo = null, scrB = [], card = null, endTo = null, fresh = {};
@@ -92,25 +113,27 @@ A.register('whack', { mount(host, api){
 
   // ---- start, welcome back and end screens ----
   const closeScr = () => { if (scr) { scr.remove(); scr = null; scrGo = null; } };
-  const screen = (title, lines, btns, wait) => { closeScr();
+  const screen = (title, lines, btns, wait, md) => { closeScr();
     const o = el('div',{position:'absolute',inset:0,background:'rgba(1,86,64,.93)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'8px',color:'#fff',textAlign:'center',zIndex:5,padding:'0 22px',boxSizing:'border-box'}); o.dataset.gp = 'wk-scr';
-    o.append(el('div',{fontSize:'32px',fontWeight:700,color:C.lime,marginBottom:'4px'},title));
+    const tt = el('div',{fontSize:'32px',fontWeight:700,color:C.lime},title), hd = el('div',{display:'flex',alignItems:'center',justifyContent:'center',gap:'10px',marginBottom:'4px'});
+    if (md && !recBad) { const mi = el('div',{width:'40px',height:'40px',flex:'0 0 40px'}); mi.dataset.gp = 'wk-scrmed'; mi.dataset.md = md.k; mi.dataset.m = medalOf(md); mi.innerHTML = svg(MEDAL(medalOf(md), 1)); mi.title = medalOf(md) ? MN[medalOf(md)] + ' medal' : 'No medal yet'; hd.append(mi); }   // 46h
+    hd.append(tt); o.append(hd);
     lines.forEach(t => { if (t) o.append(el('div',{fontSize:'15px',fontWeight:500,lineHeight:'20px',maxWidth:'420px'},t)); });
     const row = el('div',{display:'flex',gap:'10px',flexWrap:'wrap',justifyContent:'center',marginTop:'8px'});
     btns.forEach(([t,fn],i) => { const x = btn(t, () => { if (performance.now() < scrAt) return; fn(); }); x.dataset.gp = 'wk-b' + i;
       if (/reach level|play 3 games|play 2 patches/.test(t)) { x.style.background = 'rgba(255,255,255,.16)'; x.style.color = 'rgba(255,255,255,.6)'; x.style.cursor = 'not-allowed'; x.dataset.locked = '1'; }
       if (/How to play/.test(t)) { x.style.background = 'rgba(255,255,255,.16)'; x.style.color = '#fff'; } row.appendChild(x); });
     o.appendChild(row); scrAt = performance.now() + (wait || 0); scrGo = btns[0][1]; scrB = btns; b.appendChild(o); scr = o; };
-  const startScreen = () => screen('WHACK-A-GOPHER', ['No clock: you have lives.', 'Bonk the gophers before they duck.', 'Leave the red bombs alone.', TOUCH ? 'Tap Quake, Freeze and Shield to use them.' : 'Q, W and E fire Quake, Freeze and Shield.', TOUCH ? '' : 'Arrow keys and Space bonk too. H opens How to play.'], [['Start',()=>run()],rushBtn(),['How to play',()=>openHelp()],patchBtn(),parBtn()]);
+  const startScreen = () => screen('WHACK-A-GOPHER', ['No clock: you have lives.', 'Bonk the gophers before they duck.', 'Leave the red bombs alone.', TOUCH ? 'Tap Quake, Freeze and Shield to use them.' : 'Q, W and E fire Quake, Freeze and Shield.', TOUCH ? '' : 'Arrow keys and Space bonk too. H opens How to play.', medLine(MED[0])], [['Start',()=>run()],rushBtn(),['How to play',()=>openHelp()],patchBtn(),parBtn()], 0, MED[0]);
 
   // ---- How to play card (Escape, Enter, Space or Got it leave it first) ----
   const closeHelp = () => { if (card) { card.remove(); card = null; } };
   let helpPage = 0;
-  const openHelp = pg => { if (running) return; if (card) closeHelp(); helpPage = pg == 1 ? 1 : pg == 2 ? 2 : 0;
+  const openHelp = pg => { if (running) return; if (card) closeHelp(); helpPage = pg == 1 ? 1 : pg == 2 ? 2 : pg == 3 ? 3 : 0;
     const o = el('div',{position:'absolute',inset:0,background:'rgba(20,16,10,.55)',zIndex:50,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:A.font}); o.dataset.gp = 'wk-card';
     const k = el('div',{width:'464px',maxHeight:'472px',overflowY:'auto',boxSizing:'border-box',background:PAPER,color:INK,border:'3px solid ' + INK,borderRadius:'14px',padding:'8px 12px 9px',textAlign:'left'});
     const tabs = el('div',{display:'flex',gap:'6px',justifyContent:'center'});
-    ['How to play','Bunny Patch','Parade'].forEach((t,i) => { const on = i == helpPage, x = el('button',{fontFamily:A.font,fontSize:'13px',lineHeight:'16px',fontWeight:700,padding:'2px 14px',borderRadius:'999px',border:'2px solid ' + INK,background:on ? INK : '#efe6cf',color:on ? PAPER : INK,cursor:'pointer'},t);
+    ['How to play','Bunny Patch','Parade','Medals'].forEach((t,i) => { const on = i == helpPage, x = el('button',{fontFamily:A.font,fontSize:'13px',lineHeight:'16px',fontWeight:700,padding:'2px 11px',whiteSpace:'nowrap',borderRadius:'999px',border:'2px solid ' + INK,background:on ? INK : '#efe6cf',color:on ? PAPER : INK,cursor:'pointer'},t);
       x.dataset.tab = i; x.dataset.on = on ? '1' : '0'; x.dataset.live = '1'; x.onclick = e => { e.stopPropagation(); if (i != helpPage) { A.sfx('flip'); openHelp(i); const nb = card && card.querySelector('[data-tab="' + i + '"]'); if (nb) nb.focus(); } }; tabs.appendChild(x); });
     k.append(tabs);
     const line = t => { const d = el('div',{fontSize:'11px',lineHeight:'14px',fontWeight:500,marginTop:'3px'},t); k.append(d); return d; };
@@ -153,6 +176,29 @@ A.register('whack', { mount(host, api){
       else if (pend) { foot.dataset.gp = 'wk-qbusy'; foot.textContent = 'A saved game is waiting. Resume it or start a new game first.'; }
       else { const go = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',padding:'6px 20px',borderRadius:'999px',border:'2px solid ' + INK,background:'#f2c46a',color:INK,cursor:'pointer'},'Play Gopher Parade'); go.dataset.gp = 'wk-qgo'; go.dataset.live = '1'; go.onclick = e => { e.stopPropagation(); closeHelp(); run(null,'parade'); }; foot.appendChild(go); }
       k.appendChild(foot); okBtn(); return; }
+    if (helpPage == 3) {   // 46h Medals
+      line('Each of the four games has a bronze, a silver and a gold medal. They are read from your records on this device, so your old bests count. In Rush, Bunny Patch and the parade the top right corner names the score of the next medal. Medals pay no points and no tickets.').style.fontSize = '12px';
+      if (recBad) { const bl = line('The records on this device cannot be read just now, so no medal is shown. Nothing is lost and nothing is written.'); bl.style.fontSize = '12px'; bl.dataset.gp = 'wk-mbad'; }
+      const rows = el('div',{display:'grid',gridTemplateColumns:'1fr',gap:'5px',marginTop:'7px'});
+      MED.forEach(e => { const m = medalOf(e), v = recBad ? 0 : +REC[e.rec] || 0;
+        const r = el('div',{display:'flex',alignItems:'center',gap:'8px',background:'#efe6cf',border:'2px solid ' + INK,borderRadius:'10px',padding:'3px 8px'}); r.dataset.md = e.k; r.dataset.m = m; r.dataset.v = v;
+        const big = el('div',{width:'38px',height:'38px',flex:'0 0 38px'}); big.innerHTML = svg(MEDAL(m));
+        const mid = el('div',{flex:'1 1 auto',minWidth:0}); mid.append(el('div',{fontSize:'13px',lineHeight:'16px',fontWeight:700},e.n), el('div',{fontSize:'11px',lineHeight:'14px',fontWeight:600,opacity:.85}, (e.lv ? 'Best level: ' + v : 'Best: ' + fmtN(v) + (v == 1 ? ' point' : ' points')) + (m ? ' (' + MN[m] + ')' : '')));
+        const tiers = el('div',{display:'flex',gap:'7px',flex:'0 0 auto'});
+        [1,2,3].forEach(t => { const c = el('div',{display:'flex',flexDirection:'column',alignItems:'center',width:'50px',opacity:m >= t ? 1 : .5}); c.dataset.tier = t; c.dataset.got = m >= t ? '1' : '0';
+          const i = el('div',{width:'22px',height:'22px'}); i.innerHTML = svg(MEDAL(t)); c.append(i, el('div',{fontSize:'9.5px',lineHeight:'11px',fontWeight:700,whiteSpace:'nowrap'}, e.lv ? 'level ' + e.lim[t - 1] : fmtN(e.lim[t - 1]))); tiers.appendChild(c); });
+        r.append(big, mid, tiers); rows.appendChild(r); });
+      k.appendChild(rows);
+      const pts = mPts(), open = malOpen('star'), pl = line('Bronze is 1 medal point, silver 2, gold 3. Medal points: ' + pts + ' of ' + MED.length*3 + '.'); pl.style.fontSize = '12px'; pl.style.marginTop = '7px'; pl.dataset.gp = 'wk-mpts'; pl.dataset.pts = pts;
+      const srow = el('div',{display:'flex',alignItems:'center',gap:'10px',marginTop:'5px'});
+      const drawStar = () => { srow.innerHTML = ''; const on = malNow() == 'star';
+        const x = el('button',{fontFamily:A.font,display:'flex',alignItems:'center',gap:'6px',background:on ? '#dfeab0' : '#efe6cf',border:(on ? '3px' : '2px') + ' solid ' + INK,borderRadius:'10px',padding:'3px 10px',cursor:open ? 'pointer' : 'not-allowed',opacity:open ? 1 : .55,color:INK,minHeight:'38px',flex:'0 0 auto'});
+        x.dataset.mal = 'star'; x.dataset.open = open ? '1' : '0'; x.dataset.on = on ? '1' : '0'; if (open) x.dataset.live = '1';
+        const p = el('div',{width:'26px',height:'26px',flex:'0 0 26px'}); p.innerHTML = svg(mallet('star'));
+        const tx = el('div',{textAlign:'left'}); tx.append(el('div',{fontSize:'12px',lineHeight:'14px',fontWeight:700},'Star mallet'), el('div',{fontSize:'10px',lineHeight:'12px',fontWeight:600}, on ? 'in your hand' : open ? 'pick it' : STAR_NEED + ' medal points'));
+        x.append(p, tx); x.onclick = ev => { ev.stopPropagation(); if (!open) { A.sfx('bad'); return; } REC.mal = 'star'; recSave(); A.sfx('flip'); drawStar(); const nb = srow.querySelector('[data-mal=star]'); if (nb) nb.focus(); };
+        srow.append(x, el('div',{fontSize:'11px',lineHeight:'14px',fontWeight:500,flex:'1 1 auto'}, open ? (on ? 'The Star mallet is in your hand. The other mallets are on the How to play page.' : 'You have the Star mallet. The other mallets are on the How to play page.') : 'The Star mallet is yours at ' + STAR_NEED + ' medal points. ' + (pts ? (STAR_NEED - pts) + ' to go.' : ''))); };
+      drawStar(); k.appendChild(srow); okBtn(); return; }
     const learn = !!(A.edu && A.edu.on);
     line((TOUCH ? 'Tap' : 'Click') + ' a gopher to bonk it before it ducks. No clock: the game ends when your lives run out. Fill the green bar for the next level. ' + (TOUCH ? 'The round button pauses.' : 'Enter or the round button pauses. Arrow keys move a ring and Space bonks.'));
     if (learn) line('Learning is on: bonk only a gopher that holds the right answer. A wrong one costs a life.');
@@ -170,7 +216,7 @@ A.register('whack', { mount(host, api){
       const v = el('div',{fontSize:'13px',fontWeight:700}, f == 'sc' ? A.fmt(REC[f] || 0) : String(REC[f] || 0)); v.dataset.rec = f; c.append(v, el('div',{fontSize:'8.5px',fontWeight:600,opacity:.8},n)); recs.appendChild(c); });
     k.appendChild(recs);
     const mals = el('div',{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:'3px',marginTop:'4px'});
-    const drawMals = () => { mals.innerHTML = ''; Object.keys(MAL).forEach(id => { const open = malOpen(id), on = malNow() == id;
+    const drawMals = () => { mals.innerHTML = ''; Object.keys(MAL).filter(id => id != 'star').forEach(id => { const open = malOpen(id), on = malNow() == id;
       const x = el('button',{fontFamily:A.font,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'6px',background:on ? '#dfeab0' : '#efe6cf',border:(on ? '3px' : '2px') + ' solid ' + INK,borderRadius:'10px',padding:'2px 3px',cursor:open ? 'pointer' : 'not-allowed',opacity:open ? 1 : .55,color:INK,textAlign:'left',minHeight:'38px',minWidth:0});
       x.dataset.mal = id; x.dataset.open = open ? '1' : '0'; x.dataset.on = on ? '1' : '0'; if (open) x.dataset.live = '1';
       const p = el('div',{width:'20px',height:'20px',flex:'0 0 20px'}); p.innerHTML = svg(mallet(id));
@@ -210,7 +256,7 @@ A.register('whack', { mount(host, api){
     st = Object.assign({level:1,score:0,lives:A.lives(A.D(7,5,3)+A.U('life')),whacks:0,charges:{quake:1+A.U('charge'),freeze:1+A.U('charge'),shield:1+A.U('charge')},shield:0,bestCombo:0}, init||{});
     st.charges = Object.assign({quake:0,freeze:0,shield:0}, st.charges); st.combo = 0;
     if (!(st.level >= 1)) st.level = 1; if (!(st.lives >= 1)) st.lives = 1; if (!(st.score >= 0)) st.score = 0; if (!(st.whacks >= 0)) st.whacks = 0; if (!(st.shield >= 0)) st.shield = 0; if (!(st.bestCombo >= 0)) st.bestCombo = 0;   // an odd save is repaired upwards, never thrown away
-    fresh = {};
+    fresh = {}; newMd = null; starNew = false; const mE = medNow(); medSaid = medalOf(mE);   // 46h
     let spawnT = .7, frozen = 0, king = null, kingT = 0, tankT = 3 + Math.random()*4, fxN = {stars:0, mallets:0, shakes:0}, pops = [], tl = 60;   // tl: the Rush clock
     let pq = [], restT = 0, pBump = 0;   // 42t Bunny Patch: the visitors still to come, the mallet's rest, bunnies bumped
     if (patch) { for (let n = 0; n < PN; n++) pq.push(n < 26 ? 'normal' : n < 30 ? 'gold' : 'bunny'); for (let n = pq.length - 1; n > 0; n--) { const j = Math.random()*(n + 1)|0, t = pq[n]; pq[n] = pq[j]; pq[j] = t; } st.score = 0; st.level = 1; }
@@ -276,14 +322,23 @@ A.register('whack', { mount(host, api){
         const a = -Math.PI*(.15 + .7*(n + Math.random()*.6)/(stars)), d = 30 + Math.random()*16;
         s.animate([{transform:'translate(0,0) scale(.5)',opacity:1},{transform:'translate(' + (Math.cos(a)*d).toFixed(1) + 'px,' + (Math.sin(a)*d).toFixed(1) + 'px) scale(1.1) rotate(80deg)',opacity:0}],{duration:380,easing:'ease-out'}).onfinish = () => s.remove(); setTimeout(()=>s.remove(), 600); } };
     const shake = px => { if (!fxOn() || !b.animate) return; fxN.shakes++; b.animate([{transform:'translateX(-' + px + 'px)'},{transform:'translateX(' + px + 'px)'},{transform:'translateX(-' + (px/2) + 'px)'},{transform:'none'}],{duration:260}); };
+    // 46h: a medal banner in the middle of the field (it never stops the game and takes no clicks)
+    const medBan = (m, txt) => { const o = el('div',{position:'absolute',left:'50%',top:'150px',transform:'translateX(-50%)',background:PAPER,color:INK,border:'3px solid ' + INK,borderRadius:'999px',padding:'3px 16px 3px 8px',display:'flex',alignItems:'center',gap:'8px',fontWeight:700,fontSize:'15px',whiteSpace:'nowrap',zIndex:4,pointerEvents:'none',transition:'opacity .4s'}); o.dataset.gp = 'wk-medban'; o.dataset.m = m;
+      const i = el('div',{width:'30px',height:'30px',flex:'0 0 30px'}); i.innerHTML = svg(MEDAL(m)); o.append(i, el('div',{},txt)); b.querySelectorAll('[data-gp=wk-medban]').forEach(x => x.remove()); b.appendChild(o); fxN.medBan = (fxN.medBan || 0) + 1; lastBan = txt;
+      try { A.tone(660, .1, 'triangle', .07); A.tone(990, .16, 'triangle', .07, .11); } catch(x) {}
+      if (fxOn() && b.animate) for (let n = 0; n < 8; n++) { const s = el('div',{position:'absolute',left:'233px',top:'160px',width:'14px',height:'14px',pointerEvents:'none',zIndex:4}); s.innerHTML = svg(STAR); b.appendChild(s); fxN.stars++; const a = n*Math.PI/4 + .3, d = 70 + Math.random()*30;
+        s.animate([{transform:'translate(0,0) scale(.5)',opacity:1},{transform:'translate(' + (Math.cos(a)*d*1.5).toFixed(1) + 'px,' + (Math.sin(a)*d*.6).toFixed(1) + 'px) scale(1.2) rotate(90deg)',opacity:0}],{duration:620,easing:'ease-out'}).onfinish = () => s.remove(); setTimeout(()=>s.remove(), 800); }
+      setTimeout(() => { o.style.opacity = 0; }, 1700); setTimeout(() => o.remove(), 2200); };
     const bonkSound = () => { try { A.tone(300 + Math.min(30, st.combo)*14, .07, 'square'); A.tone(150, .05, 'triangle', .05); } catch(e) { A.sfx('hit'); } };
     let hudKey = '';
     const paint = () => { if (!st) return;
+      if (!mE.lv && !recBad && medSaid < 3) { const t = tierOf(mE, st.score); if (t > medSaid) { medSaid = t; medBan(t, MN[t].toUpperCase() + ' MEDAL SCORE'); } }   // 46h: said once for each medal you do not hold yet
       hL.textContent = par ? 'PARADE'+DOT+st.score : patch ? 'PATCH'+DOT+st.score : 'LV '+st.level+DOT+A.fmt(st.score);
       const left = patch ? pq.length + holes.filter(h=>h.up).length : 0;
       const lv = Math.max(0, st.lives), key = (patch ? 'P' + left : rush || par ? 'T' + Math.ceil(tl) : lv) + '/' + st.shield;
       if (key != hudKey) { hudKey = key; hH.innerHTML = (patch ? '<span style="color:#fff">LEFT ' + left + '</span>' : rush || par ? '<span style="color:' + (tl < 10 ? '#ffb3ab' : '#fff') + '">TIME ' + Math.max(0, Math.ceil(tl)) + '</span>' : lv <= 7 ? ico(HEART,17).repeat(lv) : ico(HEART,17) + ' <span style="color:#fff">' + lv + '</span>') + (st.shield ? ' &nbsp;' + ico(SHIELD,17) + ' <span style="color:#d9eef2">' + st.shield + '</span>' : ''); hH.dataset.n = lv; }
-      hC.textContent = st.combo>1 ? 'COMBO '+st.combo+DOT+'x'+mult() : '';
+      const goal = mE.lv || recBad ? '' : medSaid < 3 ? MN[medSaid + 1].toUpperCase() + ' AT ' + fmtN(mE.lim[medSaid]) : 'GOLD SCORE';   // 46h: the side games name the next medal's score in the corner
+      hC.textContent = patch || par ? goal : st.combo>1 ? 'COMBO '+st.combo+DOT+'x'+mult() : goal;   // Bunny Patch and the parade pay flat points: they no longer show a combo multiplier that did nothing
       barIn.style.width = (par ? Math.max(0, tl/PAR_T*100) : patch ? (1 - left/PN)*100 : king ? Math.max(0,kingT/14*100) : Math.min(100, st.whacks/need(st.level)*100)) + '%';
       barIn.style.background = king ? C.lavender : C.lime;
       ABIL.forEach(([id])=>{ const [x,t1,name] = abBtn[id], n = st.charges[id]||0; t1.textContent = name+' x'+n; x.dataset.n = n;
@@ -311,7 +366,7 @@ A.register('whack', { mount(host, api){
     const spawnKing = () => { const free = holes.filter(h=>!h.up); const h = free[Math.random()*free.length|0] || holes[4]; if (h.up) hide(h); show(h,'king'); king = h; kingT = 14; };
     const levelUp = () => { st.level++; st.whacks = 0; tankT = 3 + Math.random()*5; const gift = ['quake','freeze','shield'][Math.random()*3|0]; st.charges[gift]++;
       A.sfx('win'); sstat('whackLevel',st.level);
-      if (!rush && st.level > (REC.lv || 0)) { if ((REC.lv || 0) < 5 && st.level >= 5) fresh.pine = 1; REC.lv = st.level; fresh.lv = 1; recSave(); }
+      if (!rush && st.level > (REC.lv || 0)) { const tb = medalOf(MED[0]), pb = mPts(); if ((REC.lv || 0) < 5 && st.level >= 5) fresh.pine = 1; REC.lv = st.level; fresh.lv = 1; const gm = gotMedal(MED[0], tb, pb); recSave(); if (gm) medBan(gm, MN[gm].toUpperCase() + ' MEDAL' + DOT + 'LEVEL ' + st.level); }
       if (st.level%5==0 && !learn) { spawnKing(); say(st.level==5 ? 'BOSS' + DOT + 'THE GOPHER KING' + DOT + '14 SECONDS' : 'THE GOPHER KING RETURNS'); }
       else say(NEWS[st.level] || ('LEVEL '+st.level+DOT+'+1 '+gift.toUpperCase())); };
     const whacked = (h,i) => { const T = TYPES[h.type], wasAns = learn && h.label!=null && h.label===prob.a; if (wasAns) { edu(true); setTimeout(newProb, 0); }
@@ -396,26 +451,26 @@ A.register('whack', { mount(host, api){
     REC.g = (REC.g || 0) + 1; if (s.score > (REC.sc || 0)) { REC.sc = s.score; fresh.sc = 1; } recSave();
     const best = [fresh.sc && 'score', fresh.lv && 'level', fresh.cb && 'combo'].filter(Boolean), nm = [fresh.pine && 'Pine', fresh.gold && 'Gold'].filter(Boolean);
     const F = {best, nm}; lastEnd = F;
-    clearTimeout(endTo); endTo = setTimeout(()=>screen('OUT OF LIVES', ['Level '+s.level+DOT+A.fmt(s.score)+' points'+DOT+'best combo '+s.bestCombo, best.length ? 'New best on this device: ' + best.join(', ') + '.' : '', nm.length ? 'New mallet: ' + nm.join(' and ') + '. Pick it in How to play.' : ''], [['Play again',()=>run()],rushBtn(),['How to play',()=>openHelp()],patchBtn(),parBtn()], 700), 450); };
-  let lastEnd = null;
+    clearTimeout(endTo); endTo = setTimeout(()=>screen('OUT OF LIVES', ['Level '+s.level+DOT+A.fmt(s.score)+' points'+DOT+'best combo '+s.bestCombo, best.length ? 'New best on this device: ' + best.join(', ') + '.' : '', nm.length ? 'New mallet: ' + nm.join(' and ') + '. Pick it in How to play.' : ''].concat(endMedLines(MED[0])), [['Play again',()=>run()],rushBtn(),['How to play',()=>openHelp()],patchBtn(),parBtn()], 700, MED[0]), 450); };
+  let lastEnd = null, lastBan = '';
   // ---- Rush (40n): 60 seconds, no lives. Its own best score (REC.rb); it pays no tickets, reports no score or stats, and is never the saved game ----
   const rushOpen = () => (REC.lv || 0) >= 3;
   const rushBtn = () => rushOpen() ? ['Rush: 60 seconds',()=>run(null,true)] : ['Rush: reach level 3',()=>{ A.sfx('bad'); }];
   const endRush = () => { running = false; if (offL) { offL(); offL = null; } const s = st; st = null; A.sfx('over');
-    REC.rg = (REC.rg || 0) + 1; const nb = s.score > (REC.rb || 0); if (nb) REC.rb = s.score; recSave(); lastEnd = {rush:1, score:s.score, nb};
-    clearTimeout(endTo); endTo = setTimeout(()=>screen('TIME IS UP', ['Rush'+DOT+A.fmt(s.score)+' points'+DOT+'best combo '+s.bestCombo, nb ? 'A new best Rush score on this device.' : 'Best Rush score: ' + A.fmt(REC.rb || 0) + '.', 'Rush pays no tickets.'], [['Rush again',()=>run(null,true)],['Normal game',()=>run()],['How to play',()=>openHelp()]], 700), 450); };
+    const tb = medalOf(MED[1]), pb0 = mPts(); REC.rg = (REC.rg || 0) + 1; const nb = s.score > (REC.rb || 0); if (nb) REC.rb = s.score; gotMedal(MED[1], tb, pb0); recSave(); lastEnd = {rush:1, score:s.score, nb};
+    clearTimeout(endTo); endTo = setTimeout(()=>screen('TIME IS UP', ['Rush'+DOT+A.fmt(s.score)+' points'+DOT+'best combo '+s.bestCombo, nb ? 'A new best Rush score on this device.' : 'Best Rush score: ' + A.fmt(REC.rb || 0) + '.', 'Rush pays no tickets.'].concat(endMedLines(MED[1])), [['Rush again',()=>run(null,true)],['Normal game',()=>run()],['How to play',()=>openHelp()]], 700, MED[1]), 450); };
   // ---- Bunny Patch (42t): 40 visitors, no lives, no clock. Own records (REC.pb, pg, pc); it pays nothing, reports nothing and is never the saved game ----
   const patchOpen = () => (REC.g || 0) >= PATCH_NEED;
   const patchBtn = () => patchOpen() ? ['Bunny Patch',()=>run(null,'patch')] : ['Bunny Patch: play 3 games',()=>{ A.sfx('bad'); openHelp(1); }];
   const endPatch = bump => { running = false; if (offL) { offL(); offL = null; } const s = st; st = null; A.sfx('win');
-    const had = malOpen('carrot'); REC.pg = (REC.pg || 0) + 1; const nb = s.score > (REC.pb || 0); if (nb) REC.pb = s.score; if (!bump) REC.pc = (REC.pc || 0) + 1; const nm = !had && malOpen('carrot'); recSave(); lastEnd = {patch:1, score:s.score, nb, bump, nm};
-    clearTimeout(endTo); endTo = setTimeout(()=>screen('PATCH DONE', ['Bunny Patch'+DOT+s.score+' of '+PMAX+' points'+DOT+(bump ? (bump == 1 ? '1 bunny bumped' : bump+' bunnies bumped') : 'no bunny bumped'), nb ? 'A new best round on this device.' : 'Best round: ' + (REC.pb || 0) + '.', nm ? 'New mallet: Carrot. Pick it in How to play.' : '', 'Bunny Patch pays no tickets.'], [['Patch again',()=>run(null,'patch')],['Normal game',()=>run()],['How to play',()=>openHelp(1)]], 700), 450); };
+    const had = malOpen('carrot'), tb = medalOf(MED[2]), pb0 = mPts(); REC.pg = (REC.pg || 0) + 1; const nb = s.score > (REC.pb || 0); if (nb) REC.pb = s.score; if (!bump) REC.pc = (REC.pc || 0) + 1; const nm = !had && malOpen('carrot'); gotMedal(MED[2], tb, pb0); recSave(); lastEnd = {patch:1, score:s.score, nb, bump, nm};
+    clearTimeout(endTo); endTo = setTimeout(()=>screen('PATCH DONE', ['Bunny Patch'+DOT+s.score+' of '+PMAX+' points'+DOT+(bump ? (bump == 1 ? '1 bunny bumped' : bump+' bunnies bumped') : 'no bunny bumped'), nb ? 'A new best round on this device.' : 'Best round: ' + (REC.pb || 0) + '.', nm ? 'New mallet: Carrot. Pick it in How to play.' : '', 'Bunny Patch pays no tickets.'].concat(endMedLines(MED[2])), [['Patch again',()=>run(null,'patch')],['Normal game',()=>run()],['How to play',()=>openHelp(1)]], 700, MED[2]), 450); };
   // ---- Gopher Parade (44u): 45 seconds, bonk in counting order. Own records (REC.qb, qg, qw); it pays nothing, reports nothing and is never the saved game ----
   const parOpen = () => (REC.pg || 0) >= PAR_NEED;
   const parBtn = () => parOpen() ? ['Gopher Parade',()=>run(null,'parade')] : ['Gopher Parade: play 2 patches',()=>{ A.sfx('bad'); openHelp(2); }];
   const endParade = w => { running = false; if (offL) { offL(); offL = null; } const s = st; st = null; A.sfx('win');
-    const had = malOpen('party'); REC.qg = (REC.qg || 0) + 1; const nb = s.score > (REC.qb || 0); if (nb) REC.qb = s.score; if (w.wBig > (REC.qw || 0)) REC.qw = w.wBig; const nm = !had && malOpen('party'); recSave(); lastEnd = {parade:1, score:s.score, nb, nm, w};
-    clearTimeout(endTo); endTo = setTimeout(()=>screen('PARADE OVER', ['Gopher Parade'+DOT+s.score+' points'+DOT+(w.wDone == 1 ? '1 wave counted' : w.wDone+' waves counted'), nb ? 'A new best parade on this device.' : 'Best parade: ' + (REC.qb || 0) + '.', nm ? 'New mallet: Party. Pick it in How to play.' : '', 'Gopher Parade pays no tickets.'], [['Parade again',()=>run(null,'parade')],['Normal game',()=>run()],['How to play',()=>openHelp(2)]], 700), 450); };
+    const had = malOpen('party'), tb = medalOf(MED[3]), pb0 = mPts(); REC.qg = (REC.qg || 0) + 1; const nb = s.score > (REC.qb || 0); if (nb) REC.qb = s.score; if (w.wBig > (REC.qw || 0)) REC.qw = w.wBig; const nm = !had && malOpen('party'); gotMedal(MED[3], tb, pb0); recSave(); lastEnd = {parade:1, score:s.score, nb, nm, w};
+    clearTimeout(endTo); endTo = setTimeout(()=>screen('PARADE OVER', ['Gopher Parade'+DOT+s.score+' points'+DOT+(w.wDone == 1 ? '1 wave counted' : w.wDone+' waves counted'), nb ? 'A new best parade on this device.' : 'Best parade: ' + (REC.qb || 0) + '.', nm ? 'New mallet: Party. Pick it in How to play.' : '', 'Gopher Parade pays no tickets.'].concat(endMedLines(MED[3])), [['Parade again',()=>run(null,'parade')],['Normal game',()=>run()],['How to play',()=>openHelp(2)]], 700, MED[3]), 450); };
   const offK = A.keys(e=>{ if (card) return; const k = String(e.key).toLowerCase();
     if (running && paused) { if ((e.key == 'Enter' || e.key == ' ') && !e.repeat) { e.preventDefault(); unpause(); } return; }
     if (running && e.key == 'Enter') { e.preventDefault(); if (!e.repeat) pause(); return; }
@@ -425,11 +480,11 @@ A.register('whack', { mount(host, api){
       return; }
     const id = {q:'quake','1':'quake',w:'freeze','2':'freeze',e:'shield','3':'shield'}[k]; if (id && running && !e.repeat && run.use) run.use(id); });
   api.snap && api.snap(()=> pend ? pend : running && st && !inRush ? {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:st.charges,shield:st.shield,bestCombo:st.bestCombo} : null);
-  A._dbg = A._dbg || {}; A._dbg.whack = { gp:() => Object.assign({run:running, inRush, mode, paused, readyT, pauseEl:!!pauseEl, readyEl:!!readyEl, patchOpen:patchOpen(), parOpen:parOpen(), PAR_T, PAR_NEED, PARTY_NEED, PAR_MAX, PAR_BONUS, helpPage, PN, PATCH_NEED, CARROT_NEED, PMAX, rushOpen:rushOpen(), scr:!!scr, scrTxt:scr ? scr.textContent : '', card:!!card, rec:REC, recBad, pend:!!pend, touch:TOUCH, mal:malNow(), lastEnd,
+  A._dbg = A._dbg || {}; A._dbg.whack = { gp:() => Object.assign({run:running, inRush, mode, paused, readyT, pauseEl:!!pauseEl, readyEl:!!readyEl, patchOpen:patchOpen(), parOpen:parOpen(), PAR_T, PAR_NEED, PARTY_NEED, PAR_MAX, PAR_BONUS, helpPage, PN, PATCH_NEED, CARROT_NEED, PMAX, rushOpen:rushOpen(), scr:!!scr, scrTxt:scr ? scr.textContent : '', card:!!card, rec:REC, recBad, pend:!!pend, touch:TOUCH, mal:malNow(), lastEnd, corner:(document.querySelector('[data-gp=wk-combo]') || {}).textContent || '', MED, STAR_NEED, med:MED.map(medalOf), mpts:mPts(), newMd, starNew, medSaid, lastBan, mline:MED.map(medLine),
       st:st && {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:{...st.charges},shield:st.shield,bestCombo:st.bestCombo,combo:st.combo},
       holes:G && running ? G.holes.map(h => ({up:h.up, type:h.type, hp:h.hp, label:h.label, tag:h.tagEl.textContent})) : []}, G && running ? G.get() : {}),
     show:(i,t,hp) => G.show(G.holes[i],t,hp), hit:i => G.hit(i), set:o => G.set(o), use:id => G.use(id), help:pg => openHelp(pg), pause, unpause, blur:onBlur, vis:onVis, patch:() => run(null,'patch'), parade:() => run(null,'parade'), snapNow:() => pend ? pend : running && st && !inRush ? {level:st.level,score:st.score,lives:st.lives,whacks:st.whacks,charges:st.charges,shield:st.shield,bestCombo:st.bestCombo} : null,
-    setM:o => { if (o.pauseAt != null) pauseAt = o.pauseAt; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); recSave(); } } };
+    setM:o => { if (o.pauseAt != null) pauseAt = o.pauseAt; if (o.readyT != null) readyT = o.readyT; if (o.rec) { Object.assign(REC, o.rec); recSave(); } if (o.score != null && st) { st.score = o.score; } } };
   field();
   if (R && R.level) screen('WELCOME BACK', ['Level '+R.level+DOT+A.fmt(R.score||0)+' points'+DOT+(R.lives == 1 ? '1 life left' : R.lives+' lives left')], [['Resume',()=>run(R)],['New game',()=>run()],['How to play',()=>openHelp()]]);
   else startScreen();

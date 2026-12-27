@@ -38,7 +38,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // ---- H, G, Tab ----
  await p.keyboard.press('h'); await W(200); c = await card(p);
- ok('H opens How to play: five mallets, the arrow keys are named, it fits', c && c.tabs == '100' && c.mals == 'wood10,pine10,gold11,carrot10,party00' && /Arrow keys move a ring and Space bonks/.test(c.txt) && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.malFit && c.pics == 10 && !c.bad, c);
+ ok('H opens How to play: five mallets, the arrow keys are named, it fits', c && c.tabs == '1000' && c.mals == 'wood10,pine10,gold11,carrot10,party00' && /Arrow keys move a ring and Space bonks/.test(c.txt) && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.malFit && c.pics == 10 && !c.bad, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('Tab'); await W(80); c = await card(p); const f1 = c.foc, ring1 = c.ring;
  await p.keyboard.press('Tab'); await W(80); c = await card(p); const f2 = c.foc;
@@ -46,12 +46,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await W(80); c = await card(p);
  ok('Shift+Tab goes back and round to Got it', c.foc == 'wk-ok', c.foc);
  const seen = []; for (let n = 0; n < 12; n++) { await p.keyboard.press('Tab'); seen.push((await card(p)).foc); }
- ok('Tab never leaves the card and skips the locked mallet', seen.every(x => x) && !seen.includes('mal-party') && seen.includes('mal-carrot') && seen.includes('tab2') && seen[0] == 'tab0' && seen[8] == 'tab0', seen);
+ ok('Tab never leaves the card and skips the locked mallet', seen.every(x => x) && !seen.includes('mal-party') && seen.includes('mal-carrot') && seen.includes('tab2') && seen[0] == 'tab0' && seen[9] == 'tab0', seen);
  await p.focus('[data-tab="2"]'); await p.keyboard.press('Enter'); await W(200); c = await card(p);
- ok('Enter on the Parade tab: its page, locked, four drawn gophers, it fits, the focus stays on the tab', c && c.tabs == '001' && c.qlock && !c.qgo && c.pics == 4 && c.foc == 'tab2' && /Bonk them in counting order: 1, 2, 3/.test(c.txt) && /A wrong number hurts nobody/.test(c.txt) && /You have 45 seconds/.test(c.txt) && /pays no tickets and is not saved/.test(c.txt) && /Rounds so far: 1 of 2/.test(c.txt) && c.qrec == '0|0|0' && /Score 25 in one parade/.test(c.party) && c.sh <= c.ch + 1 && c.okVis && !c.bad, c);
+ ok('Enter on the Parade tab: its page, locked, four drawn gophers, it fits, the focus stays on the tab', c && c.tabs == '0010' && c.qlock && !c.qgo && c.pics == 4 && c.foc == 'tab2' && /Bonk them in counting order: 1, 2, 3/.test(c.txt) && /A wrong number hurts nobody/.test(c.txt) && /You have 45 seconds/.test(c.txt) && /pays no tickets and is not saved/.test(c.txt) && /Rounds so far: 1 of 2/.test(c.txt) && c.qrec == '0|0|0' && /Score 25 in one parade/.test(c.party) && c.sh <= c.ch + 1 && c.okVis && !c.bad, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('H'); await W(200); ok('H closes the card, the game stays open', !(await hasCard(p)) && !(await H('return g.run')));
- await p.keyboard.press('g'); await W(250); c = await card(p); ok('G while locked opens the Parade page and starts nothing', c && c.tabs == '001' && c.qlock && !(await H('return g.run')), c && c.tabs);
+ await p.keyboard.press('g'); await W(250); c = await card(p); ok('G while locked opens the Parade page and starts nothing', c && c.tabs == '0010' && c.qlock && !(await H('return g.run')), c && c.tabs);
  await p.keyboard.press('Escape'); await W(200); ok('Escape closes the card first', !(await hasCard(p)) && !!(await H('return 1')));
  // ---- arrow keys and Space in the normal game ----
  const m0 = await money(p, app);
@@ -129,7 +129,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('25 or more in one parade earns the Party mallet', r.lastEnd.nm && r.lastEnd.nb && r.rec.qb == 26 && r.rec.qg == 2 && r.rec.qw == 7, {le:r.lastEnd, rec:r.rec});
  await W(1300); r = await H('return g'); ok('the end screen names the new mallet', /New mallet: Party/.test(r.scrTxt), r.scrTxt);
  await p.keyboard.press('h'); await W(250); c = await card(p);
- ok('H after a parade opens its page: records 26, 2, 7 and a Play button', c && c.tabs == '001' && c.qrec == '26|2|7' && c.qgo && !c.qlock && /You have the Party mallet/.test(c.party) && c.sh <= c.ch + 1, c);
+ ok('H after a parade opens its page: records 26, 2, 7 and a Play button', c && c.tabs == '0010' && c.qrec == '26|2|7' && c.qgo && !c.qlock && /You have the Party mallet/.test(c.party) && c.sh <= c.ch + 1, c);
  await p.click('[data-tab="0"]'); await W(200); await p.click('[data-mal=party]'); await W(150); c = await card(p);
  ok('the Party mallet can be picked and is kept', c.mals == 'wood10,pine10,gold10,carrot10,party11' && c.malFit && c.sh <= c.ch + 1 && JSON.parse(await recLS(p)).mal == 'party' && (await H('return g.mal')) == 'party', c.mals);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
@@ -156,7 +156,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: five buttons on the board, no keyboard line', g.touch && bs.length == 5 && bs.every(x => x.in) && bs[4].t == 'Gopher Parade' && !/Arrow keys/.test(g.scrTxt), {bs, t:g.scrTxt});
  if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
  await q.tap('[data-gp=wk-b2]'); await q.waitForTimeout(250); c = await card(q); ok('phone: How to play fits and does not name the arrow keys', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.malFit && !/Arrow keys/.test(c.txt), c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, malFit:c.malFit});
- await q.tap('[data-tab="2"]'); await q.waitForTimeout(250); c = await card(q); ok('phone: the Parade page fits', c && c.tabs == '001' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.qgo, c && {sh:c.sh, ch:c.ch});
+ await q.tap('[data-tab="2"]'); await q.waitForTimeout(250); c = await card(q); ok('phone: the Parade page fits', c && c.tabs == '0010' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.qgo, c && {sh:c.sh, ch:c.ch});
  if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
  await q.tap('[data-gp=wk-qgo]'); await q.waitForTimeout(1000); g = await HM('return g');
  const i = await HM(byNum + 'return at(1)'); await q.tap('[data-hole="' + i + '"]'); await q.waitForTimeout(150); g = await HM('return g');
