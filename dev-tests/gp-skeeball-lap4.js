@@ -35,7 +35,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  // Tab walks the open buttons in a ring
  const liveN = r.live; const seen = [];
  for (let i = 0; i < liveN + 1; i++) { await p.keyboard.press('Tab'); seen.push(await H('return g.foc')); }
- ok('Tab walks the card\'s own open buttons in a ring (locked balls are skipped) and comes round again', liveN == 6 && seen[0] == 'sk-tab0*' && seen[liveN] == 'sk-tab0*' && new Set(seen.slice(0, liveN)).size == liveN && seen.every(s => /\*$/.test(s)) && seen.includes('sk-ok*') && seen.includes('sk:plain*') && !seen.includes('sk:stripe*'), [liveN, seen]);
+ ok('Tab walks the card\'s own open buttons in a ring (locked balls are skipped) and comes round again', liveN == 7 && seen[0] == 'sk-tab0*' && seen[liveN] == 'sk-tab0*' && new Set(seen.slice(0, liveN)).size == liveN && seen.every(s => /\*$/.test(s)) && seen.includes('sk-ok*') && seen.includes('sk:plain*') && !seen.includes('sk:stripe*'), [liveN, seen]);
  await p.keyboard.press('Shift+Tab'); ok('Shift+Tab goes back round to Got it', (await H('return g.foc')) == 'sk-ok*', await H('return g.foc'));
  ok('the focus never left the card', await p.evaluate(() => document.querySelector('[data-gp=sk-card]').contains(document.activeElement)));
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
@@ -49,8 +49,8 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.keyboard.press('h'); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  // H does nothing during play
- await p.keyboard.press(' '); await p.waitForTimeout(250); await p.keyboard.press('h'); await p.keyboard.press('b'); await p.keyboard.press('l'); await p.waitForTimeout(200); r = await H('return g');
- ok('during a game H, B and L do nothing', r.st == 'play' && r.mode == 'c' && r.phase == 'aim' && !(await hasCard(p)), r);
+ await p.keyboard.press(' '); await p.waitForTimeout(250); await p.keyboard.press('h'); await p.keyboard.press('l'); await p.waitForTimeout(200); r = await H('return g');
+ ok('during a game H and L do nothing (B pauses since 46s: gp-skeeball-lap5.js)', r.st == 'play' && r.mode == 'c' && r.phase == 'aim' && !(await hasCard(p)), r);
  await H('h.set({balls:1}); return 1'); r = await rollRing(p, H, 50); await p.waitForTimeout(900); r = await H('return g');
  ok('the normal game ends as before (50 points)', r.st == 'over' && r.score == 50 && r.rec.bs == 50 && !r.bellOpen, r);
  // ---- unlock at a best score of 400 ----
