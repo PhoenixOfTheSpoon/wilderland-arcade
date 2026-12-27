@@ -8,6 +8,8 @@
 // the Hint button helps with secrets once a place is solved, the idle line counts the secrets left, a drawn Juniper, gold seals, small scene animations (Animations on only).
 // 44e (Games Polish lap 3): richer scenes (24 new drawn things and background detail), Juniper's checklist (four named things to find in every solved place; no tickets, no score;
 // ticked things in the save as `ck`), a third card tab, the H key, the keyboard keeps its place on the card's tabs.
+// 45v (Games Polish lap 4): Juniper's riddles (twelve riddles, the answer is a thing in one of the six pictures; no tickets, no score; solved riddles in the save as `rd`),
+// four keeper's pins read from what the save already holds, a fourth card tab, Tab stays inside the card and inside a puzzle, small movements for seven checklist things (Animations on only).
 (function(){
 const A = window.Arcade, C = A.C;
 const stat = (api,k,v,m) => { try { api.stat && api.stat(k,v,m); } catch(e){} };
@@ -90,6 +92,7 @@ const PIC = {
   book:'<path d="M3 5q5 -2 9 1q4 -3 9 -1v14q-5 -2 -9 1q-4 -3 -9 -1z" fill="#f3efe0"/><path d="M12 6v14" fill="none"/>',
   door:'<circle cx="12" cy="12" r="10" fill="#9a968c"/><path d="M12 2v20M2 12h20" fill="none"/><circle cx="12" cy="12" r="3" fill="#e8b93c"/>',
   seal:'<path d="M7.5 14l-2 8.5l6.5 -3.5l6.5 3.5l-2 -8.5z" fill="#c9503c"/><circle cx="12" cy="10" r="8" fill="#e8b93c"/><path d="M12 5.5l1.4 3l3.2 .4l-2.4 2.2l.7 3.2l-2.9 -1.7l-2.9 1.7l.7 -3.2l-2.4 -2.2l3.2 -.4z" fill="#f3efe0" stroke-width="1"/>',
+  riddle:'<path d="M5 3h14v18h-14z" fill="#f3efe0"/><path d="M9.4 9.6q0 -3.1 2.8 -3.1q2.8 0 2.8 2.7q0 1.6 -1.6 2.4q-1.3 .7 -1.3 2.3" fill="none" stroke-width="2"/>'+dot(12.1, 17.4, 1.25),
   trunk:'<rect x="3" y="8" width="18" height="12" rx="2" fill="#8D5B1D"/><path d="M3 12h18" fill="none"/><rect x="10.5" y="10.5" width="3" height="4" rx=".6" fill="#e8b93c"/>',
 };
 const picSvg = (n, s, extra) => '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" style="vertical-align:-'+Math.round(s*.22)+'px;flex:none;'+(extra || '')+'">'+gI(PIC[n] || '')+'</svg>';
@@ -175,6 +178,38 @@ const CHECK = {
     {id:'roll', n:'the roll of tickets', x:78, y:272, r:20, t:'A roll of arcade tickets from long ago. They are too old to spend, but nice to look at.', d:'<path d="M80 279h22v-9h-18" fill="#e8d4b0"/><path d="M90 270v9M96 270v9" fill="none" stroke-width="1" stroke-dasharray="2 2"/><circle cx="70" cy="272" r="12" fill="#e8d4b0"/><circle cx="70" cy="272" r="4" fill="#8D5B1D"/>'}],
 };
 const N_CK = Object.values(CHECK).reduce((a, l) => a + l.length, 0);
+/* 45v SMALL MOVEMENTS for seven checklist things (Animations on only; a thing moves a few pixels at most, so its hotspot stays where it was) */
+const AT = (type, vals, dur) => '<animateTransform attributeName="transform" type="'+type+'" values="'+vals+'" dur="'+dur+'" repeatCount="indefinite"/>';
+const AN = (attr, vals, dur) => '<animate attributeName="'+attr+'" values="'+vals+'" dur="'+dur+'" repeatCount="indefinite"/>';
+const CK_ANIM = {
+  kite:{t:AT('rotate', '-3 455 100;3 455 100;-3 455 100', '4.2s')},
+  horse:{t:AT('rotate', '-3.5 202 252;3.5 202 252;-3.5 202 252', '2.8s')},
+  pend:{t:AT('rotate', '-11 240 236;11 240 236;-11 240 236', '2.4s')},
+  octo:{t:AT('translate', '0 0;0 -2.5;0 0', '3.6s')},
+  torch:{x:'<path d="M420 56q4 6 2 11h-4q-2 -5 2 -11z" fill="#fff6c8" stroke="none">'+AN('opacity', '0;.9;.2;.7;0', '1.3s')+'</path>'},
+  puddle:{x:'<ellipse cx="300" cy="280" rx="3" ry="1" fill="none" stroke="#bff0ff" stroke-width="1.2">'+AN('rx', '2;24', '3s')+AN('ry', '1;6', '3s')+AN('opacity', '.9;0', '3s')+'</ellipse>'},
+  shroom:{x:'<path d="M6 277q6 -11 12 0zM16 275q8 -14 16 0zM29 279q5 -9 10 0z" fill="#e6fff4" stroke="none">'+AN('opacity', '0;.6;0', '3.2s')+'</path>'},
+};
+const ckDraw = (c, fx) => { const a = fx && CK_ANIM[c.id]; return !a ? c.d : (a.t ? '<g>'+a.t+c.d+'</g>' : c.d)+(a.x || ''); };
+/* 45v JUNIPER'S RIDDLES: twelve riddles, two for every place, in an order that makes you walk. The answer (`p` place, `c` thing) is always one of the checklist things.
+   No riddle names its answer. They are NOT secrets and pay nothing. */
+const RID = [
+  {p:'attic', c:'kite', q:'I have a long tail, but I am no animal. I wait for a wind that never comes up here.'},
+  {p:'woods', c:'snail', q:'I carry my house on my back, and I am never in a hurry.'},
+  {p:'cave', c:'puddle', q:'The roof feeds me, drop by drop. Step in me and your boots get wet.'},
+  {p:'library', c:'glass', q:'I count the time with sand, not with hands.'},
+  {p:'tower', c:'pend', q:'Left, right, left, right. I keep the beat for the whole tower.'},
+  {p:'vault', c:'broom', q:'I have a long handle and stiff hair, and I chase the dust away.'},
+  {p:'attic', c:'horse', q:'I gallop all day and never leave my spot. Give me a push and I nod.'},
+  {p:'woods', c:'sign', q:'I stand on one leg and show the way, but I never go there myself.'},
+  {p:'cave', c:'shroom', q:'We are three small lamps that nobody lit. We grow where it is dark.'},
+  {p:'library', c:'anchor', q:'My job is to hold a ship still. Here there is no ship at all.'},
+  {p:'tower', c:'oil', q:'One drop from me and the gears stop squeaking.'},
+  {p:'vault', c:'roll', q:'I am a long strip of paper, wound up tight. Long ago you could trade me for prizes.'},
+];
+/* 45v KEEPER'S PINS: read from what the save already holds (stamps, rounds, checklist, riddles); nothing is stored for them */
+const PINS = [{n:'Journal pin', pic:'book', how:'All 6 stamps'}, {n:'Seal pin', pic:'seal', how:'All 6 rounds'}, {n:'List pin', pic:'page', how:'The whole checklist'}, {n:'Riddle pin', pic:'riddle', how:'All 12 riddles'}];
+const pinSvg = (n, s) => '<svg viewBox="0 0 48 48" width="'+s+'" height="'+s+'"><path d="M24 38v8" fill="none" stroke="'+INK+'" stroke-width="2.5" stroke-linecap="round"/><path d="M24 3l6 4l7 -1l1 7l5 5l-3 6l1 7l-7 2l-4 6l-6 -3l-6 3l-4 -6l-7 -2l1 -7l-3 -6l5 -5l1 -7l7 1z" fill="#e8b93c" stroke="'+INK+'" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="22" r="12" fill="#f6e7b4" stroke="'+INK+'" stroke-width="2"/><g transform="translate(14.5 12.5) scale(.79)">'+gI(PIC[n])+'</g></svg>';
 /* 44e background detail: `b` is drawn behind the old picture, `f` in front of it (nothing here can be pressed) */
 const DECOR = {
   attic:{b:'', f:'<path d="M0 120h34M166 136h18M306 166h98M436 210h44M166 200h20" stroke="#2a1c10" opacity=".55" fill="none"/><rect x="4" y="214" width="30" height="36" fill="#7a5a34"/><rect x="8" y="190" width="22" height="24" fill="#8a6a40"/><path d="M4 228h30M8 200h22" fill="none" stroke-width="1.3"/>'},
@@ -198,7 +233,7 @@ A.register('secrets', { mount(host, api){
     f.clk = isObj(c.clk) && c.clk.h >= 1 && c.clk.h <= 12 && c.clk.m >= 0 && c.clk.m < 60 && c.clk.h % 1 == 0 && c.clk.m % 5 == 0 ? {h:c.clk.h, m:c.clk.m} : {h:12, m:0};
     if (!(Array.isArray(c.song) && c.song.length == 5 && c.song.every(k => k === 0 || k === 1 || k === 2 || k === 3))) delete f.song;
     if (!(f.loops > 0)) delete f.loops; else f.loops = f.loops | 0;
-    if (!isObj(f.r2)) delete f.r2; if (!isObj(f.ck)) delete f.ck;   /* 44e: ticked checklist things (only ever gains keys) */
+    if (!isObj(f.r2)) delete f.r2; if (!isObj(f.ck)) delete f.ck; if (!isObj(f.rd)) delete f.rd;   /* 45v: solved riddles (only ever gains keys) */   /* 44e: ticked checklist things (only ever gains keys) */
     /* 42c r2: done Keeper's Rounds (only ever gains keys) */
     SCENES.forEach(sc => { if (f.solved[sc.id] && !f.items.includes(sc.reward)) f.items.push(sc.reward); });
     return f; };
@@ -224,10 +259,29 @@ A.register('secrets', { mount(host, api){
   const ck = () => isObj(S.ck) ? S.ck : {}, ckOpen = id => !!S.paid['p_'+id], ckIn = id => (CHECK[id] || []).filter(c => ck()[id+':'+c.id]).length, ckN = () => SCENES.reduce((a, s) => a + ckIn(s.id), 0);
   const ckLine = sc => { const all = CHECK[sc.id] || [], left = all.filter(c => !ck()[sc.id+':'+c.id]).map(c => c.n);
     return left.length ? 'Juniper\u2019s checklist for '+sc.n+' ('+(all.length - left.length)+' of '+all.length+'). Still to find: '+left.join(', ')+'. '+TAP+' each one in the picture.' : 'Juniper\u2019s checklist for '+sc.n+' is done: '+all.map(c => c.n).join(', ')+'.'; };
-  const ckTick = (sc, c) => { const key = sc.id+':'+c.id; if (!ckOpen(sc.id) || ck()[key]) return say(c.t); hold = false; S.ck = {...ck(), [key]:1}; save(); A.tone(660, .12, 'triangle', .05); later(() => A.tone(880, .12, 'triangle', .05), 90);
+  const ckTick = (sc, c) => { const key = sc.id+':'+c.id; if (!ckOpen(sc.id) || ck()[key]) return say(c.t); const p0 = pinsNow(); hold = false; S.ck = {...ck(), [key]:1}; save(); A.tone(660, .12, 'triangle', .05); later(() => A.tone(880, .12, 'triangle', .05), 90);
     const n = ckIn(sc.id), all = CHECK[sc.id].length, ls = ['On the checklist: '+c.n+'. ('+n+' of '+all+' here)', c.t];
     if (n >= all) ls.push(ckN() >= N_CK ? 'That was the last thing on the whole checklist, all '+N_CK+'. Juniper: \u201cNow you know the arcade as well as I do.\u201d' : 'That is the whole checklist for '+sc.n+'.');
-    say(ls); render(); sparkle(c.x, c.y); };
+    say(pinNews(p0, ls)); render(); sparkle(c.x, c.y); };
+  /* 45v JUNIPER'S RIDDLES: open once the story has been finished (S.paid.finale, so 'Play the story again' keeps them open). `hunt` is on only while the player wants it
+     (it is not saved). Like a round, a riddle never pays tickets and never calls api.score / api.play / stat: a solved riddle is one key in S.rd, and that is all it writes
+     (a thing pressed during a hunt is also ticked on the checklist, as a press on it always did). */
+  const rd = () => isObj(S.rd) ? S.rd : {}, rdOpen = () => !!S.paid.finale, rdN = () => RID.filter(q => rd()[q.p+':'+q.c]).length, rdCur = () => RID.find(q => !rd()[q.p+':'+q.c]) || null;
+  let hunt = false;
+  const pinsNow = () => [stamps() >= SCENES.length, r2N() >= SCENES.length, ckN() >= N_CK, rdN() >= RID.length];
+  const pinNews = (p0, ls) => { const p1 = pinsNow(); p1.forEach((on, i) => { if (on && !p0[i]) ls.push('A new pin for your keeper\u2019s coat: the '+PINS[i].n+'. Open "How to play" to see it.'); });
+    if (p1.every(Boolean) && !p0.every(Boolean)) ls.push('That is all four pins. Juniper salutes you: \u201cHead Keeper, the arcade is in good hands.\u201d'); return ls; };
+  const rdLine = () => { const q = rdCur(); return q ? 'Riddle '+(rdN()+1)+' of '+RID.length+': \u201c'+q.q+'\u201d' : 'Every riddle is solved.'; };
+  const rdStart = () => { if (!rdOpen()) return say('Juniper\u2019s riddles open when the story has been finished once.'); if (!rdCur()) return say('You have solved all '+RID.length+' of Juniper\u2019s riddles.');
+    hunt = true; closeModal(); render(); A.tone(520, .12, 'triangle', .05); say('Riddle '+(rdN()+1)+' of '+RID.length+' is above this text. Find the thing it means, in any of the six places, and '+tap+' it. The Places button lets you walk there.'); };
+  const rdStop = () => { hunt = false; render(); say('The riddle hunt rests. Your solved riddles are kept.'); };
+  const rdTry = (sc, c) => { const q = rdCur(); if (!hunt || !q) return ckTick(sc, c);
+    const key = sc.id+':'+c.id, p0 = pinsNow(), tick = ckOpen(sc.id) && !ck()[key]; if (tick) { hold = false; S.ck = {...ck(), [key]:1}; }
+    if (q.p != sc.id || q.c != c.id) { if (tick) save(); A.tone(200, .08, 'square', .03); say(pinNews(p0, ['That is '+c.n+'. It is not what the riddle means. Read it once more.'])); render(); return; }
+    hold = false; S.rd = {...rd(), [key]:1}; save(); A.tone(660, .12, 'triangle', .05); later(() => A.tone(880, .12, 'triangle', .05), 90); later(() => A.tone(1040, .16, 'triangle', .05), 180);
+    const n = rdN(), ls = ['Riddle solved: '+c.n+'! ('+n+' of '+RID.length+')', c.t];
+    if (n >= RID.length) { hunt = false; ls.push('That was the last riddle. Juniper laughs: \u201cI will have to think of harder ones!\u201d'); } else ls.push('The next riddle is ready: number '+(n+1)+' of '+RID.length+'.');
+    say(pinNews(p0, ls)); render(); sparkle(c.x, c.y); };
   /* REPLAY-COUNTS (26a, Jonah: 'you cant cash out in secrets so it's impossible to get any more secrets regular achievements after finishing'): Secrets only counted a game when it paid tickets, and everything pays once, so 'Secrets Regular' stopped at 22 and 'Secrets Ace' could never reach its first goal (the best possible score was 7,250 of 10,000). Now every puzzle you solve again in 'Play the story again' counts as a finished game (no tickets), and every story you finish again adds 2,500 to your score. */
   const score = () => solvedN()*500 + found()*150 + (S.done ? 2000 : 0) + (S.loops | 0)*2500;
   const play1 = () => { try { api.play && api.play(score()); } catch (e) {} };
@@ -240,7 +294,8 @@ A.register('secrets', { mount(host, api){
   const stage = H('div', {style:{position:'relative', borderTop:'3px solid '+INK, borderBottom:'3px solid '+INK}});
   const talk = H('div', {'data-gp':'se-talk', style:{minHeight:'78px', padding:'10px 14px', background:'#f3efe0', color:'#2a1d12', fontSize:'15px', lineHeight:'1.4', cursor:'pointer'}});
   const inv = H('div', {style:{display:'flex', gap:'6px', flexWrap:'wrap', padding:'8px 12px', background:'#1f150d', fontSize:'13px', alignItems:'center'}});
-  wrap.append(top, stage, talk, inv);
+  const rbar = H('div', {'data-gp':'se-rdbar', 'data-on':'0', style:{display:'none', gap:'8px', alignItems:'center', flexWrap:'wrap', padding:'8px 12px', background:'#f6e7b4', color:'#2a1d12', borderBottom:'3px solid '+INK}});   /* 45v: the riddle of a running hunt */
+  wrap.append(H('style', null, '[data-gp=se-wrap] button:focus-visible{outline:3px solid #e8943c;outline-offset:2px}'), top, stage, rbar, talk, inv);
   const pic = (n, s, extra) => { const e = H('span', {style:{display:'inline-flex', alignItems:'center'}}); e.innerHTML = picSvg(n, s || 18, extra); return e; };
   const btn = (txt, fn, bg, fg, gp) => { const b = H('button', {style:{fontFamily:A.font, fontWeight:700, fontSize:'13px', border:'2px solid '+INK, borderRadius:'999px', padding:'6px 12px', cursor:'pointer', background:bg||'#4a3a2c', color:fg||'#fff', display:'inline-flex', alignItems:'center', gap:'5px'}, onclick:e => { e.stopPropagation(); fn(); }}, txt); if (gp) b.setAttribute('data-gp', gp); return b; };
   // dialogue: a queue of lines, tap to continue
@@ -264,21 +319,21 @@ A.register('secrets', { mount(host, api){
   const helpB = fn => btn([pic('bulb', 16), 'Help me (one step)'], () => { A.sfx('coin'); fn(); }, '#64CDF5', '#0b2e24', 'se-step');
   const openModal = (title, body, help, icon) => { closeModal(); modal = H('div', {'data-gp':'se-modal', style:{position:'absolute', inset:0, background:'rgba(10,6,3,.94)', display:'flex', flexDirection:'column', alignItems:'center', gap:'10px', padding:'14px', zIndex:5, textAlign:'center', overflowY:'auto', boxSizing:'border-box'}},
       H('div', {style:{flex:'1 0 0'}}), H('div', {style:{fontWeight:800, fontSize:'18px', color:C.gold, display:'flex', alignItems:'center', gap:'8px', justifyContent:'center'}}, icon ? pic(icon, 22) : null, title), body, H('div', {style:{display:'flex', gap:'8px', flexWrap:'wrap', justifyContent:'center'}}, help ? helpB(help) : null, btn('Close', closeModal, null, null, 'se-close')), H('div', {style:{flex:'1 0 0'}})); wrap.append(modal); };
-  const solve = id => { if (S.solved[id]) return; const sc = SCENES.find(x => x.id == id); S.solved[id] = 1; if (sc.reward && !S.items.includes(sc.reward)) S.items.push(sc.reward); closeModal(); A.sfx('win');
+  const solve = id => { if (S.solved[id]) return; const p0 = pinsNow(), sc = SCENES.find(x => x.id == id); S.solved[id] = 1; if (sc.reward && !S.items.includes(sc.reward)) S.items.push(sc.reward); closeModal(); A.sfx('win');
     if (id != 'vault') S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1);   // unlock the next place right away, even if the talk is skipped
     const again = !!S.paid['p_'+id]; const got = pay('p_'+id, 120*(SCENES.indexOf(sc)+1), 'SECRETS'); if (again) play1(); stat(api, 'secretsChapters', solvedN()); api.score(score());
     const ls = [sc.next, 'You got: '+ITEMS[sc.reward]+(got ? ', and '+A.fmt(got)+' tickets' : '')]; if (stamped(id) && !again) ls.push('A new stamp for your Keeper\u2019s journal: '+sc.n+'. Open "How to play" to see it.');
     if (!again) ls.push('Juniper\u2019s checklist for '+sc.n+' is open now: four things to find. Come back and press the Checklist button under the picture.');
-    say(ls, id == 'vault' ? must(() => finale()) : () => { S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1); view = SCENES.indexOf(sc)+1; save(); render(); story(); }); save(); render(); flash(); };
+    say(pinNews(p0, ls), id == 'vault' ? must(() => finale()) : () => { S.ch = Math.max(S.ch, SCENES.indexOf(sc)+1); view = SCENES.indexOf(sc)+1; save(); render(); story(); }); save(); render(); flash(); };
   const finale = () => { if (S.done) return; S.done = true; const all = found() >= N_SECRETS; const again = !!S.paid.finale; if (again) S.loops = (S.loops | 0) + 1; const got = pay('finale', 1500, 'SECRETS'); if (again) play1(); stat(api, 'secretsDone', 1); api.score(score()); save(); render();
     say(['Juniper smiles. \u201cEvery arcade needs a keeper. I think it\u2019s time I had a helper.\u201d', 'You are now a Keeper of the Wilderland Arcade!'+(got ? ' You get '+A.fmt(got)+' tickets.' : ''),
       all ? 'Juniper leans in and whispers: \u201cYou found ALL '+N_SECRETS+' secrets. Nobody has ever done that. The arcade itself thanks you.\u201d' : 'Juniper winks: \u201cThere are still '+(N_SECRETS - found())+' secrets hiding in these places. A true keeper finds them all.\u201d'].concat(again ? [] : ['New: Keeper\u2019s Rounds. Juniper has set a second, harder riddle in every place. Look for the "Keeper\u2019s round" button under the picture.']),
       must(() => { if (all) { const g2 = pay('allsecrets', 3000, 'SECRETS'); if (g2) say(['SECRET ENDING: '+A.fmt(g2)+' tickets. You are the Secret Keeper!']); } })); };
   const solve2 = id => { const sc = SCENES.find(x => x.id == id); if (!sc || !r2Open()) return; const again = !!r2()[id]; closeModal(); A.sfx('win');
-    if (!again) { hold = false; S.r2 = {...r2(), [id]:1}; save(); }
+    const p0 = pinsNow(); if (!again) { hold = false; S.r2 = {...r2(), [id]:1}; save(); }
     const n = r2N(), ls = [R2[id].t, again ? 'You have done this round before. It stays done.' : 'Keeper\u2019s round '+n+' of '+SCENES.length+' done. A gold seal for your journal.'];
     if (!again && n >= SCENES.length) ls.push('All six rounds! Juniper pins a gold badge on your coat: \u201cHead Keeper. I could not have done them better myself.\u201d');
-    say(ls); render(); flash(); };
+    say(pinNews(p0, ls)); render(); flash(); };
   const fin = (id, hard) => hard ? solve2(id) : solve(id);
   // ---------------- puzzles (42c: `hard` = the Keeper's round of the place) ----------------
   const PUZ = {
@@ -344,13 +399,13 @@ A.register('secrets', { mount(host, api){
     if (id == 'library') { P(304, 228, 18, () => { S.hints.library = Math.max(S.hints.library||0, 2); save(); say('A bookmark in Juniper\u2019s handwriting: \u201cEvery letter takes three steps back.\u201d'); }); P(240, 225, 70, () => S.solved.library ? say('The book is closed now.') : PUZ.cipher(), true); }
     if (id == 'tower') { P(240, 140, 90, () => S.solved.tower ? say('The clock ticks happily.') : PUZ.clock(), true); }
     if (id == 'vault') { P(240, 140, 100, () => S.solved.vault ? say('The Heart of the Arcade glows warmly.') : PUZ.slide(), true); }
-    (CHECK[id] || []).forEach(c => L.push({x:c.x, y:c.y, r:c.r, fn:() => ckTick(sc, c), ring:false, ck:c}));   /* 44e */
+    (CHECK[id] || []).forEach(c => L.push({x:c.x, y:c.y, r:c.r, fn:() => rdTry(sc, c), ring:false, ck:c}));   /* 44e; 45v: in a riddle hunt the press is a guess */
     // 39x: a secret is a little easier to hit with a finger (at least 20 wide each way; it was as small as 12)
-    (SECRETS[id] || []).forEach(sec => P(sec.x, sec.y, Math.max(sec.r, 20), () => { if (S.secrets[id+':'+sec.id]) return say(sec.t); hold = false; S.secrets[id+':'+sec.id] = 1; A.tone(520 + found()*40, .16, 'triangle', .06); later(() => A.sfx('coin'), 90);
+    (SECRETS[id] || []).forEach(sec => P(sec.x, sec.y, Math.max(sec.r, 20), () => { if (S.secrets[id+':'+sec.id]) return say(sec.t); const p0 = pinsNow(); hold = false; S.secrets[id+':'+sec.id] = 1; A.tone(520 + found()*40, .16, 'triangle', .06); later(() => A.sfx('coin'), 90);
       const got = pay('s_'+id+':'+sec.id, 60, 'SECRETS'); stat(api, 'secretsFound', found()); api.score(score());
       const ls = ['SECRET FOUND! ('+found()+' of '+N_SECRETS+')', sec.t+(got ? ' You get '+A.fmt(got)+' tickets.' : '')];
       if (foundIn(id) >= SECRETS[id].length) ls.push(stamped(id) ? 'That is every secret in '+sc.n+'. A new stamp for your Keeper\u2019s journal! Open "How to play" to see it.' : 'That is every secret in '+sc.n+'. Solve its puzzle too and you earn its stamp.');
-      say(ls); save(); render(); sparkle(sec.x, sec.y); }, false, sec));
+      say(pinNews(p0, ls)); save(); render(); sparkle(sec.x, sec.y); }, false, sec));
     return L; };
   let view = 0, layer = null;   // which scene you're looking at (you can go back to earlier ones to hunt secrets)
   const sparkle = (x, y) => { if (!fxOn() || !layer || !layer.animate) return; for (let i = 0; i < 9; i++) { const a = i/9*Math.PI*2, d = H('div', {style:{position:'absolute', left:x/480*100+'%', top:y/300*100+'%', width:'8px', height:'8px', margin:'-4px', borderRadius:'50%', background:i % 2 ? '#f3efe0' : '#e8b93c', border:'1.5px solid '+INK, pointerEvents:'none'}}); layer.append(d);
@@ -362,7 +417,7 @@ A.register('secrets', { mount(host, api){
       btn([pic('bulb', 16), 'Hint'], () => { if (S.solved[sc.id]) return say(secHint(sc)); const k = Math.min(sc.hint.length-1, S.hints[sc.id]||0); S.hints[sc.id] = k+1; save(); say('Hint '+(k+1)+' of '+sc.hint.length+': '+sc.hint[k]); }, C.gold, '#2a1d12', 'se-hint'),
       btn([pic('map', 16), 'Places'], () => { const box = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}}); SCENES.forEach((s2, i) => { const ok = i <= S.ch; box.append(btn([pic(ok ? PLACE_PIC[s2.id] : 'lock', 16), (i+1)+'. '+s2.n, S.solved[s2.id] ? pic('tick', 14) : null, H('span', {style:{opacity:.8, fontWeight:400}}, ok ? foundIn(s2.id)+' of '+(SECRETS[s2.id]||[]).length+' secrets' : 'locked')], () => { if (!ok) return A.sfx('bad'); view = i; closeModal(); render(); story(); }, ok ? '#4a3a2c' : '#2a211a')); }); openModal('Juniper\u2019s map', box, null, 'map'); }, null, null, 'se-places'),
       btn('How to play', () => openCard(), null, null, 'se-help'));
-    stage.innerHTML = ''; const pc = H('div'); pc.innerHTML = svg(DECOR[sc.id].b + DRAW[sc.id](S, fxOn()) + DECOR[sc.id].f + CHECK[sc.id].map(c => c.d).join(''), sc.sky); stage.append(pc);
+    stage.innerHTML = ''; const pc = H('div'); pc.innerHTML = svg(DECOR[sc.id].b + DRAW[sc.id](S, fxOn()) + DECOR[sc.id].f + CHECK[sc.id].map(c => ckDraw(c, fxOn())).join(''), sc.sky); stage.append(pc);
     layer = H('div', {style:{position:'absolute', inset:0, overflow:'hidden'}}); stage.append(layer);
     spots(sc).forEach(s => { if (s.sec && S.secrets[sc.id+':'+s.sec.id]) { const m = H('div', {'data-gp':'se-mark', style:{position:'absolute', left:s.sec.x/480*100+'%', top:s.sec.y/300*100+'%', width:'16px', height:'16px', margin:'-18px 0 0 4px', pointerEvents:'none'}}); m.innerHTML = picSvg('star', 16); layer.append(m); }
       if (s.ck && ck()[sc.id+':'+s.ck.id]) { const m = H('div', {'data-gp':'se-ckmark', style:{position:'absolute', left:s.ck.x/480*100+'%', top:s.ck.y/300*100+'%', width:'14px', height:'14px', margin:'-'+Math.round(s.ck.r*.9 + 6)+'px 0 0 6px', pointerEvents:'none'}}); m.innerHTML = picSvg('tick', 14); layer.append(m); }
@@ -370,14 +425,19 @@ A.register('secrets', { mount(host, api){
     inv.innerHTML = ''; if (S.solved[sc.id] && view < S.ch && view < SCENES.length-1) inv.append(btn([pic('go', 14), 'Go to '+SCENES[view+1].n], () => { view++; closeModal(); render(); story(); }, C.lime, '#015640', 'se-go'));
     if (r2Open()) { const rb = btn([pic('seal', 16), 'Keeper\u2019s round', r2()[sc.id] ? pic('tick', 14) : null], () => PUZ[sc.puzzle](true), '#6b3a12', '#f6e7b4', 'se-r2'); rb.setAttribute('data-done', r2()[sc.id] ? '1' : '0'); inv.append(rb); }
     if (ckOpen(sc.id)) { const n = ckIn(sc.id), all = CHECK[sc.id].length, cb = btn([pic('page', 16), 'Checklist '+n+'/'+all, n >= all ? pic('tick', 14) : null], () => say(ckLine(sc)), '#2f5a44', '#f3efe0', 'se-ck'); cb.setAttribute('data-n', String(n)); inv.append(cb); }
+    if (rdOpen()) { const n = rdN(), rb2 = btn([pic('riddle', 16), hunt && rdCur() ? 'Riddle hunt is on' : 'Riddles '+n+'/'+RID.length, n >= RID.length ? pic('tick', 14) : null], () => hunt && rdCur() ? say(rdLine()) : rdStart(), '#5a3a6a', '#f3efe0', 'se-rd'); rb2.setAttribute('data-n', String(n)); rb2.setAttribute('data-hunt', hunt && rdCur() ? '1' : '0'); inv.append(rb2); }
+    { const rq = hunt ? rdCur() : null; rbar.innerHTML = ''; rbar.style.display = rq ? 'flex' : 'none'; rbar.setAttribute('data-on', rq ? '1' : '0');
+      if (rq) rbar.append(H('div', {style:{flex:'1 1 220px', minWidth:0}}, H('div', {style:{fontWeight:800, fontSize:'12px', color:'#6b3a12', display:'flex', alignItems:'center', gap:'5px'}}, pic('riddle', 16), 'RIDDLE '+(rdN()+1)+' OF '+RID.length),
+          H('div', {'data-gp':'se-rdq', style:{fontSize:'14px', lineHeight:'1.35', fontStyle:'italic'}}, '\u201c'+rq.q+'\u201d')),
+        btn('Which place?', () => say('Juniper whispers: \u201cTry '+SCENES.find(s2 => s2.id == rq.p).n+'.\u201d'), '#e2d6b4', '#2a1d12', 'se-rdhint'), btn('Stop', rdStop, '#4a3a2c', '#fff', 'se-rdstop')); [...rbar.querySelectorAll('button')].forEach(b2 => { b2.style.minHeight = touchy ? '42px' : '32px'; }); }
     inv.append(H('b', {style:{color:C.gold}}, 'Bag:')); if (!S.items.length) inv.append(H('span', {style:{opacity:.6}}, 'empty'));
     S.items.forEach(k => inv.append(H('span', {style:{background:'rgba(255,255,255,.12)', borderRadius:'999px', padding:'4px 10px', display:'inline-flex', alignItems:'center', gap:'5px'}}, pic(ITEM_PIC[k], 16), ITEMS[k])));
-    if (S.done) inv.append(btn('Play the story again', () => { const keep = {paid:S.paid, secrets:S.secrets, loops:S.loops | 0}; if (isObj(S.r2)) keep.r2 = S.r2; if (isObj(S.ck)) keep.ck = S.ck; S = {...fresh(), ...keep}; view = 0; save(); render(); story(); }));
+    if (S.done) inv.append(btn('Play the story again', () => { const keep = {paid:S.paid, secrets:S.secrets, loops:S.loops | 0}; if (isObj(S.r2)) keep.r2 = S.r2; if (isObj(S.ck)) keep.ck = S.ck; if (isObj(S.rd)) keep.rd = S.rd; S = {...fresh(), ...keep}; view = 0; save(); render(); story(); }));
   };
   // ---------------- 39x: How to play + the Keeper's journal ----------------
   const closeCard = () => { if (card) card.remove(); card = null; };
   let cardTab = 0;
-  const openCard = tab => { closeCard(); cardTab = tab === 1 ? 1 : tab === 2 ? 2 : 0; const line = t => H('div', {style:{fontSize:'13px', lineHeight:'1.45', margin:'3px 0'}}, t), head = t => H('div', {style:{fontWeight:800, fontSize:'15px', margin:'10px 0 4px', color:'#6b3a12'}}, t);
+  const openCard = tab => { closeCard(); cardTab = tab === 1 ? 1 : tab === 2 ? 2 : tab === 3 ? 3 : 0; const line = t => H('div', {style:{fontSize:'13px', lineHeight:'1.45', margin:'3px 0'}}, t), head = t => H('div', {style:{fontWeight:800, fontSize:'15px', margin:'10px 0 4px', color:'#6b3a12'}}, t);
     const stamp = (id, on) => { const e = H('div', {'data-gp':'se-stamp', 'data-on':on ? '1' : '0', style:{flex:'none', width:'46px', height:'46px', opacity:on ? 1 : .32, filter:on ? 'none' : 'grayscale(1)'}}); e.innerHTML = '<svg viewBox="0 0 48 48" width="46" height="46"><circle cx="24" cy="24" r="21" fill="#f6e7b4" stroke="'+INK+'" stroke-width="3"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#b9892b" stroke-width="2" stroke-dasharray="3 3"/><g transform="translate(12 12)">'+gI(PIC[PLACE_PIC[id]])+'</g></svg>'; return e; };
     const places = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}});
     SCENES.forEach((s2, i) => { const open = i <= S.ch, n = foundIn(s2.id), all = (SECRETS[s2.id] || []).length, ever = !!S.paid['p_'+s2.id];
@@ -386,7 +446,7 @@ A.register('secrets', { mount(host, api){
       (SECRETS[s2.id] || []).forEach(x => { if (S.secrets[s2.id+':'+x.id]) body.append(H('div', {'data-gp':'se-note', style:{fontSize:'12px', margin:'3px 0 0', paddingLeft:'8px', borderLeft:'3px solid #b9892b'}}, x.t)); });
       places.append(H('div', {'data-gp':'se-place', style:{display:'flex', gap:'8px', alignItems:'flex-start', background:'rgba(107,58,18,.09)', borderRadius:'10px', padding:'7px 8px', textAlign:'left'}}, stamp(s2.id, stamped(s2.id)), body)); });
     const st = stamps(), tabB = (i, t) => { const on = cardTab == i, b2 = btn(t, () => { const had = !!card && card.contains(document.activeElement); openCard(i); if (had && card) { const nb = card.querySelector('[data-gp=se-tab'+i+']'); if (nb) nb.focus(); } }, on ? '#6b3a12' : '#e2d6b4', on ? '#f6e7b4' : '#2a1d12', 'se-tab'+i); b2.setAttribute('data-on', on ? '1' : '0'); return b2; };
-    const tabs = H('div', {style:{display:'flex', gap:'6px', margin:'8px 0 6px', flexWrap:'wrap'}}, tabB(0, 'How to play'), tabB(1, 'Keeper\u2019s Rounds'), tabB(2, 'Checklist'));
+    const tabs = H('div', {style:{display:'flex', gap:'6px', margin:'8px 0 6px', flexWrap:'wrap'}}, tabB(0, 'How to play'), tabB(1, 'Keeper\u2019s Rounds'), tabB(2, 'Checklist'), tabB(3, 'Riddles'));
     const ok = H('div', {style:{textAlign:'center', marginTop:'10px'}}, btn('Got it', closeCard, C.gold, '#2a1d12', 'se-ok'));
     const shell = (...kids) => H('div', {'data-gp':'se-card', 'data-tab':String(cardTab), style:{position:'absolute', inset:0, zIndex:6, background:'#f3efe0', color:'#2a1d12', overflowY:'auto', padding:'12px 14px 14px', boxSizing:'border-box', textAlign:'left'}}, ...kids);
     if (cardTab == 1) { const open = r2Open(), n = r2N(), jun = H('div', {'data-gp':'se-jun', style:{flex:'none', width:'64px', height:'64px'}}); jun.innerHTML = '<svg viewBox="0 0 48 48" width="64" height="64"><circle cx="24" cy="24" r="22.5" fill="#f6e7b4" stroke="'+INK+'" stroke-width="2"/>'+gI(JUNIPER)+'</svg>';
@@ -412,6 +472,20 @@ A.register('secrets', { mount(host, api){
         line('When the puzzle of a place is solved, its list opens: four things to find in the picture. The Checklist button under the picture names the ones still missing. '+TAP+' a thing in the picture to tick it off.'),
         line('The checklist is for looking closely, nothing more. It pays no tickets and does not change your score, your story or your secrets.'),
         H('div', {'data-gp':'se-cksum', style:{fontSize:'13px', fontWeight:800, margin:'6px 0'}}, n+' of '+N_CK+' ticked off.'+(n >= N_CK ? ' The whole list is done!' : '')), rows, ok); wrap.append(card); return; }
+    if (cardTab == 3) { const open = rdOpen(), n = rdN(), cur = rdCur(), rows = H('div', {style:{display:'flex', flexDirection:'column', gap:'6px'}});
+      RID.forEach((q, i) => { const done = !!rd()[q.p+':'+q.c], isCur = open && cur === q, th = CHECK[q.p].find(c => c.id == q.c), sc2 = SCENES.find(s2 => s2.id == q.p);
+        rows.append(H('div', {'data-gp':'se-rdrow', 'data-on':done ? '1' : '0', 'data-cur':isCur ? '1' : '0', style:{display:'flex', gap:'8px', alignItems:'flex-start', background:'rgba(107,58,18,.09)', borderRadius:'10px', padding:'6px 8px', opacity:done || isCur ? 1 : .6}}, pic(done ? 'tick' : isCur ? 'riddle' : 'lock', 20),
+          H('div', {style:{flex:'1 1 0', minWidth:0}}, H('div', {style:{fontSize:'13px', fontStyle:done || isCur ? 'italic' : 'normal'}}, (i+1)+'. '+(done || isCur ? '\u201c'+q.q+'\u201d' : 'A riddle you have not reached yet.')), done ? H('div', {style:{fontSize:'12px', fontWeight:800}}, 'Answer: '+th.n+', in '+sc2.n+'.') : null))); });
+      card = shell(H('div', {style:{fontWeight:800, fontSize:'19px', display:'flex', alignItems:'center', gap:'8px'}}, pic('riddle', 22), 'Juniper\u2019s riddles'), tabs,
+        line('Juniper: \u201cI have twelve riddles for you. Each one means a thing you can see in one of the six places.\u201d'),
+        line('Start the hunt and read the riddle. Walk to the right place with the Places button and '+tap+' the thing the riddle means. A wrong guess costs nothing, and "Which place?" tells you where to look.'),
+        line('Riddles are for the fun of it and for the Riddle pin. They pay no tickets and do not change your score, your story or your secrets.'),
+        open ? null : H('div', {'data-gp':'se-rdlock', style:{fontSize:'13px', fontWeight:800, margin:'6px 0', display:'flex', gap:'6px', alignItems:'center'}}, pic('lock', 18), 'Finish the story once to open Juniper\u2019s riddles.'),
+        H('div', {'data-gp':'se-rdsum', style:{fontSize:'13px', fontWeight:800, margin:'6px 0'}}, n+' of '+RID.length+' riddles solved.'+(n >= RID.length ? ' Riddle pin earned!' : '')),
+        open && cur ? H('div', {style:{margin:'0 0 8px'}}, btn([pic('riddle', 16), hunt ? 'Go on with the hunt' : n ? 'Go on with riddle '+(n+1) : 'Start the riddle hunt'], () => { closeCard(); rdStart(); }, C.gold, '#2a1d12', 'se-rdgo')) : null,
+        rows, ok); wrap.append(card); return; }
+    const pv = pinsNow(), pinEl = (pp, on) => { const ic = H('div', {style:{flex:'none', width:'38px', height:'38px', opacity:on ? 1 : .32, filter:on ? 'none' : 'grayscale(1)'}}); ic.innerHTML = pinSvg(pp.pic, 38);
+      return H('div', {'data-gp':'se-pin', 'data-on':on ? '1' : '0', style:{flex:'1 1 40%', minWidth:'112px', display:'flex', gap:'6px', alignItems:'center', background:'rgba(107,58,18,.09)', borderRadius:'10px', padding:'5px 7px'}}, ic, H('div', {style:{minWidth:0}}, H('div', {style:{fontWeight:800, fontSize:'12px'}}, pp.n), H('div', {style:{fontSize:'11px', opacity:.85}}, on ? 'Earned' : pp.how))); };
     card = shell(
       H('div', {style:{fontWeight:800, fontSize:'19px', display:'flex', alignItems:'center', gap:'8px'}}, pic('lens', 22), 'How to play'), tabs,
       line('Juniper, the keeper of the arcade, has vanished. Follow her trail through six places.'),
@@ -420,7 +494,11 @@ A.register('secrets', { mount(host, api){
       line('Stuck? The Hint button gives up to three hints for the place. Once its puzzle is solved, Hint says roughly where a secret is still hiding. Inside a puzzle, "Help me" does one step for you. Nothing is timed and hints cost nothing.'),
       line('Places lets you walk back to any place you have opened. Your story is saved all the time. Every puzzle and secret pays tickets once.'),
       line('Juniper\u2019s checklist: a solved place also gets a Checklist button under the picture, with four things to find there (see the Checklist page). It pays no tickets.'),
-      line(touchy ? 'Tap the text to read on.' : 'Space or Enter reads on. H opens and closes this card. Escape closes a puzzle or this card.'),
+      line('Juniper\u2019s riddles: when the story is finished, a Riddles button under the picture starts a riddle hunt (see the Riddles page). It pays no tickets.'),
+      line(touchy ? 'Tap the text to read on.' : 'Space or Enter reads on. H opens and closes this card. Tab walks its buttons. Escape closes a puzzle or this card.'),
+      head('Keeper\u2019s pins'),
+      H('div', {'data-gp':'se-pinsum', style:{fontSize:'13px', margin:'0 0 6px'}}, pv.filter(Boolean).length+' of 4 pins for your keeper\u2019s coat.'+(pv.every(Boolean) ? ' You are the Head Keeper!' : '')),
+      H('div', {'data-gp':'se-pins', 'data-n':String(pv.filter(Boolean).length), style:{display:'flex', gap:'6px', flexWrap:'wrap'}}, PINS.map((pp, i) => pinEl(pp, pv[i]))),
       head('Keeper\u2019s journal'),
       H('div', {'data-gp':'se-sum', style:{fontSize:'13px', margin:'0 0 6px'}}, st+' of 6 stamps. A place gives its stamp when its puzzle is solved and all its secrets are found.'+(st >= 6 ? ' You have them all: a true Keeper!' : '')+((S.loops | 0) > 0 ? ' Story finished again '+(S.loops | 0)+' time'+((S.loops | 0) == 1 ? '' : 's')+'.' : '')),
       places, ok); wrap.append(card); };
@@ -428,14 +506,17 @@ A.register('secrets', { mount(host, api){
   view = Math.min(S.ch, SCENES.length-1); render(); story(); api.score(score());
   if (S.solved.vault && !S.done) finale();   // 39x: a story whose ending was lost (see `must`) gets its ending when the game is opened
   /* 39x KEYS: Escape closes the card or a puzzle first (it used to close the whole game with the puzzle), Space / Enter read on only when no puzzle or card is open, a held key is one press, and a key on a focused button is left to the button. */
-  const kd = e => { if (!alive) return; const k = e.key, tg = e.target && e.target.tagName; if (tg == 'INPUT' || tg == 'TEXTAREA' || tg == 'SELECT') return; const isH = (k == 'h' || k == 'H') && !e.ctrlKey && !e.metaKey && !e.altKey; if (k != 'Escape' && k != 'Enter' && k != ' ' && !isH) return;
-    if (isH) { if (modal || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (card) closeCard(); else openCard(); return; }   /* 44e: H is a key inside this game only */
+  const kd = e => { if (!alive) return; const k = e.key, tg = e.target && e.target.tagName; if (tg == 'INPUT' || tg == 'TEXTAREA' || tg == 'SELECT') return; /* 45v: Tab used to leave the card or a puzzle for the page behind it; it now walks the buttons of whichever is open, round and round */
+    if (k == 'Tab' && (card || modal) && !e.ctrlKey && !e.metaKey && !e.altKey) { const bs = [...(card || modal).querySelectorAll('button')].filter(x => !x.disabled && x.getClientRects().length); if (!bs.length) return;
+      const i = bs.indexOf(document.activeElement), j = e.shiftKey ? (i <= 0 ? bs.length-1 : i-1) : (i < 0 || i >= bs.length-1 ? 0 : i+1); e.preventDefault(); e.stopPropagation(); bs[j].focus(); return; }
+    const isH = (k == 'h' || k == 'H') && !e.ctrlKey && !e.metaKey && !e.altKey; if (k != 'Escape' && k != 'Enter' && k != ' ' && !isH) return;
+    if (isH) { if (modal || e.repeat) return; e.preventDefault(); e.stopPropagation(); if (card) closeCard(); else openCard(hunt && rdCur() ? 3 : 0); return; }   /* 44e: H is a key inside this game only */
     if (card) { if (k != 'Escape' && tg == 'BUTTON' && card.contains(e.target)) return;   /* 42c: Enter or Space on a focused tab or button of the card presses that button */
       e.preventDefault(); e.stopPropagation(); if (!e.repeat) closeCard(); return; }
     if (modal) { if (k == 'Escape') { e.preventDefault(); e.stopPropagation(); closeModal(); } return; }
     if (k == 'Escape') return; if (tg == 'BUTTON' && wrap.contains(e.target)) return; e.preventDefault(); if (!e.repeat && (lines.length || onDone || showing)) nextLine(); };
   document.addEventListener('keydown', kd, true);
-  A._secrets = {get: () => JSON.parse(JSON.stringify(S)), solve, SCENES, SECRETS, N_SECRETS, view: i => { view = i; render(); }, help: openCard, puz: (id, hard) => PUZ[SCENES.find(s => s.id == id).puzzle](!!hard), solve2, R2, CHECK, st: () => ({showing, r2:r2N(), r2Open:r2Open(), tab:cardTab, ck:ckN(), ckOpen:SCENES.filter(s2 => ckOpen(s2.id)).length, N_CK, modal:!!modal, card:!!card, lines:lines.length, view, hold, stamps:stamps(), talk:talk.textContent})};
+  A._secrets = {get: () => JSON.parse(JSON.stringify(S)), solve, SCENES, SECRETS, N_SECRETS, view: i => { view = i; render(); }, help: openCard, puz: (id, hard) => PUZ[SCENES.find(s => s.id == id).puzzle](!!hard), solve2, R2, CHECK, RID, PINS, rdStart, rdStop, st: () => ({rd:rdN(), rdOpen:rdOpen(), hunt, cur:rdCur() ? rdCur().p+':'+rdCur().c : '', pins:pinsNow(), showing, r2:r2N(), r2Open:r2Open(), tab:cardTab, ck:ckN(), ckOpen:SCENES.filter(s2 => ckOpen(s2.id)).length, N_CK, modal:!!modal, card:!!card, lines:lines.length, view, hold, stamps:stamps(), talk:talk.textContent})};
   return () => { save(); alive = false; document.removeEventListener('keydown', kd, true); closeModal(); closeCard(); A._secrets = null; };
 }});
 })();
