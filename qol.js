@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-47e', items:[
+const WN = {v:'2026-12-47f', items:[
+  ['◆', 'Gem Match: medals and the Slate Tray', 'Gem Match has six medals now, each with a bronze, a silver and a gold step: Top Scorer, Level Climber, Chain Maker, Gem Collector, Order Filler and Rush Chainer. They are read from the records you already have, so old bests count at once. See them on the new Medals page of How to play. Six medal points open the Slate Tray, a grey cloth in a birch tray with brass studs, which you can switch on and off there.'],
   ['◆', 'Flapper: medals', 'A new Medals page in How to play: six medals in bronze, silver and gold, earned from the records you already have. 6 medal points open the Ribbon Trail, a red ribbon that streams behind your bird. On Firefly Night and Windy Ridge, pause and press Give up (or G) to stop early.'],
   ['◆', 'Critter Crossing: medals', 'A new Medals page in How to play: six medals in bronze, silver and gold, earned from the records you already have. 6 medal points light the Hedge Lanterns between the dens. In Train Tracks and Sunset Dash, pause and press Give up (or G) to stop early.'],
   ['◆', 'Critter Cards: medals', 'A new Medals page in How to play: six medals in bronze, silver and gold, earned from the records you already have. 6 medal points earn the Ribbon card back. On a trail, Leave trail at the top left (or G), pressed twice, ends it early.'],
