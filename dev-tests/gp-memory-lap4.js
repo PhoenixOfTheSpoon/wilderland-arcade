@@ -28,10 +28,10 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   // the card: H, Tab ring
   await p.keyboard.press('h'); await p.waitForTimeout(60); await p.keyboard.press('h'); await p.waitForTimeout(100); ok('H straight after H does not close the card (0.35 s)', !!(await K.card()));
   const seen = []; for (let i = 0; i < 12; i++) { await p.keyboard.press('Tab'); r = await K.card(); seen.push(r.inside ? r.foc : 'OUT'); }
-  ok('Tab goes round inside the card and skips the shut buttons', seen.join() == 'tab0,tab1,tab2,ps-forest,sk-plain,sk-fern,gotit,tab0,tab1,tab2,ps-forest,sk-plain', seen.join());
+  ok('Tab goes round inside the card and skips the shut buttons', seen.join() == 'tab0,tab1,tab2,tab3,ps-forest,sk-plain,sk-fern,gotit,tab0,tab1,tab2,tab3', seen.join());
   s = await p.evaluate(() => { const a = document.activeElement; return {m:a.matches(':focus-visible'), o:getComputedStyle(a).outlineStyle + ' ' + getComputedStyle(a).outlineWidth}; }); ok('the button the keyboard is on has a ring', s.m && s.o == 'solid 3px', s);
   if (shot) await p.screenshot({path:shot.replace('.png','-a1.png'), clip:await K.clip()});
-  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); r = await K.card(); ok('Shift+Tab goes back round to Got it', r.foc == 'gotit' && r.inside, r.foc);
+  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); r = await K.card(); ok('Shift+Tab goes back round to Got it', r.foc == 'gotit' && r.inside, r.foc);
   r = await K.card(); ok('the How to play page names the keys and fits', /H opens or closes this card, Tab walks it\./.test(r.txt) && r.sh <= r.ch + 1, {sh:r.sh, ch:r.ch});
   await p.waitForTimeout(300); await p.keyboard.press('h'); await p.waitForTimeout(120); r = await K.H('return g'); ok('H closes the card, the game stays where it was', !r.help && r.st == 'ready', r.st);
   await p.keyboard.press('h'); await p.waitForTimeout(450); await p.keyboard.press('Shift+H'); await p.waitForTimeout(120); ok('capital H closes it too', !(await K.card()));
@@ -71,7 +71,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   const tb1 = (await K.rec()).tb; await p.waitForTimeout(700); await K.H('h.trailGo()'); await p.waitForTimeout(300); await K.H('h.set({left:1})'); fp = await K.pairs(); await K.flip2(fp[0][0], fp[1][0]); await p.waitForTimeout(1000); s = await K.scr(); rec = await K.rec(); r = await K.H('return g');
   ok('a worse walk lowers nothing and still shows the gold', rec.tb == tb1 && rec.sk == 'crown' && r.medT == 3 && /Gold medal on the Long Trail/.test(s) && !/New medal/.test(s), {s, tb:rec.tb});
   await p.waitForTimeout(700); await p.keyboard.press('h'); await p.waitForTimeout(150); r = await K.card(); s = await p.evaluate(() => { const m = document.querySelector('[data-gp=mm-tmed]'); return m && m.dataset.medal + ':' + [...m.querySelectorAll('[data-tier]')].map(e => e.dataset.got).join(''); });
-  ok('the Long Trail page shows all three medals and fits', r.tab == '0,1,0' && s == '3:111' && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
+  ok('the Long Trail page shows all three medals and fits', r.tab == '0,1,0,0' && s == '3:111' && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
   if (shot) await p.screenshot({path:shot.replace('.png','-a7.png'), clip:await K.clip()});
   await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await K.card(); s = await p.evaluate(() => { const row = [...document.querySelectorAll('[data-gp=card] [data-sk]')]; const y = row.map(e => Math.round(e.getBoundingClientRect().top)); return {s:row.map(e => e.dataset.sk + e.dataset.ok).join(), one:y.every(v => v == y[0]), use:row[5].textContent}; });
   ok('six card backs on one line, the Crown in use, and the page fits', s.s == 'plain1,fern1,acorn0,star0,trail0,crown1' && s.one && /Crown.*In use/.test(s.use) && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
@@ -96,7 +96,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   await p.tap('[data-gp=help]'); await p.waitForTimeout(200); r = await K.card(); ok('the How to play page fits on a phone', r && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
   await p.tap('[data-sk=crown]'); await p.waitForTimeout(200); r = await K.H('return g'); ok('a tap puts the Crown on', r.look == 'crown' && r.rec.sk == 'crown', r.look);
   if (shot) await p.screenshot({path:shot.replace('.png','-p1.png')});
-  await p.tap('[data-tab="1"]'); await p.waitForTimeout(200); r = await K.card(); ok('the Long Trail page fits on a phone', r && r.tab == '0,1,0' && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
+  await p.tap('[data-tab="1"]'); await p.waitForTimeout(200); r = await K.card(); ok('the Long Trail page fits on a phone', r && r.tab == '0,1,0,0' && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
   if (shot) await p.screenshot({path:shot.replace('.png','-p2.png')});
   await p.tap('[data-gp=mm-trailgo]'); await p.waitForTimeout(1200); r = await K.H('return g'); ok('a tap starts the walk', r.st == 'play' && r.trail && r.NP == 6, r.st);
   const bad = errs.filter(e => !/Failed to load resource/.test(e)); ok('no page errors (phone)', !bad.length, bad.slice(0, 4)); await b.close(); }

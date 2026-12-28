@@ -86,6 +86,27 @@ A.register('memory', { mount(host, api){
   let held=null, pauseAt=0, peeking=false, trail=null, duel=null, duelFirst=0, kbT=0, helpT=0;
   const now=()=>pauseAt||Date.now();
   const TNP=[6,8,10,12,15], tnp=n=>TNP[Math.min(n,TNP.length-1)], T_NEED=2, T_START=10, trailOk=()=>(REC.g||0)>=T_NEED, duelOk=()=>(REC.g||0)>=D_NEED;
+  /* 47i lap 5: six medals read from the records players already have (nothing new is stored for them), a Medals page, the Night Table for 6 medal points (nt), End the walk / End the game on the pause screen of the Long Trail and Two Players, banners wait in a line instead of replacing each other */
+  const MDS=[{k:'g',n:'Table Clearer',lab:'Tables cleared',lim:[5,20,50]},{k:'pf',n:'Perfect Memory',lab:'Perfect games',lim:[1,5,15]},{k:'st',n:'Row Maker',lab:'Most pairs in a row',lim:[3,4,6]},{k:'bs',n:'Sharp Eye',lab:'Best score on a table',lim:[300,500,650]},{k:'tb',n:'Trail Walker',lab:'Best Long Trail score',lim:TMED,old:1},{k:'dg',n:'Good Sport',lab:'Two Players games',lim:[1,5,15]}];
+  const mdVal=e=>{ if(e.k=='bs'){ let m=0; for(const k in REC.bs){ const v=REC.bs[k]; if(typeof v=='number'&&v>m)m=v; } return m; } const v=REC[e.k]; return typeof v=='number'&&v>0?v:0; };
+  const mdOf=e=>{ if(recBad)return 0; const v=mdVal(e); return v>=e.lim[2]?3:v>=e.lim[1]?2:v>=e.lim[0]?1:0; };
+  const mPts=()=>MDS.reduce((n,e)=>n+mdOf(e),0), N_NEED=6, nightOpen=()=>mPts()>=N_NEED, nightNow=()=>REC.nt==1&&nightOpen();
+  const md0={}; let pts0=0, newMd={}, nightNew=false, nightOn=false, gave=false;
+  const mdFill=()=>{ MDS.forEach(e=>{ md0[e.k]=mdOf(e); }); pts0=mPts(); }; mdFill();
+  const STAR='M24 5 L29.5 17.5 L43 19 L33 28 L36 41.5 L24 34.5 L12 41.5 L15 28 L5 19 L18.5 17.5 Z';
+  const NIGHTBG='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="132" height="132" viewBox="0 0 132 132" fill="#E6D48A" stroke="#18222F" stroke-width="1.5" stroke-linejoin="round"><path transform="translate(8 6) scale(.5)" d="'+STAR+'"/><path transform="translate(82 70) scale(.4)" d="'+STAR+'"/><circle cx="92" cy="24" r="2.6"/><circle cx="34" cy="96" r="2.2"/><circle cx="60" cy="56" r="1.8"/><circle cx="118" cy="112" r="1.8"/></svg>')+'")';
+  const nightPic=on=>'<svg viewBox="0 0 66 44" width="66" height="44" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linejoin="round" style="display:block"><rect x="1.5" y="1.5" width="63" height="41" rx="7" fill="#8A5A35"/><rect x="6" y="6" width="54" height="32" rx="4" fill="'+(on?'#263E57':'#17604A')+'"/>'+[0,1,2].map(i=>'<rect x="'+(11+i*16)+'" y="11" width="12" height="17" rx="3" fill="#2F8F5F"/>').join('')+(on?'<path transform="translate(8 26) scale(.2)" stroke-width="7" d="'+STAR+'" fill="#E6D48A"/><path transform="translate(47 27) scale(.22)" stroke-width="7" d="'+STAR+'" fill="#E6D48A"/><circle cx="33" cy="33.5" r="1.6" fill="#E6D48A" stroke-width="1.2"/>':'')+'</svg>';
+  const feltPaint=()=>{ nightOn=nightNow(); b.style.backgroundColor=nightOn?'#263E57':'#17604A'; b.style.backgroundImage=(nightOn?NIGHTBG+',':'')+'repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 12px,rgba(0,0,0,0) 12px 24px)'; b.dataset.night=nightOn?1:0; }; feltPaint();
+  const banQ=[]; let banEl=null;
+  const banShow=()=>{ banEl=null; if(dead)return; const n=banQ.shift(); if(!n)return; const [m,t1,t2]=n;
+    const bn=el('div',{position:'absolute',left:'50%',top:'8%',transform:'translate(-50%,-50%)',background:'#FFF6D6',border:'3px solid '+INK,borderRadius:'14px',padding:'6px 16px 6px 10px',color:C.forest,zIndex:9,pointerEvents:'none',whiteSpace:'nowrap',boxShadow:'0 4px 0 '+INK,display:'flex',alignItems:'center',gap:'8px',textAlign:'left'}); bn.dataset.gp='mm-medpop'; bn.dataset.tier=m;
+    const i=el('span',{width:m?'34px':'48px',height:m?'34px':'32px',display:'block',flex:'none'}); i.innerHTML=m?svg(medal(m),3):nightPic(1).replace('width="66" height="44"','width="48" height="32"'); const tx=el('div',{}); tx.append(el('div',{fontSize:'16px',fontWeight:700},t1),el('div',{fontSize:'12px',fontWeight:500},t2)); bn.append(i,tx); b.appendChild(bn); banEl=bn;
+    A.tone(784,.1,'triangle',.05,.12); later(()=>A.tone(1047,.16,'triangle',.05,.18),130); later(()=>{ bn.remove(); banShow(); },banQ.length?1150:1900); };
+  const ban=(m,t1,t2)=>{ if(banQ.length>=9)return; banQ.push([m,t1,t2]); if(!banEl)banShow(); };
+  const ptsNews=()=>{ const p=mPts(); if(pts0<N_NEED&&p>=N_NEED&&REC.nt==null&&!recBad){ REC.nt=1; nightNew=true; feltPaint(); ban(0,'NEW: THE NIGHT TABLE','The Medals page turns it on and off'); recSave(); } pts0=p; };
+  const medNews=()=>{ MDS.forEach(e=>{ const t=mdOf(e); if(t>md0[e.k]){ md0[e.k]=t; if(!e.old){ ban(t,MEDN[t].toUpperCase()+' MEDAL: '+e.n.toUpperCase(),e.lab+': '+n3(e.lim[t-1])); newMd[e.k]=MEDN[t]+' medal: '+e.n; } } }); ptsNews(); };
+  const newLine=()=>{ const L=Object.keys(newMd); return L.length==1?'New: '+newMd[L[0]]:L.length?L.length+' new medals':null; }, nightLine=()=>nightNew?'New: the Night Table':null;
+  const canGive=()=>st=='pause'&&!!(trail||duel)&&!helpEl&&!!G, giveUp=()=>{ if(!canGive()||performance.now()<overT)return false; G.end(); return true; };
   /* HUD */
   const hud=el('div',{flex:'none',display:'flex',gap:'5px',justifyContent:'center',alignItems:'center',padding:'14px 14px 0'}); b.appendChild(hud);
   const pill=(k)=>{ const p=el('div',{background:PAPER,border:'2px solid '+INK,borderRadius:'999px',padding:'2px 9px',fontSize:'12px',fontWeight:700,color:C.forest,whiteSpace:'nowrap'}); p.dataset.gp='mm-'+k; hud.appendChild(p); return p; };
@@ -126,7 +147,7 @@ A.register('memory', { mount(host, api){
     b.appendChild(ov); };
   const unscreen=()=>{ if(ov){ ov.remove(); ov=null; } ovGo=null; };
   const start = (R,T,D) => {
-    unscreen(); gridBox.innerHTML=''; pauseAt=0; peeking=false; trail=T||null; duel=D||null; if(R)held=null;
+    unscreen(); gridBox.innerHTML=''; pauseAt=0; peeking=false; trail=T||null; duel=D||null; if(R)held=null; gave=false; if(!T||!T.tn){ newMd={}; nightNew=false; }
     const NP=T?tnp(T.tn):D?D_NP:R?R.NP:A.D(6,8,10), deck = R?R.deck.slice():[...Array(NP*2)].map((_,i)=>i%NP).sort(()=>Math.random()-.5);
     let open=[], found=0, moves=R?R.moves:0, lock=false, t0=Date.now()-(R?R.el*1000:0), matched=new Set(R?R.matched:[]), endS=null; cards=[];
     let streak=R&&R.st||0, bst=R&&R.bst||0;
@@ -148,13 +169,11 @@ A.register('memory', { mount(host, api){
     const onPair=(a,d,v)=>{ streak++; if(streak>bst)bst=streak; const pl=D?D.turn:null; later(()=>{ done(a,v,pl); done(d,v,pl); },A.lowFx?0:200);
       if(streak>=2){ A.tone(660*Math.pow(1.0595,Math.min(12,streak*2)),.1,'triangle',.05,.12); pop(d,streak+' IN A ROW',C.gold); } else pop(d,'PAIR',PAPER);
       sparks(a,cols[v%10]); sparks(d,cols[v%10]);
-      if(!T&&!D){ REC.pr=(REC.pr||0)+1; if(bst>(REC.st||0))REC.st=bst; recSave(); } };
+      if(!T&&!D){ REC.pr=(REC.pr||0)+1; if(bst>(REC.st||0))REC.st=bst; recSave(); medNews(); } };
     /* the Long Trail: no api.score, api.over, stat or Learning call; its records are tb (best score), tt (most tables), tg (walks) */
     /* 45m: tRec moves the best score as the points come in (it was only written at a cleared table or at the end) and hands out a medal the moment its line is crossed */
-    const medPop=(m,crown)=>{ b.querySelectorAll('[data-gp=mm-medpop]').forEach(x=>x.remove()); const bn=el('div',{position:'absolute',left:'50%',top:'21%',transform:'translate(-50%,-50%)',background:'#FFF6D6',border:'3px solid '+INK,borderRadius:'14px',padding:'6px 16px 6px 10px',color:C.forest,zIndex:9,pointerEvents:'none',whiteSpace:'nowrap',boxShadow:'0 4px 0 '+INK,display:'flex',alignItems:'center',gap:'8px',textAlign:'left'}); bn.dataset.gp='mm-medpop'; bn.dataset.tier=m;
-      const i=el('span',{width:'34px',height:'34px',display:'block',flex:'none'}); i.innerHTML=svg(medal(m),3); const tx=el('div',{}); tx.append(el('div',{fontSize:'17px',fontWeight:700},MEDN[m].toUpperCase()+' MEDAL'),el('div',{fontSize:'12px',fontWeight:500},crown?'New card back: Crown':'Long Trail: '+n3(TMED[m-1])+' points')); bn.append(i,tx); b.appendChild(bn);
-      A.tone(784,.1,'triangle',.05,.12); later(()=>A.tone(1047,.16,'triangle',.05,.18),130); later(()=>bn.remove(),1900); };
-    const tRec=()=>{ if(!(T.score>(REC.tb||0)))return; const m0=medT(), c0=crownOpen(); REC.tb=T.score; const m1=medT(); if(m1>m0){ T.med=m1; if(!c0&&crownOpen()){ REC.sk='crown'; T.crown=1; } medPop(m1,!c0&&crownOpen()); } recSave(); };
+    const medPop=(m,crown)=>ban(m,MEDN[m].toUpperCase()+' MEDAL',crown?'New card back: Crown':'Long Trail: '+n3(TMED[m-1])+' points');
+    const tRec=()=>{ if(!(T.score>(REC.tb||0)))return; const m0=medT(), c0=crownOpen(); REC.tb=T.score; const m1=medT(); if(m1>m0){ T.med=m1; if(!c0&&crownOpen()){ REC.sk='crown'; T.crown=1; } medPop(m1,!c0&&crownOpen()); } recSave(); medNews(); };
     const tBest=()=>{ const hadB=(REC.tt||0)>=B_NEED; if(T.tn>(REC.tt||0))REC.tt=T.tn; if(!hadB&&REC.tt>=B_NEED){ if(!T.crown)REC.sk='trail'; T.back=1; } tRec(); recSave(); };
     const trailClear=()=>{ A.sfx('win'); T.score+=200; T.tn++; const gain=tnp(T.tn); T.left+=gain; tBest(); st='done'; ring(); hudShow();
       if(!A.lowFx)cards.forEach(([c],i)=>{ if(c.animate)c.animate([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:320,delay:120+i*18}); });
@@ -162,14 +181,15 @@ A.register('memory', { mount(host, api){
       bn.append(el('div',{fontSize:'19px',fontWeight:700},'TABLE '+T.tn+' CLEARED'),el('div',{fontSize:'13px',fontWeight:500},'+200 points · '+gain+' more misses for the next table')); b.appendChild(bn); later(()=>bn.remove(),1450);
       later(()=>start(null,T),1500); };
     const trailEnd=()=>{ if(st=='done')return; pauseAt=0; st='done'; ring(); const isNew=T.score>T.best0&&T.score>0; tBest(); A.sfx('over'); overT=performance.now()+700; hudShow();
-      screen('END OF THE TRAIL',[(T.tn==1?'1 table':T.tn+' tables')+' cleared · '+(T.pairs==1?'1 pair':T.pairs+' pairs'),'Score '+T.score,'Best on the Long Trail: '+(REC.tb||0),isNew?'New best on the Long Trail':null,T.med?'New medal: '+MEDN[T.med]:null,T.med>=3?null:medLine(),T.back?'New card back: Trail':null,T.crown?'New card back: Crown':null],[['Walk again',startTrail],['Memory Match',()=>start()]],'rgba(40,44,70,.93)',medT()); };
+      screen(gave?'WALK ENDED':'END OF THE TRAIL',[(T.tn==1?'1 table':T.tn+' tables')+' cleared · '+(T.pairs==1?'1 pair':T.pairs+' pairs'),'Score '+T.score,'Best on the Long Trail: '+(REC.tb||0),isNew?'New best on the Long Trail':null,T.med?'New medal: '+MEDN[T.med]:null,T.med>=3?null:medLine(),T.back?'New card back: Trail':null,T.crown?'New card back: Crown':null,nightLine()],[['Walk again',startTrail],['Memory Match',()=>start()]],'rgba(40,44,70,.93)',medT()); };
     /* Two Players: no api.score, api.over, stat or Learning call; a pair keeps the turn, a miss passes it */
     const turnPop=(first)=>{ if(!D||st!='play')return; b.querySelectorAll('[data-gp=mm-turn]').forEach(x=>x.remove()); const bn=el('div',{position:'absolute',left:'50%',top:'47%',transform:'translate(-50%,-50%)',background:PBG[D.turn],border:'3px solid '+INK,borderRadius:'999px',padding:'6px 16px 6px 12px',color:C.forest,zIndex:9,pointerEvents:'none',whiteSpace:'nowrap',boxShadow:'0 4px 0 '+INK,fontSize:'17px',fontWeight:700,display:'flex',alignItems:'center'}); bn.dataset.gp='mm-turn';
       bn.innerHTML=pico(D.turn,22); bn.appendChild(document.createTextNode('PLAYER '+(D.turn+1)+(first?' STARTS':': YOUR TURN'))); b.appendChild(bn); A.tone(D.turn?520:440,.09,'triangle',.05,.1); later(()=>bn.remove(),first?1100:800); };
     const duelEnd=()=>{ st='done'; ring(); A.sfx('win'); const p1=D.sc[0], p2=D.sc[1], w=p1>p2?0:p2>p1?1:-1, pt=n=>n==1?'1 pair':n+' pairs';
-      REC.dg=(REC.dg||0)+1; if(w==0)REC.d1=(REC.d1||0)+1; else if(w==1)REC.d2=(REC.d2||0)+1; else REC.d0=(REC.d0||0)+1; if(Math.max(p1,p2)>(REC.dp||0))REC.dp=Math.max(p1,p2); if(D.run>(REC.dr||0))REC.dr=D.run; recSave(); hudShow();
+      REC.dg=(REC.dg||0)+1; if(w==0)REC.d1=(REC.d1||0)+1; else if(w==1)REC.d2=(REC.d2||0)+1; else REC.d0=(REC.d0||0)+1; if(Math.max(p1,p2)>(REC.dp||0))REC.dp=Math.max(p1,p2); if(D.run>(REC.dr||0))REC.dr=D.run; recSave(); medNews(); hudShow();
       if(!A.lowFx)cards.forEach(([c],i)=>{ if(c.animate)c.animate([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:320,delay:120+i*22}); });
-      later(()=>{ overT=performance.now()+700; screen(w<0?'A TIE':'PLAYER '+(w+1)+' WINS',['Player 1: '+pt(p1)+' · Player 2: '+pt(p2),'Longest turn: '+pt(D.run)+' in a row','Wins on this device: Player 1: '+(REC.d1||0)+' · Player 2: '+(REC.d2||0)+' · ties: '+(REC.d0||0)],[['Play again',startDuel],['Memory Match',()=>start()]],'rgba(74,40,64,.94)'); },900); };
+      later(()=>{ overT=performance.now()+700; screen(w<0?'A TIE':'PLAYER '+(w+1)+' WINS',['Player 1: '+pt(p1)+' · Player 2: '+pt(p2),'Longest turn: '+pt(D.run)+' in a row','Wins on this device: Player 1: '+(REC.d1||0)+' · Player 2: '+(REC.d2||0)+' · ties: '+(REC.d0||0),newLine(),nightLine()],[['Play again',startDuel],['Memory Match',()=>start()]],'rgba(74,40,64,.94)'); },900); };
+    const duelQuit=()=>{ const pt=n=>n==1?'1 pair':n+' pairs'; gave=true; pauseAt=0; st='done'; ring(); overT=performance.now()+700; hudShow(); screen('GAME ENDED',['Player 1: '+pt(D.sc[0])+' · Player 2: '+pt(D.sc[1]),'This game was not finished, so it is not counted.'],[['Play again',startDuel],['Memory Match',()=>start()]],'rgba(74,40,64,.94)'); };
     const onClear=(sc,perfect)=>{ const news=[], k=String(NP), had=SK.filter(earned).length, hadP=SETS.filter(earned).length;
       REC.g=(REC.g||0)+1; if(perfect)REC.pf=(REC.pf||0)+1;
       if(!(REC.bs[k]>=sc)){ if(REC.bs[k]!=null||sc>0)news.push('New best score'); REC.bs[k]=sc; }
@@ -177,7 +197,7 @@ A.register('memory', { mount(host, api){
       const now=SK.filter(earned); if(now.length>had){ const s=now.filter(x=>!x.ok).pop(); REC.sk=s.k; news.push('New card back: '+s.n); }
       const nowP=SETS.filter(earned); if(nowP.length>hadP){ const s=nowP[nowP.length-1]; REC.ps=s.k; news.push('New pictures: '+s.n); }
       if(!A.lowFx)cards.forEach(([c],i)=>{ if(c.animate)c.animate([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:320,delay:120+i*22}); });
-      recSave(); return news; };
+      recSave(); medNews(); [newLine(),nightLine()].forEach(t=>{ if(t)news.push(t); }); return news; };
     const endScreen=(sc,perfect,news)=>{ overT=performance.now()+700; hudShow();
       screen(perfect?'PERFECT MEMORY':'ALL MATCHED',[moves+' moves · score '+sc, (moves-NP==1?'1 miss':(moves-NP)+' misses')+', '+fmtT(endS)+' on the clock', 'Best score on this table: '+(REC.bs[String(NP)]||0)].concat(news),[['Deal again',()=>start()]],perfect?'rgba(70,52,10,.9)':null); };
     deck.forEach((v,idx)=>{ const lab=probs?(()=>{ const t=seenV[v]?'a':'q'; seenV[v]=1; const txt=t=='q'?String(probs[v].q):String(probs[v].a); return {t:txt,fs:txt.length>6?'16px':txt.length>3?'21px':'30px'}; })():null;
@@ -194,7 +214,7 @@ A.register('memory', { mount(host, api){
     found=matched.size/2;
     if(!R&&A.U('peek')){ lock=true; peeking=true; cards.forEach(([c])=>face(c,true)); later(()=>{ cards.forEach(([c])=>{ if(!c.dataset.o)face(c,false); }); lock=false; peeking=false; }, 600*A.U('peek')); }
     snap=()=>(T||D)?held:(found<NP&&moves>0?{NP,deck:deck.slice(),probs,matched:[...matched],moves,el:Math.floor((now()-t0)/1000),st:streak,bst}:held);
-    G={NP,deck,T:T||null,D:D||null,shift:ms=>{ t0+=ms; },found:()=>found,moves:()=>moves,misses:()=>moves-found,secs:()=>endS!=null?endS:Math.max(0,Math.floor((now()-t0)/1000)),lock:()=>lock,open:()=>open.length,streak:()=>streak,flip:i=>flip(cards[i][0],cards[i][1])};
+    G={NP,deck,T:T||null,D:D||null,end:()=>{ if(T){ gave=true; trailEnd(); } else if(D)duelQuit(); },shift:ms=>{ t0+=ms; },found:()=>found,moves:()=>moves,misses:()=>moves-found,secs:()=>endS!=null?endS:Math.max(0,Math.floor((now()-t0)/1000)),lock:()=>lock,open:()=>open.length,streak:()=>streak,flip:i=>flip(cards[i][0],cards[i][1])};
     st='play'; cur=Math.min(cur,cards.length-1); ring(); hudShow();
     if(!T&&!D)api.score(0); hints.reset();
     if(D){ if(peeking)later(()=>turnPop(true),600*A.U('peek')+60); else turnPop(true); }
@@ -204,7 +224,7 @@ A.register('memory', { mount(host, api){
   /* pause: the clock stops and the table is hidden, so a pause is never a free look */
   const unpause=()=>{ if(st!='pause')return; if(G)G.shift(Date.now()-pauseAt); pauseAt=0; unscreen(); st='play'; ring(); hudShow(); };
   const pause=()=>{ if(st!='play'||peeking||!G||helpEl||dead)return; pauseAt=Date.now(); st='pause'; ring(); overT=performance.now()+350;
-    screen('PAUSED',[(trail||duel)?'The table is hidden.':'The clock has stopped and the table is hidden.',TOUCH?'Tap Go on when you are ready.':'Click Go on, or press Space.'],[['Go on',unpause]],'#0E4A38'); };
+    screen('PAUSED',[(trail||duel)?'The table is hidden.':'The clock has stopped and the table is hidden.',TOUCH?'Tap Go on when you are ready.':'Click Go on, or press Space.'+(trail?' G ends the walk.':duel?' G ends the game.':'')],(trail||duel)?[['Go on',unpause],[trail?'End the walk':'End the game',giveUp]]:[['Go on',unpause]],'#0E4A38'); if(trail||duel){ const gbn=ov.querySelectorAll('button')[1]; if(gbn)gbn.dataset.gp='mm-give'; } };
   const onBlur=()=>pause(), onVis=()=>{ if(document.hidden)pause(); };
   window.addEventListener('blur',onBlur); document.addEventListener('visibilitychange',onVis);
   api.snap&&api.snap(()=>snap&&snap());
@@ -216,7 +236,22 @@ A.register('memory', { mount(host, api){
     const card=el('div',{background:PAPER,border:'3px solid '+INK,borderRadius:'16px',padding:'8px 13px',width:'456px',maxHeight:'478px',overflowY:'auto',color:C.forest,boxSizing:'border-box',textAlign:'left'}); card.onclick=e=>e.stopPropagation();
     const line=(h,t)=>{ const d=el('div',{fontSize:'12px',lineHeight:1.25,margin:'0 0 3px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
     const fill=(tab)=>{ card.innerHTML=''; const tr=el('div',{display:'flex',gap:'6px',margin:'0 0 4px'});
-      ['How to play','Long Trail','Two Players'].forEach((t,i)=>{ const x=el('button',{fontFamily:A.font,fontSize:'14px',fontWeight:700,padding:'2px 12px',borderRadius:'999px',border:'2px solid '+INK,background:i==tab?C.forest:PAPER,color:i==tab?PAPER:C.forest,cursor:'pointer'},t); x.dataset.tab=i; x.dataset.on=i==tab?1:0; x.onclick=e=>{ e.stopPropagation(); const kbd=performance.now()-kbT<1500; kbT=0; x.blur(); if(i!=tab){ A.sfx('blip'); fill(i); } if(kbd){ const n=card.querySelector('[data-tab="'+i+'"]'); if(n)n.focus(); } }; tr.appendChild(x); }); card.appendChild(tr);
+      ['How to play','Long Trail','Two Players','Medals'].forEach((t,i)=>{ const x=el('button',{fontFamily:A.font,fontSize:'14px',fontWeight:700,padding:'2px 12px',borderRadius:'999px',border:'2px solid '+INK,background:i==tab?C.forest:PAPER,color:i==tab?PAPER:C.forest,cursor:'pointer'},t); x.dataset.tab=i; x.dataset.on=i==tab?1:0; x.onclick=e=>{ e.stopPropagation(); const kbd=performance.now()-kbT<1500; kbT=0; x.blur(); if(i!=tab){ A.sfx('blip'); fill(i); } if(kbd){ const n=card.querySelector('[data-tab="'+i+'"]'); if(n)n.focus(); } }; tr.appendChild(x); }); card.appendChild(tr);
+      if(tab==3){ const hd=el('div',{fontSize:'12.5px',lineHeight:1.3,margin:'0 0 5px'}); hd.append(el('b',{},'Medals. '),document.createTextNode('Each has a bronze, a silver and a gold step. Old records count.')); if(!recBad)card.appendChild(hd);
+        if(recBad){ const w=el('div',{fontSize:'12px',fontWeight:700,margin:'0 0 5px',color:'#8A2E22'},'Medals. The records on this device could not be read, so no medals are shown. Nothing was changed.'); w.dataset.gp='mm-mbad'; card.appendChild(w); }
+        const box=el('div',{display:'flex',flexDirection:'column',gap:'3px',margin:'0 0 5px'}); box.dataset.gp='mm-meds';
+        MDS.forEach(e=>{ const m=mdOf(e), v=recBad?0:mdVal(e), r=el('div',{display:'flex',alignItems:'center',gap:'7px',background:m?'#FFF6D6':'transparent',border:'2px '+(m?'solid ':'dashed ')+INK,borderRadius:'10px',padding:'2px 7px'}); r.dataset.md=e.k; r.dataset.m=m; r.dataset.v=v;
+          const i=el('span',{width:'28px',height:'28px',display:'block',flex:'none'}); i.innerHTML=svg(medal(m),3);
+          const tx=el('div',{flex:'1',minWidth:0}); tx.append(el('div',{fontSize:'12.5px',fontWeight:700,lineHeight:1.15},e.n+(m?' · '+MEDN[m]:'')),el('div',{fontSize:'10.5px',fontWeight:500,lineHeight:1.15},e.lab+': '+n3(v)));
+          const ch=el('div',{display:'flex',gap:'3px',flex:'none'}); [1,2,3].forEach(t=>{ const got=m>=t, c=el('div',{fontSize:'10px',fontWeight:700,border:'1.5px '+(got?'solid ':'dashed ')+INK,borderRadius:'999px',padding:'1px 6px',background:got?MEDC[t]:'transparent',opacity:got?1:.7,minWidth:'30px',textAlign:'center'},n3(e.lim[t-1])); c.dataset.tier=t; c.dataset.got=got?1:0; ch.appendChild(c); });
+          r.append(i,tx,ch); box.appendChild(r); }); card.appendChild(box);
+        const p=mPts(), op=nightOpen(), on=nightNow();
+        const pl=el('div',{fontSize:'12px',fontWeight:700,margin:'0 0 5px',textAlign:'center'},'Medal points: '+p+' of 18 (bronze 1, silver 2, gold 3)'); pl.dataset.gp='mm-mpts'; pl.dataset.pts=p; card.appendChild(pl);
+        const sw=el('button',{display:'flex',alignItems:'center',gap:'9px',width:'100%',boxSizing:'border-box',fontFamily:A.font,textAlign:'left',padding:'4px 9px',borderRadius:'10px',border:(on?'3px solid '+C.gold:'2px solid '+INK),background:on?'#FFF6D6':PAPER,color:C.forest,cursor:op?'pointer':'default',opacity:op?1:.6,margin:'0 0 5px'}); sw.dataset.gp='mm-night'; sw.dataset.open=op?1:0; sw.dataset.on=on?1:0; sw.dataset.ok=op?1:0;
+        const sp=el('span',{display:'block',flex:'none'}); sp.dataset.gp='mm-npic'; sp.innerHTML=nightPic(1); const st2=el('div',{}); st2.append(el('div',{fontSize:'13px',fontWeight:700},'The Night Table'),el('div',{fontSize:'11px',fontWeight:500,lineHeight:1.2},op?(on?'On. Press to go back to the green table.':'Off. Press to play on a starry table.'):'Opens at '+N_NEED+' medal points (you have '+p+'). Looks only.')); sw.append(sp,st2);
+        sw.onclick=e=>{ e.stopPropagation(); const kbd=performance.now()-kbT<1500; kbT=0; sw.blur(); if(!op)return; REC.nt=on?0:1; recSave(); feltPaint(); A.sfx('blip'); fill(3); if(kbd){ const n=card.querySelector('[data-gp=mm-night]'); if(n)n.focus(); } }; card.appendChild(sw);
+        const gl=el('div',{fontSize:'11.5px',lineHeight:1.25,margin:'0 0 6px'}); gl.dataset.gp='mm-give-line'; gl.append(el('b',{},'Pause. '),document.createTextNode('A paused Long Trail walk or Two Players game can be ended from the pause screen'+(TOUCH?'.':' (or with G).')+' An ended walk keeps its points; an ended game is not counted.')); card.appendChild(gl);
+        const gb=A.ui.btn('Got it',closeHelp); gb.style.padding='6px 20px'; gb.style.fontSize='14px'; gb.style.display='block'; gb.style.margin='0 auto'; gb.dataset.gp='gotit'; card.appendChild(gb); return; }
       if(tab==2){ const big=(h,t)=>{ const d=el('div',{fontSize:'13px',lineHeight:1.3,margin:'0 0 6px'}); d.append(el('b',{},h+' '),document.createTextNode(t)); card.appendChild(d); };
         big('Two Players.','Two of you share one table of '+(D_NP*2)+' cards, with no clock. The pictures are mixed from all three sets.');
         const pic=el('div',{display:'flex',gap:'12px',alignItems:'center',justifyContent:'center',margin:'6px 0 8px',fontSize:'12px',fontWeight:700}); pic.dataset.gp='mm-duelpic';
@@ -267,7 +302,7 @@ A.register('memory', { mount(host, api){
         x.appendChild(document.createTextNode(s.n)); x.appendChild(el('div',{fontSize:'9.5px',fontWeight:500},ok?(on?'In use':'Use this'):(s.why||'Clear '+s.need+' tables'))); x.dataset.sk=s.k; x.dataset.ok=ok?1:0; x.onclick=e=>{ e.stopPropagation(); const kbd=performance.now()-kbT<1500; kbT=0; x.blur(); if(!ok)return; REC.sk=s.k; recSave(); A.sfx('blip'); paint(); if(kbd){ const n=sr.querySelector('[data-sk="'+s.k+'"]'); if(n)n.focus(); } }; sr.appendChild(x); }); };
     paint(); card.appendChild(sr);
     const gb=A.ui.btn('Got it',closeHelp); gb.style.padding='6px 20px'; gb.style.fontSize='14px'; gb.style.display='block'; gb.style.margin='0 auto'; gb.dataset.gp='gotit'; card.appendChild(gb); };
-    fill(tab==1?1:tab==2?2:0);
+    fill(tab==1?1:tab==2?2:tab==3?3:0);
     helpEl.appendChild(card); { const fs=document.createElement('style'); fs.textContent='[data-gp=card] button:focus-visible{outline:3px solid #C8503C;outline-offset:2px}'; helpEl.appendChild(fs); } wrap.appendChild(helpEl); if(foc){ card.tabIndex=-1; card.style.outline='none'; card.focus(); } };
   const MOVE={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1]};
   const kd=e=>{ if(e.ctrlKey||e.metaKey||e.altKey)return; const tg=e.target&&e.target.tagName; if(tg=='INPUT'||tg=='TEXTAREA'||tg=='SELECT')return;
@@ -276,6 +311,7 @@ A.register('memory', { mount(host, api){
     if(helpEl&&k=='h'){ e.preventDefault(); e.stopPropagation(); if(!e.repeat&&performance.now()-helpT>350)closeHelp(); return; }
     if(helpEl){ if(go&&tg=='BUTTON'&&helpEl.contains(e.target)){ e.stopPropagation(); kbT=performance.now(); return; } if(k=='escape'||go){ e.preventDefault(); e.stopPropagation(); if(!e.repeat)closeHelp(); } else if(MOVE[k]||k=='h'){ e.preventDefault(); e.stopPropagation(); } return; }
     if(st!='play'&&k=='h'){ e.preventDefault(); if(e.repeat||performance.now()<overT)return; if(document.activeElement&&document.activeElement.blur)document.activeElement.blur(); openHelp(trail?1:duel?2:0,true); return; }
+    if(st=='pause'&&k=='g'&&(trail||duel)){ e.preventDefault(); if(!e.repeat)giveUp(); return; }
     if(tg=='BUTTON'&&go)return;
     if(st!='play'){ if(go){ e.preventDefault(); if(e.repeat||performance.now()<overT)return; if(ovGo)ovGo(); } return; }
     if(MOVE[k]){ e.preventDefault(); const n=cards.length, rows=Math.ceil(n/colsN); let x=cur%colsN, y=Math.floor(cur/colsN); x=(x+MOVE[k][0]+colsN)%colsN; y=(y+MOVE[k][1]+rows)%rows; const i=y*colsN+x; if(i<n)cur=i; kb=true; ring(); return; }
@@ -295,8 +331,8 @@ A.register('memory', { mount(host, api){
   if(okR){ st='saved'; /* a loaded game stays saved until it is resumed or a new deal has a move in it */
     screen('WELCOME BACK',[(RS.matched.length/2)+' of '+RS.NP+' pairs found · '+RS.moves+' moves','Your saved table is waiting.'],[['Resume',()=>start(RS)],['New deal',()=>start()]]); }
   else first();
-  A._dbg=A._dbg||{}; A._dbg.memory={gp:()=>({st,NP:G&&G.NP,deck:G&&G.deck.slice(),moves:G?G.moves():0,found:G?G.found():0,misses:G?G.misses():0,secs:G?G.secs():0,streak:G?G.streak():0,lock:G?G.lock():false,open:G?G.open():0,cur,kb,help:!!helpEl,screen:!!ov,held:held!=null,paused:!!pauseAt,trail:trail?Object.assign({},trail):null,trailOk:trailOk(),duel:duel?{turn:duel.turn,first:duel.first,sc:duel.sc.slice(),run:duel.run}:null,duelOk:duelOk(),peeking,rec:JSON.parse(JSON.stringify(REC)),look:skNow().k,pics:psNow().k,recBad,TMED:TMED.slice(),medT:medT(),crown:crownOpen(),medLine:medLine(),foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.tab!=null?'tab'+a.dataset.tab:a.dataset.sk?'sk-'+a.dataset.sk:a.dataset.ps?'ps-'+a.dataset.ps:a.dataset.gp||a.tagName):null)(document.activeElement)}),
-    help:openHelp, snap:()=>snap&&snap(), pause, unpause, trailGo:startTrail, duelGo:startDuel, flip:i=>G&&G.flip(i), set:o=>{ if(o.overT!=null)overT=performance.now()+o.overT; if(o.g!=null){ REC.g=Math.max(REC.g||0,o.g); } if(o.left!=null&&trail)trail.left=o.left; if(o.tt!=null)REC.tt=Math.max(REC.tt||0,o.tt); if(o.tscore!=null&&trail)trail.score=o.tscore; }, art:{medal}};
+  A._dbg=A._dbg||{}; A._dbg.memory={gp:()=>({st,NP:G&&G.NP,deck:G&&G.deck.slice(),moves:G?G.moves():0,found:G?G.found():0,misses:G?G.misses():0,secs:G?G.secs():0,streak:G?G.streak():0,lock:G?G.lock():false,open:G?G.open():0,cur,kb,help:!!helpEl,screen:!!ov,held:held!=null,paused:!!pauseAt,trail:trail?Object.assign({},trail):null,trailOk:trailOk(),duel:duel?{turn:duel.turn,first:duel.first,sc:duel.sc.slice(),run:duel.run}:null,duelOk:duelOk(),peeking,rec:JSON.parse(JSON.stringify(REC)),look:skNow().k,pics:psNow().k,recBad,TMED:TMED.slice(),medT:medT(),crown:crownOpen(),medLine:medLine(),MDS:MDS.map(e=>({k:e.k,n:e.n,lim:e.lim.slice(),old:e.old?1:0})),md:MDS.reduce((o,e)=>{ o[e.k]=mdOf(e); return o; },{}),md0:Object.assign({},md0),mpts:mPts(),N_NEED,nightOpen:nightOpen(),nightOn,newMd:Object.assign({},newMd),nightNew,gave,canGive:canGive(),banQ:banQ.length,foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.tab!=null?'tab'+a.dataset.tab:a.dataset.sk?'sk-'+a.dataset.sk:a.dataset.ps?'ps-'+a.dataset.ps:a.dataset.gp||a.tagName):null)(document.activeElement)}),
+    help:openHelp, snap:()=>snap&&snap(), pause, unpause, trailGo:startTrail, duelGo:startDuel, give:giveUp, flip:i=>G&&G.flip(i), set:o=>{ if(o.quiet)mdFill(); if(o.overT!=null)overT=performance.now()+o.overT; if(o.g!=null){ REC.g=Math.max(REC.g||0,o.g); } if(o.left!=null&&trail)trail.left=o.left; if(o.tt!=null)REC.tt=Math.max(REC.tt||0,o.tt); if(o.tscore!=null&&trail)trail.score=o.tscore; }, art:{medal,nightPic}};
   return ()=>{ dead=true; tos.forEach(clearTimeout); clearInterval(iv); window.removeEventListener('keydown',kd,true); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVis); if(A._dbg)delete A._dbg.memory; };
 }});
 

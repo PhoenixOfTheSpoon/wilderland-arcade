@@ -27,18 +27,18 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   ok('everything on the start screen is inside the table', r);
   if (shot) await p.screenshot({path:shot.replace('.png','-a0.png'), clip:await K.clip()});
   await p.keyboard.press('h'); await p.waitForTimeout(150); r = await K.card();
-  ok('H opens the card on How to play, with three tabs, and it fits', r && r.tab == '1,0,0' && r.foc == 'card' && /H opens or closes this card/.test(r.txt) && r.sh <= r.ch + 1, r);
+  ok('H opens the card on How to play, with three tabs, and it fits', r && r.tab == '1,0,0,0' && r.foc == 'card' && /H opens or closes this card/.test(r.txt) && r.sh <= r.ch + 1, r);
   await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(60); r = await K.card(); ok('Tab walks the tabs', r.foc == 'tab2', r.foc);
   await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await K.card();
-  ok('Enter on a tab reached with Tab opens that page and keeps the focus', r && r.tab == '0,0,1' && r.foc == 'tab2', r && {tab:r.tab, foc:r.foc});
+  ok('Enter on a tab reached with Tab opens that page and keeps the focus', r && r.tab == '0,0,1,0' && r.foc == 'tab2', r && {tab:r.tab, foc:r.foc});
   s = await p.evaluate(() => { const c = document.querySelector('[data-gp=card]'); return {lock:!!c.querySelector('[data-gp=mm-dlock]'), go:!!c.querySelector('[data-gp=mm-duelgo]'), pic:c.querySelectorAll('[data-gp=mm-duelpic] svg').length, rec:(c.querySelector('[data-gp=mm-drec]')||{}).textContent}; });
   ok('the Two Players page: says why it is locked, has drawn pictures, records, no start button, and fits', s.lock && !s.go && s.pic == 3 && /cleared 3 tables of Memory Match \(you have 0\)/.test(r.txt) && /pays no tickets/.test(r.txt) && /games 0/.test(s.rec) && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
   if (shot) await p.screenshot({path:shot.replace('.png','-a1.png'), clip:await K.clip()});
-  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Space'); await p.waitForTimeout(150); r = await K.card(); ok('Space presses a tab too', r && r.tab == '0,1,0' && r.foc == 'tab1', r && {tab:r.tab, foc:r.foc});
+  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Space'); await p.waitForTimeout(150); r = await K.card(); ok('Space presses a tab too', r && r.tab == '0,1,0,0' && r.foc == 'tab1', r && {tab:r.tab, foc:r.foc});
   await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('Escape leaves the card, the game stays open', !(await K.card()) && (await K.H('return g')).st == 'ready');
-  await p.keyboard.press('h'); await p.waitForTimeout(150); r = await K.card(); ok('H again opens the page of the last game played (How to play)', r && r.tab == '1,0,0', r && r.tab);
+  await p.keyboard.press('h'); await p.waitForTimeout(150); r = await K.card(); ok('H again opens the page of the last game played (How to play)', r && r.tab == '1,0,0,0', r && r.tab);
   await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await K.H('return g'); ok('Enter straight after H closes the card and deals nothing', !r.help && r.st == 'ready', r);
-  await p.click('[data-gp=mm-duel]'); await p.waitForTimeout(150); r = await K.card(); ok('locked, the button opens the Two Players page', r && r.tab == '0,0,1' && (await K.H('return g')).st == 'ready', r && r.tab);
+  await p.click('[data-gp=mm-duel]'); await p.waitForTimeout(150); r = await K.card(); ok('locked, the button opens the Two Players page', r && r.tab == '0,0,1,0' && (await K.H('return g')).st == 'ready', r && r.tab);
   await p.keyboard.press('Escape'); await K.close();
 
   // ---------- B: an old player's records, Two Players open ----------
@@ -78,7 +78,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   ok('no score, no tickets, no saved game', (await K.live()) == live0 && (await p.evaluate(a => eval(a).P.tickets, app)) == tick0 && (await K.saved()) == null, {live:await K.live(), live0});
   if (shot) await p.screenshot({path:shot.replace('.png','-b3.png'), clip:await K.clip()});
   await p.waitForTimeout(700); await p.keyboard.press('h'); await p.waitForTimeout(150); r = await K.card(); s = await p.evaluate(() => { const c = document.querySelector('[data-gp=card]'); return {go:!!c.querySelector('[data-gp=mm-duelgo]'), rec:(c.querySelector('[data-gp=mm-drec]')||{}).textContent}; });
-  ok('H after a Two Players game opens its page, with the records and a start button, and it fits', r && r.tab == '0,0,1' && s.go && /games 1 · Player 1 won 0 · Player 2 won 1 · ties 0 · most pairs in a game 7 · longest turn 7/.test(s.rec) && r.sh <= r.ch + 1, {r, s});
+  ok('H after a Two Players game opens its page, with the records and a start button, and it fits', r && r.tab == '0,0,1,0' && s.go && /games 1 · Player 1 won 0 · Player 2 won 1 · ties 0 · most pairs in a game 7 · longest turn 7/.test(s.rec) && r.sh <= r.ch + 1, {r, s});
   if (shot) await p.screenshot({path:shot.replace('.png','-b4.png'), clip:await K.clip()});
   await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.keyboard.press('Space'); await p.waitForTimeout(300); r = await K.H('return g');
   ok('Space plays again, and this time Player 2 starts', r.st == 'play' && r.duel && r.duel.turn == 1 && r.duel.first == 1 && r.duel.sc.join() == '0,0', r.duel);
@@ -106,7 +106,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   if (shot) await p.screenshot({path:shot.replace('.png','-c1.png'), clip:await K.clip()});
   await K.H('h.set({left:1})'); fp = await K.pairs(); await K.flip2(fp[0][0], fp[1][0]); await p.waitForTimeout(1000); s = await K.scr();
   ok('the end of the walk names the new card back', /END OF THE TRAIL/.test(s) && /New card back: Trail/.test(s), s);
-  await p.waitForTimeout(700); await p.keyboard.press('h'); await p.waitForTimeout(150); r = await K.card(); ok('H after a walk opens the Long Trail page', r && r.tab == '0,1,0', r && r.tab);
+  await p.waitForTimeout(700); await p.keyboard.press('h'); await p.waitForTimeout(150); r = await K.card(); ok('H after a walk opens the Long Trail page', r && r.tab == '0,1,0,0', r && r.tab);
   await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await K.card(); s = await p.evaluate(() => [...document.querySelectorAll('[data-gp=card] [data-sk]')].map(e => e.dataset.sk + e.dataset.ok).join());
   ok('the card shows six card backs (45m: the Crown) and still fits', s == 'plain1,fern1,acorn0,star0,trail1,crown0' && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
   if (shot) await p.screenshot({path:shot.replace('.png','-c2.png'), clip:await K.clip()});
