@@ -21,11 +21,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.MB.x + r.MB.w/2, r.MB.y + r.MB.h/2)); await p.waitForTimeout(250);
  c = await card(p); r = await H('return g');
- ok('the locked button opens the Apple Rush page with the lock note and no play button, and starts nothing', c && c.lock && !c.go && /finish 3 Snake games/.test(c.txt) && /0 of 3/.test(c.txt) && /no tickets/i.test(c.txt) && c.rrecs == '0,0,0' && c.tabs == '01' && !c.emoji && r.mode == 'c' && r.st == 'ready' && r.helpPage == 1, {c, st:r.st});
+ ok('the locked button opens the Apple Rush page with the lock note and no play button, and starts nothing', c && c.lock && !c.go && /finish 3 Snake games/.test(c.txt) && /0 of 3/.test(c.txt) && /no tickets/i.test(c.txt) && c.rrecs == '0,0,0' && c.tabs == '010' && !c.emoji && r.mode == 'c' && r.st == 'ready' && r.helpPage == 1, {c, st:r.st});
  ok('the Apple Rush page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
- ok('the first tab is the How to play page: rules, the pause words, five looks', c && /Every apple is 1 point/.test(c.txt) && /P or the round button pauses/.test(c.txt) && c.sks == 'plain1,stripe0,ring0,gold0,blossom0' && /Rush 35/.test(c.txt) && c.tabs == '10', c);
+ ok('the first tab is the How to play page: rules, the pause words, five looks', c && /Every apple is 1 point/.test(c.txt) && /P or the round button pauses/.test(c.txt) && c.sks == 'plain1,stripe0,ring0,gold0,blossom0' && /Rush 35/.test(c.txt) && c.tabs == '100', c);
  ok('the How to play page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);

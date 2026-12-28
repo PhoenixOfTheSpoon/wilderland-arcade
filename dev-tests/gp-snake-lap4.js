@@ -23,7 +23,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('an old record loads unchanged and is not rewritten; the Hedgehog Orchard is shut at a pond best of 14', JSON.stringify(r.rec) == JSON.stringify(OLD) && r.orch == 1 && r.pOpen && !r.hOpen && r.NEED_H == 15 && JSON.stringify(await lsRec(p)) == JSON.stringify(OLD), r.rec);
  await H('h.help(1); return 1'); await p.waitForTimeout(200); c = await card(p);
  ok('the Apple Rush page: three orchards on one row, the third shut and saying how it opens; the page fits', c && /^010:Old Orchardbushes, best 16\|111:Pond Orchardponds, own best 14\|200:Hedgehog Orchard15 in the Pond Orchard$/.test(c.orch) && c.fit && c.oneRow && c.sh <= c.ch + 1 && c.okVis && /Hedgehogs keep to the worn paths/.test(c.txt) && !c.emoji, c && [c.orch, c.fit, c.oneRow, c.sh, c.ch]);
- ok('the keyboard skips the shut orchard', c.live == 'tab0,tab1,orch0,orch1,go,ok', c.live);
+ ok('the keyboard skips the shut orchard', c.live == 'tab0,tab1,tab2,orch0,orch1,go,ok', c.live);
  await p.click('[data-orch="2"]', {force:true}); await p.waitForTimeout(150); r = await H('return g'); ok('a press on the shut orchard does nothing', r.orch == 1 && r.helpOpen && r.rec.po == 1, r.orch);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // 15 in the Pond Orchard opens it, and the end screen says so
@@ -33,7 +33,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('15 in the Pond Orchard opens the Hedgehog Orchard; only pb and pg moved', r.st == 'dead' && r.hOpen && r.rec.pb == 15 && r.rec.pg == 4 && r.rec.rb == 16 && r.rec.rg == 2 && r.rec.hb === undefined && /Hedgehog Orchard is open/.test(r.rOpenMsg) && r.orch == 1, [r.rec, r.rOpenMsg]);
  await p.waitForTimeout(800); if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  // pick it with the keyboard
- await p.keyboard.press('h'); await p.waitForTimeout(200); for (let i=0;i<5;i++) await p.keyboard.press('Tab'); r = await H('return g'); ok('five Tabs reach the Hedgehog Orchard button', r.foc == 'orch2' && r.helpPage == 1, r.foc);
+ await p.keyboard.press('h'); await p.waitForTimeout(200); for (let i=0;i<6;i++) await p.keyboard.press('Tab'); r = await H('return g'); ok('six Tabs (47s added the Medals tab) reach the Hedgehog Orchard button', r.foc == 'orch2' && r.helpPage == 1, r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g'); c = await card(p);
  ok('Enter picks it (saved as po 2): a start screen with 4 bushes, open edges and three hedgehogs', r.orch == 2 && r.rec.po == 2 && (await lsRec(p)).po == 2 && r.st == 'ready' && r.mode == 'r' && r.name == 'Hedgehog Orchard' && r.walls == 4 && r.wrap && r.hogs.length == 3 && /\|211:Hedgehog Orchardbest 0$/.test(c.orch) && r.foc == 'orch2', [r.orch, r.name, r.walls, r.hogs, c.orch]);
  await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('Escape leaves the card first', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
