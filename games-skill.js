@@ -33,6 +33,21 @@ A.register('reaction', { mount(host, api){
   const pace=(sc,L)=>{ const m=medOf(sc,L); return m?' ('+MEDN[m].toLowerCase()+' pace)':''; };
   const avgOf=a=>Math.round(a.reduce((x,y)=>x+y)/a.length);
   let newMed=0;
+  // 47o (Games Polish, lap 5): SIX MEDALS read from the records players already have (old bests count at once, nothing is announced for them), a Medals page
+  // in the card, the Owl on the right pine for 6 medal points (its switch is the one new record field, ow), and End this test between rounds of the side tests.
+  // The Reaction Test's rules, score and snapshot and the side tests' rules, scores and old medals are unchanged.
+  const MDS=[{k:'ba',n:'Quick Average',d:'Best Reaction Test average',L:[320,270,230],lo:1,u:' ms'},{k:'g',n:'Regular',d:'Reaction Tests finished',L:[5,20,50]},{k:'pb',n:'Lantern Pick',d:'Best Lantern Pick score',L:PMED,old:1},{k:'tb',n:'Steady Ten',d:'Best Steady Ten score',L:TMED,old:1},{k:'ts',n:'Steady Hand',d:'Smallest Steady Ten spread',L:[120,80,50],lo:1,u:' ms'},{k:'sg',n:'Side Tests',d:'Lantern Pick and Steady Ten games finished',L:[3,10,25]}];
+  const mdV=e=>e.k=='sg'?rn('pg')+rn('tg'):rn(e.k), mdOf=e=>{ const v=mdV(e); return !v?0:e.lo?(v<=e.L[2]?3:v<=e.L[1]?2:v<=e.L[0]?1:0):medOf(v,e.L); }, mpts=()=>MDS.reduce((x,e)=>x+mdOf(e),0);
+  const OW_NEED=6, owOpen=()=>mpts()>=OW_NEED, owNow=()=>owOpen()&&REC.ow!==0;
+  let md0={}, pts0=0, newMds=[], newsLine='', owNew=false, gaveUp=false;
+  const mdFill=()=>{ MDS.forEach(e=>{ md0[e.k]=mdOf(e); }); pts0=mpts(); }; mdFill();
+  const noNews=()=>{ newMds=[]; newsLine=''; owNew=false; gaveUp=false; };
+  const medNews=()=>{ const got=[]; MDS.forEach(e=>{ const m=mdOf(e); if(m>md0[e.k]){ if(!e.old)got.push(e.n+', '+MEDN[m].toLowerCase()); md0[e.k]=m; } }); const pt=mpts(), ow=pts0<OW_NEED&&pt>=OW_NEED; pts0=pt; newMds=got; owNew=ow;
+    newsLine=got.length?(got.length>1?'New medals: '+got.join(' and ')+'!':'New medal: '+got[0]+'!'):''; if(ow)newsLine=newsLine?newsLine.replace(/!$/,'. The Owl is here!'):OW_NEED+' medal points: the Owl is here!';
+    if(got.length||ow){ pop(w/2,270,got.length?'NEW MEDAL':'THE OWL IS HERE','#F6E3A1'); A.tone(988,.09,'triangle',.06,.36); A.tone(1319,.14,'triangle',.06,.45); } };
+  const fit5=(a,i)=>{ a=a.filter(Boolean); if(a.length>5)a.splice(i,1); return a; };
+  const canGive=()=>mode!='c'&&(st=='between'||st=='early')&&!helpOpen, gbR=()=>({x:14,y:mode=='p'?381:342,w:140,h:30});
+  const XB={x:w-140,y:306,w:126,h:30}, canXB=()=>canHelp()&&mode!='p';   // the Medals pill above How to play (Lantern Pick has no room for it: its card has the tab)
   const SK=[{k:'plain',n:'Camp Lantern',need:0},{k:'jar',n:'Firefly Jar',need:200},{k:'pine',n:'Pine Lamp',need:300},{k:'gold',n:'Gold Star',need:380},{k:'moon',n:'Moon Lamp',need:250,m:1},{k:'acorn',n:'Acorn Lamp',need:T_LAMP,m:2},{k:'crown',n:'Crown',need:0,c:1}];   // lanterns, earned by best score (m: by the best Lantern Pick score)
   const has=s=>s.c?crownOpen():rn(s.m==2?'tb':s.m?'pb':'bs')>=s.need, pOpen=()=>rn('g')>=NEED_P, tOpen=()=>rn('g')>=T_NEED;
   const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'plain'; };
@@ -65,6 +80,17 @@ A.register('reaction', { mount(host, api){
     q.fillStyle='#C8553D'; for(const d of [-1,1]){ q.beginPath(); q.moveTo(x+d*r*.85,y-r*1.45); q.lineTo(x+d*r*.25,y-r*1.45); q.lineTo(x-d*r*.15,y-r*.35); q.lineTo(x+d*r*.45,y-r*.35); q.closePath(); q.fill(); q.stroke(); }
     q.fillStyle=MEDC[tier]; q.beginPath(); q.arc(x,y+r*.15,r*.75,0,TAU); q.fill(); q.stroke(); q.fillStyle='#FBF7EE'; q.lineWidth=Math.max(1,r*.1); q.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, k=i%2?r*.19:r*.42; q.lineTo(x+Math.cos(a)*k,y+r*.15+Math.sin(a)*k); } q.closePath(); q.fill(); q.stroke(); q.restore(); };
   const starAt=(x,y,r)=>{ g.beginPath(); for(let i=0;i<8;i++){ const a=i*TAU/8-Math.PI/2, k=i%2?r*.4:r; g.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k); } g.closePath(); g.fillStyle='#FBF2C0'; g.fill(); g.lineWidth=2; g.strokeStyle=INK; g.stroke(); };
+  // the Owl (47o): eyes 0 shut (it sleeps through the wait and the gold trick), 1 open, 2 wide (green)
+  const owlAt=(q,x,y,s,eyes,tt)=>{ q.save(); q.translate(x,y); q.scale(s,s); q.lineJoin='round'; q.lineCap='round'; q.strokeStyle=INK; q.lineWidth=2.5;
+    q.fillStyle='#8A5A35'; for(const d of [-1,1]){ q.beginPath(); q.moveTo(d*3,-31); q.lineTo(d*(eyes==2?12.5:11.5),eyes==2?-39.5:-37); q.lineTo(d*12,-26); q.closePath(); q.fill(); q.stroke(); }
+    q.beginPath(); q.ellipse(0,-17,13,16.5,0,0,TAU); q.fill(); q.stroke();
+    q.lineWidth=1.8; q.beginPath(); q.ellipse(0,-10.5,7.5,9,0,0,TAU); q.fillStyle='#C9A06A'; q.fill(); q.stroke();
+    q.beginPath(); q.moveTo(-3,-9); q.lineTo(0,-7); q.lineTo(3,-9); q.moveTo(-3,-4.5); q.lineTo(0,-2.5); q.lineTo(3,-4.5); q.lineWidth=1.4; q.stroke();
+    const shut=eyes==0||(eyes==1&&!A.lowFx&&(tt%4.2)<.13);
+    for(const d of [-1,1]){ if(shut){ q.lineWidth=2; q.beginPath(); q.arc(d*5.6,-24.5,3.6,.15*Math.PI,.85*Math.PI); q.stroke(); }
+      else { const r=eyes==2?5.6:4.4; q.lineWidth=1.8; q.beginPath(); q.arc(d*5.6,-23.5,r,0,TAU); q.fillStyle=eyes==2?'#F6E3A1':'#FBF7EE'; q.fill(); q.stroke(); q.beginPath(); q.arc(d*5.6,-23.5,eyes==2?2.6:1.9,0,TAU); q.fillStyle=INK; q.fill(); } }
+    q.lineWidth=1.5; q.beginPath(); q.moveTo(-2.4,-19.5); q.lineTo(2.4,-19.5); q.lineTo(0,-15); q.closePath(); q.fillStyle='#E2B84A'; q.fill(); q.stroke();
+    q.lineWidth=2.2; q.beginPath(); q.moveTo(-5,-1.5); q.lineTo(-5,1.5); q.moveTo(5,-1.5); q.lineTo(5,1.5); q.stroke(); q.restore(); };
   const stump=(x,y,s)=>{ g.save(); g.translate(x,y); g.scale(s,s); g.strokeStyle=INK; g.lineWidth=3; rr(g,-44,0,88,42,8); g.fillStyle='#8A5A35'; g.fill(); g.stroke(); g.beginPath(); g.ellipse(0,4,44,11,0,0,TAU); g.fillStyle='#C9A06A'; g.fill(); g.stroke(); g.beginPath(); g.ellipse(0,4,24,5.5,0,0,TAU); g.lineWidth=1.8; g.stroke(); g.restore(); };
   const lockAt=(q,x,y,s)=>{ q.save(); q.translate(x,y); q.scale(s,s); q.lineJoin='round'; q.strokeStyle=INK; q.lineWidth=2.6; q.beginPath(); q.arc(0,-4,5.5,Math.PI,0); q.lineTo(5.5,0); q.moveTo(-5.5,-4); q.lineTo(-5.5,0); q.stroke(); rr(q,-8.5,-1,17,13,3); q.fillStyle='#E2B84A'; q.fill(); q.stroke(); q.beginPath(); q.arc(0,5.5,1.8,0,TAU); q.fillStyle=INK; q.fill(); q.restore(); };
   const pine=(x,by,s)=>{ g.save(); g.translate(x,by); g.scale(s,s); g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=3/s; g.fillStyle='rgba(0,0,0,.3)'; g.fillRect(-6,-22,12,22); g.strokeRect(-6,-22,12,22);
@@ -80,7 +106,7 @@ A.register('reaction', { mount(host, api){
     if(st=='go')return [TOUCH?'TAP IT!':'PICK IT!',[]];
     if(st=='early')return oops();
     if(st=='between'){ const a=avgOf(pTimes); return [lastT+' ms',['Next: '+rd.toLowerCase(),'Average so far: '+a+' ms'+pace(700-a-20*pMiss,PMED),tap+' for the next round']]; }
-    return [pAvg+' ms average',['Score '+pSc+(pMiss?' ('+pMiss+' wrong: minus '+pMiss*20+')':'')+(pNew?' - a new best!':''),'Fastest round: '+Math.min.apply(null,pTimes)+' ms',endLine(medP(),PMED,rn('pb')),newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
+    return [pAvg+' ms average',fit5(['Score '+pSc+(pMiss?' ('+pMiss+' wrong: minus '+pMiss*20+')':'')+(pNew?' - a new best!':''),'Fastest round: '+Math.min.apply(null,pTimes)+' ms',endLine(medP(),PMED,rn('pb')),newSk?'New lantern: '+newSk+'!':'',newsLine,tap+' to play again'],1)]; };
   const viewT=()=>{ const n=tTimes.length, rd='Round '+(n+1)+' of '+TN;
     if(st=='idle')return ['STEADY TEN',['Ten rounds on one lantern. Stay quick every time','A press under 100 ms is a guess and does not count','Score: 600 minus your average. '+medLine(medT(),TMED),tap+' to start']];
     if(st=='wait')return ['WAIT FOR GREEN',[rd]];
@@ -88,7 +114,7 @@ A.register('reaction', { mount(host, api){
     if(st=='go')return [TOUCH?'TAP!':'CLICK!',[]];
     if(st=='early')return oops();
     if(st=='between'){ const a=avgOf(tTimes); return [lastT+' ms',[rate(lastT)+(stdy?' And steady!':''),'Next: '+rd.toLowerCase(),'Average so far: '+a+' ms'+pace(600-a,TMED),tap+' for the next round']]; }
-    return [tAvg+' ms average',['Score '+tSc+(tNew?' - a new best!':''),'Fastest '+Math.min.apply(null,tTimes)+' ms, slowest '+Math.max.apply(null,tTimes)+' ms (spread '+tSpr+')',endLine(medT(),TMED,rn('tb')),newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
+    return [tAvg+' ms average',fit5(['Score '+tSc+(tNew?' - a new best!':''),'Fastest '+Math.min.apply(null,tTimes)+' ms, slowest '+Math.max.apply(null,tTimes)+' ms (spread '+tSpr+')',endLine(medT(),TMED,rn('tb')),newSk?'New lantern: '+newSk+'!':'',newsLine,tap+' to play again'],1)]; };
   const view=()=>{ if(mode=='p')return viewP(); if(mode=='t')return viewT(); const n=times.length, rd='Round '+(n+1)+' of 5';
     if(st=='idle')return ['REACTION TEST',['Red means wait','When the lantern lights up green: '+(TOUCH?'tap!':'click!'),'Five rounds. A faster average scores more',tap+' to start']];
     if(st=='wait')return lr?[lr.q,[rd,'Press only when the RIGHT answer shows']]:['WAIT FOR GREEN',[rd]];
@@ -96,13 +122,14 @@ A.register('reaction', { mount(host, api){
     if(st=='go')return lr?[lr.a,[TOUCH?'TAP!':'CLICK!']]:[TOUCH?'TAP!':'CLICK!',[]];
     if(st=='early')return oops();
     if(st=='between')return resumed?['SAVED TEST',[n+' of 5 rounds done',tap+' to continue']]:[lastT+' ms',[rate(lastT)+(wasBest?' Your fastest round yet!':''),'Next: '+rd.toLowerCase(),tap+' for the next round']];
-    return [avgT+' ms average',['Score '+scT+' - '+rate(avgT),'Fastest round: '+Math.min.apply(null,times)+' ms',rn('ba')?'Your best average: '+rn('ba')+' ms':'',newSk?'New lantern: '+newSk+'!':'',tap+' to play again'].filter(Boolean)]; };
+    return [avgT+' ms average',fit5(['Score '+scT+' - '+rate(avgT),'Fastest round: '+Math.min.apply(null,times)+' ms',rn('ba')?'Your best average: '+rn('ba')+' ms':'',newSk?'New lantern: '+newSk+'!':'',newsLine,tap+' to play again'],2)]; };
   const draw=()=>{ const lo=!!A.lowFx, sk=skNow(), P=mode=='p', T=mode=='t', GY=P?362:388; g.save(); if(shT>0&&!lo)g.translate((Math.random()-.5)*8*shT/.25,(Math.random()-.5)*8*shT/.25);
     g.fillStyle=(T&&(st=='idle'||st=='done'))?'#2D4F63':(BG[st]||BG.idle); g.fillRect(-10,-10,w+20,h+20);
-    if(T)[[34,32,7],[448,30,6],[30,236,5],[452,214,6],[404,268,4],[84,272,4]].forEach((v,i)=>starAt(v[0],v[1],v[2]*(lo?1:1+.18*Math.sin(t*2.4+i*1.9))));
+    const OW=owNow(); if(T)[[34,32,7],[448,30,6],[30,236,5],[452,214,6],[404,268,4],[84,272,4]].forEach((v,i)=>(OW&&i==4)||starAt(v[0],v[1],v[2]*(lo?1:1+.18*Math.sin(t*2.4+i*1.9))));
     if(st=='go'){ g.fillStyle='rgba(255,255,255,.2)'; g.beginPath(); if(P)g.arc(PX[target],283,80,0,TAU); else g.arc(w/2,286,118,0,TAU); g.fill(); }
     g.fillStyle='rgba(0,0,0,.2)'; g.fillRect(-10,GY,w+20,h); g.strokeStyle=INK; g.lineWidth=3; g.beginPath(); g.moveTo(-10,GY); g.lineTo(w+10,GY); g.stroke();
     pine(62,GY+4,1.15); pine(424,GY+4,.95); pine(120,GY+2,.6); pine(372,GY+2,.55);
+    if(OW)owlAt(g,424,GY-110,1,st=='go'?2:(st=='wait'||st=='decoy'||st=='early')?0:1,t);
     // stump and lantern
     if(!P){ stump(240,352,1); g.lineWidth=3; lantern(g,240,352,1.08,sk,st=='go'?3:st=='decoy'?2:(st=='wait'||st=='early')?0:1,t); }
     else for(let i=0;i<3;i++){ stump(PX[i],330,.74); g.lineWidth=3; lantern(g,PX[i],330,.74,sk,st=='go'?(i==target?3:0):st=='decoy'?(i==trick?2:0):(st=='wait'||st=='early')?0:1,t+i*1.3);
@@ -116,20 +143,22 @@ A.register('reaction', { mount(host, api){
     for(const p of parts){ g.globalAlpha=Math.min(1,p.life/.25); g.fillStyle=p.col; g.strokeStyle=INK; g.lineWidth=1.5; g.beginPath(); g.arc(p.x,p.y,p.sz,0,TAU); g.fill(); g.stroke(); } g.globalAlpha=1;
     for(const q of pops){ g.globalAlpha=Math.min(1,q.life/.3); const yy=q.y-(1.1-q.life)*26; txt(q.txt,q.x,yy,16,'800',q.col); } g.globalAlpha=1;
     if(canHelp()){ g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText('How to play',HB.x+HB.w/2,HB.y+20); }
+    if(canXB()){ const pt=mpts(); g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,XB.x,XB.y,XB.w,XB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 13px '+A.font; g.textAlign='center'; g.fillText('Medals '+pt+'/'+MDS.length*3,XB.x+76,XB.y+20,88); medalAt(g,XB.x+17,XB.y+15,9,pt>=12?3:pt>=6?2:pt?1:0); }
     if(canMB()){ const lk=!P&&!pOpen(); g.fillStyle=lk?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; { const md=P?0:medP(); g.fillText(P?'Reaction Test':'Lantern Pick',MB.x+MB.w/2+(lk?9:md?-8:0),MB.y+20); if(lk)lockAt(g,MB.x+20,MB.y+12,1); if(md)medalAt(g,MB.x+MB.w-18,MB.y+15,9,md); }
       const lk2=!T&&!tOpen(); g.fillStyle=lk2?'#DDD8C4':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,TB.x,TB.y,TB.w,TB.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; { const md=T?0:medT(); g.fillText(T?'Reaction Test':'Steady Ten',TB.x+TB.w/2+(lk2?9:md?-8:0),TB.y+20); if(lk2)lockAt(g,TB.x+20,TB.y+12,1); if(md)medalAt(g,TB.x+TB.w-18,TB.y+15,9,md); } }
+    if(canGive()){ const R=gbR(); g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,R.x,R.y,R.w,R.h,15); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 14px '+A.font; g.textAlign='center'; g.fillText('End this test',R.x+R.w/2,R.y+20); }
     g.restore(); g.strokeStyle=INK; g.lineWidth=5; rr(g,1.5,1.5,w-3,h-3,11); g.stroke(); };
   // ---- How to play card ----
   const liv=e2=>{ e2.dataset.live='1'; e2.style.outline='none'; e2.addEventListener('focus',()=>{ if(kbFoc){ e2.style.outline='3px solid #C8553D'; e2.style.outlineOffset='1px'; } }); e2.addEventListener('blur',()=>{ e2.style.outline='none'; }); return e2; };
   const closeHelp=()=>{ helpOpen=false; kbFoc=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
   const reopen=(pg,sel)=>{ const kf=kbFoc; closeHelp(); openHelp(pg); kbFoc=kf; if(kf&&sel&&helpEl){ const e2=helpEl.querySelector(sel); if(e2)e2.focus(); } };
-  const openHelp=pg=>{ if(helpOpen||!canHelp())return; helpOpen=true; helpPage=pg==2?2:pg?1:0; const mk=(tag,css,tx)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(tx!=null)e.textContent=tx; return e; };
+  const openHelp=pg=>{ if(helpOpen||!canHelp())return; helpOpen=true; helpPage=pg==3?3:pg==2?2:pg?1:0; const mk=(tag,css,tx)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(tx!=null)e.textContent=tx; return e; };
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,40,30,.55);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='rx-card';
     const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:11px 14px;width:452px;max-height:464px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
     card.onclick=e=>e.stopPropagation(); card.onpointerdown=e=>{ kbFoc=false; e.stopPropagation(); }; helpEl.onclick=closeHelp;
     const line=(hd,tx)=>{ const d=mk('div','font-size:13px;line-height:1.3;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
     const tabs=mk('div','display:flex;gap:6px;margin:0 0 6px');
-    ['How to play','Lantern Pick','Steady Ten'].forEach((n,i)=>{ const on=i==helpPage, tb=mk('button','flex:1;border:'+(on?'3px':'1.5px')+' solid '+INK+';border-radius:10px;padding:3px 4px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;color:#015640;background:'+(on?'#F6E3A1':'#EDE9D8'),n); tb.dataset.tab=String(i); tb.dataset.on=on?'1':'0'; tb.onclick=e=>{ e.stopPropagation(); if(on)return; reopen(i,'[data-tab="'+i+'"]'); }; tabs.appendChild(liv(tb)); });
+    ['How to play','Lantern Pick','Steady Ten','Medals'].forEach((n,i)=>{ const on=i==helpPage, tb=mk('button','flex:1;border:'+(on?'3px':'1.5px')+' solid '+INK+';border-radius:10px;padding:3px 1px;white-space:nowrap;font-family:'+A.font+';font-weight:700;font-size:13.5px;cursor:pointer;color:#015640;background:'+(on?'#F6E3A1':'#EDE9D8'),n); tb.dataset.tab=String(i); tb.dataset.on=on?'1':'0'; tb.onclick=e=>{ e.stopPropagation(); if(on)return; reopen(i,'[data-tab="'+i+'"]'); }; tabs.appendChild(liv(tb)); });
     card.appendChild(tabs);
     const medRow=(L,have,id)=>{ const r=mk('div','display:flex;align-items:center;gap:6px;margin:5px 0 0;font-size:11px;line-height:1.15'); r.dataset.gp=id; r.dataset.medal=String(have); r.appendChild(mk('b','font-size:13px','Medals'));
       [1,2,3].forEach(tr=>{ const got=have>=tr, it=mk('div','display:flex;align-items:center;gap:2px;font-weight:700;white-space:nowrap;opacity:'+(got?1:.7)); it.dataset.tier=String(tr); it.dataset.got=got?'1':'0'; const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=22*d; cv.height=26*d; cv.style.cssText='width:22px;height:26px;display:block'; const q=cv.getContext('2d'); q.scale(d,d); medalAt(q,11,14,8.5,got?tr:0); it.append(cv,mk('span','',MEDN[tr]+' '+L[tr-1])); r.appendChild(it); });
@@ -169,6 +198,23 @@ A.register('reaction', { mount(host, api){
     card.lastChild.dataset.gp='rx-plock';
     const gb=mk('button','display:block;margin:6px auto 0;border:2px solid '+INK+';border-radius:999px;padding:6px 20px;font-family:'+A.font+';font-weight:700;font-size:14px;background:#F6E3A1;color:#015640;cursor:'+(can?'pointer':'default')+';opacity:'+(can?1:.5),mode=='p'?'Back to the Reaction Test':'Play Lantern Pick'); gb.dataset.gp='rx-pgo'; gb.dataset.open=can?'1':'0';
     gb.onclick=e=>{ e.stopPropagation(); if(!can)return; closeHelp(); swap(mode=='p'?'c':'p'); }; if(can)liv(gb); card.appendChild(gb);
+    } else if(helpPage==3){
+    const bx=mk('div','display:grid;gap:3px'); bx.dataset.gp='rx-meds';
+    MDS.forEach(e=>{ const m=mdOf(e), v=mdV(e), r=mk('div','display:flex;align-items:center;gap:6px;background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:1px 6px;font-size:11px;line-height:1.15'); r.dataset.md=e.k; r.dataset.m=String(m); r.dataset.v=String(v);
+      const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=22*d; cv.height=26*d; cv.style.cssText='width:22px;height:26px;display:block;flex:none'; const q=cv.getContext('2d'); q.scale(d,d); medalAt(q,11,14,8.5,m);
+      const tx=mk('div','flex:1;min-width:0'); tx.append(mk('div','font-weight:700;font-size:12.5px',e.n),mk('div','white-space:nowrap;overflow:hidden;text-overflow:ellipsis',e.d+': '+(v?v+(e.u||''):'-'))); r.append(cv,tx);
+      [1,2,3].forEach(tr=>{ const got=m>=tr, ch=mk('div','flex:none;min-width:30px;text-align:center;font-weight:700;font-size:11px;border:1.5px solid '+INK+';border-radius:999px;padding:1px 4px;background:'+(got?MEDC[tr]:'#FBF7EE')+';opacity:'+(got?1:.7),String(e.L[tr-1])); ch.dataset.tier=String(tr); ch.dataset.got=got?'1':'0'; r.appendChild(ch); });
+      bx.appendChild(r); });
+    card.appendChild(bx);
+    { const pt=mpts(), open=owOpen(), on=owNow(), row=mk('div','display:flex;align-items:center;gap:8px;margin:5px 0 4px');
+      const cv=document.createElement('canvas'), d=window.devicePixelRatio||1; cv.width=44*d; cv.height=46*d; cv.style.cssText='width:44px;height:46px;display:block;flex:none;opacity:'+(open?1:.45); cv.dataset.gp='rx-opic'; const q=cv.getContext('2d'); q.scale(d,d); owlAt(q,22,44,1,open?1:0,1);
+      const mid=mk('div','flex:1;min-width:0;font-size:12px;line-height:1.3'), pl=mk('div','font-weight:700;font-size:13px','Medal points: '+pt+' of '+MDS.length*3); pl.dataset.gp='rx-mpts'; pl.dataset.pts=String(pt);
+      mid.append(pl,mk('div','',open?'The Owl sits on the right pine. It sleeps while you wait and opens its eyes on green.':'Bronze is 1 point, silver 2, gold 3. At '+OW_NEED+' points the Owl comes to the clearing.'));
+      const sw=mk(open?'button':'div','flex:none;border:2px solid '+INK+';border-radius:999px;padding:5px 12px;font-family:'+A.font+';font-weight:700;font-size:13px;color:#015640;background:'+(on?'#F6E3A1':'#EDE9D8')+';cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.6),open?(on?'Owl: on':'Owl: off'):(OW_NEED-pt)+' more'); sw.dataset.gp='rx-owl'; sw.dataset.open=open?'1':'0'; sw.dataset.on=on?'1':'0';
+      if(open){ sw.onclick=e=>{ e.stopPropagation(); REC.ow=on?0:1; saveRec(); reopen(3,'[data-gp=rx-owl]'); }; liv(sw); }
+      row.append(cv,mid,sw); card.appendChild(row); }
+    line('End this test.','Between rounds of Lantern Pick or Steady Ten the End this test button (or G) stops the test. Nothing is counted for it.');
+    card.lastChild.dataset.gp='rx-give';
     } else {
     line('One lantern, ten rounds.','The same wait and the same green as the Reaction Test, twice as long. Gold is still a trick on Normal and Hard.');
     line('No lucky presses.','A press before green starts the round again. A time under 100 ms is a guess and does not count.');
@@ -204,11 +250,11 @@ A.register('reaction', { mount(host, api){
     if(Math.random()<A.D(0,.25,.45)){ to=setTimeout(()=>{ trick=Math.floor(Math.random()*3); st='decoy'; to=setTimeout(()=>{ st='wait'; trick=-1; to=setTimeout(goP,500+Math.random()*1200); },500); },d*.6); } else to=setTimeout(goP,d); };
   // the mode button and the card's button: never during a test, never over a waiting saved test
   const medUp=(m0,m1,c0)=>{ if(m1>m0){ newMed=m1; pop(w/2,244,MEDN[m1].toUpperCase()+' MEDAL!',MEDC[m1]); A.tone(988,.09,'triangle',.06,.2); A.tone(1319,.14,'triangle',.06,.29); burst(w/2,244,16,240,[MEDC[m1],'#FBF7EE']); } if(!c0&&crownOpen()){ REC.pk='crown'; newSk=(newSk?newSk+' and ':'')+'Crown'; } };
-  const swap=m=>{ if(!canMB()||overT>0||helpOpen||m==mode||(m!='c'&&m!='p'&&m!='t')||(m=='p'&&!pOpen())||(m=='t'&&!tOpen()))return false; clearTimeout(to); newMed=0; mode=m; st='idle'; times=[]; pTimes=[]; pMiss=0; pNew=false; tTimes=[]; tNew=false; stdy=false; newSk=''; lr=null; parts.length=0; pops.length=0; HB.y=MB.y=m=='p'?381:342; if(m=='p'){ TB.x=165; TB.y=381; TB.w=150; } else { TB.x=14; TB.y=306; TB.w=140; } A.sfx('blip'); return true; };
+  const swap=m=>{ if(!canMB()||overT>0||helpOpen||m==mode||(m!='c'&&m!='p'&&m!='t')||(m=='p'&&!pOpen())||(m=='t'&&!tOpen()))return false; clearTimeout(to); newMed=0; noNews(); mode=m; st='idle'; times=[]; pTimes=[]; pMiss=0; pNew=false; tTimes=[]; tNew=false; stdy=false; newSk=''; lr=null; parts.length=0; pops.length=0; HB.y=MB.y=m=='p'?381:342; if(m=='p'){ TB.x=165; TB.y=381; TB.w=150; } else { TB.x=14; TB.y=306; TB.w=140; } A.sfx('blip'); return true; };
   const mbPress=()=>{ if(overT>0)return; if(mode=='p')swap('c'); else if(pOpen())swap('p'); else openHelp(1); };
   const tbPress=()=>{ if(overT>0)return; if(mode=='t')swap('c'); else if(tOpen())swap('t'); else openHelp(2); };
   const pressT=()=>{
-    if(st=='idle'||st=='done'){ if(overT>0)return; tTimes=[]; tNew=false; stdy=false; newSk=''; newMed=0; parts.length=0; pops.length=0; arm(); }
+    if(st=='idle'||st=='done'){ if(overT>0)return; tTimes=[]; tNew=false; stdy=false; newSk=''; newMed=0; noNews(); parts.length=0; pops.length=0; arm(); }
     else if(st=='wait'||st=='decoy'){ clearTimeout(to); A.sfx('bad'); st='early'; why='early'; inc('e'); if(!A.lowFx)shT=.25; }
     else if(st=='early'||st=='between')arm();
     else if(st=='go'){ const tm=Math.round(performance.now()-t0);
@@ -217,12 +263,14 @@ A.register('reaction', { mount(host, api){
       burst(w/2,286,stdy?18:12,240,stdy?['#E2B84A','#FBF7EE','#F6E3A1']:['#FBF2C0','#9CC63A','#FBF7EE']);
       if(tTimes.length==TN/2)pop(w/2,224,'HALFWAY','#F6E3A1'); else if(stdy&&tTimes.length<TN){ pop(w/2,224,'STEADY','#F6E3A1'); A.tone(880,.07,'triangle',.05,.09); }
       if(tTimes.length>=TN){ const avg=Math.round(tTimes.reduce((a,b)=>a+b)/TN), sc=Math.max(0,600-avg), tb=rn('tb'), ac=SK.find(s=>s.m==2); st='done'; overT=.7; tAvg=avg; tSc=sc; tNew=tb>0&&sc>tb; tSpr=Math.max.apply(null,tTimes)-Math.min.apply(null,tTimes); const m0=medT(), c0=crownOpen();
-        upR('tb',sc); dnR('ta',avg); dnR('ts',tSpr); inc('tg'); if(tb<ac.need&&sc>=ac.need){ REC.pk=ac.k; newSk=ac.n; } medUp(m0,medT(),c0);
+        upR('tb',sc); dnR('ta',avg); dnR('ts',tSpr); inc('tg'); if(tb<ac.need&&sc>=ac.need){ REC.pk=ac.k; newSk=ac.n; } medUp(m0,medT(),c0); medNews();
         saveRec(); A.sfx('win'); if(tNew)A.tone(1175,.1,'square',.05,.14); burst(w/2,150,30,320,['#E2B84A','#FBF7EE','#3F9B5B']); }
       else { st='between'; saveRec(); } } };
+  // End this test (47o): only between rounds of a side test. Nothing is counted: no game, no score, no medal.
+  const giveUp=()=>{ if(!canGive())return false; clearTimeout(to); st='idle'; overT=.4; pTimes=[]; pMiss=0; tTimes=[]; stdy=false; trick=-1; noNews(); gaveUp=true; pops.length=0; pop(w/2,244,'TEST ENDED','#FBF7EE'); A.sfx('blip'); return true; };
   const inR=(q,R)=>q.x>=R.x&&q.x<=R.x+R.w&&q.y>=R.y&&q.y<=R.y+R.h;
   const pressP=(q,k)=>{
-    if(st=='idle'||st=='done'){ if(overT>0)return; pTimes=[]; pMiss=0; pNew=false; newSk=''; newMed=0; parts.length=0; pops.length=0; arm(); }
+    if(st=='idle'||st=='done'){ if(overT>0)return; pTimes=[]; pMiss=0; pNew=false; newSk=''; newMed=0; noNews(); parts.length=0; pops.length=0; arm(); }
     else if(st=='wait'||st=='decoy'){ clearTimeout(to); A.sfx('bad'); st='early'; why='early'; trick=-1; inc('e'); if(!A.lowFx)shT=.25; }
     else if(st=='early'||st=='between')arm();
     else if(st=='go'){ const i=k!=null?k:(q?(q.x<175?0:q.x<305?1:2):null); if(i==null)return; const tm=Math.round(performance.now()-t0);
@@ -230,7 +278,7 @@ A.register('reaction', { mount(host, api){
       if(i!=target){ pMiss++; inc('pw'); A.sfx('bad'); st='early'; why='wrong'; if(!A.lowFx)shT=.25; saveRec(); return; }
       pTimes.push(tm); lastT=tm; wasBest=false; A.sfx('point'); A.tone(520+pTimes.length*45,.08,'triangle',.05); burst(PX[i],283,12,220,['#FBF2C0','#9CC63A','#FBF7EE']);
       if(pTimes.length>=PN){ const avg=Math.round(pTimes.reduce((a,b)=>a+b)/PN), sc=Math.max(0,700-avg-20*pMiss), pb=rn('pb'), mo=SK.find(s=>s.m==1); st='done'; overT=.7; pAvg=avg; pSc=sc; pNew=pb>0&&sc>pb; const m0=medP(), c0=crownOpen();
-        upR('pb',sc); dnR('pa',avg); inc('pg'); if(pb<mo.need&&sc>=mo.need){ REC.pk=mo.k; newSk=mo.n; } medUp(m0,medP(),c0);
+        upR('pb',sc); dnR('pa',avg); inc('pg'); if(pb<mo.need&&sc>=mo.need){ REC.pk=mo.k; newSk=mo.n; } medUp(m0,medP(),c0); medNews();
         saveRec(); A.sfx('win'); if(pNew)A.tone(1175,.1,'square',.05,.14); burst(w/2,150,30,320,['#E2B84A','#FBF7EE','#3F9B5B']); }
       else { st='between'; saveRec(); } } };
   // leaving the window in the middle of a round: the round stops and starts again (it is not counted as too early, and no time is taken)
@@ -244,11 +292,13 @@ A.register('reaction', { mount(host, api){
   api.snap&&api.snap(()=>(mode=='c'&&st!='idle'&&st!='done'&&times.length)?{times}:((badSnap&&!fresh)?badSnap:null));
   const press=(q,k)=>{ if(helpOpen)return;
     if(q&&canHelp()&&inR(q,HB)){ openHelp(mode=='p'?1:mode=='t'?2:0); return; }
+    if(q&&canXB()&&inR(q,XB)){ openHelp(3); return; }
     if(q&&canMB()&&inR(q,MB)){ mbPress(); return; }
     if(q&&canMB()&&inR(q,TB)){ tbPress(); return; }
+    if(q&&canGive()&&inR(q,gbR())){ giveUp(); return; }
     if(mode=='p')return pressP(q,k);
     if(mode=='t')return pressT();
-    if(st=='idle'||st=='done'){ if(overT>0)return; times=[]; newSk=''; parts.length=0; pops.length=0; api.score(0); arm(); }
+    if(st=='idle'||st=='done'){ if(overT>0)return; times=[]; newSk=''; noNews(); parts.length=0; pops.length=0; api.score(0); arm(); }
     else if(st=='wait'||st=='decoy'){ if(st=='decoy'&&lr)edu(false); clearTimeout(to); A.sfx('bad'); st='early'; why='early'; inc('e'); if(!A.lowFx)shT=.25; }
     else if(st=='early')arm();
     else if(st=='go'){ if(A.learnOn())edu(true); const tm=Math.round(performance.now()-t0); times.push(tm); fresh=true; lastT=tm; A.sfx('point');
@@ -256,7 +306,7 @@ A.register('reaction', { mount(host, api){
       if(wasBest){ pop(w/2,206,'NEW FASTEST ROUND','#F6E3A1'); A.tone(1175,.1,'square',.05,.14); }
       burst(w/2,286,wasBest?24:12,240,wasBest?['#E2B84A','#FBF7EE','#F6E3A1']:['#FBF2C0','#9CC63A','#FBF7EE']);
       if(times.length>=5){ const avg=Math.round(times.reduce((a,b)=>a+b)/5), sc=Math.max(0,600-avg); st='done'; overT=.7; avgT=avg; scT=sc;
-        const pb=rn('bs'); dnR('ba',avg); upR('bs',sc); inc('g'); const got=SK.filter(s=>!s.m&&s.need>pb&&s.need<=sc).pop(); if(got){ REC.pk=got.k; newSk=got.n; } { const Hh=hist().slice(-9); Hh.push(avg); REC.h=Hh; }
+        const pb=rn('bs'); dnR('ba',avg); upR('bs',sc); inc('g'); const got=SK.filter(s=>!s.m&&s.need>pb&&s.need<=sc).pop(); if(got){ REC.pk=got.k; newSk=got.n; } { const Hh=hist().slice(-9); Hh.push(avg); REC.h=Hh; } medNews();
         saveRec(); api.score(sc); api.over(sc); A.sfx('win'); burst(w/2,150,30,320,['#E2B84A','#FBF7EE','#3F9B5B']); }
       else { st='between'; saveRec(); } }
     else if(st=='between')arm(); };
@@ -265,14 +315,14 @@ A.register('reaction', { mount(host, api){
   const pd=e=>{ if(e.isPrimary===false||(e.pointerType=='mouse'&&e.button>0))return; e.preventDefault(); press(pos(e)); };
   c.addEventListener('pointerdown',pd);
   const PK={'1':0,'2':1,'3':2,ArrowLeft:0,ArrowDown:1,ArrowRight:2};
-  const offK=A.keys(e=>{ if(e.repeat||helpOpen)return; if(e.key=='h'||e.key=='H'){ if(canHelp())openHelp(mode=='p'?1:mode=='t'?2:0); return; } if(e.key==' '||e.key=='Enter')press(null); else if(mode=='p'&&PK[e.key]!=null)press(null,PK[e.key]); });
+  const offK=A.keys(e=>{ if(e.repeat||helpOpen)return; if(e.key=='h'||e.key=='H'){ if(canHelp())openHelp(mode=='p'?1:mode=='t'?2:0); return; } if(e.key=='g'||e.key=='G'){ giveUp(); return; } if(e.key==' '||e.key=='Enter')press(null); else if(mode=='p'&&PK[e.key]!=null)press(null,PK[e.key]); });
   const offL=A.loop(dt=>{ t+=dt; if(overT>0)overT-=dt; if(shT>0)shT-=dt;
     for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*dt; if(p.life<=0)parts.splice(i,1); }
     for(let i=pops.length-1;i>=0;i--){ pops[i].life-=dt; if(pops[i].life<=0)pops.splice(i,1); }
     draw(); });
   draw();
-  A._dbg=A._dbg||{}; A._dbg.reaction={ gp:()=>({st,times:times.slice(),overT,shT,resumed,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,lastT,wasBest,avgT,scT,learn:lr?{q:lr.q,v:lr.v,a:lr.a}:null,pops:pops.map(q=>q.txt),parts:parts.length,bad:!!badSnap,view:view(),mode,why,pTimes:pTimes.slice(),pMiss,target,trick,MB,pOpen:pOpen(),helpPage,pAvg,pSc,pNew,hist:hist(),canMB:canMB(),TB,tOpen:tOpen(),tTimes:tTimes.slice(),tAvg,tSc,tNew,tSpr,stdy,kbFoc,T_NEED,TN,T_LAMP,looks:SK.map(s=>s.k+(has(s)?1:0)).join(),PMED,TMED,medP:medP(),medT:medT(),crown:crownOpen(),newMed,medLineP:medLine(medP(),PMED),medLineT:medLine(medT(),TMED),foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:'tab-'+a.dataset.tab)):'')(document.activeElement)}),
-    art:{medalAt,lantern}, help:pg=>openHelp(pg), press:k=>press(null,k), swap:m=>swap(m), mb:()=>mbPress(), tb:()=>tbPress(), blur:()=>away(), go:tg=>{ if(st=='wait'||st=='decoy'){ clearTimeout(to); if(mode=='p')goP(tg); else go(); } }, set:o=>{ if(o.rec){ Object.assign(REC,o.rec); saveRec(); } if(o.pTimes)pTimes=o.pTimes.slice(); if(o.tTimes)tTimes=o.tTimes.slice(); if(o.pMiss!=null)pMiss=o.pMiss; if(o.ago!=null)t0=performance.now()-o.ago; if(o.overT!=null)overT=o.overT; if(o.st){ clearTimeout(to); st=o.st; } if(o.times)times=o.times.slice(); } };
+  A._dbg=A._dbg||{}; A._dbg.reaction={ gp:()=>({st,times:times.slice(),overT,shT,resumed,helpOpen,HB,touch:TOUCH,rec:REC,recBad,skin:skNow(),newSk,lastT,wasBest,avgT,scT,learn:lr?{q:lr.q,v:lr.v,a:lr.a}:null,pops:pops.map(q=>q.txt),parts:parts.length,bad:!!badSnap,view:view(),mode,why,pTimes:pTimes.slice(),pMiss,target,trick,MB,pOpen:pOpen(),helpPage,pAvg,pSc,pNew,hist:hist(),canMB:canMB(),TB,tOpen:tOpen(),tTimes:tTimes.slice(),tAvg,tSc,tNew,tSpr,stdy,kbFoc,T_NEED,TN,T_LAMP,looks:SK.map(s=>s.k+(has(s)?1:0)).join(),PMED,TMED,medP:medP(),medT:medT(),crown:crownOpen(),newMed,medLineP:medLine(medP(),PMED),medLineT:medLine(medT(),TMED),MDS:MDS.map(e=>({k:e.k,L:e.L.slice(),lo:e.lo?1:0})),md:MDS.reduce((o,e)=>(o[e.k]=mdOf(e),o),{}),md0:Object.assign({},md0),pts0,mpts:mpts(),OW_NEED,owOpen:owOpen(),owOn:owNow(),owNew,newMds:newMds.slice(),newsLine,gaveUp,canGive:canGive(),GB:gbR(),XB,canXB:canXB(),foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:'tab-'+a.dataset.tab)):'')(document.activeElement)}),
+    art:{medalAt,lantern,owlAt}, give:()=>giveUp(), quiet:()=>{ mdFill(); noNews(); }, help:pg=>openHelp(pg), press:k=>press(null,k), swap:m=>swap(m), mb:()=>mbPress(), tb:()=>tbPress(), blur:()=>away(), go:tg=>{ if(st=='wait'||st=='decoy'){ clearTimeout(to); if(mode=='p')goP(tg); else go(); } }, set:o=>{ if(o.rec){ Object.assign(REC,o.rec); saveRec(); } if(o.pTimes)pTimes=o.pTimes.slice(); if(o.tTimes)tTimes=o.tTimes.slice(); if(o.pMiss!=null)pMiss=o.pMiss; if(o.ago!=null)t0=performance.now()-o.ago; if(o.overT!=null)overT=o.overT; if(o.st){ clearTimeout(to); st=o.st; } if(o.times)times=o.times.slice(); } };
   return()=>{ clearTimeout(to); offK(); offL(); window.removeEventListener('keydown',helpKey,true); c.removeEventListener('pointerdown',pd); window.removeEventListener('blur',away); document.removeEventListener('visibilitychange',vis); closeHelp(); saveRec(); if(A._dbg)delete A._dbg.reaction; };
 }});
 

@@ -39,8 +39,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the Reaction Test start screen is as before (no medal line)', r.view[0] == 'REACTION TEST' && r.view[1].length == 4 && !/medal/i.test(r.view[1].join()), r.view);
  await p.waitForTimeout(300); await pic(p, B, 1);
  await p.keyboard.press('h'); await p.waitForTimeout(250); c = await card(p);
- ok('How to play: seven lanterns on one line, no label cut off, the page fits', c && c.tabs == '100' && c.sks == 'plain1,jar1,pine1,gold0,moon1,acorn1,crown0' && c.skTops == 1 && c.cut === '' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && !c.emoji && /Gold medal/.test(c.crownTxt), c && {sks:c.sks, t:c.skTops, cut:c.cut, sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, x:c.crownTxt});
- ok('the shut Crown is not a Tab stop', c && c.live == 'tab-0,tab-1,tab-2,sk-plain,sk-jar,sk-pine,sk-moon,sk-acorn,rx-ok', c && c.live);
+ ok('How to play: seven lanterns on one line, no label cut off, the page fits', c && c.tabs == '1000' && c.sks == 'plain1,jar1,pine1,gold0,moon1,acorn1,crown0' && c.skTops == 1 && c.cut === '' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && !c.emoji && /Gold medal/.test(c.crownTxt), c && {sks:c.sks, t:c.skTops, cut:c.cut, sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, x:c.crownTxt});
+ ok('the shut Crown is not a Tab stop', c && c.live == 'tab-0,tab-1,tab-2,tab-3,sk-plain,sk-jar,sk-pine,sk-moon,sk-acorn,rx-ok', c && c.live);
  await pic(p, B, 2);
  await p.click('[data-sk=crown]', {force:true}); await p.waitForTimeout(150); ok('a click on the shut Crown does nothing', (await H('return g.skin')) == 'pine' && (await lsRaw(p)) == JSON.stringify(old));
  await p.click('[data-tab="1"]'); await p.waitForTimeout(200); c = await card(p);
@@ -110,7 +110,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: a game between 250 and 299 by taps earns bronze only: no Crown, the lantern stays, no sparks with Animations off', r.st == 'done' && r.tSc >= 250 && r.tSc < 300 && r.medT == 1 && r.newMed == 1 && r.pops.includes('BRONZE MEDAL!') && !r.crown && r.skin == 'pine' && r.newSk == '' && r.parts == 0 && /New: Bronze medal! Silver at 300\./.test(r.view[1].join('|')), {sc:r.tSc, v:r.view, parts:r.parts, sk:r.skin});
  await q.waitForTimeout(900); if (shot) await q.screenshot({path:shot.replace('.png','-p1.png')});
  await q.touchscreen.tap(B.x + (r.HB.x + r.HB.w/2)*B.k, B.y + (r.HB.y + r.HB.h/2)*B.k); await q.waitForTimeout(300); c = await card(q);
- ok('phone: the Steady Ten page fits with its Medals row', c && c.tabs == '001' && /^rx-tmed1:11/.test(c.med) && c.medIn && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis, c && {med:c.med, in:c.medIn, sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw});
+ ok('phone: the Steady Ten page fits with its Medals row', c && c.tabs == '0010' && /^rx-tmed1:11/.test(c.med) && c.medIn && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis, c && {med:c.med, in:c.medIn, sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw});
  if (shot) await q.screenshot({path:shot.replace('.png','-p2.png')});
  await q.tap('[data-tab="1"]'); await q.waitForTimeout(250); c = await card(q);
  ok('phone: the Lantern Pick page fits with its Medals row', c && c.medIn && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis, c && {med:c.med, in:c.medIn, sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw});
