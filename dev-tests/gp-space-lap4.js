@@ -41,7 +41,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('picking it: the look is the Red Claw, the card stays on the Medals page, only `sk` moved in the record file', r.look == 'claw' && c2 && c2.tabs == '0,0,1' && (await recRaw(p)) === OLD.replace("ember", "claw"), [r.look, await recRaw(p)]);
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); await p.click('[data-sk=ember]'); await p.waitForTimeout(200); await p.click('[data-tab="2"]'); await p.waitForTimeout(200); await p.click('[data-sk=claw]'); await p.waitForTimeout(200);
  r = await H('return g'); ok('an old ship can be picked back, and the Red Claw again', r.look == 'claw', r.look);
- await p.click('[data-tab="1"]'); await p.waitForTimeout(200); c2 = await card(p); ok('the Boss Rush page is as before (the Comet Tail only) and fits', c2.sks == 'comet0' && c2.go == 'on:Play Boss Rush' && c2.sh <= c2.ch + 1 && !c2.wide, [c2.sks, c2.go, c2.sh, c2.ch]);
+ await p.click('[data-tab="1"]'); await p.waitForTimeout(200); c2 = await card(p); ok('the Boss Rush page is as before (the Comet Tail only) and fits', c2.sks == 'comet0,glow0' && c2.go == 'on:Play Boss Rush' && c2.sh <= c2.ch + 1 && !c2.wide, [c2.sks, c2.go, c2.sh, c2.ch]);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape closes the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'space');
  // ---- the card in a pause ----
  const tk0 = await p.evaluate(app+'.P.tickets');

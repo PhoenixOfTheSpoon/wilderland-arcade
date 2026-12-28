@@ -29,7 +29,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab again: the Boss Rush tab', r.foc == 't1', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); c2 = await card(p); r = await H('return g');
  ok('Enter presses it: the Boss Rush page, the card stays open and the ring stays on that tab', c2 && c2.tabs == '0,1,0' && r.helpPage == 1 && r.foc == 't1' && r.kbFoc && /solid 3px/.test(c2.ring), [c2 && c2.tabs, r.foc]);
- ok('the Boss Rush page shows three bosses, tells about Captain Pincer, counts him (0) and fits', c2 && c2.pics == 3 && /Captain Pincer, who only comes here/.test(c2.txt) && /one gap/.test(c2.txt) && c2.prec == "0" && /0Captain Pincer beaten/.test(c2.txt) && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2);
+ ok('the Boss Rush page shows three bosses, tells about Captain Pincer, counts him (0) and fits', c2 && c2.pics == 4 && /Captain Pincer, who only comes here/.test(c2.txt) && /one gap/.test(c2.txt) && c2.prec == "0" && /0Pincer beaten/.test(c2.txt) && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide && c2.ascii, c2);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('Shift+Tab'); r = await H('return g'); ok('Shift+Tab walks back', r.foc == 't0', r.foc);
  await p.keyboard.press('Shift+Tab'); r = await H('return g'); ok('and round to Got it (a locked ship is skipped)', r.foc == 'sr-ok', r.foc);
@@ -93,7 +93,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H(`h.set({quiet:true, lives:1, inv:0, shield:0, wing:0}); h.shot(g.ship.x, g.ship.y - 30); return 1`); await p.waitForTimeout(600); r = await H('return g');
  { const tk1 = await p.evaluate(app+'.P.tickets'), stat1 = await p.evaluate(`JSON.stringify(${app}.P.stats || null)`), z = r.rec;
    ok('the rush ends: best 5, and it gave no tickets, touched no stat, no save and no Star Ranger record', r.state == 'over' && z.rb == 5 && z.rg == 1 && z.pk == 1 && tk1 == tk0 && stat1 == stat0 && (await snapOf()) == 'null' && ['bs','bw','bn','n','bk','wc','g'].every(k => rec0[k] === z[k]), [r.state, z, rec0, tk0, tk1]); }
- await p.waitForTimeout(800); await p.keyboard.press('h'); await p.waitForTimeout(250); c2 = await card(p); ok('the card counts him: 1', c2 && c2.prec == "1" && /1Captain Pincer beaten/.test(c2.txt) && c2.sh <= c2.ch + 1 && !c2.wide, c2 && [c2.prec, c2.sh, c2.ch]);
+ await p.waitForTimeout(800); await p.keyboard.press('h'); await p.waitForTimeout(250); c2 = await card(p); ok('the card counts him: 1', c2 && c2.prec == "1" && /1Pincer beaten/.test(c2.txt) && c2.sh <= c2.ch + 1 && !c2.wide, c2 && [c2.prec, c2.sh, c2.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.click('[data-gp=sr-rgo]'); await p.waitForTimeout(250);
  // ---- a Star Ranger save over a reload ----
@@ -113,7 +113,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
  await open(q, M.app); B = await box(q); r = await HM('h.set({rec:{g:3}}); return h.gp()');
  await HM('h.help(1); return 1'); await q.waitForTimeout(300); c2 = await card(q);
- ok('phone: the Boss Rush page with three bosses sits inside the screen and fits', c2 && c2.pics == 3 && c2.l >= -1 && c2.r <= c2.iw + 1 && c2.sh <= c2.ch + 1 && !c2.wide, c2 && [c2.sh, c2.ch, c2.l, c2.r, c2.iw, c2.wide]);
+ ok('phone: the Boss Rush page with three bosses sits inside the screen and fits', c2 && c2.pics == 4 && c2.l >= -1 && c2.r <= c2.iw + 1 && c2.sh <= c2.ch + 1 && !c2.wide, c2 && [c2.sh, c2.ch, c2.l, c2.r, c2.iw, c2.wide]);
  if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
  await q.tap('[data-gp=sr-rgo]'); await q.waitForTimeout(300); await q.touchscreen.tap(...at(B, 240, 150)); await q.waitForTimeout(600);
  await HM('h.set({quiet:true, rN:2, inv:99}); return 1'); await q.evaluate(() => { window.Arcade._space.kill(); window.Arcade._space.hurtBoss(0); }); await HM('h.set({quiet:false}); return 1');

@@ -20,7 +20,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: Star Ranger, two buttons side by side, Boss Rush locked', r.state == 'menu' && r.mode == 'c' && r.showMB && !r.rOpen && r.NEED_R == 3 && r.HB.x + r.HB.w < r.MB.x && r.MB.x + r.MB.w < 470, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, ...mid(r.MB))); await p.waitForTimeout(250); c2 = await card(p); r = await H('return g');
- ok('locked: the Boss Rush button opens its card page and nothing starts', c2 && c2.tabs == '0,1,0' && c2.lock && !c2.go && /Finish 3 games/.test(c2.txt) && /0 of 3/.test(c2.txt) && c2.rrec == '0|0' && c2.sks == 'comet0' && c2.ascii && c2.pics >= 3 && r.state == 'menu' && r.mode == 'c' && r.helpPage == 1, [c2, r.state, r.mode]);
+ ok('locked: the Boss Rush button opens its card page and nothing starts', c2 && c2.tabs == '0,1,0' && c2.lock && !c2.go && /Finish 3 games/.test(c2.txt) && /0 of 3/.test(c2.txt) && c2.rrec == '0|0' && c2.sks == 'comet0,glow0' && c2.ascii && c2.pics >= 3 && r.state == 'menu' && r.mode == 'c' && r.helpPage == 1, [c2, r.state, r.mode]);
  ok('the Boss Rush page fits without scrolling', c2 && c2.sh <= c2.ch + 1 && c2.okVis && !c2.wide, c2 && [c2.sh, c2.ch, c2.wide]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=comet]', {force:true}); await p.waitForTimeout(100); ok('the locked ship cannot be picked', (await H('return g.look')) == 'plain');
@@ -93,7 +93,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H(`h.set({quiet:true, lives:1, inv:0, shield:0, wing:0}); h.shot(g.ship.x, g.ship.y - 30); return 1`); await p.waitForTimeout(1300); r = await H('return g');
  ok('a worse rush does not lower the best', r.state == 'over' && r.rec.rb == 4 && r.rec.rg == 2 && !r.rNew, r.rec);
  await H('h.help(1); return 1'); await p.waitForTimeout(250); c2 = await card(p);
- ok('the card in a rush: records 4 and 2, the Comet Tail open, a way back', c2 && c2.rrec == '4|2' && c2.sks == 'comet1' && !c2.lock && c2.go == 'Back to Star Ranger' && c2.sh <= c2.ch + 1 && !c2.wide, c2);
+ ok('the card in a rush: records 4 and 2, the Comet Tail open, a way back', c2 && c2.rrec == '4|2' && c2.sks == 'comet1,glow0' && !c2.lock && c2.go == 'Back to Star Ranger' && c2.sh <= c2.ch + 1 && !c2.wide, c2);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
  await p.click('[data-gp=sr-rgo]'); await p.waitForTimeout(250); r = await H('return g'); ok('Back to Star Ranger: the old start screen', r.mode == 'c' && r.state == 'menu' && !r.helpOpen && r.showMB, [r.mode, r.state]);
  await H('h.help(0); return 1'); await p.waitForTimeout(200); await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('the Ranger ship can be picked again', (await H('return g.look')) == 'plain'); await p.click('[data-tab="1"]'); await p.waitForTimeout(200); await p.click('[data-sk=comet]'); await p.waitForTimeout(200); c2 = await card(p);
