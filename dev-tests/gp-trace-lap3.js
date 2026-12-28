@@ -22,7 +22,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await open(p, app); let B = await box(p), r, t;
  r = await H('return g'); ok('an old record file loads with every number as it was', r.rec.st == 20 && r.rec.bs == 1234 && r.rec.rd == 3 && r.rec.ms == 5 && r.rec.mb == 7 && r.rec.dw === undefined && !r.recBad && r.pen == 'pine', r.rec);
  ok('the stored file itself is untouched by opening the game', await p.evaluate(() => localStorage.getItem('wl-trace-rec')) == JSON.stringify({n:9, st:20, p3:4, rd:3, bs:1234, pr:1, pk:'pine', ms:5, mb:7, mg:1}));
- t = await tabs(p); ok('six sets on one line with How to play, Trail and Days shut at 20 stars', t.n == 'upper1,lower1,digits1,words1,trail0,days0' && Math.abs(t.row) < 8 && t.fit && t.hbH < 40, t);
+ t = await tabs(p); ok('six sets on one line with How to play, Trail and Days shut at 20 stars', t.n == 'upper1,lower1,digits1,words1,trail0,days0,pairs0' /* 48i: a seventh set */ && Math.abs(t.row) < 8 && t.fit && t.hbH < 40, t);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.click('[data-set=days]'); r = await H('return g'); ok('Days is locked and says how many stars are missing', r.set == 'upper' && /Days and months open at 60 stars. You have 20/.test(r.note) && !r.daysOpen, r.note);
  await p.click('[data-set=trail]'); r = await H('return g'); ok('Trail words say the same as before', /Trail words open at 24 stars. You have 20/.test(r.note), r.note);
@@ -100,7 +100,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const ctx2 = await b.newContext({...devices['iPhone 12']}); await ctx2.route(/gstatic\.com|googleapis\.com/, q=>q.abort()); const p2 = await ctx2.newPage(); const errs2 = []; p2.on('pageerror', e => errs2.push(e.message));
  await p2.addInitScript(() => { if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.clear(); localStorage.setItem('wl-arcade-v1', JSON.stringify({econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1})); localStorage.setItem('wl-trace-rec', JSON.stringify({st:70, rd:3, bs:900, dw:12, pk:'maple'})); } localStorage.setItem('wl-wn','2026-12-14c'); localStorage.setItem('wl-road-welcomed','1'); });
  await p2.goto('http://localhost:8770/Wilderland%20Arcade.dc.html'); await p2.waitForTimeout(5000); await open(p2, app); const H2 = mk(p2); let B2 = await box(p2);
- t = await tabs(p2); ok('phone: six sets and How to play on one line, inside the screen', t.n == 'upper1,lower1,digits1,words1,trail1,days1' && Math.abs(t.row) < 8 && t.fit && B2.x >= 0 && B2.x + B2.w <= B2.iw + 1, {t, B2});
+ t = await tabs(p2); ok('phone: six sets and How to play on one line, inside the screen', t.n == 'upper1,lower1,digits1,words1,trail1,days1,pairs1' && Math.abs(t.row) < 8 && t.fit && B2.x >= 0 && B2.x + B2.w <= B2.iw + 1, {t, B2});
  await p2.tap('[data-set=days]'); await p2.waitForTimeout(200); r = await H2('return g'); ok('phone: a tap opens Days', r.set == 'days' && r.round.length == 8, r.set);
  await H2(`h.set({round:['September','May']}); return 1`); await p2.waitForTimeout(200); if (shot) await p2.screenshot({path:shot.replace('.png','-8.png')});
  await p2.tap('[data-gp=tw-help]'); await p2.waitForTimeout(500); r = await card(p2); ok('phone: page one fits and says nothing about keys', r && r.sh <= r.ch + 1 && r.okVis && r.penRow == 0 && !/H opens/.test(r.txt), r && {sh:r.sh, ch:r.ch});

@@ -118,8 +118,9 @@ A.register('trace', { mount(host, api){
   const mkb = (t,fn,main,ic) => { const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'11px 3px',cursor:'pointer',background:main?C.lime:'rgba(255,255,255,.18)',color:main?C.forest:'#fff',whiteSpace:'nowrap'}); if (ic) x.innerHTML = ic; x.appendChild(document.createTextNode(t)); x.onclick = () => { fn(); x.blur(); }; return x; };
   const SETS = {upper:['ABC','ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')], lower:['abc','abcdefghijklmnopqrstuvwxyz'.split('')], digits:['123','0123456789'.split('')], words:['Words',['cat','dog','sun','map','owl','fox','bee','elk','pine','moss','lake','fern','bug','hat','tree','fish']],
     trail:['Trail',['camp','tent','trail','creek','ridge','cabin','river','acorn','maple','otter','stone','cedar','brook','hawk','deer','frog']],
-    days:['Days',['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December']]};   // 44o: the days of the week and the months, each with its capital letter
-  const TRAIL_NEED = 24, DAYS_NEED = 60, MAPLE_NEED = 12, LOCKS = {trail:TRAIL_NEED, days:DAYS_NEED}, LNAME = {trail:'Trail words open', days:'Days and months open'};
+    days:['Days',['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December']],
+    pairs:['Aa','ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch => ch + ch.toLowerCase())]};   // 48i: letter pairs, the capital and its small letter side by side   // 44o: the days of the week and the months, each with its capital letter
+  const TRAIL_NEED = 24, DAYS_NEED = 60, MAPLE_NEED = 12, PAIRS_NEED = 40, LOCKS = {trail:TRAIL_NEED, days:DAYS_NEED, pairs:PAIRS_NEED}, LNAME = {trail:'Trail words open', days:'Days and months open', pairs:'Letter pairs open'};
   const PENS = [{k:'pine',n:'Pine green',c:C.forest,need:0},{k:'berry',n:'Berry',c:'#8E2F5A',need:30},{k:'lake',n:'Lake blue',c:'#1F5F9E',need:90},{k:'gold',n:'Gold star',c:'#A8770B',need:200},{k:'ink',n:'Night ink',c:'#2E2A4F',need:20,m:1},{k:'maple',n:'Maple red',c:'#A83E2B',need:MAPLE_NEED,m:2},{k:'plum',n:'Plum',c:'#5E3A8C',need:5,m:3}];   // 46e: Plum is for 5 medal points (m:3)
   // 46e: medals, worked out each time from records that already exist (nothing new is stored). lim = bronze, silver, gold.
   const MED = [{k:'c', n:'Tracing', rec:'bs', lim:[1000,1700,2400], u:' points', say:'Points in your best tracing round.'}, {k:'m', n:'From Memory', rec:'mb', lim:[6,11,15], u:' stars', say:'Stars in your best From Memory round (of 18).'}, {k:'h', n:'Careful hand', rec:'p3', lim:[10,40,100], u:' three-star traces', say:'Traces checked with three stars.'}];
@@ -143,13 +144,14 @@ A.register('trace', { mount(host, api){
   const has = e => e.m == 3 ? mPts() >= e.need : rn(e.m == 2 ? 'dw' : e.m ? 'ms' : 'st') >= e.need, mOpen = () => rn('rd') >= NEED_M;
   const penNow = () => PENS.find(e => e.k == REC.pk && has(e)) || PENS[0];
   const note = m => { noteM = {m, t:now()+2200}; };
-  const say = t => { said.push(t); banQ.push(t); };
+  const say = t => { if ((ban && ban.txt == t) || banQ.includes(t)) return; said.push(t); banQ.push(t); };   // 48i: the same words are never shown twice in a row
   const segBtns = {};
   const pickSet = k => { if (set==k || helpOpen || countdown) return;
     if (!setOpen(k)) { note(LNAME[k]+' at '+LOCKS[k]+' stars. You have '+rn('st')+'.'); A.sfx('flip'); return; }
     if (!done && stars.length && !(sure && sure.k==k && now() < sure.t)) { sure = {k, t:now()+3000}; note('Tap '+SETS[k][0]+' again to leave this round'); A.sfx('flip'); return; }
     sure = null; noteM = null; set = k; paintSeg(); newRound(); A.sfx('blip'); };
-  Object.entries(SETS).forEach(([k])=>{ const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'13px',border:'none',borderRadius:'999px',padding:'5px 10px',cursor:'pointer',whiteSpace:'nowrap'}); x.dataset.set = k; x.onclick = () => { pickSet(k); x.blur(); }; segBtns[k] = x; setBox.appendChild(x); });
+  Object.entries(SETS).forEach(([k])=>{ const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'12.5px',border:'none',borderRadius:'999px',padding:'5px 7px',cursor:'pointer',whiteSpace:'nowrap'}); x.dataset.set = k; x.onclick = () => { pickSet(k); x.blur(); }; segBtns[k] = x; setBox.appendChild(x); });
+  const SETKEYS = Object.keys(SETS);
   const paintSeg = () => Object.entries(segBtns).forEach(([k,x])=>{ const shut = !setOpen(k) && set!=k; x.style.background = set==k ? C.lime : 'transparent'; x.style.color = set==k ? C.forest : '#fff'; x.style.opacity = shut ? '.7' : '1'; x.dataset.open = shut ? '0' : '1'; x.innerHTML = shut ? IC.lock : ''; x.appendChild(document.createTextNode(SETS[k][0])); });
   const fontSize = t => t.length>1 ? Math.min(230, 430/(t.length*.62)) : 250;
   const BASE = 290, CELL = 4, GW = Math.ceil(w/CELL), GH = Math.ceil(h/CELL), TOL = 9, INK = 12;
@@ -202,6 +204,7 @@ A.register('trace', { mount(host, api){
     A.sfx(['flip','blip','point','coin'][r.st]); if (r.st==3 && !A.lowFx) burst();
     if (!A.immortal) { const was = rn('st'), m0 = medalOf(MED[2]), p0 = mPts(); REC.n = rn('n')+1; REC.st = was + r.st; if (r.st==3) REC.p3 = rn('p3')+1;
       if (was < TRAIL_NEED && REC.st >= TRAIL_NEED) { say('TRAIL WORDS ARE OPEN'); paintSeg(); }
+      if (was < PAIRS_NEED && REC.st >= PAIRS_NEED) { say('LETTER PAIRS ARE OPEN'); paintSeg(); }
       if (was < DAYS_NEED && REC.st >= DAYS_NEED) { say('DAYS AND MONTHS ARE OPEN'); paintSeg(); }
       if (set == 'days' && r.st >= 2) { const d0 = rn('dw'); REC.dw = d0 + 1; if (d0 < MAPLE_NEED && REC.dw >= MAPLE_NEED) { REC.pk = 'maple'; say('NEW PEN: MAPLE RED'); } }
       PENS.forEach(e=>{ if (e.need && !e.m && was < e.need && REC.st >= e.need) { REC.pk = e.k; say('NEW PEN: '+e.n.toUpperCase()); } });
@@ -212,7 +215,8 @@ A.register('trace', { mount(host, api){
     x0 -= INK/2; y0 -= INK/2; x1 += INK/2; y1 += INK/2; const bw = x1-x0, bh = y1-y0, B = guide.box, k = Math.max(.25, Math.min(4, Math.min(B.w/bw, B.h/bh))), o = mk(), x = o.getContext('2d');
     x.translate(B.x + (B.w-bw*k)/2, B.y + (B.h-bh*k)/2); x.scale(k, k); x.translate(-x0, -y0); x.strokeStyle = penNow().c; x.lineWidth = INK/k; x.lineCap = 'round'; x.lineJoin = 'round';
     strokes.forEach(s=>{ x.beginPath(); s.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)); if (s.length==1) x.lineTo(s[0].x+.1,s[0].y); x.stroke(); }); return o; };
-  const awardM = r => { stars.push(r.st); feedback = {s:r.st, msg:['Look closely next time','Good start','Nice writing!','Just like the shape!'][r.st], cov:r.cov, out:r.out, pts:0, t0:now(), m:1};
+  const awardM = r => { stars.push(r.st); const why = r.st == 0 || r.st == 3 ? '' : 100 - r.cov >= r.out ? 'c' : 'o';   // 48i: From Memory says what cost the star too
+    feedback = {s:r.st, msg:why == 'c' ? ['', 'Good start. Part is not covered', 'Nice! Not all of it is covered'][r.st] : why == 'o' ? ['', 'Good start. Some lines do not fit', 'Nice! A line or two do not fit'][r.st] : ['Look closely next time','Good start','Nice writing!','Just like the shape!'][r.st], why, cov:r.cov, out:r.out, pts:0, t0:now(), m:1};
     A.sfx(['flip','blip','point','coin'][r.st]); if (r.st==3 && !A.lowFx) burst();
     if (!A.immortal) { const was = rn('ms'), e = PENS.find(q => q.m); REC.ms = was + r.st; if (was < e.need && REC.ms >= e.need) { REC.pk = e.k; say('NEW PEN: '+e.n.toUpperCase()); } saveRec(); }
     adv = setTimeout(step, advMs); };
@@ -283,7 +287,7 @@ A.register('trace', { mount(host, api){
   const wipe = () => { if (feedback || cam || helpOpen) return; strokes = []; cur = null; pid = null; A.sfx('flip'); };
   btns.undo = mkb('Undo',undo); btns.undo.dataset.gp = 'tw-undo';
   btns.clear = mkb('Clear',wipe); btns.clear.dataset.gp = 'tw-clear';
-  btns.skip = mkb('Skip',()=>{ if (done || feedback || countdown || helpOpen) return; stars.push(0); A.sfx('flip'); if (mode == 'm') { if (idx+1<round.length) { idx++; load(); } else finishM(); return; } badSnap = null; edu(api,false); if (idx+1<round.length) { idx++; load(); } else finishRound(); }); btns.skip.dataset.gp = 'tw-skip';
+  const skip = ()=>{ if (done || feedback || countdown || helpOpen) return; stars.push(0); A.sfx('flip'); if (mode == 'm') { if (idx+1<round.length) { idx++; load(); } else finishM(); return; } badSnap = null; edu(api,false); if (idx+1<round.length) { idx++; load(); } else finishRound(); }; btns.skip = mkb('Skip', skip); btns.skip.dataset.gp = 'tw-skip';
   btns.cam = mkb('Camera',()=>{ if (!feedback && !helpOpen) startCam(); },false,IC.cam); btns.cam.dataset.gp = 'tw-cam';
   btns.check = mkb('Check',check,true,IC.ok); btns.check.dataset.gp = 'tw-check';
   btns.back = mkb('Tracing',()=>{ swap('c'); },false,IC.pen); btns.back.dataset.gp = 'tw-back';
@@ -304,6 +308,8 @@ A.register('trace', { mount(host, api){
     else if (k=='z') { if (!e.repeat) undo(); }
     else if (k=='Backspace' || k=='c') { if (!e.repeat) wipe(); }
     else if (k=='h') { if (!e.repeat) { kbFoc = false; openHelp(mode == 'm' ? 1 : 0); } }
+    else if (k=='s') { if (!e.repeat && !cam) skip(); }   /* 48i: S skips, 1 to 7 pick a set (the same ask-twice rule as a tap) */
+    else if (k >= '1' && k <= '7' && SETKEYS[+k-1]) { if (!e.repeat && !cam && !feedback) pickSet(SETKEYS[+k-1]); }
     else return false; });
 
   // ---- drawing ----
@@ -349,6 +355,9 @@ A.register('trace', { mount(host, api){
     g.setLineDash([8, 9]); g.globalAlpha = .8; g.strokeStyle = C.lime; g.lineWidth = 2.5; rrect(g, x, y, W, Hh, 14); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     const cn = () => { g.beginPath(); [[x,y,1,1],[x+W,y,-1,1],[x,y+Hh,1,-1],[x+W,y+Hh,-1,-1]].forEach(c => { g.moveTo(c[0], c[1]+c[3]*L); g.arcTo(c[0], c[1], c[0]+c[2]*L, c[1], 14); g.lineTo(c[0]+c[2]*L, c[1]); }); };
     g.strokeStyle = DK; g.lineWidth = 9; cn(); g.stroke(); g.strokeStyle = '#FBF7EE'; g.lineWidth = 4.5; cn(); g.stroke(); g.restore(); };
+  // 48i: two letter tiles, a tall one and a small one: the label of a letter pair
+  const pairAt = (q, x, y) => { q.lineJoin = 'round'; q.lineWidth = 1.8; q.strokeStyle = DK; rrect(q, x, y, 11, 17, 3); q.fillStyle = '#FBF7EE'; q.fill(); q.stroke(); rrect(q, x+9, y+6, 10, 11, 3); q.fillStyle = '#F6E3A1'; q.fill(); q.stroke();
+    q.fillStyle = C.forest; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '700 10px '+A.font; q.fillText('A', x+5.5, y+9); q.font = '700 8px '+A.font; q.fillText('a', x+14, y+11.5); q.textBaseline = 'alphabetic'; };
   const DAYS7 = SETS.days[1].slice(0, 7);
   const draw = () => { const T = now(), lT = held ? T + held : lookT; g.fillStyle = mode == 'm' ? '#F1EFF8' : '#fbf8ec'; g.fillRect(0,0,w,h);
     const camLive = cam && !feedback && video && video.videoWidth;
@@ -369,12 +378,13 @@ A.register('trace', { mount(host, api){
       strip();
       if (mode == 'm' && !done && !feedback) { if (T < lT) { if (!(ban || banQ.length)) pill('LOOK CLOSELY', 60, '#E4DDF5', DK, 1); const f = Math.max(0, (lT-T)/lookLen); rrect(g, w/2-70, 93, 140, 7, 3.5); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = DK; g.stroke(); if (f > .03) { rrect(g, w/2-69, 94, 138*f, 5, 2.5); g.fillStyle = '#5B4B8A'; g.fill(); } }
         else if (!strokes.length && !(ban || banQ.length)) pill('FROM MEMORY: WRITE  ' + (idx+1) + ' OF ' + round.length, 60, '#E4DDF5', DK); }
-      if (!cam && !strokes.length && !feedback && !(noteM && T < noteM.t)) { g.fillStyle = '#4a4a4a'; g.font = '500 14px '+A.font; g.textAlign = 'center'; A.FT(g, mode == 'm' ? (T < lT ? 'Look at the shape. It will hide in a moment.' : 'Now write it on the lines. Then press Check.') : dots.length && set == 'days' ? 'Days and months start with a capital letter. Start at the green dots.' : dots.length ? 'Start at the green dot. Ink outside the grey shape costs points.' : 'Trace inside the grey shape. Ink outside the lines costs points.', w/2, h-14); } }
+      if (!cam && !strokes.length && !feedback && !(noteM && T < noteM.t)) { g.fillStyle = '#4a4a4a'; g.font = '500 14px '+A.font; g.textAlign = 'center'; A.FT(g, mode == 'm' ? (T < lT ? 'Look at the shape. It will hide in a moment.' : 'Now write it on the lines. Then press Check.') : dots.length && set == 'days' ? 'Days and months start with a capital letter. Start at the green dots.' : dots.length && set == 'pairs' ? 'The capital letter first, then the small one. Start at the green dots.' : dots.length ? 'Start at the green dot. Ink outside the grey shape costs points.' : 'Trace inside the grey shape. Ink outside the lines costs points.', w/2, h-14); } }
     // 44o: the best round on the page, and what kind of word a Days word is
     if (!camLive && !cam && !done && !(ban || banQ.length)) { const bv = mode == 'm' ? rn('mb') : rn('bs'); if (bv > 0) { const tx = 'BEST ' + A.fmt(bv); g.font = '700 11px '+A.font; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, tx, w-14, 68); const sx = w-14-g.measureText(tx).width-9, mm = medalOf(MED[mode == 'm' ? 1 : 0]); starAt(g, sx, 67.5, 5.4, true); if (mm) medalAt(g, sx-17, 66, 8, mm); g.textBaseline = 'alphabetic'; }
-      if (set == 'days' && guide && !feedback && !(mode == 'm' && T >= lT)) { calAt(g, 14, 58); g.font = '700 11px '+A.font; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, DAYS7.includes(guide.t) ? 'A DAY OF THE WEEK' : 'A MONTH', 38, 68); g.textBaseline = 'alphabetic'; } }
+      if (set == 'days' && guide && !feedback && !(mode == 'm' && T >= lT)) { calAt(g, 14, 58); g.font = '700 11px '+A.font; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, DAYS7.includes(guide.t) ? 'A DAY OF THE WEEK' : 'A MONTH', 38, 68); g.textBaseline = 'alphabetic'; }
+      if (set == 'pairs' && guide && !feedback && !(mode == 'm' && T >= lT)) { pairAt(g, 14, 58); g.font = '700 11px '+A.font; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, 'CAPITAL AND SMALL', 40, 68); g.textBaseline = 'alphabetic'; } }
     // a banner under the strip, one at a time
-    if (ban && T > ban.t) ban = null; if (!ban && banQ.length) ban = {txt:banQ.shift(), t:T+1800};
+    if (ban && T > (banQ.length ? ban.t - 550 : ban.t)) ban = null; if (!ban && banQ.length) ban = {txt:banQ.shift(), t:T+1800};   /* 48i: 1.25 s when another banner waits */
     if (ban && !camLive) { g.font = '700 15px '+A.font; const bw = g.measureText(ban.txt).width+36; rrect(g,w/2-bw/2,58,bw,30,15); g.fillStyle = '#F2C14E'; g.fill(); g.lineWidth = 2.4; g.strokeStyle = DK; g.stroke(); g.fillStyle = DK; g.textAlign = 'center'; g.textBaseline = 'middle'; A.FT(g, ban.txt, w/2, 73.5); g.textBaseline = 'alphabetic'; }
     if (feedback) { const by = h-78, e = (T-feedback.t0)/1000; rrect(g,40,by,400,70,16); g.fillStyle = 'rgba(1,86,64,.95)'; g.fill(); g.lineWidth = 2; g.strokeStyle = DK; g.stroke();
       g.font = '700 16px '+A.font; const msg = feedback.m ? feedback.msg : feedback.msg+'  +'+feedback.pts, mw = g.measureText(msg).width, x0 = w/2-(84+8+mw)/2;
@@ -417,9 +427,9 @@ A.register('trace', { mount(host, api){
       line('Green dot.', 'Every letter and number has a green dot. Start your line there.', pic(18, 18, q => { q.beginPath(); q.arc(9, 9.5, 6, 0, 7); q.fillStyle = '#3FA65A'; q.fill(); q.lineWidth = 2; q.strokeStyle = DK; q.stroke(); }, ic));
       line('Check.', 'Press Check' + (TOUCH ? '' : ' (Enter or Space)') + '. Points for the part of the shape you covered, points off for ink outside the lines. That ink turns red.');
       line('Stars.', 'Three for a careful trace, two for a good one, one for a start. Every star adds 50 points. ' + (TOUCH ? 'Tap the page' : 'Click or press Enter') + ' to go on.', pic(18, 18, q => starAt(q, 9, 9.5, 7.5, true), ic));
-      line('Undo and Clear.', 'Undo takes back your last line' + (TOUCH ? '' : ' (Z)') + '. Clear wipes the page' + (TOUCH ? '' : ' (C or Backspace)') + '. Skip moves on with no stars.' + (TOUCH ? '' : ' H opens this card.'));
+      line('Undo and Clear.', 'Undo takes back your last line' + (TOUCH ? '' : ' (Z)') + '. Clear wipes the page' + (TOUCH ? '' : ' (C)') + '. Skip moves on with no stars' + (TOUCH ? '.' : ' (S). H opens this card, 1 to 7 pick a set.'));
       line('Camera.', 'Write big on white paper with a dark marker and press Snap.', sp(IC.cam));
-      line('Sets.', 'ABC, abc, 123 and Words. A round is 8 letters or words, or all 10 numbers. Trail words open at ' + TRAIL_NEED + ' stars, Days at ' + DAYS_NEED + '.');
+      line('Sets.', 'A round is 8 shapes, or all 10 numbers. Trail words open at ' + TRAIL_NEED + ' stars, letter pairs (Aa) at ' + PAIRS_NEED + ', Days at ' + DAYS_NEED + '.', pic(21, 18, q => pairAt(q, 1, 0.5), ic));
       head('Your records on this device');
       recGrid([['Best round', 'bs'], ['Stars', 'st'], ['Three-star traces', 'p3'], ['Traces checked', 'n'], ['Rounds', 'rd'], ['Perfect rounds', 'pr']], 'tw-rec', 6);
       head('Pens (earn stars to get more)');
@@ -477,8 +487,8 @@ A.register('trace', { mount(host, api){
   const fillGuide = () => { strokes = []; cur = null; pid = null; const G = guide.G; for (let y=1;y<GH;y+=2) { let x = 0; while (x < GW) { if (G[y*GW+x]) { let x1 = x; while (x1+1 < GW && G[y*GW+x1+1]) x1++; strokes.push([{x:x*CELL+2,y:y*CELL+2},{x:x1*CELL+2,y:y*CELL+2}]); x = x1+1; } else x++; } } };
   (A._dbg = A._dbg || {}).trace = { gp:()=>({set, round:round.slice(), idx, score, stars:stars.slice(), done, cam, helpOpen, fb:feedback ? {s:feedback.s, pts:feedback.pts, cov:feedback.cov, out:feedback.out, msg:feedback.msg, why:feedback.why || ''} : null, note:noteM && now() < noteM.t ? noteM.m : '', strokes:strokes.length, pts:strokes.reduce((a,s)=>a+s.length,0),
       rec:Object.assign({}, REC), recBad, camMsg, camLive:!!(cam && video && video.videoWidth), countdown, pen:penNow().k, trail:trailOpen(), said:said.slice(), sparks:parts.length, badSnap:!!badSnap, box:guide && guide.box, end:!!endEl,
-      mode, looking:looking(), kept:!!kept, helpPage, mOpen:mOpen(), dots:dots.map(d => ({x:d.x, y:d.y, r:d.r, hit:strokes.some(q => q.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256)), on:!!guide.G[Math.floor(d.y/CELL)*GW+Math.floor(d.x/CELL)]})), fbm:!!(feedback && feedback.m), t:guide && guide.t, NEED_M, MN, DAYS_NEED, MAPLE_NEED, daysOpen:setOpen('days'), held, kbFoc, foc:focId, lookLeft:held ? held : Math.max(0, lookT-now()), fs:guide && guide.fs, medals:MED.map(medalOf), mpts:mPts(), newMd, mline:MED.map(e => medLine(e)), MED:MED.map(e => ({k:e.k, rec:e.rec, lim:e.lim.slice()})), PLUM_NEED}),
-    help:openHelp, fill:fillGuide, check, swap, snapNow:snapFn, goOn, set:o=>{ if (o.adv != null) advMs = o.adv; if (o.st != null) { REC.st = o.st; paintSeg(); } if (o.round) { round = o.round.slice(); idx = 0; stars = []; score = 0; done = false; load(); } if (o.look != null) lookT = now() + o.look; if (o.rec) { Object.assign(REC, o.rec); saveRec(); paintSeg(); } if (o.score != null) score = o.score; } };
+      mode, looking:looking(), kept:!!kept, helpPage, mOpen:mOpen(), dots:dots.map(d => ({x:d.x, y:d.y, r:d.r, hit:strokes.some(q => q.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256)), on:!!guide.G[Math.floor(d.y/CELL)*GW+Math.floor(d.x/CELL)]})), fbm:!!(feedback && feedback.m), t:guide && guide.t, NEED_M, MN, DAYS_NEED, MAPLE_NEED, PAIRS_NEED, pairsOpen:setOpen('pairs'), ban:ban ? ban.txt : '', banQ:banQ.slice(), daysOpen:setOpen('days'), held, kbFoc, foc:focId, lookLeft:held ? held : Math.max(0, lookT-now()), fs:guide && guide.fs, medals:MED.map(medalOf), mpts:mPts(), newMd, mline:MED.map(e => medLine(e)), MED:MED.map(e => ({k:e.k, rec:e.rec, lim:e.lim.slice()})), PLUM_NEED}),
+    help:openHelp, fill:fillGuide, check, swap, say, skip, art:{pairAt}, snapNow:snapFn, goOn, set:o=>{ if (o.adv != null) advMs = o.adv; if (o.st != null) { REC.st = o.st; paintSeg(); } if (o.round) { round = o.round.slice(); idx = 0; stars = []; score = 0; done = false; load(); } if (o.look != null) lookT = now() + o.look; if (o.rec) { Object.assign(REC, o.rec); saveRec(); paintSeg(); } if (o.score != null) score = o.score; } };
   return () => { live = false; clearTimeout(adv); closeHelp(); stopCam(); offK(); offL(); window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); try { delete A._dbg.trace; } catch(e){} };
 }});
 
