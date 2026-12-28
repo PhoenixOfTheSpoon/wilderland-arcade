@@ -28,23 +28,23 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // ---- the keyboard
  await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p);
- ok('H opens How to play on its first page, with three tabs and six pipe looks', c && c.tabs == '1,0,0,0' && c.sks == 'clay1,bamboo0,copper0,gold0,stone0,birch0' && /Daily: 3 days/.test(c.txt) && /so does Q/.test(c.txt), c && [c.tabs, c.sks]);
+ ok('H opens How to play on its first page, with three tabs and six pipe looks', c && c.tabs == '1,0,0,0,0' && c.sks == 'clay1,bamboo0,copper0,gold0,stone0,birch0' && /Daily: 3 days/.test(c.txt) && /so does Q/.test(c.txt), c && [c.tabs, c.sks]);
  ok('the first page still fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis && c.l >= 0 && c.r <= c.iw, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p);
  ok('Tab walks the card: the third stop is the Daily Board tab', c && c.foc == 'tab2', c && c.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
- ok('Enter presses the tab the keyboard is on: the Daily Board page, the card stays, the focus follows', c && c.tabs == '0,0,1,0' && r.helpOpen && r.helpPage == 2 && c.foc == 'tab2' && r.st == 'ready', c && [c.tabs, c.foc]);
+ ok('Enter presses the tab the keyboard is on: the Daily Board page, the card stays, the focus follows', c && c.tabs == '0,0,1,0,0' && r.helpOpen && r.helpPage == 2 && c.foc == 'tab2' && r.st == 'ready', c && [c.tabs, c.foc]);
  ok('locked: the page says what opens it, shows 7 empty stamps and fits', c && /Fix 3 streams/.test(c.lock) && /0 of 3/.test(c.lock) && !c.go && c.stamps == '0000000' && c.trec == '0,0,0' && c.sh <= c.ch + 1 && c.okVis && /no tickets/.test(c.txt) && /same for everyone/.test(c.txt), c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Space'); await p.waitForTimeout(200); c = await card(p);
- ok('Shift+Tab and Space press the Dry Season tab', c && c.tabs == '0,1,0,0' && c.foc == 'tab1', c && [c.tabs, c.foc]);
+ ok('Shift+Tab and Space press the Dry Season tab', c && c.tabs == '0,1,0,0,0' && c.foc == 'tab1', c && [c.tabs, c.foc]);
  await p.keyboard.press('h'); await p.waitForTimeout(150); r = await H('return g');
  ok('H closes the card again, nothing started', !(await hasCard(p)) && r.st == 'ready' && r.mode == 'c');
  await p.keyboard.press('b'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
- ok('B while locked opens the Daily Board page', c && c.tabs == '0,0,1,0' && r.mode == 'c', c && c.tabs);
+ ok('B while locked opens the Daily Board page', c && c.tabs == '0,0,1,0,0' && r.mode == 'c', c && c.tabs);
  await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
- await p.keyboard.press('d'); await p.waitForTimeout(200); c = await card(p); ok('D while locked opens the Dry Season page', c && c.tabs == '0,1,0,0', c && c.tabs);
+ await p.keyboard.press('d'); await p.waitForTimeout(200); c = await card(p); ok('D while locked opens the Dry Season page', c && c.tabs == '0,1,0,0,0', c && c.tabs);
  await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await H('return g'); ok('Enter with no card button in focus closes the card and starts nothing', !r.helpOpen && r.st == 'ready');
  ok('the Daily Board cannot be started while it is locked', (await H('return [h.swap("t"), h.startT()].join()')) == 'false,false' && (await H('return g.mode')) == 'c');
  // ---- Q stops the Speedrun clock
@@ -65,7 +65,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('B chooses the Daily Board (its own start screen, one button, a way back)', r.mode == 't' && r.st == 'ready' && r.btns.map(q => q.k).join() == 'help' && r.showMB, [r.mode, r.st]);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  await p.keyboard.press('s'); await p.keyboard.press('1'); r = await H('return g'); ok('S and 1 start nothing on the Daily Board screen', r.st == 'ready' && r.mode == 't');
- await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p); ok('H on this screen opens the Daily Board page with a chosen note', c && c.tabs == '0,0,1,0' && /is chosen/.test(c.go), c && [c.tabs, c.go]); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+ await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p); ok('H on this screen opens the Daily Board page with a chosen note', c && c.tabs == '0,0,1,0,0' && /is chosen/.test(c.go), c && [c.tabs, c.go]); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
  await p.keyboard.press('b'); await p.waitForTimeout(100); r = await H('return g'); ok('B again goes back to Stream Fixer', r.mode == 'c' && r.st == 'ready');
  await p.mouse.click(...mid(B, r.MB2)); await p.waitForTimeout(150); r = await H('return g'); ok('a click on the second button chooses the Daily Board too', r.mode == 't' && r.st == 'ready');
  const tk1 = await tix(p, app);

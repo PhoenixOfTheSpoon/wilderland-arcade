@@ -29,11 +29,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: the old buttons, and a locked Dry Season button under them', r.st == 'ready' && r.mode == 'c' && r.btns.map(q => q.k).join() == 'sp,help' && r.showMB && !r.dOpen && r.MB.y > r.btns[0].y + r.btns[0].h && r.MB.y + r.MB.h < 600, r.MB);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...mid(B, r.MB)); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('locked: the button opens the card on the Dry Season page, which says what opens it', c && r.helpPage == 1 && r.mode == 'c' && r.st == 'ready' && c.tabs == '0,1,0,0' && /Fix 5 streams/.test(c.lock) && /0 of 5/.test(c.lock) && !c.go && c.drec == '0,0,0' && /Right-click a pipe/.test(c.txt) && /no tickets/.test(c.txt), c);
+ ok('locked: the button opens the card on the Dry Season page, which says what opens it', c && r.helpPage == 1 && r.mode == 'c' && r.st == 'ready' && c.tabs == '0,1,0,0,0' && /Fix 5 streams/.test(c.lock) && /0 of 5/.test(c.lock) && !c.go && c.drec == '0,0,0' && /Right-click a pipe/.test(c.txt) && /no tickets/.test(c.txt), c);
  ok('the Dry Season page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.evaluate(() => document.querySelector('[data-tab="0"]').click()); await p.waitForTimeout(200); c = await card(p);
- ok('the first tab is the old card: it fits, names the other way and the pause, and has six pipe looks (44j: three tabs, the Birch pipes)', c && c.tabs == '1,0,0,0' && c.sh <= c.ch + 1 && c.okVis && /right-click for the other way/.test(c.txt) && /round button stops the clock/.test(c.txt) && c.sks == 'clay1,bamboo0,copper0,gold0,stone0,birch0' && /Dry Season: 5/.test(c.txt), c && [c.sh, c.ch, c.sks]);
+ ok('the first tab is the old card: it fits, names the other way and the pause, and has six pipe looks (44j: three tabs, the Birch pipes)', c && c.tabs == '1,0,0,0,0' && c.sh <= c.ch + 1 && c.okVis && /right-click for the other way/.test(c.txt) && /round button stops the clock/.test(c.txt) && c.sks == 'clay1,bamboo0,copper0,gold0,stone0,birch0' && /Dry Season: 5/.test(c.txt), c && [c.sh, c.ch, c.sks]);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  ok('Dry Season cannot be started while it is locked', (await H('return [h.swap("d"), h.startD()].join()')) == 'false,false' && (await H('return g.mode')) == 'c');
@@ -83,7 +83,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await p.keyboard.press('s'); await p.keyboard.press('1'); r = await H('return g'); ok('S and 1 start nothing on the Dry Season screen', r.st == 'ready' && r.mode == 'd');
  const score0 = r.score, tk1 = await tix(p, app);
- await p.mouse.click(...at(B, 240, 520)); await p.waitForTimeout(150); r = await H('return g'); let pl = plan(r);
+ await p.mouse.click(...at(B, 240, 90)); await p.waitForTimeout(150); r = await H('return g'); let pl = plan(r);
  ok('a click starts board 1: a budget of its answer plus a margin, no troubles, no clock bonus', r.st == 'play' && r.mode == 'd' && r.dN == 1 && r.moves == 0 && pl.need > 0 && r.dBud == pl.need + Math.max(2, Math.ceil(pl.need * .6)) && !r.speed && /Board 1: \d+ turns/.test(r.msg), [r.dBud, pl.need, r.msg]);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.keyboard.press('Enter'); r = await H('return g');
@@ -95,7 +95,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // the 40 taps on tile 0,0 either did nothing (a spring) or used the budget: start the round again for a clean count
  await H('h.restart(); h.restart(); return 1'); r = await H('return g'); ok('End round (asked twice) ends the round: 0 boards, one round counted', r.st == 'over' && r.dWhy == 'quit' && r.dDone == 0 && r.rec.dg == 1 && r.overT > 0, [r.st, r.dWhy, r.rec]);
  if (shot) { await p.waitForTimeout(100); await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)}); }
- await p.mouse.click(...at(B, 240, 520)); r = await H('return g'); ok('the end screen waits 0.7 s before a click counts', r.st == 'over');
+ await p.mouse.click(...at(B, 240, 90)); r = await H('return g'); ok('the end screen waits 0.7 s before a click counts', r.st == 'over');
  await H('h.sim(.8); return 1'); await p.keyboard.press('Space'); await p.waitForTimeout(100); r = await H('return g'); pl = plan(r); const first = JSON.stringify(r.tiles);
  ok('Space starts the next round on the same first board', r.st == 'play' && r.dN == 1 && r.moves == 0 && r.dDone == 0, [r.st, r.dN]);
  for (const [x, y, ccw] of pl.a) await H(`h.tap(${x}, ${y}, ${ccw}); return 1`); r = await H('return g');
@@ -141,7 +141,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
  await open(q, M.app); let MBx = await box(q); await HM('h.set({rec:{lv:5}}); return 1'); r = await HM('return g');
  ok('phone: the board fits and the Dry Season button is open', MBx.x >= -1 && MBx.x + MBx.w <= MBx.iw + 1 && r.touch && r.dOpen && r.showMB, MBx);
- await q.touchscreen.tap(...mid(MBx, r.MB)); await q.waitForTimeout(150); await q.touchscreen.tap(...at(MBx, 240, 520)); await q.waitForTimeout(150); r = await HM('return g');
+ await q.touchscreen.tap(...mid(MBx, r.MB)); await q.waitForTimeout(150); await q.touchscreen.tap(...at(MBx, 240, 90)); await q.waitForTimeout(150); r = await HM('return g');
  ok('phone: two taps start Dry Season, with the hint in finger words', r.st == 'play' && r.mode == 'd' && /Hold a pipe/.test(r.msg), [r.st, r.mode, r.msg]);
  t0 = find(r, turnable); let xy = tile(MBx, r, t0.x, t0.y);
  await q.touchscreen.tap(...xy); r = await HM('return g'); ok('phone: a tap turns a pipe once', r.tiles[t0.y][t0.x].m == rot(t0.m) && r.moves == 1 && !r.hold, [r.moves, r.hold]);
