@@ -828,9 +828,19 @@ A.register('flappy', { mount(host, api){
   const WIND_NEED=10, WIND_LOOK=12, GUST_PUSH=330, WB={x:w/2-72,y:h-172,w:144,h:36};
   let kbFoc=false, gPh=0, gT=3.5, gDir=1, gLast=0, gSame=0, runGusts=0, closeN=0; const streaks=[...Array(9)].map((_,i)=>({x:(i*67)%480,y:36+((i*113)%370),l:26+(i%3)*12}));
   const windOpen=()=>rn('nb')>=WIND_NEED, showWB=()=>showNB()&&mode=='c'&&nightOpen(), pgOf=()=>mode=='n'?1:mode=='w'?2:0;
+  // ---- 47e (Games Polish, lap 5): a MEDALS page (six medals read from the records players already have), the Ribbon Trail for 6 medal points, Give up on the pause screen of the two side courses, five banners can wait ----
+  const MDS=[{k:'bs',n:'Log Hopper',lab:'Most logs in a flight',lim:[10,25,50]},{k:'lg',n:'Long Hauler',lab:'Logs passed in all',lim:[100,400,1500]},{k:'cl',n:'Close Shaver',lab:'Close calls',lim:[5,25,100]},{k:'nb',n:'Night Flier',lab:'Best on Firefly Night',lim:NMED,old:1},{k:'nf',n:'Firefly Friend',lab:'Fireflies caught',lim:[10,50,200]},{k:'wb',n:'Ridge Rider',lab:'Best on Windy Ridge',lim:WMED,old:1}];
+  const TRAIL_NEED=6, GV={x:w/2-72,y:h-84,w:144,h:36}, mdOf=e=>recBad?0:medOf(rn(e.k),e.lim), mPts=()=>MDS.reduce((n,e)=>n+mdOf(e),0), trailOpen=()=>mPts()>=TRAIL_NEED, trailNow=()=>trailOpen()&&rn('tr')==1;
+  let md0=MDS.map(mdOf), trailOn=trailNow(), trail=[], gave=false, newMd='', trailNew=false;   /* md0: the steps already seen, filled at mount, so old bests are never announced */
+  const medCheck=()=>{ let ch=false; MDS.forEach((e,i)=>{ const m=mdOf(e); if(m<=md0[i])return; md0[i]=m; ch=true; if(e.old)return;   /* the two side-course medals are announced by medUp, as before */
+      newMd=MEDN[m-1]+' medal: '+e.n; say(MEDN[m-1].toUpperCase()+' MEDAL: '+e.n.toUpperCase()); try{ A.tone(784,.09,'triangle',.05); A.tone(1047,.13,'triangle',.045); }catch(e2){} });
+    if(ch&&REC.tr==null&&trailOpen()){ REC.tr=1; trailOn=true; trailNew=true; say('NEW: RIBBON TRAIL'); } if(ch)saveRec(); };
+  const ribTo=(q,P,ph)=>{ if(P.length<2)return; q.lineCap='round'; q.lineJoin='round'; for(let k=0;k<2;k++){ q.strokeStyle=k?'#C8503F':INK; q.lineWidth=k?4.6:8.6; q.beginPath(); P.forEach((p,i)=>{ const yy=p.y+Math.sin(ph+p.x*.11)*Math.min(3.4,(P[0].x-p.x)*.09); if(i)q.lineTo(p.x,yy); else q.moveTo(p.x,yy); }); q.stroke(); } };
+  // give up: only a paused flight of a side course, after the pause's own 0.35 s. It ends that flight and counts nothing (the best score a flight already reached stays).
+  const giveUp=()=>{ if(!(state=='ready'&&paused&&mode!='c')||overT>0||helpOpen)return false; gave=true; state='dead'; paused=false; resumed=false; overT=.7; vy=0; trail=[]; saveRec(); return true; };
   const clouds=[...Array(6)].map((_,i)=>({x:i*95+Math.random()*40,y:30+Math.random()*120,s:.6+Math.random()*.6}));
   const stars=[...Array(26)].map((_,i)=>({x:(i*73+31)%472+4,y:(i*47+13)%210+8,r:1+(i%3)*.5,p:i*1.7}));
-  const reset=()=>{y=h/2;vy=0;pipes=[];score=0;t=0;resumed=false;shields=U('shield');inv=0;parts=[];sc(0);runFlaps=0;runSaves=0;newSk='';newMed='';pb0=rn(mode=='n'?'nb':mode=='w'?'wb':'bs');gPh=0;gT=3.5;gLast=0;gSame=0;runGusts=0;closeN=0;flies=[];runFlies=0;nLogs=0;nSeen=0;tm=0;paused=false;saidBest=false;ban=null;banQ=[];pops=[];};reset();
+  const reset=()=>{y=h/2;vy=0;pipes=[];score=0;t=0;resumed=false;shields=U('shield');inv=0;parts=[];sc(0);runFlaps=0;runSaves=0;newSk='';newMed='';pb0=rn(mode=='n'?'nb':mode=='w'?'wb':'bs');gPh=0;gT=3.5;gLast=0;gSame=0;runGusts=0;closeN=0;flies=[];runFlies=0;nLogs=0;nSeen=0;tm=0;paused=false;saidBest=false;ban=null;banQ=[];pops=[];gave=false;newMd='';trailNew=false;trail=[];};reset();
   // 41p: a save is checked before it is used. One that fails is never played and never thrown away: it is handed back as it was until a new Flapper flight starts.
   const okSnap=o=>{ if(!o||typeof o!='object'||Array.isArray(o))return false; const f=v=>typeof v=='number'&&v===v&&Math.abs(v)<1e7;
     if(!f(o.y)||o.y<-60||o.y>h+60)return false; if(!f(o.score)||o.score<0||o.score!=Math.floor(o.score))return false; if(o.shields!=null&&(!f(o.shields)||o.shields<0||o.shields>99))return false;
@@ -839,14 +849,16 @@ A.register('flappy', { mount(host, api){
   const snapFn=()=>mode!='c'?(badSnap||null):badSnap?badSnap:state=='play'||(state=='ready'&&resumed)?{y,pipes:pipes.map(p=>({x:p.x,gy:p.gy,p:p.p})),score,shields,fl:runFlaps,sv:runSaves}:null;
   api.snap&&api.snap(snapFn);
   const pop=(x,py,txt,col)=>{ pops.push({x:Math.max(40,Math.min(w-40,x)),y:py,txt,c:col||'#FBF7EE',t:.9}); if(pops.length>12)pops.shift(); };
-  const say=txt=>{ if(banQ.length<3)banQ.push(txt); };
+  const say=txt=>{ if(banQ.length<5)banQ.push(txt); };   /* 47e: five can wait (three used to, and a medal, a new best and a new look in one second lost one) */
   const flap=()=>{ if(helpOpen||overT>0)return; const now=performance.now(); if(now-lastFlap<45)return; lastFlap=now;   /* one press is one flap, even when a tap also arrives as a key */
     if(state=='dead'){reset();state='ready';return;}if(state!='play'&&mode=='c')badSnap=null;state='play';resumed=false;paused=false;vy=-300;flapT=.18;runFlaps++;if(mode=='c')inc('fl');A.sfx('flip');for(let i=0;i<4;i++)parts.push({x:BX-10,y:y+6,vx:-60-Math.random()*60,vy:30+Math.random()*60,t:.4,c:'rgba(255,255,255,.8)',r:3});};
   const offK=A.keys(e=>{ if(e.key==' '||e.key=='ArrowUp'||e.key=='w'||e.key=='W'){ if(e.repeat)return; flap(); }
     else if((e.key=='h'||e.key=='H')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ if(state!='play'&&!helpOpen&&overT<=0)openHelp(pgOf(),0,true); }   /* 43p: H opens How to play (start, paused and end screens; read inside this game only) */
+    else if((e.key=='g'||e.key=='G')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)giveUp();   /* 47e: G gives up a paused side-course flight (read inside this game only) */
     else if(e.key=='Enter'&&!e.repeat){ if(state=='play')pause(); else if(state=='ready'&&paused&&overT<=0)flap(); } });   /* 43p: Enter pauses, and goes on from a pause */   /* a held key never starts or restarts a flight, and (41p) it is one flap, not a stream of them */
   const md=e=>{ if(helpOpen)return; const b=c.getBoundingClientRect(), qx=(e.clientX-b.left)*w/b.width, qy=(e.clientY-b.top)*h/b.height;
     if(state=='play'&&Math.hypot(qx-PB.x,qy-PB.y)<=PB.r+7){ pause(); return; }
+    if(state=='ready'&&paused&&mode!='c'&&inB(GV,qx,qy)){ giveUp(); return; }
     if(state!='play'&&inB(HB,qx,qy)){ openHelp(pgOf()); return; }
     if(showWB()&&inB(WB,qx,qy)){ wbPress(); return; }
     if(showNB()&&inB(NB,qx,qy)){ nbPress(); return; } flap(); };
@@ -860,20 +872,20 @@ A.register('flappy', { mount(host, api){
   const windStart=()=>{ if(state=='play'||overT>0||helpOpen||resumed||mode=='w'||!windOpen())return false; mode='w'; reset(); state='ready'; duskT=1; nightT=0; return true; };
   const wbPress=()=>{ if(windOpen())windStart(); else openHelp(2); };
   const wGain=()=>{ if(A.immortal)return; const pb=rn('wb'), e=SK[5], m0=medOf(pb,WMED), c0=crownOpen(); up('wb',score); medUp(m0,medW(),c0); if(score>=e.wind&&pb<e.wind){ REC.sk=e.k; skin=e.k; newSk=e.n; say('NEW LOOK: '+e.n.toUpperCase()); saveRec(); }
-    if(pb0>0&&score>pb0&&!saidBest){ saidBest=true; say('NEW RIDGE BEST'); } };
+    if(pb0>0&&score>pb0&&!saidBest){ saidBest=true; say('NEW RIDGE BEST'); } medCheck(); };
   const onPassW=()=>{ nLogs++; pop(BX+34,y-30,'+1'); try{ A.tone(480+(nLogs%10)*40,.06,'triangle',.04); }catch(e){} wGain(); };
   const onGust=()=>{ runGusts++; score++; if(!A.immortal)inc('wg'); pop(BX+44,y-36,'GUST +1','#F6D9A8'); try{ A.tone(660,.07,'sine',.05); A.tone(990,.09,'sine',.04); }catch(e){} wGain(); };
   const gustTick=dt=>{ tm+=dt; gT-=dt; if(gPh==2)vy+=gDir*GUST_PUSH*dt; if(gT>0)return;
     if(gPh==0){ let d=Math.random()<.5?-1:1; if(d==gLast&&gSame>=1)d=-d; gSame=d==gLast?gSame+1:0; gLast=d; gDir=d; gPh=1; gT=1; try{ A.tone(d<0?560:300,.14,'sine',.04); }catch(e){} }   /* a warning second first; never three gusts the same way in a row */
     else if(gPh==1){ gPh=2; gT=1.6; } else { gPh=0; gT=2.6+Math.random()*1.6; onGust(); } };
   // 43p: a close call (the bird came within 9 px of a log and got through): a pop and a count, nothing else
-  const onClose=()=>{ closeN++; if(!A.immortal&&mode=='c')inc('cl'); pop(BX+30,y+40,'CLOSE!','#F6D45A'); try{ A.tone(1040,.05,'triangle',.035); }catch(e){} if(!A.lowFx)for(let i=0;i<5;i++)parts.push({x:BX+6,y,vx:-40-Math.random()*90,vy:(Math.random()-.5)*160,t:.35,c:'#F6D45A',r:2}); };
+  const onClose=()=>{ closeN++; if(!A.immortal&&mode=='c')inc('cl'); pop(BX+30,y+40,'CLOSE!','#F6D45A'); try{ A.tone(1040,.05,'triangle',.035); }catch(e){} if(!A.lowFx)for(let i=0;i<5;i++)parts.push({x:BX+6,y,vx:-40-Math.random()*90,vy:(Math.random()-.5)*160,t:.35,c:'#F6D45A',r:2}); medCheck(); };
   const nbPress=()=>{ if(mode!='c')nightBack(); else if(nightOpen())nightStart(); else openHelp(1); };
   const mkN=()=>{ const n=nSeen++, a=n<2?0:Math.min(46,10+n*3), room=Math.max(0,GROUND-GAP-120-2*a), g0=70+a+Math.random()*room;   /* the first two pairs stand still */
     flies.push({x:w+PW/2+A.D(120,150,185)*.7,y:Math.max(64,Math.min(GROUND-64,g0+GAP/2+(Math.random()-.5)*150)),ph:Math.random()*7});
     return {x:w,gy:g0,g0,a,ph:Math.random()*7,p:0}; };
   const nGain=()=>{ if(A.immortal)return; const pb=rn('nb'), e=SK[4], m0=medOf(pb,NMED), c0=crownOpen(); up('nb',score); medUp(m0,medN(),c0); if(score>=e.night&&pb<e.night){ REC.sk=e.k; skin=e.k; newSk=e.n; say('NEW LOOK: '+e.n.toUpperCase()); saveRec(); }
-    if(pb0>0&&score>pb0&&!saidBest){ saidBest=true; say('NEW NIGHT BEST'); } };
+    if(pb0>0&&score>pb0&&!saidBest){ saidBest=true; say('NEW NIGHT BEST'); } medCheck(); };
   const onPassN=()=>{ nLogs++; pop(BX+34,y-30,'+1'); try{ A.tone(440+(nLogs%10)*40,.06,'triangle',.04); }catch(e){} nGain(); };
   const onFly=f=>{ runFlies++; score+=2; if(!A.immortal)inc('nf'); pop(f.x,f.y-16,'+2','#F6E58A'); try{ A.tone(880,.07,'sine',.05); A.tone(1175,.09,'sine',.04); }catch(e){}
     if(!A.lowFx)for(let i=0;i<9;i++){ const an=Math.random()*7, s2=50+Math.random()*90; parts.push({x:f.x,y:f.y,vx:Math.cos(an)*s2,vy:Math.sin(an)*s2-40,t:.5,c:'#F6E58A',r:2+Math.random()*2}); } nGain(); };
@@ -883,7 +895,7 @@ A.register('flappy', { mount(host, api){
   const onPass=()=>{ inc('lg'); let got=null; if(!A.immortal){ const pb=rn('bs'); up('bs',score); for(const e of SK) if(e.need&&score>=e.need&&pb<e.need)got=e; }
     pop(BX+34,y-30,'+1'); try{ A.tone(520+(score%10)*44,.06,'triangle',.04); }catch(e){}
     if(score%10==0)say(score+' LOGS'); if(!A.immortal&&pb0>0&&score>pb0&&!saidBest){ saidBest=true; say('NEW BEST'); }
-    if(got){ REC.sk=got.k; skin=got.k; newSk=got.n; say('NEW LOOK: '+got.n.toUpperCase()); saveRec(); } };
+    if(got){ REC.sk=got.k; skin=got.k; newSk=got.n; say('NEW LOOK: '+got.n.toUpperCase()); saveRec(); } medCheck(); };
   const onShield=()=>{ runSaves++; if(mode=='c')inc('sv'); pop(BX+40,y-34,'SHIELD! '+shields+' left','#BFE3F5'); if(!A.lowFx)shT=.2; };
   const endRun=()=>{ overT=.7; inc(mode=='c'?'g':mode=='w'?'wf':'ng'); saveRec(); if(!A.lowFx){ shT=.3; for(let i=0;i<7;i++)parts.push({x:BX,y,vx:(Math.random()-.5)*220,vy:-60-Math.random()*150,t:.9,c:SKC[skin][2],r:5,f:1+Math.random()*5}); } vy=-170; };   /* 41p: feathers fly off */
   function hit(){ if(inv>0)return; if(shields>0){shields--;inv=1.3;vy=-220;burst('#9fd8ff',22);A.sfx('hit');onShield();return;} die(); }
@@ -936,7 +948,7 @@ A.register('flappy', { mount(host, api){
       const md=mode=='c'&&!lk?medN():0; A.FT(g,mode!='c'?'Back to Flapper':'Firefly Night',w/2+(lk?9:md?-9:0),NB.y+23); if(lk)lockAt(g,NB.x+22,NB.y+19); else if(md)medalAt(g,NB.x+NB.w-19,NB.y+17,.82,md); }
     if(showWB()){ const lk=!windOpen(); btnTo(WB,'Windy Ridge',lk?'#C9C6B4':'#F6D9A8',lk,lk?0:medW()); } };
   const closeHelp=()=>{ if(!helpOpen)return; helpOpen=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
-  const openHelp=(pg,t0,foc)=>{ if(helpOpen||state=='play')return; helpOpen=true; helpPage=pg==2?2:pg?1:0; helpAt=t0||performance.now(); const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
+  const openHelp=(pg,t0,foc)=>{ if(helpOpen||state=='play')return; helpOpen=true; helpPage=pg==3?3:pg==2?2:pg?1:0; helpAt=t0||performance.now(); const mk=(tag,css,txt)=>{ const e=document.createElement(tag); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
     const pic=(W,H,fn)=>{ const cv=document.createElement('canvas'); cv.width=W*2; cv.height=H*2; cv.style.cssText='width:'+W+'px;height:'+H+'px;display:block;margin:0 auto'; const q=cv.getContext('2d'); q.scale(2,2); fn(q); return cv; };
     helpEl=mk('div','position:absolute;inset:0;background:rgba(1,62,48,.6);z-index:30;display:flex;align-items:center;justify-content:center;border-radius:12px'); helpEl.dataset.gp='fl-card';
     const card=mk('div','background:#FBF7EE;border:3px solid '+INK+';border-radius:16px;padding:10px 14px;width:452px;max-height:472px;overflow-y:auto;color:#015640;box-sizing:border-box;text-align:left;font-family:'+A.font);
@@ -944,11 +956,27 @@ A.register('flappy', { mount(host, api){
     const line=(hd,tx)=>{ const d=mk('div','font-size:13px;line-height:1.28;margin:0 0 4px'); d.append(mk('b','',hd+' '),document.createTextNode(tx)); card.appendChild(d); };
     const head=s=>card.appendChild(mk('div','font-size:13px;font-weight:700;margin:6px 0 3px',s));
     const medRow=(gr,m,L)=>{ gr.style.gridTemplateColumns='repeat(6,1fr)'; L.forEach((v,i)=>{ const got=m>i, d=mk('div','background:'+(got?'#F6E3A1':'#EDE9D8')+';border:1.5px solid '+INK+';border-radius:8px;padding:2px 1px 3px'); d.dataset.med=got?'1':'0'; d.append(pic(26,25,q=>medalAt(q,13,13.5,.9,got?i+1:0)),mk('div','font-size:10px;font-weight:600;line-height:1.15',MEDN[i]+' '+v)); gr.appendChild(d); }); };   /* 45i: the three medals sit beside the three records */
-    const top=mk('div','display:flex;align-items:center;gap:6px;margin:0 0 4px'); top.appendChild(mk('div','font-size:17px;font-weight:700;flex:1','How to play'));
-    ['Flapper','Firefly Night','Windy Ridge'].forEach((n,i)=>{ const tb=mk('button','border:'+(helpPage==i?'3px':'1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage==i?'#F6E3A1':'#EDE9D8')+';padding:2px 10px;font-family:'+A.font+';font-weight:700;font-size:12px;color:#015640;cursor:pointer',n); tb.dataset.gp='fl-tab'+i; tb.dataset.live='1'; tb.onclick=()=>{ if(helpPage==i)return; const t0=helpAt; closeHelp(); openHelp(i,t0,i); }; top.appendChild(tb); });
+    const top=mk('div','display:flex;align-items:center;gap:4px;margin:0 0 4px'); top.appendChild(mk('div','font-size:17px;font-weight:700;flex:1','How to play'));
+    ['Flapper','Firefly Night','Windy Ridge','Medals'].forEach((n,i)=>{ const tb=mk('button','border:'+(helpPage==i?'3px':'1.5px')+' solid '+INK+';border-radius:999px;background:'+(helpPage==i?'#F6E3A1':'#EDE9D8')+';padding:2px 7px;white-space:nowrap;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:pointer',n); tb.dataset.gp='fl-tab'+i; tb.dataset.live='1'; tb.onclick=()=>{ if(helpPage==i)return; const t0=helpAt; closeHelp(); openHelp(i,t0,i); }; top.appendChild(tb); });
     card.appendChild(top);
     const okBtn=()=>{ const ok=mk('button','display:block;margin:8px auto 0;border:none;border-radius:999px;padding:6px 26px;font-family:'+A.font+';font-weight:700;font-size:14px;cursor:pointer;background:#015640;color:#fff','Got it'); ok.dataset.gp='fl-ok'; ok.dataset.live='1'; ok.onclick=()=>{ if(!fresh())closeHelp(); }; card.appendChild(ok); helpEl.appendChild(card); helpEl.appendChild(mk('style','','[data-gp=fl-card] button:focus-visible{outline:3px solid #E8823A;outline-offset:1px}')); wrap.appendChild(helpEl);
-      try{ if(foc===true){ card.tabIndex=-1; card.style.outline='none'; card.focus({preventScroll:true}); } else if(typeof foc=='number'){ const t=card.querySelector('[data-gp=fl-tab'+foc+']'); if(t)t.focus({preventScroll:true}); } else if(typeof foc=='string'){ const t=card.querySelector('[data-sk='+foc+']'); if(t)t.focus({preventScroll:true}); } }catch(e){} };   /* 43p: opened with H the card takes the focus, so Tab lands on its first button */
+      try{ if(foc===true){ card.tabIndex=-1; card.style.outline='none'; card.focus({preventScroll:true}); } else if(typeof foc=='number'){ const t=card.querySelector('[data-gp=fl-tab'+foc+']'); if(t)t.focus({preventScroll:true}); } else if(typeof foc=='string'){ const t=card.querySelector('[data-sk='+foc+']'); if(t)t.focus({preventScroll:true}); } else if(foc&&foc.gp){ const t=card.querySelector('[data-gp='+foc.gp+']'); if(t)t.focus({preventScroll:true}); } }catch(e){} };   /* 43p: opened with H the card takes the focus, so Tab lands on its first button */
+    if(helpPage==3){   /* 47e: the Medals page */
+      line('Medals.','Six medals, read from the records this device already has. Each one has a bronze, a silver and a gold step, and every step is one medal point.');
+      const bx=mk('div','display:grid;grid-template-columns:1fr 1fr;gap:4px'); bx.dataset.gp='fl-meds';
+      MDS.forEach(e=>{ const m=mdOf(e), v=rn(e.k), d=mk('div','display:flex;align-items:center;gap:6px;min-width:0;background:'+(m?'#F6E3A1':'#EDE9D8')+';border:1.5px solid '+INK+';border-radius:8px;padding:4px 6px'); d.dataset.md=e.k; d.dataset.m=m; d.dataset.v=v;
+        const pc=pic(30,29,q=>medalAt(q,15,15.5,1.05,m)); pc.style.margin='0'; pc.style.flex='none';
+        const tx=mk('div','min-width:0;flex:1'); tx.append(mk('div','font-size:12.5px;font-weight:700;line-height:1.15',e.n),mk('div','font-size:10.5px;font-weight:600;line-height:1.2;white-space:nowrap',e.lab+': '+A.fmt(v)));
+        const ch=mk('div','display:flex;gap:3px;margin-top:3px'); e.lim.forEach((L,i)=>{ const sp2=mk('span','font-size:10px;font-weight:700;line-height:1.3;border:1.3px solid '+INK+';border-radius:999px;padding:0 6px;background:'+(m>i?MEDC[i][0]:'#FBF7EE'),A.fmt(L)); sp2.dataset.tier=i+1; sp2.dataset.got=m>i?'1':'0'; ch.appendChild(sp2); });
+        tx.appendChild(ch); d.append(pc,tx); bx.appendChild(d); });
+      card.appendChild(bx);
+      const pts=mPts(), top2=MDS.length*3, mp=mk('div','font-size:13px;font-weight:700;text-align:center;margin:5px 0 1px','Medal points: '+pts+' of '+top2); mp.dataset.gp='fl-mpts'; mp.dataset.pts=pts; card.appendChild(mp);
+      if(recBad){ const bd=mk('div','font-size:12px;font-weight:600;text-align:center;margin:0 0 3px','The records on this device cannot be read just now, so no medals are shown. Nothing is lost.'); bd.dataset.gp='fl-mbad'; card.appendChild(bd); }
+      card.appendChild(pic(200,40,q=>{ ribTo(q,[...Array(17)].map((_,i)=>({x:118-i*6,y:23+Math.sin(i*.5)*5})),1); q.save(); q.translate(132,20); q.rotate(-.12); birdAt(q,skNow(),-6,false); q.restore(); })); card.lastChild.dataset.gp='fl-tpic';
+      line('Ribbon Trail.','A red ribbon that streams behind the bird on every course. It opens at '+TRAIL_NEED+' medal points and can be put on and taken off here.');
+      const op=trailOpen(), on=trailNow(), tb=mk('button','display:block;margin:5px auto 0;border:2.5px solid '+INK+';border-radius:999px;padding:5px 22px;font-family:'+A.font+';font-weight:700;font-size:14px;background:'+(op?(on?'#F6E3A1':'#FBF7EE'):'#C9C6B4')+';color:#015640;cursor:'+(op?'pointer':'default')+';opacity:'+(op?1:.6),op?('Ribbon Trail: '+(on?'on':'off')):('Ribbon Trail at '+TRAIL_NEED+' medal points')); tb.dataset.gp='fl-trail'; tb.dataset.live='1'; tb.dataset.open=op?'1':'0'; tb.dataset.on=on?'1':'0';
+      tb.onclick=()=>{ if(fresh()||!op||recBad)return; const t0=helpAt; REC.tr=on?0:1; trailOn=trailNow(); trail=[]; saveRec(); closeHelp(); openHelp(3,t0,kbFoc?{gp:'fl-trail'}:undefined); }; card.appendChild(tb);
+      okBtn(); return; }
     if(helpPage==2){
       card.appendChild(pic(420,70,q=>{ const sk2=q.createLinearGradient(0,0,0,70); sk2.addColorStop(0,'#D98A6B'); sk2.addColorStop(1,'#F6D9A8'); q.fillStyle=INK; rr(q,0,0,420,70,10); q.fill(); q.save(); rr(q,2.5,2.5,415,65,8); q.clip(); q.fillStyle=sk2; q.fillRect(0,0,420,70);
         q.fillStyle=INK; q.beginPath(); q.arc(372,58,22.5,0,7); q.fill(); q.fillStyle='#E8A05A'; q.beginPath(); q.arc(372,58,20,0,7); q.fill(); q.fillStyle='#7A6A54'; q.strokeStyle=INK; q.lineWidth=2.5; q.beginPath(); q.moveTo(-5,70); for(let x=-5;x<=425;x+=10)q.lineTo(x,56-9*Math.sin(x*.021)-4*Math.sin(x*.05)); q.lineTo(425,70); q.closePath(); q.fill(); q.stroke();
@@ -1021,7 +1049,8 @@ A.register('flappy', { mount(host, api){
         if(p.x<BX+14&&p.x+PW>BX-14){ const cl=Math.min(y-13-p.gy,p.gy+GAP-y-13); if(p.m==null||cl<p.m)p.m=cl; if(inv>0)p.sh=1; }
         if(p.x<BX+14&&p.x+PW>BX-14&&(y-13<p.gy||y+13>p.gy+GAP))hit();});
       pipes=pipes.filter(p=>p.x>-70);if(y>GROUND-14){if(shields>0||inv>0||A.immortal){y=GROUND-14;vy=-320;if(!inv&&!A.immortal)hit();}else die();}if(y<0){y=0;vy=Math.max(vy,0);}}
-    else if(state=='dead'&&y<GROUND-13){ vy+=900*dt; y=Math.min(GROUND-13,y+vy*dt); }   /* the bird drops to the grass (drawing only) */
+    else if(state=='dead'&&!gave&&y<GROUND-13){ vy+=900*dt; y=Math.min(GROUND-13,y+vy*dt); }   /* the bird drops to the grass (drawing only) */
+    if(trailOn&&state!='dead'){ const v=sp*dt*(state=='play'?1:.3); trail.forEach(q=>{ q.x-=v; }); if(!trail.length||trail[0].x<=BX-18)trail.unshift({x:BX-13,y:y+3}); while(trail.length&&trail[trail.length-1].x<BX-100)trail.pop(); }   /* 47e: the ribbon is the path the bird flew */
     if(state!='dead')scroll+=sp*dt*(state=='play'?1:.3); flapT=Math.max(0,flapT-dt); fx(dt);
     parts.forEach(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;});parts=parts.filter(p=>p.t>0);
     const now=performance.now()/1000;
@@ -1045,9 +1074,10 @@ A.register('flappy', { mount(host, api){
     g.fillStyle='#6E4622';for(let x=-(scroll%28);x<w;x+=28)rr(g,x,GROUND+18,14,4,2),g.fill();
     g.strokeStyle='#4F8A4A';g.lineWidth=2;g.lineCap='round';g.beginPath();for(let x=-(scroll%56);x<w+10;x+=56){g.moveTo(x+6,GROUND-2);g.lineTo(x+3,GROUND-9);g.moveTo(x+6,GROUND-2);g.lineTo(x+7,GROUND-11);g.moveTo(x+6,GROUND-2);g.lineTo(x+11,GROUND-8);}g.stroke();
     // bird
-    g.save();g.translate(BX,y);g.rotate(state=='dead'?Math.min(1.5,.4+Math.max(0,vy)/300):Math.max(-.5,Math.min(1.1,vy/520)));
+    if(trailOn&&state!='dead')ribTo(g,[{x:BX-11,y:y+3}].concat(trail),now*8);
+    g.save();g.translate(BX,y);g.rotate(gave?0:state=='dead'?Math.min(1.5,.4+Math.max(0,vy)/300):Math.max(-.5,Math.min(1.1,vy/520)));
     if(inv>0&&Math.floor(inv*12)%2)g.globalAlpha=.45;
-    birdAt(g,skin,state=='dead'?6:flapT>0?-10:Math.sin(now*11)*4,state=='dead');g.globalAlpha=1;
+    birdAt(g,skin,gave?Math.sin(now*11)*4:state=='dead'?6:flapT>0?-10:Math.sin(now*11)*4,state=='dead'&&!gave);g.globalAlpha=1;
     g.restore();
     if(shields>0||inv>0){ g.save(); g.globalAlpha=inv>0?.9:.75; g.setLineDash([6,5]); g.lineDashOffset=-now*14; g.strokeStyle='#EAF6FB'; g.lineWidth=3; g.beginPath(); g.arc(BX,y,25,0,7); g.stroke(); g.restore(); }
     parts.forEach(p=>{g.globalAlpha=Math.max(0,Math.min(1,p.t*2));g.fillStyle=p.c;g.beginPath();if(p.f){g.ellipse(p.x,p.y,7,3,p.f+p.t*5,0,7);g.fill();g.strokeStyle=INK;g.lineWidth=1.6;g.stroke();}else{g.arc(p.x,p.y,p.r,0,7);g.fill();}});g.globalAlpha=1;
@@ -1061,19 +1091,23 @@ A.register('flappy', { mount(host, api){
     if(state=='play'){ g.fillStyle=INK; g.beginPath(); g.arc(PB.x,PB.y,PB.r+2.5,0,7); g.fill(); g.fillStyle='#FBF7EE'; g.beginPath(); g.arc(PB.x,PB.y,PB.r,0,7); g.fill(); g.fillStyle='#015640'; rr(g,PB.x-6,PB.y-7,4.5,14,1.5); g.fill(); rr(g,PB.x+1.5,PB.y-7,4.5,14,1.5); g.fill(); }
     if(U('shield'))for(let i=0;i<Math.min(shields,8);i++)bubbleAt(g,26+i*24,31,9);
     if(ban){ const a=Math.min(1,ban.t*3,(1.7-ban.t)*5); g.globalAlpha=Math.max(0,a); g.font='700 17px '+A.font; const bw=Math.min(w-40,g.measureText(ban.txt).width+36); g.fillStyle=INK; rr(g,w/2-bw/2-2.5,79.5,bw+5,37,18); g.fill(); g.fillStyle='#F6D45A'; rr(g,w/2-bw/2,82,bw,32,16); g.fill(); g.fillStyle=INK; A.FT(g,ban.txt,w/2,104,bw-16); g.globalAlpha=1; }
-    if(mode=='w'&&state=='ready')overlay(resumed?'PAUSED':'WINDY RIDGE',resumed?[score+(score==1?' point':' points')+' so far',TOUCH?'Tap to continue':'Space or click to continue']:['Gusts of wind push the bird up or down.','Two arrows blink first and show the way.','Own best score. No tickets on this course.',TOUCH?'Tap to start':'Space or click to start'],resumed?null:'#F6D9A8',resumed?0:medW());
-    else if(mode=='w'&&state=='dead'&&overT<=0)overlay('GROUNDED',['Points '+A.fmt(score)+', best '+A.fmt(rn('wb')),'Logs '+A.fmt(nLogs)+', gusts '+A.fmt(runGusts),medLine(medW(),WMED)].concat(newSk?['New bird: '+newSk]:[],[TOUCH?'Tap to go again':'Space or click to go again']),'#F6D9A8',medW());
+    const x5=(newMd?['New: '+newMd]:[]).concat(trailNew?['New: the Ribbon Trail (see Medals)']:[]);
+    if(gave&&state=='dead'){ if(overT<=0)overlay('STOPPED',['Points '+A.fmt(score)+', best '+A.fmt(rn(mode=='w'?'wb':'nb')),'You gave up. This flight is not counted.'].concat(x5,[TOUCH?'Tap to go again':'Space or click to go again']),mode=='w'?'#F6D9A8':'#F6E58A'); }
+    else if(mode=='w'&&state=='ready')overlay(resumed?'PAUSED':'WINDY RIDGE',resumed?[score+(score==1?' point':' points')+' so far',TOUCH?'Tap to continue':'Space or click to continue']:['Gusts of wind push the bird up or down.','Two arrows blink first and show the way.','Own best score. No tickets on this course.',TOUCH?'Tap to start':'Space or click to start'],resumed?null:'#F6D9A8',resumed?0:medW());
+    else if(mode=='w'&&state=='dead'&&overT<=0)overlay('GROUNDED',['Points '+A.fmt(score)+', best '+A.fmt(rn('wb')),'Logs '+A.fmt(nLogs)+', gusts '+A.fmt(runGusts),medLine(medW(),WMED)].concat(newSk?['New bird: '+newSk]:[],x5,[TOUCH?'Tap to go again':'Space or click to go again']),'#F6D9A8',medW());
     else if(mode=='w'){}
     else if(mode=='n'&&state=='ready')overlay(resumed?'PAUSED':'FIREFLY NIGHT',resumed?[score+(score==1?' point':' points')+' so far',TOUCH?'Tap to continue':'Space or click to continue']:['The gaps slide up and down here.','A firefly is 2 points, a pair of logs is 1.','Own best score. No tickets on this course.',TOUCH?'Tap to start':'Space or click to start'],resumed?null:'#F6E58A',resumed?0:medN());
-    else if(mode=='n'&&state=='dead'&&overT<=0)overlay('GROUNDED',['Points '+A.fmt(score)+', best '+A.fmt(rn('nb')),'Logs '+A.fmt(nLogs)+', fireflies '+A.fmt(runFlies),medLine(medN(),NMED)].concat(newSk?['New bird: '+newSk]:[],[TOUCH?'Tap to go again':'Space or click to go again']),'#F6E58A',medN());
+    else if(mode=='n'&&state=='dead'&&overT<=0)overlay('GROUNDED',['Points '+A.fmt(score)+', best '+A.fmt(rn('nb')),'Logs '+A.fmt(nLogs)+', fireflies '+A.fmt(runFlies),medLine(medN(),NMED)].concat(newSk?['New bird: '+newSk]:[],x5,[TOUCH?'Tap to go again':'Space or click to go again']),'#F6E58A',medN());
     else if(mode=='n'){}
     else if(state=='ready')overlay(resumed?'PAUSED':'FLAPPER',resumed?[score+(score==1?' log':' logs')+' so far'+(shields?', '+shields+(shields==1?' bubble':' bubbles'):''),TOUCH?'Tap to continue':'Space or click to continue']:['Fly through the gaps between the logs.',TOUCH?'Every tap is one wing beat.':'Space, W, the up arrow or a click flaps.','Touch a log or the ground and it is over.',TOUCH?'Tap to start':'Space or click to start']);
-    if(mode=='c'&&state=='dead'&&overT<=0)overlay('GROUNDED',['Logs '+A.fmt(score)+', most ever '+A.fmt(rn('bs')),'Flaps '+A.fmt(runFlaps)+(runSaves?', shield saves '+runSaves:'')].concat(newSk?['New bird: '+newSk]:[],[TOUCH?'Tap to go again':'Space or click to go again']),'#F6D45A');
+    if(mode=='c'&&state=='dead'&&overT<=0)overlay('GROUNDED',['Logs '+A.fmt(score)+', most ever '+A.fmt(rn('bs')),'Flaps '+A.fmt(runFlaps)+(runSaves?', shield saves '+runSaves:'')].concat(newSk?['New bird: '+newSk]:[],x5,[TOUCH?'Tap to go again':'Space or click to go again']),'#F6D45A');
+    if(state=='ready'&&paused&&mode!='c'){ btnTo(GV,'Give up','#F6D9A8'); if(!TOUCH){ g.fillStyle='#fff'; g.font='500 12px '+A.font; g.textAlign='center'; A.FT(g,'or press G',w/2,GV.y+54); } }
     g.strokeStyle=INK; g.lineWidth=4; rr(g,2,2,w-4,h-4,11); g.stroke();
   });
-  A._dbg=A._dbg||{}; A._dbg.flappy={ gp:()=>({st:state,score,y,vy,shields,inv,skin,newSk,rec:REC,recBad,HB,touch:TOUCH,helpOpen,overT,resumed,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,feath:parts.filter(q=>q.f).length,shT,duskT,nightT,pipes:pipes.map(p=>({x:p.x,gy:p.gy,p:p.p,a:p.a||0})),GAP,GROUND,BX,run:[runFlaps,runSaves],mode,flies:flies.map(f=>({x:f.x,y:f.y})),nLogs,runFlies,paused,bad:!!badSnap,NB,PB,helpPage,open:nightOpen(),showNB:showNB(),gPh,gT,gDir,runGusts,closeN,WB,showWB:showWB(),windOpen:windOpen(),WIND_NEED,WIND_LOOK,GUST_PUSH,med:[medN(),medW()],crown:crownOpen(),newMed,NMED,WMED,endMed:mode=='w'?medLine(medW(),WMED):mode=='n'?medLine(medN(),NMED):'',leaves:leaves.map(l=>({x:l.x,y:l.y,vy:l.vy}))}),
-    wind:()=>windStart(), gust:d=>{ gDir=d<0?-1:1; gLast=gDir; gPh=1; gT=1; }, helpK:pg=>openHelp(pg,0,true), art:{chev,curlAt,birdAt,medalAt,leafAt},
-    help:pg=>openHelp(pg), night:()=>nightStart(), back:()=>nightBack(), pause:()=>pause(), snapNow:()=>snapFn(), fly:(x,fy)=>flies.push({x,y:fy,ph:0}), float:v=>{ dbgFloat=!!v; }, pipe:(x,gy,a)=>pipes.push(a?{x,gy,g0:gy,a,ph:0,p:0}:{x,gy,p:0}), set:o=>{ if(o.score!=null){score=o.score;sc(score);} if(o.y!=null)y=o.y; if(o.vy!=null)vy=o.vy; if(o.overT!=null)overT=o.overT; if(o.shields!=null)shields=o.shields; if(o.inv!=null)inv=o.inv; if(o.t!=null)t=o.t; if(o.pipes)pipes=o.pipes; if(o.rec)Object.assign(REC,o.rec); if(o.flies)flies=o.flies; if(o.gT!=null)gT=o.gT; if(o.gPh!=null)gPh=o.gPh; } };
+  A._dbg=A._dbg||{}; A._dbg.flappy={ gp:()=>({st:state,score,y,vy,shields,inv,skin,newSk,rec:REC,recBad,HB,touch:TOUCH,helpOpen,overT,resumed,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,feath:parts.filter(q=>q.f).length,shT,duskT,nightT,pipes:pipes.map(p=>({x:p.x,gy:p.gy,p:p.p,a:p.a||0})),GAP,GROUND,BX,run:[runFlaps,runSaves],mode,flies:flies.map(f=>({x:f.x,y:f.y})),nLogs,runFlies,paused,bad:!!badSnap,NB,PB,helpPage,open:nightOpen(),showNB:showNB(),gPh,gT,gDir,runGusts,closeN,WB,showWB:showWB(),windOpen:windOpen(),WIND_NEED,WIND_LOOK,GUST_PUSH,med:[medN(),medW()],crown:crownOpen(),newMed,NMED,WMED,endMed:mode=='w'?medLine(medW(),WMED):mode=='n'?medLine(medN(),NMED):'',leaves:leaves.map(l=>({x:l.x,y:l.y,vy:l.vy})),MDS:MDS.map(e=>({k:e.k,n:e.n,lim:e.lim})),md:MDS.map(mdOf),md0:md0.slice(),mpts:mPts(),TRAIL_NEED,trailOpen:trailOpen(),trailOn,trailN:trail.length,trailX:trail.map(q=>Math.round(q.x)),newMd,trailNew,gave,GV}),
+    giveUp:()=>giveUp(), medCard:()=>openHelp(3),
+    wind:()=>windStart(), gust:d=>{ gDir=d<0?-1:1; gLast=gDir; gPh=1; gT=1; }, helpK:pg=>openHelp(pg,0,true), art:{chev,curlAt,birdAt,medalAt,leafAt,ribTo},
+    help:pg=>openHelp(pg), night:()=>nightStart(), back:()=>nightBack(), pause:()=>pause(), snapNow:()=>snapFn(), fly:(x,fy)=>flies.push({x,y:fy,ph:0}), float:v=>{ dbgFloat=!!v; }, pipe:(x,gy,a)=>pipes.push(a?{x,gy,g0:gy,a,ph:0,p:0}:{x,gy,p:0}), set:o=>{ if(o.score!=null){score=o.score;sc(score);} if(o.y!=null)y=o.y; if(o.vy!=null)vy=o.vy; if(o.overT!=null)overT=o.overT; if(o.shields!=null)shields=o.shields; if(o.inv!=null)inv=o.inv; if(o.t!=null)t=o.t; if(o.pipes)pipes=o.pipes; if(o.rec)Object.assign(REC,o.rec); if(o.flies)flies=o.flies; if(o.gT!=null)gT=o.gT; if(o.gPh!=null)gPh=o.gPh; if(o.rec||o.quiet){ trailOn=trailNow(); } if(o.quiet)md0=MDS.map(mdOf); } };
   return()=>{offK();offL();window.removeEventListener('blur',onBlur);document.removeEventListener('visibilitychange',onVis);c.removeEventListener('pointerdown',md);window.removeEventListener('keydown',helpKey,true);closeHelp();saveRec();if(A._dbg)delete A._dbg.flappy;};
 }});
 

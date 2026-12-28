@@ -28,10 +28,10 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // the card: seven birds, Tab stays inside, H closes
  await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
  ok('the Flapper page: seven birds on one line, the Crown shut with its rule, nothing cut off, fits, no symbols', c && c.sks == 'plain1,blue1,red0,gold0,glow0,scarf0,crown0' && /Gold medal$/.test(c.skTxt) && /gold medal on a side course/.test(c.txt) && c.skW <= 0 && c.sh <= c.ch + 1 && c.okVis && !c.bad, c);
- ok('the buttons Tab can reach: three tabs, the two open birds, Got it', c && c.live == 'fl-tab0,fl-tab1,fl-tab2,plain,blue,fl-ok', c && c.live);
+ ok('the buttons Tab can reach: four tabs (47e), the two open birds, Got it', c && c.live == 'fl-tab0,fl-tab1,fl-tab2,fl-tab3,plain,blue,fl-ok', c && c.live);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
- const seen = []; for (let i = 0; i < 7; i++) { await p.keyboard.press('Tab'); c = await card(p); seen.push(c.foc + (c.inCard ? '' : '!OUT')); }
- ok('Tab goes round inside the card and skips the shut birds', seen.join() == 'fl-tab0,fl-tab1,fl-tab2,plain,blue,fl-ok,fl-tab0', seen);
+ const seen = []; for (let i = 0; i < 8; i++) { await p.keyboard.press('Tab'); c = await card(p); seen.push(c.foc + (c.inCard ? '' : '!OUT')); }
+ ok('Tab goes round inside the card and skips the shut birds', seen.join() == 'fl-tab0,fl-tab1,fl-tab2,fl-tab3,plain,blue,fl-ok,fl-tab0', seen);
  await p.keyboard.press('Shift+Tab'); c = await card(p); ok('Shift+Tab from the first button goes to Got it', c.foc == 'fl-ok' && c.inCard, c.foc);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
  ok('Enter on a bird reached with Tab picks it, and the card stays', c && r.skin == 'blue' && r.rec.sk == 'blue' && c.foc == 'blue', [r.skin, c && c.foc]);
@@ -109,7 +109,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Enter'); await p.waitForTimeout(80);
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800); let snap = await saved();
  ok('the Flapper flight is saved with the same fields as before', (() => { try { const o = JSON.parse(snap); return Object.keys(o).sort().join() == 'fl,pipes,score,shields,sv,y' && o.score == 1 && o.pipes.every(q => Object.keys(q).sort().join() == 'gy,p,x'); } catch(e) { return false; } })(), snap && snap.slice(0, 160));
- const KEYS = 'bs,cl,fl,g,lg,nb,nf,ng,sk,sv,wb,wf,wg'.split(','); let ls = await recLS(p);
+ const KEYS = 'bs,cl,fl,g,lg,nb,nf,ng,sk,sv,wb,wf,wg,tr'.split(',');   /* tr: 47e */ let ls = await recLS(p);
  ok('the record file gained no field in this build', Object.keys(ls).every(k => KEYS.includes(k)) && ls.nb == 40 && ls.wb == 6 && ls.sk == 'crown', ls);
  await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
  await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); B = await box(p); r = await H('return g');
