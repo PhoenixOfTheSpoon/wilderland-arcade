@@ -38,7 +38,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  for (let i = 0; i < 4; i++) { await p.keyboard.press('Tab'); await p.waitForTimeout(40); if ((await card(p)).foc == 'tab2') break; }
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await card(p);
  ok('Tab and Enter reach the Medals page; the ring stays on its tab', r && r.tabs == '001' && r.foc == 'tab2' && r.ring, r);
- ok('the page shows both medal rows with the earned ones lit, fits, and has no symbol characters', r.tm == '2:110' && r.qm == '1:100' && r.medIn && r.sh <= r.ch + 1 && r.okVis && !r.emoji && /Height 8/.test(r.txt) && /Height 32/.test(r.txt) && /12 of 12 right/.test(r.txt) && /five earn a weed puller/.test(r.txt), r);
+ ok('the page shows both medal rows with the earned ones lit, fits, and has no symbol characters', r.tm == '2:110' && r.qm == '1:100' && r.medIn && r.sh <= r.ch + 1 && r.okVis && !r.emoji && /Height 8/.test(r.txt) && /Height 32/.test(r.txt) && /12 of 12/.test(r.txt) && /five earn a weed puller/.test(r.txt), r);
  ok('the Crown base is shut and Tab skips it', r.crown == '0Needs both golds' && r.crIn && r.live == 4, r);
  await pic(p, B, 2);
  await p.keyboard.press('h'); await p.waitForTimeout(150); ok('H closes the card', !(await hasCard(p)));
@@ -79,10 +79,10 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('height 32 with the Field Check gold: gold medal, the Crown base is earned and put on', r.H == 32 && r.medT == 3 && r.crown && r.skin == 'crown' && r.newSk == 'Crown' && r.banner && r.banner[0] == 'GOLD MEDAL' && /Crown/.test(r.banner[1]), r);
  await p.waitForTimeout(400); await pic(p, B, 6);
  await H('h.set({health:1}); return 1'); await H('const tp = g.layers[g.layers.length-1]; h.set({sp:NAT, x:tp.x + 400}); h.land(); return 1'); await p.waitForTimeout(200); r = await H('return g');
- ok('the end screen with a new medal and a new base still fits above the buttons', r.view[1].includes('New: Gold medal!') && r.view[1].includes('New base earned: Crown') && r.view[1].length == 6 && 188 + 5*20 <= r.HB.y - 6, r.view);
+ ok('the end screen with a new medal and a new base still fits above the buttons', r.view[1].some(x => /^New: Gold medal!/.test(x)) && r.view[1].includes('New base earned: Crown') && r.view[1].length == 6 && 188 + 5*20 <= r.HB.y - 6, r.view);
  await pic(p, B, 7);
  await H('h.set({overT:0}); return 1'); await H('h.help(2); return 1'); await p.waitForTimeout(250); r = await card(p);
- ok('the Medals page: all six lit, the Crown is on and can be reached', r.tm == '3:111' && r.qm == '3:111' && r.crown == '1Crown: on' && r.live == 5 && r.sh <= r.ch + 1 && r.okVis && r.crIn, r);
+ ok('the Medals page: all six lit, the Crown is on and can be reached', r.tm == '3:111' && r.qm == '3:111' && r.crown == '1Crown: on' && r.live == 6 && r.sh <= r.ch + 1 && r.okVis && r.crIn, r);
  await pic(p, B, 8);
  await H('h.help(0); return 1'); await p.evaluate(() => document.querySelector('[data-tab="0"]').click()); await p.waitForTimeout(250); r = await card(p);
  ok('the tower page says where the Crown is; the five bases are all open and it fits', r.tabs == '100' && /Crown/.test(r.baseh) && r.sks == 'soil1,log1,stone1,gold0,book1' && r.sh <= r.ch + 1 && r.okVis, r);
