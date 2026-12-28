@@ -90,7 +90,9 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
   // 41d: a continued run counts 3, 2, 1 first; after a Sky Dash the same press dashes again
   const begin = () => { if (helpOpen || overT > 0) return; if (dashOver) { beginDash(); return; } if (dayOver) { beginDaily(); return; } if (starOver) { beginStar(); return; } const cont = __skip; dash = false; daily = false; star = false; reset(); st = 'play'; paused = false; cntT = cont ? 1.5 : 0; trail.length = 0; pend = null; badSnap = null; };
 
-  const fresh = () => { p = {x:w/2, y:h-80, vx:0, vy:-560, face:1}; chutes = A.U('life'); const J = 1 + .05*A.U('spring'); jumpN = -580*J; jumpS = -980*J; plats = []; camY = 0; score = 0; coins = 0; parts = []; runStart();
+  // 48a: auto-jump on or off (one choice for Classic and Skyward, saved on this device)
+  let jumpWant = 0, stand = null, autoBtn = null; const auto = () => A.bounceAuto(), setAuto = v => { A.bounceAuto(v); paintAuto(); A.sfx('blip'); }, paintAuto = () => { if (!autoBtn) { autoBtn = document.createElement('button'); autoBtn.type = 'button'; autoBtn.dataset.gp = 'autojump'; autoBtn.style.cssText = 'position:absolute;left:10px;top:10px;z-index:3;border:2.5px solid #121313;border-radius:999px;padding:7px 12px;font:800 12px ' + A.font + ';color:#121313;cursor:pointer'; autoBtn.onpointerdown = e => e.stopPropagation(); autoBtn.onclick = e => { e.stopPropagation(); setAuto(!auto()); autoBtn.blur(); }; wrap.appendChild(autoBtn); } autoBtn.textContent = 'Auto-jump: ' + (auto() ? 'on' : 'off') + (matchMedia('(pointer: coarse)').matches ? '' : ' (J)'); autoBtn.style.background = auto() ? '#D5F367' : '#F9BF01'; };
+  const fresh = () => { stand = null; jumpWant = 0; p = {x:w/2, y:h-80, vx:0, vy:-560, face:1}; chutes = A.U('life'); const J = 1 + .05*A.U('spring'); jumpN = -580*J; jumpS = -980*J; plats = []; camY = 0; score = 0; coins = 0; parts = []; runStart();
     for (let i = 0; i < 12; i++) addPlat(h - 40 - i*50); plats[0].x = w/2 - 40; plats[0].kind = 'n'; };
   const reset = () => { if (__skip) { __skip = false; return; } fresh(); api.score(0); };
   // SKY DASH: the same sky and the same hopper, 60 seconds, no Parachutes and no question. It never calls api.score, api.over, the stat or the Learning quiz, and it is never the saved game.
@@ -115,13 +117,14 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
   const addPlat = y => { const lvl = Math.max(0, -y)/1500, r = rnd(); const kind = r < Math.min(.25, .05+lvl*.04) ? 'm' : r < Math.min(.4, .1+lvl*.05) ? 'b' : r < .5 ? 's' : 'n';
     plats.push({x: 20 + rnd()*(w-120), y, w: Math.max(52, 84 - lvl*6), kind, vx: kind=='m' ? (60+lvl*20)*(rnd()<.5?-1:1) : 0, broke:false, coin: rnd() < .18}); };
   const offK = A.keys(e => { if (e.type == 'keydown') { keys[e.key] = true; if (e.key.length == 1) keys[e.key.toLowerCase()] = true;   /* 41d: A and D work with Caps Lock on */
-    if (e.repeat) return;   /* a held key never starts, pauses or goes on */ const sp = e.key == ' ' || e.key == 'Enter';
-    if (st == 'play') { if (e.key == ' ') setPause(!paused); else if (paused && e.key == 'Enter') setPause(false); else if (paused && (e.key == 'g' || e.key == 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) giveUp();   /* 46m: read inside this game only, on the pause screen of a side game */ return; }
+    if (e.repeat) return;   /* a held key never starts, pauses or goes on */ const sp = e.key == ' ' || e.key == 'Enter'; if ((e.key == 'j' || e.key == 'J') && (st != 'play' || paused) && st != 'quiz' && !helpOpen) { setAuto(!auto()); return; }
+    if (st == 'play') { if ((e.key == 'p' || e.key == 'P') && !auto()) { setPause(!paused); return; } if (e.key == ' ' && !paused && !auto()) { jumpWant = .16; return; } if (e.key == ' ') setPause(!paused); else if (paused && e.key == 'Enter') setPause(false); else if (paused && (e.key == 'g' || e.key == 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) giveUp();   /* 46m: read inside this game only, on the pause screen of a side game */ return; }
     if (st != 'quiz') { if (sp) begin(); else if ((e.key == 'x' || e.key == 'X') && !helpOpen && !__skip) { if (dashOver) backToClimb(); else beginDash(); } else if ((e.key == 'c' || e.key == 'C') && !helpOpen && !__skip) { if (dayOver) backToClimb(); else beginDaily(); } else if ((e.key == 'v' || e.key == 'V') && !helpOpen && !__skip) { if (starOver) backToClimb(); else beginStar(); } else if ((e.key == 'h' || e.key == 'H') && !helpOpen) openHelp(0);   /* 44z: V is the Star Catch, H the card */ } } });
   const ku = e => { keys[e.key] = false; if (e.key.length == 1) keys[e.key.toLowerCase()] = keys[e.key.toUpperCase()] = false; }; window.addEventListener('keyup', ku);
   c.addEventListener('pointerdown', e => { if (st == 'quiz' || helpOpen) return; const q = pt(c, e, w, h), inB = R => q.x >= R.x && q.x <= R.x + R.w && q.y >= R.y && q.y <= R.y + R.h;
     if (st != 'play') { if (inB(HB)) { openHelp(0); return; } if (inB(MB)) { openHelp(4); return; } if (!__skip && inB(DB)) { if (dashOver) backToClimb(); else beginDash(); return; } if (!__skip && inB(YB)) { if (dayOver) backToClimb(); else beginDaily(); return; } if (!__skip && inB(SB)) { if (starOver) backToClimb(); else beginStar(); return; } begin(); return; }
     if (paused) { if ((star || dash) && inB(GB)) { giveUp(); return; } setPause(false); return; } if (Math.hypot(q.x - PB.x, q.y - PB.y) <= PB.r + 6) { setPause(true); return; }
+    if (!auto()) jumpWant = .16;   /* 48a: every tap is a jump when auto-jump is off */
     if (pid != null && e.pointerId != pid) return;   /* 41d: one finger steers; a second finger does not take over and lifting it changes nothing */
     pid = e.pointerId; try { c.setPointerCapture(pid); } catch(_) {} dragX = q.x; });
   c.addEventListener('pointermove', e => { if (dragX != null && e.pointerId == pid) dragX = pt(c, e, w, h).x; });
@@ -226,7 +229,7 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
     if (st == 'over' && dashOver) { overlay('TIME IS UP', ['Height ' + A.fmt(top) + (newDash ? '  (your best dash yet)' : ''), 'Best dash ' + A.fmt(rn('db')) + '  \u00b7  ' + coins + (coins == 1 ? ' coin' : ' coins'), newTr ? 'New trail: ' + newTr + '!' : '', mdLine(), overT > 0 ? '' : (TOUCH ? 'Tap to dash again' : 'Tap or press Space to dash again')].filter(Boolean), newTr || newDash || newMd ? '#F6E3A1' : null); return; }
     if (st == 'over' && starOver) { overlay('ALL ' + STAR_GOAL + ' STARS!', [tfmt(starMs) + (newStar ? '  (your best time yet)' : '') + '  \u00b7  ' + MED[starMed] + ' medal', 'Best time ' + tfmt(rn('kb')) + '  \u00b7  ' + A.fmt(rn('kn')) + (rn('kn') == 1 ? ' catch finished' : ' catches finished'), mdLine(), overT > 0 ? '' : (TOUCH ? 'Tap to catch again' : 'Tap or press Space to catch again')].filter(Boolean), newStar || starMed == 3 ? '#F6E3A1' : null); medalAt(g, w/2, newMd ? 88 : 96, newMd ? 18 : 20, MEDC[starMed]); return; }
     if (st == 'over' && dayOver) { overlay('DAILY SKY', ['Height ' + A.fmt(top) + (newDay ? '  (your best today)' : '') + '  \u00b7  ' + dflag + ' of 3 flags', "Today's best " + A.fmt(dayBest()) + '  \u00b7  best ever ' + A.fmt(rn('yb')), mdLine(), overT > 0 ? '' : (TOUCH ? 'Tap to climb it again' : 'Tap or press Space to climb it again')].filter(Boolean), newDay || newMd ? '#F6E3A1' : null); return; }
-    if (st == 'ready') overlay('BOUNCE UP', __skip ? ['Saved game', TOUCH ? 'Tap to continue' : 'Tap or press Space to continue'] : ['The hopper bounces by itself.', TOUCH ? 'Hold a finger where you want it to go.' : 'Steer with the arrow keys or A and D,', TOUCH ? 'Climb as high as you can and grab the coins.' : 'or hold the mouse where you want it to go.', TOUCH ? 'Tap to start' : 'Tap or press Space to start']);
+    if (st == 'ready') overlay('BOUNCE UP', __skip ? ['Saved game', TOUCH ? 'Tap to continue' : 'Tap or press Space to continue'] : [auto() ? 'The hopper bounces by itself.' : TOUCH ? 'Tap to jump.' : 'Space jumps. P pauses.', TOUCH ? 'Hold a finger where you want it to go.' : 'Steer with the arrow keys or A and D,', TOUCH ? 'Climb as high as you can and grab the coins.' : 'or hold the mouse where you want it to go.', TOUCH ? 'Tap to start' : 'Tap or press Space to start']);
     if (st == 'over') overlay('YOU FELL!', [A.fmt(score)+' points' + (newBest ? '  (your best yet)' : ''), 'Height '+A.fmt(top)+'  ·  '+coins+(coins == 1 ? ' coin' : ' coins')+'  ·  '+springs+(springs == 1 ? ' spring' : ' springs'), newCo ? 'New costume: '+newCo+'!' : '', mdLine(), overT > 0 ? '' : (TOUCH ? 'Tap to bounce again' : 'Tap or press Space to bounce again')].filter(Boolean), newCo || newBest || newMd ? '#F6E3A1' : null); };
 
   // ---- How to play card (rules, platforms, records, costumes) ----
@@ -255,7 +258,7 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
       b.append(pic(96, 34, q => platAt(q, {x:22, y:17, w:52, kind:k}, 0)), mk('div', 'font-size:11.5px;font-weight:700;line-height:1.1', n), mk('div', 'font-size:10px;font-weight:600;line-height:1.15', d)); prow.appendChild(b); });
     pg0.appendChild(prow);
     pg0.appendChild(mk('div', 'height:6px'));
-    line('Pause.', (TOUCH ? 'Tap the round button at the bottom right.' : 'Press Space or the round button at the bottom right.') + ' The run also pauses when you look at another window. It counts 3, 2, 1 before it goes on. In a Sky Dash or a Star Catch the pause screen has a Give up button.');
+    line('Pause.', (TOUCH ? 'Tap the round button at the bottom right.' : 'Press ' + (auto() ? 'Space' : 'P') + ' or the round button at the bottom right.') + ' The run also pauses when you look at another window. It counts 3, 2, 1 before it goes on. In a Sky Dash or a Star Catch the pause screen has a Give up button.');
     line('Sky Dash.', 'Opens when your best height is ' + DASH_NEED + '. You get 60 seconds to climb as high as you can. A coin adds 1 second. A fall takes 3 seconds and puts you back in the sky. It keeps its own best, pays no tickets and is never the saved game.');
     pgc = pg1;
     head('Your records on this device');
@@ -330,6 +333,7 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
   window.addEventListener('keydown', helpKey, true);
 
   const offL = A.loop(dt => { t += dt; banT = Math.max(0, banT - dt); if (banT <= 0 && banQ.length && st == 'play') { const q = banQ.shift(); banner(q[0], q[1]); } overT = Math.max(0, overT - dt); chuteT = Math.max(0, chuteT - dt);
+    if (!autoBtn) paintAuto(); { const v = (st != 'play' || paused) && st != 'quiz' && !helpOpen ? 'block' : 'none'; if (autoBtn.style.display != v) autoBtn.style.display = v; }
     for (const q of pops) { q.t -= dt; q.y -= 40*dt; } for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
     if (plats) for (const q of plats) if (q.sq > 0) q.sq = Math.max(0, q.sq - dt);
     if (cntT > 0 && !paused) cntT = Math.max(0, cntT - dt);
@@ -338,10 +342,13 @@ A.register('bounce', { mount(host, api){ if (A.bounceMode && !api._classic) { co
       if (dragX != null) p.vx += Math.max(-1, Math.min(1, (dragX - p.x)/60)) * 2600*dt; else p.vx += ax * 2200*dt;
       p.vx *= Math.pow(.02, dt); p.vx = Math.max(-420, Math.min(420, p.vx)); if (p.vx) p.face = Math.sign(p.vx);
       p.x += p.vx*dt; if (p.x < -14) p.x = w+14; if (p.x > w+14) p.x = -14;
-      p.vy += 1300*dt; const oy = p.y; p.y += p.vy*dt;
+      // 48a (Jonah: "make it so you can turn off autojump and use space as jump"): with auto-jump off the hopper stands on a platform until Space or a tap; springs still throw it up by themselves
+      if (jumpWant > 0) jumpWant -= dt; if (stand && (stand.broke || !plats.includes(stand) || p.x <= stand.x - 8 || p.x >= stand.x + stand.w + 8 || auto())) { if (auto() && plats.includes(stand)) jumpWant = .1; else stand = null; }
+      if (stand) { if (stand.kind == 'm') p.x += stand.vx*dt; p.y = stand.y - 16; p.vy = 0; if (jumpWant > 0 || keys[' ']) { const q = stand; stand = null; jumpWant = 0; p.vy = jumpN; A.tone(420,.06,'triangle',.04); onBounce(q); } } else p.vy += 1300*dt; const oy = p.y; p.y += p.vy*dt;
       for (const q of plats) { if (q.kind == 'm') { q.x += q.vx*dt; if (q.x < 8 || q.x + q.w > w-8) q.vx *= -1; }
         if (p.vy > 0 && !q.broke && oy+16 <= q.y && p.y+16 >= q.y && p.x > q.x-8 && p.x < q.x+q.w+8) {
           if (q.kind == 'b') { q.broke = true; A.tone(180,.08,'square',.03); onBreak(q); continue; }
+          if (q.kind != 's' && !auto() && !(jumpWant > 0) && !keys[' ']) { stand = q; p.vy = 0; p.y = q.y - 16; q.sq = .22; continue; } jumpWant = 0;
           p.vy = q.kind == 's' ? jumpS : jumpN; A.tone(q.kind=='s'?700:420,.06,'triangle',.04); onBounce(q); if (!low()) for (let i=0;i<6;i++) parts.push({x:p.x, y:q.y, vx:(Math.random()-.5)*160, vy:-Math.random()*80, t:.4, col:'#fff'}); } }
       for (const q of plats) if (q.coin && Math.hypot(p.x-(q.x+q.w/2), p.y-(q.y-22)) < 22 + 14*A.U('magnet')) { q.coin = false; coins++; A.sfx('coin'); onCoin(q); }
       if (p.y < camY + h*.4) camY = p.y - h*.4;

@@ -8,6 +8,8 @@
 'use strict';
 const A = window.Arcade; if (!A) return;
 const KEY = 'wl-sky-preview', LIVE = true;   /* LIVE: Skyward is open to everybody since build 23r. Set false to hide the picker again (admins can still preview with the switch below) */
+// 48a: auto-jump, for both modes: on (as always) or off (Space or a tap jumps)
+A.bounceAuto = v => { if (v === undefined) { try { return localStorage.getItem('wl-bounce-auto') != '0'; } catch (e) { return true; } } try { localStorage.setItem('wl-bounce-auto', v ? '1' : '0'); } catch (e) {} return !!v; };
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e) { return null; } };
 const shown = () => LIVE || ls(KEY) == '1';
 const FILES = ['music-bounce.js', 'bounce-rpg-core.js', 'bounce-rpg-skills.js', 'bounce-rpg-zones.js', 'bounce-rpg-story.js', 'bounce-rpg-combat.js', 'bounce-rpg-windy.js', 'bounce-rpg-high.js', 'music-bounce2.js', 'bounce-rpg-abil.js', 'bounce-rpg-boss.js', 'bounce-rpg-journal.js', 'bounce-rpg-map.js', 'bounce-rpg.js'];
@@ -33,6 +35,7 @@ A.bounceMode = (host, api, def) => {
     box.appendChild(el('div', 'font:600 13px ' + (A.font || 'sans-serif') + ';color:' + INK + ';margin-bottom:10px', 'Pick a mode (keys 1 and 2 work too)'));
     box.appendChild(card('Classic', 'Hop from cloud to cloud, as high as you can', '#ffffff', classic));
     box.appendChild(card('Skyward', 'A big sky to explore: levels, gear and a story', '#F9BF01', skyward));
+    { const b = el('button', 'display:inline-block;margin:8px auto 0;padding:9px 16px;border:3px solid ' + INK + ';border-radius:999px;color:' + INK + ';font:800 14px ' + (A.font || 'sans-serif') + ';cursor:pointer'), q = () => { const v = A.bounceAuto(); b.textContent = v ? 'Auto-jump: on' : 'Auto-jump: off (Space jumps)'; b.style.background = v ? '#D5F367' : '#ffffff'; }; b.type = 'button'; b.dataset.gp = 'autojump-pick'; b.onclick = () => { A.bounceAuto(!A.bounceAuto()); q(); b.blur(); }; q(); box.appendChild(b); }
     box.appendChild(el('div', 'font:600 13px ' + (A.font || 'sans-serif') + ';color:' + INK + ';min-height:18px;margin-top:8px', '')).setAttribute('data-note', '1');
     host.appendChild(box); window.addEventListener('keydown', key); }
   return () => { dead = true; clear(); try { off && off(); } catch(e) { console.error('[bounce] close failed', e); } };

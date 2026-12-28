@@ -347,6 +347,7 @@ const WLMusic = {
   prev(){ if (track != 'player' || !queue.length) return; for (let k = 0; k < queue.length; k++) { qi = (qi - 1 + queue.length) % queue.length; if (idOk(queue[qi])) break; } saveQ(); songC = null; sstep = 0; stop(); run(); },
   _state: () => ({tk:tk(), track, gm, mood:baseMood, file:fileNow()}),
   audible: () => audible(),
+  tap(){ if (!ctx || !master) return null; if (!this._an) { this._an = ctx.createAnalyser(); this._an.fftSize = 1024; this._an.smoothingTimeConstant = .55; master.connect(this._an); } return this._an; },   /* 48a: neon.js listens here; nothing is heard through it */
   intensity(x){ if (x == null) return inten; intenTo = Math.max(0, Math.min(1, +x || 0)); intenAt = performance.now(); return inten; }, adaptive: () => adaptOn, setAdaptive(v){ adaptOn = !!v; try { localStorage.setItem('wl-music-adapt', adaptOn ? 'on' : 'off'); } catch(e){} },
   colours: () => Object.keys(COL), _note: (type, secs) => { if (!ensure()) return false; note(440, ctx.currentTime + .05, secs || .4, type, .008, .1); return true; },
   _rec: () => ({k:recS ? recS.k : '', load:String(RB[moodName] && RB[moodName].duration || RB[moodName] || ''), at:recS ? (recS.off + ctx.currentTime - recS.t0) % REC[recS.k].dur : 0, gain:recS ? recS.g.gain.value : 0}),
