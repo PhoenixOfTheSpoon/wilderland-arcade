@@ -29,19 +29,19 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: three buttons in one row inside the board, Creek Dash locked', r.st == 'ready' && r.mode == 'run' && r.hOpen && !r.dOpen && r.DASH_NEED == 2 && r.HB.x >= 8 && r.HN.x >= r.HB.x + r.HB.w + 6 && r.HD.x >= r.HN.x + r.HN.w + 6 && r.HD.x + r.HD.w <= 552 && r.HB.y == r.HN.y && r.HN.y == r.HD.y, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, ...mid(r.HD))); await W(250); c = await card(p); r = await H('return g');
- ok('the locked Creek Dash button opens its card page and starts nothing', c && c.tabs == '0010' && c.lock && !c.go && /Opens after 2 Acorn Hunts\. You have finished 1\./.test(c.txt) && /1,500 metres/.test(c.txt) && /a lower time is better/.test(c.txt) && /pays no points or tickets/.test(c.txt) && /C or the third button/.test(c.txt) && c.drec == 'none yet|0|0' && /3 finished dashes\. You have 0\./.test(c.river) && !c.bad && r.st == 'ready' && r.mode == 'run', c);
+ ok('the locked Creek Dash button opens its card page and starts nothing', c && c.tabs == '00100' && c.lock && !c.go && /Opens after 2 Acorn Hunts\. You have finished 1\./.test(c.txt) && /1,500 metres/.test(c.txt) && /a lower time is better/.test(c.txt) && /pays no points or tickets/.test(c.txt) && /C or the third button/.test(c.txt) && c.drec == 'none yet|0|0' && /3 finished dashes\. You have 0\./.test(c.river) && !c.bad && r.st == 'ready' && r.mode == 'run', c);
  ok('the Creek Dash page fits without scrolling, three pictures, three tabs on one line', c && c.sh <= c.ch + 1 && c.okVis && c.pics == 3 && new Set(c.tabR.split(',')).size == 1, c && {sh:c.sh, ch:c.ch, t:c.tabR});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  // ---- Tab inside the card ----
  await W(300); await p.keyboard.press('Tab'); c = await card(p); ok('Tab goes to the first button of the card, with a ring', c.foc == 'help' && /solid 3px/.test(c.ring), c);
  await p.keyboard.press('Shift+Tab'); c = await card(p); ok('Shift+Tab from the first goes to Got it (it stays in the card)', c.foc == 'tr-ok', c);
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('Tab walks on: the second tab', c.foc == 'hunt', c);
- await W(200); await p.keyboard.press('Enter'); await W(250); c = await card(p); ok('Enter presses the tab in the ring, the card stays and the ring stays on it', c && c.tabs == '0100' && c.foc == 'hunt', c);
- await p.keyboard.press('Shift+Tab'); await W(450); await p.keyboard.press(' '); await W(250); c = await card(p); ok('Space presses a tab too: How to play, six coats on one line, it fits', c && c.tabs == '1000' && c.foc == 'help' && c.sks == 'rust1,moss1,dusk0,gold0,frost0,river0' && Math.max(...c.skR.split(',')) - Math.min(...c.skR.split(',')) <= 3 && c.sh <= c.ch + 1 && /3 dashes/.test(c.txt) && /150 hunt acorns/.test(c.txt) && !c.bad, c);
+ await W(200); await p.keyboard.press('Enter'); await W(250); c = await card(p); ok('Enter presses the tab in the ring, the card stays and the ring stays on it', c && c.tabs == '01000' && c.foc == 'hunt', c);
+ await p.keyboard.press('Shift+Tab'); await W(450); await p.keyboard.press(' '); await W(250); c = await card(p); ok('Space presses a tab too: How to play, six coats on one line, it fits', c && c.tabs == '10000' && c.foc == 'help' && c.sks == 'rust1,moss1,dusk0,gold0,frost0,river0' && Math.max(...c.skR.split(',')) - Math.min(...c.skR.split(',')) <= 3 && c.sh <= c.ch + 1 && /3 dashes/.test(c.txt) && /150 hunt acorns/.test(c.txt) && !c.bad, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
- { const seen = []; for (let i = 0; i < 7; i++) { await p.keyboard.press('Tab'); seen.push((await card(p)).foc); } ok('Tab skips the locked coats and comes round again', seen.join(',') == 'hunt,dash,med,rust,moss,tr-ok,help', seen); }
+ { const seen = []; for (let i = 0; i < 8; i++) { await p.keyboard.press('Tab'); seen.push((await card(p)).foc); } ok('Tab skips the locked coats and comes round again', seen.join(',') == 'hunt,dash,med,day,rust,moss,tr-ok,help', seen); }
  await p.keyboard.press('Escape'); await W(200); ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
- await p.keyboard.press('c'); await W(250); c = await card(p); r = await H('return g'); ok('C while it is locked opens the same page', c && c.tabs == '0010' && c.lock && r.mode == 'run', c); await p.keyboard.press('Escape'); await W(200);
+ await p.keyboard.press('c'); await W(250); c = await card(p); r = await H('return g'); ok('C while it is locked opens the same page', c && c.tabs == '00100' && c.lock && r.mode == 'run', c); await p.keyboard.press('Escape'); await W(200);
  // ---- Trail Runner: a jump pressed during READY is kept ----
  await p.keyboard.press(' '); await W(300); await H('h.set({clear:1}); return 1'); r = await H('return g');
  ok('Space starts a run of Trail Runner as before', r.st == 'play' && r.mode == 'run' && r.speed > 200 && r.speed < 330 && r.lives >= 1, r);
@@ -127,7 +127,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await HM('h.set({clear:1, dDist:14995}); return 1'); await q.waitForTimeout(1200); r = await HM('return g'); ok('phone: the dash ends at the gate', r.st == 'over' && r.rec.dg == 1, r);
  if (shot) await q.screenshot({path:shot.replace('.png','-15.png')});
  await q.touchscreen.tap(...at(B, ...mid(r.HB))); await q.waitForTimeout(500); await q.tap('[data-tab=dash]'); await q.waitForTimeout(300); c = await card(q);
- ok('phone: the Creek Dash page sits inside the screen and speaks of the button, not of C', c && c.l >= -1 && c.r <= c.iw + 1 && /The third button on the start/.test(c.txt) && !/C or the/.test(c.txt) && c.okVis && c.tabs == '0010', c);
+ ok('phone: the Creek Dash page sits inside the screen and speaks of the button, not of C', c && c.l >= -1 && c.r <= c.iw + 1 && /The third button on the start/.test(c.txt) && !/C or the/.test(c.txt) && c.okVis && c.tabs == '00100', c);
  if (shot) await q.screenshot({path:shot.replace('.png','-16.png')});
  ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
  await M.b.close();

@@ -31,14 +31,14 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // ---- the Medals page ----
  await p.mouse.click(...at(B, ...mid(r.HB))); await W(500); c = await card(p);
- ok('the card has four tabs on one line and How to play still fits with its six coats', c && c.tabs == '1000' && Math.max(...c.tabR.split(',')) - Math.min(...c.tabR.split(',')) <= 3 && c.tabW && c.sks == 'rust1,moss1,dusk0,gold0,frost0,river0' && c.sh <= c.ch + 1, c);
+ ok('the card has four tabs on one line and How to play still fits with its six coats', c && c.tabs == '10000' && Math.max(...c.tabR.split(',')) - Math.min(...c.tabR.split(',')) <= 3 && c.tabW && c.sks == 'rust1,moss1,dusk0,gold0,frost0,river0' && c.sh <= c.ch + 1, c);
  await p.click('[data-tab=med]'); await W(300); c = await card(p);
- ok('the Medals tab: three rows with the record and the medals held', c && c.tabs == '0001' && c.md == 'r2:5200:110 h1:90:100 d1:4600:100' && c.pics == 9, c);
+ ok('the Medals tab: three rows with the record and the medals held', c && c.tabs == '00010' && c.md == 'r2:5200:110 h1:90:100 d1:4600:100' && c.pics == 9, c);
  ok('it names every limit, the points and the Ember coat', c && /Bronze: 1,500 points/.test(c.txt) && /Gold: 12,000 points/.test(c.txt) && /Silver: 140 acorns/.test(c.txt) && /Bronze: 52\.00 s or less/.test(c.txt) && /Gold: 38\.00 s or less/.test(c.txt) && /Best: 46\.00 s\. You hold bronze\./.test(c.txt) && /Best: 5,200 points\. You hold silver\./.test(c.txt) && c.pts == '4' && /Medal points: 4 of 9/.test(c.ptsTxt) && /5 points earn the Ember coat/.test(c.ptsTxt) && /pay no points or tickets/.test(c.txt) && c.sks == 'ember0', c);
  ok('the Medals page fits without scrolling, nothing spills, no symbol characters', c && c.sh <= c.ch + 1 && c.okVis && c.mdIn && !c.bad, c && {sh:c.sh, ch:c.ch, in:c.mdIn});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=ember]', {force:true}); await W(150); ok('the shut Ember coat cannot be picked', (await H('return g.coat')) == 'moss' && (await lsRec(p)) == JSON.stringify(OLD));
- { const seen = []; for (let i = 0; i < 6; i++) { await p.keyboard.press('Tab'); seen.push((await card(p)).foc); } ok('Tab walks the four tabs and Got it and skips the shut coat', seen.join(',') == 'help,hunt,dash,med,tr-ok,help', seen); }
+ { const seen = []; for (let i = 0; i < 7; i++) { await p.keyboard.press('Tab'); seen.push((await card(p)).foc); } ok('Tab walks the four tabs and Got it and skips the shut coat', seen.join(',') == 'help,hunt,dash,med,day,tr-ok,help', seen); }
  await p.keyboard.press('Escape'); await W(200); ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  // ---- Trail Runner: the medal score is said once, the medal comes with the record ----
  await p.keyboard.press(' '); await W(300); await H('h.set({clear:1}); return 1'); r = await H('return g');
@@ -57,7 +57,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
  await W(300); await p.click('[data-tab=help]'); await W(450); await p.click('[data-sk=moss]'); await W(450); ok('an old coat can still be picked', (await H('return g.coat')) == 'moss');
  await p.click('[data-tab=med]'); await W(450); c = await card(p); ok('then the page says to press it', /press it to put it on/.test(c.ptsTxt), c.ptsTxt); await p.click('[data-sk=ember]'); await W(300);
- c = await card(p); ok('and the Ember coat is picked on the Medals page, the card stays there', (await H('return g.coat')) == 'ember' && c && c.tabs == '0001' && JSON.parse(await lsRec(p)).sk == 'ember', c);
+ c = await card(p); ok('and the Ember coat is picked on the Medals page, the card stays there', (await H('return g.coat')) == 'ember' && c && c.tabs == '00010' && JSON.parse(await lsRec(p)).sk == 'ember', c);
  await p.keyboard.press('Escape'); await W(300);
  // ---- Acorn Hunt ----
  const m0 = await money();
@@ -108,7 +108,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: the start screen with the old record', r.st == 'ready' && r.med.join() == '2,1,1' && B.x >= -1 && B.x + B.w <= B.iw + 1, {B});
  if (shot) await q.screenshot({path:shot.replace('.png','-15.png')});
  await q.touchscreen.tap(...at(B, ...mid(r.HB))); await q.waitForTimeout(500); await q.tap('[data-tab=med]'); await q.waitForTimeout(300); c = await card(q);
- ok('phone: the Medals page sits inside the screen, four tabs on one line, nothing spills', c && c.l >= -1 && c.r <= c.iw + 1 && c.okVis && c.tabs == '0001' && new Set(c.tabR.split(',')).size == 1 && c.mdIn && c.md == 'r2:5200:110 h1:90:100 d1:4600:100', c);
+ ok('phone: the Medals page sits inside the screen, four tabs on one line, nothing spills', c && c.l >= -1 && c.r <= c.iw + 1 && c.okVis && c.tabs == '00010' && new Set(c.tabR.split(',')).size == 1 && c.mdIn && c.md == 'r2:5200:110 h1:90:100 d1:4600:100', c);
  if (shot) await q.screenshot({path:shot.replace('.png','-16.png')});
  ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
  await M.b.close();
