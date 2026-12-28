@@ -42,7 +42,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(150); c = await card(p); ok('Shift+Tab goes back to the first tab', c.foc == 'tab0', c.foc);
  await key(p, ' ', 220); c = await card(p); r = await H('return g'); ok('Space presses it: the first page again, still open', c && r.helpPg == 0 && c.foc == 'tab0', c && c.foc);
- await key(p, 'Tab'); await key(p, 'Tab'); c = await card(p); ok('Tab reaches the first look', c.foc == 'sk-plain', c.foc);
+ await key(p, 'Tab'); await key(p, 'Tab'); await key(p, 'Tab'); /* 47k: a third tab */ c = await card(p); ok('Tab reaches the first look', c.foc == 'sk-plain', c.foc);
  await key(p, 'Enter', 220); c = await card(p); r = await H('return g'); ok('Enter puts the look on, the card stays', c && r.skin == 'plain' && (await lsRec(p)).sk == 'plain' && c.foc == 'sk-plain', r.skin);
  await key(p, 'Tab'); await key(p, ' ', 220); c = await card(p); r = await H('return g'); ok('Tab and Space: the Red Scarf', c && r.skin == 'scarf' && c.foc == 'sk-scarf', [r.skin, c && c.foc]);
  await key(p, 'Tab'); c = await card(p); ok('locked looks are skipped: next is Got it', c.foc == 'pl-ok', c.foc);

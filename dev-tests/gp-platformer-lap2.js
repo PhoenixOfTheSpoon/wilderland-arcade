@@ -32,7 +32,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('start screen: the High Trail is locked', r.st == 'ready' && !r.open && !r.trail && r.alt, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.TB.x + r.TB.w/2, r.TB.y + r.TB.h/2)); await p.waitForTimeout(250); let c = await card(p); r = await H('return g');
- ok('locked: the button opens the card on its High Trail page, which says how to open it; no game starts', c && r.helpPg == 1 && r.st == 'ready' && /finished 3 levels of Mossy Leap \(0 of 3 so far\)/.test(c.txt) && /Bramble bugs/.test(c.txt) && /Spring caps/.test(c.txt) && /no points or tickets/.test(c.txt) && c.tabs == 2 && !c.emoji, c);
+ ok('locked: the button opens the card on its High Trail page, which says how to open it; no game starts', c && r.helpPg == 1 && r.st == 'ready' && /finished 3 levels of Mossy Leap \(0 of 3 so far\)/.test(c.txt) && /Bramble bugs/.test(c.txt) && /Spring caps/.test(c.txt) && /no points or tickets/.test(c.txt) && c.tabs == 3 && !c.emoji, c);   /* 47k: a third tab, Medals */
  ok('the High Trail page fits without scrolling and shows four empty records', c && c.sh <= c.ch + 1 && c.okVis && c.recs == 'tb=0|tl=0|ts=0|tg=0', c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(150); c = await card(p);

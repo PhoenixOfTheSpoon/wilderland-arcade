@@ -40,7 +40,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await key(p, 'k'); c = await card(p);
  ok('the first page fits, six looks on one line inside their buttons, the Crown says what it needs', c && c.sh <= c.ch + 1 && c.okVis && c.oneRow && c.lookFit && c.looks == 'plain1,scarf1,cap0,gold0,hat1,crown0' && /Gold medal/.test(c.lookTxt) && /Snow Hat and the Crown/.test(c.txt) && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
- for (const want of ['tab0', 'tab1', 'sk-plain', 'sk-scarf', 'sk-hat', 'pl-ok', 'tab0']) { await key(p, 'Tab'); c = await card(p); ok('Tab reaches ' + want + ' (the locked Crown is skipped)', c.foc == want && /217|D9624F/i.test(c.ring), c.foc); }
+ for (const want of ['tab0', 'tab1', 'tab2' /* 47k */, 'sk-plain', 'sk-scarf', 'sk-hat', 'pl-ok', 'tab0']) { await key(p, 'Tab'); c = await card(p); ok('Tab reaches ' + want + ' (the locked Crown is skipped)', c.foc == want && /217|D9624F/i.test(c.ring), c.foc); }
  await key(p, 'Tab'); await key(p, 'Enter', 240); c = await card(p); r = await H('return g');
  ok('the High Trail page fits and shows the medals: silver held, the stars as before', c && r.helpPg == 1 && c.sh <= c.ch + 1 && c.okVis && c.medal == '2' && c.medIn && /Silver medal/.test(c.medTxt) && c.stars == '22221' && c.sum == '9' && /5, 9 and 12 stars are the bronze, silver and gold medal/.test(c.txt) && /gold earns the Crown look/.test(c.txt) && /no points or tickets/.test(c.txt) && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
