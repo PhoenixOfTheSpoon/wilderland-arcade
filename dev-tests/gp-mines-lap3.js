@@ -26,7 +26,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the start screen has a Daily Field button with a drawn padlock; the three buttons sit on one line inside the board', r.t == 'Daily Field' && r.open == '0' && r.lock && r.row && r.inside, r);
  await wshot('0');
  await p.click('[data-gp=ms-daily]'); await p.waitForTimeout(200); r = await card(p);
- ok('locked, the button opens the Daily Field page: it says why, shows a drawn field with the day, has no play button', r && r.page == 'daily' && r.lock && !r.go && r.pic > 140 && r.day == '25' && r.tabs == '0,1,2' && /cleared 3 Minesweeper fields\. You have cleared 0/.test(r.txt) && /12 by 12 tiles with 22 mines/.test(r.txt) && /field of December 25/.test(r.txt) && /nothing to your arcade score or tickets/.test(r.txt) && /today not cleared yet · days cleared 0/.test(r.rec) && (await H('return g')).st == 'ready', r);
+ ok('locked, the button opens the Daily Field page: it says why, shows a drawn field with the day, has no play button', r && r.page == 'daily' && r.lock && !r.go && r.pic > 140 && r.day == '25' && r.tabs == '0,1,2,3' && /cleared 3 Minesweeper fields\. You have cleared 0/.test(r.txt) && /12 by 12 tiles with 22 mines/.test(r.txt) && /field of December 25/.test(r.txt) && /nothing to your arcade score or tickets/.test(r.txt) && /today not cleared yet · days cleared 0/.test(r.rec) && (await H('return g')).st == 'ready', r);
  ok('the Daily Field page fits without scrolling', r && r.sh <= r.ch + 1, r && {sh:r.sh, ch:r.ch});
  await wshot('1');
  await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await card(p);
@@ -98,7 +98,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(750); await p.keyboard.press('h'); await p.waitForTimeout(200); r = await card(p);
  ok('H on a Daily Field end screen opens its page with the records', r && r.page == 'daily' && /today cleared in 1:40 · days cleared 3 · days in a row 1 \(most 2\) · fastest ever 1:00/.test(r.rec) && !r.go && r.sh <= r.ch + 1, r && r.rec);
  await wshot('7');
- await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); for (let i = 0; i < 4; i++) await p.keyboard.press('Tab'); r = await card(p);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); r = await card(p);   /* 47j: one more tab (Medals) */
  ok('on the How to play page Tab reaches the earned flags, and the page still fits with real records', r && r.page == 'how' && r.foc == 'sk-plain' && r.sh <= r.ch + 1 && r.sks == 'plain1,leaf1,camp0,star0,flower0,sun1,crown0', r && {f:r.foc, s:r.sks});
  await p.evaluate(() => document.querySelector('[data-sk=leaf]').focus()); await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await card(p); ok('Enter on a flag picks it and the focus stays on it', (await H('return g')).look == 'leaf' && r.foc == 'sk-leaf', r.foc);
  await p.evaluate(() => document.querySelector('[data-sk=sun]').focus()); await p.keyboard.press('Space'); await p.waitForTimeout(150); ok('Space picks the Sun Flag again', (await H('return g')).look == 'sun');

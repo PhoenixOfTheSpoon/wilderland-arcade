@@ -39,8 +39,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await p.waitForTimeout(200); r = await card(p);
  ok('How to play: seven flags of one height on one line each, the Crown shut, a Maybe mark picture and line, Maybe marks off, and the page fits', r && r.page == 'how' && r.sks == 'plain1,leaf1,camp0,star0,flower1,sun1,crown0' && !r.skOver && r.skH == 1 && /CrownGold medal/.test(r.txt) && /A second flag press leaves a \? on it\./.test(r.txt) && r.note && r.note.ok && /Maybe mark/.test(r.txt) && r.qm == '0' && r.pics && r.sh <= r.ch + 1, r && {s:r.sks, o:r.skOver, h:r.skH, sh:r.sh, ch:r.ch, q:r.qm, p:r.pics, n:r.note, t:r.txt.slice(-420)});
  await wshot('1');
- const seq = []; for (let i = 0; i < 10; i++) { await p.keyboard.press('Tab'); seq.push((await card(p)).foc); }
- ok('Tab goes round the card only: tabs, the Maybe marks switch, the open flags, Got it, and round again', seq.join() == 'tab0,tab1,tab2,ms-qm,sk-plain,sk-leaf,sk-flower,sk-sun,gotit,tab0', seq);
+ const seq = []; for (let i = 0; i < 11; i++) { await p.keyboard.press('Tab'); seq.push((await card(p)).foc); }
+ ok('Tab goes round the card only: tabs, the Maybe marks switch, the open flags, Got it, and round again', seq.join() == 'tab0,tab1,tab2,tab3,ms-qm,sk-plain,sk-leaf,sk-flower,sk-sun,gotit,tab0', seq);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); r = await card(p);
  ok('Shift+Tab walks back to the switch', r.foc == 'ms-qm', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await card(p); s = JSON.parse(await recLS(p));
