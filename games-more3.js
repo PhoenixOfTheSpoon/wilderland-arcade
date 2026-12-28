@@ -2659,6 +2659,7 @@ A.register('farm', { mount(host, api){
   // card tabs, the Glass Frame look. The day itself (crops, times, points, orders, snapshot v:1) is unchanged.
   // 44h (lap 3): orders keep their place on the board (a slot `s` per order), H opens the card (also in a pause), Tab / Enter on the card,
   // the MOON GARDEN (the Greenhouse at night: five crops of its own, every order asks for three, own records `mb` / `mg`, opens after 2 lists), the Moonstone look.
+  // 48b (lap 5): the farm cat (comes after 30 orders sold in all; a switch on the Medals page, `ct`), and a banner queue that no longer drops banners.
   const wrap=document.createElement('div'); wrap.style.cssText='position:relative;width:480px;height:560px;margin:0 auto'; wrap.dataset.gp='fm-wrap'; host.appendChild(wrap);
   const {c,g,w,h} = A.canvas(wrap, 480, 560); c.style.touchAction = 'none';
   const INK='#2B2A26', TAU=Math.PI*2, TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0), BY=h/2+92, MB={x:w/2+6,y:BY,w:144,h:36}, PB={x:150,y:17,r:12}, NEED_R=3, GN=10, NEED_M=2, M_LOOK=3, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -2682,9 +2683,12 @@ A.register('farm', { mount(host, api){
   const DMED=[1000,2500,4000], GMED=[150,110,80], MMED=[170,125,90], MN=['Bronze','Silver','Gold'], MC=['#C98A5A','#CFC8B5','#E2B93B'], SUN=5; let newMed='';
   const medOf=m=>{ if(!m)return DMED.filter(v=>rn('bs')>=v).length; const b=rn(m==2?'mb':'gb'); return b?(m==2?MMED:GMED).filter(v=>b<=v*10).length:0; }, medPts=()=>medOf(0)+medOf(1)+medOf(2), mNow=()=>mode=='r'?(gv?2:1):0;
   const nextMed=m=>{ const n=medOf(m); return n>=3?'All three medals are yours':'Next medal: '+MN[n]+(m?' in '+(m==2?MMED:GMED)[n]+' seconds or less':' at '+A.fmt(DMED[n])+' points'); };
+  // 48b (lap 5): the farm cat. It moves in when 30 orders have been sold in all (read from the record `o`: no new field for that), walks to the plant that
+  // needs you most (a dry one first, then a ripe one), hops at a sale and sleeps in a pause. It changes no rule and no number. `ct` (0 | 1) is its switch on the Medals page.
+  const CAT_NEED=30, HX=21, HY=160, catOpen=()=>rn('o')>=CAT_NEED, catNow=()=>catOpen()&&REC.ct!==0; let cat=null, catNew=false;
   const SK=[{k:'plain',n:'Plain Beds',need:0},{k:'log',n:'Log Border',need:1500},{k:'stone',n:'Stone Edge',need:3000},{k:'gold',n:'Gold Star',need:5000},{k:'glass',n:'Glass Frame',need:3,m:1},{k:'moon',n:'Moonstone',need:M_LOOK,m:2},{k:'sun',n:'Sunflower',need:SUN,m:3}];   // m: earned by finished Greenhouse lists (gg), not by best score   // bed looks, earned by best score
   const skNow=()=>{ const s=SK.find(x=>x.k==REC.pk); return s&&has(s)?s.k:'plain'; }, has=s=>s.m==3?medPts()>=s.need:s.m==2?rn('mg')>=s.need:s.m?rn('gg')>=s.need:rn('bs')>=s.need;
-  const say=(txt,tt)=>{ banner={t:tt||1.3,txt}; }, later=(txt,tt)=>{ bq.push([txt,tt]); if(bq.length>3)bq.shift(); };
+  const say=(txt,tt)=>{ banner={t:tt||1.3,txt}; }, later=(txt,tt)=>{ if(bq.some(b=>b[0]==txt)||(banner&&banner.txt==txt))return; bq.push([txt,tt]); if(bq.length>8)bq.shift(); };   // 48b: holds eight (it dropped the oldest after three) and never takes the same words twice
   const pop=(x,y,txt,col)=>{ pops.push({x,y,txt,col:col||'#FBF7EE',life:1}); if(pops.length>8)pops.shift(); };
   const burst=(x,y,col,n)=>{ if(A.lowFx)return; for(let i=0;i<(n||10);i++){ const a=Math.random()*TAU, v=40+Math.random()*110; parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:.55,c:col}); } if(parts.length>90)parts.splice(0,parts.length-90); };
   // the best score and the look it earns are written the moment the score goes up
@@ -2698,7 +2702,7 @@ A.register('farm', { mount(host, api){
   const reset = () => { plots = Array.from({length:12}, () => ({c:null, g:0, water:0, wilt:0})); orders = []; score = 0; timeLeft = dayLen(); for (const k in inv) inv[k] = 0; sold = 0; picked = 0; wilted = 0; paused = false; if (mode == 'r') { gT = 0; gDone = 0; gNew = false; addOrder(); addOrder(); addOrder(); return; } addOrder(); addOrder(); api.score(0); };
   const can = o => Object.keys(o.need).every(k => (inv[k]||0) >= o.need[k]);
   const pay = o => { let pts = 0; for (const k in o.need) pts += o.need[k] * CKA(k).pts; return Math.round(pts * 2 * (1 + .1*A.U('market'))); };
-  const start = () => { if (helpOpen || overT > 0 || quiz) return false; if (resumed) resumed = false; else reset(); st = 'play'; paused = false; if (mode == 'c') badSnap = null; banner = null; bq.length = 0; pops = []; parts = []; flies = []; newSk = ''; newMed = ''; saidBest = false; best0 = rn('bs'); warned = timeLeft <= 10 ? 2 : timeLeft <= 30 ? 1 : 0; if (medOf(mNow()) < 3) later(nextMed(mNow()).toUpperCase(), 1.8); A.sfx('blip'); return true; };
+  const start = () => { if (helpOpen || overT > 0 || quiz) return false; if (resumed) resumed = false; else reset(); st = 'play'; paused = false; if (mode == 'c') badSnap = null; banner = null; bq.length = 0; pops = []; parts = []; flies = []; newSk = ''; newMed = ''; catNew = false; saidBest = false; best0 = rn('bs'); warned = timeLeft <= 10 ? 2 : timeLeft <= 30 ? 1 : 0; if (medOf(mNow()) < 3) later(nextMed(mNow()).toUpperCase(), 1.8); A.sfx('blip'); return true; };
   // ---- 42h: pause. The clock, the plants and the orders all wait; the press that goes on is never a tap on the garden. ----
   const pause = () => { if (st != 'play' || paused || quiz) return; paused = true; padT = .35; hov = -1; A.tone(330,.05,'triangle',.04); };
   const resume = () => { if (!paused) return; paused = false; padT = .2; A.tone(440,.05,'triangle',.04); };
@@ -2706,14 +2710,14 @@ A.register('farm', { mount(host, api){
   window.addEventListener('blur', onBlur); document.addEventListener('visibilitychange', onVis);
   // ---- 42h: the Greenhouse. 10 orders against a stopwatch. Nothing wilts, no order leaves, one watering waters the whole row.
   // It never calls the arcade score, gives no tickets, touches no stat and is never a saved game. Fixed speeds (no difficulty, no upgrades) so times compare. ----
-  const swap = m => { if (st == 'play' || resumed || helpOpen || quiz || (m == 'r' && !rOpen())) return false; mode = m; gv = m == 'r' ? gvNow() : 0; seed = 0; st = 'ready'; plots = null; orders = null; for (const k in inv) inv[k] = 0; newSk = ''; newMed = ''; A.sfx('blip'); return true; };
+  const swap = m => { if (st == 'play' || resumed || helpOpen || quiz || (m == 'r' && !rOpen())) return false; mode = m; gv = m == 'r' ? gvNow() : 0; seed = 0; st = 'ready'; plots = null; orders = null; for (const k in inv) inv[k] = 0; newSk = ''; newMed = ''; catNew = false; A.sfx('blip'); return true; };
   const rFinish = () => { st = 'over'; overT = .7; paused = false; banner = null; bq.length = 0; A.sfx('win'); if (A.immortal) return; const K = RK(), was = rn(K[0]), tn = Math.max(1, Math.round(gT*10)), md0 = medOf(mNow()), mp0 = medPts(); inc(K[0]); gNew = !rn(K[1]) || tn < rn(K[1]); if (gNew) REC[K[1]] = tn;
     const ne = SK.find(s => s.m == (gv ? 2 : 1) && was < s.need && rn(K[0]) >= s.need); if (ne) { REC.pk = ne.k; newSk = ne.n; } const md1 = medOf(mNow()); newMed = md1 > md0 ? MN[md1-1] : ''; if (mp0 < SUN && medPts() >= SUN) { REC.pk = 'sun'; newSk = 'Sunflower'; } if (newMed) { A.tone(659,.08,'triangle',.05,.3); A.tone(988,.14,'triangle',.05,.4); } saveRec(); };
-  const rSell = o => { const x = 10 + o.s*155 + 74; for (const k in o.need) inv[k] -= o.need[k]; orders.splice(orders.indexOf(o), 1); gDone++; sold++; A.sfx('win'); pop(x, 96, gDone+' of '+GN, '#F6E3A1'); burst(x, 90, '#E2B93B', 16);
+  const rSell = o => { const x = 10 + o.s*155 + 74; for (const k in o.need) inv[k] -= o.need[k]; orders.splice(orders.indexOf(o), 1); gDone++; sold++; if (cat) cat.hop = .35; A.sfx('win'); pop(x, 96, gDone+' of '+GN, '#F6E3A1'); burst(x, 90, '#E2B93B', 16);
     if (gDone >= GN) { rFinish(); return; } fixS(); while (orders.length < Math.min(3, GN - gDone)) addOrder(); };
   const simR = dt => { gT += dt; plots.forEach((p, i) => { if (!p.c || p.g >= 1 || p.water <= 0) return; p.g += dt / p.c.grow; p.water -= dt / 7; if (p.g >= 1) { A.tone(880,.05,'triangle',.035); burst(PX(i) + 50, PY(i) + 46, p.c.col, 7); } }); };
   const sell = (o) => { const pts = pay(o), x = 10 + o.s*155 + 74; for (const k in o.need) inv[k] -= o.need[k]; score += pts; api.score(score); orders.splice(orders.indexOf(o), 1); fixS(); A.sfx('win'); pop(x, 96, '+'+pts, '#F6E3A1'); burst(x, 90, '#E2B93B', 16); stat(api,'farmOrders',1,'add'); sold++;
-    if (!A.immortal) { inc('o'); upR('bp', pts); upR('bo', sold); } bank(); if (!A.immortal) saveRec(); if (orders.length < 3) addOrder(); };   /* 19b: a sold order is replaced right away */
+    if (!A.immortal) { const c0 = catOpen(); inc('o'); upR('bp', pts); upR('bo', sold); if (!c0 && catOpen()) { catNew = true; later('THE FARM CAT HAS MOVED IN', 1.8); A.tone(523,.08,'triangle',.05,.05); A.tone(784,.12,'triangle',.05,.16); } } if (cat) cat.hop = .35; bank(); if (!A.immortal) saveRec(); if (orders.length < 3) addOrder(); };   /* 19b: a sold order is replaced right away */
   const lacking = o => { for (const k in o.need) { const d = o.need[k] - (inv[k]||0); if (d > 0) return 'Need '+d+' more '+CKA(k).n.toLowerCase(); } return ''; };
   const actOrder = (i) => { const o = slotOf(i); if (!o) return; if (can(o)) (mode == 'r' ? rSell : sell)(o); else { nudge = {i, t:.35}; A.tone(180,.07,'triangle',.05); pop(10 + i*155 + 74, 150, lacking(o), '#F6C7B8'); } };
   const actPlot = (i) => { const p = plots[i], X = PX(i) + 50, Y = PY(i);
@@ -2738,13 +2742,14 @@ A.register('farm', { mount(host, api){
     if(paused){ if(padT<=0)resume(); return; } if(padT>0)return; if(Math.abs(o.x-PB.x)<=22&&o.y<=38){ pause(); return; } tap(o); };
   const pm=e=>{ if(e.pointerType!='mouse'||st!='play'||paused||!plots){ hov=-1; return; } const o=pos(e); hov=plots.findIndex((p,k)=>o.x>PX(k)&&o.x<PX(k)+100&&o.y>PY(k)&&o.y<PY(k)+100); }, pl=()=>{ hov=-1; };
   c.addEventListener('pointerdown',pd); c.addEventListener('pointermove',pm); c.addEventListener('pointerleave',pl);
-  const move=(dx,dy)=>{ kb=true; if(cur.z=='o'){ if(dx)cur.i=clamp(cur.i+dx,0,2); else if(dy>0)cur={z:'p',i:Math.min(3,Math.round(cur.i*1.5))}; return; }
+  const move=(dx,dy)=>{ kb=true; if(cur.z=='b'){ if(dy>0)cur={z:'o',i:0}; return; }   // 48b: up from an order is the pause button, so the keyboard can pause too
+    if(cur.z=='o'){ if(dx)cur.i=clamp(cur.i+dx,0,2); else if(dy>0)cur={z:'p',i:Math.min(3,Math.round(cur.i*1.5))}; else if(dy<0)cur={z:'b',i:0}; return; }
     const cx=cur.i%4, cy=Math.floor(cur.i/4); if(dy<0&&cy==0){ cur={z:'o',i:Math.min(2,Math.floor(cx*3/4))}; return; } cur.i=clamp(cy+dy,0,2)*4+clamp(cx+dx,0,3); };
   const DIRS={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1]};
   const offK = A.keys(e => { if (e.type != 'keydown' || helpOpen || quiz || e.ctrlKey || e.metaKey || e.altKey) return false; const k = String(e.key).toLowerCase();
     if (k == 'h') { if (st == 'play' && !paused) return false; if (!e.repeat) openHelp(mode == 'r' ? 1 : 0); return; }   // 44h: H opens the card on every screen that is not a running day
     if (st == 'play' && paused) { if (k == ' ' || k == 'enter' || DIRS[k]) { if (!e.repeat && padT <= 0) resume(); return; } return false; }
-    if (k == ' ' || k == 'enter') { if (e.repeat) return; if (st != 'play') { start(); return; } kb = true; if (cur.z == 'o') actOrder(cur.i); else actPlot(cur.i); return; }
+    if (k == ' ' || k == 'enter') { if (e.repeat) return; if (st != 'play') { start(); return; } kb = true; if (cur.z == 'b') pause(); else if (cur.z == 'o') actOrder(cur.i); else actPlot(cur.i); return; }
     if (st != 'play') return false; const n = +e.key; if (n >= 1 && n <= 5) { seed = n - 1; A.sfx('blip'); return; }
     const d = DIRS[k]; if (d) { move(d[0], d[1]); return; } return false; });
   // ---- drawing ----
@@ -2798,6 +2803,29 @@ A.register('farm', { mount(host, api){
     q.fillStyle='#B98A55'; rr(q,3,36,w-6,100,10); q.fill(); q.stroke(); q.lineWidth=1.5; q.strokeStyle='rgba(43,42,38,.3)'; q.beginPath(); for(const y of [69,103]){ q.moveTo(8,y); q.lineTo(w-8,y); } q.stroke();
     ol(q,3); q.fillStyle='#B98A55'; q.fillRect(0,497,w,63); q.beginPath(); q.moveTo(0,497); q.lineTo(w,497); q.stroke(); q.lineWidth=1.5; q.strokeStyle='rgba(43,42,38,.3)'; q.beginPath(); q.moveTo(0,528); q.lineTo(w,528); q.stroke();
     ol(q,4); q.strokeRect(0,0,w,h); };
+  // ---- 48b: the farm cat ----
+  const catWant=()=>{ if(!plots||st!='play')return -1; let b=-1, bv=-1; plots.forEach((p,i)=>{ if(p.c&&p.g<1&&p.water<=0&&p.wilt>bv){ bv=p.wilt; b=i; } }); if(b>=0)return b; plots.forEach((p,i)=>{ if(p.c&&p.g>=1&&p.wilt>bv){ bv=p.wilt; b=i; } }); return b; };
+  const catBusy=i=>{ const p=plots&&plots[i]; return !!(p&&p.c&&(p.g>=1||p.water<=0)); };
+  const catStep=dt=>{ if(!catNow()){ cat=null; return; } if(!cat)cat={x:HX,y:HY,i:-1,sit:9,hop:0,dir:1,mv:false,ph:0}; if(cat.hop>0)cat.hop-=dt; if(st=='play'&&(paused||quiz))return;
+    if(st!='play')cat.i=-1; else { const wn=catWant(); if(wn!=cat.i&&(cat.i<0?(wn>=0&&(cat.sit>=.4||cat.mv)):(!catBusy(cat.i)?(wn>=0||cat.sit>=1.5):cat.sit>=.7)))cat.i=wn; }
+    const tx=cat.i<0?HX:PX(cat.i)+17, ty=cat.i<0?HY:PY(cat.i)+26, dx=tx-cat.x, dy=ty-cat.y, d=Math.hypot(dx,dy);
+    if(d>1){ const stp=A.lowFx?d:Math.min(d,200*dt); cat.x+=dx/d*stp; cat.y+=dy/d*stp; if(Math.abs(dx)>2)cat.dir=dx>0?1:-1; cat.mv=stp<d; cat.sit=0; cat.ph+=dt*16; } else { cat.x=tx; cat.y=ty; cat.mv=false; cat.sit+=dt; } };
+  // pose 0 sits (eyes: 1 open, 0 shut), 1 walks (ph swings the legs), 2 sleeps curled up. (x, y) is the ground under its feet.
+  const catArt=(q,x,y,s,pose,eyes,dir,ph)=>{ const C='#D9914A', C2='#B5692E', CR='#F3EBD2'; q.save(); q.translate(x,y); q.scale(s*(dir<0?-1:1),s); q.lineJoin='round'; q.lineCap='round';
+    const line2=(f,wd)=>{ q.strokeStyle=INK; q.lineWidth=wd+3.2; q.beginPath(); f(); q.stroke(); q.strokeStyle=C; q.lineWidth=wd; q.stroke(); };
+    const ears=(cx,cy)=>{ ol(q,2); q.fillStyle=C; for(const sx of [-1,1]){ q.beginPath(); q.moveTo(cx+sx*8.4,cy-2); q.lineTo(cx+sx*7.2,cy-11.5); q.lineTo(cx+sx*1.6,cy-5.5); q.closePath(); q.fill(); q.stroke(); } };
+    const face=(cx,cy,open)=>{ q.strokeStyle=C2; q.lineWidth=1.5; q.beginPath(); q.moveTo(cx-2.4,cy-6.6); q.lineTo(cx-2.4,cy-4); q.moveTo(cx+2.4,cy-6.6); q.lineTo(cx+2.4,cy-4); q.stroke(); q.fillStyle=INK; q.strokeStyle=INK; q.lineWidth=1.4;
+      for(const sx of [-1,1]){ q.beginPath(); if(open){ q.arc(cx+sx*3.7,cy-.4,1.55,0,TAU); q.fill(); } else { q.arc(cx+sx*3.7,cy-1.2,1.9,.25,Math.PI-.25); q.stroke(); } } q.fillStyle='#C8553D'; q.beginPath(); q.moveTo(cx-1.5,cy+1.8); q.lineTo(cx+1.5,cy+1.8); q.lineTo(cx,cy+3.6); q.closePath(); q.fill(); };
+    q.fillStyle='rgba(43,42,38,.2)'; q.beginPath(); q.ellipse(0,0,pose==0?11:14,2.6,0,0,TAU); q.fill();
+    if(pose==1){ line2(()=>{ q.moveTo(-11,-11); q.quadraticCurveTo(-18,-13,-17,-22); },2.6); const sw=Math.sin(ph)*3; line2(()=>{ q.moveTo(-7,-7); q.lineTo(-7+sw,-1.5); q.moveTo(7,-7); q.lineTo(7-sw,-1.5); },2.4); line2(()=>{ q.moveTo(-3,-7); q.lineTo(-3-sw,-1.5); q.moveTo(10,-7); q.lineTo(10+sw,-1.5); },2.4);
+      ol(q,2); q.fillStyle=C; q.beginPath(); q.ellipse(0,-11,12.5,6.3,0,0,TAU); q.fill(); q.stroke(); q.strokeStyle=C2; q.lineWidth=1.5; q.beginPath(); for(const xx of [-5,-1,3]){ q.moveTo(xx,-16.6); q.lineTo(xx,-13.4); } q.stroke();
+      ears(11,-19); ol(q,2); q.fillStyle=C; q.beginPath(); q.ellipse(11,-17,8,6.6,0,0,TAU); q.fill(); q.stroke(); face(12.5,-17,1); }
+    else if(pose==2){ ol(q,2); q.fillStyle=C; q.beginPath(); q.ellipse(1,-7,14,7.2,0,0,TAU); q.fill(); q.stroke(); q.strokeStyle=C2; q.lineWidth=1.5; q.beginPath(); for(const xx of [3,7,11]){ q.moveTo(xx,-13.6); q.lineTo(xx,-10.6); } q.stroke();
+      ears(-7,-10); ol(q,2); q.fillStyle=C; q.beginPath(); q.ellipse(-7,-7.5,8,6.4,0,0,TAU); q.fill(); q.stroke(); face(-7,-7.5,0); line2(()=>{ q.moveTo(13,-5); q.quadraticCurveTo(9,1.5,-3,-1.2); },2.6); }
+    else { line2(()=>{ q.moveTo(7,-3.5); q.quadraticCurveTo(17.5,-3,14.5,-13); },2.6); ol(q,2); q.fillStyle=C; q.beginPath(); q.ellipse(0,-8.5,9.2,9,0,0,TAU); q.fill(); q.stroke(); q.fillStyle=CR; q.beginPath(); q.ellipse(0,-7,4.2,5.4,0,0,TAU); q.fill();
+      ears(0,-20); ol(q,2); q.fillStyle=C; q.beginPath(); q.ellipse(0,-19.5,9.6,7.6,0,0,TAU); q.fill(); q.stroke(); face(0,-19.5,eyes); ol(q,1.6); q.fillStyle=CR; for(const sx of [-1,1]){ q.beginPath(); q.ellipse(sx*3.6,-1.8,3,2.1,0,0,TAU); q.fill(); q.stroke(); } }
+    q.restore(); };
+  const catDraw=()=>{ if(!cat)return; const lo=!!A.lowFx, hp=cat.hop>0&&!lo?Math.sin(clamp(cat.hop/.35,0,1)*Math.PI)*7:0, zz=st=='play'&&paused; catArt(g,cat.x,cat.y-hp,1.15,zz?2:cat.mv?1:0,st=='over'?0:(cat.hop>0||(t%4.2)<.16)?0:1,cat.dir,cat.ph); };
   const medal=(q,x,y,r,tier,on)=>{ ol(q,Math.max(1.6,r*.17)); q.fillStyle=on?'#C8553D':'#B9B4A4'; q.beginPath(); q.moveTo(x-r*.62,y-r*.5); q.lineTo(x-r*.98,y-r*1.75); q.lineTo(x-r*.22,y-r*1.75); q.lineTo(x,y-r*1.15); q.lineTo(x+r*.22,y-r*1.75); q.lineTo(x+r*.98,y-r*1.75); q.lineTo(x+r*.62,y-r*.5); q.closePath(); q.fill(); q.stroke();
     q.fillStyle=on?MC[tier]:'#D9D4C2'; q.beginPath(); q.arc(x,y,r,0,TAU); q.fill(); q.stroke(); q.save(); q.lineWidth*=.55; q.strokeStyle='rgba(43,42,38,.4)'; q.beginPath(); q.arc(x,y,r*.7,0,TAU); q.stroke(); q.restore();
     if(on){ q.save(); q.lineWidth*=.7; q.beginPath(); q.moveTo(x,y+r*.42); q.lineTo(x,y-r*.1); q.stroke(); q.fillStyle='#5E9E5A'; for(const sx of [-1,1]){ q.beginPath(); q.ellipse(x+sx*r*.27,y-r*.2,r*.3,r*.17,sx*-.6,0,TAU); q.fill(); q.stroke(); } q.restore(); } };
@@ -2806,7 +2834,7 @@ A.register('farm', { mount(host, api){
   const overlay=(big,lines,bare)=>{ g.fillStyle='rgba(1,86,64,.86)'; g.fillRect(0,0,w,h); g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle='#D5F367'; g.font='700 36px '+A.font; A.FT(g,big,w/2,h/2-84);
     g.fillStyle='#fff'; g.font='500 15px '+A.font; lines.forEach((s2,i)=>A.FT(g,s2,w/2,h/2-48+i*24,w-28)); if(bare)return; const HB=hb();
     g.fillStyle='#FBF7EE'; g.strokeStyle=INK; g.lineWidth=3; rr(g,HB.x,HB.y,HB.w,HB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,'How to play',HB.x+HB.w/2,HB.y+23);
-    if(showMB()){ const lk=mode=='c'&&!rOpen(); g.fillStyle=lk?'#D9D4C2':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,mode=='r'?'Sprout Farm':'Greenhouse',MB.x+MB.w/2+(lk?9:0),MB.y+23); if(lk)lockAt(g,MB.x+22,MB.y+19); } medRow(); };
+    if(showMB()){ const lk=mode=='c'&&!rOpen(); g.fillStyle=lk?'#D9D4C2':'#F6E3A1'; g.strokeStyle=INK; g.lineWidth=3; rr(g,MB.x,MB.y,MB.w,MB.h,18); g.fill(); g.stroke(); g.fillStyle='#015640'; g.font='700 15px '+A.font; A.FT(g,mode=='r'?'Sprout Farm':'Greenhouse',MB.x+MB.w/2+(lk?9:0),MB.y+23); if(lk)lockAt(g,MB.x+22,MB.y+19); } medRow(); catDraw(); };
   const hint=()=>{ if(!plots)return ['','']; const T=TOUCH?'tap':'click'; if(orders.some(can))return ['An order is ready:',T+' it to sell']; if(plots.some(p=>p.c&&p.g<1&&p.water<=0))return mode=='r'?['A row is dry:',T+' a plant in it']:['A plant is dry:',T+' it to water']; if(plots.some(p=>p.c&&p.g>=1))return ['Ripe crops:',T+' to pick them']; return ['Pick a seed, then',T+' a bed to plant']; };
   const draw=()=>{ const lo=!!A.lowFx, look=skNow(), R=mode=='r'; const NG=R&&!!gv; if(NG){ if(!bgN)paint(2); } else if(R){ if(!bgR)paint(1); } else if(!bgP)paint(); g.drawImage(NG?bgN:R?bgR:bgP,0,0,w,h); g.textBaseline='alphabetic';
     // top line: points, the day with its sun, seconds
@@ -2828,6 +2856,7 @@ A.register('farm', { mount(host, api){
       if(p.c){ if(p.g<1) plant(g,p,X,Y,t+i); else { const late=p.wilt>12; crop(g,p.c.k,X+50,Y+46,1.35+(lo?0:Math.sin(t*5+i)*.06)); g.fillStyle=late&&Math.sin(t*10)>0?'#F6C7B8':'#FBF7EE'; ol(g,2); rr(g,X+26,Y+78,48,17,8.5); g.fill(); g.stroke(); g.fillStyle=INK; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,'PICK',X+50,Y+91); } }
       else if(st=='play'){ g.globalAlpha=.4; crop(g,CL()[seed].k,X+50,Y+44,.8); g.globalAlpha=1; g.fillStyle='rgba(251,247,238,.85)'; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,'PLANT',X+50,Y+84); }
       if(hov==i&&!kb&&st=='play'){ g.strokeStyle='rgba(251,247,238,.8)'; g.lineWidth=3; rr(g,X+3,Y+3,94,94,11); g.stroke(); } });
+    if(st=='play') catDraw();
     if(NG&&!lo&&st=='play'){ for(let i=0;i<7;i++){ const fx=40+i*62+Math.sin(t*.7+i*2.1)*26, fy=160+((i*97)%300)+Math.cos(t*.9+i*1.3)*16, al=.45+.45*Math.sin(t*2.2+i*1.7); g.globalAlpha=clamp(al,0,1)*.35; g.fillStyle='#F6E3A1'; g.beginPath(); g.arc(fx,fy,6,0,TAU); g.fill(); g.globalAlpha=clamp(al,0,1); g.beginPath(); g.arc(fx,fy,2.2,0,TAU); g.fill(); } g.globalAlpha=1; }   // 44h: fireflies (Animations on only)
     if(st=='play'&&!R&&timeLeft<20){ g.fillStyle='rgba(226,120,60,'+(.2*(1-timeLeft/20)).toFixed(3)+')'; g.fillRect(2,138,w-4,358); }
     // the seed crate
@@ -2836,7 +2865,7 @@ A.register('farm', { mount(host, api){
       if(n>0){ g.fillStyle='#015640'; ol(g,1.8); g.beginPath(); g.arc(X+w/7-13,h-45,9,0,TAU); g.fill(); g.stroke(); g.fillStyle='#fff'; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,String(Math.min(n,99)),X+w/7-13,h-41); } });
     g.fillStyle='#F3EBD2'; rr(g,5*w/7+4,h-57,2*w/7-8,51,10); g.fill(); ol(g,2); g.stroke(); const hn=hint(); g.fillStyle='#5a3a1a'; g.font='700 11px '+A.font; g.textAlign='center'; A.FT(g,hn[0],6*w/7,h-36,122); A.FT(g,hn[1],6*w/7,h-20,122);
     // the key frame, flying crops, sparks, pops, banner
-    if(kb&&st=='play'){ const b=cur.z=='o'?{x:10+cur.i*155-3,y:37,w:154,h:98}:{x:PX(cur.i)-5,y:PY(cur.i)-5,w:110,h:110}; g.setLineDash([9,6]); g.lineDashOffset=lo?0:-t*18; g.strokeStyle=INK; g.lineWidth=6; rr(g,b.x,b.y,b.w,b.h,16); g.stroke(); g.strokeStyle='#F2C14E'; g.lineWidth=3; g.stroke(); g.setLineDash([]); }
+    if(kb&&st=='play'){ const b=cur.z=='b'?{x:PB.x-17,y:1,w:34,h:32}:cur.z=='o'?{x:10+cur.i*155-3,y:37,w:154,h:98}:{x:PX(cur.i)-5,y:PY(cur.i)-5,w:110,h:110}; g.setLineDash([9,6]); g.lineDashOffset=lo?0:-t*18; g.strokeStyle=INK; g.lineWidth=6; rr(g,b.x,b.y,b.w,b.h,16); g.stroke(); g.strokeStyle='#F2C14E'; g.lineWidth=3; g.stroke(); g.setLineDash([]); }
     for(const f of flies){ const u=clamp(f.t/.38,0,1), e=u*u*(3-2*u); crop(g,f.k,f.x0+(f.x1-f.x0)*e,f.y0+(f.y1-f.y0)*e-Math.sin(u*Math.PI)*40,1.2-.5*u); }
     for(const p of parts){ g.globalAlpha=clamp(p.t/.3,0,1); g.fillStyle=p.c; g.strokeStyle=INK; g.lineWidth=1.2; g.beginPath(); g.arc(p.x,p.y,3,0,TAU); g.fill(); g.stroke(); } g.globalAlpha=1;
     for(const o of pops){ g.globalAlpha=clamp(o.life*2.5,0,1); g.font='800 '+(o.txt.length>6?14:19)+'px '+A.font; g.textAlign='center'; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=4; const px=clamp(o.x,70,w-70), py=o.y-(1-o.life)*26; g.strokeText(o.txt,px,py); g.fillStyle=o.col; g.fillText(o.txt,px,py); } g.globalAlpha=1;
@@ -2848,7 +2877,7 @@ A.register('farm', { mount(host, api){
       if(st=='ready') overlay(gv?'MOON GARDEN':'GREENHOUSE',['Fill '+GN+' orders as fast as you can',gv?'Five night crops, and every order asks for three':'Nothing wilts and no order leaves','Water one plant and its whole row is watered',TOUCH?'Tap to start':'Press Space or click to start']);
       if(st=='over') overlay('ALL '+GN+' SOLD!',['Your time: '+gT.toFixed(1)+' seconds',gNew?'That is your best time!':'Your best time: '+sec(rn(RK()[1])),newSk?'New look: '+newSk+'!':(gv?'Moon Garden':'Greenhouse')+' lists finished: '+rn(RK()[0]),TOUCH?'Tap to go again':'Press Space or click to go again']); return; }
     if(st=='ready') overlay(resumed?'SAVED DAY':'SPROUT FARM', resumed?[P(score)+', '+Math.ceil(timeLeft)+' seconds of daylight left','Your beds and your basket are as you left them',TOUCH?'Tap to go on':'Press Space or click to go on']:['One busy day in the garden','Plant seeds and keep them watered','Pick what is ripe and fill the orders on the board',TOUCH?'Tap to start':'Press Space or click to start']);
-    if(st=='over') overlay('WHAT A DAY!',[P(score),'Orders sold '+sold+', crops picked '+picked,wilted?'Plants lost '+wilted:'No plant was lost',newSk?'New look: '+newSk+'!':'Your best day: '+A.fmt(Math.max(score,rn('bs'))),TOUCH?'Tap to farm again':'Press Space or click to farm again']); };
+    if(st=='over') overlay('WHAT A DAY!',[P(score),'Orders sold '+sold+', crops picked '+picked,wilted?'Plants lost '+wilted:'No plant was lost',newSk?'New look: '+newSk+'!':catNew?'The farm cat has moved in.':'Your best day: '+A.fmt(Math.max(score,rn('bs'))),TOUCH?'Tap to farm again':'Press Space or click to farm again']); };
   // ---- How to play card ----
   const closeHelp=()=>{ helpOpen=false; kbFoc=false; if(helpEl){ helpEl.remove(); helpEl=null; } };
   // 44h: a card button the keyboard can reach (Tab walks them with a red ring, Enter or Space presses the one in the ring)
@@ -2875,7 +2904,12 @@ A.register('farm', { mount(host, api){
         const cv=document.createElement('canvas'); cv.width=240; cv.height=92; cv.style.cssText='width:120px;height:46px;display:block;margin:2px auto 1px'; const qx=cv.getContext('2d'); qx.scale(2,2); for(let i=0;i<3;i++) medal(qx,24+i*36,29,12.5,i,i<n);
         d.append(mk('div','font-size:12.5px;font-weight:700;line-height:1.15',n2),cv,mk('div','font-size:10.5px;line-height:1.2',th),mk('div','font-size:10.5px;line-height:1.2',un),mk('div','font-size:11px;font-weight:700;line-height:1.3','Your best: '+v)); mg.appendChild(d); }); card.appendChild(mg);
       line('Medal points.','Bronze is 1, silver is 2 and gold is 3. You have '+medPts()+' of 9. The Sunflower beds open at '+SUN+'.');
-      const rw=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); rw.dataset.gp='fm-sun'; rw.appendChild(lookBtn(SK.find(s=>s.m==3),skNow())); card.appendChild(rw);
+      line('The farm cat.','It moves in when you have sold '+CAT_NEED+' orders in Sprout Farm, counting every day (you have '+A.fmt(rn('o'))+'). It walks to the plant that needs you most: a dry one first, then a ripe one.');
+      const rw=mk('div','display:grid;grid-template-columns:repeat(4,1fr);gap:5px'); rw.dataset.gp='fm-sun'; rw.appendChild(lookBtn(SK.find(s=>s.m==3),skNow()));
+      { const open=catOpen(), on=catNow(), bt=mk(open?'button':'div','border:'+(on?'3px':'1.5px')+' solid '+INK+';border-radius:10px;background:'+(on?'#F6E3A1':'#EDE9D8')+';padding:3px 2px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;text-align:center;box-sizing:border-box;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.55)); bt.dataset.gp='fm-catsw'; bt.dataset.open=open?'1':'0'; bt.dataset.on=on?'1':'0';
+        const cv=document.createElement('canvas'); cv.width=116; cv.height=116; cv.style.cssText='width:46px;height:46px;display:block;margin:0 auto 1px'; const qx=cv.getContext('2d'); qx.fillStyle='#9CCB8B'; rr(qx,6,6,104,104,16); qx.fill(); ol(qx,5); qx.stroke(); catArt(qx,54,98,2.9,open&&!on?2:0,1,1,0);
+        bt.append(cv,mk('div','',open?(on?'Here: send home':'Away: call back'):Math.min(rn('o'),CAT_NEED)+' of '+CAT_NEED+' orders')); if(open){ liv(bt,'cat'); bt.onclick=()=>{ REC.ct=on?0:1; saveRec(); reopen(2); }; } rw.appendChild(bt); }
+      card.appendChild(rw);
       card.appendChild(mk('div','font-size:12.5px;font-weight:700;margin:6px 0 0','The five crops of the Moon Garden')); cropGrid(NC,'fm-ncrops');
       okBtn(); return; }
     if(helpPage==1){ const open=rOpen(), big=mk('div','font-size:13px;line-height:1.35;margin:0 0 5px');
@@ -2900,7 +2934,7 @@ A.register('farm', { mount(host, api){
     line('Water.','A new plant is watered once. Light soil and a blinking drop mean it is dry and has stopped growing: '+T.toLowerCase()+' it to water it. Left dry for too long, it wilts away.');
     line('Pick.',T+' a ripe crop: 5 points, and it goes into your basket (the number on its seed). A ripe crop left for a long time is lost.');
     line('Sell.','When your basket holds everything on an order, it turns green: '+T.toLowerCase()+' it to sell. An order pays double what its crops are worth, and leaves when its bar runs out.');
-    if(!TOUCH) line('Keys.','Arrows or W A S D move a gold frame, Space or Enter is a click on it. H opens this card, Tab walks its buttons.');
+    if(!TOUCH) line('Keys.','Arrows or W A S D move a gold frame, Space or Enter is a click on it. Up from an order: pause. H opens this card, Tab walks its buttons.');
     const fg=mk('div','display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:5px 0 0'); fg.dataset.gp='fm-crops';
     CROPS.forEach(cr=>{ const d=mk('div','background:#EDE9D8;border:1.5px solid '+INK+';border-radius:8px;padding:3px 2px 4px;text-align:center'); const cv=document.createElement('canvas'); cv.width=72; cv.height=72; cv.style.cssText='width:36px;height:36px;display:block;margin:0 auto'; const qx=cv.getContext('2d'); qx.scale(2,2); crop(qx,cr.k,18,19,.8);
       d.append(cv,mk('div','font-size:11px;font-weight:700;line-height:1.1',cr.n),mk('div','font-size:10px;line-height:1.2','grows in '+cr.grow+' s'),mk('div','font-size:10px;line-height:1.2','worth '+cr.pts)); fg.appendChild(d); });
@@ -2927,7 +2961,7 @@ A.register('farm', { mount(host, api){
   const offL = A.loop(dt => { t += dt; if (overT > 0) overT -= dt; if (padT > 0) padT -= dt; if (nudge.t > 0) nudge.t -= dt;
     for (const o of pops) o.life -= dt; pops = pops.filter(o => o.life > 0); for (const p of parts) { p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt; p.t -= dt; } parts = parts.filter(p => p.t > 0); for (const f of flies) f.t += dt; flies = flies.filter(f => f.t < .38);
     if (st == 'play' && !paused) { if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; } if (!banner && bq.length) { const b = bq.shift(); say(b[0], b[1]); } if (!quiz && !hold) sim(dt); }
-    draw(); });
+    catStep(dt); draw(); });
   // ---- save & resume (Save & leave, reloads, closing the browser). The old fields, plus so / pk / wl (this day's counts for the end screen). ----
   const mkSnap = () => ({v:1, inv:{...inv}, orders:orders.map(o => ({need:{...o.need}, t:o.t, s:o.s})), score, timeLeft, plots:plots.map(p2 => p2.c ? {c:p2.c.k, g:p2.g, water:p2.water, wilt:p2.wilt} : {c:null, g:0, water:0, wilt:0}), so:sold, pk:picked, wl:wilted});
   api.snap && api.snap(() => mode == 'r' ? (badSnap || null) : st == 'play' || (st == 'ready' && resumed) ? mkSnap() : st == 'ready' ? (badSnap || null) : null);
@@ -2937,7 +2971,7 @@ A.register('farm', { mount(host, api){
       if (good) { orders = R0.orders.map(o => ({need:{...o.need}, t:o.t, s:o.s})); fixS(); score = R0.score; timeLeft = R0.timeLeft; const I = R0.inv && typeof R0.inv == 'object' ? R0.inv : {}; for (const cr of CROPS) inv[cr.k] = cnt(I[cr.k]);
         plots = R0.plots.map(p2 => p2.c == null ? {c:null, g:0, water:0, wilt:0} : {c:CK(p2.c), g:p2.g, water:p2.water, wilt:p2.wilt}); sold = cnt(R0.so); picked = cnt(R0.pk); wilted = cnt(R0.wl); api.score(score); resumed = true; st = 'ready'; }
       else { badSnap = R0; console.error('[save] farm: saved game not readable, left untouched'); } } }
-  A._dbg = A._dbg || {}; A._dbg.farm = { pause, resume, blur:onBlur, swap, slotOf, act:(z, i) => { if (st != 'play' || paused) return; if (z == 'o') actOrder(i); else actPlot(i); }, gp:() => ({med:[medOf(0), medOf(1), medOf(2)], medPts:medPts(), newMed, DMED, GMED, MMED, SUN, next:nextMed(mNow()), gv, kbFoc, mOpen:mOpen(), NEED_M, M_LOOK, foc:(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.live)||'', crops:CL().map(c2=>c2.k), mode, paused, padT, gT, gDone, gNew, helpPage, rOpen:rOpen(), showMB:showMB(), MB, PB, NEED_R, GN, HB:hb(), st, score, timeLeft, seed, quiz:!!quiz, resumed, helpOpen, touch:TOUCH, rec:REC, recBad, skin:skNow(), newSk, ban:banner ? banner.txt : '', bq:bq.map(b => b[0]), pops:pops.map(o => o.txt), parts:parts.length, flies:flies.length, bad:!!badSnap, sold, picked, wilted, overT, kb, cur:{...cur}, hold, inv:{...inv}, dayLen:dayLen(), ordT:ORD_T(), wiltT:WILT(),
+  A._dbg = A._dbg || {}; A._dbg.farm = { pause, resume, blur:onBlur, swap, slotOf, act:(z, i) => { if (st != 'play' || paused) return; if (z == 'o') actOrder(i); else if (z == 'p') actPlot(i); }, later, catStep, art:{catArt}, gp:() => ({CAT_NEED, catOpen:catOpen(), catOn:catNow(), catNew, cat:cat ? {x:cat.x, y:cat.y, i:cat.i, mv:cat.mv, sit:cat.sit, hop:cat.hop, home:[HX, HY]} : null, catWant:catWant(), med:[medOf(0), medOf(1), medOf(2)], medPts:medPts(), newMed, DMED, GMED, MMED, SUN, next:nextMed(mNow()), gv, kbFoc, mOpen:mOpen(), NEED_M, M_LOOK, foc:(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.live)||'', crops:CL().map(c2=>c2.k), mode, paused, padT, gT, gDone, gNew, helpPage, rOpen:rOpen(), showMB:showMB(), MB, PB, NEED_R, GN, HB:hb(), st, score, timeLeft, seed, quiz:!!quiz, resumed, helpOpen, touch:TOUCH, rec:REC, recBad, skin:skNow(), newSk, ban:banner ? banner.txt : '', bq:bq.map(b => b[0]), pops:pops.map(o => o.txt), parts:parts.length, flies:flies.length, bad:!!badSnap, sold, picked, wilted, overT, kb, cur:{...cur}, hold, inv:{...inv}, dayLen:dayLen(), ordT:ORD_T(), wiltT:WILT(),
       plots:plots ? plots.map(p => ({c:p.c ? p.c.k : null, g:p.g, water:p.water, wilt:p.wilt})) : null, orders:orders ? orders.map(o => ({need:{...o.need}, t:o.t, s:o.s, can:can(o), pay:pay(o)})) : null, px:[0,1,2,3,4,5,6,7,8,9,10,11].map(i => [PX(i) + 50, PY(i) + 50])}),
     help:openHelp, start, sim:(s) => { for (let k = 0; k < Math.round(s/.05) && st == 'play' && !quiz; k++) sim(.05); },
     set:o => { if (o.rec) Object.assign(REC, o.rec); if (o.gT != null) gT = o.gT; if (o.gDone != null) gDone = o.gDone; if (o.padT != null) padT = o.padT; if (o.hold != null) hold = !!o.hold; if (o.timeLeft != null) { timeLeft = o.timeLeft; warned = timeLeft <= 10 ? 2 : timeLeft <= 30 ? 1 : 0; } if (o.warned != null) warned = o.warned; if (o.score != null) { score = o.score; api.score(score); } if (o.overT != null) overT = o.overT; if (o.seed != null) seed = o.seed; if (o.bs != null) REC.bs = o.bs;

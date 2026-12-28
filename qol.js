@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-48a', items:[
+const WN = {v:'2026-12-48b', items:[
+  ['◆', 'Sprout Farm: the farm cat', 'Sell 30 orders in Sprout Farm, counting every day you have played, and a ginger cat moves into the garden. It walks to the plant that needs you most: a dry one first, then a ripe one. It hops when you sell an order and curls up when you pause. Its switch is on the Medals page of the How to play card. Also new: on a keyboard, move the gold frame up from an order to reach the pause button.'],
   ['◆', 'The arcade is neon now', 'The home screen and every menu have a new purple and blue neon look that moves to the new arcade song: the background pulses, the game cards bounce, music bars dance and shapes fly by over a glowing grid floor. Don’t like it? Open Settings: “Original” brings the old look back, and there are separate switches for the pulsing, the flashes, the flying shapes, the music bars and the bouncing cards. The games keep their own look.'],
   ['◆', 'Bounce Up: jump by yourself', 'You can turn auto-jump off now. Then you stand still on a platform until you press Space (or tap) to jump. The switch is on the page where you pick Classic or Skyward, on the start and pause screens of Classic (or press J), and in the Skyward menu. Shift dodges in Skyward while auto-jump is off.'],
   ['◆', 'Arcfall: Q jumps in the Serpentine Escape too', 'Q is the jump key in both the Throne and the Serpentine Escape now. T still works in the Serpentine Escape.'],
