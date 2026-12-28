@@ -155,6 +155,29 @@ service cloud.firestore {
       allow update: if goodLevel() && resource.data.uid == me() && request.time > resource.data.at + duration.value(30, 's');
       allow delete: if isAdmin() || canClose() || (signedIn() && resource.data.uid == me());
     }
+    // likes and players of a shared level (48f). A player counts once per level (their geoPlays paper), and a like can only change together with that paper.
+    match /geoStats/{id} {
+      function paper() { return /databases/$(database)/documents/geoPlays/$(id + '_' + me()); }
+      function oldP() { return resource == null ? 0 : resource.data.p; }
+      function oldL() { return resource == null ? 0 : resource.data.l; }
+      allow read: if true;
+      allow create, update: if signedIn() && data().keys().hasOnly(['p', 'l']) && data().p is int && data().l is int && data().l >= 0 && existsAfter(paper())
+        && exists(/databases/$(database)/documents/geoLevels/$(id))
+        && (exists(paper())
+          ? data().p == oldP() && getAfter(paper()).data.k != get(paper()).data.k && data().l == oldL() + getAfter(paper()).data.k - get(paper()).data.k
+          : data().p == oldP() + 1 && data().l == oldL());
+      allow delete: if isAdmin();
+    }
+    match /geoPlays/{id} {
+      function stat(lv) { return /databases/$(database)/documents/geoStats/$(lv); }
+      function fits() { return signedIn() && data().keys().hasOnly(['uid', 'id', 'k']) && data().uid == me() && data().id is string && id == data().id + '_' + me(); }
+      allow get: if signedIn() && id.matches('.*_' + me());
+      allow list: if signedIn() && resource.data.uid == me();
+      allow create: if fits() && data().k == 0 && existsAfter(stat(data().id)) && getAfter(stat(data().id)).data.p == (exists(stat(data().id)) ? get(stat(data().id)).data.p : 0) + 1;
+      allow update: if fits() && data().id == resource.data.id && data().k in [0, 1] && data().k != resource.data.k
+        && getAfter(stat(data().id)).data.l == get(stat(data().id)).data.l + data().k - resource.data.k;
+      allow delete: if isAdmin();
+    }
     match /geoStd/{id} {
       allow read: if true;
       allow write: if isAdmin();
