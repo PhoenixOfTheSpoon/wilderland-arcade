@@ -19,7 +19,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const px = (q, B, x, y) => q.evaluate(([X, Y]) => { const c = document.querySelector('[data-gp=pg-wrap] canvas'), r = c.getBoundingClientRect(), d = c.getContext('2d').getImageData(Math.round(X*c.width/r.width), Math.round(Y*c.height/r.height), 1, 1).data; return [d[0], d[1], d[2]]; }, [x, y]);
  const src = fs.readFileSync('games-action.js', 'utf8'), a0 = src.indexOf("A.register('pong'"), blk = src.slice(a0, src.indexOf('\n}});', a0));
  ok('no emoji or symbol characters in the Pong code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
- const wn = await p.evaluate(() => { const W = window.WLQ.WN; return {v:W.v, t:W.items[0][1], x:W.items[0][2], b:window.WL_BUILD}; });
+ const wn = await p.evaluate(() => { const W = window.WLQ.WN, it = W.items.find(i => /Champion/.test(i[1])) || ['', '', '']; return {v:W.v, t:it[1], x:it[2], b:window.WL_BUILD}; });   // 47n: looks its own item up (it asked for the newest one and had failed on every build since 44b)
  ok("What's New: an item for the Champion Match, plain characters, its label is the build's", /Champion/.test(wn.t) && !/[^\x00-\x7F]/.test(wn.t + wn.x) && wn.v == wn.b, wn);
  // an old record from before lap 3: 2 wins, no champion fields
  const old = {g:4, w:2, l:2, s:1, bs:2, br:9, so:0, wb:12, wg:3, wl:4, pk:'log'};
@@ -29,15 +29,15 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('an old record loads unchanged: Log paddle, plain ball, the Champion button locked at 2 wins', r.st == 'ready' && r.mode == 'c' && r.skin == 'log' && r.bk == 'plain' && !r.xOpen && r.wOpen && r.balls == 'plain1,cone0,acorn0' && JSON.stringify(await lsRec(p)) == JSON.stringify(old), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.CB.x + r.CB.w/2, r.CB.y + r.CB.h/2)); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
- ok('the locked button opens the Champion page with the lock note and no play button, and starts nothing', c && c.lock && !c.go && /win 3 Pong matches/.test(c.txt) && /2 of 3/.test(c.txt) && c.xrecs == '0,0,0' && c.tabs == 3 && c.tabTops == 1 && !c.emoji && r.mode == 'c' && r.st == 'ready' && r.helpPage == 2, c);
- ok('the Champion page fits, three balls on one line, the locked balls are not Tab stops', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.bkTops == 1 && c.bks == 'plain1,cone0,acorn0' && c.live == 'tab-0,tab-1,tab-2,bk-plain,pg-ok', c && {sh:c.sh, ch:c.ch, live:c.live});
+ ok('the locked button opens the Champion page with the lock note and no play button, and starts nothing', c && c.lock && !c.go && /win 3 Pong matches/.test(c.txt) && /2 of 3/.test(c.txt) && c.xrecs == '0,0,0' && c.tabs == 4 && c.tabTops == 1 && !c.emoji && r.mode == 'c' && r.st == 'ready' && r.helpPage == 2, c);
+ ok('the Champion page fits, three balls on one line, the locked balls are not Tab stops', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.bkTops == 1 && c.bks == 'plain1,cone0,acorn0' && c.live == 'tab-0,tab-1,tab-2,tab-3,bk-plain,pg-ok', c && {sh:c.sh, ch:c.ch, live:c.live});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('Escape leaves the card and the game stays open', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  await p.mouse.move(5, 5);   // a resting mouse must not hover a button (the arcade lifts a hovered button a little)
  // ---- the keyboard on the card ----
  await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
  ok('H opens How to play on the Pong page, and the page still fits with five paddles on one line', c && r.helpPage == 0 && /H opens this card and Tab walks it/.test(c.txt) && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.skTops == 1 && !r.kbFoc, c && {sh:c.sh, ch:c.ch, t:c.skTops, sw:c.sw, cw:c.cw, ok:c.okVis, kb:r.kbFoc, pg:r.helpPage, tx:/H opens this card and Tab walks it/.test(c.txt)});
- ok('the stops for Tab: three tabs, the open paddles, Got it', c && c.live == 'tab-0,tab-1,tab-2,sk-plain,sk-log,pg-ok', c && c.live);
+ ok('the stops for Tab: three tabs, the open paddles, Got it', c && c.live == 'tab-0,tab-1,tab-2,tab-3,sk-plain,sk-log,pg-ok', c && c.live);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('h'); await p.waitForTimeout(150); ok('H closes it again', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  await p.keyboard.press('H'); await p.waitForTimeout(150); ok('capital H opens it too', await hasCard(p));
@@ -51,7 +51,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('Enter on the Plain paddle picks it, the card stays open and the ring stays on it', r.skin == 'plain' && r.foc == 'sk-plain' && r.kbFoc && c && /solid 3px/.test(c.ring) && (await lsRec(p)).pk == 'plain', {s:r.skin, f:r.foc});
  await p.keyboard.press('Tab'); await p.waitForTimeout(80); await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g');
  ok('Space on the Log paddle picks it back', r.skin == 'log' && r.foc == 'sk-log' && r.st == 'ready', {s:r.skin, f:r.foc});
- for (let i = 0; i < 3; i++) { await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(60); } r = await H('return g');
+ for (let i = 0; i < 4; i++) { await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(60); } r = await H('return g');
  ok('Shift+Tab walks back to the Wall Rally tab', r.foc == 'tab-1', r.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g'); ok('Enter on a tab turns the page and keeps the place', r.helpPage == 1 && r.foc == 'tab-1' && r.kbFoc, {pg:r.helpPage, f:r.foc});
  await p.click('[data-tab="2"]'); await p.waitForTimeout(200); await p.keyboard.press(' '); await p.waitForTimeout(150); r = await H('return g');
@@ -72,7 +72,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the Champion button now opens the Champion Match start screen', r.mode == 'x' && r.st == 'ready' && !(await hasCard(p)) && (await saved(p)) == 'null', {m:r.mode, st:r.st});
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  await p.keyboard.press('h'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
- ok('H in the Champion Match opens its own page, with a Back to Pong button, and it fits', c && r.helpPage == 2 && c.go == 'Back to Pong' && !c.lock && c.sh <= c.ch + 1 && c.okVis && c.live == 'tab-0,tab-1,tab-2,bk-plain,pg-xgo,pg-ok', c && {go:c.go, live:c.live, sh:c.sh, ch:c.ch});
+ ok('H in the Champion Match opens its own page, with a Back to Pong button, and it fits', c && r.helpPage == 2 && c.go == 'Back to Pong' && !c.lock && c.sh <= c.ch + 1 && c.okVis && c.live == 'tab-0,tab-1,tab-2,tab-3,bk-plain,pg-xgo,pg-ok', c && {go:c.go, live:c.live, sh:c.sh, ch:c.ch});
  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
  await p.keyboard.press(' '); await p.waitForTimeout(250); r = await H('return g'); ok('Space starts the Champion Match', r.st == 'play' && r.mode == 'x' && r.me == 0 && r.ai == 0, r.st);
  // spin from the Champ: the ball curves

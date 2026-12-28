@@ -23,10 +23,10 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const miss = 'h.set({wBalls:1, serveT:0, py:60, ball:{x:6, y:400, vx:-400, vy:0}});';
  const src = fs.readFileSync('games-action.js', 'utf8'), a0 = src.indexOf("A.register('pong'"), blk = src.slice(a0, src.indexOf('\n}});', a0));
  ok('no emoji or symbol characters in the Pong code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
- const wn = await p.evaluate(() => { const W = window.WLQ.WN; return {v:W.v, t:W.items[0][1], x:W.items[0][2], b:window.WL_BUILD}; });
+ const wn = await p.evaluate(() => { const W = window.WLQ.WN, it = W.items.find(i => /Pong/.test(i[1]) && /medal/.test(i[1])) || ['', '', '']; return {v:W.v, t:it[1], x:it[2], b:window.WL_BUILD}; });   // 47n: looks its own item up
  ok("What's New: an item for the Pong medals, plain characters, its label is the build's", /Pong/.test(wn.t) && /medal/.test(wn.t) && !/[^\x00-\x7F]/.test(wn.t + wn.x) && wn.v == wn.b, wn);
  // an old record from before lap 4: a Wall Rally best of 12 and one Champion win
- const OLD = JSON.stringify({g:6, w:4, l:2, s:1, bs:2, br:9, so:0, wb:12, wg:3, wl:4, cw:1, cl:2, cg:3, pk:'log', bk:'cone'}), OK = Object.keys(JSON.parse(OLD)).sort().join();
+ const OLD = JSON.stringify({g:6, w:4, l:2, s:1, bs:2, br:9, so:0, wb:12, wg:3, wl:4, cw:1, cl:2, cg:3, pk:'log', bk:'cone'}), OK = Object.keys({...JSON.parse(OLD), at:1}).sort().join(), OK0 = Object.keys(JSON.parse(OLD)).sort().join();   // 47n: the gold medal here is the sixth medal point, so the record gains `at` (the Autumn Table) and nothing else
  await p.evaluate(o => localStorage.setItem('wl-pong-rec', o), OLD);
  await quiet(p); await open(p, app); await quiet(p);
  let B = await box(p), r = await H('return g'), c; const t0 = await tix(p, app);
@@ -37,7 +37,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.mouse.move(5, 5);
  await p.keyboard.press('h'); await p.waitForTimeout(250); c = await card(p);
  ok('How to play fits with six paddles on one line, no label cut off, the shut Crown says Gold medal', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.skTops == 1 && c.skCut == '' && c.sks == 'plain1,log1,moss1,gold0,birch0,crown0' && /\|Gold medal$/.test(c.skLab) && !c.emoji, c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, cut:c.skCut, lab:c.skLab, t:c.skTops});
- ok('the shut Crown is not a Tab stop', c && c.live == 'tab-0,tab-1,tab-2,sk-plain,sk-log,sk-moss,pg-ok', c && c.live);
+ ok('the shut Crown is not a Tab stop', c && c.live == 'tab-0,tab-1,tab-2,tab-3,sk-plain,sk-log,sk-moss,pg-ok', c && c.live);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="1"]'); await p.waitForTimeout(250); c = await card(p); await p.mouse.move(5, 5);
  ok('the Wall Rally page fits and shows its medals: bronze held', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.medal == '1' && c.got == '100' && c.medIn && c.medTops == 1 && c.medTxt == 'Bronze: 10 points|Silver: 25 points|Gold: 40 points' && /opens the Crown paddle/.test(c.txt) && !c.emoji, c);
