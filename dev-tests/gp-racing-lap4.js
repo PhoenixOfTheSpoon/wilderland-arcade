@@ -18,8 +18,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const startT = async (q, HH) => { await q.keyboard.press(' '); await q.waitForTimeout(250); await HH('h.set({countdown:.02}); return 1'); await q.waitForTimeout(200); };
  const src = fs.readFileSync('games-more2.js', 'utf8'), blk = src.slice(src.indexOf("// PINECONE RALLY - top-down"), src.indexOf('// BUBBLE POP'));
  ok('no emoji or symbol characters in the Pinecone Rally code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
- const wn = await p.evaluate(() => { const W = window.WLQ.WN; return {v:W.v, t:W.items[0][1], x:W.items[0][2], b:window.WL_BUILD}; });
- ok("What's New: an item for the lap medals, plain characters", /lap medal/i.test(wn.t + wn.x) && /Crown/.test(wn.x) && !/[^\x00-\x7F]/.test(wn.t + wn.x) && /45q$/.test(wn.v), wn);
+ const wn = await p.evaluate(() => { const W = window.WLQ.WN; const it = W.items.find(i => /lap medal/i.test(i[1] + i[2])) || ['', '', '']; return {v:W.v, t:it[1], x:it[2], b:window.WL_BUILD}; });   /* 47m: the item is looked up, it is no longer the newest */
+ ok("What's New: an item for the lap medals, plain characters", /lap medal/i.test(wn.t + wn.x) && /Crown/.test(wn.x) && !/[^\x00-\x7F]/.test(wn.t + wn.x), wn);
  // an old record from before lap 4: a silver trial (19.00 s) and a best trial lap of 6.10 s. A ghost that sits on each gate for one sample (so its split at gate k is k tenths).
  const old = {r:5, w:2, tg:1, tt:1900, tl:610, tm:2, bt:3400, bl:800, lp:20, bs:5100, sb:2, sn:0, sk:'stripe'};
  await p.evaluate(o => localStorage.setItem('wl-rally-rec', JSON.stringify(o)), old);
@@ -32,7 +32,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(500); await open(p, app); await quiet(p); B = await box(p);
  await p.keyboard.press('h'); await p.waitForTimeout(200); let c = await card(p);
  ok('the first page fits with seven cars on one line, no label cut off', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.tops == 1 && c.cut == '' && c.sks == 'red1,stripe1,buggy0,gold0,pond0,check0,crown0' && /Both golds/.test(c.txt) && !c.emoji, c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, tops:c.tops, cut:c.cut, sks:c.sks});
- ok('Tab stops leave the locked Crown out', c && c.live == 'tab-0,tab-1,sk-red,sk-stripe,rc-ok', c && c.live);
+ ok('Tab stops leave the locked Crown out', c && c.live == 'tab-0,tab-1,tab-2,sk-red,sk-stripe,rc-ok', c && c.live);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.click('[data-tab="1"]'); await p.waitForTimeout(200); c = await card(p);
  ok('the Time Trial page has a second medal row for laps: bronze and silver earned, on one line, and it fits', c && c.lmed == '11,21,30' && c.med == '11,21,30' && c.lTops == 1 && /Gold lapone lap in 5\.4 s/.test(c.txt) && /A gold medal and a gold lap earn the Crown car\./.test(c.txt) && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && !c.emoji, c && {l:c.lmed, m:c.med, sh:c.sh, ch:c.ch, t:c.lTops});
@@ -73,7 +73,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
  ok('the car row: the Crown is open and picked, seven on one line, fits', c && /check1,crown1$/.test(c.sks) && c.tops == 1 && c.cut == '' && c.sh <= c.ch + 1 && /Crown/.test(c.txt), c && {sks:c.sks, sh:c.sh, ch:c.ch, cut:c.cut});
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(80); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g');
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(80); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g');
  ok('the keyboard picks another car and the Crown can be picked back', r.skin == 'stripe' && r.foc == 'sk-stripe'); await p.click('[data-sk="crown"]'); await p.waitForTimeout(200); ok('a click picks the Crown', (await H('return g.skin')) == 'crown');
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  // ---- the race: the rivals' cars, a race is scored as before ----

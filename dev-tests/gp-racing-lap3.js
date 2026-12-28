@@ -30,7 +30,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await p.waitForTimeout(200); let c = await card(p); r = await H('return g');
  ok('H opens How to play on the start screen, on the race page', c && r.helpTab == 0 && /H opens this card\. Tab walks it\./.test(c.txt) && !r.kbFoc, c && c.txt.slice(0, 40));
  ok('the first page fits with six cars on one line', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && c.tops == 1 && c.sks == 'red1,stripe1,buggy0,gold0,pond0,check0,crown0' && !c.emoji, c && {sh:c.sh, ch:c.ch, tops:c.tops, sks:c.sks});
- ok('the stops for Tab: two tabs, the open cars, Got it (locked cars are left out)', c && c.live == 'tab-0,tab-1,sk-red,sk-stripe,rc-ok', c && c.live);
+ ok('the stops for Tab: three tabs, the open cars, Got it (locked cars are left out)', c && c.live == 'tab-0,tab-1,tab-2,sk-red,sk-stripe,rc-ok', c && c.live);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.keyboard.press('h'); await p.waitForTimeout(150); ok('H closes it again', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  await p.keyboard.press('H'); await p.waitForTimeout(150); ok('capital H opens it too', await hasCard(p));
@@ -39,13 +39,13 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Tab'); await p.waitForTimeout(80); r = await H('return g'); c = await card(p);
  ok('Tab goes to the first tab and shows a ring', r.foc == 'tab-0' && r.kbFoc && /solid 3px/.test(c.ring), {f:r.foc, ring:c.ring});
  await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(80); ok('Shift+Tab wraps to Got it', (await H('return g.foc')) == 'rc-ok');
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(80); ok('four more Tabs reach the Striped car', (await H('return g.foc')) == 'sk-stripe');
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(80); ok('five more Tabs reach the Striped car', (await H('return g.foc')) == 'sk-stripe');
  await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(80); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g');
  ok('Enter on the Red Racer picks it, the card stays and the keyboard keeps its place', (await hasCard(p)) && r.skin == 'red' && r.rec.sk == 'red' && r.foc == 'sk-red' && r.kbFoc, {skin:r.skin, f:r.foc});
  await p.keyboard.press('Tab'); await p.waitForTimeout(60); await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g');
  ok('Space on the Striped car picks it', (await hasCard(p)) && r.skin == 'stripe' && r.foc == 'sk-stripe', {skin:r.skin, f:r.foc});
- await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(60); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g'); c = await card(p);
- ok('Enter on the second tab turns the page and stays on that tab', r.helpTab == 1 && r.foc == 'tab-1' && c && c.live == 'tab-0,tab-1,rc-tgo,rc-ok', {t:r.helpTab, f:r.foc, live:c && c.live});
+ await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(60); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g'); c = await card(p);
+ ok('Enter on the second tab turns the page and stays on that tab', r.helpTab == 1 && r.foc == 'tab-1' && c && c.live == 'tab-0,tab-1,tab-2,rc-tgo,rc-ok', {t:r.helpTab, f:r.foc, live:c && c.live});
  ok('the Time Trial page shows three medals on one line: bronze and silver earned, gold not', c && c.med == '11,21,30' && c.medTops == 1 && /Bronze medal25\.0 s or less/.test(c.txt) && /Silver medal20\.0 s or less/.test(c.txt) && /Gold medal17\.0 s or less/.test(c.txt) && /A gold medal earns the Checkered car\./.test(c.txt), c && [c.med, c.medTops]);
  ok('the Time Trial page fits', c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && !c.emoji, c && {sh:c.sh, ch:c.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
@@ -53,8 +53,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('Space after a mouse click on a tab closes the card (the mouse took the keyboard place away)', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  await p.keyboard.press('h'); await p.waitForTimeout(120); await p.keyboard.press('Tab'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
  ok('Escape leaves the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'racing');
- await p.keyboard.press('h'); await p.waitForTimeout(120); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); await p.keyboard.press('Tab'); await p.waitForTimeout(60);
- ok('on the Time Trial page the next Tab reaches its start button', (await H('return g.foc')) == 'rc-tgo');
+ await p.keyboard.press('h'); await p.waitForTimeout(120); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(60);
+ ok('on the Time Trial page two more Tabs (past the Medals tab) reach its start button', (await H('return g.foc')) == 'rc-tgo');
  const t0 = await tix(p), score0 = await p.evaluate(app+'.state.score');
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g');
  ok('Enter on it puts up the Time Trial start screen: the keyboard alone got there', r.trial && r.st == 'ready' && r.n == 1 && !(await hasCard(p)), r.st);

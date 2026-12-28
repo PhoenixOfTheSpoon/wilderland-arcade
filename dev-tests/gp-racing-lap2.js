@@ -18,15 +18,15 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const go = async (q, HH) => { await q.keyboard.press(' '); await q.waitForTimeout(250); await HH('h.set({countdown:.02, park:1}); return 1'); await q.waitForTimeout(150); };
  const src = fs.readFileSync('games-more2.js', 'utf8'), blk = src.slice(src.indexOf("// PINECONE RALLY - top-down"), src.indexOf('// BUBBLE POP'));
  ok('no emoji or symbol characters in the Pinecone Rally code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
- const wn = await p.evaluate(() => { const W = window.WLQ.WN; return {v:W.v, t:W.items[0][1], x:W.items[0][2]}; });
- ok("What's New: the newest item is the Time Trial, plain characters", /Time Trial/.test(wn.t) && !/[^\x00-\x7F]/.test(wn.t + wn.x), wn);
+ const wn = await p.evaluate(() => { const W = window.WLQ.WN, it = W.items.find(i => /Time Trial/.test(i[1])) || ['', '', '']; return {v:W.v, t:it[1], x:it[2]}; });   /* 47m: an item with Time Trial in its title is looked up, it is no longer the newest */
+ ok("What's New: an item for the Time Trial, plain characters", /Time Trial/.test(wn.t) && !/[^\x00-\x7F]/.test(wn.t + wn.x), wn);
  await quiet(p); await open(p, app); await quiet(p);
  let B = await box(p), r = await H('return g');
  ok('fresh: the Time Trial is locked, its button shows on the start screen', r.st == 'ready' && !r.tOpen && r.showMB && !r.trial && r.MB.y > r.HB.y + r.HB.h && r.MB.y + r.MB.h < 516, r.MB);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.MB.x + r.MB.w/2, r.MB.y + r.MB.h/2)); await p.waitForTimeout(250);
  let c = await card(p); r = await H('return g');
- ok('locked: the button opens the card on its Time Trial page and says what is missing', c && r.helpTab == 1 && !r.trial && r.st == 'ready' && /opens after 2 races\. You have driven 0\./.test(c.lock) && !c.go && c.tabs == 2 && /Boost arrows/.test(c.txt) && /Puddle/.test(c.txt) && /Ghost/.test(c.txt) && /no points and no tickets/.test(c.txt) && /Pond Blue car \(0 of 3\)/.test(c.txt) && c.trec == '-|-|0' && !c.emoji, c);
+ ok('locked: the button opens the card on its Time Trial page and says what is missing', c && r.helpTab == 1 && !r.trial && r.st == 'ready' && /opens after 2 races\. You have driven 0\./.test(c.lock) && !c.go && c.tabs == 3 && /Boost arrows/.test(c.txt) && /Puddle/.test(c.txt) && /Ghost/.test(c.txt) && /no points and no tickets/.test(c.txt) && /Pond Blue car \(0 of 3\)/.test(c.txt) && c.trec == '-|-|0' && !c.emoji, c);
  ok('the Time Trial page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis, c && {sh:c.sh, ch:c.ch});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); c = await card(p);
