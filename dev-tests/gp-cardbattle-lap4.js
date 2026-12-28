@@ -22,7 +22,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const raw = q => q.evaluate(() => localStorage.getItem('wl-cards-rec'));
  const flip2 = async (i, j, ms) => { await H(`h.flip(${i}); h.flip(${j}); return 1`); await p.waitForTimeout(ms || 800); return H('return g'); };
  // finish the trail that is being played with a set number of misses and 9 health left
- const finish = async (ms, not) => { await p.waitForTimeout(300); await H(`h.set({peekT:0, lock:0, stage:3, misses:${ms}, myHp:9, shield:0, cheer:false, guard:false}); return 1`); let r = await H('return g'); const pr = pair(r, not), d = DM[r.deck[pr[0]].n]; await H('h.set({foeHp:.5}); return 1'); r = await flip2(pr[0], pr[1], 1800); return {r, want:Math.round(d*30) + 1200 + 450}; };
+ const finish = async (ms, not) => { await p.waitForTimeout(300); await H(`h.set({peekT:0, lock:0, stage:3, misses:${ms}, myHp:9, shield:0, cheer:false, guard:false}); return 1`); let r = await H('return g'); const pr = pair(r, not), d = DM[r.deck[pr[0]].n]; await H('h.set({foeHp:.5}); return 1'); r = await flip2(pr[0], pr[1], 1800); return {r, want:Math.round(d*30) + 1200 + 450 + 50*({Frog:2, Unicorn:3}[r.deck[pr[0]].n] || 0)}; };   /* 47c: a healing pair leaves more health, so a bigger finish bonus (this made the test fail now and then) */
  { const src = fs.readFileSync(__dirname + '/../games-more3.js', 'utf8'), a = src.indexOf("A.register('cardbattle'"), blk = src.slice(a, src.indexOf('\n}});', a)); ok('no emoji in the game code', a > 0 && blk.length > 5000 && !/\p{Extended_Pictographic}/u.test(blk)); }
  // ---- A: a new player (no record file): the keys on the locked trails ----
  await open(p, app); let B = await box(p), r = await H('return g'), c;
@@ -35,7 +35,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await p.waitForTimeout(250); ok('H closes the card and does not open it again', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
  await H('h.set({rec:{bst:3}}); return 1'); await p.keyboard.press('D'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
  ok('stage 3 reached: capital D on the locked Dawn Trail opens its page', c && r.helpPage == 2 && c.start == '0' && /Finish the Moon Trail to open/.test(c.note) && /bronze medal/.test(c.txt) && c.sh <= c.ch + 1 && r.st == 'ready', [c, r.helpPage]);
- await p.keyboard.press('Tab'); c = await card(p); const f1 = c.foc; await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p);
+ await p.keyboard.press('Tab'); c = await card(p); const f1 = c.foc; await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');   /* 47c: four tabs */ c = await card(p);
  ok('Tab skips the locked Start button (tabs, then Got it) and shows a ring', f1 == 'cb-tab0' && c.foc == 'cb-ok' && c.inCard && /^3px solid/.test(c.ring), [f1, c.foc, c.ring]);
  await p.keyboard.press('Tab'); c = await card(p); ok('Tab after the last button goes round to the first, not out of the card', c.foc == 'cb-tab0' && c.inCard, c.foc);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card first', !(await hasCard(p)) && !!(await p.evaluate(() => !!window.Arcade._dbg.cards)));
@@ -45,9 +45,9 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('an old record file loads unchanged and is not rewritten: Moon bronze from the old finish, Moon card back kept', (await raw(p)) === OLD && r.medM == 1 && r.medD == 0 && r.look == 'moon' && r.rec.mmd === undefined && r.rec.bs == 900 && r.moonOpen && r.dawnOpen && r.st == 'ready' && !r.skip, [await raw(p), r.medM, r.medD, r.look]);
  if (shot) { await p.waitForTimeout(200); await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)}); }
  await p.keyboard.press('H'); await p.waitForTimeout(250); c = await card(p); if (c) console.log('   card0', c.sks, c.sh, c.ch, c.skRow, c.skFit);
- ok('capital H opens How to play: seven card backs on one line, labels fit, the page fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun0,crown0' && c.skRow && c.skFit && /Gold medal/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
+ ok('capital H opens How to play: seven card backs on one line, labels fit, the page fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun0,crown0,ribbon0' && c.skRow && c.skFit && /Gold medal/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
- { const seq = []; for (let i = 0; i < 8; i++) { await p.keyboard.press('Tab'); c = await card(p); seq.push(c.inCard ? c.foc : 'OUT'); } ok('Tab walks the tabs, the open card backs and Got it, then round again; closed backs are skipped', seq.join() == 'cb-tab0,cb-tab1,cb-tab2,plain,leaf,moon,cb-ok,cb-tab0', seq);
+ { const seq = []; for (let i = 0; i < 9; i++) { await p.keyboard.press('Tab'); c = await card(p); seq.push(c.inCard ? c.foc : 'OUT'); } ok('Tab walks the tabs, the open card backs and Got it, then round again; closed backs are skipped', seq.join() == 'cb-tab0,cb-tab1,cb-tab2,cb-tab3,plain,leaf,moon,cb-ok,cb-tab0', seq);
    await p.keyboard.press('Shift+Tab'); c = await card(p); const s1 = c.foc; await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); c = await card(p); ok('Shift+Tab goes back round', s1 == 'cb-ok' && c.foc == 'leaf' && /^3px solid/.test(c.ring), [s1, c.foc, c.ring]);
    await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await H('return g'); ok('Enter on a card back picks it and the card stays open', r.look == 'leaf' && r.helpOpen, [r.look, r.helpOpen]);
    await H('h.set({rec:{sk:"moon"}}); return 1'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
@@ -66,19 +66,19 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
    if (shot) { await p.waitForTimeout(300); await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)}); } }
  // again with 7 misses: bronze this time, the silver stays
  await p.waitForTimeout(900); await p.keyboard.press('d'); await p.waitForTimeout(300);
- { const f = await finish(7, 'Otter'); r = f.r; ok('a worse finish (7 misses) shows bronze and lowers nothing', r.st == 'over' && r.mDone && r.medGot == 1 && !r.medUp && r.rec.dmd == 2 && r.medD == 2 && r.rec.dw == 2 && r.rec.db == Math.max(f.want, r.score) && r.newSk == '', [r.medGot, r.medUp, r.rec, r.newSk]);
+ { const f = await finish(7, 'Otter'); r = f.r; ok('a worse finish (7 misses) shows bronze and lowers nothing', r.st == 'over' && r.mDone && r.medGot == 1 && !r.medUp && r.rec.dmd == 2 && r.medD == 2 && r.rec.dw == 2 && r.rec.db >= Math.max(f.want, r.score) && r.newSk == '' /* 47c: >= because the finish before may have had a healing pair */, [r.medGot, r.medUp, r.rec, r.newSk]);
    if (shot) { await p.waitForTimeout(300); await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)}); } }
  // the Moon Trail with 2 misses: gold and the Crown
  await p.waitForTimeout(900); await p.keyboard.press('N'); await p.waitForTimeout(300); r = await H('return g'); ok('capital N starts the Moon Trail again', r.st == 'play' && r.moon && !r.dawn && r.stage == 0, r);
  { const f = await finish(2, 'Firefly'); r = f.r;
-   ok('the Moon Trail finished with 2 misses: gold (up from the old bronze), the Crown card back, the best score only goes up', r.st == 'over' && r.mDone && r.medGot == 3 && r.medUp && r.rec.mmd == 3 && r.medM == 3 && r.rec.mw == 2 && r.rec.mb == Math.max(1234, r.score) && r.score == f.want && r.newSk == 'Crown' && r.look == 'crown' && r.rec.dmd == 2, [r.medGot, r.medUp, r.rec, r.score, f.want, r.newSk, r.look]);
+   ok('the Moon Trail finished with 2 misses: gold (up from the old bronze), the Crown card back, the best score only goes up', r.st == 'over' && r.mDone && r.medGot == 3 && r.medUp && r.rec.mmd == 3 && r.medM == 3 && r.rec.mw == 2 && r.rec.mb == Math.max(1234, r.score) && r.score == f.want && r.newSk == 'Crown and Ribbon' && r.look == 'crown' && r.rec.dmd == 2 /* 47c: the gold is also the sixth medal point, so the Ribbon comes with it; the Crown stays on */, [r.medGot, r.medUp, r.rec, r.score, f.want, r.newSk, r.look]);
    if (shot) { await p.waitForTimeout(300); await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)}); } }
  await p.waitForTimeout(900); await H('h.help(1); return 1'); await p.waitForTimeout(250); c = await card(p); if (c) console.log('   card1', c.medal, c.medTxt, c.sh, c.ch);
  ok('the Moon Trail page shows the gold medal and fits', c && c.medal == '3' && /Gold medal/.test(c.medTxt) && c.medIn && c.sh <= c.ch + 1 && c.okVis && c.start == '1', c);
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await p.click('[data-gp=cb-tab2]'); await p.waitForTimeout(250); c = await card(p); ok('the Dawn Trail page shows the silver medal and fits', c && c.medal == '2' && /Silver medal/.test(c.medTxt) && c.medIn && c.sh <= c.ch + 1 && c.okVis, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
- await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(250); c = await card(p); ok('How to play: the Crown is open and picked, seven backs still on one line, it fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun1,crown1' && c.skRow && c.skFit && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch, c.skRow, c.skFit]);
+ await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(250); c = await card(p); ok('How to play: the Crown is open and picked, seven backs still on one line, it fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun1,crown1,ribbon1' && c.skRow && c.skFit && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch, c.skRow, c.skFit]);
  if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  // the classic battle and its save are as before
@@ -103,7 +103,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   await q.evaluate(() => localStorage.setItem('wl-cards-rec', '{broken')); await open(q, a2); let B2 = await box(q), r2 = await H2('return g');
   ok('phone: an unreadable record file is left alone', r2.recBad && r2.medM == 0 && (await raw(q)) === '{broken', [r2.recBad, await raw(q)]);
   await q.evaluate(() => window.Arcade._dbg.cards.help(0)); await q.waitForTimeout(250); let c2 = await card(q);
-  ok('phone: How to play fits the width with seven card backs on one line, Got it on screen', c2 && c2.l >= -1 && c2.r <= c2.iw + 1 && c2.okVis && c2.skRow && c2.sks.split(',').length == 7, c2);
+  ok('phone: How to play fits the width with seven card backs on one line, Got it on screen', c2 && c2.l >= -1 && c2.r <= c2.iw + 1 && c2.okVis && c2.skRow && c2.sks.split(',').length == 8, c2);
   if (shot) await q.screenshot({path:shot.replace('.png','-11.png')});
   await q.evaluate(() => document.querySelector('[data-gp=cb-tab1]').click()); await q.waitForTimeout(250); c2 = await card(q);
   ok('phone: the Moon Trail page with the medal place fits the width, Got it on screen', c2 && c2.l >= -1 && c2.r <= c2.iw + 1 && c2.okVis && c2.medal == '0' && c2.medIn, c2);

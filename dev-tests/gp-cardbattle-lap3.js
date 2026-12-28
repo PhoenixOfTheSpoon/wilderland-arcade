@@ -25,7 +25,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('opens on the start screen: battle mode, both trails locked', r.st == 'ready' && !r.moon && !r.dawn && !r.moonOpen && !r.dawnOpen && r.DB.y + r.DB.h < 500, r);
  // H opens How to play; six card backs; Tab + Enter / Space press card buttons
  await p.keyboard.press('h'); await p.waitForTimeout(250); let c = await card(p); if (c) console.log('   card0', c.sks, c.sh, c.ch);
- ok('H opens How to play: three tabs on one line, six card backs, it fits', c && /Remember where they were/.test(c.txt) && c.tabs == 3 && c.oneLine && c.sks == 'plain1,leaf0,pine0,star0,moon0,sun0,crown0' && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
+ ok('H opens How to play: three tabs on one line, six card backs, it fits', c && /Remember where they were/.test(c.txt) && c.tabs == 3 && c.oneLine && c.sks == 'plain1,leaf0,pine0,star0,moon0,sun0,crown0,ribbon0' && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('Tab reaches the third tab', c && c.focus == 'cb-tab2', c && c.focus);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); c = await card(p); r = await H('return g'); if (c) console.log('   card2', c.mfoe, c.mrec, c.start, c.note, c.sh, c.ch);
@@ -80,16 +80,16 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
    if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)}); }
  // finish the trail
  await p.waitForTimeout(700); await H('h.set({myHp:9, peekT:0, cheer:false}); return 1'); r = await H('return g'); { const pr = pair(r, 'Otter'), sc0 = r.score, d = DM[r.deck[pr[0]].n]; await H('h.set({foeHp:.5}); return 1'); r = await flip2(pr[0], pr[1], 1700);
-   ok('TRAIL DONE: 50 for each health point left, the Sun card back, own records', r.st == 'over' && r.mDone && r.moon && r.dawn && r.beat == 4 && r.rec.dw == 1 && r.rec.db == r.score && r.rec.dn == 4 && r.rec.dm == 4 && r.look == 'sun' && r.newSk == 'Sun' && r.score == sc0 + Math.round(Math.max(1, d)*30) + 1200 + 450, [sc0, d, r.score, r.rec]); }
+   ok('TRAIL DONE: 50 for each health point left, the Sun card back, own records', r.st == 'over' && r.mDone && r.moon && r.dawn && r.beat == 4 && r.rec.dw == 1 && r.rec.db == r.score && r.rec.dn == 4 && r.rec.dm == 4 && r.look == 'sun' && r.newSk == 'Sun' && r.score == sc0 + Math.round(Math.max(1, d)*30) + 1200 + 450 + 50*({Frog:2, Unicorn:3}[r.deck[pr[0]].n] || 0), [sc0, d, r.score, r.rec]); }   /* 47c: a healing pair leaves more health (this made the test fail now and then) */
  ok('the Moon records are untouched, nothing reached the arcade', r.rec.mw == 1 && r.rec.mb == 1234 && r.rec.mn == 4 && !r.rec.g && !r.rec.bs && (await live(p)) == 0 && (await tix(p)) == tix0, [r.rec, await live(p), await tix(p), tix0]);
  if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.waitForTimeout(900); await H('h.help(2); return 1'); await p.waitForTimeout(200); c = await card(p); if (c) console.log('   card2 met', c.mfoe, c.mrec, c.start, c.note, c.sh, c.ch);
  ok('the page now shows all four rivals, the records and the Sun note, and still fits', c && c.mfoe == '1111' && c.start == '1' && /have the Sun card back/.test(c.note) && /4 of 4/.test(c.mrec) && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-10.png'), clip:clip(B)});
- await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(200); c = await card(p); ok('six card backs are open as earned, the first page fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun1,crown0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
+ await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(200); c = await card(p); ok('six card backs are open as earned, the first page fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun1,crown0,ribbon0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
  // keyboard only: Tab to the Dawn tab, Enter, Tab to Start, Enter
- await p.keyboard.press('Escape'); await p.waitForTimeout(150); await p.keyboard.press('h'); await p.waitForTimeout(200); for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); await p.keyboard.press('Tab'); c = await card(p);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(150); await p.keyboard.press('h'); await p.waitForTimeout(200); for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p);   /* 47c: the Medals tab sits between */
  ok('keyboard only: Tab goes from the tab to Start the Dawn Trail', c && c.focus == 'cb-mstart', c && c.focus);
  await p.keyboard.press('Enter'); await p.waitForTimeout(300); r = await H('return g'); ok('Enter on it starts the trail again from rival 1 and turns no card', r.st == 'play' && r.dawn && r.stage == 0 && r.score == 0 && !r.helpOpen && r.open == 0 && r.foe == 'Misty Heron', r);
  // lose: end screen, then the Moon Trail still plays as before

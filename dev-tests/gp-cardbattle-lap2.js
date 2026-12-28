@@ -31,7 +31,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=cb-mstart]', {force:true}); ok('the locked Start button does nothing', (await H('return g.st')) == 'ready' && await hasCard(p));
  await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(150); c = await card(p);
- ok('the How to play tab: the old page with five card backs, still fits', c && /Remember where they were/.test(c.txt) && c.sks == 'plain1,leaf0,pine0,star0,moon0,sun0,crown0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
+ ok('the How to play tab: the old page with five card backs, still fits', c && /Remember where they were/.test(c.txt) && c.sks == 'plain1,leaf0,pine0,star0,moon0,sun0,crown0,ribbon0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape leaves the card first', !(await hasCard(p)) && (await H('return g.st')) == 'ready' && !!(await p.evaluate(() => !!window.Arcade._dbg.cards)));
  // unlock (best stage 3) and start from the canvas button
  await H('h.set({rec:{bst:3}}); return 1'); r = await H('return g'); ok('reaching stage 3 opens the trail', r.moonOpen, r.rec);
@@ -60,27 +60,27 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
    ok('a pair of Fireflies: attack 1 and the cards that are left show again', r.foeHp == 8 && r.peekT > .8 && r.deck[ff[0]].gone, r); await p.waitForTimeout(250); r = await H('return g'); ok('they are face up, the found pairs stay away', r.deck.every((c, i) => c.gone || r.flips[i] == 1), r.flips);
    if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)}); await p.waitForTimeout(1400); }
  // three pairs in a row
- { r = await H('return g'); await H('h.set({foeHp:12}); return 1'); let n = 0; for (let i = 0; i < 2; i++) { r = await H('return g'); pr = pair(r); if (!pr) break; await H(`h.set({foeHp:12, peekT:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(700); n++; } r = await H('return g'); ok('pairs in a row are counted and called out', r.streak == 3 && r.pops.some(s => /3 in a row/.test(s)), r); await p.waitForTimeout(2200); }
+ { r = await H('return g'); await H('h.set({foeHp:12}); return 1'); let n = 0; for (let i = 0; i < 2; i++) { r = await H('return g'); pr = pair(r); if (!pr) break; await H(`h.set({foeHp:12, peekT:0, lock:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(700); n++; } r = await H('return g'); ok('pairs in a row are counted and called out', r.streak == 3 && r.pops.some(s => /3 in a row/.test(s)), r); await p.waitForTimeout(2200); }
  // beat the Squirrel: the Iron Tortoise has armour
- r = await H('return g'); pr = pair(r); await H(`h.set({foeHp:.5, peekT:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(1500); r = await H('return g');
+ r = await H('return g'); pr = pair(r); await H(`h.set({foeHp:.5, peekT:0, lock:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(1500); r = await H('return g');
  ok('rival 2: Iron Tortoise, fresh cards shown again, the classic records are not touched', r.stage == 1 && r.foe == 'Iron Tortoise' && r.foeHp == 16 && r.beat == 1 && r.peekT > 0 && !r.rec.f && r.rec.bst == 3 && !r.rec.bs && r.rec.mm == 2, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
- pr = pair(r); d = DM[r.deck[pr[0]].n]; await H(`h.set({peekT:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(700); r = await H('return g');
+ pr = pair(r); d = DM[r.deck[pr[0]].n]; await H(`h.set({peekT:0, lock:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(700); r = await H('return g');
  ok('armour: the attack does 1 less, never under 1', r.foeHp == 16 - Math.max(1, d - 1), [d, r.foeHp]);
  // Hungry Badger heals after a miss
- pr = pair(r); await H(`h.set({foeHp:.5, peekT:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(1500); r = await H('return g');
+ pr = pair(r); await H(`h.set({foeHp:.5, peekT:0, lock:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(1500); r = await H('return g');
  ok('rival 3: Hungry Badger', r.stage == 2 && r.foe == 'Hungry Badger' && r.foeHp == 20, r); if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
- od = odd(r); const dk = r.deck.map(c => c.n).join(); await H(`h.set({foeHp:10, peekT:0, shield:0, myHp:12}); h.flip(${od[0]}); h.flip(${od[1]}); return 1`); await p.waitForTimeout(800); r = await H('return g');
+ od = odd(r); const dk = r.deck.map(c => c.n).join(); await H(`h.set({foeHp:10, peekT:0, lock:0, shield:0, myHp:12}); h.flip(${od[0]}); h.flip(${od[1]}); return 1`); await p.waitForTimeout(800); r = await H('return g');
  ok('a miss: the Badger hits for 3 and heals 2, no swap', r.foeHp == 12 && r.myHp == 9 && r.pops.includes('+2') && r.deck.map(c => c.n).join() == dk, r);
  await H('h.set({foeHp:19.5, shield:0}); return 1'); od = odd(r); await p.waitForTimeout(500); await H(`h.flip(${od[0]}); h.flip(${od[1]}); return 1`); await p.waitForTimeout(800); r = await H('return g'); ok('it never heals past its full health', r.foeHp == 20, r.foeHp);
  // Moon Owl
  await p.waitForTimeout(400); pr = pair(r); await H(`h.set({foeHp:.5}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(1500); r = await H('return g');
  ok('rival 4: Moon Owl', r.stage == 3 && r.foe == 'Moon Owl' && r.foeHp == 24 && r.twist == 'both', r); if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
- { const b4 = r.deck.map(c => c.n).join(); od = odd(r); await H(`h.set({foeHp:10, peekT:0, shield:1}); h.flip(${od[0]}); h.flip(${od[1]}); return 1`); await p.waitForTimeout(800); r = await H('return g');
+ { const b4 = r.deck.map(c => c.n).join(); od = odd(r); await H(`h.set({foeHp:10, peekT:0, lock:0, shield:1}); h.flip(${od[0]}); h.flip(${od[1]}); return 1`); await p.waitForTimeout(800); r = await H('return g');
    ok('a blocked miss: the Owl still swaps two cards and heals 1', r.foeHp == 11 && r.shield == 0 && r.deck.map(c => c.n).join() != b4 && r.swT > 0, r); }
  // finish the trail
  await p.waitForTimeout(500); r = await H('return g'); pr = pair(r, 'Frog'); if (r.deck[pr[0]].n == 'Unicorn') pr = pair(r, 'Unicorn') || pr; d = DM[r.deck[pr[0]].n]; const heals = {Frog:2, Unicorn:3}[r.deck[pr[0]].n] || 0; const sc0 = r.score;
- await H(`h.set({foeHp:.5, myHp:7, peekT:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(700); r = await H('return g'); ok('the last rival falls', r.won && r.beat == 4 && r.st == 'play', r);
+ await H(`h.set({foeHp:.5, myHp:7, peekT:0, lock:0}); h.flip(${pr[0]}); h.flip(${pr[1]}); return 1`); await p.waitForTimeout(700); r = await H('return g'); ok('the last rival falls', r.won && r.beat == 4 && r.st == 'play', r);
  await p.waitForTimeout(900); r = await H('return g');
  ok('TRAIL DONE: 50 a health point, records, the Moon card back is earned and put on', r.st == 'over' && r.mDone && r.score == sc0 + d*30 + 1200 + 50*(7 + heals) && r.rec.mw == 1 && r.rec.mn == 4 && r.rec.mb == r.score && r.rec.mm == 4 && r.look == 'moon' && r.newSk == 'Moon', [r.score, sc0, d, heals, r.rec]);
  ok('no tickets, no arcade score, no battle counted, classic records untouched', (await tix(p)) == tix0 && (await live(p)) == 0 && !r.rec.g && !r.rec.bs && r.rec.bst == 3 && !r.rec.f, [await tix(p), tix0, await live(p), r.rec]);
@@ -89,14 +89,14 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.help(1); return 1'); await p.waitForTimeout(200); c = await card(p); if (c) console.log('   card', c.mfoe, c.mrec, c.start, c.note, c.sh, c.ch);
  ok('the Moon Trail page shows the four rivals, their twists and the records, and fits', c && c.mfoe == '1111' && /Swaps two cards after every miss/.test(c.txt) && /Heals 2 after every miss/.test(c.txt) && /4 of 4/.test(c.mrec) && c.start == '1' && c.sh <= c.ch + 1 && c.okVis && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
- await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(150); c = await card(p); ok('the Moon card back is open on the first page, which still fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun0,crown0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
+ await p.click('[data-gp=cb-tab0]'); await p.waitForTimeout(150); c = await card(p); ok('the Moon card back is open on the first page, which still fits', c && c.sks == 'plain1,leaf1,pine0,star0,moon1,sun0,crown0,ribbon0' && c.sh <= c.ch + 1 && c.okVis, c && [c.sks, c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.click('[data-sk=leaf]'); await p.waitForTimeout(150); ok('another card back can still be picked', (await H('return g.look')) == 'leaf'); await p.click('[data-sk=moon]'); await p.waitForTimeout(150);
  await p.click('[data-gp=cb-tab1]'); await p.waitForTimeout(150); await p.click('[data-gp=cb-mstart]'); await p.waitForTimeout(300); r = await H('return g');
  ok('Start the Moon Trail on the page starts it again from rival 1', r.st == 'play' && r.moon && r.stage == 0 && r.score == 0 && r.beat == 0 && !r.helpOpen && r.look == 'moon', r);
  if (shot) { await p.waitForTimeout(2000); await p.screenshot({path:shot.replace('.png','-13.png'), clip:clip(B)}); }
  // lose on the trail: no quiz, the end screen, then a classic battle plays as before
- od = odd(r); await H(`h.set({myHp:1, shield:0, peekT:0}); h.flip(${od[0]}); h.flip(${od[1]}); return 1`); await p.waitForTimeout(900); r = await H('return g');
+ od = odd(r); await H(`h.set({myHp:1, shield:0, peekT:0, lock:0}); h.flip(${od[0]}); h.flip(${od[1]}); return 1`); await p.waitForTimeout(900); r = await H('return g');
  ok('no health left on the trail: TRAIL OVER, nothing lowered', r.st == 'over' && r.moon && !r.mDone && !r.quiz && r.rec.mw == 1 && r.rec.mn == 4 && r.rec.mb > 1000 && !r.rec.g, r);
  await p.keyboard.press(' '); r = await H('return g'); ok('the end screen cannot be skipped at once', r.st == 'over', r); await p.waitForTimeout(900);
  await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g');
