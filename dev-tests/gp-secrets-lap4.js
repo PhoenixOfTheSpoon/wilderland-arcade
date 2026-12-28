@@ -71,11 +71,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  let last = '';
  for (let i = 1; i < 12; i++) { const cur = (await G(q, 'return st.cur;')).split(':'); await G(q, 's.view(s.SCENES.findIndex(x => x.id == "' + cur[0] + '"));'); await click(q, 'button[data-ck=' + cur[1] + ']'); await q.waitForTimeout(120); last = await said(q); }
  r = await G(q, 'return {S, st, bar:$("se-rdbar").dataset.on, btn:$("se-rd").textContent};');
- ok('all twelve solved: the hunt ends by itself and the Riddle pin is named', r.st.rd == 12 && !r.st.hunt && r.bar == '0' && /Riddles 12\/12/.test(r.btn) && r.st.pins[3] === true && /last riddle/.test(last) && /Riddle pin/.test(last) && r.st.cur == '', {last, st:r.st});
+ ok('all twelve solved: the hunt ends by itself and the Riddle pin is named', r.st.rd == 12 && !r.st.hunt && r.bar == '0' && /Second book 0\/12/.test(r.btn) && r.st.pins[3] === true && /last riddle/.test(last) && /Riddle pin/.test(last) && r.st.cur == '', {last, st:r.st});
  const S1 = r.S;
  ok('the save only gained the riddles and ticks: story, bag, secrets, payments and rounds are as they were', JSON.stringify({...S1, rd:undefined, ck:undefined}) == JSON.stringify({...S0, rd:undefined, ck:undefined}) && Object.keys(S1.rd).length == 12 && Object.keys(S1).filter(k => !(k in S0)).sort().join() == 'ck,rd', {extra:Object.keys(S1).filter(k => !(k in S0))});
  ok('riddles paid nothing: tickets, earnings, best score, games played and stats are unchanged', (await money(q, F.app)) == m0, {m0, now:await money(q, F.app)});
- await click(q, '[data-gp=se-rd]'); r = await G(q, 'return st;'); ok('with every riddle solved the button only says so', !r.hunt && /solved all 12/.test(r.talk), r); await read(q);
+ await click(q, '[data-gp=se-rd]'); r = await G(q, 'return st;'); ok('with the first twelve solved the button starts the second book (47q); Stop puts it away', r.hunt && r.rd == 12 && /Second book, riddle 1 of 12/.test(r.talk), r); await read(q); await click(q, '[data-gp=se-rdstop]'); await read(q);
  await q.keyboard.press('h'); await q.waitForTimeout(450); r = await G(q, 'return {tab:$("se-card").dataset.tab, on:$$("se-pin").map(e => e.dataset.on).join(""), sum:$("se-pinsum").textContent};'); ok('the card shows the Riddle pin as earned', r.tab == '0' && r.on == '0001' && /^1 of 4/.test(r.sum), r);
  if (shot) await q.locator('[data-gp=se-wrap]').screenshot({path:shot + '/l4-pins.png'});
  await q.keyboard.press('Escape');
@@ -108,7 +108,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  r = await G(z, 'const c = $("se-card"); return {fit:c.scrollWidth <= c.clientWidth + 1, on:$$("se-pin").map(e => e.dataset.on).join(""), sum:$("se-pinsum").textContent, tabs:[...c.querySelectorAll("[data-gp^=se-tab]")].every(e => e.getBoundingClientRect().right <= innerWidth + 1)};');
  ok('phone: the card fits, four tabs, four pins earned', r.fit && r.on == '1111' && /Head Keeper/.test(r.sum) && r.tabs, r);
  if (shot) await z.screenshot({path:shot + '/l4-phone-card.png'});
- await z.tap('[data-gp=se-tab3]'); await z.waitForTimeout(250); r = await G(z, 'const c = $("se-card"); return {fit:c.scrollWidth <= c.clientWidth + 1, tab:c.dataset.tab, go:!!$("se-rdgo"), on:$$("se-rdrow").filter(e => e.dataset.on == "1").length};'); ok('phone: the Riddles page fits and lists twelve answers', r.fit && r.tab == '3' && !r.go && r.on == 12, r);
+ await z.tap('[data-gp=se-tab3]'); await z.waitForTimeout(250); r = await G(z, 'const c = $("se-card"); return {fit:c.scrollWidth <= c.clientWidth + 1, tab:c.dataset.tab, go:!!$("se-rdgo"), on:$$("se-rdrow").filter(e => e.dataset.on == "1").length};'); ok('phone: the Riddles page fits and lists twelve answers', r.fit && r.tab == '3' && r.go && r.on == 12, r);   /* 47q: the go button now starts the second book */
  ok('no page errors on the phone', M.errs.filter(e => !/Failed to load resource/.test(e)).length == 0, M.errs.slice(0, 3)); await M.b.close();
  const N = await L.start({ctx:{viewport:{width:1366,height:800}}, save:{...base, secrets:{...done, rd:'x'}}}); await open(N.p, N.app);
  r = await G(N.p, 'return {S, st};'); ok('a riddle field that is not a list is ignored; the story, rounds and secrets are kept', !r.S.rd && r.st.rd == 0 && r.S.done && r.S.r2.attic == 1 && r.S.secrets['attic:mouse'] == 1 && !r.st.hold && r.st.rdOpen, r.st);
