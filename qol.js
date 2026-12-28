@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-47c', items:[
+const WN = {v:'2026-12-47d', items:[
+  ['◆', 'Critter Crossing: medals', 'A new Medals page in How to play: six medals in bronze, silver and gold, earned from the records you already have. 6 medal points light the Hedge Lanterns between the dens. In Train Tracks and Sunset Dash, pause and press Give up (or G) to stop early.'],
   ['◆', 'Critter Cards: medals', 'A new Medals page in How to play: six medals in bronze, silver and gold, earned from the records you already have. 6 medal points earn the Ribbon card back. On a trail, Leave trail at the top left (or G), pressed twice, ends it early.'],
   ['◆', 'Crate Camp: Deep Night', 'Four new night levels, the hardest yet, with fireflies over the board. Light night 8 to open them. All 12 lanterns earn the Firefly camper. Undo now slides back, and the Night Camp page shows when a level was solved perfectly.'],
   ['◆', 'Arcfall: wave 100', 'The Endless Horde has an end now. Somebody sits on a throne at wave 100. It is not a fair fight.'],
