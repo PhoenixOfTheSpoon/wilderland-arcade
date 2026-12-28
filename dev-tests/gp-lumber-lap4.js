@@ -31,8 +31,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
  ok('H opens How to play: seven looks on one line that fit, the Rhythm line, the page fits', c && c.isCard && c.sks == 'plain1,green1,hat0,gold0,fall1,night0,crown0' && c.skTops == 1 && c.skFit && /Gold medal$/.test(c.skTxt) && /Rhythm\./.test(c.txt) && /just for show/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis && !c.bad && c.foc == 'lj-tab0', c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
- const seq = []; for (let i = 0; i < 8; i++) { await p.keyboard.press('Tab'); seq.push((await card(p)).foc); }
- ok('Tab goes round the open buttons only and comes back to the first', seq.join() == 'lj-tab1,lj-tab2,plain,green,fall,lj-ok,lj-tab0,lj-tab1', seq);
+ const seq = []; for (let i = 0; i < 9 /* 47g: a fourth tab, Medals */; i++) { await p.keyboard.press('Tab'); seq.push((await card(p)).foc); }
+ ok('Tab goes round the open buttons only and comes back to the first', seq.join() == 'lj-tab1,lj-tab2,lj-tab3,plain,green,fall,lj-ok,lj-tab0,lj-tab1', seq);
  c = await card(p); ok('the focused button has a ring', /solid 3px/.test(c.ring), c.ring);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); c = await card(p); ok('Shift+Tab goes back round to Got it', c.foc == 'lj-ok', c.foc);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(450); c = await card(p);
@@ -82,7 +82,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // pause: the waiting game, the shut start button is skipped by Tab
  await p.keyboard.press('Enter'); await p.waitForTimeout(450); r = await H('return g'); ok('Enter pauses and the rhythm is dropped', r.st == 'ready' && r.paused && r.rhy == 0, r);
  await H('h.helpK(1); return 1'); await p.waitForTimeout(450); const seq2 = []; for (let i = 0; i < 4; i++) { await p.keyboard.press('Tab'); seq2.push((await card(p)).foc); } c = await card(p);
- ok('over a waiting game Tab skips the shut Play button', c.open == '0' && seq2.join() == 'lj-tab2,lj-ok,lj-tab0,lj-tab1', [c.open, seq2]);
+ ok('over a waiting game Tab skips the shut Play button', c.open == '0' && seq2.join() == 'lj-tab2,lj-tab3,lj-ok,lj-tab0', [c.open, seq2]);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800);
  const snap = await saved(); ok('the snapshot has the same seven fields as before', (() => { try { return Object.keys(JSON.parse(snap)).sort().join() == 'hats,logs,score,side,sv,time,v'; } catch(e) { return false; } })(), snap);
