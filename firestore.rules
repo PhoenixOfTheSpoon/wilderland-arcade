@@ -140,6 +140,26 @@ service cloud.firestore {
       allow delete: if isAdmin() || (canEvents() && !special() && canActOn(id));   // 28g: a Manager takes an impossible score off (never a senior's, never their own)
     }
 
+    // ---------- GEOFRENZ (48c): levels that players share, at most 10 each (id = their uid + _0 to _9), and the levels the owner added to the standard ones ----------
+    match /geoLevels/{id} {
+      function goodLevel() {
+        return signedIn() && !muted() && doorOK() && id.matches(me() + '_[0-9]')
+          && data().keys().hasOnly(['uid', 'u', 'n', 'f', 'd', 'at']) && data().uid == me()
+          && data().u is string && data().u.size() <= 16
+          && data().n is string && data().n.size() >= 1 && data().n.size() <= 24 && friendly(data().n) && noPersonalInfo(data().n)
+          && data().f is int && data().f >= 1 && data().f <= 5
+          && data().d is string && data().d.size() <= 30000 && data().at == request.time;
+      }
+      allow read: if true;
+      allow create: if goodLevel();
+      allow update: if goodLevel() && resource.data.uid == me() && request.time > resource.data.at + duration.value(30, 's');
+      allow delete: if isAdmin() || canClose() || (signedIn() && resource.data.uid == me());
+    }
+    match /geoStd/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // ---------- impossible scores go here for the admin to check, instead of onto the leaderboard ----------
     match /flags/{id} {
       allow create: if signedIn() && data().uid == me() && data().g is string && data().g.size() <= 20

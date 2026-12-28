@@ -37,6 +37,7 @@ html.neon .nx-floor{box-shadow:0 0 0 2px #8a5cff,0 0 40px rgba(98,60,255,.55)!im
 html.neon.neon.neon.neon .nx-floor[style*="rgb(210, 202, 164)"]{background-color:#130a35!important;background-image:linear-gradient(rgba(138,92,255,.42) 2px,transparent 2px),linear-gradient(90deg,rgba(138,92,255,.42) 2px,transparent 2px),repeating-conic-gradient(#1b0f4c 0 25%,#150b3c 0 50%)!important;background-size:80px 80px,80px 80px,160px 160px!important}
 html.neon .nx-cab{border-radius:8px!important;box-shadow:0 0 0 2px var(--nc,#8a5cff),0 0 16px rgba(98,60,255,.55),0 10px 22px rgba(0,0,0,.5)!important}
 html.neon .nx-cab:hover{box-shadow:0 0 0 3px #4df0ff,0 0 26px rgba(77,240,255,.8)!important}
+html.neon.neon.neon.neon .nx-cab>.nx-ttl{background:color-mix(in srgb,var(--hc) 68%,#fff)!important;color:#121313!important}   /* 48c: title bars keep the colour of their game, a bit lighter: some went dark under their dark letters */
 html.neon .nx-cab.wl-dev{animation:none!important;--nc:#ffd24a}
 html.neon.neon.neon .nx-cab [style*="radial-gradient(circle at 50% 40%, rgb(2, 122, 90)"],html.neon [style*="rgb(2, 122, 90)"]{background:radial-gradient(circle at 50% 40%,#4a2bb5,#1d1150 72%)!important}
 html.neon [style*="linear-gradient(90deg, rgb(0, 180, 81), rgb(213, 243, 103), rgb(249, 191, 1))"]{background:linear-gradient(90deg,#6a3cff,#ff5fd2,#ffd24a)!important;box-shadow:0 0 10px #ff5fd2}

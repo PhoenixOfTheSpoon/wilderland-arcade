@@ -215,6 +215,13 @@ WLCloud.snowLive = {
   hits: cb => ME ? onSnapshot(query(collection(db, 'snowHits'), where('to', '==', ME.uid), limit(20)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), at: msOf(d.data().at) }))), () => cb([])) : () => {},
   clearHit: id => deleteDoc(doc(db, 'snowHits', id)).catch(() => {}),
   me: () => ME ? ME.uid : '' };
+// 48c GEOFRENZ: levels the players share (10 each, id = uid_0 to uid_9) and the levels the owner added to the standard ones
+WLCloud.geo = {
+  list: async () => { const r = await getDocs(query(collection(db, 'geoLevels'), orderBy('at', 'desc'), limit(80))); return r.docs.map(d => ({ id: d.id, ...d.data() })); },
+  std: async () => { const r = await getDocs(query(collection(db, 'geoStd'), limit(100))); return r.docs.map(d => ({ id: d.id, ...d.data() })); },
+  put: (slot, row) => { needMe(); return setDoc(doc(db, 'geoLevels', ME.uid + '_' + slot), { uid: ME.uid, u: row.u, n: row.n, f: row.f, d: row.d, at: serverTimestamp() }); },
+  del: slot => { needMe(); return deleteDoc(doc(db, 'geoLevels', ME.uid + '_' + slot)); }, delId: id => { needMe(); return deleteDoc(doc(db, 'geoLevels', id)); },
+  stdPut: (id, row) => { needMe(); return setDoc(doc(db, 'geoStd', id), { u: row.u, n: row.n, f: row.f, d: row.d, ord: row.ord, at: serverTimestamp() }); }, stdDel: id => { needMe(); return deleteDoc(doc(db, 'geoStd', id)); } };
 WLCloud.staffX = {
   probe: async reports => { needMe(); await getDocs(query(collection(db, 'staffMutes'), limit(1))); if (reports) await getDocs(query(collection(db, 'reports'), limit(1))); return true; },   // a harmless read the new rules allow
   mutes: cb => onSnapshot(query(collection(db, 'staffMutes'), limit(200)), s => cb(s.docs.map(d => ({ uid: d.id, ...d.data(), until: d.data().until && d.data().until.toMillis ? d.data().until.toMillis() : 0 }))), e => cb(null, e)),
