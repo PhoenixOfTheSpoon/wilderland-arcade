@@ -74,7 +74,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // the garden changes its look every two levels
  for (const [lv, ti, nm] of [[3, 1, 'AUTUMN GARDEN'], [5, 2, 'SNOWY GARDEN'], [7, 3, 'MOONLIT GARDEN'], [9, 3, '']]) { await p.waitForTimeout(3800); const sc = (await H('return g')).score;
   await H(`h.set({level:${lv - 1}, pac:{x:5, y:15, dx:1, dy:0, prog:0}, want:null, only:[[6, 15]]}); return 1`); await p.waitForTimeout(350); r = await H('return g');
-  ok('level ' + lv + ': garden look ' + ti + (nm ? ', said as ' + nm : ', nothing new is said') + ', the score rule is the same (+10, +500)', r.level == lv && r.theme == ti && r.hedges[ti] && r.score == sc + 510 && r.dots == 160 && (nm ? [r.ban].concat(r.banQ).includes(nm) : ![r.ban].concat(r.banQ).some(t => /GARDEN/.test(t))), {level:r.level, theme:r.theme, score:r.score, sc, ban:r.ban, banQ:r.banQ});
+  ok('level ' + lv + ': garden look ' + ti + (nm ? ', said as ' + nm : ', nothing new is said') + ', the score rule is the same (+10, +500)', r.level == lv && r.theme == ti && r.hedges[ti] && r.score == sc + 510 && r.dots == 160 && (nm ? [r.ban].concat(r.banQ).includes(nm) : !(L => L.slice(L.lastIndexOf('LEVEL ' + lv + ': +500') + 1).some(t => /GARDEN/.test(t)))([r.ban].concat(r.banQ)))   /* 47h: the queue is longer, an older level's garden banner may still wait */, {level:r.level, theme:r.theme, score:r.score, sc, ban:r.ban, banQ:r.banQ});
   if (shot && nm) await p.screenshot({path:shot.replace('.png','-th' + ti + '.png'), clip:clip(B)}); }
  await H('h.set({level:2}); return 1');
  // Animations off: no sparks, no shake

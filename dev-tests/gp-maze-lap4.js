@@ -36,8 +36,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(700); await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
  ok('H opens How to play: seven looks on one line that fit, the Crown shut, the page fits', c && c.isCard && c.page == 'rules' && c.sks == 'plain1,cap1,fox0,gold0,blossom0,lamp0,crown0' && c.skTops == 1 && c.skFit && /Gold medal$/.test(c.skTxt) && c.sh <= c.ch + 1 && c.okVis && !c.bad && c.foc == 'tab0', c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
- const seq = []; for (let i = 0; i < 7; i++) { await p.keyboard.press('Tab'); seq.push((await card(p)).foc); }
- ok('Tab goes round the open buttons only and comes back to the first', seq.join() == 'tab1,tab2,sk:plain,sk:cap,mz-ok,tab0,tab1', seq);
+ const seq = []; for (let i = 0; i < 8; i++) { await p.keyboard.press('Tab'); seq.push((await card(p)).foc); }
+ ok('Tab goes round the open buttons only and comes back to the first', seq.join() == 'tab1,tab2,tab3,sk:plain,sk:cap,mz-ok,tab0,tab1', seq);
  c = await card(p); ok('the focused button has a ring', /solid 3px/.test(c.ring), c.ring);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); c = await card(p); ok('Shift+Tab goes back round to Got it', c.foc == 'mz-ok', c.foc);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(450); c = await card(p);
