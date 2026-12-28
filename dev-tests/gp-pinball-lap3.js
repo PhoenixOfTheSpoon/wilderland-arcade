@@ -49,7 +49,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('H opens How to play', c && r.helpPage == 0 && c.foc == 'card' && /H opens this card/.test(c.txt), c);
  ok('the How to play page fits; six balls on one line inside the card', c && c.sh <= c.ch + 1 && c.okVis && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember0,crown0' && c.skTops == 1 && c.skIn, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
- ok('locked balls are skipped: tabs, Steel and Got it are the stops', c.live == 5, c.live);
+ ok('locked balls are skipped: tabs, Steel and Got it are the stops', c.live == 6, c.live);   /* 47l: a fourth tab, Medals */
  await p.keyboard.press('Tab'); c = await card(p); ok('Tab goes to the first tab and shows a ring', c.foc == 'pb-tab0' && /solid/.test(c.ring), c);
  await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); c = await card(p); r = await H('return g');
  ok('Enter on the second tab turns the page and keeps the place', c && r.helpPage == 1 && c.foc == 'pb-tab1' && r.kbFoc && /solid/.test(c.ring), {c, hp:r.helpPage});
@@ -57,7 +57,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('Space on the third tab works the same', c && r.helpPage == 2 && c.foc == 'pb-tab2', {c, hp:r.helpPage});
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); c = await card(p);
  ok('Shift+Tab walks back and round to Got it (the locked Play button is skipped)', c.foc == 'pb-ok', c);
- await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p);
  ok('on How to play the stop after the tabs is the Steel ball', c.foc == 'steel', c);
  await p.keyboard.press('Enter'); await p.waitForTimeout(150); c = await card(p); ok('Enter picks it, the card stays and the place is kept', c && c.foc == 'steel' && (await lsRec(p)).sk == 'steel', c);
  await p.mouse.click(...at(B, 210, 300)); await p.waitForTimeout(100); await p.keyboard.press(' '); await p.waitForTimeout(200); ok('after a mouse press on the card, Space closes it as before', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
@@ -123,7 +123,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.helpK(2); return 1'); await p.waitForTimeout(450); c = await card(p); let rk = await lsRec(p);
  ok('the Sunset Rush page shows its records and offers the way back; it fits', c && c.qrec == [rk.qb, rk.qs, rk.qt, rk.qg].map(v => (v || 0).toLocaleString('en-US')).join('|') && c.go == '1Back to Pine Pinball' && c.note === '' && c.sh <= c.ch + 1 && c.okVis, {c, rk});
  if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
- await p.click('[data-gp=pb-tab0]'); await p.waitForTimeout(200); c = await card(p); ok('the ball list has the Ember open and picked; six on one line; the page fits', c && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember1,crown0' && c.skTops == 1 && c.skIn && c.sh <= c.ch + 1 && c.live == 6, c);
+ await p.click('[data-gp=pb-tab0]'); await p.waitForTimeout(200); c = await card(p); ok('the ball list has the Ember open and picked; six on one line; the page fits', c && c.sks == 'steel1,marble0,acorn0,gold0,moon0,ember1,crown0' && c.skTops == 1 && c.skIn && c.sh <= c.ch + 1 && c.live == 7, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  await p.keyboard.press(' '); await p.waitForTimeout(250); r = await H('return g'); ok('Space after a rush plays another rush with a full clock', r.st == 'play' && r.mode == 'r' && r.score == 0 && r.rushT == 90 && !r.rushGo && r.runSet == 0, r);
