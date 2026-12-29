@@ -39,8 +39,8 @@ const L = require('./lib.js');
  ok('the Laurel is shut and says what it needs', c && c.la && c.la.open == '0' && !c.la.live && /6 medal points/.test(c.la.t) && /You have 3/.test(c.t4), c && c.la);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=bu-laurel]', {force:true}); await p.waitForTimeout(200); r = await H('return g'); ok('a click on the shut Laurel does nothing', r.costume == 'scarf' && r.rec.cs == 'scarf' && (await recRaw()) == OLD, r.costume);
- { const seq = []; for (let i = 0; i < 7; i++) { await key('Tab', 90); seq.push((await H('return g.foc'))); }
-   ok('Tab walks the five tabs and Got it; the shut Laurel is skipped', seq.join(' ') == 'bu-tab0* bu-tab1* bu-tab2* bu-tab3* bu-tab4* bu-ok* bu-tab0*', seq); }
+ { const seq = []; for (let i = 0; i < 8; i++) { await key('Tab', 90); seq.push((await H('return g.foc'))); }
+   ok('Tab walks the five tabs and Got it; the shut Laurel is skipped', seq.join(' ') == 'bu-tab0* bu-tab1* bu-tab2* bu-tab3* bu-tab4* bu-tab5* bu-ok* bu-tab0*', seq); }   /* 48q: a sixth tab (Sights) */
  for (const pg of [0, 1, 2, 3]) { await p.click('[data-gp=bu-tab' + pg + ']'); await p.waitForTimeout(200); c = await card(p); ok('card page ' + (pg + 1) + ' still fits', c && c.sh <= c.ch + 1 && c.pg[pg] == '1', c); }
  await key('Escape', 250); ok('Escape closes the card first', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'bounce');
  // a climb: the height medal is said once, written at once, nothing new is stored
@@ -62,12 +62,12 @@ const L = require('./lib.js');
  await p.waitForTimeout(800); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  await key(' ', 250); await H('h.warp(300); return 1'); await p.waitForTimeout(300); await key('g', 200); r = await H('return g'); ok('G does nothing while the dash is running', r.st == 'play' && r.dash && !r.paused, r);
  await key(' ', 250); if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)}); r = await H('return g');
- await p.mouse.click(...at(B, ...mid(r.GB))); await p.waitForTimeout(300); r = await H('return g');
+ await p.mouse.click(...at(B, ...mid(r.GB))); await p.waitForTimeout(300); await p.mouse.click(...at(B, ...mid(r.GB))); await p.waitForTimeout(300); r = await H('return g');   /* 48q: Give up asks twice */
  ok('paused dash: the Give up button goes back to the start screen and counts nothing (best 260, 2 dashes)', r.st == 'ready' && !r.dash && !r.dashOver && !r.paused && r.rec.db == db1 && db1 >= 250 && r.rec.dn == 2 && r.mline == '', {db1, rec:r.rec, st:r.st, m:r.mline});
  ok('giving up paid nothing and saved no game', (await tickets()) == tk0 && (await saved(p)) == sv0, {tk0, t:await tickets(), sv0, s:await saved(p)});
  await p.waitForTimeout(500);
  // Star Catch: give up with G, then silver and the Laurel
- await key('v', 300); await catchTo(p, H, 3); await p.waitForTimeout(150); await key(' ', 200); await key('G', 300); r = await H('return g');
+ await key('v', 300); await catchTo(p, H, 3); await p.waitForTimeout(150); await key(' ', 200); await key('G', 300); await key('G', 300); r = await H('return g');   /* 48q: twice */
  ok('paused Star Catch: G gives up, no catch is counted and there is no best time', r.st == 'ready' && !r.star && !r.starOver && !r.rec.kn && !r.rec.kb && r.rec.ks >= 3, r.rec);
  await p.waitForTimeout(500); await key('v', 300); await H('h.set({starT:50}); return 1'); await catchTo(p, H, 20); await p.waitForTimeout(300); r = await H('return g');
  ok('a 50 second catch: silver, 7 medal points, the Laurel is earned and put on', r.st == 'over' && r.starOver && r.starMed == 2 && r.md.join('') == '12202' && r.mpts == 7 && r.laurelNew && r.costume == 'laurel' && r.rec.cs == 'laurel' && /^New silver medal: Star Catch .* new costume: Laurel$/.test(r.mline), r);
@@ -121,7 +121,7 @@ const L = require('./lib.js');
    await q.tap('[data-gp=bu-ok]'); await q.waitForTimeout(300);
    await HQ('h.star(); return 1'); await q.waitForTimeout(300); await catchTo(q, HQ, 2); t = await HQ('return g'); await q.touchscreen.tap(...at(P, t.PB.x, t.PB.y)); await q.waitForTimeout(300); t = await HQ('return g');
    ok('phone: the round button pauses the Star Catch', t.st == 'play' && t.star && t.paused, t); if (shot) await q.screenshot({path:shot.replace('.png','-12.png')});
-   await q.touchscreen.tap(...at(P, ...mid(t.GB))); await q.waitForTimeout(300); t = await HQ('return g'); ok('phone: a tap on Give up leaves it, the best time stays', t.st == 'ready' && !t.star && t.rec.kb == 39000 && t.rec.kn == 1, t);
+   await q.touchscreen.tap(...at(P, ...mid(t.GB))); await q.waitForTimeout(300); await q.touchscreen.tap(...at(P, ...mid(t.GB))); await q.waitForTimeout(300); t = await HQ('return g'); ok('phone: a tap on Give up leaves it, the best time stays', t.st == 'ready' && !t.star && t.rec.kb == 39000 && t.rec.kn == 1, t);
    await q.waitForTimeout(500); await HQ('h.star(); return 1'); await q.waitForTimeout(300); await q.touchscreen.tap(...at(P, t.PB.x, t.PB.y)); await q.waitForTimeout(300); await q.touchscreen.tap(...at(P, 240, 120)); await q.waitForTimeout(300); t = await HQ('return g');
    ok('phone: a tap anywhere else on the pause screen goes on as before', t.st == 'play' && t.star && !t.paused, t);
    const e3 = ph.errs.filter(e => !/Failed to load resource|ERR_|net::/.test(e)); ok('phone: no page errors', e3.length == 0, e3.slice(0,5)); await ph.b.close(); }
