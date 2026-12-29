@@ -37,7 +37,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await S(2);
  await key('Tab'); r = await card(p); ok('the shut sky is skipped by Tab', r.foc == 'bk-ok', r.foc);
  await p.click('[data-gp=bk-sky]', {force:true}); await p.waitForTimeout(150); r = await H('return g'); ok('and is dead to a click', !r.skyOn && r.rec.sky === undefined && (await ls()) === OLD);
- for (const i of [1, 2, 3]) { await p.click('[data-gp=bk-tab'+i+']'); await p.waitForTimeout(250); r = await card(p); ok('page '+i+' still fits with five tabs', r && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && Math.max(...r.tabs) - Math.min(...r.tabs) <= 1, r && [r.sh, r.ch, r.sw, r.cw, r.tabs]); }
+ for (const i of [1, 2, 3]) { await p.click('[data-gp=bk-tab'+i+']'); await p.waitForTimeout(250); r = await card(p); ok('page '+i+' still fits with five tabs', r && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && Math.max(...r.tabs) - Math.min(...r.tabs) <= 2 /* 48r: the mouse may rest on the tab it clicked (the arcade lifts and brightens a hovered button) */, r && [r.sh, r.ch, r.sw, r.cw, r.tabs]); }
  await key('Escape'); ok('Escape closes the card first', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'breakout');
  // keys W and B on the start screen
  await key('w', 300); r = await H('return Object.assign(g, {sn:h.snapNow()})');
@@ -114,7 +114,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  ok('the fourth Camp Wall opens the Trail Walls and says so', r.rec.wd == 15 && r.trailOpen && r.pops.includes('NEW: TRAIL WALLS') && r.pops.includes('SILVER MEDAL: WALL PAINTER'), [r.rec.wd, r.pops]);
  await HT('h.set({lives:1, cntT:0}); h.lose()'); await t.waitForTimeout(1300); await HT('h.back()'); await t.waitForTimeout(200);
  await HT('h.help(1)'); await t.waitForTimeout(250); await t.click('[data-set="2"]'); await t.waitForTimeout(250); r = await card(t); st3 = await t.evaluate(() => [...document.querySelectorAll('[data-set]')].map(e => e.dataset.set + e.dataset.open + e.dataset.on).join()); let gt = await HT('return g');
- ok('set 3 shows the eight Trail Walls with its own records, and fits', st3 == '010,110,211' && /Trail Walls\./.test(r.txt) && /1\. Boot/.test(r.txt) && /8\. Sunrise/.test(r.txt) && /Wall Painter medal/.test(r.txt) && /Play Trail Walls/.test(r.txt) && gt.rec.wp == 2 && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && !r.emoji, [st3, r.sh, r.ch]);
+ ok('set 3 shows the eight Trail Walls with its own records, and fits', st3 == '010,110,211' && /Trail Walls\./.test(r.txt) && /1\. Boot/.test(r.txt) && /8\. Sunrise/.test(r.txt) && /Compass ball/.test(r.txt) && /Play Trail Walls/.test(r.txt) && gt.rec.wp == 2 && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && !r.emoji, [st3, r.sh, r.ch]);
  await TS(1);
  await t.click('[data-gp=bk-wgo]'); await t.waitForTimeout(300); r = await HT('return Object.assign(g, {sn:h.snapNow()})');
  ok('Play Trail Walls starts wall 1: Boot, 3 lives, never saved', r.mode == 'w' && r.wset == 2 && r.st == 'play' && r.lives == 3 && /WALL 1 OF 8 Boot/.test(r.banTxt) && r.alive == 31 && r.sn === null, [r.mode, r.wset, r.banTxt, r.alive]);

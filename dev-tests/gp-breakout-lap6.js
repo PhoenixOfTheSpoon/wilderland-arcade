@@ -1,0 +1,125 @@
+// Games Polish, lap 6: Breakout (48r). End this run on a paused wall run or rush (asks twice), a wall run started at any wall you have reached, the Compass ball for all 8 Trail Walls, medal points on the start screen, a ring for a caught power-up.
+const L = require('./lib.js'); const { devices } = require('playwright');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.breakout, g = h.gp(); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2];
+ const noOv = q => q.evaluate(() => document.querySelectorAll('.wlq-ov,.wla-pop').forEach(e => e.remove()));
+ const open = async (q, a) => { await q.evaluate(a+`.open('breakout')`); await q.waitForTimeout(1500); await noOv(q); };
+ const resume = async q => { for (let i=0;i<4;i++){ const hasRes = await q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent)); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await q.waitForTimeout(300); } };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=bk-wrap]'), r = w.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/480, iw:innerWidth}; });
+ const at = (B, x, y) => [B.x + x*B.k, B.y + y*B.k], clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h});
+ const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=bk-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), a = document.activeElement;
+  return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, sw:k.scrollWidth, cw:k.clientWidth, l:r.left, r:r.right, iw:innerWidth, emoji:/\p{Extended_Pictographic}/u.test(k.textContent),
+   walls:[...c.querySelectorAll('[data-wall]')].map(e => e.dataset.done + e.dataset.go + e.tagName[0]).join(' '), wtxt:[...c.querySelectorAll('[data-wall]')].map(e => e.lastChild.textContent).join('|'),
+   balls:[...c.querySelectorAll('[data-bl]')].map(e => e.dataset.bl + e.dataset.open + ':' + Math.round(e.getBoundingClientRect().top)).join(' '),
+   foc:(a && a.dataset && (a.dataset.gp || (a.dataset.wall != null ? 'wall' + a.dataset.wall : '') || a.dataset.set || a.dataset.bl)) || ''}; });
+ const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=bk-card]'));
+ const tix = () => p.evaluate(app+'.P.tickets'), saved = () => p.evaluate(`JSON.stringify((${app}.P.saves||{})['breakout'] || null)`);
+ const ls = () => p.evaluate(() => localStorage.getItem('wl-breakout-rec'));
+ const noErr = () => errs.filter(e => !/Failed to load resource/.test(e)), key = async (k, ms) => { await p.keyboard.press(k); await p.waitForTimeout(ms || 220); };
+ let B; const S = async n => { if (shot) await p.screenshot({path:shot.replace('.png','-'+n+'.png'), clip:clip(B)}); };
+ // an old record file: level 4, two Picture Walls cleared (bits 0 and 1), best wall score 800, best run 2 walls
+ const OLD = JSON.stringify({bl:4, bs:5200, bc:12, br:620, bo:1, pw:9, g:3, sk:'log', wc:3, ws:800, wb:2, wg:4, rm:1, rk:25, rs:900, rg:2});
+ await p.evaluate(s => localStorage.setItem('wl-breakout-rec', s), OLD);
+ await open(p, app); B = await box(p); let r = await H('return g'); const t0 = await tix();
+ ok('an old record file loads unchanged and is not rewritten by opening', (await ls()) === OLD && r.wallFrom == 1 && r.sureT == 0, r.rec);
+ ok('seven balls, the Compass shut; 5 medal points for the start screen line', r.bl == 'plain1,acorn1,snow0,berry0,star0,lamp0,compass0' && r.mpts == 5 && !r.sideP, [r.bl, r.mpts]);
+ await S(1);
+ // the walls page: press a wall to start there
+ await H('h.help(1)'); await p.waitForTimeout(250); r = await card(p);
+ ok('walls 1 to 3 can be started (two are cleared), the rest cannot', r && r.walls == '11B 11B 01B 00D 00D 00D 00D 00D' && r.wtxt == 'Cleared|Cleared|Start here|Not yet|Not yet|Not yet|Not yet|Not yet', r && [r.walls, r.wtxt]);
+ ok('the page says so, fits and has no emoji', /Start anywhere\. Press a wall to start there, once the wall before it is cleared\. Only a run from wall 1 counts for the best score\./.test(r.txt) && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && !r.emoji, [r.sh, r.ch, r.sw, r.cw]);
+ await S(2);
+ await p.click('[data-wall="5"]', {force:true}); await p.waitForTimeout(200); r = await H('return g'); ok('a wall that is not reached is dead to a click', r.mode == 'c' && r.st == 'ready' && (await hasCard(p)), [r.mode, r.st]);
+ for (let i = 0; i < 9; i++) await key('Tab', 90); r = await card(p); ok('Tab walks to the third wall (five tabs, one set, three walls)', r.foc == 'wall2', r.foc);
+ await key('Tab', 90); r = await card(p); ok('and then to Play, skipping the shut walls', r.foc == 'bk-wgo', r.foc); await key('Shift+Tab', 90);
+ await key('Enter', 350); r = await H('return Object.assign(g, {sn:h.snapNow()})');
+ ok('Enter starts at wall 3: Campfire, 3 lives, never saved', !(await hasCard(p)) && r.mode == 'w' && r.st == 'play' && r.level == 3 && r.wallFrom == 3 && r.lives == 3 && /WALL 3 OF 8 Campfire/.test(r.banTxt) && r.sn === null, [r.mode, r.level, r.wallFrom, r.banTxt]);
+ for (let i = 0; i < 3; i++) { await H('h.set({cntT:0}); h.clear()'); await p.waitForTimeout(300); } r = await H('return g');
+ ok('walls 3, 4 and 5 are marked cleared, but a later start does not raise most walls in a run', r.rec.wc == 31 && r.rec.wb == 2 && r.wallRun == 3 && r.level == 6, [r.rec.wc, r.rec.wb, r.wallRun]);
+ await H('h.set({cntT:0}); h.hit()'); r = await H('return g'); ok('the run has a score above the old best', r.score > 800, r.score);
+ // End this run on the pause screen
+ await H('h.pause()'); await p.waitForTimeout(250); await noOv(p); r = await H('return g'); ok('a paused wall run shows End this run', r.sideP && r.st == 'ready' && r.paused && r.sureT == 0, [r.sideP, r.st]);
+ await S(3);
+ await key('l', 250); r = await H('return g'); ok('L asks first', r.sureT > 2 && r.st == 'ready' && r.paused && r.mode == 'w', [r.sureT, r.st]);
+ await S(4);
+ await p.waitForTimeout(3100); r = await H('return g'); ok('after 3 seconds it is not armed any more', r.sureT == 0 && r.st == 'ready');
+ await key('l', 200); await key(' ', 300); r = await H('return g'); ok('L and then Space goes on playing and takes the arming away', r.st == 'play' && r.sureT == 0 && r.mode == 'w', [r.st, r.sureT]);
+ await H('h.set({cntT:0}); h.pause()'); await p.waitForTimeout(250); await noOv(p); r = await H('return g'); const xy = at(B, r.LB.x + r.LB.w/2, r.LB.y + r.LB.h/2);
+ await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(250); r = await H('return g'); ok('a click on the button asks first', r.sureT > 2 && r.st == 'ready', [r.sureT, r.st]);
+ await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(350); r = await H('return g');
+ ok('the second click ends the run: the end screen, walls kept, the practice score not counted', r.st == 'dead' && r.mode == 'w' && !r.wallsAll && r.rec.wc == 31 && r.rec.ws == 800 && r.rec.wb == 2 && r.rec.wg == 5 && r.score > 800, [r.st, r.rec.ws, r.rec.wb, r.rec.wg]);
+ ok('nothing paid, nothing saved', (await tix()) == t0 && (await saved()) == 'null');
+ await S(5); await p.waitForTimeout(800);
+ await key(' ', 350); r = await H('return g'); ok('Space tries again from the same wall', r.st == 'play' && r.mode == 'w' && r.level == 3 && r.wallFrom == 3, [r.level, r.wallFrom]);
+ await H('h.set({lives:1, cntT:0}); h.lose()'); await p.waitForTimeout(1300); await key('w', 300); await key('w', 300); r = await H('return g');
+ ok('W goes back to Breakout and W again starts a normal run at wall 1', r.mode == 'w' && r.st == 'play' && r.level == 1 && r.wallFrom == 1, [r.mode, r.level, r.wallFrom]);
+ for (let i = 0; i < 3; i++) { await H('h.set({cntT:0}); h.clear()'); await p.waitForTimeout(300); } r = await H('return g'); const sc1 = r.score;
+ ok('a run from wall 1 counts as before: most walls in a run is 3', r.rec.wb == 3 && r.wallRun == 3, [r.rec.wb]);
+ await H('h.pause()'); await p.waitForTimeout(200); await key('l'); await key('l', 350); r = await H('return g');
+ ok('L twice ends it and the score of a run from wall 1 is banked', r.st == 'dead' && r.rec.ws == Math.max(800, sc1) && sc1 > 800, [r.st, r.rec.ws, sc1]);
+ await p.waitForTimeout(800); await key('w', 300);
+ // Brick Rush
+ await key('b', 300); await H('h.set({rBr:25, cntT:0})'); await H('h.pause()'); await p.waitForTimeout(200); r = await H('return g'); ok('a paused rush shows End this run', r.mode == 'r' && r.sideP, [r.mode, r.sideP]);
+ await noOv(p); await S(6);
+ await key('l'); await key('l', 350); r = await H('return g'); ok('L twice ends the rush like the clock does: bricks and medal kept', r.st == 'dead' && r.mode == 'r' && r.rec.rk == 25 && r.rec.rg == 3 && r.rec.rm == 1 && r.rMed == 1, [r.st, r.rec.rk, r.rec.rg]);
+ await p.waitForTimeout(800); await key('w', 300);
+ // Breakout itself: no End button, the ring, the save
+ await key(' ', 400); await H('h.set({cntT:0})'); r = await H('const k = h.hit(); return Object.assign(h.gp(), {k, sn:h.snapNow()})');
+ ok('a brick still pays and the snapshot has its old four fields', r.k && r.score > 0 && r.mode == 'c' && Object.keys(r.sn).sort().join() == 'bricks,level,lives,score', r.sn && Object.keys(r.sn));
+ await H('h.drop("wide")'); await p.waitForTimeout(140); r = await H('return g'); ok('a caught power-up makes a ring', r.rings >= 1 && r.wideN == 1, [r.rings, r.wideN]);
+ await S(7);
+ const sc2 = r.score, lv2 = r.lives; await H('h.pause()'); await p.waitForTimeout(200); await key('l', 200); await key('l', 250); r = await H('return g');
+ ok('a paused Breakout game has no End this run: L does nothing', r.st == 'ready' && r.paused && !r.sideP && r.sureT == 0 && r.mode == 'c' && r.score == sc2, [r.st, r.sideP]);
+ await noOv(p); await S(8);
+ await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(300); r = await H('return g'); ok('a click where the button would be just goes on', r.st == 'play' && r.mode == 'c' && r.lives == lv2, [r.st]);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(700);
+ let sn = await saved(); ok('the game is saved on closing as before', sn != 'null' && JSON.parse(sn).score == sc2, sn && sn.slice(0, 80));
+ const recNow = JSON.parse(await ls()), o0 = JSON.parse(OLD); ok('no record went down and no new record field was made', Object.keys(o0).every(k => typeof o0[k] != 'number' || recNow[k] >= o0[k]) && Object.keys(recNow).filter(k => !(k in o0) && !['sky','bk','wp'].includes(k)).length == 0, recNow);
+ await p.reload(); await p.waitForTimeout(5000); await open(p, app); await resume(p); await p.waitForTimeout(600); B = await box(p); r = await H('return g');
+ ok('after a reload the saved game and the records are back', r.st == 'ready' && r.resumed && r.score == sc2 && r.lives == lv2 && r.rec.wc == 31 && r.rec.wb == 3 && !r.sideP, [r.st, r.score, r.rec.wc]);
+ ok('no page errors on desktop', !noErr().length, noErr().slice(0, 4));
+ await b.close();
+ // the Compass ball: all eight Trail Walls
+ const T = await L.start({ctx:{viewport:{width:1366,height:800}}}); const t = T.p, HT = mk(t); const TS = async n => { if (shot) await t.screenshot({path:shot.replace('.png','-t'+n+'.png'), clip:clip(B)}); };
+ await t.evaluate(() => localStorage.setItem('wl-breakout-rec', JSON.stringify({bl:4, bs:900, wc:255, wd:255, we:127, wp:2, bk:'lamp'})));
+ await open(t, T.app); B = await box(t); r = await HT('return g');
+ ok('seven Trail Walls: the Compass is still shut', r.bl == 'plain1,acorn0,snow0,berry1,star0,lamp1,compass0' && r.ball == 'lamp', r.bl);
+ await HT('h.help(3)'); await t.waitForTimeout(250); r = await card(t);
+ ok('seven balls in one row, the page fits and says how to earn the Compass', r && r.balls.split(' ').length == 7 && new Set(r.balls.split(' ').map(q => q.split(':')[1])).size == 1 && /compass0/.test(r.balls) && /Clear all 8 Trail Walls/.test(r.txt) && r.sh <= r.ch + 1 && r.sw <= r.cw + 1, r && [r.balls, r.sh, r.ch, r.sw, r.cw]);
+ await TS(1); await t.keyboard.press('Escape'); await t.waitForTimeout(200);
+ await HT('h.help(1)'); await t.waitForTimeout(250); r = await card(t); ok('the Trail Walls page: all eight can be started, the Compass line, fits', r && r.walls == '11B 11B 11B 11B 11B 11B 11B 01B' && /Clear all eight Trail Walls \(in any runs\) to earn the Compass ball/.test(r.txt) && r.sh <= r.ch + 1, r && [r.walls, r.sh, r.ch]);
+ await TS(2);
+ await t.click('[data-wall="7"]'); await t.waitForTimeout(350); r = await HT('return g'); ok('a click on wall 8 starts there: Sunrise', r.mode == 'w' && r.wset == 2 && r.level == 8 && r.wallFrom == 8 && /WALL 8 OF 8 Sunrise/.test(r.banTxt), [r.level, r.banTxt]);
+ await noOv(t); await TS(3);
+ await HT('h.set({cntT:0}); h.clear()'); await t.waitForTimeout(350); r = await HT('return g');
+ ok('the last Trail Wall earns the Compass ball: put on, said once, kept', r.rec.we == 255 && r.ball == 'compass' && r.newBl == 'Compass' && r.pops.filter(q => q == 'NEW BALL: COMPASS').length == 1 && r.rec.bk == 'compass' && /compass1/.test(r.bl) && r.st == 'dead' && r.wallsAll, [r.rec.we, r.ball, r.pops]);
+ ok('the end screen names it; the practice score is not the best score', r.nws.includes('New ball: Compass') && !r.rec.ws3 && !r.rec.wb3, [r.nws, r.rec.ws3]);
+ await TS(4); await t.waitForTimeout(800); await HT('h.back()'); await t.waitForTimeout(200);
+ await HT('h.help(3)'); await t.waitForTimeout(250); r = await card(t); ok('the Balls page shows the Compass in use and fits', r && /compass1/.test(r.balls) && /In use/.test(r.txt) && r.sh <= r.ch + 1 && r.sw <= r.cw + 1, r && [r.balls, r.sh, r.ch]);
+ await TS(5); await t.keyboard.press('Escape'); await t.waitForTimeout(150);
+ await HT('h.help(1)'); await t.waitForTimeout(250); r = await card(t); ok('the Trail Walls page says the ball is yours', r && /You cleared every Trail Wall: the Compass ball is yours\./.test(r.txt) && r.sh <= r.ch + 1, r && r.sh);
+ await t.keyboard.press('Escape'); await t.waitForTimeout(150); await t.keyboard.press(' '); await t.waitForTimeout(400); await noOv(t); await TS(6);
+ await t.reload(); await t.waitForTimeout(5000); await open(t, T.app); r = await HT('return g');
+ ok('after a reload the Compass is still on and nothing is announced', r.ball == 'compass' && r.rec.we == 255 && r.newBl == '' && !r.pops.some(q => /NEW BALL/.test(q)), [r.ball, r.pops]);
+ ok('no page errors in the trail part', !T.errs.filter(e => !/Failed to load resource/.test(e)).length, T.errs.filter(e => !/Failed to load resource/.test(e)).slice(0, 4));
+ await T.b.close();
+ // phone
+ const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
+ await q.evaluate(() => localStorage.setItem('wl-breakout-rec', JSON.stringify({bl:7, bs:900, bc:40, g:2, br:1700, bo:3, wc:7})));
+ await open(q, M.app); B = await box(q); r = await HM('return g');
+ ok('phone: the game fits the screen', r.touch && B.x >= -1 && B.x + B.w <= B.iw + 1, B);
+ if (shot) await q.screenshot({path:shot.replace('.png','-p1.png')});
+ await q.evaluate(() => window.Arcade._dbg.breakout.help(1)); await q.waitForTimeout(300); r = await card(q);
+ ok('phone: the walls page sits inside the screen and fits', r && r.l >= -1 && r.r <= r.iw + 1 && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && r.walls.startsWith('11B 11B 11B 01B 00D'), r);
+ if (shot) await q.screenshot({path:shot.replace('.png','-p2.png')});
+ await q.tap('[data-wall="3"]'); await q.waitForTimeout(350); r = await HM('return g'); ok('phone: a tap on wall 4 starts there', r.mode == 'w' && r.level == 4 && r.wallFrom == 4 && r.st == 'play', [r.mode, r.level]);
+ await HM('h.set({cntT:0}); h.pause()'); await q.waitForTimeout(250); await noOv(q); r = await HM('return g'); const pxy = at(B, r.LB.x + r.LB.w/2, r.LB.y + r.LB.h/2);
+ if (shot) await q.screenshot({path:shot.replace('.png','-p3.png')});
+ await q.touchscreen.tap(pxy[0], pxy[1]); await q.waitForTimeout(250); r = await HM('return g'); ok('phone: a tap on End this run asks first', r.sureT > 2 && r.st == 'ready', [r.sureT, r.st]);
+ await q.touchscreen.tap(pxy[0], pxy[1]); await q.waitForTimeout(350); r = await HM('return g'); ok('phone: the second tap ends the run', r.st == 'dead' && r.mode == 'w', [r.st]);
+ ok('phone: no page errors', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.filter(e => !/Failed to load resource/.test(e)).slice(0, 4));
+ await M.b.close();
+ console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
