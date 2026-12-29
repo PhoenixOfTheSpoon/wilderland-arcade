@@ -29,13 +29,13 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the start screen names the next medal of the timed game', r.mNext[0] == 'Next: Bronze medal at 1,500 points.', r.mNext);
  await pic(p, B, 1);
  await p.keyboard.press('h'); await p.waitForTimeout(200); z = await card(p);
- ok('the card has four tabs on one line, How to play still has six markers and fits', z && z.tabs == '1,0,0,0' && z.tabY == 1 && z.sks == 'leaf1,berry1,lake0,gold0,lantern0,fern0' && z.sh <= z.ch + 1 && z.sw <= z.cw + 1 && z.okVis && / or B,/.test(z.txt), z && [z.tabs, z.tabY, z.sks, z.sh, z.ch]);
+ ok('the card has four tabs on one line, How to play still has six markers and fits', z && z.tabs == '1,0,0,0,0' && z.tabY == 1 && z.sks == 'leaf1,berry1,lake0,gold0,lantern0,fern0' && z.sh <= z.ch + 1 && z.sw <= z.cw + 1 && z.okVis && / or B,/.test(z.txt), z && [z.tabs, z.tabY, z.sks, z.sh, z.ch]);
  await pic(p, B, 2);
  await p.click('[data-tab="3"]'); await p.waitForTimeout(200); z = await card(p);
- ok('the Medals page: four rows with no medal, 0 points, the Ribbon closed, plain letters, it fits', z && z.tabs == '0,0,0,1' && z.meds == '0,0,0,0' && z.pts == '0' && z.rib == '00' && z.ascii && z.sh <= z.ch + 1 && z.sw <= z.cw + 1 && z.okVis && /Bronze 1,500 \/ Silver 4,000 \/ Gold 8,000 points/.test(z.txt) && /Bronze 8:00 \/ Silver 5:00 \/ Gold 3:00 or less/.test(z.txt) && /pay no points and no tickets/.test(z.txt), z);
+ ok('the Medals page: four rows with no medal, 0 points, the Ribbon closed, plain letters, it fits', z && z.tabs == '0,0,0,1,0' && z.meds == '0,0,0,0' && z.pts == '0' && z.rib == '00' && z.ascii && z.sh <= z.ch + 1 && z.sw <= z.cw + 1 && z.okVis && /Bronze 1,500 \/ Silver 4,000 \/ Gold 8,000 points/.test(z.txt) && /Bronze 8:00 \/ Silver 5:00 \/ Gold 3:00 or less/.test(z.txt) && /pay no points and no tickets/.test(z.txt), z);
  await pic(p, B, 3);
  await p.click('[data-rib]', {force:true}); await p.waitForTimeout(150); r = await H('return g'); ok('the closed Ribbon cannot be put on', r.look == 'berry' && (await raw(p)) == OLD, r.look);
- for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); z = await card(p); ok('Tab walks the four tabs, skips the closed Ribbon and reaches Got it', z.ring == 'ok', z.ring);
+ for (let i = 0; i < 6; i++) await p.keyboard.press('Tab'); z = await card(p); ok('Tab walks the four tabs, skips the closed Ribbon and reaches Got it', z.ring == 'ok', z.ring);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape closes the card and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'words');
  // the keyboard pause
  await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g'); ok('Space starts a timed game as before', r.st == 'play' && !r.calm && !r.trail && !r.hunt && r.words.length == 6 && r.timeLeft > 118, [r.st, r.timeLeft]);
@@ -76,8 +76,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await pic(p, B, 10);
  await p.click('[data-tab="0"]'); await p.waitForTimeout(200); await p.click('[data-sk="lake"]'); await p.waitForTimeout(200); r = await H('return g'); ok('another marker can be put on again', r.look == 'lake');
  await p.click('[data-tab="3"]'); await p.waitForTimeout(200); z = await card(p); ok('  and the Ribbon button says it is off', z.rib == '10', z.rib);
- for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); z = await card(p); ok('Tab reaches the open Ribbon', z.ring == 'rib', z.ring);
- await p.keyboard.press('Enter'); await p.waitForTimeout(200); z = await card(p); r = await H('return g'); ok('Enter puts it on, the card and the ring stay', z && z.rib == '11' && z.ring == 'rib' && r.look == 'ribbon' && z.tabs == '0,0,0,1', z && [z.rib, z.ring, r.look]);
+ for (let i = 0; i < 6; i++) await p.keyboard.press('Tab'); z = await card(p); ok('Tab reaches the open Ribbon', z.ring == 'rib', z.ring);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(200); z = await card(p); r = await H('return g'); ok('Enter puts it on, the card and the ring stay', z && z.rib == '11' && z.ring == 'rib' && r.look == 'ribbon' && z.tabs == '0,0,0,1,0', z && [z.rib, z.ring, r.look]);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
  // the fern stays on when it is earned in the same moment as the Ribbon
  await H(`h.set({rec:{hb0:0, qp:1, pk:'berry', hb1:500, hb2:500, hb3:500, hb4:500}, overT:0}); return 1`);
@@ -99,9 +99,9 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
  await q.evaluate(s => localStorage.setItem('wl-words-rec', s), RICH);
  await open(q, M.app); B = await box(q); r = await HM('return g');
- ok('phone: the start screen with the medal, four buttons on the board', r.st == 'ready' && r.touch && r.med.join() == '2,0,2,1' && r.btns.length == 4 && B.w <= 391, [r.med, B.w]);
- await pic(q, B, 14); await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(300); z = await card(q); ok('phone: How to play opens, four tabs on one line, no key named', z && z.tabs == '1,0,0,0' && z.tabY == 1 && !/ or B/.test(z.txt) && z.sw <= z.cw + 1, z && [z.tabs, z.tabY, z.sw, z.cw]);
- await q.tap('[data-tab="3"]'); await q.waitForTimeout(300); z = await card(q); ok('phone: the Medals page fits the width and Got it can be reached', z && z.tabs == '0,0,0,1' && z.meds == '2,0,2,1' && z.pts == '5' && z.rib == '00' && z.sw <= z.cw + 1 && z.sh <= z.ch + 1, z && [z.meds, z.pts, z.sw, z.cw, z.sh, z.ch]);
+ ok('phone: the start screen with the medal, four buttons on the board', r.st == 'ready' && r.touch && r.med.join() == '2,0,2,1' && r.btns.length == 5 && B.w <= 391, [r.med, B.w]);
+ await pic(q, B, 14); await q.touchscreen.tap(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await q.waitForTimeout(300); z = await card(q); ok('phone: How to play opens, four tabs on one line, no key named', z && z.tabs == '1,0,0,0,0' && z.tabY == 1 && !/ or B/.test(z.txt) && z.sw <= z.cw + 1, z && [z.tabs, z.tabY, z.sw, z.cw]);
+ await q.tap('[data-tab="3"]'); await q.waitForTimeout(300); z = await card(q); ok('phone: the Medals page fits the width and Got it can be reached', z && z.tabs == '0,0,0,1,0' && z.meds == '2,0,2,1' && z.pts == '5' && z.rib == '00' && z.sw <= z.cw + 1 && z.sh <= z.ch + 1, z && [z.meds, z.pts, z.sw, z.cw, z.sh, z.ch]);
  await pic(q, B, 15); await q.tap('[data-gp=ww-ok]'); await q.waitForTimeout(250); ok('phone: Got it closes the card', !(await hasCard(q)));
  await q.touchscreen.tap(...at(B, 230, 40)); await q.waitForTimeout(200); r = await HM('return g'); ok('phone: a tap starts the timed game', r.st == 'play' && r.words.length == 6);
  await q.touchscreen.tap(...at(B, 333, 21)); r = await HM('return g'); ok('phone: the round button pauses as before', r.paused);

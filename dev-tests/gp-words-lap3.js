@@ -28,20 +28,20 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await open(p, app);
  let B = await box(p), r = await H('return g'), x, z, m0, t0;
  ok('a record file from before this build loads unchanged and is not rewritten on opening', r.rec.bs == 500 && r.rec.w == 45 && r.look == 'berry' && (await raw(p)) == OLD, r.rec);
- ok('the start screen has a Hidden list button next to the Clue trail, and every button names its key', r.st == 'ready' && r.btns.map(q => q.tx).join() == 'Quiet walk (Q),How to play (H),Clue trail (C),Hidden list (L)' && r.btns.map(q => q.k).join() == 'calm,help,trail,hunt' && r.btns[3].y == r.btns[2].y && r.btns[3].x >= r.btns[2].x + r.btns[2].w && r.btns[3].x + r.btns[3].w <= 460 && r.btns[2].x >= 0 && !r.huntOpen, r.btns);
+ ok('the start screen has a Hidden list button next to the Clue trail, and every button names its key', r.st == 'ready' && r.btns.map(q => q.tx).join() == 'Quiet walk (Q),How to play (H),Clue trail (C),Hidden list (L),Daily page (D)' && r.btns.map(q => q.k).join() == 'calm,help,trail,hunt,day' && r.btns[3].y == r.btns[2].y && r.btns[3].x >= r.btns[2].x + r.btns[2].w && r.btns[3].x + r.btns[3].w <= 460 && r.btns[2].x >= 0 && !r.huntOpen, r.btns);
  ok('five themes, every word is in the word bank, none is in two themes', r.TH.length == 5 && r.TH.every(t => t.w.length >= 7 && t.w.every(w => r.bank.includes(w))) && new Set(r.TH.flatMap(t => t.w)).size == r.TH.flatMap(t => t.w).length, r.TH.map(t => t.w.length));
  m0 = await money(p, app);
  await p.mouse.click(...mid(B, r.btns[3])); await p.waitForTimeout(250); z = await card(p);
- ok('locked, the Hidden list button opens its card page, which says what opens it', z && z.tabs == '0,0,1,0' && z.lock && /Opens after 1 finished clue trail\. You have 0/.test(z.txt) && z.ths == '0:0,0:0,0:0,0:0,0:0' && z.thY == 1 && z.ascii, z);
+ ok('locked, the Hidden list button opens its card page, which says what opens it', z && z.tabs == '0,0,1,0,0' && z.lock && /Opens after 1 finished clue trail\. You have 0/.test(z.txt) && z.ths == '0:0,0:0,0:0,0:0,0:0' && z.thY == 1 && z.ascii, z);
  ok('the Hidden list page fits with no scrolling, three tabs on one line', z && z.sh <= z.ch + 1 && z.sw <= z.cw + 1 && z.okVis && new Set(z.tabY.split(',')).size == 1, z && [z.sh, z.ch, z.sw, z.cw, z.tabY]);
  await pic(p, B, 1);
  await p.click('[data-th="0"]', {force:true}); await p.waitForTimeout(150); r = await H('return g'); ok('a locked theme starts nothing', r.st == 'ready' && !r.hunt && (await hasCard(p)));
  await p.keyboard.press('h'); await p.waitForTimeout(200); ok('H closes the card', !(await hasCard(p)));
- await p.keyboard.press('h'); await p.waitForTimeout(200); z = await card(p); ok('H on the start screen opens How to play', z && z.tabs == '1,0,0,0', z && z.tabs);
+ await p.keyboard.press('h'); await p.waitForTimeout(200); z = await card(p); ok('H on the start screen opens How to play', z && z.tabs == '1,0,0,0,0', z && z.tabs);
  ok('How to play: six markers on one line, the Fern says 5 themes, it fits', z && z.sks == 'leaf1,berry1,lake0,gold0,lantern0,fern0' && z.skY == 1 && /5 themes/.test(z.txt) && z.sh <= z.ch + 1 && z.sw <= z.cw + 1 && z.okVis, z && [z.sks, z.skY, z.sh, z.ch, z.sw, z.cw, z.skT]);
  await pic(p, B, 2);
  await p.keyboard.press('Tab'); z = await card(p); ok('Tab puts a ring on the first tab', z.kb == 1 && z.ring == 'tab0' && z.act == 'tab0' && z.outline == 'solid', z && [z.kb, z.ring, z.act, z.outline]);
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); z = await card(p); ok('Tab walks on to the first marker', z.ring == 'sk-leaf', z.ring);
+ for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); z = await card(p); ok('Tab walks on to the first marker', z.ring == 'sk-leaf', z.ring);
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); z = await card(p); ok('locked markers are skipped (Berry, then Got it)', z.ring == 'ok', z.ring);
  await p.keyboard.press('Tab'); z = await card(p); ok('Tab goes round inside the card', z.ring == 'tab0' && z.act == 'tab0', z.ring);
  await p.keyboard.press('Shift+Tab'); z = await card(p); ok('Shift+Tab goes back', z.ring == 'ok', z.ring);
@@ -49,12 +49,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('Enter on a marker in the ring picks it, the card stays and the ring keeps its place', z && r.look == 'berry' && z.ring == 'sk-berry' && z.act == 'sk-berry', z && [r.look, z.ring]);
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press(' '); await p.waitForTimeout(200); z = await card(p); r = await H('return g'); ok('Space picks the Leaf marker', z && r.look == 'leaf' && z.ring == 'sk-leaf', z && [r.look, z.ring]);
  await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); z = await card(p);
- ok('Enter on a tab in the ring turns the page and the ring stays on the tab', z && z.tabs == '0,1,0,0' && z.ring == 'tab1', z && [z.tabs, z.ring]);
+ ok('Enter on a tab in the ring turns the page and the ring stays on the tab', z && z.tabs == '0,1,0,0,0' && z.ring == 'tab1', z && [z.tabs, z.ring]);
  await p.mouse.click(...at(B, 230, 300)); z = await card(p); ok('a mouse press on the card takes the ring away', z && z.kb == 0, z && z.kb);
  await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  ok('Escape closes the card and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'words' && (await H('return g.st')) == 'ready');
  await p.keyboard.press('H'); await p.waitForTimeout(150); ok('capital H opens the card too', await hasCard(p)); await p.keyboard.press('H'); await p.waitForTimeout(150);
- await p.keyboard.press('l'); await p.waitForTimeout(200); z = await card(p); ok('L opens the Hidden list page while it is locked', z && z.tabs == '0,0,1,0' && z.lock, z && z.tabs); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+ await p.keyboard.press('l'); await p.waitForTimeout(200); z = await card(p); ok('L opens the Hidden list page while it is locked', z && z.tabs == '0,0,1,0,0' && z.lock, z && z.tabs); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
  // Q and C
  await p.keyboard.press('q'); await p.waitForTimeout(150); r = await H('return g'); ok('Q starts a quiet walk (3 pages were cleared)', r.st == 'play' && r.calm && !r.hunt && !r.trail, [r.st, r.calm]);
  await p.keyboard.press('f'); await H('h.sim(.8); return 1'); r = await H('return g'); ok('F ends the walk as before', r.st == 'over' && r.calm, r.st);
@@ -63,11 +63,11 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // a whole clue trail opens the hidden list
  for (let i = 0; i < 2; i++) { await finish(p); await H('h.sim(1.2); return 1'); }
  r = await H('return g'); ok('a finished clue trail opens the Hidden list', r.st == 'over' && r.tWon && r.rec.tg == 1 && r.huntOpen, [r.st, r.tWon, r.rec.tg]);
- await H('h.sim(.8); return 1'); r = await H('return g'); ok('the trail end screen has the Hidden list button', r.btns.map(q => q.k).join() == 'see,timed,help,calm,hunt', r.btns.map(q => q.k));
+ await H('h.sim(.8); return 1'); r = await H('return g'); ok('the trail end screen has the Hidden list button', r.btns.map(q => q.k).join() == 'see,timed,help,calm,hunt,day', r.btns.map(q => q.k));
  await p.keyboard.press('l'); await p.waitForTimeout(200); z = await card(p);
- ok('L opens the theme page: five themes to pick, no lock line', z && z.tabs == '0,0,1,0' && !z.lock && !z.busy && z.ths == '1:0,1:0,1:0,1:0,1:0' && /no time yet/.test(z.txt) && /Mammals/.test(z.txt) && /Land and water/.test(z.txt) && z.sh <= z.ch + 1 && z.okVis, z);
+ ok('L opens the theme page: five themes to pick, no lock line', z && z.tabs == '0,0,1,0,0' && !z.lock && !z.busy && z.ths == '1:0,1:0,1:0,1:0,1:0' && /no time yet/.test(z.txt) && /Mammals/.test(z.txt) && /Land and water/.test(z.txt) && z.sh <= z.ch + 1 && z.okVis, z);
  await pic(p, B, 3);
- for (let i = 0; i < 6; i++) await p.keyboard.press('Tab'); z = await card(p); ok('Tab reaches the themes', z.ring == 'th1', z.ring);
+ for (let i = 0; i < 7; i++) await p.keyboard.press('Tab'); z = await card(p); ok('Tab reaches the themes', z.ring == 'th1', z.ring);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g');
  ok('Enter on Birds starts a hidden list: six birds, no clock, nothing saved', r.st == 'play' && r.hunt && r.hTheme == 1 && !r.trail && !r.calm && r.words.length == 6 && r.words.every(w => r.TH[1].w.includes(w.wd)) && r.found.length == 0 && !r.stray && !(await hasCard(p)) && (await H('return h.snapNow()')) == null, [r.st, r.hunt, r.words && r.words.map(w => w.wd)]);
  await pic(p, B, 4);
@@ -83,7 +83,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the sixth word ends the hunt: a first best time for Birds, one hunt, six words', r.st == 'over' && r.tWon && !r.tNew && r.rec.hb1 == r.tV && r.tV >= 500 && r.rec.hg == 1 && r.rec.hw == 6 && !r.rec.hb0 && !r.fernOK, [r.st, r.tV, r.rec]);
  ok('a hunt pays no tickets, no score, no stat and no play, and saves no game', (await money(p, app)) == m0 && (await saved(p, app)) == 'null' && (await H('return h.snapNow()')) == null, [await money(p, app), m0]);
  await p.keyboard.press(' '); r = await H('return g'); ok('the key of that moment does not start the next hunt', r.st == 'over');
- await H('h.sim(.8); return 1'); await pic(p, B, 6); r = await H('return g'); ok('the hunt end screen: See the page, Timed game, How to play, Clue trail, Hidden list', r.btns.map(q => q.k).join() == 'see,timed,help,trail,hunt', r.btns.map(q => q.k));
+ await H('h.sim(.8); return 1'); await pic(p, B, 6); r = await H('return g'); ok('the hunt end screen: See the page, Timed game, How to play, Clue trail, Hidden list', r.btns.map(q => q.k).join() == 'see,timed,help,trail,hunt,day', r.btns.map(q => q.k));
  await p.keyboard.press(' '); r = await H('return g'); ok('Space hunts the same theme again with new hints and a new stopwatch', r.st == 'play' && r.hunt && r.hTheme == 1 && r.hHints == 0 && r.tT < 1 && r.found.length == 0, [r.st, r.hTheme, r.tT]);
  await H('h.set({tT:20}); return 1'); await finish(p); r = await H('return g'); ok('a faster hunt lowers the best time and says so', r.tWon && r.tNew && r.rec.hb1 == r.tV && r.tV < 300 && r.rec.hg == 2, [r.tV, r.rec.hb1, r.tNew]); z = r.rec.hb1;
  await H('h.sim(.8); return 1'); await p.keyboard.press('Enter'); await H('h.set({tT:400}); return 1'); await finish(p); r = await H('return g'); ok('a slower hunt does not raise it', r.tWon && !r.tNew && r.rec.hb1 == z && r.rec.hg == 3, [r.rec.hb1, z]);
@@ -118,9 +118,9 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
  await q.evaluate(() => localStorage.setItem('wl-words-rec', JSON.stringify({bs:900, br:2, w:41, rc:4, g:5, tg:2, tb:900, j:['FOX','OWL'], pk:'berry'})));
  await open(q, M.app); B = await box(q); r = await HM('return g');
- ok('phone: the four buttons are on the board with no key names and the Hidden list is open', r.st == 'ready' && !/\(/.test(r.btns.map(q => q.tx).join()) && r.huntOpen && r.touch && r.btns.length == 4 && r.btns.every(bt => bt.x >= 0 && bt.x + bt.w <= 460) && B.w <= 391, [r.btns, B.w]);
+ ok('phone: the four buttons are on the board with no key names and the Hidden list is open', r.st == 'ready' && !/\(/.test(r.btns.map(q => q.tx).join()) && r.huntOpen && r.touch && r.btns.length == 5 && r.btns.every(bt => bt.x >= 0 && bt.x + bt.w <= 460) && B.w <= 391, [r.btns, B.w]);
  await pic(q, B, 13); await q.touchscreen.tap(...mid(B, r.btns[3])); await q.waitForTimeout(300); z = await card(q);
- ok('phone: a tap on Hidden list opens the theme page', z && z.tabs == '0,0,1,0' && z.thY == 1 && z.ths.split(',').every(s => /^1:/.test(s)) && !/\(or H\)/.test(z.txt), z && [z.tabs, z.thY, z.ths]);
+ ok('phone: a tap on Hidden list opens the theme page', z && z.tabs == '0,0,1,0,0' && z.thY == 1 && z.ths.split(',').every(s => /^1:/.test(s)) && !/\(or H\)/.test(z.txt), z && [z.tabs, z.thY, z.ths]);
  await pic(q, B, 14); await q.tap('[data-th="3"]'); await q.waitForTimeout(300); r = await HM('return g'); ok('phone: a tap on Sky and weather starts it', r.st == 'play' && r.hunt && r.hTheme == 3 && r.words.length == 6, [r.st, r.hTheme]);
  x = r.words[0]; await q.evaluate(() => document.querySelectorAll('.wlq-ov').forEach(e => e.remove())); await q.touchscreen.tap(...cell(B, r, x.x0, x.y0)); await q.touchscreen.tap(...cell(B, r, end(x).x, end(x).y)); r = await HM('return g'); ok('phone: two taps mark a word', r.found.length == 1, r.found);
  await q.touchscreen.tap(...at(B, 402, 498)); r = await HM('return g'); ok('phone: a tap on Hint', r.hHints == 1); await pic(q, B, 15);
