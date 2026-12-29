@@ -69,7 +69,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.hit(' + k1 + '); return 1'); r = await H('return g'); const k2 = r.holes.findIndex(x => x.type == "king" && x.up);
  ok('the king hops to another hole with one bonk less', k1 >= 0 && k2 >= 0 && k2 != k1 && r.holes[k2].hp == khp - 1 && r.holes[k2].tag == 'KING ' + (khp - 1), {k1, k2, khp, h:r.holes[k2]});
  for (let i = 0; i < 12; i++) { r = await H('return g'); const k = r.holes.findIndex(x => x.type == "king" && x.up); if (k < 0) break; await H('h.hit(' + k + '); return 1'); }
- r = await H('return g'); ok('the king is bonked: the record counts him, the Gold mallet is earned', !r.king && r.rec.k == 1 && /THE KING IS BONKED/.test(r.msg), {king:r.king, rec:r.rec, msg:r.msg});
+ r = await H('return g'); ok('the king is bonked: the record counts him, the Gold mallet is earned', !r.king && r.rec.k == 1 && /THE KING IS BONKED/.test(r.msg + '|' + (r.sayQ || []).join('|')), {king:r.king, rec:r.rec, msg:r.msg});
  // an escape costs a life; a thief takes points; gold does no harm
  await H('for (let i = 0; i < 9; i++) if (g.holes[i].up) h.hit(i); return 1'); await W(100); await H('h.set({lives:5, combo:0, level:1}); return 1');
  s0 = (await H('return g.st')); await H('h.show(0, "normal"); h.show(1, "gold"); h.show(2, "thief"); return 1'); await W(2600); r = await H('return g');
@@ -85,7 +85,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // level up and the records
  await H('for (let i = 0; i < 9; i++) if (g.holes[i].up && g.holes[i].type != "bomb") { const x = g.holes[i]; for (let n = 0; n < 60 && h.gp().holes[i].up; n++) h.hit(i); } return 1'); await W(100);
  await H('h.set({level:4, whacks:17, lives:5}); h.show(0, "normal"); h.hit(0); return 1'); r = await H('return g');
- ok('filling the bar is the next level: level 5 brings the king and a power, the record is kept', r.st.level == 5 && r.st.whacks == 0 && r.king && r.rec.lv == 5 && /GOPHER KING/.test(r.msg), {st:r.st, rec:r.rec, msg:r.msg});
+ ok('filling the bar is the next level: level 5 brings the king and a power, the record is kept', r.st.level == 5 && r.st.whacks == 0 && r.king && r.rec.lv == 5 && /GOPHER KING/.test(r.msg + '|' + (r.sayQ || []).join('|')), {st:r.st, rec:r.rec, msg:r.msg});
  // Animations off
  await p.evaluate(() => { window.Arcade.__lf = window.Arcade.lowFx; window.Arcade.lowFx = true; }); await W(500); const f0 = (await H('return g.fx')), sc0 = (await H('return g.st.score'));
  await H('h.show(6, "normal"); h.hit(6); h.show(6, "bomb"); h.hit(6); return 1'); r = await H('return g');
@@ -111,7 +111,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
  await p.click('[data-gp=wk-ok]'); await W(150);
  await p.keyboard.press(' '); await W(300); await H(calm + 'return 1'); r = await H('return g');
- ok('Space on WELCOME BACK resumes: level, score, lives, powers and shield are back', r.run && !r.pend && r.st.level == mid.level && r.st.score == mid.score && r.st.lives == mid.lives && r.st.shield == mid.shield && JSON.stringify(r.st.charges) == JSON.stringify(mid.charges) && /WELCOME BACK/.test(r.msg), {st:r.st, mid});
+ ok('Space on WELCOME BACK resumes: level, score, lives, powers and shield are back', r.run && !r.pend && r.st.level == mid.level && r.st.score == mid.score && r.st.lives == mid.lives && r.st.shield == mid.shield && JSON.stringify(r.st.charges) == JSON.stringify(mid.charges) && /WELCOME BACK/.test(r.msg + '|' + (r.sayQ || []).join('|')), {st:r.st, mid});
  // the end of a game
  await H('h.set({clear:1, lives:1, shield:0, combo:0}); h.show(0, "normal"); h.show(1, "bomb"); h.hit(0); return 1'); const endScore = (await H('return g.st.score'));
  await p.mouse.move(...(await hole(p, 4))); await H('h.hit(1); return 1'); r = await H('return g'); ok('the last life: the game stops', !r.run && !r.st, r);
@@ -122,9 +122,9 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // Rush: 60 seconds, no lives, its own best score, pays and saves nothing
  const money = () => p.evaluate(`JSON.stringify([${app}.P.tickets, ${app}.P.earned, (${app}.P.saves||{})['whack']])`); const m0 = await money();
  await W(800); r = await p.evaluate(() => document.querySelector('[data-gp=wk-b1]').textContent); await p.click('[data-gp=wk-b1]'); await W(250); await H(calm + 'return 1'); let g = await H('return g');
- ok('after level 5 the end screen offers Rush, and it starts: 60 seconds on the clock, no hearts', r == 'Rush: 60 seconds' && g.run && g.inRush && g.rush && g.tl > 58 && g.tl <= 60 && /RUSH/.test(g.msg) && /^TIME \d+$/.test(await p.evaluate(() => document.querySelector('[data-gp=wk-lives]').textContent.trim())), {r, tl:g.tl, msg:g.msg});
+ ok('after level 5 the end screen offers Rush, and it starts: 60 seconds on the clock, no hearts', r == 'Rush: 60 seconds' && g.run && g.inRush && g.rush && g.tl > 58 && g.tl <= 60 && /RUSH/.test(g.msg + '|' + (g.sayQ || []).join('|')) && /^TIME \d+$/.test(await p.evaluate(() => document.querySelector('[data-gp=wk-lives]').textContent.trim())), {r, tl:g.tl, msg:g.msg});
  await H('h.show(0, "normal"); h.hit(0); h.show(1, "bomb"); return 1'); const t1 = (await H('return g.tl')), l1 = (await H('return g.st.lives')); await H('h.hit(1); return 1'); g = await H('return g');
- ok('Rush: a bonk scores, a bomb takes 3 seconds and no life', g.st.score == 10 && Math.abs((t1 - g.tl) - 3) < .4 && g.st.lives == l1 && g.run && /3 SECONDS LOST/.test(g.msg), {tl:g.tl, t1, st:g.st, msg:g.msg});
+ ok('Rush: a bonk scores, a bomb takes 3 seconds and no life', g.st.score == 10 && Math.abs((t1 - g.tl) - 3) < .4 && g.st.lives == l1 && g.run && /3 SECONDS LOST/.test(g.msg + '|' + (g.sayQ || []).join('|')), {tl:g.tl, t1, st:g.st, msg:g.msg});
  await H('h.show(2, "heart"); h.hit(2); return 1'); const t2 = (await H('return g.tl')); ok('Rush: a heart gives 3 seconds', t2 - g.tl > 2.5 && (await H('return g.pops')).includes('+3 SECONDS'), {t2, tl:g.tl});
  await H('h.show(3, "normal"); return 1'); await W(2300); g = await H('return g'); ok('Rush: a gopher that ducks takes 3 seconds', t2 - g.tl > 5 && g.pops.includes('MISSED') && g.run, {t2, tl:g.tl});
  await p.keyboard.press('w'); await W(600); const fa = (await H('return g.tl')); await W(700); const fb = (await H('return g.tl')); ok('Rush: the clock stands still while the field is frozen', Math.abs(fa - fb) < .05 && (await H('return g.frozen')) > 0, {fa, fb});
@@ -141,13 +141,13 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(app+'.closeAll()'); await W(500); const eduWas = await p.evaluate(`(()=>{ const P = ${app}.P; if (!P.edu) return null; const w = !!P.edu.on; P.edu.on = true; return w; })()`);
  if (eduWas === null) console.log('   (no A.edu here: the Learning-on check is skipped)'); else {
   await open(p, app); await quiet(p); await p.click('[data-gp=wk-b0]'); await W(250); await H(calm + 'return 1'); let g = await H('return g');
-  ok('Learning on: the question is shown', g.learn && g.ans != null && /WHACK THE ANSWER/.test(g.msg), {learn:g.learn, msg:g.msg});
+  ok('Learning on: the question is shown', g.learn && g.ans != null && /WHACK THE ANSWER/.test(g.msg + '|' + (g.sayQ || []).join('|')), {learn:g.learn, msg:g.msg});
   let found = null; for (let n = 0; n < 60 && !found; n++) { await H('h.set({clear:1}); h.show(0, "normal"); return 1'); g = await H('return g'); if (g.holes[0].label === g.ans) found = g; }
   const sg = await p.evaluate(() => { const c = document.querySelector('[data-hole="0"]'); const d = [...c.querySelectorAll('.wk-g > div')].find(x => x.style.display == 'block' && x.textContent); return d ? d.textContent : null; });
   ok('Learning on: a gopher holds its answer on a sign', found && sg == String(found.ans), {sg, ans:found && found.ans});
   const l0 = found.st.lives; await H('h.hit(0); return 1'); g = await H('return g'); ok('Learning on: the right answer scores and costs nothing', g.st.score > 0 && g.st.lives == l0 && g.st.combo == 1, g.st);
   await W(100); found = null; for (let n = 0; n < 60 && !found; n++) { await H('h.set({clear:1}); h.show(0, "normal"); return 1'); g = await H('return g'); if (g.holes[0].label !== g.ans) found = g; }
-  await H('h.hit(0); return 1'); g = await H('return g'); ok('Learning on: a wrong answer costs a life and shows the answer', found && g.st.lives == l0 - 1 && g.pops.includes('NOT THAT ONE') && /NOT QUITE/.test(g.msg), {st:g.st, msg:g.msg});
+  await H('h.hit(0); return 1'); g = await H('return g'); ok('Learning on: a wrong answer costs a life and shows the answer', found && g.st.lives == l0 - 1 && g.pops.includes('NOT THAT ONE') && /NOT QUITE/.test(g.msg + '|' + (g.sayQ || []).join('|')), {st:g.st, msg:g.msg});
   if (shot) { await H('h.show(1, "normal"); h.show(2, "gold"); h.show(4, "speedy"); return 1'); await W(250); await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)}); }
   await H('h.set({clear:1}); return 1'); await p.evaluate(app+'.closeAll()'); await W(500); await p.evaluate(`${app}.P.edu.on = ${'${eduWas}'}`.replace('${eduWas}', String(eduWas))); }
  // records that cannot be read are never written over

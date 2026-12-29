@@ -35,19 +35,19 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('an old record file loads unchanged and is not rewritten on opening', JSON.stringify(r.rec) == JSON.stringify(OLD) && (await recLS(p)) == JSON.stringify(OLD) && r.mal == 'gold' && !r.recBad, r.rec);
  ok('old records give medals at once: bronze (level 6), none (Rush 300), silver (patch 31), bronze (parade 16) = 4 points', r.med.join() == '1,0,2,1' && r.mpts == 4 && r.STAR_NEED == 6, {med:r.med, mpts:r.mpts});
  ok('the limits', JSON.stringify(r.MED.map(e => e.lim)) == '[[4,7,10],[500,1200,2000],[20,28,34],[15,25,35]]', r.MED);
- ok('start screen: the drawn bronze medal by the title, the next medal named, five buttons, all inside the board', s && s.med == 'n1' && s.medSvg && s.medIn && /Next medal: Silver at level 7\./.test(s.txt) && s.n == 5 && s.in && !s.bad, s);
+ ok('start screen: the drawn bronze medal by the title, the next medal named, five buttons, all inside the board', s && s.med == 'n1' && s.medSvg && s.medIn && /Next medal: Silver at level 7\./.test(s.txt) && s.n == 6 && s.in && !s.bad, s);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // ---- the card: four tabs, the Medals page ----
  await p.keyboard.press('h'); await W(250); c = await card(p);
- ok('How to play: four tabs on one line, still five mallets, it fits', c && c.tabs == '1000' && c.oneLine && c.mals == 'wood10,pine10,gold11,carrot10,party00' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1, c && {tabs:c.tabs, one:c.oneLine, mals:c.mals, sh:c.sh, ch:c.ch});
+ ok('How to play: four tabs on one line, still five mallets, it fits', c && c.tabs == '10000' && c.oneLine && c.mals == 'wood10,pine10,gold11,carrot10,party00' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1, c && {tabs:c.tabs, one:c.oneLine, mals:c.mals, sh:c.sh, ch:c.ch});
  await p.click('[data-tab="3"]'); await W(250); c = await card(p);
- ok('the Medals page: four rows with the record, the medal held and three drawn medals each', c && c.tabs == '0001' && c.rows == 'n1:6:100:4 r0:300:000:4 p2:31:110:4 q1:16:100:4' && c.pts == '4' && /Medal points: 4 of 12\./.test(c.txt) && /Best level: 6 \(Bronze\)/.test(c.txt) && /Best: 300 points/.test(c.txt) && /1,200/.test(c.txt), c && {rows:c.rows, pts:c.pts, t:c.txt});
+ ok('the Medals page: four rows with the record, the medal held and three drawn medals each', c && c.tabs == '00010' && c.rows == 'n1:6:100:4 r0:300:000:4 p2:31:110:4 q1:16:100:4' && c.pts == '4' && /Medal points: 4 of 12\./.test(c.txt) && /Best level: 6 \(Bronze\)/.test(c.txt) && /Best: 300 points/.test(c.txt) && /1,200/.test(c.txt), c && {rows:c.rows, pts:c.pts, t:c.txt});
  ok('the Medals page fits, plain text only, says medals pay nothing', c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && !c.bad && c.oneLine && /Medals pay no points and no tickets/.test(c.txt), {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-mal=star]', {force:true}); await W(150); c = await card(p); r = await H('return g');
  ok('the shut Star mallet is dead to a click', c.star == '00' && r.mal == 'gold' && (await recLS(p)) == JSON.stringify(OLD) && /2 to go/.test(c.txt), {star:c.star, mal:r.mal});
  const walk = []; for (let n = 0; n < 6; n++) { await p.keyboard.press('Tab'); walk.push((await card(p)).foc); }
- ok('Tab walks the four tabs and Got it and skips the shut mallet', walk.slice(0, 5).sort().join() == 'tab0,tab1,tab2,tab3,wk-ok' && !walk.includes('mal-star'), walk);
+ ok('Tab walks the four tabs and Got it and skips the shut mallet', walk.slice(0, 6).sort().join() == 'tab0,tab1,tab2,tab3,tab4,wk-ok' && !walk.includes('mal-star'), walk);
  await p.keyboard.press('Escape'); await W(200); r = await H('return g'); ok('Escape leaves the card first', !r.card && r.scr && !r.run);
  // ---- the normal game: the points are the old ones, a medal the moment the best level moves ----
  await p.keyboard.press('Enter'); await W(300); await H(calm + 'h.set({level:6, whacks:18}); h.show(0, "normal"); h.hit(0); return 1'); r = await H('return g');
@@ -62,7 +62,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the record file gained no field', Object.keys(JSON.parse(await recLS(p))).sort().join() == Object.keys(OLD).sort().join(), await recLS(p));
  const snap = await H('return h.snapNow()'); ok('the saved game has the old seven fields only', snap && Object.keys(snap).join() == 'level,score,lives,whacks,charges,shield,bestCombo', snap);
  await H('h.set({clear:1, lives:1, shield:0}); h.show(1, "bomb"); h.hit(1); return 1'); await W(1500); r = await H('return g'); s = await scrn(p);
- ok('OUT OF LIVES: the gold medal, the new medal and the new mallet are named, everything inside the board', !r.run && /OUT OF LIVES/.test(s.txt) && s.med == 'n3' && /New: the Gold medal of Whack-a-Gopher!/.test(s.txt) && /New mallet: Star, for 6 medal points\. It is in your hand\./.test(s.txt) && s.n == 5 && s.in && r.rec.g == 6, s);
+ ok('OUT OF LIVES: the gold medal, the new medal and the new mallet are named, everything inside the board', !r.run && /OUT OF LIVES/.test(s.txt) && s.med == 'n3' && /New: the Gold medal of Whack-a-Gopher!/.test(s.txt) && /New mallet: Star, for 6 medal points\. It is in your hand\./.test(s.txt) && s.n == 6 && s.in && r.rec.g == 6, s);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
  // ---- the Star mallet on the card ----
  await p.keyboard.press('h'); await W(250); c = await card(p); ok('How to play still lists five mallets, none in the hand now', c.mals == 'wood10,pine10,gold10,carrot10,party00', c.mals);
@@ -131,10 +131,10 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
  await quiet(q); await q.evaluate(o => localStorage.setItem('wl-whack-rec', JSON.stringify(o)), Object.assign({}, OLD, {lv:10, rb:1300}));
  await open(q, M.app); await quiet(q); let g = await HM('return g'); s = await scrn(q);
- ok('phone: the medal, the line and five buttons on the board', g.touch && s.med == 'n3' && s.medIn && s.n == 5 && s.in && /You hold the Gold medal of Whack-a-Gopher\./.test(s.txt), s);
+ ok('phone: the medal, the line and five buttons on the board', g.touch && s.med == 'n3' && s.medIn && s.n == 6 && s.in && /You hold the Gold medal of Whack-a-Gopher\./.test(s.txt), s);
  if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
  await q.tap('[data-gp=wk-b2]'); await q.waitForTimeout(250); await q.tap('[data-tab="3"]'); await q.waitForTimeout(250); c = await card(q);
- ok('phone: the Medals page fits, four tabs on one line, the Star mallet open', c && c.tabs == '0001' && c.oneLine && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.pts == '8' && c.star == '10', c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, pts:c.pts, star:c.star});
+ ok('phone: the Medals page fits, four tabs on one line, the Star mallet open', c && c.tabs == '00010' && c.oneLine && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.pts == '8' && c.star == '10', c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw, pts:c.pts, star:c.star});
  if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
  await q.tap('[data-mal=star]'); await q.waitForTimeout(200); g = await HM('return g'); ok('phone: a tap picks the Star mallet', g.mal == 'star', g.mal);
  await q.tap('[data-gp=wk-ok]'); await q.waitForTimeout(250); await q.tap('[data-gp=wk-b0]'); await q.waitForTimeout(400); await HM(calm + 'h.show(4, "normal"); return 1'); await q.waitForTimeout(150); await q.tap('[data-hole="4"]'); await q.waitForTimeout(120); g = await HM('return g');
