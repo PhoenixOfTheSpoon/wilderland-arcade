@@ -327,7 +327,8 @@ A.register('reaction', { mount(host, api){
 }});
 
 A.register('typing', { mount(host, api){
-  /* 46g Games Polish lap 4: bronze, silver and gold medals read from the records that already exist (MED; no medal is stored), a Medals page (card page 3), the Night Loon canoe for 5 medal points, MEDAL REACHED in a race, a Pause button, no banner left behind the end screen. Marked 46g below.
+  /* 48k Games Polish lap 5: Trail Notes (mode 'n': five whole sentences, capitals and full stops count, Enter hands one in; own records nb, nst, ng, n3 in wl-typing-rec; pays nothing; opens at 2 finished lessons; on the Lessons page and N), SHIFT and ENTER on the keyboard picture, Leave on the PAUSED screen of a sprint, a lesson or notes (asked twice, nothing counted), banners without repeats. Marked 48k below.
+     46g Games Polish lap 4: bronze, silver and gold medals read from the records that already exist (MED; no medal is stored), a Medals page (card page 3), the Night Loon canoe for 5 medal points, MEDAL REACHED in a race, a Pause button, no banner left behind the end screen. Marked 46g below.
      44t Games Polish lap 3: Key Lessons (mode 'l': four lessons of 12 words, a finger for every key, stars l0..l3 and lg in wl-typing-rec; pays nothing), H / S / L on the screens, Tab inside the card, the Maple Leaf canoe. Marked 44t below.
      42s Games Polish lap 2: the Sprint (its own records sp_*, sg, sc in wl-typing-rec; pays nothing), the pause when you leave the window, card tabs, the Cedar Racer canoe. Marked 42s below.
      40l Games Polish lap 1: Typing Race. The rule lines are the old ones (the word lists, 45 / 30 / 25 seconds, a word is handed in with Space, 10 points a right word, 5 off a missed one at the end, the wpm stat, the snapshot's six fields).
@@ -383,8 +384,13 @@ A.register('typing', { mount(host, api){
     {n:'All keys',d:'Every row together',w:null}];
   const FN=['left little finger','left ring finger','left middle finger','left pointer finger','right pointer finger','right middle finger','right ring finger','right little finger'], FCOL=['#C8503C','#E2B84A','#3F8F5A','#5B7FB5','#5B7FB5','#3F8F5A','#E2B84A','#C8503C'];
   const FKEYS=['qaz','wsx','edc','rfvtgb','yhnujm','ik,','ol.','p;/'], fOf=ch=>FKEYS.findIndex(q=>q.indexOf(ch)>=0);
-  const lOpen=i=>i==0||rn('l'+(i-1))>=1, NW=()=>mode=='l'?LN:SN, starOf=e=>e==0?3:e<=3?2:1;
+  const lOpen=i=>i==0||rn('l'+(i-1))>=1, NW=()=>mode=='n'?nTot:mode=='l'?LN:SN, starOf=e=>e==0?3:e<=3?2:1;
   let li=0, fingH='', kbFoc=false, doneAt=-9;
+  /* 48k: Trail Notes. Whole sentences: the capital letter, the commas and the full stop must be typed as shown. Plain trail scenes, no facts to learn. Letters, spaces, commas and full stops only. */
+  const NOTES=['The river runs past the old cedar.','We paddle before the sun is up.','A trout jumps near the canoe.','Pack the lantern and the map.','The trail climbs to the ridge.','Wind moves through the tall pines.','An eagle circles over the valley.','The campfire glows in the dark.','Fog sits low on the marsh.','Our boots are wet from the creek.','The moose stands still in the willows.','Snow still caps the far summit.','Tie the canoe to the dock.','The compass points us home.','Ravens call from the granite cliff.','We rest in the meadow at noon.','Stars come out over the lake.','The path bends at the big boulder.','Morning light fills the canyon.','Keep the tent away from the water.','The falcon dives and is gone.','Fresh tracks cross the muddy bank.','Evening is quiet on the river.','Left at the fence, then up the hill.','Sun, wind and rain in one day.','Two loons drift by, calm and slow.'];
+  const NN=5, NEED_N=2, nOpen=()=>lDone()>=NEED_N, wc=x=>x.split(' ').length;
+  let nTot=0, nW=0, nBase=0, nCh=0, nChB=0;
+  const NOTE='<svg viewBox="0 0 30 30" width="28" height="28" style="display:block"><rect x="5" y="3" width="17" height="24" rx="2.5" fill="#FBF7EE" stroke="'+INK+'" stroke-width="2.2"/><path d="M9 10h9M9 15h9M9 20h5" stroke="#6B5F55" stroke-width="1.8" stroke-linecap="round"/><path d="M5 8h-2M5 15h-2M5 22h-2" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round"/><path d="M26 6l-9 15-1 5 4-3 9-15z" fill="#E2B84A" stroke="'+INK+'" stroke-width="2" stroke-linejoin="round"/><path d="M17 21l3 2" stroke="'+INK+'" stroke-width="1.6"/></svg>';
   const STAR=(n,sz)=>{ let h='<svg viewBox="0 0 66 22" width="'+sz*3+'" height="'+sz+'" style="display:block;margin:0 auto">'; for(let k=0;k<3;k++){ let d=''; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10, r=i%2?4:9; d+=(i?'L':'M')+(11+k*22+Math.cos(a)*r).toFixed(1)+' '+(11.5+Math.sin(a)*r).toFixed(1); } h+='<path d="'+d+'Z" fill="'+(k<n?'#E2B84A':'#EDE9D8')+'" stroke="'+INK+'" stroke-width="1.8" stroke-linejoin="round"/>'; } return h+'</svg>'; };
   const rr=(q,x,y,W,H,r)=>{ q.beginPath(); if(q.roundRect)q.roundRect(x,y,W,H,r); else q.rect(x,y,W,H); };
   /* ---- the river strip ---- */
@@ -432,25 +438,25 @@ A.register('typing', { mount(host, api){
         for(let i=0;i<4;i++)for(let j=0;j<3;j++){ g.fillStyle=(i+j)%2?INK:PAPER; g.fillRect(px+3+i*7,28+j*7,7,7); } g.strokeRect(px+3,28,28,21);
         for(let i=0;i<5;i++){ g.beginPath(); g.arc(px+(i%2?3:-3),76+i*11,4.2,0,TAU); g.fillStyle=i%2?PAPER:'#C8503C'; g.fill(); g.stroke(); } } }
     /* the pace canoe of your best race on this difficulty (in a sprint: of your best sprint) */
-    const sb=les?0:rn('sp_'+dk), gp=spr?(sb&&sGo?1:0):gPace(), paceW=spr?(sb?Math.min(SN,SN*sT*10/sb):0):gp*(T-left+secT)/60, bob=lo?0:Math.sin(t*2.4)*1.6;
+    const nts=mode=='n', pg=nts?nW:typed, sb=les||nts?0:rn('sp_'+dk), gp=spr?(sb&&sGo?1:0):gPace(), paceW=spr?(sb?Math.min(SN,SN*sT*10/sb):0):gp*(T-left+secT)/60, bob=lo?0:Math.sin(t*2.4)*1.6;
     if(gp&&st=='play'){ const gw=paceW, gx=Math.max(-70,Math.min(SW+70,CX+gw*STEP-scroll)); canoe(g,gx,90,.8,'birch',0,true);
       if(gx>-40&&gx<SW+40){ g.font='700 10px '+A.font; g.textAlign='center'; g.fillStyle='#234A3C'; g.fillText('BEST',gx,74); } }
     canoe(g,CX,102+bob,1,skNow(),strokeT>0?(1-strokeT/.3)*TAU-Math.PI/2:-Math.PI/2,false);
     for(const p of parts){ g.globalAlpha=Math.min(1,p.life/.25); g.fillStyle=p.col; g.strokeStyle=INK; g.lineWidth=1.4; g.beginPath(); g.arc(p.x,p.y,p.sz,0,TAU); g.fill(); g.stroke(); } g.globalAlpha=1;
     for(const q of pops){ g.globalAlpha=Math.min(1,q.life/.3); txt(q.txt,q.x,q.y-(1-q.life)*22,14,'800',q.col); } g.globalAlpha=1;
     /* the top line: words, words a minute, the clock */
-    const wpm=spr?(sT>=1?Math.round(typed*60/sT):0):Math.round(typed/((T-left)||1)*60); if(spr){ pill(8,7,112,'WORDS',typed+'/'+NWd); pill(126,7,78,'WPM',st=='play'||st=='done'?wpm:0); } else { pill(8,7,96,'WORDS',typed); } if(!spr)pill(110,7,86,'WPM',st=='play'||st=='done'?wpm:0);
+    const wpm=nts?(sT>=1?Math.round(nCh*12/sT):0):spr?(sT>=1?Math.round(typed*60/sT):0):Math.round(typed/((T-left)||1)*60); if(spr){ pill(8,7,112,'WORDS',pg+'/'+NWd); pill(126,7,78,'WPM',st=='play'||st=='done'?wpm:0); } else { pill(8,7,96,'WORDS',typed); } if(!spr)pill(110,7,86,'WPM',st=='play'||st=='done'?wpm:0);
     rr(g,268,7,204,22,11); g.fillStyle=PAPER; g.fill(); g.strokeStyle=INK; g.lineWidth=2.4; g.stroke();
-    const fr=spr?typed/NWd:Math.max(0,Math.min(1,(left-(st=='play'?secT:0))/T)), low=!spr&&st=='play'&&left<=5, blink=low&&!lo&&Math.floor(t*4)%2==0;
+    const fr=spr?pg/NWd:Math.max(0,Math.min(1,(left-(st=='play'?secT:0))/T)), low=!spr&&st=='play'&&left<=5, blink=low&&!lo&&Math.floor(t*4)%2==0;
     if(fr>0){ rr(g,272,11,Math.max(8,146*fr),14,7); g.fillStyle=low?(blink?'#E0503C':'#B4483C'):'#3F8F5A'; g.fill(); }
     g.textAlign='right'; g.font='800 14px '+A.font; g.fillStyle=low?'#B4483C':'#015640'; g.fillText(les?(errs==1?'1 slip':errs+' slips'):spr?fmtT(sT*10):left+' s',464,23);
-    if(spr&&st=='play'&&!sGo&&!paused)txt(les?'LESSON '+(li+1)+': '+LES[li].n:'SPRINT: '+SN+' words',10,46,11,'700','#F6E3A1','left');
+    if(spr&&st=='play'&&!sGo&&!paused)txt(nts?'TRAIL NOTES: '+NN+' sentences':les?'LESSON '+(li+1)+': '+LES[li].n:'SPRINT: '+SN+' words',10,46,11,'700','#F6E3A1','left');
     if(gp&&st=='play'){ const d=typed-Math.floor(paceW); g.font='700 11px '+A.font; g.textAlign='left'; txt(d>0?'Ahead of your best by '+d:d<0?'Your best is '+(-d)+' ahead':'Level with your best',10,46,11,'700',d>=0?'#F6E3A1':PAPER,'left'); }
     if(ban){ g.globalAlpha=Math.min(1,ban.life/.3,(ban.t0-ban.life)/.15+.2); txt(ban.txt,SW/2+40,50,ban.txt.length>18?15:18,'800','#F6E3A1'); g.globalAlpha=1; }
     g.restore(); };
   const burst=(x,y,n,cols)=>{ if(A.lowFx)return; for(let i=0;i<n;i++){ const a=-Math.PI*Math.random(), v=40+Math.random()*90; parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.35+Math.random()*.3,col:cols[i%cols.length],sz:2+Math.random()*2}); } if(parts.length>60)parts.splice(0,parts.length-60); };
   const pop=(x,y,s,col)=>{ pops.push({x,y,txt:s,col,life:1}); if(pops.length>4)pops.shift(); };
-  const banner=s=>{ banQ.push(s); if(banQ.length>3)banQ.shift(); };
+  const banner=s=>{ if((ban&&ban.txt==s)||banQ.indexOf(s)>=0)return; banQ.push(s); if(banQ.length>5)banQ.shift(); };   /* 48k: five wait, and a line that is showing or waiting is not said again */
   /* ---- the words, the box, the keyboard picture ---- */
   const wordsEl=mk('div','box-sizing:border-box;margin:6px 16px 0;padding:4px 8px;height:122px;overflow:hidden;font-size:22px;line-height:37px;font-weight:500;color:#868687;background:'+PAPER+';border:2.5px solid '+INK+';border-radius:12px'); wordsEl.dataset.gp='ty-words'; b.appendChild(wordsEl);
   const inp=mk('input','box-sizing:border-box;display:block;margin:8px 16px 0;width:448px;height:46px;font-family:'+A.font+';font-size:22px;padding:6px 14px;border-radius:12px;border:3px solid #015640;outline:none;background:#fff;color:#121313;user-select:text;-webkit-user-select:text');
@@ -460,7 +466,10 @@ A.register('typing', { mount(host, api){
   if(!TOUCH){ ['qwertyuiop','asdfghjkl;','zxcvbnm,./'].forEach((row,r)=>{ row.split('').forEach((ch,i)=>{ const home=r==1&&i!=4&&i!=5, k=mk('div','position:absolute;box-sizing:border-box;left:'+(r*14+i*38)+'px;top:'+(r*32)+'px;width:34px;height:28px;border:2px solid '+INK+';border-radius:7px;background:'+(home?'#EDE4C8':PAPER)+';color:#015640;font-size:14px;font-weight:700;line-height:24px;text-align:center',ch.toUpperCase());
         if(ch=='f'||ch=='j')k.appendChild(mk('div','position:absolute;left:11px;bottom:2px;width:8px;height:2.5px;border-radius:2px;background:'+INK)); kb.appendChild(k); KEYEL[ch]=k; }); });
     const sp=mk('div','position:absolute;box-sizing:border-box;left:100px;top:96px;width:214px;height:26px;border:2px solid '+INK+';border-radius:7px;background:'+PAPER+';color:#015640;font-size:12px;font-weight:700;line-height:22px;text-align:center','SPACE'); kb.appendChild(sp); KEYEL[' ']=sp;
-    const bk=mk('div','position:absolute;box-sizing:border-box;left:384px;top:0;width:48px;height:28px;border:2px solid '+INK+';border-radius:7px;background:'+PAPER+';color:#015640;font-size:11px;font-weight:700;line-height:24px;text-align:center','BACK'); kb.appendChild(bk); KEYEL.back=bk; }
+    const bk=mk('div','position:absolute;box-sizing:border-box;left:384px;top:0;width:48px;height:28px;border:2px solid '+INK+';border-radius:7px;background:'+PAPER+';color:#015640;font-size:11px;font-weight:700;line-height:24px;text-align:center','BACK'); kb.appendChild(bk); KEYEL.back=bk;
+    /* 48k: SHIFT and ENTER, the two keys the trail notes need */
+    const sh=mk('div','position:absolute;box-sizing:border-box;left:0;top:96px;width:94px;height:26px;border:2px solid '+INK+';border-radius:7px;background:'+PAPER+';color:#015640;font-size:11px;font-weight:700;line-height:22px;text-align:center','SHIFT'); sh.dataset.gp='ty-shift'; kb.appendChild(sh); KEYEL.shift=sh;
+    const en=mk('div','position:absolute;box-sizing:border-box;left:394px;top:32px;width:38px;height:28px;border:2px solid '+INK+';border-radius:7px;background:'+PAPER+';color:#015640;font-size:9px;font-weight:700;line-height:24px;text-align:center','ENTER'); en.dataset.gp='ty-enter'; kb.appendChild(en); KEYEL.enter=en; }
   else kb.appendChild(mk('div','padding:26px 20px 0;font-size:14px;line-height:1.4;font-weight:500;color:#015640;text-align:center','Tap the white box to bring up your keyboard. Every right word paddles the canoe on.'));
   b.appendChild(kb);
   const frame=mk('div','position:absolute;inset:0;border:4px solid '+INK+';border-radius:12px;pointer-events:none;z-index:8'); b.appendChild(frame);
@@ -470,8 +479,19 @@ A.register('typing', { mount(host, api){
   let litK=null; const light=k=>{ if(litK==k)return; if(litK&&KEYEL[litK]){ const e=KEYEL[litK], home='asdfjkl;'.indexOf(litK)>=0&&litK.length==1; e.style.background=home?'#EDE4C8':PAPER; e.style.boxShadow=fSh(litK); } litK=k; if(k&&KEYEL[k]){ KEYEL[k].style.background=k=='back'?'#F3C9BD':'#D5F367'; KEYEL[k].style.boxShadow='0 0 0 2px #E2B84A'+(fSh(k)!='none'?','+fSh(k):''); } };
   /* 44t: in a lesson every key carries the colour of its finger */
   const fSh=k=>mode=='l'&&k.length==1&&fOf(k)>=0?'inset 0 -5px 0 '+FCOL[fOf(k)]:'none', paintK=()=>{ for(const k in KEYEL)if(k!=litK)KEYEL[k].style.boxShadow=fSh(k); };
+  let shOn=false; const shiftK=on=>{ on=!!on; if(on==shOn||!KEYEL.shift)return; shOn=on; KEYEL.shift.style.background=on?'#D5F367':PAPER; KEYEL.shift.style.boxShadow=on?'0 0 0 2px #E2B84A':'none'; };
   const cur=()=>line[wi]||'';
-  const refresh=()=>{ wordsEl.textContent=''; fingH=''; const a=Math.max(0,wi-2), v=st=='play'?inp.value.toLowerCase():'';
+  /* 48k: the panel of a trail note: one whole sentence, letter by letter, capitals as they are */
+  const refreshN=()=>{ wordsEl.textContent=''; fingH=''; const w=cur(), v=st=='play'?inp.value:''; let n=0; while(n<v.length&&n<w.length&&v[n]==w[n])n++; const bad=v.length>n, on=st=='play'&&!paused;
+    if(st=='play'){ nW=nBase+w.slice(0,n).split(' ').length-1; nCh=nChB+n;
+      const hd=mk('div','font-size:12px;line-height:18px;font-weight:700;color:#6B5F55','Sentence '+Math.min(NN,wi+1)+' of '+NN+'. Type it as it stands, then press Enter.'); hd.dataset.gp='ty-nhead'; wordsEl.appendChild(hd);
+      const s=mk('div','margin:3px 0 0;padding:2px 7px;border-radius:7px;font-size:21px;line-height:30px;font-weight:700;color:#015640;white-space:pre-wrap;background:'+(bad?'#F3C9BD':'#D5F367')+';box-shadow:0 0 0 2px '+INK); s.dataset.gp='ty-cur'; s.dataset.bad=bad?'1':'0';
+      if(n)s.appendChild(mk('span','color:#3F8F5A',w.slice(0,n))); if(n<w.length){ const ch=w.charAt(n); s.appendChild(mk('span','border-bottom:3px solid '+(bad?'#B4483C':'#015640'),ch==' '?'\u00a0':ch)); s.appendChild(document.createTextNode(w.slice(n+1))); }
+      wordsEl.appendChild(s); if(wi+1<line.length){ const nx=mk('div','margin:5px 0 0;padding:0 7px;font-size:14px;line-height:18px;font-weight:500;color:#868687;white-space:nowrap;overflow:hidden','Next: '+line[wi+1]); nx.dataset.gp='ty-nnext'; wordsEl.appendChild(nx); }
+      if(on){ const ch=w.charAt(n), cap=!bad&&n<w.length&&ch!=ch.toLowerCase(); light(bad?'back':n>=w.length?'enter':ch.toLowerCase()); shiftK(cap); inp.style.borderColor=bad?'#B4483C':'#015640';
+        hint.textContent=inp.dataset.slip=='1'?'Not quite: fix the sentence, then press Enter again':bad?'A slip: Backspace takes it away':n>=w.length?'All of it: now press Enter':cap?(TOUCH?'Tap':'Hold')+' Shift for the capital '+ch:!sGo?'The stopwatch starts with your first letter':ch=='.'?'The full stop ends the sentence':ch==','?'A comma, then a space':'Capitals, commas and full stops count'; } }
+    if(!on){ light(null); shiftK(false); hint.textContent=''; } pBtn.style.display=on?'':'none'; };
+  const refresh=()=>{ if(mode=='n'){ refreshN(); return; } shiftK(false); wordsEl.textContent=''; fingH=''; const a=Math.max(0,wi-2), v=st=='play'?inp.value.toLowerCase():'';
     for(let i=a;i<Math.min(line.length,wi+14);i++){ const w=line[i], s=mk('span','display:inline-block;margin:0 6px 0 0;padding:0 6px;border-radius:7px;line-height:30px');
       if(i<wi){ if(res[i]===0){ s.style.color='#B4483C'; s.style.textDecoration='line-through'; s.dataset.miss='1'; } else s.style.color='#3F8F5A'; s.textContent=w; }
       else if(i==wi&&(st=='play'||st=='saved')){ let n=0; while(n<v.length&&n<w.length&&v[n]==w[n])n++; const bad=v.length>n; s.dataset.gp='ty-cur'; s.dataset.bad=bad?'1':'0'; s.style.background=bad?'#F3C9BD':'#D5F367'; s.style.boxShadow='0 0 0 2px '+INK; s.style.color='#015640'; s.style.fontWeight='700';
@@ -483,7 +503,11 @@ A.register('typing', { mount(host, api){
     hint.textContent=st!='play'||paused?'':mode=='l'&&inp.dataset.slip!='1'&&fingH?fingH:mode=='s'&&!sGo?'The stopwatch starts with your first letter':mode!='c'&&inp.dataset.slip=='1'?'Not quite: fix the word, then hand it in again':streak>=3?streak+' right in a row':TOUCH?'Type the green word, then tap space':'Type the green word, then press Space'; };
   const grow=()=>{ if(mode!='c')return; while(line.length<wi+30)line.push(pool[Math.random()*pool.length|0]); };
   /* a word is handed in (Space, or Enter): the old rule, but capital letters count the same and an empty box hands nothing in */
-  const submit=v=>{ if(st!='play')return; v=String(v).trim().toLowerCase(); const raw=String(inp.value).trim(); inp.value=''; if(!v){ refresh(); return; }
+  /* 48k: a trail note is handed in with Enter. It must be right, capitals and all, before the canoe moves on; spaces after the full stop do not matter. */
+  const submitN=()=>{ if(st!='play'||paused)return; const v=String(inp.value).replace(/\s+$/,''); if(!v)return;
+    if(v===cur()){ inp.value=''; inp.dataset.slip='0'; typed++; res[wi]=1; nBase+=wc(cur()); nChB+=cur().length; nW=nBase; nCh=nChB; streak++; if(streak>mxs)mxs=streak; A.sfx('blip'); strokeT=.3; burst(CX+26,112,8,['#FBF7EE','#CFE6E0']); if(typed<NN)banner((NN-typed)+' TO GO'); wi++; if(typed>=NN)finishN(); else refresh(); }
+    else { errs++; streak=0; inp.dataset.slip='1'; A.sfx('bad'); pop(CX+34,74,'TRY AGAIN','#F3C9BD'); if(!A.lowFx)shT=.25; refresh(); } };
+  const submit=v=>{ if(st!='play')return; if(mode=='n'){ submitN(); return; } v=String(v).trim().toLowerCase(); const raw=String(inp.value).trim(); inp.value=''; if(!v){ refresh(); return; }
     if(mode!='c'){ const SN=NW(); /* 44t: a lesson follows the same rule with its own count.  42s: a sprint word must be right before the canoe moves on; a wrong one stays in the box to be fixed */
       if(v==cur()){ inp.dataset.slip='0'; typed++; res[wi]=1; streak++; if(streak>mxs)mxs=streak; A.sfx('blip'); strokeT=.3; burst(CX+26,112,6,['#FBF7EE','#CFE6E0']); if(typed%5==0&&typed<SN)banner((SN-typed)+' TO GO'); wi++; if(typed>=SN){ if(mode=='l')finishL(); else finishS(); } else refresh(); }
       else { errs++; streak=0; inp.value=raw; inp.dataset.slip='1'; A.sfx('bad'); pop(CX+34,74,'TRY AGAIN','#F3C9BD'); if(!A.lowFx)shT=.25; refresh(); }
@@ -493,7 +517,7 @@ A.register('typing', { mount(host, api){
       { const m=tierOf(MED[0],Math.round(typed*60/T)); if(m>medSaid&&!A.immortal&&!recBad){ medSaid=m; banner(MN[m].toUpperCase()+' MEDAL REACHED'); A.tone(880,.1,'triangle',.05,.1); burst(CX,90,12,[MC[m],'#FBF7EE']); } } }   /* 46g: said once, only for a medal you do not hold yet */
     else { errs++; res[wi]=0; streak=0; A.sfx('bad'); pop(CX+34,74,'MISS','#F3C9BD'); if(!A.lowFx)shT=.25; }
     wi++; grow(); api.score(typed*10); refresh(); };
-  inp.addEventListener('input',()=>{ if(st!='play'){ inp.value=''; return; } const v=inp.value; if(mode!='c'){ if(!sGo&&v.trim()){ sGo=true; lastNow=performance.now(); } if(inp.dataset.slip=='1'&&!/\s$/.test(v))inp.dataset.slip='0'; } if(/\s$/.test(v))submit(v); else refresh(); });
+  inp.addEventListener('input',()=>{ if(st!='play'){ inp.value=''; return; } const v=inp.value; if(mode=='n'){ if(!sGo&&v.trim()){ sGo=true; lastNow=performance.now(); } inp.dataset.slip='0'; refresh(); return; } if(mode!='c'){ if(!sGo&&v.trim()){ sGo=true; lastNow=performance.now(); } if(inp.dataset.slip=='1'&&!/\s$/.test(v))inp.dataset.slip='0'; } if(/\s$/.test(v))submit(v); else refresh(); });
   inp.addEventListener('keydown',e=>{ if(e.key=='Enter'&&st=='play'&&!paused&&!e.repeat){ e.preventDefault(); submit(inp.value); } });
   inp.addEventListener('paste',e=>e.preventDefault()); inp.addEventListener('drop',e=>e.preventDefault());
   const refocus=e=>{ if(st=='play'&&!paused&&!helpOpen&&e.target!=inp){ e.preventDefault(); inp.focus(); } }; b.addEventListener('pointerdown',refocus);
@@ -510,7 +534,7 @@ A.register('typing', { mount(host, api){
   const mdLines=(e,i)=>[i&&i.newMd?'New: the '+i.newMd.replace(' medal: ',' ')+' medal!':medLine(e),i&&i.loon?'New canoe: Night Loon!':''];
   const tap=TOUCH?'Tap Start':'Press Enter or Space';
   const LOCK='<svg viewBox="0 0 16 18" width="14" height="16"><path d="M4.5 8V5.5a3.5 3.5 0 0 1 7 0V8" fill="none" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round"/><rect x="2" y="8" width="12" height="9" rx="2.5" fill="#E2B84A" stroke="'+INK+'" stroke-width="2.2"/></svg>';
-  const lBtn=()=>['Lessons',()=>openHelp(2),1,'ty-lessons'], KL=TOUCH?[]:['H opens How to play, S the Sprint, L the lessons.'];
+  const lBtn=()=>['Lessons',()=>openHelp(2),1,'ty-lessons'], KL=TOUCH?[]:['H opens How to play, S the Sprint, L the lessons, N the notes.'];
   const sBtn=()=>sOpen()?['Sprint',()=>startS(),1,'ty-sprint']:['Sprint',()=>openHelp(1),1,'ty-sprint',1];
   const showStart=()=>{ st='idle'; screen('TYPING RACE',['Type the green word, then '+(TOUCH?'tap':'press')+' space.','Every right word paddles your canoe on: 10 points.','A missed word scores nothing and costs 5 at the end.','Easy is longer with short words. Hard is shorter with long ones.',tap+' to start. The clock starts at once.'].concat(KL,mdLines(MED[0])).filter(Boolean),[['Start',()=>start(),0,'ty-start'],sBtn(),lBtn(),['How to play',()=>openHelp(),1,'ty-help']]); scrMedal(MED[0]); refresh(); };
   const showSaved=()=>{ st='saved'; askNew=0; screen('SAVED RACE',[R0.left+' seconds left, '+R0.typed+' right words so far.',(TOUCH?'Tap Go on':'Press Enter or Space')+' and the clock runs again at once.'],[['Go on',()=>start(R0),0,'ty-resume'],['New race',bt=>{ if(t<askNew){ start(); } else { askNew=t+3; bt.textContent='Sure? Tap again'; } },1,'ty-new'],['How to play',()=>openHelp(),1,'ty-help']]); refresh(); };
@@ -541,12 +565,25 @@ A.register('typing', { mount(host, api){
     endInfo={l:1,newMd,loon:loonNew,li,stars,errs,best:Math.max(b0,stars),newBest:b0>0&&stars>b0,newL:b0==0&&li<3?li+1:0,newSk:got?got.n:''};
     A.tone(660,.09,'square',.045); setTimeout(()=>{ try{ A.tone(880,.14,'square',.045); }catch(e){} },110); burst(CX,90,stars==3||got?24:12,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); paintK(); showEndL(); };
   const lNext=()=>li<3&&lOpen(li+1);
+  /* 48k: Trail Notes. No api.score, api.over or stat: notes pay nothing, are never a saved game and never touch the race's, the sprint's or the lessons' records. WPM here counts five letters as a word. */
+  const startN=()=>{ if(!nOpen()||st=='saved'||st=='play')return; mode='n'; paintK(); paused=false; clearTimeout(rt); clearInterval(iv); iv=null; closeScr(); wordsEl.style.visibility=''; res={}; parts.length=0; pops.length=0; banQ.length=0; ban=null; endInfo=null; streak=0; mxs=0; scroll=0; secT=0;
+    typed=0; errs=0; wi=0; sT=0; sGo=false; nW=0; nBase=0; nCh=0; nChB=0; { const a=NOTES.slice(); line=[]; while(line.length<NN)line.push(a.splice(Math.random()*a.length|0,1)[0]); } nTot=line.reduce((s,x)=>s+wc(x),0);
+    st='play'; inp.disabled=false; inp.value=''; inp.dataset.slip='0'; inp.style.borderColor='#015640'; refresh(); setTimeout(()=>{ if(st=='play'&&!helpOpen&&!paused)inp.focus(); },50); try{ inp.focus(); }catch(e){} };
+  const finishN=()=>{ doneAt=t; inp.disabled=true; inp.value=''; try{ inp.blur(); }catch(e){} const tt=Math.max(10,Math.round(sT*10)), wpm=Math.max(1,Math.round(nChB*120/tt)), stars=starOf(errs), b0=rn('nb'), s0=rn('nst'); st='done'; overT=.7; banQ.length=0; ban=null;
+    upR('nb',wpm); upR('nst',stars); addR('ng',1); if(!errs)addR('n3',1); saveRec();
+    endInfo={n:1,tt,errs,wpm,stars,best:Math.max(b0,wpm),newBest:b0>0&&wpm>b0,first:b0==0};
+    A.tone(660,.09,'square',.045); setTimeout(()=>{ try{ A.tone(880,.14,'square',.045); }catch(e){} },110); burst(CX,90,stars==3?24:12,['#E2B84A','#FBF7EE','#3F8F5A']); refresh(); showEndN(); };
+  const showEndN=()=>{ const e=endInfo; screen('NOTES DONE',[NN+' sentences in '+fmtT(e.tt)+', '+(e.errs==1?'1 slip':e.errs+' slips')+'.',e.wpm+' WPM, with five letters counted as a word.',e.stars==3?'No slips: 3 stars!':e.stars==2?'2 stars. No slips at all is 3 stars.':'1 star. 3 slips or fewer is 2 stars.',e.newBest?'NEW BEST for trail notes!':e.first?'':'Your best: '+e.best+' WPM.','Trail notes pay no points and no tickets.',TOUCH?'':'Press Enter for new notes.'].filter(Boolean),
+    [['New notes',()=>startN(),0,'ty-nagain'],['Lessons',()=>openHelp(2),1,'ty-lessons'],['Race',()=>start(),1,'ty-race']]);
+    const sd=mk('div','margin:0 0 2px'); sd.dataset.gp='ty-stars'; sd.dataset.n=String(e.stars); sd.innerHTML=STAR(e.stars,34); scr.insertBefore(sd,scr.children[1]); };
+  /* 48k: a paused sprint, lesson or set of notes can be left (asked twice). Nothing is counted and no record moves. */
+  const leaveSide=()=>{ if(st!='play'||!paused||mode=='c')return; paused=false; clearTimeout(rt); mode='c'; paintK(); inp.disabled=true; inp.value=''; inp.dataset.slip='0'; wordsEl.style.visibility=''; line=[]; wi=0; typed=0; errs=0; sT=0; sGo=false; nW=0; scroll=0; banQ.length=0; ban=null; streak=0; showStart(); overT=.5; };
   const showEndL=()=>{ const e=endInfo, nx=lNext(); screen('LESSON '+(li+1)+' DONE',[LN+' words, '+(e.errs==1?'1 slip':e.errs+' slips')+'.',e.stars==3?'No slips: 3 stars!':e.stars==2?'2 stars. No slips at all is 3 stars.':'1 star. 3 slips or fewer is 2 stars.',e.newL?'New: Lesson '+(e.newL+1)+' is open: '+LES[e.newL].n+'.':'',e.newSk?'New canoe: '+e.newSk+'!':''].concat(mdLines(MED[2],e),['A lesson pays no points and no tickets.',TOUCH?'':'Press Enter for '+(nx?'the next lesson.':'this lesson again.')]).filter(Boolean),
     (nx?[['Next lesson',()=>startL(li+1),0,'ty-lnext']]:[]).concat([['Again',()=>startL(li),nx?1:0,'ty-lagain'],['Lessons',()=>openHelp(2),1,'ty-lessons'],['Race',()=>start(),1,'ty-race']]));
     const sd=mk('div','margin:0 0 2px'); sd.dataset.gp='ty-stars'; sd.dataset.n=String(e.stars); sd.innerHTML=STAR(e.stars,34); scr.insertBefore(sd,scr.children[1]); scrMedal(MED[2]); };
   /* 42s: leaving the window stops the clock. The words are hidden under the PAUSED screen, so a pause is never a free look ahead; the part of the second that was already gone stays gone. */
   const pause=()=>{ if(st!='play'||paused||(mode=='c'&&left<=0))return; paused=true; frac=secT; clearInterval(iv); iv=null; clearTimeout(rt); inp.disabled=true; try{ inp.blur(); }catch(e){} wordsEl.style.visibility='hidden'; light(null);
-    screen('PAUSED',[mode=='l'?typed+' of '+LN+' words of Lesson '+(li+1)+'.':mode=='s'?typed+' of '+SN+' words, '+fmtT(sT*10)+' on the stopwatch.':left+' seconds left, '+(typed==1?'1 right word':typed+' right words')+' so far.','The clock waits for you. The words are hidden until you go on.',TOUCH?'Tap Go on.':'Press Enter or Space to go on.'],[['Go on',()=>resume(),0,'ty-goon']]); scr.style.background='#014232'; overT=.35; refresh(); };
+    screen('PAUSED',[mode=='n'?typed+' of '+NN+' sentences, '+fmtT(sT*10)+' on the stopwatch.':mode=='l'?typed+' of '+LN+' words of Lesson '+(li+1)+'.':mode=='s'?typed+' of '+SN+' words, '+fmtT(sT*10)+' on the stopwatch.':left+' seconds left, '+(typed==1?'1 right word':typed+' right words')+' so far.','The clock waits for you. The words are hidden until you go on.',TOUCH?'Tap Go on.':'Press Enter or Space to go on.',mode=='c'?'':TOUCH?'Leave, tapped twice, ends it. Nothing is counted.':'L, twice, leaves it. Nothing is counted.'].filter(Boolean),[['Go on',()=>resume(),0,'ty-goon']].concat(mode=='c'?[]:[['Leave',bt=>{ if(t<askNew)leaveSide(); else { askNew=t+3; bt.textContent='Sure? Again'; bt.dataset.sure='1'; } },1,'ty-leave']])); askNew=0; scr.style.background='#014232'; overT=.35; refresh(); };
   const resume=()=>{ if(!paused||st!='play')return; paused=false; closeScr(); wordsEl.style.visibility=''; inp.disabled=false; lastNow=performance.now(); refresh(); try{ inp.focus(); }catch(e){} setTimeout(()=>{ if(st=='play'&&!paused&&!helpOpen)inp.focus(); },50);
     if(mode=='c'){ clearTimeout(rt); rt=setTimeout(()=>{ rt=null; if(st!='play'||paused||mode!='c')return; tick(); if(st=='play')iv=setInterval(tick,1000); },Math.max(0,(1-frac)*1000)); } };
   const onBlur=()=>pause(), onVis=()=>{ if(document.hidden)pause(); }; window.addEventListener('blur',onBlur); document.addEventListener('visibilitychange',onVis);
@@ -585,9 +622,9 @@ A.register('typing', { mount(host, api){
       okBtn(); return; }
     if(helpPage==2){ /* 44t: the Key Lessons page */
       ln('What it is.','Four short lessons, one for each part of the keyboard. '+LN+' words each, and no clock.');
-      ln('Fingers.','Every finger has its own keys, in the colours of the picture. The keyboard lights the next key and the line under the box names the finger for it.');
+      ln('Fingers.','Every finger has its own keys, in the colours of the picture. The line under the box names the finger for the next key.');
       ln('Stars.','Every word must be right before the canoe moves on. No slips is 3 stars, 3 slips or fewer is 2 stars, more is 1 star.');
-      ln('No prizes.','A lesson pays no points and no tickets. Finish one to open the next.');
+      ln('No prizes.','A lesson pays no points and no tickets. Each one opens the next.');
       const hc=document.createElement('canvas'); hc.width=430*DPR; hc.height=86*DPR; hc.style.cssText='display:block;box-sizing:border-box;width:424px;height:86px;margin:4px auto 0;border:2px solid '+INK+';border-radius:10px;background:#EDE9D8'; hc.dataset.gp='ty-hands'; { const q=hc.getContext('2d'); q.scale(DPR,DPR); q.lineJoin='round'; q.lineCap='round'; q.strokeStyle=INK;
         const HX=[78,112,146,180,250,284,318,352], TOP=[38,31,28,32,32,28,31,38], KS='ASDFJKL;';
         [0,1].forEach(hd=>{ const x0=HX[hd*4]-12, x1=HX[hd*4+3]+12, tx=hd?x0+4:x1-4, dx=hd?-1:1;
@@ -603,6 +640,12 @@ A.register('typing', { mount(host, api){
         const sd=mk('div','margin:2px 0'); sd.innerHTML=lOpen(i)?STAR(Math.min(3,rn('l'+i)),15):'<div style="height:15px">'+LOCK.replace('width="14" height="16"','width="13" height="15"')+'</div>';
         bt.append(mk('div','',(i+1)+'. '+L.n),sd,mk('div','font-weight:500;font-size:10px;line-height:1.15',lOpen(i)?L.d:'Finish lesson '+i+' first')); bt.onclick=e=>{ e.stopPropagation(); if(!open||t<helpAt+.35)return; closeHelp(); startL(i); }; lg.appendChild(bt); });
       card.appendChild(lg);
+      { /* 48k: Trail Notes sit under the four lessons */
+        const shut=!nOpen(), open=!shut&&st!='saved', nb=mk('button','display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;margin:5px 0 0;border:2px solid '+INK+';border-radius:10px;background:'+(open?'#D5F367':'#EDE9D8')+';padding:1px 9px;font-family:'+A.font+';color:#015640;text-align:left;cursor:'+(open?'pointer':'default')+';opacity:'+(open?1:.6)); nb.dataset.gp='ty-notes'; nb.dataset.open=open?'1':'0'; nb.dataset.shut=shut?'1':'0';
+        const ic=mk('span','flex:none;position:relative;width:28px;height:28px'); ic.innerHTML=NOTE; if(shut){ const lk=mk('span','position:absolute;right:-5px;bottom:-3px'); lk.innerHTML=LOCK.replace('width="14" height="16"','width="11" height="13"'); ic.appendChild(lk); }
+        const tx=mk('div','flex:1 1 0;min-width:0'); tx.append(mk('div','font-size:12.5px;line-height:1.15;font-weight:700','Trail Notes'+(rn('nb')?': best '+rn('nb')+' WPM, '+Math.min(3,rn('nst'))+(rn('nst')==1?' star':' stars'):'')),mk('div','font-size:10.5px;line-height:1.15;font-weight:500;white-space:nowrap;overflow:hidden',shut?'Finish '+NEED_N+' lessons to open them ('+lDone()+' of '+NEED_N+').':NN+' whole sentences, no time limit. Capitals and full stops count.'));
+        if(!shut&&st=='saved'){ tx.lastChild.remove(); ic.style.width=ic.style.height='18px'; const sv=ic.querySelector('svg'); sv.setAttribute('width','18'); sv.setAttribute('height','18'); }   /* a waiting saved race adds a line below: the row gives its second line up so the card still fits */
+        nb.append(ic,tx); nb.onclick=e=>{ e.stopPropagation(); if(!open||t<helpAt+.35)return; closeHelp(); startN(); }; card.appendChild(nb); }
       ln2(lDone()>=4?'The Maple Leaf canoe is yours. Pick it on the How to play page.':'Finish all 4 lessons to earn the Maple Leaf canoe ('+lDone()+' of 4). Lessons done: '+rn('lg')+'.');
       if(st=='saved'){ const d=mk('div','margin:6px 0 0;font-size:13px;font-weight:700;text-align:center','A saved race is waiting. Go on with it or start a new race first.'); d.dataset.gp='ty-lbusy'; card.appendChild(d); }
       okBtn(); return; }
@@ -657,15 +700,15 @@ A.register('typing', { mount(host, api){
     if(e.key=='Escape'||e.key=='Enter'||e.key==' '){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeHelp(); } };
   window.addEventListener('keydown',helpKey,true);
   /* keys on the screens. During a race every key belongs to the box (false = the arcade must not swallow Space). After a race only Enter starts the next one: Space is the key you were just pressing. */
-  const offK=A.keys(e=>{ if(st=='play'&&paused){ if(helpOpen||e.repeat||overT>0)return; if(e.key=='Enter'||e.key==' ')resume(); return; }
+  const offK=A.keys(e=>{ if(st=='play'&&paused){ if(helpOpen||e.repeat||overT>0)return; if(e.key=='Enter'||e.key==' ')resume(); else if((e.key=='l'||e.key=='L')&&mode!='c'&&scr&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ const lb=scr.querySelector('[data-gp=ty-leave]'); if(lb)lb.click(); } return; }
     if(st=='play')return false; if(helpOpen||e.repeat||overT>0)return; lastKey=e.key;
     { const k=String(e.key).toLowerCase(), late=st!='done'||t>doneAt+1.5;   /* 44t: H, S and L on the screens (never in a race; after a race they wait 1.5 s, you may still be typing) */
-      if(k=='h'||k=='s'||k=='l'){ if(late&&canHelp()&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault&&e.preventDefault(); if(k=='s'&&sOpen()&&st!='saved')startS(); else openHelp(k=='s'?1:k=='l'?2:(st=='done'&&mode=='l'?2:st=='done'&&mode=='s'?1:0)); } return; } }
-    if(st=='idle'&&(e.key=='Enter'||e.key==' '))start(); else if(st=='saved'&&(e.key=='Enter'||e.key==' '))start(R0); else if(st=='done'&&e.key=='Enter'){ if(mode=='l')startL(lNext()?li+1:li); else if(mode=='s')startS(); else start(); } });
+      if(k=='h'||k=='s'||k=='l'||k=='n'){ if(late&&canHelp()&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault&&e.preventDefault(); if(k=='s'&&sOpen()&&st!='saved')startS(); else if(k=='n'&&nOpen()&&st!='saved')startN(); else openHelp(k=='s'?1:k=='l'||k=='n'?2:(st=='done'&&(mode=='l'||mode=='n')?2:st=='done'&&mode=='s'?1:0)); } return; } }   /* 48k: N starts the trail notes, or shows the Lessons page while they are shut */
+    if(st=='idle'&&(e.key=='Enter'||e.key==' '))start(); else if(st=='saved'&&(e.key=='Enter'||e.key==' '))start(R0); else if(st=='done'&&e.key=='Enter'){ if(mode=='n')startN(); else if(mode=='l')startL(lNext()?li+1:li); else if(mode=='s')startS(); else start(); } });
   const offL=A.loop(dt=>{ t+=dt; if(overT>0)overT-=dt; if(shT>0)shT-=dt; if(strokeT>0)strokeT-=dt; if(st=='play'&&!paused)secT=Math.min(1,secT+dt);
     { const now=performance.now(); if(st=='play'&&mode!='c'&&sGo&&!paused)sT+=Math.max(0,Math.min(.5,(now-lastNow)/1000)); lastNow=now; }
-    scroll+=(typed*STEP-scroll)*Math.min(1,dt*(A.lowFx?30:7));
-    if(ban){ ban.life-=dt; if(ban.life<=0)ban=null; } if(!ban&&banQ.length){ ban={txt:banQ.shift(),life:1.3,t0:1.3}; }
+    scroll+=((mode=='n'?nW:typed)*STEP-scroll)*Math.min(1,dt*(A.lowFx?30:7));
+    if(ban){ ban.life-=dt; if(ban.life<=0)ban=null; } if(!ban&&banQ.length){ { const s=banQ.shift(), L=banQ.length?1:1.3; ban={txt:s,life:L,t0:L}; } }
     for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=300*dt; if(p.life<=0)parts.splice(i,1); }
     for(let i=pops.length-1;i>=0;i--){ pops[i].life-=dt; if(pops[i].life<=0)pops.splice(i,1); }
     draw(); });
@@ -676,8 +719,8 @@ A.register('typing', { mount(host, api){
   const snapFn=()=>{ if(mode=='c'&&st=='play'&&left>0&&left<T)return {T,left,typed,errs,line,wi,sk:streak,mx:mxs}; if(st=='saved'&&R0)return R0; return (badSnap&&!fresh)?badSnap:null; }; api.snap&&api.snap(snapFn);
   if(R0){ line=R0.line.slice(); wi=R0.wi; typed=R0.typed; errs=R0.errs; T=R0.T; left=R0.left; scroll=typed*STEP; showSaved(); } else showStart();
   draw();
-  A._dbg=A._dbg||{}; A._dbg.typing={ gp:()=>({st,T,left,typed,errs,wi,word:cur(),len:line.length,streak,mxs,dk,overT,helpOpen,touch:TOUCH,rec:REC,recBad,skin:skNow(),bad:!!badSnap,fresh,lit:litK,val:inp.value,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,end:endInfo,pace:gPace(),scroll,focus:document.activeElement==inp,mode,sT,sGo,paused,frac,helpPage,sOpen:sOpen(),SN,NEED_S,slip:inp.dataset.slip,line:line.slice(0,30),li,LN,fing:fingH,hint:hint.textContent,kbFoc,lOpen:[0,1,2,3].map(i=>lOpen(i)?1:0).join(''),lDone:lDone(),LES:LES.map(L=>L.w),FKEYS,FN,doneAt,t,MED:MED.map(e=>({k:e.k,lim:e.lim,lo:e.lo?1:0,v:recBad?0:e.v()})),LOON_NEED,med:MED.map(e=>medalOf(e)).join(''),mpts:mPts(),newMd,loonNew,medSaid,mline:MED.map(e=>medLine(e)),pauseBtn:pBtn.style.display!='none',foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:a.dataset.les?'les-'+a.dataset.les:'tab-'+a.dataset.tab)):'')(document.activeElement),keySh:Object.keys(KEYEL).filter(k=>/inset/.test(KEYEL[k].style.boxShadow)).length}),
-    startS:()=>startS(), startL:i=>startL(i), pause:()=>pause(), resume:()=>resume(), blur:()=>onBlur(), snapNow:()=>{ const f=snapFn(); return f?JSON.parse(JSON.stringify(f)):f; },
+  A._dbg=A._dbg||{}; A._dbg.typing={ gp:()=>({st,T,left,typed,errs,wi,word:cur(),len:line.length,streak,mxs,dk,overT,helpOpen,touch:TOUCH,rec:REC,recBad,skin:skNow(),bad:!!badSnap,fresh,lit:litK,val:inp.value,pops:pops.map(q=>q.txt),ban:ban?ban.txt:'',banQ:banQ.slice(),parts:parts.length,end:endInfo,pace:gPace(),scroll,focus:document.activeElement==inp,mode,sT,sGo,paused,frac,helpPage,sOpen:sOpen(),SN,NEED_S,slip:inp.dataset.slip,line:line.slice(0,30),li,LN,fing:fingH,hint:hint.textContent,kbFoc,lOpen:[0,1,2,3].map(i=>lOpen(i)?1:0).join(''),lDone:lDone(),LES:LES.map(L=>L.w),FKEYS,FN,doneAt,t,MED:MED.map(e=>({k:e.k,lim:e.lim,lo:e.lo?1:0,v:recBad?0:e.v()})),LOON_NEED,NN,NEED_N,nOpen:nOpen(),nTot,nW,nCh,NOTES,shift:shOn,full:line.slice(),med:MED.map(e=>medalOf(e)).join(''),mpts:mPts(),newMd,loonNew,medSaid,mline:MED.map(e=>medLine(e)),pauseBtn:pBtn.style.display!='none',foc:(a=>a&&helpEl&&helpEl.contains(a)?(a.dataset.gp||(a.dataset.sk?'sk-'+a.dataset.sk:a.dataset.les?'les-'+a.dataset.les:'tab-'+a.dataset.tab)):'')(document.activeElement),keySh:Object.keys(KEYEL).filter(k=>/inset/.test(KEYEL[k].style.boxShadow)).length}),
+    startS:()=>startS(), startL:i=>startL(i), startN:()=>startN(), leave:()=>leaveSide(), say:x=>banner(x), pause:()=>pause(), resume:()=>resume(), blur:()=>onBlur(), snapNow:()=>{ const f=snapFn(); return f?JSON.parse(JSON.stringify(f)):f; },
     help:pg=>openHelp(pg), tick:n=>{ for(let i=0;i<(n||1);i++)tick(); }, set:o=>{ if(o.left!=null)left=o.left; if(o.overT!=null)overT=o.overT; if(o.wi!=null){ wi=o.wi; grow(); refresh(); } if(o.typed!=null)typed=o.typed; if(o.streak!=null)streak=o.streak; if(o.sT!=null)sT=o.sT; if(o.overT2!=null)overT=o.overT2; if(o.errs!=null)errs=o.errs; if(o.doneAt!=null)doneAt=o.doneAt; if(o.rec){ Object.assign(REC,o.rec); saveRec(); } } };
   return()=>{ clearInterval(iv); clearTimeout(rt); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVis); offK(); offL(); window.removeEventListener('keydown',helpKey,true); b.removeEventListener('pointerdown',refocus); closeHelp(); if(A._dbg)delete A._dbg.typing; };
 }});
