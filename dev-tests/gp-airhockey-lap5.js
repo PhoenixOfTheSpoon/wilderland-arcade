@@ -30,7 +30,7 @@ const L = require('./lib.js');
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // the card: five tabs on one line, every page fits
  await p.keyboard.press('h'); await W(250); r = await card();
- ok('H opens the card: five tabs on one line inside the card', r && r.tabs == 'Rules,Records,Range,Drift,Medals' && r.headH < 40 && r.tabIn && r.p.join() == 'true,false,false,false,false', {...r, full:0});
+ ok('H opens the card: five tabs on one line inside the card', r && r.tabs == 'Rules,Records,Range,Drift,Medals,Cup' && r.headH < 40 && r.tabIn && r.p.join() == 'true,false,false,false,false', {...r, full:0});
  ok('the Rules page names OFF THE POST and still fits', /OFF THE POST/.test(r.full) && r.sh <= r.ch + 1 && !r.emoji, {sh:r.sh, ch:r.ch});
  for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); await W(80); r = await card(); ok('five Tabs reach the Medals tab with a ring', r.foc == 'ah-tab4' && /solid/.test(r.ring), r.foc+' '+r.ring);
  await p.keyboard.press('Enter'); await W(250); r = await card();

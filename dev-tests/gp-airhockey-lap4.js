@@ -27,7 +27,7 @@ const L = require('./lib.js');
  ok('opening the game does not rewrite the record file', JSON.stringify(await lsRec()) == JSON.stringify({w:2, l:1, s:1, bs:2, br:4, em:'leaf', tk:5}), await lsRec());
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  // H and Tab
- await p.keyboard.press('h'); await W(250); r = await card(); ok('H opens the card on the start screen', r && r.p.join() == 'true,false,false,false' && r.tabs == 'Rules,Records,Range,Drift,Medals' && r.headH < 40 && !r.emoji && r.sh <= r.ch + 1, {...r, full:0});
+ await p.keyboard.press('h'); await W(250); r = await card(); ok('H opens the card on the start screen', r && r.p.join() == 'true,false,false,false' && r.tabs == 'Rules,Records,Range,Drift,Medals,Cup' && r.headH < 40 && !r.emoji && r.sh <= r.ch + 1, {...r, full:0});
  await p.keyboard.press('Tab'); await W(80); r = await card(); ok('Tab goes to the first tab with a ring', r.foc == 'ah-tab0' && /solid/.test(r.ring), r.foc+' '+r.ring);
  await p.keyboard.press('Shift+Tab'); await W(80); r = await card(); ok('Shift+Tab wraps to Got it (the ring stays in the card)', r.foc == 'ah-ok', r.foc);
  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await W(80); r = await card(); await p.keyboard.press('Tab'); await W(80); r = await card(); ok('four Tabs reach the Drift tab', r.foc == 'ah-tab3', r.foc);
@@ -36,7 +36,7 @@ const L = require('./lib.js');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press(' '); await W(250); r = await card();
  ok('Space on the Records tab opens page 2: five badges, Bullseye locked behind a Gold medal, it fits', r && r.p.join() == 'false,true,false,false' && r.foc == 'ah-tab1' && /bull:0:Gold medal$/.test(r.em) && r.em.split('|').length == 5 && /^plain:1:Plain\|leaf:1:Leaf\|pine:0:3 wins\|star:0:7 wins/.test(r.em) && r.sh <= r.ch + 1, {...r, full:0});
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await W(80); r = await card(); ok('Tab walks on to the open badges and skips nothing open', r.foc == 'plain', r.foc);
+ await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await W(80); r = await card(); ok('Tab walks on to the open badges and skips nothing open', r.foc == 'plain', r.foc);
  await p.keyboard.press('Enter'); await W(250); r = {c:await card(), em:await H('return g.em')}; ok('Enter on a badge puts it on and the card stays', r.c && r.em == 'plain' && r.c.foc == 'plain', {em:r.em, foc:r.c && r.c.foc});
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('h'); await W(250); r = {c:await card(), st:await H('return g.st')}; ok('H closes the card again and does not open it twice', !r.c && r.st == 'ready', r);
