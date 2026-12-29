@@ -54,7 +54,7 @@ const L = require('./lib.js');
  ok('B opens the Song Book: five songs, Song 5 open (a star in Song 4), 9 of 15 stars, fits, no emoji', c && /Five written songs/.test(c.txt) && /Songs 4 and 5 have long notes/.test(c.txt) && /FULL COMBO/.test(c.txt) && /Lantern Leap/.test(c.txt) && /116 beats a minute/.test(c.txt) && /9 of 15 stars/.test(c.txt) && c.songs == '11,21,31,41,51,0' && c.stars == '3,3,2,1,0' && c.hats == 'none1,straw1,flower1,crown1,feather0' && /12 stars/.test(c.txt) && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.inside && !c.emoji, c);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.keyboard.press('h'); await W(150); ok('H under the Song Book does nothing', !!(await bookCard(p)) && !(await helpCard(p)));
- for (let i = 0; i < 8; i++) { await p.keyboard.press('Tab'); await W(50); } c = await bookCard(p); ok('Tab walks the five Play buttons, Endless song, then the open hats', c.foc == 'ht-straw' && c.kb == 1, c);
+ for (let i = 0; i < 9; i++) { /* 48p: one more, the Practice button sits before Endless song */ await p.keyboard.press('Tab'); await W(50); } c = await bookCard(p); ok('Tab walks the five Play buttons, Practice, Endless song, then the open hats', c.foc == 'ht-straw' && c.kb == 1, c);
  await p.keyboard.press('Enter'); await W(200); c = await bookCard(p); r = await H('return g'); ok('Enter on a ringed hat wears it and the ring stays', c && r.hat == 'straw' && c.foc == 'ht-straw', c);
  await p.keyboard.press('Tab'); await W(50); await p.keyboard.press('Tab'); await W(50); await p.keyboard.press('Tab'); await W(50); c = await bookCard(p); ok('the locked Feather cap is skipped', c.foc == 'bh-ok', c);
  await p.keyboard.press('B'); await W(200); ok('B closes the Song Book', !(await bookCard(p)));
@@ -93,7 +93,7 @@ const L = require('./lib.js');
  await H('h.set({songT:g.bkEnd - .05}); return 1'); await W(400); r = await H('return g');
  ok('a song with nothing hit takes no star, no points and no hat away', r.st == 'over' && r.bkStars == 0 && !r.bkFull && r.rec.sb[4].s == 1 && r.rec.sb[4].p == 600 && r.stars == 12 && r.hat == 'feather' && r.rec.fc == 1, r.rec);
  // the endless song is as before
- await W(1000); await p.keyboard.press('b'); await W(250); for (let i = 0; i < 6; i++) { await p.keyboard.press('Tab'); await W(40); } c = await bookCard(p); ok('the ring is on Endless song', c.foc == 'bk-0', c);
+ await W(1000); await p.keyboard.press('b'); await W(250); for (let i = 0; i < 7; i++) { await p.keyboard.press('Tab'); await W(40); } c = await bookCard(p); ok('the ring is on Endless song', c.foc == 'bk-0', c);
  await p.keyboard.press(' '); await W(400); r = await H('return g'); ok('Space on it starts the endless song', r.st == 'play' && r.book == 0 && r.score == 0, r);
  await W(1000); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await H('h.clear(); return 1');
