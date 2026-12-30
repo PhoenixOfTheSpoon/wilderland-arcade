@@ -38,7 +38,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await S(2);
  // ---- Enter presses a focused card button ----
  await p.keyboard.press('Tab'); await p.focus('[data-tab=help]'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); r = await card(p);
- ok('Enter on a focused tab opens that tab (it used to close the card)', r && /Aim\./.test(r.txt) && r.sks == 'plain1,berry0,marble0,lantern0,dew0,buoy0' && r.skTops == 1 && r.sh <= r.ch + 1, r);
+ ok('Enter on a focused tab opens that tab (it used to close the card)', r && /Aim\./.test(r.txt) && r.sks == 'plain1,berry0,marble0,lantern0,dew0,buoy0,shell0' && r.skTops == 1 && r.sh <= r.ch + 1, r);
  await S(3);
  await p.keyboard.press('Escape'); await p.waitForTimeout(200);   // 45b: the ring now stays on the tab after Enter, so Escape closes the card here
  ok('Escape closes the card and starts nothing', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
@@ -100,7 +100,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.waitForTimeout(800); await p.mouse.click(...rbXY(B)); await p.waitForTimeout(300); r = await card(p);
  ok('the page after a rush: two medals earned, records, Rush again, Classic game, still fits', r && r.meds == '110' && /^85\|/.test(r.rrec) && /\|3$/.test(r.rrec) && r.go == 'Rush again' && r.classic && /Silver earned/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
  await S(9);
- await p.click('[data-tab=help]'); await p.waitForTimeout(200); r = await card(p); ok('the Floats look is open and picked, six looks on one line, the page fits', r && r.sks == 'plain1,berry0,marble0,lantern0,dew0,buoy1' && r.skTops == 1 && r.sh <= r.ch + 1, r);
+ await p.click('[data-tab=help]'); await p.waitForTimeout(200); r = await card(p); ok('the Floats look is open and picked, six looks on one line, the page fits', r && r.sks == 'plain1,berry0,marble0,lantern0,dew0,buoy1,shell0' && r.skTops == 1 && r.sh <= r.ch + 1, r);
  await S(10);
  await p.click('[data-tab=rush]'); await p.waitForTimeout(200); await p.click('[data-gp=bp-classic]'); await p.waitForTimeout(300); r = await H('return g');
  ok('Classic game leaves the rush: the normal start screen', r.st == 'ready' && !r.rush && r.pz == -1 && !(await hasCard(p)), r);

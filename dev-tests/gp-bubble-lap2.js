@@ -48,7 +48,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-pz="1"]', {force:true}); await p.waitForTimeout(200); ok('a locked puzzle cannot be picked', (await H('return g.pz')) == -1 && (await hasCard(p)));
  await p.click('[data-tab=help]'); await p.waitForTimeout(200); r = await card(p);
- ok('the How to play tab still fits and shows five looks (Dewdrops locked)', r && /How to play/.test(r.txt) && r.sks == 'plain1,berry0,marble0,lantern0,dew0,buoy0' && /All puzzles/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
+ ok('the How to play tab still fits and shows five looks (Dewdrops locked)', r && /How to play/.test(r.txt) && r.sks == 'plain1,berry0,marble0,lantern0,dew0,buoy0,shell0' && /All puzzles/.test(r.txt) && r.sh <= r.ch + 1 && r.okVis, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(250); ok('Escape closes the card first, the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'bubble');
  // ---- play puzzle 1 with real shots ----
@@ -127,7 +127,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.waitForTimeout(900); if (shot) await p.screenshot({path:shot.replace('.png','-11.png'), clip:clip(B)});
  await p.keyboard.press(' '); await p.waitForTimeout(350); r = await card(p);
  ok('after the last puzzle Space opens the puzzle page instead of a next puzzle', r && /You solved them all/.test(r.txt) && /Solved: 10 of 10/.test(r.tot), r);
- await p.click('[data-tab=help]'); await p.waitForTimeout(200); r = await card(p); ok('Dewdrops is open in the looks and the page still fits', r && r.sks == 'plain1,berry0,marble0,lantern0,dew1,buoy0' && r.sh <= r.ch + 1, r);
+ await p.click('[data-tab=help]'); await p.waitForTimeout(200); r = await card(p); ok('Dewdrops is open in the looks and the page still fits', r && r.sks == 'plain1,berry0,marble0,lantern0,dew1,buoy0,shell0' && r.sh <= r.ch + 1, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('another look can still be picked', (await H('return g.skin')) == 'plain'); await p.click('[data-sk=dew]'); await p.waitForTimeout(200);
  await p.click('[data-gp=bp-ok]'); await p.waitForTimeout(200); await p.mouse.click(...pbXY(B)); await p.waitForTimeout(250); await p.click('[data-gp=bp-classic]'); await p.waitForTimeout(250); await p.keyboard.press(' '); await p.waitForTimeout(700);
