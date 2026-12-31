@@ -9,7 +9,10 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49a', items:[
+const WN = {v:'2026-12-49b', items:[
+  ['◆', 'The Last Ember: cutscenes and The Stolen Ember', 'Every big moment is now a cutscene with faces, feelings and answers you pick. After the Ashwing, if you have children, something takes one of them. Find out who.'],
+  ['◆', 'The Last Ember: your family fights with you', 'Your partner and children gain levels, breathe fire, get knocked out and come back, and grow their own skill trees. You choose their names.'],
+  ['◆', 'The Last Ember: a real skill tree', 'The skill tree is a tree now, with 52 skills. Dragons also walk with real steps, and the Galaxy skin is a calm night sky.'],
   ['◆', 'The Last Ember: two songs', 'Dragon Skies plays while you fly around. When a wyvern or another dragon comes for you, Wyvern Clash takes over until the fight is done.'],
   ['◆', 'GeoFrenz: a level with its own song', 'The standard level My level 2 now plays Level Destroyed. It starts right where the song takes off.'],
   ['◆', 'The Last Ember: take your save with you', 'Open Settings in The Last Ember to copy your dragon as a save code or download it as a file, and to bring one in. The game asks before it replaces anything, and you can bring your earlier dragon back.'],
