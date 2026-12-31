@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49b', items:[
+const WN = {v:'2026-12-49c', items:[
+  ['◆', 'The Last Ember: two more songs', 'Missing Hatchling plays while your child is gone, and Dragon\'s Wrath plays when you fight the wyrm.'],
   ['◆', 'The Last Ember: cutscenes and The Stolen Ember', 'Every big moment is now a cutscene with faces, feelings and answers you pick. After the Ashwing, if you have children, something takes one of them. Find out who.'],
   ['◆', 'The Last Ember: your family fights with you', 'Your partner and children gain levels, breathe fire, get knocked out and come back, and grow their own skill trees. You choose their names.'],
   ['◆', 'The Last Ember: a real skill tree', 'The skill tree is a tree now, with 52 skills. Dragons also walk with real steps, and the Galaxy skin is a calm night sky.'],

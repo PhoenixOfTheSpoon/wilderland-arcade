@@ -1,11 +1,11 @@
-// Every sound is synthesised live: wind, wingbeats, fire, roars, chimes. The music is two recorded songs in music/.
+// Every sound is synthesised live: wind, wingbeats, fire, roars, chimes. The music is four recorded songs in music/.
 let A, out, wind, fire, noise; export const vol = { v: .7 };
 export function initAudio() { if (A) { A.resume(); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } out = A.createGain(); out.gain.value = vol.v; const c = A.createDynamicsCompressor(); out.connect(c).connect(A.destination);
   noise = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const loop = (type, f, q) => { const s = A.createBufferSource(); s.buffer = noise; s.loop = true; const b = A.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = A.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(); return { b, g }; }; wind = loop('bandpass', 380, .6); fire = loop('lowpass', 700, .8);
   for (const k in SONGS) SONGS[k] = new Song(SONGS[k]); setInterval(conduct, 120); }
-// ---- Jonah's songs: Dragon Skies for flying around, Wyvern Clash while wyverns or other dragons fight you
-const SONGS = { skies: { src: 'dragon-skies.mp3', gain: .5, lap: 2 }, clash: { src: 'wyvern-clash.mp3', gain: .52, lap: 1.2, fresh: 25 } }; let want = 'skies', was = 0;
+// ---- Jonah's songs: Dragon Skies for flying around, Wyvern Clash while wyverns or other dragons fight you, Missing Hatchling while a child is gone, Dragon's Wrath for the wyrm
+const SONGS = { skies: { src: 'dragon-skies.mp3', gain: .5, lap: 2 }, clash: { src: 'wyvern-clash.mp3', gain: .52, lap: 1.2, fresh: 25 }, lost: { src: 'missing-hatchling.mp3', gain: .5, lap: 2, fresh: 240 }, wrath: { src: 'dragons-wrath.mp3', gain: .54, lap: 1.2, fresh: 25 } }; let want = 'skies', was = 0;
 class Song { // two players take turns, so the end of the song melts into its start without a gap
   constructor(o) { Object.assign(this, o); this.level = 0; this.i = 0; this.off = 1e9; this.p = []; }
   open() { if (this.p.length) return; for (let i = 0; i < 2; i++) { const e = new Audio(new URL('../music/' + this.src, import.meta.url).href); e.preload = 'auto'; const g = A.createGain(); g.gain.value = 0; A.createMediaElementSource(e).connect(g).connect(out); this.p.push({ e, g }); } }
