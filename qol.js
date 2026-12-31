@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-48v', items:[
+const WN = {v:'2026-12-48w', items:[
+  ['◆', 'New game: The Last Ember', 'You are the last dragon. Fly over mountains, a lake and a castle city, breathe fire on anything and watch it burn, land on rooftops and swoop through the clouds. Follow the story to the Ashwing in its volcano, burn down a fortress full of archers, win sky races, find a partner, raise baby dragons, build a lair, explore three dungeons and grow through a big skill tree. It is in Developed Games and looks best on a computer.'],
   ['◆', 'Dogmageddon looks real now', 'New graphics: real wood, stone, metal and glass, furry dogs, scaly lizards, mountains, trees and grass, moving clouds, fog, light beams, reflections, fire, smoke and sparks. The game measures your device and picks what runs smoothly. You can choose yourself under Levels, Graphics.'],
   ['◆', 'Two new Dogmageddon worlds', 'World 6 is a big city at night with wet streets. World 7 is an island in the open sea. Ten new levels in all.'],
   ['◆', 'Bubble Pop: the Still Pool', 'Bubble Pop has a third set of puzzles. Solve 3 Deep Pond puzzles and the Still Pool opens: eight boards where luck plays no part. You see every colour that is coming, a ring shows just where your bubble will stick, and you can take shots back as often as you like (Z, or the round arrow button). Solve all eight for the new Shells bubble look. Giving up a puzzle or a rush asks twice now, and the start screen shows your medals.'],
