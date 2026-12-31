@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-48x', items:[
+const WN = {v:'2026-12-48y', items:[
+  ['◆', 'The Last Ember: take your save with you', 'Open Settings in The Last Ember to copy your dragon as a save code or download it as a file, and to bring one in. The game asks before it replaces anything, and you can bring your earlier dragon back.'],
   ['◆', 'Dogmageddon: real cars in the city', 'The cars driving through World 6 were only headlights. Now they are whole cars in many colors.'],
   ['◆', 'New game: The Last Ember', 'You are the last dragon. Fly over mountains, a lake and a castle city, breathe fire on anything and watch it burn, land on rooftops and swoop through the clouds. Follow the story to the Ashwing in its volcano, burn down a fortress full of archers, win sky races, find a partner, raise baby dragons, build a lair, explore three dungeons and grow through a big skill tree. It is in Developed Games and looks best on a computer.'],
   ['◆', 'Dogmageddon looks real now', 'New graphics: real wood, stone, metal and glass, furry dogs, scaly lizards, mountains, trees and grass, moving clouds, fog, light beams, reflections, fire, smoke and sparks. The game measures your device and picks what runs smoothly. You can choose yourself under Levels, Graphics.'],
