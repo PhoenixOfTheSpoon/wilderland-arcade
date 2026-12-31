@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-48z', items:[
+const WN = {v:'2026-12-49a', items:[
+  ['◆', 'The Last Ember: two songs', 'Dragon Skies plays while you fly around. When a wyvern or another dragon comes for you, Wyvern Clash takes over until the fight is done.'],
   ['◆', 'GeoFrenz: a level with its own song', 'The standard level My level 2 now plays Level Destroyed. It starts right where the song takes off.'],
   ['◆', 'The Last Ember: take your save with you', 'Open Settings in The Last Ember to copy your dragon as a save code or download it as a file, and to bring one in. The game asks before it replaces anything, and you can bring your earlier dragon back.'],
   ['◆', 'Dogmageddon: real cars in the city', 'The cars driving through World 6 were only headlights. Now they are whole cars in many colors.'],
