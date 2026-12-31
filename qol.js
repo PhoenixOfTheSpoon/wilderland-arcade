@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49e', items:[
+const WN = {v:'2026-12-49f', items:[
+  ['◆', 'The Last Ember: calmer sounds', 'Wings, wind and fire breath are much softer now, and nothing keeps making noise when a cutscene or a menu starts.'],
   ['◆', 'The Last Ember: The Family Saga', 'Nine new chapters after The Stolen Ember. Meet the evil wizard Genius and his Idiots, find lost relatives, bring back a child who ran away, and learn where you come from. Bring a handkerchief.'],
   ['◆', 'The Last Ember: huge skill trees', 'You, your partner and every child now have a tree with 100 skills each. Drag to look around, and use + and - to change the size.'],
   ['◆', 'The Last Ember: two more songs', 'Missing Hatchling plays while your child is gone, and Dragon\'s Wrath plays when you fight the wyrm.'],
