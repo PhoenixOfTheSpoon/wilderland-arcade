@@ -67,12 +67,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.go(); h.set({ago:300}); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(80); await p.keyboard.press(' '); await p.waitForTimeout(80); await H('h.go(); h.set({ago:310}); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(120);
  r = await H('return g'); ok('between rounds the End this test pill is there', r.st == 'between' && r.tTimes.length == 2 && r.canGive && r.GB.x == 14 && r.GB.y == 342, {st:r.st, GB:r.GB});
  await p.waitForTimeout(250); await pic(p, B, 3);
- await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(150); r = await H('return g'); let ls = JSON.parse(await lsRaw(p));
+ await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(120); await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(150); r = await H('return g'); let ls = JSON.parse(await lsRaw(p));
  ok('a click on it ends the test: back to the start screen, nothing counted', r.st == 'idle' && r.mode == 't' && r.gaveUp && r.tTimes.length == 0 && r.pops.includes('TEST ENDED') && ls.tg == 1 && ls.tb == 240 && ls.ts == 130 && r.mpts == 5 && r.view[0] == 'STEADY TEN', {st:r.st, ls, pops:r.pops});
  await p.waitForTimeout(600);
  // the key, on the TOO EARLY screen
  await p.keyboard.press(' '); await p.waitForTimeout(80); await p.keyboard.press(' '); await p.waitForTimeout(80); r = await H('return g'); ok('too early: the pill is there as well', r.st == 'early' && r.canGive, r.st);
- await p.keyboard.press('G'); await p.waitForTimeout(100); r = await H('return g'); ok('G ends the test from the TOO EARLY screen', r.st == 'idle' && r.gaveUp && JSON.parse(await lsRaw(p)).tg == 1, r.st);
+ await p.keyboard.press('G'); await p.waitForTimeout(100); await p.keyboard.press('G'); await p.waitForTimeout(100); r = await H('return g'); ok('G (twice since 50d) ends the test from the TOO EARLY screen', r.st == 'idle' && r.gaveUp && JSON.parse(await lsRaw(p)).tg == 1, r.st);
  await p.waitForTimeout(600);
  // ---- a real Steady Ten: bronze (old medal), Steady Hand gold, Side Tests bronze: 5 + 1 + 3 + 1 = 10 points, the Owl comes ----
  await game(H, p, [330,331,329,330,332,330,328,330,330,330], 't');
@@ -86,7 +86,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(900);
  // the Owl in a round: asleep in the wait, wide awake on green (looked at in the pictures)
  await p.keyboard.press(' '); await p.waitForTimeout(250); await pic(p, B, 5); await H('h.go(); return 1'); await p.waitForTimeout(250); await pic(p, B, 6);
- await H('h.set({ago:300}); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(100); await p.keyboard.press('g'); await p.waitForTimeout(600);
+ await H('h.set({ago:300}); return 1'); await p.keyboard.press(' '); await p.waitForTimeout(100); await p.keyboard.press('g'); await p.waitForTimeout(100); await p.keyboard.press('g'); await p.waitForTimeout(600);
  // the switch
  await H('h.help(3); return 1'); await p.waitForTimeout(200); m = await mpage(p); c = await card(p);
  ok('the Owl switch is open and on, and a Tab stop', m && m.pts == '10' && m.owl.tag == 'BUTTON' && m.owl.open == '1' && m.owl.on == '1' && m.owl.live == '1' && m.owl.txt == 'Owl: on' && c.live == 'tab-0,tab-1,tab-2,tab-3,rx-owl,rx-ok' && c.sh <= c.ch + 1 && c.okVis, {m, live:c.live});
@@ -102,7 +102,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press(' '); await p.waitForTimeout(80); await H('h.go(1); h.set({ago:400}); h.press(0); return 1'); await p.waitForTimeout(100); r = await H('return g');
  ok('a wrong lantern: the pill is there, lower down', r.st == 'early' && r.why == 'wrong' && r.canGive && r.GB.y == 381, {st:r.st, GB:r.GB});
  await p.waitForTimeout(300); await pic(p, B, 8);
- await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(150); r = await H('return g'); ls = JSON.parse(await lsRaw(p));
+ await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(120); await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(150); r = await H('return g'); ls = JSON.parse(await lsRaw(p));
  ok('it ends Lantern Pick: no game counted (the wrong lantern stays in its own count)', r.st == 'idle' && r.mode == 'p' && r.pTimes.length == 0 && r.pMiss == 0 && ls.pg == 1 && ls.pw == 2 && ls.pb == 265, {st:r.st, ls});
  await p.waitForTimeout(600);
  // ---- the Reaction Test: its own medal news, the score as before ----
@@ -137,7 +137,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await HM('h.go(1); h.set({ago:400}); return 1'); await q.touchscreen.tap(B.x + 240*B.k, B.y + 250*B.k); await q.waitForTimeout(120); r = await HM('return g');
  ok('phone: one Lantern Pick round by a tap, the pill shows', r.st == 'between' && r.pTimes.length == 1 && r.canGive, {st:r.st, t:r.pTimes});
  await q.waitForTimeout(250); if (shot) await q.screenshot({path:shot.replace('.png','-p2.png')});
- await q.touchscreen.tap(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await q.waitForTimeout(150); r = await HM('return g');
+ await q.touchscreen.tap(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await q.waitForTimeout(120); await q.touchscreen.tap(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await q.waitForTimeout(150); r = await HM('return g');
  ok('phone: a tap on the pill ends the test', r.st == 'idle' && r.gaveUp && r.pTimes.length == 0 && r.rec.pg == 2, {st:r.st, rec:r.rec});
  await q.waitForTimeout(600); await q.touchscreen.tap(B.x + 240*B.k, B.y + 60*B.k); await q.waitForTimeout(100);
  for (let i = 0; i < 8; i++) { await HM('h.go(1); h.set({ago:' + (350 + i) + '}); return 1'); await q.touchscreen.tap(B.x + 240*B.k, B.y + 250*B.k); await q.waitForTimeout(90); if (i < 7) { await q.touchscreen.tap(B.x + 240*B.k, B.y + 60*B.k); await q.waitForTimeout(90); } }

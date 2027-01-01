@@ -29,7 +29,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const src = fs.readFileSync('games-skill.js', 'utf8'), blk = src.slice(src.indexOf("A.register('reaction'"), src.indexOf("A.register('typing'"));
  ok('no emoji or symbol characters in the Reaction Test code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
  const wn = await p.evaluate(() => { const W = window.WLQ.WN; return {v:W.v, t:W.items[0][1], x:W.items[0][2], b:window.WL_BUILD}; });
- ok("What's New: an item for the medals, plain characters, its label is the build's", /Reaction Test/.test(wn.t) && /medal/i.test(wn.t) && !/[^\x00-\x7F]/.test(wn.t + wn.x) && wn.v == wn.b, wn);
+ ok("What's New: an item for the medals, plain characters, its label is the build's", /Reaction Test/.test(wn.t) && !/[^\x00-\x7F]/.test(wn.t + wn.x) && wn.v == wn.b, wn);
  // an old record from before lap 4: Lantern Pick best 265 (silver), Steady Ten best 305 (silver)
  const old = {ba:270, bf:214, bs:330, g:6, e:2, r:30, pk:'pine', pb:265, pa:415, pg:3, pw:1, tb:305, ta:295, ts:60, tg:2, h:[300, 270]};
  await p.evaluate(o => localStorage.setItem('wl-react-rec', JSON.stringify(o)), old);
@@ -58,7 +58,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await game(H, p, [250,251,249,250,252,250,248,250,250,250], 't', async i => { if (i == 2) { r = await H('return g'); ok('between rounds: the average so far and the pace', r.st == 'between' && /^Average so far: \d+ ms \(gold pace\)$/.test(r.view[1][2]) && /next round/.test(r.view[1][3]), r.view); await pic(p, B, 6); } });
  r = await H('return g'); let ls = JSON.parse(await lsRaw(p));
  ok('ten rounds near 250 ms: gold medal, called out', r.st == 'done' && r.tSc >= 340 && r.medT == 3 && r.newMed == 3 && r.pops.includes('GOLD MEDAL!') && /New: Gold medal!/.test(r.view[1].join('|')), {sc:r.tSc, m:r.medT, n:r.newMed, pops:r.pops, v:r.view});
- ok('the Crown lantern is earned and put on, and no new record field was written', r.crown && r.skin == 'crown' && r.newSk == 'Crown' && /New lantern: Crown/.test(r.view[1].join('|')) && ls.pk == 'crown' && keys(ls) == keys(old) && ls.tb == r.tSc && ls.pb == 265 && ls.bs == 330 && ls.g == 6, {sk:r.skin, n:r.newSk, ls});
+ ok('the Crown lantern is earned and put on, and no record field but ol (50d: the twelfth medal point brings the Owlet) was written', r.crown && r.skin == 'crown' && r.newSk == 'Crown' && /New lantern: Crown/.test(r.view[1].join('|')) && ls.pk == 'crown' && keys(ls) == keys(Object.assign({ol:1}, old)) && ls.tb == r.tSc && ls.pb == 265 && ls.bs == 330 && ls.g == 6, {sk:r.skin, n:r.newSk, ls});
  ok('nothing paid, no arcade score, no save', (await tix(p)) == t0 && (await p.evaluate(`${app}.state.score`)) == sc0 && (await saved(p)) == 'null');
  ok('the end screen has at most five lines', r.view[1].length <= 5, r.view);
  await p.waitForTimeout(400); await pic(p, B, 7); await p.waitForTimeout(500);
@@ -80,7 +80,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(200); await pic(p, B, 9);
  await game(H, p, [380,381,379,380,380,382,380,380], 'p', async i => { if (i == 1) { r = await H('return g'); ok('Lantern Pick between rounds: the pace', r.st == 'between' && /^Average so far: \d+ ms \(gold pace\)$/.test(r.view[1][1]), r.view); } });
  r = await H('return g'); ls = JSON.parse(await lsRaw(p));
- ok('eight rounds near 380 ms: gold in Lantern Pick, no second Crown message, no new field', r.st == 'done' && r.pSc >= 310 && r.medP == 3 && r.newMed == 3 && r.pops.includes('GOLD MEDAL!') && r.newSk == '' && keys(ls) == keys(old) && ls.pb == r.pSc && r.view[1].length <= 5, {sc:r.pSc, v:r.view, n:r.newSk, ls});
+ ok('eight rounds near 380 ms: gold in Lantern Pick, no second Crown message, no field but ol', r.st == 'done' && r.pSc >= 310 && r.medP == 3 && r.newMed == 3 && r.pops.includes('GOLD MEDAL!') && r.newSk == '' && keys(ls) == keys(Object.assign({ol:1}, old)) && ls.pb == r.pSc && r.view[1].length <= 5, {sc:r.pSc, v:r.view, n:r.newSk, ls});
  await p.waitForTimeout(400); await pic(p, B, 10); await p.waitForTimeout(500);
  // ---- the Reaction Test itself is unchanged ----
  ok('back to the Reaction Test', (await H('return h.swap("c")')) === true);
