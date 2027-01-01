@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50f', items:[
+const WN = {v:'2026-12-50g', items:[
+  ['◆', 'The Last Ember: Tekox on the roof', 'The first time you meet Tekox, he stands on top of his upside down house, throws five meteor swarms at you, and then tells a joke he should not have told. Have you met him already? Talk to him again on his island.'],
   ['◆', 'Root Out the Corruption: the Nest Box and perfect runs', 'Twelve medal points bring the Nest Box: a bluebird moves in beside your tower, hops at every perfect drop and flies along when the tower grows tall (a switch on the Medals page of How to play; a look only). Three perfect drops in a row are counted on the banner, and your best run is kept with your records. The help card now explains super seeds.'],
   ['◆', 'The Last Ember: who were your parents?', 'The last letter of your name, and boy or girl, now decide it. There are 52 pairs: funny ones, warriors, shy ones, rogues, grumpy ones and geniuses. They all love you, and each of them leaves you a small gift.'],
   ['◆', 'The Last Ember: Bartholomew', 'The laser eyed, immortal, acid spitting god sheep has a new name. He does not care.'],
