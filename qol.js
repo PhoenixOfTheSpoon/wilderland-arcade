@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50k', items:[
+const WN = {v:'2026-12-50l', items:[
+  ['◆', 'Sprout Farm: the scarecrow and its crow', 'Finish 10 days in Sprout Farm and a scarecrow stands beside the beds. A crow sits on its hat and flies up every time you sell an order. Days you already finished count. A pop now says Ready! the moment your basket covers an order, and a paused Greenhouse list has a Leave this list button (or G) that asks twice and counts nothing.'],
 
   ['◆', 'The Last Ember: the big Tekox story', 'About an hour long. Tekox changes some extremely important key aspects of the world. Fly with him and Bartholomew to the planet Figinel, through the In-Between and up the golden stairs to the Origin. Finish his island first, then talk to him.'],
   ['◆', 'The Last Ember: six new worlds', 'Flowers as tall as towers, bees as big as houses, a secret laboratory, a place full of doors, and a giant caterpillar with eight swords.'],
