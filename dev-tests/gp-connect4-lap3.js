@@ -24,7 +24,7 @@ const L = require('./lib.js');
  let r = await p.evaluate(() => { const x = document.querySelector('[data-gp=backdrop]'); if (!x) return null; const s = getComputedStyle(x), q = x.getBoundingClientRect(), st = document.querySelector('[data-gp=stand]').getBoundingClientRect(), ln = document.querySelector('[data-gp=line]').getBoundingClientRect(); return {pe:s.pointerEvents, z:s.zIndex, svg:x.querySelectorAll('svg path').length, top:q.top, bottom:q.bottom, stB:st.bottom, lnB:ln.bottom, emoji:/\p{Extended_Pictographic}/u.test(x.textContent)}; });
  ok('a drawn backdrop sits behind the board: a picture only, under the text lines, around the stand', r && r.pe == 'none' && r.svg >= 8 && r.top >= r.lnB - 1 && r.bottom >= r.stB && !r.emoji, r);
  r = await p.evaluate(fitQ);
- ok('Play: three Mode buttons, everything inside the board, nothing on top of its neighbour', r.bad.length == 0 && r.over.length == 0 && /Play2 playersWatch AIs/.test(r.txt), r);
+ ok('Play: the Mode buttons (four since 49n), everything inside the board, nothing on top of its neighbour', r.bad.length == 0 && r.over.length == 0 && /PlayPractice2 playersWatch AIs/.test(r.txt), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:{x:380,y:40,width:610,height:760}});
  // ---- a game against the rival, then over to two players: it must wait
  await drop(1); await p.waitForTimeout(1800);
@@ -75,7 +75,7 @@ const L = require('./lib.js');
  // ---- the card: third page, keys
  await p.click('[data-gp=help]'); await p.waitForTimeout(250);
  r = await p.evaluate(cardQ);
- ok('the card has three tabs on one line and page 1 still fits', r && r.tabs == '100' && r.tabTop[0] == r.tabTop[2] && r.sh <= r.ch + 1 && /2 players lets two people/.test(r.txt), r && {sh:r.sh, ch:r.ch, tabs:r.tabs});
+ ok('the card has three tabs on one line and page 1 still fits', r && r.tabs == '100' && r.tabTop[0] == r.tabTop[2] && r.sh <= r.ch + 1 && /2 players: two people/.test(r.txt), r && {sh:r.sh, ch:r.ch, tabs:r.tabs});
  await p.evaluate(() => document.querySelector('[data-gp=c4-tab0]').focus()); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForTimeout(250);
  r = await p.evaluate(cardQ);
  ok('Enter on the Puzzles tab (reached with Tab) opens that page: the card stays', r && r.tabs == '010', r && r.tabs);

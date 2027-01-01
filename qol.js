@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49m', items:[
+const WN = {v:'2026-12-49n', items:[
+  ['◆', 'Connect 4: Practice', 'A new Mode under the board: the same rival, but no score. Take back (or Z) lifts your last disc and the answer to it, even after you lose. A yellow sign marks a hole where the rival would win next. A half-played Practice or 2 players round now waits if you change the board.'],
   ['◆', 'The Last Ember: take your family into the dungeons', 'They walk in with you, fight next to you, stand on plates, light lamps and never stop talking. If one of them falls, you can help them up.'],
   ['◆', 'The Last Ember: four big dungeons', 'The Clockwork Deep, The Whispering Library and The Glowing Hollows are different every time, each with its own boss and a colour to win. The Endless Stair goes as deep as you dare.'],
   ['◆', 'Comet Dash: buttons for touch, and the Moon Loop', 'On a phone or tablet four buttons sit on the sky: turn left, turn right, engine and fire. The Touch buttons switch at the top of the start and pause screens turns them on or off; holding a finger on the sky still works. The Gate Run has a second course, the Moon Loop: finish one run, then pick it on the Gate Run page of How to play.'],
