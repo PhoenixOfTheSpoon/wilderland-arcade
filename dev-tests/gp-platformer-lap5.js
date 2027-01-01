@@ -56,7 +56,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.go(0); h.set({score:5990, rec:{cn:499}}); h.set({x:21*28 + 4, y:3*28 + 1, vx:0, vy:0}); return 1'); await p.waitForTimeout(160); r = await H('return g');
  ok('one coin, five banners, none dropped', r.score == 6000 && ['NEW BEST SCORE', 'NEW LOOK: MUSHROOM CAP', 'SILVER MEDAL: TOP LEAPER', 'SILVER MEDAL: COIN COLLECTOR', 'NEW: THE BUTTERFLY'].every(s => bans(r).includes(s)), bans(r));
  ok('the sixth point puts the Butterfly on and writes it at once', r.mpts == 6 && r.bfOpen && r.bfOn && r.bfNew && r.rec.bf == 1 && (await lsRec(p)).bf == 1 && r.bfAt && Math.abs(r.bfAt.x - r.p.x) < 60 && r.endNew == 'New: 3 medals, and the Butterfly', r);
- { const o = await lsRec(p), k0 = Object.keys(JSON.parse(OLD)).sort().join(), k1 = Object.keys(o).filter(k => k != 'bf').sort().join(); ok('the record file gained only bf', k0 == k1 && o.bf == 1 && o.bs == 6000 && o.sk == 'cap', o); }
+ { const o = await lsRec(p), k0 = Object.keys(JSON.parse(OLD)).sort().join(), k1 = Object.keys(o).filter(k => k != 'bf' && k != 'mc' /* 49z: the most coins in one game */).sort().join(); ok('the record file gained only bf', k0 == k1 && o.bf == 1 && o.bs == 6000 && o.sk == 'cap', o); }
  await H('h.set({x:6*28, y:198, vx:0, vy:0, inv:0}); return 1'); await p.waitForTimeout(900); r = await H('return g');
  ok('the Butterfly flies beside the hero', r.bfAt && Math.abs(r.bfAt.x - (r.p.x + 10)) < 40 && r.bfAt.y < r.p.y + 6, [r.bfAt, r.p]);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
@@ -79,12 +79,12 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(400); ok('the pause screen of the trail shows the Give up pill', (await px(r.TB.x + 12, r.TB.y + 17)) == '246,212,90', await px(r.TB.x + 12, r.TB.y + 17));
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await key(p, 'k', 450); await key(p, 'g'); r = await H('return g'); ok('G under the open card does nothing', r.helpOpen && r.paused && r.st == 'play' && !r.gaveUp, r);
- await key(p, 'Escape'); await key(p, 'g'); await p.waitForTimeout(900); r = await H('return g');
+ await key(p, 'Escape'); await key(p, 'g'); await key(p, 'g'); /* 49z: Give up asks twice */ await p.waitForTimeout(900); r = await H('return g');
  ok('G gives up: TRAIL LEFT, not counted as a trail game, the bests reached stay', r.st == 'over' && r.trail && r.gaveUp && !r.paused && r.overT == 0 && r.rec.tg == 1 && r.rec.tb == 570 && r.rec.ts == 10 && r.endNew == 'New: Bronze medal: Bug Stomper', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  ok('the trail paid nothing', (await tix()) == t1, [await tix(), t1]);
  await key(p, ' ', 300); r = await H('return g'); ok('Space plays the trail again', r.st == 'play' && r.trail && !r.gaveUp && r.score == 0 && r.endNew == '', r);
- await key(p, 'Enter'); await p.waitForTimeout(450); await p.mouse.click(...at(B, r.TB.x + r.TB.w/2, r.TB.y + r.TB.h/2)); await p.waitForTimeout(900); r = await H('return g');
+ await key(p, 'Enter'); await p.waitForTimeout(450); await p.mouse.click(...at(B, r.TB.x + r.TB.w/2, r.TB.y + r.TB.h/2)); await p.waitForTimeout(200); await p.mouse.click(...at(B, r.TB.x + r.TB.w/2, r.TB.y + r.TB.h/2)); await p.waitForTimeout(900); r = await H('return g');
  ok('a click on the pill gives up too', r.st == 'over' && r.gaveUp && r.rec.tg == 1, r);
  await key(p, ' ', 300); await H('h.set({lives:1, inv:0, y:400}); return 1'); await p.waitForTimeout(1500); r = await H('return g');
  ok('a trail game that is lost is counted as before', r.st == 'over' && r.trail && !r.gaveUp && r.rec.tg == 2, r);
