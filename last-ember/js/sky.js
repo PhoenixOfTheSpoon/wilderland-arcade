@@ -4,6 +4,11 @@ import { U, GLSL_SKY, GLSL_NOISE } from './core.js';
 export const TIMES = {
   golden: { el: 13, sun: [1, .60, .30], si: 5.2, zen: [.075, .19, .46], hor: [.66, .44, .36], glow: [1.45, .66, .27], stars: .0, env: 2.05, exp: 1.0, cov: .78, fog: [.95, .60, .42], night: 0 },
   day: { el: 46, sun: [1, .93, .82], si: 5.0, zen: [.09, .24, .62], hor: [.55, .71, .90], glow: [.9, .92, .95], stars: 0, env: 1.05, exp: .82, cov: .7, fog: [.62, .74, .90], night: 0 },
+  figinel: { el: 34, sun: [1, .9, .74], si: 5.2, zen: [.10, .34, .62], hor: [.80, .66, .78], glow: [1.2, .8, .7], stars: 0, env: 1.2, exp: .86, cov: 0, fog: [.9, .75, .8], night: 0 },
+  lab: { el: 60, sun: [.75, .88, 1], si: 2.6, zen: [.05, .08, .12], hor: [.12, .18, .26], glow: [.1, .2, .3], stars: 0, env: 2.4, exp: 1.9, cov: 0, fog: [.1, .15, .2], night: 0 },
+  void: { el: 40, sun: [.8, .7, 1], si: 2.6, zen: [.012, .008, .03], hor: [.07, .035, .14], glow: [.12, .06, .25], stars: 1, env: 3.4, exp: 2.0, cov: 0, fog: [.06, .04, .12], night: 0 },
+  origin: { el: 40, sun: [1, .88, .62], si: 4.2, zen: [.30, .36, .62], hor: [1.0, .82, .58], glow: [1.4, 1.0, .55], stars: .25, env: 1.15, exp: .78, cov: 0, fog: [1, .85, .6], night: 0 },
+  nothing: { el: 55, sun: [1, 1, 1], si: 2.6, zen: [1.9, 1.9, 1.95], hor: [2.3, 2.3, 2.3], glow: [.4, .4, .4], stars: 0, env: .62, exp: .84, cov: 0, fog: [1, 1, 1], night: 0 },
   night: { el: 30, sun: [.42, .58, 1], si: .62, zen: [.007, .014, .04], hor: [.035, .06, .11], glow: [.05, .085, .16], stars: 1, env: 1.7, exp: 2.5, cov: .42, fog: [.05, .08, .15], night: 1 },
 };
 export function buildSky(r, scene) {

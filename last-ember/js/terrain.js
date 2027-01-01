@@ -45,7 +45,7 @@ function erode(H, N, count, seed = 77) {
   }
 }
 const bil = (H, N, gx, gz) => { gx = clamp(gx, 0, N - .001); gz = clamp(gz, 0, N - .001); const W = N + 1, i = gx | 0, j = gz | 0, u = gx - i, t = gz - j, k = j * W + i; return (H[k] * (1 - u) + H[k + 1] * u) * (1 - t) + (H[k + W] * (1 - u) + H[k + W + 1] * u) * t; };
-export function height(x, z) { if (Z.on) return Z.on.y; if (x > -3000 && x < 3000 && z > -3000 && z < 3000) return bil(H, N, x / CELL + N / 2, z / CELL + N / 2); const o = isleAt(x, z); if (!o) return -75; const gx = (x - o.x0) / CELL, gz = (z - o.z0) / CELL; if (o.M && (Z.low || bil(o.M, PN, gx, gz) <= 0)) return -75; return bil(o.H, PN, gx, gz); }
+export function height(x, z) { if (Z.on) return Z.on.h ? Z.on.h(x, z) : Z.on.y; if (x > -3000 && x < 3000 && z > -3000 && z < 3000) return bil(H, N, x / CELL + N / 2, z / CELL + N / 2); const o = isleAt(x, z); if (!o) return -75; const gx = (x - o.x0) / CELL, gz = (z - o.z0) / CELL; if (o.M && (Z.low || bil(o.M, PN, gx, gz) <= 0)) return -75; return bil(o.H, PN, gx, gz); }
 // the sea bed of the Sunken City is the only ground below the waves. sl: where the water stops you, for things; slp: the same for you, who can be above or below
 export const deepAt = (x, z) => Math.abs(x - ISLES[5].x) < PAGE / 2 && Math.abs(z - ISLES[5].z) < PAGE / 2;
 export const sl = (x, z) => deepAt(x, z) ? -999 : 0;

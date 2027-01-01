@@ -47,7 +47,11 @@ export const TYPES = {
   kraken: { n: 'Kraken', sc: 2.5, hp: 1500, spd: 0, see: 300, dmg: 20, xp: 400, own: 1 },
   serpent: { n: 'Serpent', sc: 2.1, hp: 1500, spd: 20, see: 400, dmg: 20, xp: 400, own: 1 },
   galleon: { n: 'Galleon', sc: 1.35, hp: 1500, spd: 20, see: 500, dmg: 14, xp: 400, own: 1 },
-  godsheep: { n: 'Medewsa', sc: 3.2, hp: 1e9, spd: 7, see: 50, passive: 1, xp: 0, quad: 1 },
+  godsheep: { n: 'Bartholomew', sc: 3.2, hp: 1e9, spd: 7, see: 50, passive: 1, xp: 0, quad: 1 },
+  cat: { n: 'Cat', sc: 1.5, hp: 9, spd: 13, see: 30, passive: 1, xp: 2, quad: 1 }, catgrey: { n: 'Cat', sc: 1.5, hp: 9, spd: 13, see: 30, passive: 1, xp: 2, quad: 1 }, catwhite: { n: 'Cat', sc: 1.5, hp: 9, spd: 13, see: 30, passive: 1, xp: 2, quad: 1 },
+  recruit: { n: 'Demon Recruit', sc: 1.9, hp: 60, spd: 13, see: 170, range: 75, dmg: 8, xp: 22, rate: 2.6, proj: 'spear' },
+  cyborg: { n: 'Cyborg Monster', sc: 2.3, hp: 90, spd: 11, see: 180, range: 110, dmg: 9, xp: 30, rate: 2.3, proj: 'zap' },
+  malok: { n: 'Malokvens', sc: 3.7, hp: 1500, spd: 20, see: 400, dmg: 20, xp: 400, own: 1 },
   tek: { n: 'Tekox', sc: 2.4, hp: 900, spd: 10, see: 400, dmg: 3, xp: 10, own: 1 },
   sheep: { n: 'Sheep', sc: 1.15, hp: 9, spd: 10, see: 40, passive: 1, xp: 4, quad: 1 },
   deer: { n: 'Deer', sc: 1.7, hp: 14, spd: 20, see: 60, passive: 1, xp: 6, quad: 1 } };

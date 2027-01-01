@@ -24,6 +24,7 @@ export const CAST = {
   aeri: { n: 'Aeri', c: '#ffd0ee', robe: [1.5, 1.35, 1.7], trim: [1.6, 1.3, .6], skin: [1.7, 1.25, 1.0], hair: [1.7, 1.75, 1.95], style: 'wind', wide: .85, eye: '#7a56c4', sc: 1.35, pitch: 1.35 },
   nerea: { n: 'Nerea', c: '#7ff0e0', robe: [.2, .95, .9], trim: [1.7, 1.4, .6], skin: [1.35, 1.95, 1.75], hair: [1.9, .45, .7], style: 'wind', tail: 1, wide: .85, eye: '#0f8f86', sc: 1.35, pitch: 1.4 },
   tekox: { n: 'Tekox', c: '#7ff2e6', robe: [.85, .3, 1.5], trim: [.3, 1.7, 1.6], skin: [1.88, 1.48, 1.22], hair: [.3, 1.7, 1.65], style: 'rogue', rogue: 1, fs: .62, eye: '#8a3fd0', sc: 1.62, pitch: .92 },
+  oldman: { n: 'Old human', c: '#e8d8b0', robe: [.62, .5, .4], trim: [1.1, 1, .8], skin: [1.9, 1.55, 1.35], hair: [1.95, 1.95, 2], style: 'bald', beard: 1, long: 1, glasses: 1, wide: .85, eye: '#5a6a7a', sc: 1.25, pitch: .72 },
   idiot: { n: 'Idiot', c: '#ffe27a', robe: [1.7, 1.35, .3], trim: [.5, .4, .3], skin: [1.95, 1.5, 1.25], hair: [.4, .3, .2], style: 'bucket', derp: 1, wide: 1.45, eye: '#4a3a2a', sc: 1.42, pitch: .6, tin: [.95, .95, 1] } };
 for (const [k, n, sc, tin, w, p] of [['idiot2', 'Idiot Jr.', 1.0, [2, .5, .4], 1.3, 1.0], ['idiot3', 'Idiot the 3rd', 1.62, [.4, .9, 2], 1.15, .5], ['idiot4', 'Idiot the 4th', 1.25, [.5, 1.7, .5], 1.6, .8], ['idiot5', 'Idiot the 5th', 1.4, [1.9, 1.1, .3], 1.2, .7]]) CAST[k] = { ...CAST.idiot, n, sc, tin, wide: w, pitch: p };
 export const HOME = ['isolde', 'tomas', 'wren', 'brannoc', 'marla'];
