@@ -21,7 +21,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.mouse.click(...at(B, r.HB.x + r.HB.w/2, r.HB.y + r.HB.h/2)); await p.waitForTimeout(250);
  r = await card(p);
- ok('the How to play button opens the card: rules, records, looks, no emoji', r && /How to play/.test(r.txt) && /Every seed is 10 points/.test(r.txt) && /blue ghost for 200 points/.test(r.txt) && /pauses when you leave the window/.test(r.txt) && /autumn at level 3/.test(r.txt) && r.recs == '0|0|0|0|0|0' && r.sks == 'plain1,cap0,fox0,gold0,blossom0,lamp0,crown0' && !r.emoji, r);
+ ok('the How to play button opens the card: rules, records, looks, no emoji', r && /How to play/.test(r.txt) && /Every seed is 10 points/.test(r.txt) && /blue ghost for 200 points/.test(r.txt) && /pauses when you leave the window/.test(r.txt) && /autumn at level 3/.test(r.txt) && r.recs == '0|0|0|0|0|0|0' &&   /* 49w: the seventh box is Best chain */  r.sks == 'plain1,cap0,fox0,gold0,blossom0,lamp0,crown0' && !r.emoji, r);
  ok('the whole card fits without scrolling', r && r.sh <= r.ch + 1 && r.okVis, r);
  ok('opening the card did not start a game', (await H('return g.st')) == 'ready');
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});

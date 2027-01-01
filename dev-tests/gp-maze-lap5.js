@@ -82,17 +82,17 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press(' '); await p.waitForTimeout(80); await p.keyboard.press('g'); await p.waitForTimeout(100); r = await H('return g');
  ok('G in the first 0.35 s of a pause does nothing', r.st == 'play' && r.paused && r.canGive && !r.gaveUp, r.st);
  await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
- await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');
+ await p.keyboard.press('g'); await p.waitForTimeout(150); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');   /* 49w: Give up asks twice */
  ok('G gives up a paused Orchard game: GAME STOPPED, not counted', r.st == 'over' && r.gaveUp && r.orch && !r.paused && (r.rec.og || 0) == og0, r.st);
  await p.waitForTimeout(800); if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g'); ok('Space starts a new Orchard game', r.st == 'play' && r.orch && !r.gaveUp && r.score == 0, r.st);
- await H('h.hold(1); h.pause(); return 1'); await p.waitForTimeout(450); await p.mouse.click(...at(B, ...mid(GB))); await p.waitForTimeout(150); r = await H('return g');
+ await H('h.hold(1); h.pause(); return 1'); await p.waitForTimeout(450); await p.mouse.click(...at(B, ...mid(GB))); await p.waitForTimeout(150); await p.mouse.click(...at(B, ...mid(GB))); await p.waitForTimeout(150); r = await H('return g');
  ok('a click on the Give up pill gives up too', r.st == 'over' && r.gaveUp && (r.rec.og || 0) == og0, r.st);
  await p.waitForTimeout(800); await H('h.toStart(); return 1'); await p.waitForTimeout(100); r = await H('return g'); ok('back on the start screen nothing is left of it', r.st == 'ready' && !r.orch && !r.gaveUp, r.st);
  // the Lantern Maze (open in the old records? no: ol 3 opens it)
  await H('h.lantern(); h.hold(1); return 1'); await p.waitForTimeout(200); r = await H('return g'); ok('the Lantern Maze plays', r.st == 'play' && r.lan, r);
  await H('h.pause(); return 1'); await p.waitForTimeout(450); await p.mouse.click(...at(B, 60, 60)); await p.waitForTimeout(100); r = await H('return g'); ok('a click beside the pill goes on as before', r.st == 'play' && !r.paused && !r.gaveUp, r.st);
- await p.waitForTimeout(800); await H('h.pause(); return 1'); await p.waitForTimeout(450); await p.keyboard.press('Shift+G'); await p.waitForTimeout(150); r = await H('return g');
+ await p.waitForTimeout(800); await H('h.pause(); return 1'); await p.waitForTimeout(450); await p.keyboard.press('Shift+G'); await p.waitForTimeout(150); await p.keyboard.press('Shift+G'); await p.waitForTimeout(150); r = await H('return g');
  ok('capital G gives up a paused Lantern game, not counted', r.st == 'over' && r.gaveUp && r.lan && (r.rec.lg || 0) == lg0, r.st);
  ok('the side mazes paid nothing and saved no game', (await tix()) == t1 && (await saved()) == 'null', [t1, await tix(), await saved()]);
  // the saved game and a reload
@@ -125,7 +125,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await HM('h.orchard(); h.hold(1); return 1'); await q.waitForTimeout(300); r = await HM('return g'); const PB = r.PB;
  await q.touchscreen.tap(...at(B, PB.x, PB.y)); await q.waitForTimeout(500); r = await HM('return g'); ok('phone: the pause button pauses the Orchard Maze', r.paused && r.canGive, r.st);
  if (shot) await q.screenshot({path:shot.replace('.png','-12.png')});
- await q.touchscreen.tap(...at(B, ...mid(r.GB))); await q.waitForTimeout(200); r = await HM('return g'); ok('phone: a tap on Give up stops the game', r.st == 'over' && r.gaveUp && r.rec.og == 14, r.st);
+ await q.touchscreen.tap(...at(B, ...mid(r.GB))); await q.waitForTimeout(200); await q.touchscreen.tap(...at(B, ...mid(r.GB))); await q.waitForTimeout(200); r = await HM('return g'); ok('phone: a tap on Give up stops the game', r.st == 'over' && r.gaveUp && r.rec.og == 14, r.st);
  ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
  await M.b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
