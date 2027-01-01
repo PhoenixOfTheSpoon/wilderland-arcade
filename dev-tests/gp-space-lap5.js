@@ -90,8 +90,8 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // ---- Star Ranger: no Leave button, the medal ring ----
  await H('return h.swap("c")'); await p.waitForTimeout(200); await p.keyboard.press(' '); await p.waitForTimeout(800); r = await H('h.set({quiet:true, inv:99}); return h.gp()'); ok('Star Ranger starts on wave 1 with the Glow Wing', r.mode == 'c' && r.state == 'play' && r.wave == 1 && r.look == 'glow', [r.mode, r.wave, r.look]);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
- await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.keyboard.press('l'); await p.waitForTimeout(200); r = await H('return g'); ok('in Star Ranger L does nothing in a pause', r.paused && !(r.sureT > 0) && r.state == 'play');
- await p.mouse.click(...at(B, r.LB.x + r.LB.w/2, r.LB.y + r.LB.h/2)); await p.waitForTimeout(150); r = await H('return g'); ok('and a click where the rush button would be flies on, as before', !r.paused && r.readyT > .3, [r.paused, r.readyT]); await p.waitForTimeout(800);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.keyboard.press('l'); await p.waitForTimeout(200); r = await H('return g'); ok('in Star Ranger L only asks in a pause (lap 6: End this game; it did nothing before)', r.paused && r.sureT > 0 && r.state == 'play');
+ await p.mouse.click(...at(B, 240, 560)); await p.waitForTimeout(150); r = await H('return g'); ok('and a click anywhere else flies on, as before', !r.paused && r.readyT > .3 && r.state == 'play', [r.paused, r.readyT]); await p.waitForTimeout(800);
  r = await jump(p, 8); ok('wave 8: no medal, no ring', r.rings == 0 && r.newMed == 0, [r.rings, r.newMed]);
  r = await jump(p, 11); ok('wave 11: GOLD MEDAL with a ring of sparks round the ship', r.newMed == 3 && r.rings == 1 && r.parts >= 18, [r.newMed, r.rings, r.parts]);
  if (shot) { await p.waitForTimeout(150); await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)}); }

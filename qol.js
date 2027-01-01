@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50l', items:[
+const WN = {v:'2026-12-50m', items:[
+  ['◆', 'Star Ranger: the Scout Pod', 'Catch 5 Wing Mate capsules in Star Ranger and your wing mate becomes the Scout Pod, a small round helper with a visor and an aerial. Its switch is on the Medals page of How to play. The ship now leans into its turns. Every start and end screen has a Medals button, and a paused game has End this game (or L): it asks twice, then ends the game and pays it like any other.'],
   ['◆', 'Sprout Farm: the scarecrow and its crow', 'Finish 10 days in Sprout Farm and a scarecrow stands beside the beds. A crow sits on its hat and flies up every time you sell an order. Days you already finished count. A pop now says Ready! the moment your basket covers an order, and a paused Greenhouse list has a Leave this list button (or G) that asks twice and counts nothing.'],
 
   ['◆', 'The Last Ember: the big Tekox story', 'About an hour long. Tekox changes some extremely important key aspects of the world. Fly with him and Bartholomew to the planet Figinel, through the In-Between and up the golden stairs to the Origin. Finish his island first, then talk to him.'],
