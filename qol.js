@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49i', items:[
+const WN = {v:'2026-12-49j', items:[
+  ['◆', 'Carnival Toss: Daily Calls', 'A fifth button at the booth: one list of twelve calls a day, the same for everyone. Earn up to three stars for your best try of the day. It opens after one finished Ring Caller game. Give up on a pause screen now asks twice.'],
   ['◆', 'The Last Ember: Tekox, level 400', 'ThatOneGuy has a new look: hood, cloak, glowing daggers and far too many knives. And he has a pet. Do not look Medewsa in the eyes.'],
   ['◆', 'The Last Ember: prank war', '21 pranks, and you never know which one is next. Talk to Tekox to prank him back. Good luck with that.'],
   ['◆', 'The Last Ember: harder fights', 'Enemies are tougher and aim better, and big bosses slam the ground. Menu, then Settings, has Calm, Normal, Hard and Nightmare.'],

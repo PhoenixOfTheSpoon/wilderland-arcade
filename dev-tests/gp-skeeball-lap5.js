@@ -75,20 +75,20 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  const mg0 = r.rec.mg, mb0 = r.rec.mb, t1 = await tix();
  await p.keyboard.press('b'); await p.waitForTimeout(60); await p.keyboard.press('g'); await p.waitForTimeout(60); r = await H('return g'); ok('B pauses Moving Lights; G inside the guard does nothing', r.paused && r.st == 'play' && !r.gave, r);
  await p.waitForTimeout(450); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
- await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');
+ await p.keyboard.press('g'); await p.waitForTimeout(80); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');   /* 49j: Give up asks twice */
  ok('G gives the game up: over, not counted as a finished game, no record lowered, nothing paid', r.st == 'over' && r.gave && !r.paused && r.mode == 'm' && r.rec.mg === mg0 && r.rec.mb === mb0 && (await tix()) === t1 && (await H('return h.snapNow()')) === null, [r.st, r.gave, r.rec, await tix(), t1]);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g'); ok('Space inside the 0.7 s wait starts nothing', r.st == 'over', r.st);
  await p.waitForTimeout(700); await p.keyboard.press(' '); await p.waitForTimeout(200); r = await H('return g'); ok('then Space starts a fresh Moving Lights game', r.st == 'play' && r.mode == 'm' && !r.gave && r.mBalls == 12 && r.mScore == 0, r);
- await H('h.pause(); h.set({padT:0}); return 1'); await p.waitForTimeout(100); await p.mouse.click(...mid(B, r.GB)); await p.waitForTimeout(150); r = await H('return g');
+ await H('h.pause(); h.set({padT:0}); return 1'); await p.waitForTimeout(100); await p.mouse.click(...mid(B, r.GB)); await p.waitForTimeout(80); await p.mouse.click(...mid(B, r.GB)); await p.waitForTimeout(150); r = await H('return g');
  ok('the Give up pill on the pause screen does the same', r.st == 'over' && r.gave && r.rec.mg === mg0, r);
  await p.waitForTimeout(800); await p.keyboard.press('l'); await p.waitForTimeout(200); r = await H('return g'); ok('L goes back to the rings', r.mode == 'c' && r.st == 'ready' && !r.gave, r);
  // Ring Caller and Beat the Bell
- await p.keyboard.press('c'); await p.waitForTimeout(250); await H('h.pause(); h.set({padT:0}); return 1'); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');
+ await p.keyboard.press('c'); await p.waitForTimeout(250); await H('h.pause(); h.set({padT:0}); return 1'); await p.keyboard.press('g'); await p.waitForTimeout(80); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');
  ok('G gives up a Ring Caller game (games finished stays 3)', r.mode == 'k' && r.st == 'over' && r.gave && r.rec.kg === 3, r);
  await p.waitForTimeout(800); await H('h.back(); return 1'); await p.keyboard.press('b'); await p.waitForTimeout(250); r = await H('return g'); ok('B on the start screen still starts Beat the Bell', r.mode == 't' && r.st == 'play' && !r.paused, r);
  await p.keyboard.press('b'); await p.waitForTimeout(60); const tl = (await H('return g')).tLeft; await p.waitForTimeout(450); r = await H('return g'); ok('and B inside it pauses the clock', r.paused && r.tLeft == tl, [tl, r.tLeft]);
- await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g'); ok('G gives up a Beat the Bell game (games finished stays 2)', r.st == 'over' && r.gave && r.rec.tg === 2 && r.rec.tb === 320, r);
+ await p.keyboard.press('g'); await p.waitForTimeout(80); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g'); ok('G gives up a Beat the Bell game (games finished stays 2)', r.st == 'over' && r.gave && r.rec.tg === 2 && r.rec.tb === 320, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.waitForTimeout(800); await H('h.back(); return 1');
  // ---- the save and a reload ----
@@ -123,7 +123,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  // the pause screen and its pill by touch
  await q.touchscreen.tap(...at(B2, r2.PAUSE_AT.x, r2.PAUSE_AT.y)); await q.waitForTimeout(500); r2 = await HM('return g'); ok('phone: the round button pauses', r2.paused);
  if (shot) await q.screenshot({path:shot.replace('.png','-p3.png')});
- await q.touchscreen.tap(...mid(B2, r2.GB)); await q.waitForTimeout(200); r2 = await HM('return g');
+ await q.touchscreen.tap(...mid(B2, r2.GB)); await q.waitForTimeout(120); await q.touchscreen.tap(...mid(B2, r2.GB)); await q.waitForTimeout(200); r2 = await HM('return g');
  ok('phone: a tap on Give up ends the game; the medal stays', r2.st == 'over' && r2.gave && r2.md.join('') == '22110' && r2.rec.mb == 140 && r2.rec.mg === 1, r2);
  if (shot) await q.screenshot({path:shot.replace('.png','-p4.png')});
  ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs);
