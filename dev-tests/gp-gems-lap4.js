@@ -38,7 +38,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  // Tab goes round inside the card
  const n = c.nGo; let seen = [], inside = true, shut = false;
  for (let i=0;i<n+1;i++) { await p.keyboard.press('Tab'); const k = await card(p); seen.push(k.foc); if (!k.inCard) inside = false; if (!k.focGo || k.focGo == '0') shut = true; if (i == 0) ok('a ring shows where Tab is', /solid 3px/.test(k.ring), k.ring); }
- ok('Tab walks the open buttons only and comes round to the first (shut looks are skipped)', inside && !shut && n == 8 && c.nBtn == 11 && seen[0] == 'gm-tab0' && seen[n] == 'gm-tab0' && new Set(seen.slice(0, n)).size == n && seen[n-1] == 'gm-ok' && !seen.includes('carved') && !seen.includes('crown'), [n, c.nBtn, seen]);
+ ok('Tab walks the open buttons only and comes round to the first (shut looks are skipped)', inside && !shut && n == 9 && c.nBtn == 12 &&   /* 49u: a fifth tab */ seen[0] == 'gm-tab0' && seen[n] == 'gm-tab0' && new Set(seen.slice(0, n)).size == n && seen[n-1] == 'gm-ok' && !seen.includes('carved') && !seen.includes('crown'), [n, c.nBtn, seen]);
  await p.keyboard.press('Shift+Tab'); c = await card(p); ok('Shift+Tab goes back round to Got it', c.foc == 'gm-ok' && c.inCard, c.foc);
  await p.keyboard.press('Shift+Tab'); c = await card(p); ok('Shift+Tab again: the last open look', c.foc == 'facet', c.foc);
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); c = await card(p); r = await H('return g');
@@ -51,7 +51,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('o'); await p.waitForTimeout(450); c = await card(p);
  ok('the Gem Orders page shows the medal places (bronze earned) and still fits', c && c.medal == '1' && c.tiers == '100' && c.totFit && c.sh <= c.ch + 1 && c.okVis && /Your stars: 14 of 30/.test(c.txt) && /25 stars a gold medal and the Crown look/.test(c.txt) && !c.bad, c && [c.medal, c.tiers, c.totFit, c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
- await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); c = await card(p); ok('Tab on the orders page reaches the first order', c.foc == 'ord0' && c.inCard, c.foc);
+ for (let i=0;i<6;i++) await p.keyboard.press('Tab');   /* 49u: five tabs */ c = await card(p); ok('Tab on the orders page reaches the first order', c.foc == 'ord0' && c.inCard, c.foc);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  await p.keyboard.press('g'); await p.waitForTimeout(450); c = await card(p); ok('the Gem Rush page names the Crown and still fits', c && /Three stars earn the Crown gem look/.test(c.txt) && c.sh <= c.ch + 1 && c.okVis, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});

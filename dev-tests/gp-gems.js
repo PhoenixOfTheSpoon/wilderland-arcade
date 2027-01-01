@@ -129,6 +129,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await open(p, app); await resume(p); await p.waitForTimeout(500); await H('h.help(); return 1'); await p.waitForTimeout(200); r = await card(p);
  ok('the card shows the records and the earned looks', r && r.sks == 'plain1,frost1,carved0,gold0,facet0,crown0' && r.recs.startsWith(endScore.toLocaleString('en-US') + ',2,'), r && [r.sks, r.recs]);
  if (shot) await p.screenshot({path:shot.replace('.png','-12.png'), clip:clip(B)});
+ await p.waitForTimeout(250);   /* 49u: the card ignores presses for its first 0.35 s; this click came right at that edge and failed once in four runs */
  await p.click('[data-sk=plain]'); await p.waitForTimeout(200); ok('picking a look puts it on and keeps it', (await H('return g.skin')) == 'plain' && JSON.parse(await p.evaluate(() => localStorage.getItem('wl-gems-rec'))).sk == 'plain' && (await hasCard(p)));
  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
  const rec1 = await p.evaluate(() => localStorage.getItem('wl-gems-rec'));

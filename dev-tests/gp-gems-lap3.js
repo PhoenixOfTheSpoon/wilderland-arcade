@@ -26,7 +26,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  ok('locked: a rush cannot be started', (await H('return h.rush()')) === false && (await H('return g.mode')) == 'c');
  await p.mouse.click(...at(B, ...mid(r.RB))); await p.waitForTimeout(450); c = await card(p);
- ok('the locked button opens the Gem Rush page: rules, the lock note, four tabs (47f), plain text', c && c.tabs == 4 && /Beat the clock/.test(c.txt) && /75 seconds/.test(c.txt) && /adds 3 seconds/.test(c.txt) && /no tickets/.test(c.txt) && /Locked\. Reach a best score of 2,000/.test(c.note) && c.rs == '0' && !c.bad && !c.back, c);
+ ok('the locked button opens the Gem Rush page: rules, the lock note, five tabs (47f, 49u), plain text', c && c.tabs == 5 && /Beat the clock/.test(c.txt) && /75 seconds/.test(c.txt) && /adds 3 seconds/.test(c.txt) && /no tickets/.test(c.txt) && /Locked\. Reach a best score of 2,000/.test(c.note) && c.rs == '0' && !c.bad && !c.back, c);
  ok('the Gem Rush page fits without scrolling', c && c.sh <= c.ch + 1 && c.okVis && c.l >= B.x - 1 && c.r <= B.x + B.w + 1, c && [c.sh, c.ch]);
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-gp=gm-rstart]', {force:true}); await p.waitForTimeout(150); ok('a locked Start a rush does nothing', (await hasCard(p)) && (await H('return g.mode')) == 'c' && (await H('return g.st')) == 'ready');

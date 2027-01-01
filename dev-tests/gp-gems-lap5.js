@@ -35,7 +35,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the limits', r.MDS.map(e => e.k + ':' + e.lim.join('/')).join() == 'bs:3000/8000/20000,bl:2/3/4,bc:3/5/7,gm:500/2500/10000,od:10/18/25,rc:3/4/6' && r.TRAY_NEED == 6, r.MDS);
  if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
  await p.keyboard.press('h'); await p.waitForTimeout(450); c = await card(p);
- ok('How to play: four tabs on one line, every label fits, the page still fits', c && c.isCard && c.nTab == 4 && c.tabTops == 1 && c.tabFit && c.sh <= c.ch + 1 && c.okVis && !c.bad, c && [c.nTab, c.tabTops, c.tabFit, c.sh, c.ch]);
+ ok('How to play: five tabs (49u) on one line, every label fits, the page still fits', c && c.isCard && c.nTab == 5 && c.tabTops == 1 && c.tabFit && c.sh <= c.ch + 1 && c.okVis && !c.bad, c && [c.nTab, c.tabTops, c.tabFit, c.sh, c.ch]);
  await p.click('[data-gp=gm-tab1]'); await p.mouse.move(5, 5); await p.waitForTimeout(450); c = await card(p); ok('the Gem Orders page still fits', c && c.sh <= c.ch + 1 && c.okVis && c.tabTops == 1, c && [c.sh, c.ch, c.okVis, c.tabTops, c.t, c.b, c.ih]);
  await p.click('[data-gp=gm-tab2]'); await p.mouse.move(5, 5); await p.waitForTimeout(450); c = await card(p); ok('the Gem Rush page still fits', c && c.sh <= c.ch + 1 && c.okVis && c.tabTops == 1, c && [c.sh, c.ch]);
  await p.click('[data-gp=gm-tab3]'); await p.waitForTimeout(450); c = await card(p); r = await H('return g');
@@ -44,7 +44,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.waitForTimeout(400); await p.click('[data-gp=gm-tray]'); await p.waitForTimeout(200); r = await H('return g'); ok('a click on the shut switch does nothing and writes nothing', !r.trayOn && r.rec.tr == null && (await raw(p)) == OLD, [r.trayOn, r.rec.tr]);
  { const n = c.nGo; const seen = []; let inside = true, shut = false; for (let i=0;i<n+1;i++) { await p.keyboard.press('Tab'); const k = await card(p); seen.push(k.foc); if (!k.inCard) inside = false; if (!k.focGo || k.focGo == '0') shut = true; }
-   ok('Tab goes round the four tabs and Got it only (the shut switch is skipped)', inside && !shut && n == 5 && seen.join() == 'gm-tab0,gm-tab1,gm-tab2,gm-tab3,gm-ok,gm-tab0', [n, seen]); }
+   ok('Tab goes round the five tabs (49u) and Got it only (the shut switches are skipped)', inside && !shut && n == 6 && seen.join() == 'gm-tab0,gm-tab1,gm-tab2,gm-tab3,gm-tab4,gm-ok,gm-tab0', [n, seen]); }
  await p.keyboard.press('Escape'); await p.waitForTimeout(250); ok('Escape closes the card first and the game stays open', !(await hasCard(p)) && (await p.evaluate(app+'.state.game')) == 'gems');
  // a real swap takes the best score over 8,000: silver, the sixth point, the tray
  const t0 = await tix();
@@ -68,7 +68,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
  await p.click('[data-gp=gm-tray]'); await p.waitForTimeout(250); c = await card(p); r = await H('return g');
  ok('a click switches the tray off, the card stays, only tr changes', c && c.sw == '10:Slate: off' && !r.trayOn && r.rec.tr === 0 && JSON.parse(await raw(p)).tr === 0 && r.helpTab == 3 && r.mpts == 6, [c && c.sw, r.trayOn, r.rec.tr]);
- await p.waitForTimeout(400); for (let i=0;i<5;i++) await p.keyboard.press('Tab'); c = await card(p); ok('Tab reaches the open switch', c.foc == 'gm-tray' && c.nGo == 6, [c.foc, c.nGo]);
+ await p.waitForTimeout(400); for (let i=0;i<6;i++) await p.keyboard.press('Tab'); c = await card(p); ok('Tab reaches the open switch', c.foc == 'gm-tray' && c.nGo == 7, [c.foc, c.nGo]);
  await p.keyboard.press('Enter'); await p.waitForTimeout(250); c = await card(p); r = await H('return g'); ok('Enter on it switches the tray on again and the ring stays on it', c && c.sw == '11:Slate: on' && c.foc == 'gm-tray' && r.trayOn && r.rec.tr === 1, [c && c.sw, c && c.foc, r.trayOn]);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
  // a new game clears the lines; save and reload
@@ -96,7 +96,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await q.evaluate(() => localStorage.setItem('wl-gems-rec', '[1,2'));
  await open(q, M.app); r = await HM('return g'); ok('phone: a record file that cannot be read gives no medals and is left as it is', r.recBad && r.mpts == 0 && !r.trayOn && (await raw(q)) == '[1,2', [r.recBad, r.mpts, await raw(q)]);
  B = await box(q); await q.touchscreen.tap(...at(B, 240, 388)); await q.waitForTimeout(500); await q.tap('[data-gp=gm-tab3]'); await q.waitForTimeout(500); c = await card(q);
- ok('phone: the Medals page says so, fits the screen, four tabs on one line', c && c.mbad && c.pts == '0' && c.sw == '00:Locked' && c.l >= -1 && c.r <= c.iw + 1 && c.t >= -1 && c.b <= c.ih + 1 && c.nTab == 4 && c.tabTops == 1 && c.tabFit && c.rowFit && c.sh <= c.ch + 1, c && [c.mbad, c.pts, c.l, c.r, c.t, c.b, c.ih, c.tabFit, c.rowFit, c.sh, c.ch]);
+ ok('phone: the Medals page says so, fits the screen, four tabs on one line', c && c.mbad && c.pts == '0' && c.sw == '00:Locked' && c.l >= -1 && c.r <= c.iw + 1 && c.t >= -1 && c.b <= c.ih + 1 && c.nTab == 5 && c.tabTops == 1 && c.tabFit && c.rowFit && c.sh <= c.ch + 1, c && [c.mbad, c.pts, c.l, c.r, c.t, c.b, c.ih, c.tabFit, c.rowFit, c.sh, c.ch]);
  if (shot) await q.screenshot({path:shot.replace('.png','-7.png')});
  await q.tap('[data-gp=gm-ok]'); await q.waitForTimeout(300); await q.touchscreen.tap(...at(B, 240, 120)); await q.waitForTimeout(300); await setB(HM, three(0)); await HM('return h.swap([2,6],[2,7])'); await settle(q, HM); r = await HM('return g');
  ok('phone: the game plays, no medal is said and the unreadable file is still untouched', r.st == 'play' && r.score > 0 && !/MEDAL/.test([r.ban].concat(r.banQ).join()) && (await raw(q)) == '[1,2', [r.st, r.score, r.ban, await raw(q)]);
