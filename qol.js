@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49q', items:[
+const WN = {v:'2026-12-49r', items:[
+  ['◆', 'Critter Cards: trails wait for you, and two table cloths', 'A Moon Trail or Dawn Trail you close in the middle is not lost any more. Its button says Continue, a bookmark shows on it, and you go on at the same rival with the same health and misses. Medal points now earn two table cloths: the Meadow cloth at 9 points and the Picnic cloth at 12. Pick your table on the Medals page in How to play.'],
   ['◆', 'The Last Ember: your own village', 'A small island is waiting for you. Menu, then Village: give it a name, pick what stands on every plot, and people move in. Cottages, a bakery, a windmill, a hot spring, even a statue of you.'],
   ['◆', 'The Last Ember: what your people want', 'They talk, they walk around, and they have wishes. Build what they wish for and they get happier. When your village is big enough, something very pretty happens at night.'],
   ['◆', 'Crate Camp: Redo, walk by tap, Today\'s crate', 'Took back one move too many? Redo (X, or the new button) puts it back. Click or tap a free tile and the camper walks there, leaving footprints. And on the Practice page there is Today\'s crate: one level a day, most days turned round, with 3 stars to earn.'],
