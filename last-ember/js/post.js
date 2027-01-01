@@ -39,10 +39,10 @@ void main(){
  if(any(isnan(c))||any(isinf(c)))c=vec4(0,0,0,1); o=c; }`;
 
 const COMP = /* glsl */`
-uniform sampler2D tC,tV; uniform highp sampler2D tD; uniform mat4 uIVP; uniform vec2 uVR; uniform float uHaze; uniform vec3 uCam;
+uniform sampler2D tC,tV; uniform highp sampler2D tD; uniform mat4 uIVP; uniform vec2 uVR; uniform float uHaze,uSea; uniform vec3 uCam;
 ${GLSL_SKY}
 void main(){ vec4 c=texture(tC,vUv); float z=texture(tD,vUv).r; vec4 h=uIVP*vec4(vUv*2.-1.,z*2.-1.,1.); vec3 wp=h.xyz/h.w; vec3 rd=wp-uCam; float d=length(rd); rd/=d;
- if(z<.99999){ // aerial perspective: distance fades toward the sky's own colour
+ if(z<.99999&&uSea<.5){ // aerial perspective: distance fades toward the sky's own colour
   float hd=mix(wp.y,uCam.y,.5); float od=d*uHaze*exp(-max(hd,0.)*.0011); vec3 ext=exp(-od*vec3(.75,1.,1.32)); vec3 sc=skyColor(normalize(vec3(rd.x,max(rd.y,.0)+.045,rd.z))); c.rgb=c.rgb*ext+sc*(1.-ext)*.92; }
  // depth-aware upsample of the half-res volumetrics
  vec2 px=1./uVR; vec4 v=vec4(0); float ws=0.; for(int j=0;j<2;j++)for(int i=0;i<2;i++){ vec2 b=(floor(vUv*uVR-.5)+vec2(i,j)+.5)*px; vec2 f=1.-abs(vUv-b)*uVR; float zz=texture(tD,b).r; float w=max(f.x,0.)*max(f.y,0.)*(1./(.00002+abs(zz-z)*8.))+1e-6; v+=texture(tV,b)*w; ws+=w; } v/=ws;

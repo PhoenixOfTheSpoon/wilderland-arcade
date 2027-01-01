@@ -9,10 +9,10 @@ export const TIMES = {
 export function buildSky(r, scene) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: U,
     vertexShader: 'varying vec3 vD; void main(){vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww;}',
-    fragmentShader: `varying vec3 vD; ${GLSL_NOISE}${GLSL_SKY} void main(){vec3 d=normalize(vD); vec3 c=skyColor(d); float mu=dot(d,uSunDir);
+    fragmentShader: `varying vec3 vD; uniform float uSea; uniform vec3 uCam; ${GLSL_NOISE}${GLSL_SKY} void main(){vec3 d=normalize(vD); vec3 c=skyColor(d); float mu=dot(d,uSunDir);
       if(uNight<.5) c+=uSunCol*14.*smoothstep(.99965,.99982,mu); else { float m=smoothstep(.99955,.9997,mu); c+=vec3(1.5,1.7,2.1)*m*(.6+.5*vn(d.xy*160.)); }
       if(uStars>.0&&d.y>0.){ vec2 q=d.xz/(d.y+.35)*150.; vec2 i=floor(q),f=fract(q)-.5; float h=h12(i); vec2 o=(h22(i)-.5)*.7; float s=smoothstep(.09,.0,length(f-o))*step(.9,h); c+=s*uStars*vec3(.8,.9,1.2)*(.5+2.5*fract(h*77.))*(.7+.3*sin(uTime*2.+h*90.))*smoothstep(0.,.25,d.y); c+=uStars*vec3(.05,.045,.09)*pow(vfbm(d.xz*3.+d.y*2.),3.)*exp(-pow((d.x+d.z*.6)*2.2,2.))*2.; }
-      gl_FragColor=vec4(c,1.);} ` }));
+      if(uSea>.5){ float cd=clamp(-uCam.y/300.,0.,1.); c=mix(vec3(.020,.30,.40),vec3(.004,.050,.115),clamp(cd-d.y*.35,0.,1.))*mix(1.,.22,uNight); } gl_FragColor=vec4(c,1.);} ` }));
   dome.frustumCulled = false; dome.renderOrder = 10; scene.add(dome);
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; scene.add(sun, sun.target);
   const pm = new THREE.PMREMGenerator(r), envScene = new THREE.Scene(); const d2 = dome.clone(); envScene.add(d2); let env;

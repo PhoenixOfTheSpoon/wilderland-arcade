@@ -9,7 +9,8 @@ export const ISLES = [
   { k: 'ice', n: 'Frosthorn', d: 'Glaciers, yetis and lights in the sky', x: at(-1700), z: at(-7400), c: '#a8e4ff' },
   { k: 'pirate', n: 'Crookhook Cove', d: 'Pirates, cannons and buried treasure', x: at(-6700), z: at(2300), c: '#ffb257' },
   { k: 'sky', n: 'The Cloudsteps', d: 'Islands that float in the clouds', x: at(5600), z: at(-5200), c: '#ffd9f2' },
-  { k: 'tekox', n: 'Tekox Island', d: 'That one guy lives here', x: at(500), z: at(7600), c: '#d08bff' }];
+  { k: 'tekox', n: 'Tekox Island', d: 'That one guy lives here', x: at(500), z: at(7600), c: '#d08bff' },
+  { k: 'deep', n: 'The Sunken City', d: 'Far below the waves, somebody left the lights on', x: at(-6100), z: at(-3300), c: '#5fe0d8' }];
 ISLES.forEach((o, i) => { o.i = i; o.x0 = o.x - PAGE / 2; o.z0 = o.z - PAGE / 2; o.ax = (i % 2) * 513; o.ay = 1025 + (i >> 1) * 513; });
 export const isleAt = (x, z) => { if (x > -3000 && x < 3000 && z > -3000 && z < 3000) return null; for (const o of ISLES) if (Math.abs(x - o.x) <= PAGE / 2 && Math.abs(z - o.z) <= PAGE / 2) return o; return null; };
 export const isle = k => ISLES.find(o => o.k == k);
@@ -18,7 +19,8 @@ export const LAKE = { x: 30, z: 500, rx: 330, rz: 235, y: 62 };
 export const FORT = { x: 330, z: -1010, y: 68, r: 150 };
 // when the player is inside a dungeon, Z.on replaces the ground, walls and water
 // Z.low: you are flying below the floating islands, so they are a roof and not the ground
-export const Z = { on: null, low: 0 };
+// Z.sea: you are under water, in the Sunken City
+export const Z = { on: null, low: 0, sea: 0 };
 export const VOLCANO = { x: 1080, z: 480, r: 620, h: 560 };
 
 const u = v => ({ value: v });
@@ -26,7 +28,7 @@ export const U = {
   uTime: u(0), uSunDir: u(new THREE.Vector3(0.36, 0.25, -0.9).normalize()), uSunCol: u(new THREE.Color()),
   uZen: u(new THREE.Color()), uHor: u(new THREE.Color()), uGlow: u(new THREE.Color()), uStars: u(0), uSkyMul: u(1),
   uCam: u(new THREE.Vector3()), uFocus: u(new THREE.Vector3()), uHeight: u(null), uNormT: u(null), uLightT: u(null), tA: u(null), tB: u(null), tN3: u(null),
-  uPBR: u(1), uCloudOn: u(1), uWind: u(new THREE.Vector2(9, 4)), uCloudCov: u(0.5), uNight: u(0), uCave: u(0), uIsle: u(-1),
+  uPBR: u(1), uCloudOn: u(1), uWind: u(new THREE.Vector2(9, 4)), uCloudCov: u(0.5), uNight: u(0), uCave: u(0), uIsle: u(-1), uSea: u(0),
 };
 
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -101,13 +103,13 @@ export function pbr({ surf, vert = '', decl = '', vdecl = '', uniforms = {}, key
         #endif
         vW=(modelMatrix*w4).xyz; vWN=inverseTransformDirection(transformedNormal,viewMatrix); }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW,vWN; varying vec2 vMUv; uniform highp sampler2DArray tA,tB; uniform float uPBR,uCave; uniform vec3 uFocus;
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW,vWN; varying vec2 vMUv; uniform highp sampler2DArray tA,tB; uniform float uPBR,uCave; uniform vec3 uFocus; uniform float uSea;
         ${GLSL_NOISE}${GLSL_SKY}${GLSL_WORLD}
         vec4 texA(vec2 uv,float l){vec4 a=texture(tA,vec3(uv,l),-.6); a.rgb*=a.rgb; if(uPBR<.5)a=vec4(textureLod(tA,vec3(.5,.5,l),12.).rgb,.5),a.rgb*=a.rgb; return a;}
         vec4 texB(vec2 uv,float l){vec4 b=texture(tB,vec3(uv,l),-.5); b.xy=b.xy*2.-1.; if(uPBR<.5)b=vec4(0,0,.85,1); return b;}
         vec3 bump(vec3 N,vec2 uv,vec2 nxy){ vec3 dx=dFdx(vW),dy=dFdy(vW); vec2 a=dFdx(uv),b=dFdy(uv); vec3 p=cross(dy,N),q=cross(N,dx); vec3 T=p*a.x+q*b.x,B=p*a.y+q*b.y; float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); return normalize(T*k*nxy.x+B*k*nxy.y+N*sqrt(max(1.-dot(nxy,nxy),.05))); }
         ${decl}`)
-      .replace('#include <map_fragment>', `vec3 alb=vec3(.5),emi=vec3(0.),N=normalize(vWN); float rgh=.8,met=0.,ao=1.; float bakedSun=sunVis(vW,uSunDir)*(1.-uCave);
+      .replace('#include <map_fragment>', `vec3 alb=vec3(.5),emi=vec3(0.),N=normalize(vWN); float rgh=.8,met=0.,ao=1.; float bakedSun=sunVis(vW,uSunDir)*(1.-uCave)*(vW.y<0.?exp(max(vW.y,-400.)*.0055):1.);
         if(!gl_FrontFacing)N=-N;
         ${surf}
         diffuseColor.rgb=alb;`)
@@ -115,6 +117,8 @@ export function pbr({ surf, vert = '', decl = '', vdecl = '', uniforms = {}, key
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(N,0.)).xyz);')
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=emi; ${transl}`)
+      .replace('#include <opaque_fragment>', `if(uSea>.5){ float sd=distance(cameraPosition,vW),dp=clamp(-vW.y/260.,0.,1.); vec2 cq=vW.xz*.16+vW.y*.05; float c1=abs(vfbm(cq+uTime*.18)-.47),c2=abs(vfbm(cq*1.3-uTime*.15+7.)-.47); float ca=smoothstep(.075,.0,min(c1,c2))*max(N.y,.0)*exp(-dp*2.6); outgoingLight+=alb*vec3(.55,1.,.95)*ca*2.4*(1.-uNight*.8); vec3 sa=exp(-sd*vec3(.0125,.0046,.0038)); float cd=clamp(-cameraPosition.y/300.,0.,1.); vec3 sc=mix(vec3(.020,.30,.40),vec3(.004,.050,.115),cd)*mix(1.,.22,uNight); outgoingLight=outgoingLight*mix(vec3(1.),vec3(.62,.96,1.08),.75)*sa+sc*(1.-sa); }
+#include <opaque_fragment>`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao;')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=bakedSun;'));
   };

@@ -4,10 +4,11 @@ import { U, clamp, damp } from './core.js';
 import { height } from './terrain.js';
 import { KIND } from './particles.js';
 import { sfx } from './audio.js';
+import { SWIM } from './deep.js';
 import { ui } from './ui.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], wrap = a => ((a + 9.42478) % 6.28318 + 6.28318) % 6.28318 - 3.14159;
 export const HA = ['Bonk!', 'Missed me!', 'Surprise!', 'Honk honk!', 'You blinked!', 'Again? Again!', 'Boing!', 'Too slow!', 'Hehehe!'];
-export const OWN = {
+export const OWN = { ...SWIM,
   serpent(G, e, dt) { const g = G.g, P = g.p, t = U.uTime.value, S = e.sc, root = e.d.root, h = e.parts.head; if (!e.path) { e.path = []; e.segs = []; const m = e.parts.seg; root.remove(m); for (let i = 0; i < 26; i++) { const q = new THREE.Mesh(m.geometry, e.mat); q.castShadow = q.receiveShadow = true; root.add(q); e.segs.push(q); } root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1); e.hy = e.p.y; for (let i = 0; i < 200; i++) e.path.push(V(e.p.x, e.p.y, e.p.z - i * .7)); }
     e.d.u.uFlash.value = damp(e.d.u.uFlash.value, 0, 7, dt); e.stun -= dt; e.cd -= dt; e.slow -= dt; const calm = e.done || g.dieT, D = Math.hypot(P.x - e.p.x, P.z - e.p.z), k = (e.stun > 0 && !e.done ? .15 : 1) * (e.slow > 0 ? .6 : 1), en = e.hp < e.max * .5 ? 1.35 : 1; e.up ??= 0; if (e.lunge > 0) e.lunge -= dt;
     const a0 = Math.atan2(e.p.x - e.hm[0], e.p.z - e.hm[1]), dirP = Math.atan2(P.x - e.p.x, P.z - e.p.z); let want = e.lunge > 0 ? dirP : D > 60 ? dirP : a0 + 1.9 + Math.sin(t * .7) * .5, sp = calm ? 0 : (e.lunge > 0 ? 58 : 21) * k * en; e.yaw += clamp(wrap(want - e.yaw), -2.2 * dt, 2.2 * dt); const nx = e.p.x + Math.sin(e.yaw + Math.sin(t * 3) * .3) * sp * dt, nz = e.p.z + Math.cos(e.yaw + Math.sin(t * 3) * .3) * sp * dt, H = height(nx, nz); if (H > 2 && Math.hypot(nx - e.hm[0], nz - e.hm[1]) < 120) { e.p.x = nx; e.p.z = nz; } else e.yaw += dt * 2.4;

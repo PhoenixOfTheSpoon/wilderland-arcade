@@ -30,6 +30,8 @@ export const sfx = { dash: () => { nz(.55, 2600, 320, .55, 'bandpass', .5); nz(.
 export const helium = { k: 1 };
 export function voice(p, m) { const k = p * helium.k * (1 + Math.random() * .22) * (m == 'shock' || m == 'joy' ? 1.18 : m == 'sad' || m == 'cry' ? .88 : m == 'evil' ? .8 : 1), f = 175 * k; tn(f, f * .82, .085, .055, p < .7 ? 'sawtooth' : 'triangle'); if (p < .7) tn(f * .5, f * .45, .1, .06, 'square'); }
 { const r = sfx.roar; sfx.roar = (p = 1) => r(p * helium.k); } sfx.bell = i => { tn(523 * [1, 1.25, 1.5, 1.875, 2][i % 5], 520 * [1, 1.25, 1.5, 1.875, 2][i % 5], 2.6, .10, 'sine', i * .16); tn(1046 * [1, 1.25, 1.5, 1.875, 2][i % 5], 1044, 1.4, .03, 'sine', i * .16); };
+sfx.splash = () => { nz(.9, 900, 160, .5, 'lowpass'); nz(.5, 2600, 500, .18); };
 sfx.baa = () => { for (let i = 0; i < 7; i++) tn(330 - i * 5 + (i % 2) * 34, 305 - i * 5, .085, .07, 'sawtooth', i * .075); };
 sfx.toot = () => { const f = 95 + Math.random() * 60; for (let i = 0; i < 6; i++) tn(f + (i % 2) * 22, f * .8, .07, .10, 'sawtooth', i * .055); };
 sfx.pop = q => tn({ '!': 720, '?': 520, heart: 660 }[q] || 420, { '!': 1080, '?': 760, heart: 880 }[q] || 470, .14, .09, 'sine');
+sfx.whale = () => { [[150, 240, 1.2, 0], [225, 130, 1.3, 1.5], [115, 170, 1.5, 3.1]].forEach(([a, b, d, w]) => { const k = .9 + Math.random() * .2; tn(a * k, b * k, d, .05, 'sine', w); tn(a * k * 1.5, b * k * 1.5, d, .016, 'sine', w); }); };

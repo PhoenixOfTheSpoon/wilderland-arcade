@@ -1,7 +1,7 @@
 // The family: your partner and children fly with you, fight, get hurt, gain levels and grow their own skill trees.
 import * as THREE from 'three';
 import { U, Z, LAKE, clamp, damp, lerp } from './core.js';
-import { height, lakeD } from './terrain.js';
+import { height, lakeD, slp } from './terrain.js';
 import { roofAt } from './city.js';
 import { SKINS } from './dragon.js';
 import { KIND } from './particles.js';
@@ -33,7 +33,7 @@ export class Kin {
   prey(p) { const g = this.g; if (Z.on || Math.random() > .34) return g; let b = g, bd = 170; for (const a of this.P.fam) if (!(a.ko > 0)) { const d = a.p.distanceTo(p); if (d < bd) { bd = d; b = a; } } return b; }
   guard() { for (const a of this.P.fam) if (!(a.ko > 0) && this.has(this.rec(a), 'h3') && a.p.distanceTo(this.g.p) < 90 && Math.random() < .2 + sum(this.rec(a).tr, 'guard')) return a; return null; }
   update(dt) { const g = this.g, P = g.p, F = this.P.fam; if (Z.on) { for (const a of F) a.d.root.visible = false; return; } const t = U.uTime.value;
-    F.forEach((a, i) => { const d = a.d, r = this.rec(a); d.root.visible = true; let sc = a.sc; if (a.kid) { a.kid.age += dt / 60; sc = this.size(a.kid); d.headS = lerp(1.55, 1.14, clamp(a.kid.age / 9, 0, 1)); if (a.kid.age > 9 && !a.kid.grown) { a.kid.grown = 1; g.story?.event('grown', a.kid) || ui.banner(`${r.n} is all grown up`, 'And a lot stronger'); } } d.root.scale.setScalar(sc); const mx = this.max(a); a.hp ??= mx; a.hitT = (a.hitT ?? 9) + dt; a.safe = (a.safe || 0) - dt; const gnd = (x, z) => Math.max(height(x, z), roofAt(x, z), lakeD(x, z) < 1.1 ? LAKE.y : 0, 0);
+    F.forEach((a, i) => { const d = a.d, r = this.rec(a); d.root.visible = true; let sc = a.sc; if (a.kid) { a.kid.age += dt / 60; sc = this.size(a.kid); d.headS = lerp(1.55, 1.14, clamp(a.kid.age / 9, 0, 1)); if (a.kid.age > 9 && !a.kid.grown) { a.kid.grown = 1; g.story?.event('grown', a.kid) || ui.banner(`${r.n} is all grown up`, 'And a lot stronger'); } } d.root.scale.setScalar(sc); const mx = this.max(a); a.hp ??= mx; a.hitT = (a.hitT ?? 9) + dt; a.safe = (a.safe || 0) - dt; const gnd = (x, z) => Math.max(height(x, z), roofAt(x, z), lakeD(x, z) < 1.1 ? LAKE.y : 0 - (slp(x, z) ? 999 : 0), slp(x, z));
       if (a.ko > 0) { a.ko -= dt; a.v.y -= 30 * dt; a.v.x *= .97; a.v.z *= .97; a.p.addScaledVector(a.v, dt); const y = gnd(a.p.x, a.p.z) + 1.5 * sc; if (a.p.y < y) { a.p.y = y; a.v.set(0, 0, 0); } d.mood = 'sleep'; d.root.position.copy(a.p); d.root.rotation.set(0, a.yaw, damp(d.root.rotation.z, 1.1, 3, dt)); d.animate(dt, { fold: a.v.y < -3 ? .4 : 1, rate: 1, amp: .1 }); if (Math.random() < .08) g.pt.add(KIND.magic, a.p.x, a.p.y + 3 * sc, a.p.z, 0, 2, 0, 1.2, .5, .1, [.6, .8, 1]); if (a.ko <= 0) { a.hp = mx * .6; a.safe = 3; d.mood = null; g.pt.burst(KIND.magic, a.p, 30, 12, 1.2, .8, .1, [.5, 1, .6]); sfx.pick(); ui.toast(`${r.n} is back`); } return; }
       if (a.hitT > 5) a.hp = Math.min(mx, a.hp + mx * .05 * dt * (1 + sum(r.tr, 'regen'))); a.look = (a.look || 0) - dt;
       if (a.look <= 0 || a.foe?.dead || (a.foe && !g.en.includes(a.foe))) { a.look = .5; a.foe = null; let bd = (this.has(r, 'w3') ? 240 : 145) + sum(r.tr, 'see'); for (const e of g.en) if (!e.dead && !e.done && !e.child && !e.T?.passive && !e.perch && !(e.guard && !g.gnd.anger)) { const q = e.p.distanceTo(P) * (e.boss ? .45 : 1) + (e === g.lock ? -40 : 0) + ((i * 37 + (e.t ? e.t.length : 3) * 11) % 24); if (q < bd) { bd = q; a.foe = e; } } }
