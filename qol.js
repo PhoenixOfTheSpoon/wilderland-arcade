@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49k', items:[
+const WN = {v:'2026-12-49l', items:[
+  ['◆', 'Comet Dash: buttons for touch, and the Moon Loop', 'On a phone or tablet four buttons sit on the sky: turn left, turn right, engine and fire. The Touch buttons switch at the top of the start and pause screens turns them on or off; holding a finger on the sky still works. The Gate Run has a second course, the Moon Loop: finish one run, then pick it on the Gate Run page of How to play.'],
   ['◆', 'The Last Ember: the Sunken City', 'You can dive now! North west of Kaldris, where black rocks stand in the sea. A whole world under water: a marble city, coral, a kelp forest, a wreck, fish, sharks, a singing whale and a new story.'],
   ['◆', 'The Last Ember: Umbra of the Deep', 'A kraken with eight arms lives in the pit. Help the city and you get the Abyss colour. There are six more chests, a race and a new family moment too.'],
   ['◆', 'Carnival Toss: Daily Calls', 'A fifth button at the booth: one list of twelve calls a day, the same for everyone. Earn up to three stars for your best try of the day. It opens after one finished Ring Caller game. Give up on a pause screen now asks twice.'],
