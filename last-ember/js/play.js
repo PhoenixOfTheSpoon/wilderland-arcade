@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { U, Z, ISLES, CITY, LAKE, FORT, VOLCANO, clamp, damp, lerp } from './core.js';
 import { height, lakeD } from './terrain.js';
+import { gift } from './parents.js';
 import { BIG, Caves, buildCave } from './caves.js';
 import { roofAt, HOUSES, ARCHERS, CAMPS, buildDungeon, COURT } from './city.js';
 import { Dragon, SKINS } from './dragon.js';
@@ -27,7 +28,7 @@ export class Play {
   load() { this.g.vil?.sync(); const s = this.g.s, L = this.w.lair; this.kin.fix(); for (const k in DECOR) this.w.decor[k].visible = s.decor.includes(k); this.w.gold.scale.setScalar(1 + Math.min(9, Math.sqrt(s.gold) * .17)); this.w.gold.visible = !!s.lair && !Z.on; this.w.flags.forEach((f, i) => f.visible = s.own.includes(i) && !Z.on); for (const c of this.g.gnd.camps) if (s.own.includes(c.i)) c.wait = 1e9; this.look(); for (const f of this.fam) this.scene.remove(f.d.root); this.fam = []; if (s.mate != null) this.join(WILD[s.mate].skin, .92, { mate: 1, n: this.mateN() }); s.kids.forEach(k => k.gone || k.away || k.hurt || this.join(k.skin, this.kin.size(k), { kid: k, n: k.n })); if (s.gran?.on) this.join(s.gran.skin, s.gran.sc, { gran: s.gran, n: s.gran.n }); s.gks.forEach(k => this.join(k.skin, this.kin.size(k), { kid: k, gk: 1, n: k.n })); this.w.graveM.visible = !!s.sg?.f.grave && !Z.on; this.perch.forEach((d, i) => d.root.visible = s.mate !== i); this.egg.visible = !!s.egg; this.egg.position.set(L.x - 11, L.y + 2.3, L.z - 8); if (s.egg) this.eggU.c.value.set(...SKINS[s.egg.skin].a).multiplyScalar(1.4).addScalar(.05); this.g.burn.wild = this.has('wild'); ui.gold(s.gold); ui.moves(this); }
   join(skin, sc, o) { const d = new Dragon(this.scene, skin, sc), a = { d, p: this.g.p.clone().add(V(rand(-20, 20), 8, rand(-20, 20))), v: V(), yaw: 0, sc, ...o }; if (o.kid) { d.headS = 1.5; d.wing(o.kid.wing || 0); } if (o.gran) { d.headS = 1.2; dress(d, {}, 2); } this.fam.push(a); return a; }
   has(k) { return this.g.s.tree.includes(k); }
-  more(k) { return 1 + sum(this.g.s.tree, k); } plus(k) { return sum(this.g.s.tree, k); } less(k) { return keep(this.g.s.tree, k); }
+  more(k) { return 1 + sum(this.g.s.tree, k) + gift(this.g.s, k); } plus(k) { return sum(this.g.s.tree, k) + gift(this.g.s, k); } less(k) { return keep(this.g.s.tree, k) * (1 - gift(this.g.s, k)); }
   form() { const l = this.g.s.lvl; let f = 0; FORMS.forEach((q, i) => { if (l >= q[1]) f = i; }); return f; }
   look() { const s = this.g.s; dress(this.g.d, s.gear, Math.min(this.form(), s.form ?? 9)); }
   gold(n, quiet) { const s = this.g.s; if (n > 0) n *= (this.has('nose') ? 1.5 : 1) * this.more('gold'); n = Math.round(n); s.gold = Math.max(0, s.gold + n); this.w.gold.scale.setScalar(1 + Math.min(9, Math.sqrt(s.gold) * .17)); ui.gold(s.gold); if (!quiet && n > 0) ui.toast(`+${n} gold`); this.g.save(); }

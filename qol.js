@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50d', items:[
+const WN = {v:'2026-12-50e', items:[
+  ['◆', 'The Last Ember: who were your parents?', 'The last letter of your name, and boy or girl, now decide it. There are 52 pairs: funny ones, warriors, shy ones, rogues, grumpy ones and geniuses. They all love you, and each of them leaves you a small gift.'],
+  ['◆', 'The Last Ember: Bartholomew', 'The laser eyed, immortal, acid spitting god sheep has a new name. He does not care.'],
   ['◆', 'Reaction Test: the Owlet', 'Twelve medal points bring the Owlet, a small drawn owl chick on the left pine in the Reaction Test, Lantern Pick and Steady Ten. It sleeps through the wait, opens its eyes on green at the same moment as the lantern, and hops when a round is timed (a switch on the Medals page of How to play; a look only). End this test between rounds of Lantern Pick and Steady Ten now asks once more before it ends the test.'],
   ['◆', 'Pong: the Pennants', 'Twelve medal points hang up the Pennants, small drawn flags along both rails of the Pong table that flutter when the ball bounces off a rail (a switch on the Medals page of How to play; a look only, on either table and in all three games). End this game in a paused Wall Rally and End this match in a paused Champion Match now asks twice before it ends.'],
   ['◆', 'Pinecone Rally: the Hay Bales', 'Twelve medal points set out the Hay Bales, drawn bales of hay beside the road of Pinecone Rally and its Time Trial that wobble when your car brushes them (a switch on the Medals page of How to play; a look only, they never slow or stop a car). End this trial on a paused Time Trial asks once more before it ends the trial.'],
