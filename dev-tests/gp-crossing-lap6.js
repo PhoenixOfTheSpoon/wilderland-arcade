@@ -1,0 +1,130 @@
+// Games Polish, lap 6: Critter Crossing (49s). Give up is asked twice (3 s), CLOSE CALL when you hop out from under traffic,
+// the Autumn Road ground for 12 medal points (a second switch on the Medals page), old records loading unchanged.
+const L = require('./lib.js'); const { devices } = require('playwright');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.cross, g = h.gp(); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2];
+ const resume = async q => { for (let i=0;i<4;i++){ const hasRes = await q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(q => /resume|continue/i.test(q.textContent)); if (x) { x.click(); return true; } return false; }); if (hasRes) break; await q.waitForTimeout(300); } };
+ const open = async (q, a) => { await q.evaluate(a+`.open('crossing')`); await q.waitForTimeout(1500); };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=cx-wrap]'), r = w.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/480, iw:innerWidth, ih:innerHeight}; });
+ const at = (B, x, y) => [B.x + x*B.k, B.y + y*B.k], clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h}), mid = o => [o.x + o.w/2, o.y + o.h/2];
+ const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=cx-card]'); if (!c) return null; const k = c.firstChild, r = k.getBoundingClientRect(), o = c.querySelector('[data-gp=cx-ok]').getBoundingClientRect(), tb = [...c.querySelectorAll('[data-gp^=cx-tab]')], lp = c.querySelector('[data-gp=cx-lamp]'), au = c.querySelector('[data-gp=cx-aut]'), pts = c.querySelector('[data-gp=cx-mpts]'), ar = au && au.getBoundingClientRect();
+   return {txt:k.textContent, sh:k.scrollHeight, ch:k.clientHeight, l:r.left, r:r.right, iw:innerWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, emoji:/\p{Extended_Pictographic}/u.test(k.textContent), tabs:tb.length,
+     pts:pts ? pts.dataset.pts : null, lamp:lp ? lp.dataset.open + lp.dataset.on + (lp.dataset.live || '0') : null, aut:au ? au.dataset.open + au.dataset.on + (au.dataset.live || '0') : null, autTxt:au ? au.textContent : null, autIn:au ? ar.left >= r.left && ar.right <= r.right && au.scrollWidth <= au.clientWidth + 1 : null}; });
+ const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=cx-card]'));
+ const click = (q, sel) => q.evaluate(s => document.querySelector(s).click(), sel);
+ const tix = () => p.evaluate(app+'.state.tickets'), live = () => p.evaluate(app+'.state.liveScore||0'), saved = () => p.evaluate(`JSON.stringify((${app}.P.saves||{})['crossing'] || null)`);
+ const recLS = q => q.evaluate(() => localStorage.getItem('wl-cross-rec'));
+ const quiet = HH => HH(`h.still(); [7,8,9,10].forEach(r => h.lane(r, [])); [1,2,3,4,5].forEach(r => h.lane(r, [200])); h.set({pickup:{x:40, kind:'slow', t:999}, fly:null}); return 1`);
+ const ups = async (q, n) => { for (let i = 0; i < n; i++) { await q.keyboard.press('ArrowUp'); await q.waitForTimeout(45); } };
+ const tab = async n => { for (let i = 0; i < n; i++) { await p.keyboard.press('Tab'); await p.waitForTimeout(50); } return H('return [g.foc, g.fv]'); };
+ const bans = r => [r.ban, ...r.banQ];
+ const src = require('fs').readFileSync(__dirname + '/../games-new.js', 'utf8'), blk = src.slice(src.indexOf("A.register('crossing'"), src.indexOf('// ================= TIMBER STACK'));
+ ok('no emoji or symbol characters in the game code', !/\p{Extended_Pictographic}|[\u2600-\u27BF\u25A0-\u25FF]/u.test(blk));
+ // ---- a new player ----
+ await open(p, app); let B = await box(p), r = await H('return g'), cd, f;
+ ok('new player: Autumn Road needs 12 medal points and is shut, the plain ground', r.AUT_NEED == 12 && !r.autOpen && !r.autOn && r.bgKind == 'c' && r.arm <= 0 && r.closeN == 0, [r.AUT_NEED, r.autOpen, r.bgKind]);
+ ok('opening the game writes no record file', (await recLS(p)) == null);
+ await H('h.help(3); return 1'); await p.waitForTimeout(450); cd = await card(p);
+ ok('the Medals page: the shut Autumn Road switch says what it needs, the page still fits', cd && cd.tabs == 4 && cd.lamp == '000' && cd.aut == '000' && /Autumn Road: 12 medal points/.test(cd.autTxt) && cd.autIn && /pressed twice/.test(cd.txt) && cd.sh <= cd.ch + 1 && !cd.emoji && cd.okVis, cd);
+ if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
+ await click(p, '[data-gp=cx-aut]'); await p.waitForTimeout(150); r = await H('return g'); ok('a click on the shut switch does nothing', !r.autOn && r.rec.au === undefined && r.helpPage == 3 && (await recLS(p)) == null, r.rec);
+ f = await tab(5); ok('Tab: four tabs, then Got it (both shut switches are skipped)', f[0] == 'cx-ok', f);
+ for (const pg of [0, 1, 2]) { await click(p, '[data-gp=cx-tab'+pg+']'); await p.waitForTimeout(200); cd = await card(p); ok('page '+pg+' still fits', cd.sh <= cd.ch + 1, [cd.sh, cd.ch]); }
+ await p.keyboard.press('Escape'); await p.waitForTimeout(450); ok('Escape leaves the card first', !(await hasCard(p)) && (await H('return g.st')) == 'ready');
+ // ---- CLOSE CALL ----
+ await p.keyboard.press(' '); await p.waitForTimeout(250); await quiet(H); await ups(p, 2); r = await H('return g');
+ ok('two rows up: 20 points, no close call on an empty road', r.pr == 9 && r.score == 20 && r.closeN == 0 && !r.closeAt, [r.pr, r.score, r.closeN]);
+ await H('h.lane(9, [160]); return 1'); r = await H('return g'); ok('a tractor that has already passed is not a close call', !r.closeAt, r.closeAt);
+ await H('h.lane(9, [257]); return 1'); r = await H('return g'); ok('a tractor 5 px from the critter and coming: closeAt', r.closeAt === true && r.st == 'play' && r.deadT <= 0, [r.closeAt, r.deadT]);
+ await p.keyboard.press('ArrowRight'); await p.waitForTimeout(80); r = await H('return g'); const livesB = r.lives;
+ ok('a hop sideways into it is a miss, not a close call', r.closeN == 0 && r.lostN == 1, [r.closeN, r.lostN]);
+ await p.waitForTimeout(1100); await quiet(H); await ups(p, 2); await H('h.lane(9, [257]); return 1'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(80); r = await H('return g');
+ ok('hopping on from under it: CLOSE CALL pops, the score is only the rows', r.closeN == 1 && r.pops.includes('CLOSE CALL') && r.pr == 8 && r.score == 50 && r.lives == livesB && (await live()) == 50, [r.closeN, r.pops, r.score]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
+ await H('h.lane(8, [185]); return 1'); r = await H('return g'); const c8 = r.closeAt; await p.keyboard.press('ArrowUp'); await p.waitForTimeout(80); r = await H('return g');
+ ok('a second one within 1.5 s is not said again', c8 === true && r.closeN == 1 && r.pr == 7, [c8, r.closeN, r.pr]);
+ await p.waitForTimeout(1600); await H('h.set({pr:9, px:240}); h.lane(9, [257]); return 1'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(80); r = await H('return g');
+ ok('hopping back out of the lane counts too', r.closeN == 2 && r.pr == 10, [r.closeN, r.pr]);
+ ok('on the river there is never a close call', (await H('h.set({pr:3, px:240}); return h.gp().closeAt')) === false);
+ // ---- Autumn Road earned in play ----
+ await H('h.set({rec:{bs:8000, bl:6, d:149, f:25}, quiet:1}); return 1'); r = await H('return g'); ok('records set for the test: 11 points, still the plain ground', r.mpts == 11 && !r.autOn && r.rec.au === undefined && r.lampOn, [r.mpts, r.md]);
+ await p.waitForTimeout(2500); await quiet(H); await H('h.set({dens:[0,0,0,0,0], pr:11, px:240}); return 1'); await ups(p, 11); await p.waitForTimeout(200); r = await H('return g');
+ ok('den 150: GOLD MEDAL: DEN FINDER, the twelfth point opens AUTUMN ROAD and puts it on', r.rec.d == 150 && r.mpts == 12 && r.autOpen && r.autOn && r.autNew && r.rec.au === 1 && r.bgKind == 'ca' && bans(r).includes('GOLD MEDAL: DEN FINDER') && bans(r).includes('AUTUMN ROAD') && !bans(r).some(t => /LANTERN/.test(t)), [r.mpts, r.rec, bans(r), r.bgKind]);
+ ok('written at once', JSON.parse(await recLS(p)).au === 1);
+ await p.waitForTimeout(600); if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
+ await quiet(H); await H('h.set({lives:1, pr:11, px:240}); h.lane(10, [220]); return 1'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(900); r = await H('return g');
+ ok('the game ends as always', r.st == 'dead' && r.mode == 'c' && r.autNew && !r.gave, r.st);
+ if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
+ await p.waitForTimeout(900);
+ // ---- the switch ----
+ await H('h.help(3); return 1'); await p.waitForTimeout(450); cd = await card(p);
+ ok('the Medals page: the Autumn Road switch is open and on, it fits', cd.pts == '12' && cd.aut == '111' && /Autumn Road: on/.test(cd.autTxt) && cd.lamp == '111' && cd.autIn && cd.sh <= cd.ch + 1, cd);
+ if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
+ await click(p, '[data-gp=cx-aut]'); await p.waitForTimeout(250); cd = await card(p); r = await H('return g');
+ ok('a click switches it off and stays on the page: the plain ground is back, the lanterns stay', cd.aut == '101' && /off/.test(cd.autTxt) && !r.autOn && r.rec.au === 0 && r.helpPage == 3 && r.bgKind == 'c' && r.lampOn && r.mpts == 12, [cd.aut, r.rec.au, r.bgKind]);
+ f = await tab(6); const f6 = f[0]; f = await tab(1); ok('Tab reaches the switch after the lantern switch', f6 == 'cx-lamp' && f[0] == 'cx-aut' && f[1], f);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(250); cd = await card(p); r = await H('return g'); ok('Enter switches it on again and keeps the focus', cd && cd.aut == '111' && r.autOn && r.rec.au === 1 && r.foc == 'cx-aut', [cd && cd.aut, r.foc]);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(450);
+ // ---- Give up is asked twice (Train Tracks) ----
+ const rec1 = JSON.parse(await recLS(p)), tix1 = await tix();
+ await H('h.set({rec:{lv:1}}); return 1'); ok('Train Tracks starts, on the autumn ground', (await H('return h.rail()')) === true); await quiet(H); await ups(p, 3); await p.waitForTimeout(120); r = await H('return g'); ok('three rows on the tracks', r.mode == 'r' && r.score == 30 && r.bgKind == 'ra', [r.score, r.bgKind]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
+ await p.keyboard.press('Enter'); await p.waitForTimeout(500); r = await H('return g'); ok('paused: the Give up pill, not armed', r.paused && r.gbShow && r.arm <= 0, [r.gbShow, r.arm]);
+ await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g'); ok('the first G only asks', r.st == 'ready' && r.paused && !r.gave && r.arm > 2 && r.gbShow, [r.st, r.arm]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
+ await p.waitForTimeout(3100); r = await H('return g'); ok('after 3 seconds the question is gone', r.arm <= 0 && r.st == 'ready' && !r.gave, r.arm);
+ await p.keyboard.press('g'); await p.waitForTimeout(100); await p.keyboard.press(' '); await p.waitForTimeout(150); r = await H('return g'); ok('asked again, then Space goes on playing instead', r.st == 'play' && !r.gave && r.arm <= 0 && r.score == 30, [r.st, r.arm]);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(500); r = await H('return g'); ok('paused again: not armed', r.paused && r.arm <= 0, r.arm);
+ await p.keyboard.press('g'); await p.waitForTimeout(150); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');
+ ok('G twice gives up: RUN STOPPED, nothing counted as finished', r.st == 'dead' && r.gave && r.mode == 'r' && (r.rec.rg || 0) == (rec1.rg || 0) && r.rec.rb == 30, r.rec);
+ await p.waitForTimeout(800); await p.keyboard.press(' '); await p.waitForTimeout(200); await p.mouse.click(...at(B, ...mid(r.PB))); await p.waitForTimeout(500); r = await H('return g'); ok('a new run, paused with the round button', r.st == 'ready' && r.paused && r.gbShow && !r.gave && r.arm <= 0, r.st);
+ await p.mouse.click(...at(B, ...mid(r.GB))); await p.waitForTimeout(150); r = await H('return g'); ok('one click on the pill only asks', r.st == 'ready' && !r.gave && r.arm > 2, [r.st, r.arm]);
+ await p.mouse.click(...at(B, ...mid(r.GB))); await p.waitForTimeout(150); r = await H('return g'); ok('the second click gives up', r.st == 'dead' && r.gave && (r.rec.rg || 0) == (rec1.rg || 0), r.st);
+ ok('the side game paid nothing', (await tix()) == tix1 && (await H('return h.snapNow()')) === null, [await tix(), tix1]);
+ await H('h.set({overT:0}); h.back(); return 1');
+ // ---- the road again, save, reload ----
+ await p.keyboard.press(' '); await p.waitForTimeout(250); await quiet(H); await ups(p, 2); await H('h.set({level:2}); return 1'); await quiet(H); await H('h.set({dens:[1,0,1,0,0], lives:3}); return 1'); await p.waitForTimeout(300);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(700);
+ const sv = JSON.parse(await saved()); ok('closing saves the game with the same eight fields', sv && sv.level == 2 && sv.lives == 3 && sv.dens.join('') == '10100' && Object.keys(sv).sort().join() == 'crossed,dens,flies,level,lives,lostN,score,shieldN', sv);
+ const rec2 = JSON.parse(await recLS(p)); ok('the record file gained one field, au', rec2.au === 1 && Object.keys(rec2).filter(k => !['bs','bl','d','f','lv','g','p','rb','rl','rd','rv','rg','db','dd','dg','sk','hl','au'].includes(k)).length == 0 && rec2.bs == 8000 && rec2.d == 150, rec2);
+ await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); r = await H('return g');
+ ok('after a reload the saved game and the autumn ground come back, nothing is announced', r.st == 'ready' && r.resumed && r.level == 2 && r.lives == 3 && r.dens.join('') == '10100' && r.mpts == 12 && r.autOn && !r.autNew && r.bgKind == 'ca' && !bans(r).some(t => /MEDAL|LANTERN|AUTUMN/.test(t)), r);
+ await p.keyboard.press(' '); await p.waitForTimeout(250); await quiet(H); await ups(p, 2); r = await H('return g'); ok('playing on announces nothing old', r.st == 'play' && !r.autNew && !bans(r).some(t => /MEDAL|LANTERN|AUTUMN/.test(t)), bans(r));
+ await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.keyboard.press('g'); await p.waitForTimeout(100); await p.keyboard.press('g'); await p.waitForTimeout(100); r = await H('return g'); ok('on the road G never gives up, however often', r.st == 'ready' && r.paused && !r.gave && !r.gbShow, r.st);
+ await p.keyboard.press(' '); await p.waitForTimeout(200);
+ // ---- old record files ----
+ const end = async () => { await H('h.set({lives:1, pr:11, px:240}); h.lane(10, [220]); return 1'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(1800); await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(500); };
+ const OLD = JSON.stringify({bs:9000, bl:6, d:200, f:30, lv:9, g:14, p:3, rb:900, rl:3, rd:9, rv:2, rg:2, db:1500, dd:9, dg:3, sk:'band', hl:0});
+ await end(); await p.evaluate(s => localStorage.setItem('wl-cross-rec', s), OLD);
+ await p.reload(); await p.waitForTimeout(5500); await open(p, app); B = await box(p); r = await H('return g');
+ ok('an old record file with 16 points loads unchanged: Autumn Road is on without a new field, the lanterns stay off as they were', JSON.stringify(r.rec) == OLD && r.mpts == 16 && r.autOn && !r.lampOn && r.bgKind == 'ca' && r.look == 'band', [r.mpts, r.rec, r.bgKind]);
+ ok('and it is not rewritten by opening the game', (await recLS(p)) == OLD);
+ if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
+ await p.keyboard.press(' '); await p.waitForTimeout(250); await quiet(H); await ups(p, 3); r = await H('return g'); ok('an old best is never announced', !r.autNew && !bans(r).some(t => /MEDAL|LANTERN|AUTUMN/.test(t)) && r.rec.au === undefined, bans(r));
+ const OLD2 = JSON.stringify({bs:1200, bl:3, d:20, f:2, lv:2, g:4, p:1, rb:900, rl:3, rd:9, rv:2, rg:2, db:1500, dd:9, dg:3, sk:'band'});
+ await end(); await p.evaluate(s => localStorage.setItem('wl-cross-rec', s), OLD2);
+ await p.reload(); await p.waitForTimeout(5500); await open(p, app); r = await H('return g');
+ ok('an old record file with 6 points: the plain ground, unchanged', JSON.stringify(r.rec) == OLD2 && r.mpts == 6 && !r.autOpen && !r.autOn && r.bgKind == 'c' && r.lampOn && (await recLS(p)) == OLD2, [r.mpts, r.bgKind]);
+ await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(500); await p.evaluate(() => localStorage.setItem('wl-cross-rec', '{not json'));
+ await p.reload(); await p.waitForTimeout(5500); await open(p, app); r = await H('return g');
+ ok('an unreadable record file: no Autumn Road, and it is left as it was', r.recBad && !r.autOpen && !r.autOn && (await recLS(p)) == '{not json', [r.recBad, r.autOn]);
+ ok('no page errors', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 4));
+ await b.close();
+ // ---- phone ----
+ const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
+ await open(q, M.app); B = await box(q); await HM('h.set({rec:{bs:8200, bl:6, d:150, f:3, dd:9, rl:5, lv:1}, quiet:1}); return 1'); await q.waitForTimeout(200); r = await HM('return g');
+ ok('phone: the game fits the screen, 15 points, the autumn ground', r.isTouch && r.mpts == 15 && r.autOn && r.bgKind == 'ca' && B.x >= -1 && B.x + B.w <= B.iw + 1, [r.mpts, r.bgKind, B]);
+ if (shot) await q.screenshot({path:shot.replace('.png','-9.png')});
+ await HM('h.help(3); return 1'); await q.waitForTimeout(450); cd = await card(q); ok('phone: the Medals page fits with both switches', cd && cd.l >= -1 && cd.r <= cd.iw + 1 && cd.sh <= cd.ch + 1 && cd.lamp == '111' && cd.aut == '111' && cd.autIn && !/or G/.test(cd.txt), cd && [cd.sh, cd.ch, cd.aut, cd.autIn]);
+ if (shot) await q.screenshot({path:shot.replace('.png','-10.png')});
+ await click(q, '[data-gp=cx-ok]'); await q.waitForTimeout(450);
+ await q.touchscreen.tap(...at(B, ...mid(r.DB))); await q.waitForTimeout(300); r = await HM('return g'); ok('phone: a tap starts the dash on the autumn ground', r.mode == 'd' && r.st == 'play' && r.bgKind == 'da', [r.mode, r.bgKind]);
+ await q.touchscreen.tap(...at(B, ...mid(r.PB))); await q.waitForTimeout(600); r = await HM('return g'); ok('phone: a tap on the round button pauses', r.paused && r.gbShow, r.st);
+ await q.touchscreen.tap(...at(B, ...mid(r.GB))); await q.waitForTimeout(250); r = await HM('return g'); ok('phone: one tap on Give up only asks', r.st == 'ready' && !r.gave && r.arm > 2, [r.st, r.arm]);
+ if (shot) await q.screenshot({path:shot.replace('.png','-11.png')});
+ await q.touchscreen.tap(...at(B, ...mid(r.GB))); await q.waitForTimeout(250); r = await HM('return g'); ok('phone: the second tap stops the dash', r.st == 'dead' && r.gave, r.st);
+ ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
+ await M.b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
