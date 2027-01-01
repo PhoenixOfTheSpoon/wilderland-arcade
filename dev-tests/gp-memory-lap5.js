@@ -81,19 +81,19 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   s = await p.evaluate(() => { const x = document.querySelector('[data-gp=mm-give]'); return x && x.textContent; }); const ps = await K.scr();
   ok('the pause screen of a walk has End the walk and names G, all inside', s == 'End the walk' && /G ends the walk/.test(ps) && (await K.inside()), {s, ps});
   if (shot) await p.screenshot({path:shot.replace('.png','-a7.png'), clip:await K.clip()});
-  await p.waitForTimeout(400); await p.keyboard.press('g'); await p.waitForTimeout(200); r = await K.H('return g'); s = await K.scr(); rec = await K.rec();
+  await p.waitForTimeout(400); await p.keyboard.press('g'); await p.waitForTimeout(100); await p.keyboard.press('g'); await p.waitForTimeout(200); r = await K.H('return g'); s = await K.scr(); rec = await K.rec();   /* 49x: End asks twice */
   ok('G ends the walk: WALK ENDED with its points, the best score kept', r.st == 'done' && r.gave && !r.paused && /WALK ENDED/.test(s) && /Score 100/.test(s) && /Best on the Long Trail: 300/.test(s) && rec.tb == 300 && rec.tg == 5 && (await K.inside()), {s, rec});
   if (shot) await p.screenshot({path:shot.replace('.png','-a8.png'), clip:await K.clip()});
   await p.waitForTimeout(750); await p.keyboard.press('Space'); await p.waitForTimeout(300); r = await K.H('return g'); ok('Walk again starts a fresh walk', r.st == 'play' && r.trail && r.trail.score == 0 && !r.gave, r.trail);
   await K.H('h.set({tscore:940})'); fp = await K.pairs(); await K.flip2(fp[0][0], fp[0][1]); await p.waitForTimeout(250); r = await K.H('return g'); s = await K.bans();
   ok('the old Long Trail medal still has its own banner, and it counts as a medal point', r.medT == 1 && r.md.tb == 1 && r.mpts == 9 && s.length == 1 && /^1\|BRONZE MEDAL~Long Trail: 1,000 points$/.test(s[0]), {s, pts:r.mpts});
-  await K.H('h.pause()'); await p.waitForTimeout(450); await K.wn(); await p.click('[data-gp=mm-give]'); await p.waitForTimeout(200); r = await K.H('return g'); s = await K.scr();
+  await K.H('h.pause()'); await p.waitForTimeout(450); await K.wn(); await p.click('[data-gp=mm-give]'); await p.waitForTimeout(100); await p.click('[data-gp=mm-give]'); await p.waitForTimeout(200); r = await K.H('return g'); s = await K.scr();
   ok('a click on End the walk ends it too, with the new medal on the end screen', r.st == 'done' && r.gave && /WALK ENDED/.test(s) && /New medal: Bronze/.test(s) && (await K.rec()).tb == 1040, s);
   ok('a walk pays nothing and saves no game', (await K.live()) == live0 && (await K.tix()) == tix1, {l:await K.live(), live0});
   // Two Players: End the game, then a whole game for Good Sport
   await p.waitForTimeout(3000); await K.H('h.duelGo()'); await p.waitForTimeout(1300); fp = await K.pairs(); await K.flip2(fp[0][0], fp[0][1]); await p.waitForTimeout(250); await K.H('h.pause()'); await p.waitForTimeout(450);
   s = await p.evaluate(() => { const x = document.querySelector('[data-gp=mm-give]'); return x && x.textContent; }); ok('the pause screen of Two Players has End the game', s == 'End the game' && /G ends the game/.test(await K.scr()), s);
-  await p.keyboard.press('Shift+G'); await p.waitForTimeout(200); r = await K.H('return g'); s = await K.scr(); rec = await K.rec();
+  await p.keyboard.press('Shift+G'); await p.waitForTimeout(100); await p.keyboard.press('Shift+G'); await p.waitForTimeout(200); r = await K.H('return g'); s = await K.scr(); rec = await K.rec();
   ok('capital G ends the game: GAME ENDED, not counted', r.st == 'done' && r.gave && /GAME ENDED/.test(s) && /Player 1: 1 pair · Player 2: 0 pairs|Player 1: 0 pairs · Player 2: 1 pair/.test(s) && /not counted/.test(s) && rec.dg == 0 && rec.d1 == 0 && rec.d2 == 0 && r.md.dg == 0 && (await K.inside()), {s, rec});
   if (shot) await p.screenshot({path:shot.replace('.png','-a9.png'), clip:await K.clip()});
   await p.waitForTimeout(750); await K.H('h.duelGo()'); await p.waitForTimeout(1300); fp = await K.pairs(); for (const q of fp) await K.flip2(q[0], q[1]); await p.waitForTimeout(400); s = await K.bans(); r = await K.H('return g');
@@ -121,7 +121,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   if (shot) await p.screenshot({path:shot.replace('.png','-p2.png')});
   await p.tap('[data-gp=mm-pause]'); await p.waitForTimeout(500); ok('the phone pause screen fits with End the walk', (await K.inside()) && !/G ends/.test(await K.scr()), await K.scr());
   if (shot) await p.screenshot({path:shot.replace('.png','-p3.png')});
-  await p.tap('[data-gp=mm-give]'); await p.waitForTimeout(250); r = await K.H('return g'); s = await K.scr(); ok('a tap on End the walk ends it', r.st == 'done' && r.gave && /WALK ENDED/.test(s) && (await K.inside()) && (await K.rec()).tb == 6200, s);
+  await p.tap('[data-gp=mm-give]'); await p.waitForTimeout(100); await p.tap('[data-gp=mm-give]'); await p.waitForTimeout(250); r = await K.H('return g'); s = await K.scr(); ok('a tap on End the walk ends it', r.st == 'done' && r.gave && /WALK ENDED/.test(s) && (await K.inside()) && (await K.rec()).tb == 6200, s);
   const bad = errs.filter(e => !/Failed to load resource/.test(e)); ok('no page errors (phone)', !bad.length, bad.slice(0, 4)); await b.close(); }
  console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

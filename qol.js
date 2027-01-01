@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49w', items:[
+const WN = {v:'2026-12-49x', items:[
+  ['◆', 'Memory Match: the Medal card back and a big table for two', 'Twelve medal points open a seventh card back, the Medal (pick it on the How to play card). Two finished Two Players games open a big table of 30 cards, where someone always wins: switch it on the Two Players page. End the walk and End the game ask once more before they stop, and B pauses on a computer.'],
   ['◆', 'Maze Muncher: the Robin', 'Twelve medal points bring a robin to the wooden gate (a switch on the Medals page of How to play). Give up in the Orchard and Lantern Mazes asks once more before it stops the game, and the records count your best chain of blue ghosts on one berry.'],
   ['◆', 'Lumber Jump: the camp fire', 'Twelve medal points light a camp fire beside the tree. It glows brighter at sunset and by night, and quick chops fan the flame. The Medals page of How to play has its switch, next to the Woodpile. Your best rhythm of quick chops is now kept in your records. Give up in Golden Grove and Owl Hollow asks twice, so one slip cannot end a game.'],
   ['◆', 'Gem Match: Today\'s order and the Garden Tray', 'Gem Match has a new order every day: fill three Gem Orders and the Today page of How to play opens, with stars for the day. Twelve medal points open the Garden Tray, a moss cloth with a flower on every corner. A striped gem now sends a beam along the line it clears, a rainbow ring always counts as a swap you still have, and a fresh tray keeps your special gems.'],

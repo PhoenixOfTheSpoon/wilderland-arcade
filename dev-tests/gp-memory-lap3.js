@@ -108,7 +108,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   ok('the end of the walk names the new card back', /END OF THE TRAIL/.test(s) && /New card back: Trail/.test(s), s);
   await p.waitForTimeout(700); await p.keyboard.press('h'); await p.waitForTimeout(150); r = await K.card(); ok('H after a walk opens the Long Trail page', r && r.tab == '0,1,0,0', r && r.tab);
   await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await K.card(); s = await p.evaluate(() => [...document.querySelectorAll('[data-gp=card] [data-sk]')].map(e => e.dataset.sk + e.dataset.ok).join());
-  ok('the card shows six card backs (45m: the Crown) and still fits', s == 'plain1,fern1,acorn0,star0,trail1,crown0' && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
+  ok('the card shows six card backs (45m: the Crown) and still fits', s == 'plain1,fern1,acorn0,star0,trail1,crown0,medal0' && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
   if (shot) await p.screenshot({path:shot.replace('.png','-c2.png'), clip:await K.clip()});
   for (let i = 0; i < 12; i++) { await p.keyboard.press('Tab'); if ((await K.card()).foc == 'sk-fern') break; }
   await p.keyboard.press('Enter'); await p.waitForTimeout(150); r = await K.card(); rec = await K.rec(); ok('Tab to a card back and Enter picks it, the card stays open', r && r.foc == 'sk-fern' && rec.sk == 'fern', {foc:r && r.foc, sk:rec.sk});

@@ -74,7 +74,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   ok('the Long Trail page shows all three medals and fits', r.tab == '0,1,0,0' && s == '3:111' && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
   if (shot) await p.screenshot({path:shot.replace('.png','-a7.png'), clip:await K.clip()});
   await p.click('[data-tab="0"]'); await p.waitForTimeout(150); r = await K.card(); s = await p.evaluate(() => { const row = [...document.querySelectorAll('[data-gp=card] [data-sk]')]; const y = row.map(e => Math.round(e.getBoundingClientRect().top)); return {s:row.map(e => e.dataset.sk + e.dataset.ok).join(), one:y.every(v => v == y[0]), use:row[5].textContent}; });
-  ok('six card backs on one line, the Crown in use, and the page fits', s.s == 'plain1,fern1,acorn0,star0,trail0,crown1' && s.one && /Crown.*In use/.test(s.use) && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
+  ok('six card backs on one line, the Crown in use, and the page fits', s.s == 'plain1,fern1,acorn0,star0,trail0,crown1,medal0' && s.one && /Crown.*In use/.test(s.use) && r.sh <= r.ch + 1, {s, sh:r.sh, ch:r.ch});
   if (shot) await p.screenshot({path:shot.replace('.png','-a8.png'), clip:await K.clip()});
   await p.keyboard.press('Escape'); await p.waitForTimeout(150);
   // Memory Match as before, saved, and after a reload
