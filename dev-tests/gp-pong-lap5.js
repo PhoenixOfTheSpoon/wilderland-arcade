@@ -86,13 +86,13 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  a = await px(p, 240 - 80, 240 + 114 + 6); ok('the End this game pill is drawn on the pause screen', near(a, [246,227,161]), a);
  await p.keyboard.press('h'); await p.waitForTimeout(250); r = await H('return g'); ok('H opens the card on a pause; no End under the card', r.helpOpen && !r.canGive, [r.helpOpen, r.canGive]);
  await p.keyboard.press('g'); await p.waitForTimeout(200); r = await H('return g'); ok('G under the open card does nothing', r.st == 'play' && r.paused && r.helpOpen, r.st);
- await p.keyboard.press('Escape'); await p.waitForTimeout(250); await p.keyboard.press('g'); await p.waitForTimeout(300); r = await H('return g');
+ await p.keyboard.press('Escape'); await p.waitForTimeout(250); await p.keyboard.press('g'); await p.waitForTimeout(150); await p.keyboard.press('g'); await p.waitForTimeout(300); r = await H('return g');   // 50c: End asks twice
  ok('G ends the paused Wall Rally game: it is counted with its 3 points, the best of 12 stays', r.st == 'dead' && r.gaveUp && !r.paused && r.rec.wg == 4 && r.rec.wb == 12 && !r.wNew && r.wHits == 3, [r.st, r.gaveUp, r.rec]);
  await p.waitForTimeout(500); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  await p.waitForTimeout(500); await p.keyboard.press(' '); await p.waitForTimeout(250); await H(`h.set({wHits:13}); ${hit} return 1`); await p.waitForTimeout(120); r = await H(park + ' return h.gp()');
  ok('a new game starts clean', r.st == 'play' && !r.gaveUp && r.wHits == 14, [r.st, r.gaveUp, r.wHits]);
  await p.keyboard.press('Enter'); await p.waitForTimeout(500); r = await H('return g');
- await p.mouse.click(B.x + (r.GB.x + r.GB.w/2) * B.k, B.y + (r.GB.y + 18) * B.k); await p.waitForTimeout(300); r = await H('return g');
+ await p.mouse.click(B.x + (r.GB.x + r.GB.w/2) * B.k, B.y + (r.GB.y + 18) * B.k); await p.waitForTimeout(200); await p.mouse.click(B.x + (r.GB.x + r.GB.w/2) * B.k, B.y + (r.GB.y + 18) * B.k); await p.waitForTimeout(300); r = await H('return g');
  ok('a click on End this game with 14 points: a new best of 14 is kept', r.st == 'dead' && r.gaveUp && r.rec.wb == 14 && r.wNew && r.rec.wg == 5 && r.md == '222011', [r.st, r.rec.wb, r.wNew]);
  ok('Wall Rally paid nothing and saved nothing', (await tix(p, app)) == t2 && (await saved(p, app)) == 'null');
  // ---- the Champion Match: an ended match is not counted ----
@@ -100,7 +100,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H(`${point} return 1`); await p.waitForTimeout(300); r = await H(park + ' return h.gp()'); ok('the Champion Match: one point to me', r.mode == 'x' && r.st == 'play' && r.me == 1, [r.mode, r.me]);
  await p.keyboard.press('Enter'); await p.waitForTimeout(500); if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  r = await H('return g'); await p.mouse.click(B.x + 240 * B.k, B.y + 60 * B.k); await p.waitForTimeout(250); r = await H('return g'); ok('a click anywhere else on the pause screen still goes on', r.st == 'play' && !r.paused, [r.st, r.paused]);
- await H(park + ' return 1'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.keyboard.press('G'); await p.waitForTimeout(300); r = await H('return g');
+ await H(park + ' return 1'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.keyboard.press('G'); await p.waitForTimeout(150); await p.keyboard.press('G'); await p.waitForTimeout(300); r = await H('return g');
  ok('G ends the paused Champion Match: not counted (matches, wins and losses as before)', r.st == 'dead' && r.gaveUp && r.rec.cg == 3 && r.rec.cw == 1 && r.rec.cl == 2 && r.md == '222011', [r.st, r.gaveUp, r.rec]);
  await p.waitForTimeout(500); if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  ok('the Champion Match paid nothing and saved nothing', (await tix(p, app)) == t2 && (await saved(p, app)) == 'null');
@@ -145,7 +145,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: a tap switches the table on; the record gains only `at`', c.swOn == '1' && r.atOn && JSON.parse(await lsRaw(q)).at === 1 && Object.keys(JSON.parse(await lsRaw(q))).length == Object.keys(JSON.parse(OLD2)).length + 1 && fits(c), [c.swOn, r.atOn]);
  await q.tap('[data-gp=pg-ok]'); await q.waitForTimeout(250); await HM('h.swap("w"); return 1'); await q.waitForTimeout(250); await HM('h.start(); return 1'); await q.waitForTimeout(250); await HM(`${hit} return 1`); await q.waitForTimeout(150); await HM(park + ' h.pause(); return 1'); await q.waitForTimeout(500);
  if (shot) await q.screenshot({path:shot.replace('.png','-14.png'), clip:clip(B)});
- r = await HM('return g'); await q.touchscreen.tap(B.x + (r.GB.x + r.GB.w/2) * B.k, B.y + (r.GB.y + 18) * B.k); await q.waitForTimeout(300); r = await HM('return g');
+ r = await HM('return g'); await q.touchscreen.tap(B.x + (r.GB.x + r.GB.w/2) * B.k, B.y + (r.GB.y + 18) * B.k); await q.waitForTimeout(200); await q.touchscreen.tap(B.x + (r.GB.x + r.GB.w/2) * B.k, B.y + (r.GB.y + 18) * B.k); await q.waitForTimeout(300); r = await HM('return g');
  ok('phone: a tap on End this game ends the paused Wall Rally game, the best of 41 stays', r.st == 'dead' && r.gaveUp && r.rec.wb == 41 && r.rec.wg == 10, [r.st, r.gaveUp, r.rec.wb]);
  await q.waitForTimeout(600); if (shot) await q.screenshot({path:shot.replace('.png','-15.png'), clip:clip(B)});
  ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));

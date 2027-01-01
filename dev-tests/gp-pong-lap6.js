@@ -1,0 +1,144 @@
+// Games Polish, lap 6: Pong (50c). The Pennants for 12 medal points (a look only, `pn` in wl-pong-rec, a second switch on the Medals page), End this game / End this match asks twice.
+const L = require('./lib.js'); const { devices } = require('playwright'); const fs = require('fs');
+(async()=>{ const {b,p,errs,app} = await L.start({ctx:{viewport:{width:1366,height:800}}});
+ let fails = 0, n = 0; const ok = (nm, c, x) => { n++; console.log((c ? 'PASS ' : 'FAIL ') + nm + (c ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
+ const mk = q => s => q.evaluate('(()=>{ const h = window.Arcade._dbg.pong, g = h.gp(); ' + s + ' })()');
+ const H = mk(p), shot = process.argv[2];
+ const open = async (q, a) => { await q.evaluate(a+`.open('pong')`); await q.waitForTimeout(1500); };
+ const box = q => q.evaluate(() => { const w = document.querySelector('[data-gp=pg-wrap]'), r = w.getBoundingClientRect(); return {x:r.left, y:r.top, w:r.width, h:r.height, k:r.width/480}; });
+ const clip = B => ({x:B.x, y:B.y, width:B.w, height:B.h});
+ const card = q => q.evaluate(() => { const c = document.querySelector('[data-gp=pg-card]'); if (!c) return null; const k = c.firstChild, o = c.querySelector('[data-gp=pg-ok]').getBoundingClientRect(), tb = [...c.querySelectorAll('[data-tab]')];
+   const tops = a => [...new Set(a.map(e => Math.round(e.getBoundingClientRect().top)))].length, sw = c.querySelector('[data-gp=pg-autm]'), pn = c.querySelector('[data-gp=pg-penn]'), mp = c.querySelector('[data-gp=pg-mpts]'), gv = c.querySelector('[data-gp=pg-give]');
+   return {sh:k.scrollHeight, ch:k.clientHeight, sw:k.scrollWidth, cw:k.clientWidth, okVis:o.top >= 0 && o.bottom <= innerHeight, emoji:/[^\x00-\x7F]/.test(k.textContent), tabTops:tops(tb), tabCut:tb.filter(e => e.scrollWidth > e.clientWidth + 1).length,
+     pts:mp ? mp.dataset.pts : '', swOpen:sw ? sw.dataset.open : '', swOn:sw ? sw.dataset.on : '', pnOpen:pn ? pn.dataset.open : '', pnOn:pn ? pn.dataset.on : '', pnLive:pn ? !!pn.dataset.live : false, pnTag:pn ? pn.tagName : '', pnTxt:pn ? pn.textContent : '', pic:!!c.querySelector('[data-gp=pg-ppic]'), give:gv ? gv.textContent : '',
+     pnUnder:!!(sw && pn && pn.getBoundingClientRect().top >= sw.getBoundingClientRect().bottom - 1),
+     live:[...c.querySelectorAll('[data-live]')].map(e => e.dataset.gp || (e.dataset.sk ? 'sk-' + e.dataset.sk : e.dataset.bk ? 'bk-' + e.dataset.bk : 'tab-' + e.dataset.tab)).join()}; });
+ const fits = c => c && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.okVis && !c.emoji;
+ const quiet = q => q.evaluate(() => { try { const Q = window.WLQ; localStorage.setItem('wl-wn', Q.WN.v); localStorage.setItem('wl-wn-seen', JSON.stringify(Q.WN.items.map(i => i[1]))); } catch(e) {} document.querySelectorAll('.wlq-ov').forEach(o => o.remove()); });
+ const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=pg-card]'));
+ const lsRaw = q => q.evaluate(() => localStorage.getItem('wl-pong-rec'));
+ const saved = (q, a) => q.evaluate(`JSON.stringify((${a}.P.saves||{})['pong'] || null)`);
+ const tix = (q, a) => q.evaluate(`${a}.P.tickets`);
+ const px = (q, X, Y) => q.evaluate(([X, Y]) => { const c = document.querySelector('[data-gp=pg-wrap] canvas'), d = c.getContext('2d').getImageData(Math.round(X*c.width/480), Math.round(Y*c.height/480), 1, 1).data; return [d[0], d[1], d[2]]; }, [X, Y]);
+ const near = (a, b2) => Math.abs(a[0]-b2[0]) + Math.abs(a[1]-b2[1]) + Math.abs(a[2]-b2[2]) < 40;
+ const GOLD = [226,184,74], RED = [200,85,61], PILL = [246,227,161];
+ const point = 'h.set({serveT:0, ay:60, ball:{x:474, y:400, vx:400, vy:0, sp:0}});', hit = 'h.set({serveT:0, py:240, ball:{x:34, y:240, vx:-300, vy:0}});', park = 'h.set({serveT:5});';
+ const src = fs.readFileSync('games-action.js', 'utf8'), a0 = src.indexOf("A.register('pong'"), blk = src.slice(a0, src.indexOf('\n}});', a0));
+ ok('no emoji or symbol characters in the Pong code', !/[^\x00-\x7F]/.test(blk), (blk.match(/[^\x00-\x7F]/g) || []).slice(0, 5));
+ const wn = await p.evaluate(() => { const W = window.WLQ.WN, it = W.items.find(i => /Pong: the Pennants/.test(i[1])); return {v:W.v, t:it && it[1], x:it && it[2], b:window.WL_BUILD}; });
+ ok("What's New: an item for the Pennants, plain characters", wn.t && /asks twice/.test(wn.t + wn.x) && !/[^\x00-\x7F]/.test(wn.t + wn.x), wn);
+ const tip = await p.evaluate(() => { const s = [...document.scripts].map(x => x.textContent).join('\n'), m = s.match(/pong:'Return off[^']*'/); return m ? m[0] : ''; });
+ ok('the Tips line names the Pennants and the second press', /12 medal points open the Pennants/.test(tip) && /asks twice/.test(tip) && !/[^\x00-\x7F]/.test(tip), tip);
+ // ---- an old record from before lap 6: eleven medal points, the Autumn Table on ----
+ const O = {g:30, w:15, l:15, s:1, bs:3, br:14, so:1, wb:25, wg:5, wl:9, cw:1, cl:5, cg:6, pk:'log', bk:'cone', at:1}, OLD = JSON.stringify(O), OKP = Object.keys({...O, pn:1}).sort().join();
+ await p.evaluate(o => localStorage.setItem('wl-pong-rec', o), OLD);
+ await quiet(p); await open(p, app); await quiet(p);
+ let B = await box(p), r = await H('return g'), c, a;
+ ok('an old record loads unchanged and is not rewritten: 11 medal points, the Pennants shut', r.st == 'ready' && r.md == '322121' && r.mpts == 11 && r.PN_NEED == 12 && !r.pnOpen && !r.pnOn && !r.pnNew && r.atOn && (await lsRaw(p)) == OLD, r);
+ await p.mouse.move(5, 5); await H('h.help(3); return 1'); await p.waitForTimeout(300); c = await card(p);
+ ok('the Medals page fits with two switches; the Pennants one is shut: no button, not a Tab stop, it says when it opens', fits(c) && c.tabTops == 1 && c.pnOpen == '0' && c.pnOn == '0' && !c.pnLive && c.pnTag == 'DIV' && /open at 12 medal points/.test(c.pnTxt) && c.pic && c.pnUnder && c.swOn == '1' && c.live == 'tab-0,tab-1,tab-2,tab-3,pg-autm,pg-ok' && /asks twice\./.test(c.give), c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-1.png'), clip:clip(B)});
+ await p.click('[data-gp=pg-penn]'); await p.waitForTimeout(200); r = await H('return g'); ok('a click on the shut switch does nothing and writes nothing', !r.pnOn && (await lsRaw(p)) == OLD && (await hasCard(p)));
+ await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+ // ---- Pong: a rally of 22 is the twelfth point ----
+ await p.keyboard.press(' '); await p.waitForTimeout(250); await H(park + ' return 1'); await p.waitForTimeout(100);
+ a = await px(p, 262, 16); ok('no pennant on the rail yet', !near(a, GOLD), a);
+ await H(`h.set({rally:21}); ${point} return 1`); await p.waitForTimeout(300); r = await H(park + ' return h.gp()');
+ ok('a rally of 21: silver stays silver, no news', r.me == 1 && r.rec.br == 21 && r.mpts == 11 && !r.pnOn && !r.pops.some(s => /PENNANTS/.test(s)), [r.rec.br, r.mpts, r.pops]);
+ await H(`h.set({rally:22}); ${point} return 1`); await p.waitForTimeout(300); r = await H(park + ' return h.gp()');
+ ok('a rally of 22: GOLD MEDAL: LONG RALLY and NEW: THE PENNANTS in play, put on at once', r.me == 2 && r.rec.br == 22 && r.md == '323121' && r.mpts == 12 && r.pops.includes('GOLD MEDAL: LONG RALLY') && r.pops.includes('NEW: THE PENNANTS') && r.pnOn && r.pnNew && r.pnOpen && !r.atNew && r.newsLine == 'New: Gold medal: Long Rally, and the Pennants', [r.md, r.pops, r.pnOn, r.newsLine]);
+ ok('the record gained only `pn` and it is written at once', JSON.parse(await lsRaw(p)).pn === 1 && Object.keys(JSON.parse(await lsRaw(p))).sort().join() == OKP, await lsRaw(p));
+ a = await px(p, 262, 16); ok('a gold pennant hangs under the top rail', near(a, GOLD), a);
+ a = await px(p, 262, 464); ok('and one stands over the bottom rail', near(a, [251,247,238]) || near(a, GOLD) || near(a, RED), a);
+ if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
+ await H('h.set({serveT:0, py:400, ball:{x:120, y:26, vx:60, vy:-260, sp:0}}); return 1'); await p.waitForTimeout(160); r = await H(park + ' return h.gp()');
+ ok('the ball on the top rail makes the pennants there flutter (the flutter clock starts at the place of the hit)', r.railAge[0] < .5 && Math.abs(r.railX[0] - 125) < 30 && r.railAge[1] > 5, [r.railAge, r.railX]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-3.png'), clip:clip(B)});
+ const t1 = await tix(p, app);
+ await H(`h.set({me:4, ai:1, rally:0}); ${point} return 1`); await p.waitForTimeout(400); r = await H('return g');
+ ok('the match ends as before; the end screen names the medal and the Pennants', r.st == 'dead' && r.rec.w == 16 && r.rec.g == 31 && r.newsLine == 'New: Gold medal: Long Rally, and the Pennants', [r.st, r.rec, r.newsLine]);
+ ok('Pong pays as before', (await tix(p, app)) >= t1, [t1, await tix(p, app)]);
+ await p.waitForTimeout(600); if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
+ await p.waitForTimeout(500); await p.keyboard.press(' '); await p.waitForTimeout(250); r = await H(park + ' return h.gp()');
+ ok('a rematch starts with no news; the Pennants stay', r.st == 'play' && !r.pnNew && r.newsLine == '' && r.pnOn, [r.st, r.newsLine]);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.keyboard.press('g'); await p.waitForTimeout(200); r = await H('return g');
+ ok('G on a paused Pong match: still paused, no question, nothing ended', r.st == 'play' && r.paused && !r.gaveUp && r.askT <= 0 && !r.canGive, [r.st, r.askT]);
+ const sn = await H('h.set({me:1}); return h.snapNow()'); ok('a running Pong match is saved with the same three fields', sn && Object.keys(sn).sort().join() == 'ai,me,mr', sn);
+ await H('h.set({padT:0}); h.resume(); h.set({me:4, ai:1}); ' + point + ' return 1'); await p.waitForTimeout(400);
+ // ---- the switch ----
+ await p.waitForTimeout(900); await H('h.help(3); return 1'); await p.waitForTimeout(300); c = await card(p);
+ ok('the Medals page now: 12 points, the Pennants switch is a button that is on, under the Autumn Table one', fits(c) && c.pts == '12' && c.pnOpen == '1' && c.pnOn == '1' && c.pnLive && c.pnTag == 'BUTTON' && c.pnUnder && c.live == 'tab-0,tab-1,tab-2,tab-3,pg-autm,pg-penn,pg-ok', c);
+ if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
+ await p.click('[data-gp=pg-penn]'); await p.waitForTimeout(300); c = await card(p); r = await H('return g');
+ ok('a click switches the Pennants off and writes it; the Autumn Table stays on', c.pnOn == '0' && c.pnOpen == '1' && !r.pnOn && r.pnOpen && r.atOn && JSON.parse(await lsRaw(p)).pn === 0 && JSON.parse(await lsRaw(p)).at === 1 && fits(c), [c.pnOn, r.pnOn]);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(300); a = await px(p, 262, 16); ok('the pennants are gone from the rail', !near(a, GOLD), a);
+ await p.keyboard.press('h'); await p.waitForTimeout(250); await p.click('[data-tab="3"]'); await p.waitForTimeout(250);
+ for (let i = 0; i < 6; i++) await p.keyboard.press('Tab'); r = await H('return g'); ok('the keyboard reaches the Pennants switch', r.foc == 'pg-penn', r.foc);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(300); c = await card(p); r = await H('return g'); ok('Enter switches them on again and the ring stays on the switch', c.pnOn == '1' && r.pnOn && r.foc == 'pg-penn' && JSON.parse(await lsRaw(p)).pn === 1, [c.pnOn, r.foc]);
+ await p.keyboard.press('Tab'); r = await H('return g'); ok('the next Tab is Got it', r.foc == 'pg-ok', r.foc);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+ // ---- Wall Rally: End this game asks twice ----
+ await p.waitForTimeout(600); await H('h.swap("w"); return 1'); await p.waitForTimeout(250); const t2 = await tix(p, app), wg0 = (await H('return g.rec.wg'));
+ await p.keyboard.press(' '); await p.waitForTimeout(250); await H(`${hit} return 1`); await p.waitForTimeout(120); await H(`${hit} return 1`); await p.waitForTimeout(120); r = await H(park + ' return h.gp()');
+ ok('Wall Rally: two returns are 2 points, the Pennants hang here too', r.mode == 'w' && r.st == 'play' && r.wHits == 2 && r.pnOn, [r.mode, r.wHits]);
+ r = await H('h.pause(); const gv = h.give(), q = h.gp(); return {gv, st:q.st, paused:q.paused, ask:q.askT}');
+ ok('End is refused in the first moment of a pause and does not ask yet', r.gv === false && r.st == 'play' && r.paused && r.ask <= 0, r);
+ await p.waitForTimeout(450); a = await px(p, 142, 372); const a2 = await px(p, 160, 360); ok('the End this game pill is the cream one', near(a2, PILL) && !near(a, RED), [a, a2]);
+ await p.keyboard.press('g'); await p.waitForTimeout(200); r = await H('return g');
+ ok('the first G only asks: the game is still paused, nothing counted', r.st == 'play' && r.paused && !r.gaveUp && r.askT > 2 && r.askT <= 3 && r.rec.wg == wg0, [r.st, r.askT, r.rec.wg]);
+ a = await px(p, 142, 372); ok('the pill grew wide and red', near(a, RED), a);
+ if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
+ await p.waitForTimeout(3100); r = await H('return g'); a = await px(p, 142, 372); ok('after 3 s the question is forgotten and the pill is as before', r.askT <= 0 && r.st == 'play' && r.paused && !near(a, RED), [r.askT, a]);
+ await p.keyboard.press('g'); await p.waitForTimeout(150); await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H(park + ' return h.gp()');
+ ok('going on with the game forgets the question', r.st == 'play' && !r.paused && r.askT <= 0 && !r.gaveUp, [r.st, r.paused, r.askT]);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(450); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g'); ok('a new pause asks afresh', r.paused && r.askT > 0 && r.st == 'play', [r.paused, r.askT]);
+ await p.keyboard.press('h'); await p.waitForTimeout(250); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g'); ok('the card forgets the question and G under it is not counted', r.helpOpen && r.askT <= 0 && r.st == 'play' && r.paused, [r.helpOpen, r.askT, r.st]);
+ await p.keyboard.press('Escape'); await p.waitForTimeout(250); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g'); ok('after the card the next G is the first press again', r.st == 'play' && r.paused && r.askT > 0, [r.st, r.askT]);
+ await p.keyboard.press('g'); await p.waitForTimeout(300); r = await H('return g');
+ ok('the second G ends the Wall Rally game: counted with its 2 points, the best of 25 stays', r.st == 'dead' && r.gaveUp && !r.paused && r.rec.wg == wg0 + 1 && r.rec.wb == 25 && r.wHits == 2 && r.askT <= 0, [r.st, r.gaveUp, r.rec]);
+ ok('Wall Rally paid nothing and saved nothing', (await tix(p, app)) == t2 && (await saved(p, app)) == 'null');
+ // ---- the Champion Match: by mouse ----
+ await p.waitForTimeout(900); await H('h.swap("c"); h.swap("x"); return 1'); await p.waitForTimeout(250); await p.keyboard.press(' '); await p.waitForTimeout(250); await H(park + ' return 1');
+ await p.keyboard.press('Enter'); await p.waitForTimeout(500); r = await H('return g'); const cg0 = r.rec.cg;
+ await p.mouse.click(B.x + 240 * B.k, B.y + (r.GB.y + 18) * B.k); await p.waitForTimeout(250); r = await H('return g');
+ ok('the Champion Match: a click on End this match only asks', r.mode == 'x' && r.st == 'play' && r.paused && r.askT > 0 && !r.gaveUp, [r.mode, r.st, r.askT]);
+ if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
+ await p.mouse.click(B.x + 240 * B.k, B.y + 60 * B.k); await p.waitForTimeout(250); r = await H(park + ' return h.gp()'); ok('a click anywhere else goes on with the match and forgets the question', r.st == 'play' && !r.paused && r.askT <= 0, [r.st, r.paused, r.askT]);
+ await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.mouse.click(B.x + 240 * B.k, B.y + (r.GB.y + 18) * B.k); await p.waitForTimeout(250);
+ await p.mouse.click(B.x + 142 * B.k, B.y + (r.GB.y + 18) * B.k); await p.waitForTimeout(300); r = await H('return g');
+ ok('a second click, on the wide part of the red pill, ends the match: not counted', r.st == 'dead' && r.gaveUp && r.rec.cg == cg0 && r.rec.cw == 1 && r.rec.cl == 5, [r.st, r.gaveUp, r.rec]);
+ ok('the Champion Match paid nothing and saved nothing', (await tix(p, app)) == t2 && (await saved(p, app)) == 'null');
+ // ---- reload ----
+ await p.reload(); await p.waitForTimeout(5000); await quiet(p); await open(p, app); await quiet(p); r = await H('return g');
+ ok('after a reload the records, the medals and the Pennants are back, and nothing is news', r.rec.w == 17 && r.rec.br == 22 && r.md == '323121' && r.mpts == 12 && r.pts0 == 12 && r.pnOn && !r.pnNew && r.atOn && !r.newMds.length && r.rec.pn === 1 && Object.keys(r.rec).sort().join() == OKP, r);
+ a = await px(p, 262, 16); ok('the pennants are drawn after the reload (gold under the start screen)', Math.abs(a[0]-37) + Math.abs(a[1]-102) + Math.abs(a[2]-66) < 8, a);
+ ok('no page errors', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 4));
+ // ---- records that cannot be read ----
+ await p.evaluate(() => localStorage.setItem('wl-pong-rec', '{nonsense'));
+ await p.reload(); await p.waitForTimeout(5000); await quiet(p); await open(p, app); await quiet(p); r = await H('return g');
+ ok('records that cannot be read: no Pennants, nothing written', r.recBad && r.mpts == 0 && !r.pnOn && !r.pnOpen && (await lsRaw(p)) == '{nonsense', [r.recBad, r.mpts]);
+ await H('h.help(3); return 1'); await p.waitForTimeout(250); c = await card(p); ok('the Medals page still fits then, both switches shut', fits(c) && c.pnOpen == '0' && c.swOpen == '0', c && {sh:c.sh, ch:c.ch});
+ await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.evaluate(app + '.open(null)').catch(() => {}); await p.waitForTimeout(400); ok('the unreadable records are still untouched', (await lsRaw(p)) == '{nonsense');
+ await b.close();
+ // ---- an emulated phone: an old record with 18 points: the switch is open but off ----
+ const M = await L.start({ctx:{...devices['iPhone 12']}}); const q = M.p, HM = mk(q);
+ const OLD2 = JSON.stringify({g:40, w:22, l:18, s:0, bs:6, br:25, so:9, wb:41, wg:9, wl:20, cw:6, cl:4, cg:10, pk:'gold', bk:'acorn', at:0});
+ await q.evaluate(o => localStorage.setItem('wl-pong-rec', o), OLD2);
+ await quiet(q); await open(q, M.app); await quiet(q); B = await box(q); r = await HM('return g');
+ ok('phone: 18 points from an old record open the Pennants but leave them off, nothing is announced or written', r.touch && r.mpts == 18 && r.pnOpen && !r.pnOn && !r.pnNew && !r.newMds.length && (await lsRaw(q)) == OLD2, r);
+ for (const i of [0, 1, 2]) { await HM(`h.help(${i}); return 1`); await q.waitForTimeout(300); c = await card(q); ok('phone: page ' + i + ' fits', fits(c) && c.tabTops == 1 && c.tabCut == 0, c && {sh:c.sh, ch:c.ch, sw:c.sw, cw:c.cw}); await q.tap('[data-gp=pg-ok]'); await q.waitForTimeout(250); }
+ await HM('h.help(3); return 1'); await q.waitForTimeout(300); c = await card(q);
+ ok('phone: the Medals page fits with both switches open and off', fits(c) && c.pts == '18' && c.swOpen == '1' && c.swOn == '0' && c.pnOpen == '1' && c.pnOn == '0' && c.pnUnder && c.tabTops == 1, c);
+ await q.tap('[data-gp=pg-penn]'); await q.waitForTimeout(300); c = await card(q); r = await HM('return g');
+ ok('phone: a tap switches the Pennants on; the record gains only `pn`, the Autumn Table stays off', c.pnOn == '1' && c.swOn == '0' && r.pnOn && !r.atOn && JSON.parse(await lsRaw(q)).pn === 1 && JSON.parse(await lsRaw(q)).at === 0 && Object.keys(JSON.parse(await lsRaw(q))).length == Object.keys(JSON.parse(OLD2)).length + 1 && fits(c), [c.pnOn, r.pnOn]);
+ if (shot) await q.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
+ await q.tap('[data-gp=pg-ok]'); await q.waitForTimeout(250); await HM('h.swap("w"); return 1'); await q.waitForTimeout(250); await HM('h.start(); return 1'); await q.waitForTimeout(250); await HM(`${hit} return 1`); await q.waitForTimeout(150); await HM(park + ' h.pause(); return 1'); await q.waitForTimeout(500);
+ r = await HM('return g'); await q.touchscreen.tap(B.x + (r.GB.x + r.GB.w/2) * B.k, B.y + (r.GB.y + 18) * B.k); await q.waitForTimeout(300); r = await HM('return g');
+ ok('phone: the first tap on End this game only asks', r.st == 'play' && r.paused && r.askT > 0 && !r.gaveUp && r.rec.wg == 9, [r.st, r.askT]);
+ if (shot) await q.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
+ await q.touchscreen.tap(B.x + (r.GB.x + r.GB.w/2) * B.k, B.y + (r.GB.y + 18) * B.k); await q.waitForTimeout(300); r = await HM('return g');
+ ok('phone: the second tap ends the game, the best of 41 stays', r.st == 'dead' && r.gaveUp && r.rec.wb == 41 && r.rec.wg == 10, [r.st, r.gaveUp, r.rec.wb]);
+ ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
+ await M.b.close();
+ console.log(fails ? 'FAILED ' + fails + ' of ' + n : 'ALL ' + n + ' PASS'); process.exit(fails ? 1 : 0);
+})();
