@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49p', items:[
+const WN = {v:'2026-12-49q', items:[
+  ['◆', 'The Last Ember: your own village', 'A small island is waiting for you. Menu, then Village: give it a name, pick what stands on every plot, and people move in. Cottages, a bakery, a windmill, a hot spring, even a statue of you.'],
+  ['◆', 'The Last Ember: what your people want', 'They talk, they walk around, and they have wishes. Build what they wish for and they get happier. When your village is big enough, something very pretty happens at night.'],
   ['◆', 'Crate Camp: Redo, walk by tap, Today\'s crate', 'Took back one move too many? Redo (X, or the new button) puts it back. Click or tap a free tile and the camper walks there, leaving footprints. And on the Practice page there is Today\'s crate: one level a day, most days turned round, with 3 stars to earn.'],
   ['◆', 'The Last Ember: life after the story', 'When the Family Saga is done, a new story starts: Small Wings. Your grandchild wants an adventure. Genius Jr. has opened a School for Idiots. And then somebody finds a letter.'],
   ['◆', 'Connect 4: Practice', 'A new Mode under the board: the same rival, but no score. Take back (or Z) lifts your last disc and the answer to it, even after you lose. A yellow sign marks a hole where the rival would win next. A half-played Practice or 2 players round now waits if you change the board.'],

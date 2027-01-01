@@ -28,7 +28,7 @@ export const U = {
   uTime: u(0), uSunDir: u(new THREE.Vector3(0.36, 0.25, -0.9).normalize()), uSunCol: u(new THREE.Color()),
   uZen: u(new THREE.Color()), uHor: u(new THREE.Color()), uGlow: u(new THREE.Color()), uStars: u(0), uSkyMul: u(1),
   uCam: u(new THREE.Vector3()), uFocus: u(new THREE.Vector3()), uHeight: u(null), uNormT: u(null), uLightT: u(null), tA: u(null), tB: u(null), tN3: u(null),
-  uPBR: u(1), uCloudOn: u(1), uWind: u(new THREE.Vector2(9, 4)), uCloudCov: u(0.5), uNight: u(0), uCave: u(0), uIsle: u(-1), uSea: u(0),
+  uPBR: u(1), uCloudOn: u(1), uWind: u(new THREE.Vector2(9, 4)), uCloudCov: u(0.5), uNight: u(0), uCave: u(0), uIsle: u(-1), uSea: u(0), uVil: u(new THREE.Vector3(9e5, 9e5, 0)),
 };
 
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
