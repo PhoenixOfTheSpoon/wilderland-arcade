@@ -88,7 +88,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.waitForTimeout(400); if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
  await p.keyboard.press('h'); await p.waitForTimeout(150); await p.keyboard.press('g'); await p.waitForTimeout(100); r = await H('return g');
  ok('G does nothing under the open card', r.st == 'play' && r.paused && !r.gaveUp); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
- await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');
+ await p.keyboard.press('g'); await p.waitForTimeout(150); await p.keyboard.press('g'); await p.waitForTimeout(150); r = await H('return g');   /* 50b: it asks twice */
  ok('G ends the trial: nothing is counted', r.st == 'over' && r.gaveUp && !r.paused && r.rec.tg == 1 && r.rec.tt == 1900 && !r.end.fin && r.end.why == 'You ended this trial. It is not counted.', {st:r.st, rec:r.rec, end:r.end});
  await p.keyboard.press(' '); await p.waitForTimeout(100); ok('the 0.7 s wait still holds on the TRIAL ENDED screen', (await H('return g.st')) == 'over');
  await p.waitForTimeout(800); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
@@ -99,7 +99,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('a click elsewhere on the pause screen goes on with the trial', r.st == 'play' && !r.paused && !r.gaveUp);
  await H('h.set({countdown:.02}); return 1'); await p.waitForTimeout(150); await p.keyboard.press('Enter'); await p.waitForTimeout(60); await at(p, B, 260, 459); await p.waitForTimeout(100); r = await H('return g');
  ok('a click on the pill in the first moment neither ends nor goes on', r.st == 'play' && r.paused && !r.gaveUp);
- await p.waitForTimeout(400); await at(p, B, 260, 459); await p.waitForTimeout(150); r = await H('return g');
+ await p.waitForTimeout(400); await at(p, B, 260, 459); await p.waitForTimeout(150); await at(p, B, 260, 459); await p.waitForTimeout(150); r = await H('return g');   /* 50b: it asks twice */
  ok('a click on End this trial ends it', r.st == 'over' && r.gaveUp && r.rec.tg == 1);
  await p.waitForTimeout(900);
  // a trial driven to the end still counts
@@ -132,7 +132,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await HZ('h.blur(); return 1'); await z.waitForTimeout(450); r = await HZ('return g');
  ok('phone: leaving the window pauses the trial and it can be ended', r.paused && r.canGive);
  if (shot) await z.screenshot({path:shot.replace('.png','-9.png')});
- await z.touchscreen.tap(BZ.x + 260*BZ.k, BZ.y + 459*BZ.k); await z.waitForTimeout(250); r = await HZ('return g');
+ await z.touchscreen.tap(BZ.x + 260*BZ.k, BZ.y + 459*BZ.k); await z.waitForTimeout(250); await z.touchscreen.tap(BZ.x + 260*BZ.k, BZ.y + 459*BZ.k); await z.waitForTimeout(250); r = await HZ('return g');   /* 50b: it asks twice */
  ok('phone: a tap on End this trial ends it, not counted', r.st == 'over' && r.gaveUp && r.rec.tg == 3, {st:r.st, tg:r.rec.tg});
  ok('no page errors on the phone', !Z.errs.filter(e => !/Failed to load resource/.test(e)).length, Z.errs.filter(e => !/Failed to load resource/.test(e)).slice(0, 4));
  await z.evaluate(Z.app+'.closeAll()'); await z.waitForTimeout(400); await z.evaluate(() => localStorage.setItem('wl-rally-rec', '[1,2'));
