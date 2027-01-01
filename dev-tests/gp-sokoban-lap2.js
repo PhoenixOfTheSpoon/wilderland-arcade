@@ -57,6 +57,7 @@ const L = require('./lib.js'); const { devices } = require('playwright');
  await p.mouse.click(...at(B, r.NB.x + r.NB.w/2, r.NB.y + r.NB.h/2)); await p.waitForTimeout(250); c = await card(p);
  ok('open: night 1 can be played, the others wait', c && !c.lock && !c.wait && c.nl == '1:0,' + Array(11).fill('0:0').join(), c);
  if (shot) await p.screenshot({path:shot.replace('.png','-4.png'), clip:clip(B)});
+ await p.waitForTimeout(250);   /* 49p: the card ignores presses for its first 0.35 s; on a fast machine the click came too early (the test failed on origin/main too) */
  await p.click('[data-nl="0"]'); await p.waitForTimeout(300); r = await H('return g');
  ok('night 1 starts: its own board, the card is gone', r.mode == 'n' && r.st == 'play' && r.lvl == 0 && r.moves == 0 && !r.helpOpen && r.map.join('|') == (await H('return h.lv2()[0].map(s => s.padEnd(7, " ").replace("@", " ")).join("|")')), r);
  ok('Night Camp is never a save', (await H('return h.snapNow()')) === null);
