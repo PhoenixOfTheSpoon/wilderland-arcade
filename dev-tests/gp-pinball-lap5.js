@@ -97,7 +97,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.helpK(1); return 1'); await p.waitForTimeout(450); await p.keyboard.press('g'); await p.waitForTimeout(200); r = await H('return g');
  ok('under the open card G does nothing', r.helpOpen && r.paused && r.st == 'play' && !r.canGive, r);
  await p.keyboard.press('Escape'); await p.waitForTimeout(250); r = await H('return g');
- await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(1000); r = await H('return g');
+ await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(250); /* 50a: it asks twice */ await p.mouse.click(B.x + (r.GB.x + r.GB.w/2)*B.k, B.y + (r.GB.y + r.GB.h/2)*B.k); await p.waitForTimeout(1000); r = await H('return g');
  ok('a click on End this game ends it: not counted, the best it reached stays, nothing paid or saved', r.st == 'over' && r.gaveUp && !r.paused && r.mode == 'm' && r.rec.ng == recA.ng && r.rec.nb == 7100 && (await lsRec(p)).nb == 7100 && (await tixOf(p, app)) == t1 && (await liveOf(p, app)) == live0 && (await savedOf(p, app)) == sv0 && (await p.evaluate(app+'.state.game')) == 'pinball', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
  // ---- Sunset Rush: G on the pause screen ----
@@ -105,7 +105,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Enter'); await p.waitForTimeout(300); await H(`${bump(140, 180 + 24)} return 1`); await p.waitForTimeout(60); await H(park + ' return 1');
  await p.keyboard.press('Enter'); await p.waitForTimeout(550); r = await H('return g'); ok('a rush pauses and can be ended', r.paused && r.canGive && r.mode == 'r', r);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
- await p.keyboard.press('G'); await p.waitForTimeout(1000); r = await H('return g');
+ await p.keyboard.press('G'); await p.waitForTimeout(250); /* 50a: it asks twice */ await p.keyboard.press('G'); await p.waitForTimeout(1000); r = await H('return g');
  ok('G ends the rush: not counted, its best stays, nothing paid or saved, the Pine Pinball records did not move', r.st == 'over' && r.gaveUp && r.mode == 'r' && (r.rec.qg || 0) == (recA.qg || 0) && r.rec.qb == 100 && (await tixOf(p, app)) == t1 && (await savedOf(p, app)) == sv0 && ['bs','bm','tg','ts','mb','g'].every(k => r.rec[k] == recA[k]), r);
  if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.keyboard.press(' '); await p.waitForTimeout(300); r = await H('return g'); ok('Space plays again', r.st == 'play' && r.mode == 'r' && !r.gaveUp && r.score == 0, r);
@@ -141,7 +141,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
   await H2('h.moon(); return 1'); await q.waitForTimeout(250); await q.touchscreen.tap(B2.x + 210*B2.k, B2.y + 300*B2.k); await q.waitForTimeout(350); await H2('h.pause(); return 1'); await q.waitForTimeout(550); r = await H2('return g');
   ok('phone: a paused Moonlight game shows the pill', r.mode == 'm' && r.paused && r.canGive && r.sawTouch, r);
   if (shot) await q.screenshot({path:shot.replace('.png','-p3.png'), clip:clip(B2)});
-  await q.touchscreen.tap(B2.x + (r.GB.x + r.GB.w/2)*B2.k, B2.y + (r.GB.y + r.GB.h/2)*B2.k); await q.waitForTimeout(1000); r = await H2('return g');
+  await q.touchscreen.tap(B2.x + (r.GB.x + r.GB.w/2)*B2.k, B2.y + (r.GB.y + r.GB.h/2)*B2.k); await q.waitForTimeout(250); /* 50a: it asks twice */ await q.touchscreen.tap(B2.x + (r.GB.x + r.GB.w/2)*B2.k, B2.y + (r.GB.y + r.GB.h/2)*B2.k); await q.waitForTimeout(1000); r = await H2('return g');
   ok('phone: a tap on End this game ends it, not counted', r.st == 'over' && r.gaveUp && r.rec.ng == 4, r);
   // records that cannot be read
   await q.evaluate(a2+'.closeAll()'); await q.waitForTimeout(600); await q.evaluate(() => localStorage.setItem('wl-pinball-rec', '[1,2'));
