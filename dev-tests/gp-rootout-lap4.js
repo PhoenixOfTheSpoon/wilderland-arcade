@@ -61,7 +61,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the save has the old fields only', sv && sv.layers.length == 19 && sv.perfects == 2 && Object.keys(sv).sort().join() == 'boss,health,layers,perfects,pulls,rooted,score,seeds,seen', sv && Object.keys(sv));
  await p.reload(); await p.waitForTimeout(2500); await open(p, app); await resume(p); await p.waitForTimeout(700); r = await H('return g');
  ok('after a reload the tower, the perfect count and the medal are back', r.state == 'ready' && r.view[0][0] == 'SAVED TOWER' && r.H == 18 && r.perfects == 2 && r.medT == 2 && r.rec.bh == 18 && r.view[2] == null, r.view);
- const keys = Object.keys(JSON.parse(await lsRaw(p))).sort().join(); ok('the record file gained no field', keys == 'bh,bs,g,miss,p,pk,qb,qg,seen', keys);
+ const keys = Object.keys(JSON.parse(await lsRaw(p))).filter(k => k != 'pr').sort().join(); ok('the record file gained no field (but lap 6\'s best perfect run)', keys == 'bh,bs,g,miss,p,pk,qb,qg,seen', keys);
  // ---- the end screen ----
  await p.keyboard.press(' '); await p.waitForTimeout(200); await H('h.set({health:1}); return 1'); await H('const tp = g.layers[g.layers.length-1]; h.set({sp:NAT, x:tp.x + 400}); h.land(); return 1'); await p.waitForTimeout(200); r = await H('return g');
  ok('the end screen names the medal and the next one and stays above the buttons', r.state == 'dead' && r.view[1].includes('Silver medal. Gold at height 32.') && r.view[2] == 2 && 188 + (r.view[1].length - 1) * (r.view[1].length > 5 ? 20 : 23) <= r.HB.y - 6, r.view);
