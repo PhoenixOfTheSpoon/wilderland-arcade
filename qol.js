@@ -9,7 +9,10 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49h', items:[
+const WN = {v:'2026-12-49i', items:[
+  ['◆', 'The Last Ember: Tekox, level 400', 'ThatOneGuy has a new look: hood, cloak, glowing daggers and far too many knives. And he has a pet. Do not look Medewsa in the eyes.'],
+  ['◆', 'The Last Ember: prank war', '21 pranks, and you never know which one is next. Talk to Tekox to prank him back. Good luck with that.'],
+  ['◆', 'The Last Ember: harder fights', 'Enemies are tougher and aim better, and big bosses slam the ground. Menu, then Settings, has Calm, Normal, Hard and Nightmare.'],
   ['◆', 'The Last Ember: four new evolutions', 'Sky Tyrant at level 32, Sunfire Dragon at 42, Starborn at 54 and Eternal Ember at 70, with a second pair of wings made of light.'],
   ['◆', 'The Last Ember: no more armor on your dragon', 'Armor still makes you stronger, but you do not see it any more.'],
   ['◆', 'The Last Ember: five new islands', 'The world is more than three times as wide. Take a wind road over the sea to a jungle, a frozen mountain, a pirate cove, islands that float in the clouds, and Tekox Island.'],
