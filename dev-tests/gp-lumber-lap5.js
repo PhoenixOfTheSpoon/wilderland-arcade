@@ -59,18 +59,18 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  r = await H('h.pause(); const a = h.give(); return {a, g:h.gp()}'); ok('Give up is refused in the first moment of a pause', r.a === false && r.g.canGive && r.g.st == 'ready' && r.g.paused, r);
  await p.waitForTimeout(450); if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip:clip(B)});
  await p.keyboard.press('h'); await p.waitForTimeout(450); await p.keyboard.press('g'); await p.waitForTimeout(80); r = await H('return g'); ok('G under an open card does nothing', r.helpOpen && r.st == 'ready' && r.paused, r); await p.keyboard.press('Escape'); await p.waitForTimeout(450);
- await p.keyboard.press('g'); await p.waitForTimeout(80); r = await H('return g');
+ await p.keyboard.press('g'); await p.waitForTimeout(80); await p.keyboard.press('g'); await p.waitForTimeout(80); r = await H('return g');   // 49v: Give up asks twice
  ok('G on the pause screen stops the grove game: not counted, the best it reached stays, the New line names the medal and the pile', r.st == 'over' && r.gaveUp && !r.paused && !r.resumed && r.mode == 'g' && r.rec.gg == 4 && r.rec.gb == 65 && r.why == 'You stopped this game' && r.endNew == 'New: Bronze medal: Bird Friend, and the Woodpile', r);
  await p.waitForTimeout(800); if (shot) await p.screenshot({path:shot.replace('.png','-6.png'), clip:clip(B)});
  await p.keyboard.press(' '); await p.waitForTimeout(120); r = await H('return g'); ok('the next press starts a new grove game', r.st == 'play' && r.gPts == 0 && !r.gaveUp && r.mode == 'g', r);
  await H(`h.hold(1); h.set({logs:${Z}, exs:${Z}, gPts:70}); return 1`); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('Shift+G'); r = await H('return g'); ok('G during play does nothing', r.st == 'play' && r.gPts == 71 && r.rec.gb == 71, r);
- await p.keyboard.press('Enter'); await p.waitForTimeout(450); r = await H('return g'); await p.mouse.click(...at(B, r.BK.x + r.BK.w/2, r.BK.y + r.BK.h/2)); await p.waitForTimeout(80); r = await H('return g');
+ await p.keyboard.press('Enter'); await p.waitForTimeout(450); r = await H('return g'); await p.mouse.click(...at(B, r.BK.x + r.BK.w/2, r.BK.y + r.BK.h/2)); await p.waitForTimeout(80); await p.mouse.click(...at(B, r.BK.x + r.BK.w/2, r.BK.y + r.BK.h/2)); await p.waitForTimeout(80); r = await H('return g');
  ok('a click on the Give up pill stops the game too, and the new best of 71 is kept', r.st == 'over' && r.gaveUp && r.rec.gb == 71 && r.rec.gg == 4 && r.mode == 'g', r);
  ok('the grove paid nothing and saved no game', (await tix()) == t0 && (await saved()) == 'null');
  await p.waitForTimeout(800); ok('back to Lumber Jump', (await H('return h.back()')) === true && (await H('return g.mode')) == 'c');
  // Owl Hollow has the same pill
  ok('the hollow opens', (await H('return h.hollow()')) === true); await p.keyboard.press(' '); await p.waitForTimeout(120); await H(`h.hold(1); h.set({logs:${Z}, exs:${Z}}); return 1`); await p.keyboard.press('ArrowLeft');
- await p.keyboard.press('Enter'); await p.waitForTimeout(450); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)}); await p.keyboard.press('g'); await p.waitForTimeout(80); r = await H('return g');
+ await p.keyboard.press('Enter'); await p.waitForTimeout(450); if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)}); await p.keyboard.press('g'); await p.waitForTimeout(80); await p.keyboard.press('g'); await p.waitForTimeout(80); r = await H('return g');
  ok('G stops a paused hollow game, not counted', r.st == 'over' && r.gaveUp && r.mode == 'h' && r.rec.hg == 2 && r.rec.hb == 20, r);
  await p.waitForTimeout(800); await H('return h.back()');
  // the switch
@@ -86,7 +86,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Enter'); await p.waitForTimeout(450); if (shot) await p.screenshot({path:shot.replace('.png','-9.png'), clip:clip(B)});
  await p.evaluate(app+'.closeAll()'); await p.waitForTimeout(800);
  const snap = await saved(); ok('the snapshot has the same seven fields as before', (() => { try { return Object.keys(JSON.parse(snap)).sort().join() == 'hats,logs,score,side,sv,time,v'; } catch(e) { return false; } })(), snap);
- const recNow = JSON.parse(await raw(p)); ok('the record file only gained wp', Object.keys(recNow).sort().join() == 'bs,g,gb,gd,gg,gs,hb,hg,hk,ho,lg,sk,sv,wp' && recNow.g >= 10 && recNow.bs == 76 && recNow.gb == 71 && recNow.hb == 20, recNow);
+ const recNow = JSON.parse(await raw(p)); ok('the record file only gained wp (and rb, the best rhythm, since 49v)', Object.keys(recNow).filter(k => k != 'rb').sort().join() == 'bs,g,gb,gd,gg,gs,hb,hg,hk,ho,lg,sk,sv,wp' && recNow.g >= 10 && recNow.bs == 76 && recNow.gb == 71 && recNow.hb == 20, recNow);
  await p.evaluate(app+'.save && '+app+'.save()').catch(()=>{}); await p.waitForTimeout(6500);
  await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(1200); r = await H('return g');
  ok('after a reload the game waits, the medals and the Woodpile are kept, nothing is announced again', r.st == 'ready' && r.resumed && r.score == 4 && r.logs.join() == '0,0,1,0,-1,0,0,1,0' && r.mdPts == 6 && r.pileOn && r.rec.wp === 1 && !r.newMds.length && !r.ban && !r.banQ.length, r);
@@ -111,7 +111,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the grove opens on the phone', (await HM('return h.grove()')) === true); await q.touchscreen.tap(...at(B, 100, 300)); await q.waitForTimeout(150); await HM(`h.hold(1); h.set({logs:${Z}, exs:${Z}, gPts:0}); return 1`); await q.touchscreen.tap(...at(B, 100, 300)); await q.waitForTimeout(100);
  r = await HM('return g'); await q.touchscreen.tap(...at(B, r.PB.x, r.PB.y)); await q.waitForTimeout(450); r = await HM('return g'); ok('phone: the pause button pauses the grove', r.paused && r.canGive, r);
  if (shot) await q.screenshot({path:shot.replace('.png','-11.png')});
- await q.touchscreen.tap(...at(B, r.BK.x + r.BK.w/2, r.BK.y + r.BK.h/2)); await q.waitForTimeout(100); r = await HM('return g'); ok('phone: a tap on Give up stops the game, the best of 120 stays', r.st == 'over' && r.gaveUp && r.rec.gb == 120 && r.rec.gg == 40, r);
+ await q.touchscreen.tap(...at(B, r.BK.x + r.BK.w/2, r.BK.y + r.BK.h/2)); await q.waitForTimeout(100); await q.touchscreen.tap(...at(B, r.BK.x + r.BK.w/2, r.BK.y + r.BK.h/2)); await q.waitForTimeout(100); r = await HM('return g'); ok('phone: a tap on Give up stops the game, the best of 120 stays', r.st == 'over' && r.gaveUp && r.rec.gb == 120 && r.rec.gg == 40, r);
  await q.waitForTimeout(800); if (shot) await q.screenshot({path:shot.replace('.png','-12.png')});
  ok('no page errors on the phone', !M.errs.filter(e => !/Failed to load resource/.test(e)).length, M.errs.slice(0, 4));
  await M.b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

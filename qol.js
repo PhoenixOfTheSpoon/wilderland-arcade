@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49u', items:[
+const WN = {v:'2026-12-49v', items:[
+  ['◆', 'Lumber Jump: the camp fire', 'Twelve medal points light a camp fire beside the tree. It glows brighter at sunset and by night, and quick chops fan the flame. The Medals page of How to play has its switch, next to the Woodpile. Your best rhythm of quick chops is now kept in your records. Give up in Golden Grove and Owl Hollow asks twice, so one slip cannot end a game.'],
   ['◆', 'Gem Match: Today\'s order and the Garden Tray', 'Gem Match has a new order every day: fill three Gem Orders and the Today page of How to play opens, with stars for the day. Twelve medal points open the Garden Tray, a moss cloth with a flower on every corner. A striped gem now sends a beam along the line it clears, a rainbow ring always counts as a swap you still have, and a fresh tray keeps your special gems.'],
   ['◆', 'Flapper: Snowy Hills and a BEST sign', 'Earn 9 medal points in Flapper and Snowy Hills opens: snow on the hills, the logs and the ground, with falling flakes, on every course. Switch it on or off on the Medals page of How to play, beside the Ribbon Trail. A small BEST sign now hangs on the pair of logs that would beat your record, and the end screen tells you which bird comes next.'],
   ['◆', 'Critter Crossing: Autumn Road', 'Earn 12 medal points in Critter Crossing and the ground turns to autumn: a rust hedge, fallen leaves, two pumpkins and leaves drifting by. A switch on the Medals page turns it off and on. CLOSE CALL pops up when you hop out from under a car or a train just in time. Give up in Train Tracks and Sunset Dash now asks twice, so one slip cannot end a run.'],
