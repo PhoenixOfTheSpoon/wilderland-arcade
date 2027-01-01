@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50h', items:[
+const WN = {v:'2026-12-50i', items:[
+  ['◆', 'Simon Says: the acorn pile', 'The acorns the Squirrel keeps now make a drawn pile beside it: a small one at 25 acorns, a bigger one at 100, and a golden acorn on top at 250. Acorns you already have count. A new Medals button on every start and end screen opens the Medals page in one press.'],
   ['◆', 'Secrets: the last page, pins on show, a careful button', 'Three hidden secrets never had a riddle. Juniper wrote them on the last page of her second book: solve the second book and the button under the picture reads Last page. Solve all three and she signs her painting. The keeper\u2019s pins you have earned are now worn beside the name of the place. And Play the story again asks first, because it locks the six places again (everything you found and earned is kept, as always).'],
   ['◆', 'The Last Ember: Tekox on the roof', 'The first time you meet Tekox, he stands on top of his upside down house, throws five meteor swarms at you, and then tells a joke he should not have told. Have you met him already? Talk to him again on his island.'],
   ['◆', 'Root Out the Corruption: the Nest Box and perfect runs', 'Twelve medal points bring the Nest Box: a bluebird moves in beside your tower, hops at every perfect drop and flies along when the tower grows tall (a switch on the Medals page of How to play; a look only). Three perfect drops in a row are counted on the banner, and your best run is kept with your records. The help card now explains super seeds.'],
