@@ -97,18 +97,18 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('q'); await p.waitForTimeout(60); const f2 = await fit(p); s = await scr(p); await p.keyboard.press('g'); await p.waitForTimeout(60); r = await H('return g');
  ok('its pause screen has End this field and says what it does; inside the first moment G is refused', f2 && f2.btns == 'Go on|End this field' && f2.inside && /End this field \(or G\) leaves it\. It is not counted\./.test(s) && r.paused && r.st == 'play' && !r.gave, {f2, s, st:r.st});
  await wshot('7');
- await p.waitForTimeout(400); await p.keyboard.press('g'); await p.waitForTimeout(200); r = await H('return g'); s = await scr(p); const f3 = await fit(p);
+ await p.waitForTimeout(400); await p.keyboard.press('g'); await p.waitForTimeout(120); await p.keyboard.press('g'); /* 49y: it asks twice */ await p.waitForTimeout(200); r = await H('return g'); s = await scr(p); const f3 = await fit(p);
  ok('G ends the meadow: FIELD LEFT, nothing counted, nothing saved', r.st == 'over' && r.gave && !r.paused && /FIELD LEFT/.test(s) && /It is not counted/.test(s) && r.rec.mp == rec1.mp && (r.rec.mc||0) == (rec1.mc||0) && r.rec.pl == rec1.pl && (await saved(p)) == 'null' && f3.inside, {st:r.st, s, rec:r.rec});
  await wshot('8');
  await p.keyboard.press('Space'); await p.waitForTimeout(200); r = await H('return g'); ok('a held or early Space does not start the next one', r.st == 'over', r.st);
  await p.waitForTimeout(700); await p.keyboard.press('Space'); await p.waitForTimeout(300); await H('return h.lay(' + JSON.stringify(BIG) + ')'); await H('h.act(190)'); r = await H('return g');
  ok('Space then starts a new meadow', r.st == 'play' && r.big && !r.gave && r.opened > 50, r.st);
- await p.click('[data-gp=ms-pause]'); await p.waitForTimeout(450); await p.click('[data-bi="1"]'); await p.waitForTimeout(200); r = await H('return g');
+ await p.click('[data-gp=ms-pause]'); await p.waitForTimeout(450); await p.click('[data-bi="1"]'); await p.waitForTimeout(120); await p.click('[data-bi="1"]'); await p.waitForTimeout(200); r = await H('return g');
  ok('a click on End this field ends it too', r.st == 'over' && r.gave && r.rec.mp == rec1.mp, r.st);
  // End this field: the Daily Field
  await p.waitForTimeout(750); await H('h.back()'); await p.waitForTimeout(150); await H('h.daily()'); await p.waitForTimeout(200); await p.keyboard.press('Space'); await p.waitForTimeout(300); r = await H('return g');
  ok('a Daily Field starts with its open patch', r.daily && r.st == 'play' && r.opened > 0, r.opened);
- await p.keyboard.press('q'); await p.waitForTimeout(450); await p.keyboard.press('G'); await p.waitForTimeout(200); r = await H('return g'); s = await scr(p);
+ await p.keyboard.press('q'); await p.waitForTimeout(450); await p.keyboard.press('G'); await p.waitForTimeout(120); await p.keyboard.press('G'); await p.waitForTimeout(200); r = await H('return g'); s = await scr(p);
  ok('capital G ends the Daily Field: nothing counted', r.st == 'over' && r.gave && /You ended this Daily Field/.test(s) && /Same field again/.test(s) && r.rec.dp == rec1.dp && r.rec.dc == rec1.dc && JSON.stringify(r.rec.dt) == JSON.stringify(rec1.dt), {s, rec:r.rec});
  ok('no tickets from the side fields, and the record file did not change', (await tix()) == t1 && JSON.stringify(r.rec) == JSON.stringify(rec1), r.rec);
  await p.reload(); await p.waitForTimeout(5500); await open(p, app); r = await H('return g');
@@ -133,7 +133,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await q.tap('[data-gp=gotit]'); await q.waitForTimeout(250); await q.tap('[data-gp=ms-mode]'); await q.waitForTimeout(300); await q.tap('[data-bi="0"]'); await q.waitForTimeout(300); await HM('return h.lay(' + JSON.stringify(BIG) + ')'); await HM('h.act(190)'); r = await HM('return g');
  ok('phone: a Big Meadow with flowers', r.big && r.st == 'play' && r.flN > 0, r.flN);
  await wshot('11', q);
- await q.tap('[data-gp=ms-pause]'); await q.waitForTimeout(450); s = await scr(q); r = await fit(q); await q.tap('[data-bi="1"]'); await q.waitForTimeout(250); const g2 = await HM('return g');
+ await q.tap('[data-gp=ms-pause]'); await q.waitForTimeout(450); s = await scr(q); r = await fit(q); await q.tap('[data-bi="1"]'); await q.waitForTimeout(150); await q.tap('[data-bi="1"]'); await q.waitForTimeout(250); const g2 = await HM('return g');
  ok('phone: the pause screen names End this field without a key, and a tap ends the meadow uncounted', /End this field leaves it\./.test(s) && !/or G/.test(s) && r.inside && g2.st == 'over' && g2.gave && g2.rec.mp == 4, {s, st:g2.st});
  ok('no page errors (phone)', M.errs.filter(e => !/Failed to load resource/.test(e)).length == 0, M.errs);
  await M.b.close();

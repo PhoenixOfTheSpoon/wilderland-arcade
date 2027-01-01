@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49x', items:[
+const WN = {v:'2026-12-49y', items:[
+  ['◆', 'Minesweeper: the Stone Path', 'Twelve medal points turn the opened tiles into paving stones (a switch on the Medals page of How to play; a look only). A number now gets a red ring when it has more flags around it than it says. End this field in the Big Meadow and the Daily Field asks once more before it stops the field.'],
   ['◆', 'Memory Match: the Medal card back and a big table for two', 'Twelve medal points open a seventh card back, the Medal (pick it on the How to play card). Two finished Two Players games open a big table of 30 cards, where someone always wins: switch it on the Two Players page. End the walk and End the game ask once more before they stop, and B pauses on a computer.'],
   ['◆', 'Maze Muncher: the Robin', 'Twelve medal points bring a robin to the wooden gate (a switch on the Medals page of How to play). Give up in the Orchard and Lantern Mazes asks once more before it stops the game, and the records count your best chain of blue ghosts on one berry.'],
   ['◆', 'Lumber Jump: the camp fire', 'Twelve medal points light a camp fire beside the tree. It glows brighter at sunset and by night, and quick chops fan the flame. The Medals page of How to play has its switch, next to the Woodpile. Your best rhythm of quick chops is now kept in your records. Give up in Golden Grove and Owl Hollow asks twice, so one slip cannot end a game.'],
