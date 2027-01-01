@@ -1,6 +1,6 @@
 // Fire that really burns: trees, houses, market stalls and grass catch light, spread, collapse and later grow or get rebuilt.
 import * as THREE from 'three';
-import { Z, WORLD, U, clamp, LAKE } from './core.js';
+import { Z, WORLD, PAGE, ISLES, isleAt, U, clamp, LAKE } from './core.js';
 import { height, lakeD } from './terrain.js';
 import { roofAt, stamp, HOUSES, ROCKS } from './city.js';
 import { KIND } from './particles.js';
@@ -8,14 +8,16 @@ import { sfx } from './audio.js';
 import { ui } from './ui.js';
 const S = 1024, C = 24, FIRE = [1, .36, .07], rand = (a, b) => a + Math.random() * (b - a);
 // scorch map (one texel is about six metres) and one burn value per building
-const px = new Uint8Array(S * S), active = new Map(), ht = new Float32Array(2048);
-const bt = new THREE.DataTexture(px, S, S, THREE.RedFormat, THREE.UnsignedByteType); bt.magFilter = bt.minFilter = THREE.LinearFilter; bt.unpackAlignment = 1; bt.needsUpdate = true; U.uBurnT = { value: bt };
-const hx = new THREE.DataTexture(ht, 2048, 1, THREE.RedFormat, THREE.FloatType); hx.needsUpdate = true; U.uHouseT = { value: hx };
+const SH = S * 1.5, px = new Uint8Array(S * SH), active = new Map(), ht = new Float32Array(4096);
+const bt = new THREE.DataTexture(px, S, SH, THREE.RedFormat, THREE.UnsignedByteType); bt.magFilter = bt.minFilter = THREE.LinearFilter; bt.unpackAlignment = 1; bt.needsUpdate = true; U.uBurnT = { value: bt };
+const hx = new THREE.DataTexture(ht, 4096, 1, THREE.RedFormat, THREE.FloatType); hx.needsUpdate = true; U.uHouseT = { value: hx };
 // each breath has its own colour of flame
 const COL = { fire: FIRE, frost: [.25, .62, 1.2], storm: [.62, .35, 1.3], poison: [.4, 1, .1], lava: [1.25, .22, .03], shadow: [.5, .14, 1] };
 export class Burn {
   constructor(pt, trees) { this.pt = pt; this.grid = new Map(); this.fires = []; this.gone = []; this.hot = []; this.dirty = 0; this.tm = 0; for (const t of trees.concat(ROCKS)) { t.s = 0; t.h = 0; const k = (Math.floor(t.x / C) + 500) * 1000 + Math.floor(t.z / C) + 500; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(t); } HOUSES.forEach(h => { h.s = 0; h.h = 0; }); this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.stats = { trees: 0, houses: 0 }; }
-  scorch(x, z, r, a = 255) { if (Z.on) return; const cx = (x / WORLD + .5) * S, cz = (z / WORLD + .5) * S, R = r / WORLD * S; for (let j = Math.floor(cz - R); j <= cz + R; j++) for (let i = Math.floor(cx - R); i <= cx + R; i++) { if (i < 0 || j < 0 || i >= S || j >= S) continue; const d = Math.hypot(i + .5 - cx, j + .5 - cz) / Math.max(R, .7); if (d > 1) continue; const k = j * S + i, v = Math.max(active.get(k) || 0, a * (1 - d * d * .7)); active.set(k, v); px[k] = v; } this.dirty = 1; }
+  scorch(x, z, r, a = 255) { if (Z.on) return; let cx = (x / WORLD + .5) * S, cz = (z / WORLD + .5) * S, i0 = 0, j0 = 0, i1 = S, j1 = S; const R = r / WORLD * S, I = isleAt(x, z); if (I) { if (U.uIsle.value !== I.i) return; cx = (x - I.x0) / PAGE * 512; cz = (z - I.z0) / PAGE * 512 + S; j0 = S; i1 = 512; j1 = SH; } else if (Math.abs(x) > 3000 || Math.abs(z) > 3000) return; for (let j = Math.floor(cz - R); j <= cz + R; j++) for (let i = Math.floor(cx - R); i <= cx + R; i++) { if (i < i0 || j < j0 || i >= i1 || j >= j1) continue; const d = Math.hypot(i + .5 - cx, j + .5 - cz) / Math.max(R, .7); if (d > 1) continue; const k = j * S + i, v = Math.max(active.get(k) || 0, a * (1 - d * d * .7)); active.set(k, v); px[k] = v; } this.dirty = 1; }
+  // a new island uses the same piece of the scorch map, so it starts clean
+  land(i) { if (U.uIsle.value === i) return; U.uIsle.value = i; for (const k of [...active.keys()]) if (k >= S * S) { active.delete(k); px[k] = 0; } this.dirty = 1; }
   near(x, z, r, f) { for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) for (let j = Math.floor((z - r) / C); j <= Math.floor((z + r) / C); j++) { const c = this.grid.get((i + 500) * 1000 + j + 500); if (c) for (const t of c) if ((t.x - x) ** 2 + (t.z - z) ** 2 < r * r) f(t); } }
   // heat everything around a point; frost puts fires out instead
   heat(p, r, k, el) { if (Z.on) return; this.el = el; if (el == 'lava') k *= 2.6; 

@@ -1,11 +1,24 @@
 // Shared constants, uniforms, noise and the PBR material factory used by every other module.
 import * as THREE from 'three';
 export const WORLD = 6000, N = 1024, CELL = WORLD / N;
+// The known land is one page of 6000 m. Every island far out at sea has a page of its own (3000 m), so the world can be huge and stay fast.
+export const PN = 512, PAGE = PN * CELL, EDGE = 11200, AW = 1026, AH = 1025 + 3 * 513;
+const at = v => Math.round(v / CELL) * CELL;
+export const ISLES = [
+  { k: 'jungle', n: 'Mossfang Island', d: 'A hot, green jungle around an old temple', x: at(6600), z: at(3300), c: '#7fd66b' },
+  { k: 'ice', n: 'Frosthorn', d: 'Glaciers, yetis and lights in the sky', x: at(-1700), z: at(-7400), c: '#a8e4ff' },
+  { k: 'pirate', n: 'Crookhook Cove', d: 'Pirates, cannons and buried treasure', x: at(-6700), z: at(2300), c: '#ffb257' },
+  { k: 'sky', n: 'The Cloudsteps', d: 'Islands that float in the clouds', x: at(5600), z: at(-5200), c: '#ffd9f2' },
+  { k: 'tekox', n: 'Tekox Island', d: 'That one guy lives here', x: at(500), z: at(7600), c: '#d08bff' }];
+ISLES.forEach((o, i) => { o.i = i; o.x0 = o.x - PAGE / 2; o.z0 = o.z - PAGE / 2; o.ax = (i % 2) * 513; o.ay = 1025 + (i >> 1) * 513; });
+export const isleAt = (x, z) => { if (x > -3000 && x < 3000 && z > -3000 && z < 3000) return null; for (const o of ISLES) if (Math.abs(x - o.x) <= PAGE / 2 && Math.abs(z - o.z) <= PAGE / 2) return o; return null; };
+export const isle = k => ISLES.find(o => o.k == k);
 export const CITY = { x: 0, z: 0, y: 74, r: 235 };
 export const LAKE = { x: 30, z: 500, rx: 330, rz: 235, y: 62 };
 export const FORT = { x: 330, z: -1010, y: 68, r: 150 };
 // when the player is inside a dungeon, Z.on replaces the ground, walls and water
-export const Z = { on: null };
+// Z.low: you are flying below the floating islands, so they are a roof and not the ground
+export const Z = { on: null, low: 0 };
 export const VOLCANO = { x: 1080, z: 480, r: 620, h: 560 };
 
 const u = v => ({ value: v });
@@ -13,7 +26,7 @@ export const U = {
   uTime: u(0), uSunDir: u(new THREE.Vector3(0.36, 0.25, -0.9).normalize()), uSunCol: u(new THREE.Color()),
   uZen: u(new THREE.Color()), uHor: u(new THREE.Color()), uGlow: u(new THREE.Color()), uStars: u(0), uSkyMul: u(1),
   uCam: u(new THREE.Vector3()), uFocus: u(new THREE.Vector3()), uHeight: u(null), uNormT: u(null), uLightT: u(null), tA: u(null), tB: u(null), tN3: u(null),
-  uPBR: u(1), uCloudOn: u(1), uWind: u(new THREE.Vector2(9, 4)), uCloudCov: u(0.5), uNight: u(0), uCave: u(0),
+  uPBR: u(1), uCloudOn: u(1), uWind: u(new THREE.Vector2(9, 4)), uCloudCov: u(0.5), uNight: u(0), uCave: u(0), uIsle: u(-1),
 };
 
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -55,15 +68,22 @@ vec3 skyColor(vec3 d){
 }`;
 export const GLSL_WORLD = /* glsl */`
 uniform highp sampler2D uHeight; uniform sampler2D uNormT,uLightT; uniform highp sampler3D tN3; uniform vec2 uWind; uniform float uCloudOn,uCloudCov; uniform vec3 uCam;
-const float WORLD=${WORLD}.; const float CELL=${CELL.toFixed(6)};
-float terrainH(vec2 p){ vec2 g=clamp(p/CELL+${N / 2}.,vec2(0.),vec2(${N}.)-.001); ivec2 i=ivec2(g); vec2 f=g-vec2(i);
+const float WORLD=${WORLD}.; const float CELL=${CELL.toFixed(6)}; uniform int uIsle;
+const vec4 PG[${ISLES.length}]=vec4[${ISLES.length}](${ISLES.map(o => `vec4(${o.x0.toFixed(4)},${o.z0.toFixed(4)},${o.ax}.,${o.ay}.)`).join()});
+// which page a place is on: -1 the known land, -2 open sea, 0.. an island
+int pageOf(vec2 p){ if(abs(p.x)<3000.01&&abs(p.y)<3000.01)return -1; for(int i=0;i<${ISLES.length};i++){ vec2 q=p-PG[i].xy; if(q.x>-.01&&q.y>-.01&&q.x<${PAGE}.01&&q.y<${PAGE}.01)return i; } return -2; }
+vec2 gcell(vec2 p){ int i=pageOf(p); if(i==-1)return clamp(p/CELL+${N / 2}.,vec2(0.),vec2(${N}.)-.001); if(i<0)return vec2(0.); return clamp((p-PG[i].xy)/CELL,vec2(0.),vec2(${PN}.)-.001)+PG[i].zw; }
+vec2 wuv(vec2 p){ return (gcell(p)+.5)/vec2(${AW}.,${AH}.); }
+// the scorch map holds the known land and the island you are on
+vec2 buv(vec2 p){ int i=pageOf(p); if(i==-1)return (p/WORLD+.5)*vec2(1.,.6666667); if(i<0||i!=uIsle)return vec2(.8,.95); return (p-PG[i].xy)/${PAGE}.*vec2(.5,.3333333)*.998+vec2(0.,.6675); }
+float terrainH(vec2 p){ vec2 g=gcell(p); ivec2 i=ivec2(g); vec2 f=g-vec2(i);
  float a=texelFetch(uHeight,i,0).r,b=texelFetch(uHeight,i+ivec2(1,0),0).r,c=texelFetch(uHeight,i+ivec2(0,1),0).r,d=texelFetch(uHeight,i+ivec2(1,1),0).r;
  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 float cloudMap(vec2 p){ vec2 q=(p+uWind*uTime)*.000165; float n=texture(tN3,vec3(q,.37)).b*.62+texture(tN3,vec3(q*2.7+.3,.71)).b*.38; return n; }
 float cloudShadow(vec3 p,vec3 s){ vec2 q=p.xz+s.xz/max(s.y,.2)*max(800.-p.y,0.); return 1.-.6*uCloudOn*smoothstep(.56-uCloudCov*.16,.72-uCloudCov*.12,cloudMap(q)); }
 // height a point needs to be above to see the sun over the mountains (baked per time of day)
-float sunVis(vec3 p,vec3 s){ vec2 uv=p.xz/WORLD+.5; float k=1.; if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.) k=smoothstep(-2.,16.,p.y-texture(uLightT,uv).r); return k*cloudShadow(p,s); }
-float terrAO(vec2 p){ vec2 uv=p/WORLD+.5; return texture(uLightT,clamp(uv,0.,1.)).g; }
+float sunVis(vec3 p,vec3 s){ int pi=pageOf(p.xz); float k=1.; vec2 uv=wuv(p.xz); if(pi>-2&&(pi!=3||p.y>380.)) k=smoothstep(-2.,16.,p.y-texture(uLightT,uv).r); return k*cloudShadow(p,s); }
+float terrAO(vec2 p){ return texture(uLightT,wuv(p)).g; }
 `;
 
 // MeshStandardMaterial with our own surface code: `surf` fills alb, rgh, met, N (world), emi, ao.

@@ -9,7 +9,10 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49f', items:[
+const WN = {v:'2026-12-49g', items:[
+  ['◆', 'The Last Ember: five new islands', 'The world is more than three times as wide. Take a wind road over the sea to a jungle, a frozen mountain, a pirate cove, islands that float in the clouds, and Tekox Island.'],
+  ['◆', 'The Last Ember: that one guy', 'Every island has its own people, story, boss, monsters, race and six treasure chests. Nobody has ever beaten Tekox. Sleep well in your den.'],
+  ['◆', 'The Last Ember: family moments', 'Find the lookout on every island and sit down with your family. Press M for the new map of the whole world.'],
   ['◆', 'The Last Ember: calmer sounds', 'Wings, wind and fire breath are much softer now, and nothing keeps making noise when a cutscene or a menu starts.'],
   ['◆', 'The Last Ember: The Family Saga', 'Nine new chapters after The Stolen Ember. Meet the evil wizard Genius and his Idiots, find lost relatives, bring back a child who ran away, and learn where you come from. Bring a handkerchief.'],
   ['◆', 'The Last Ember: huge skill trees', 'You, your partner and every child now have a tree with 100 skills each. Drag to look around, and use + and - to change the size.'],

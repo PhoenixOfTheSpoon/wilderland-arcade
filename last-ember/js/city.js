@@ -13,7 +13,7 @@ function reg(g, x, z, y, ry, w, d, top, roof, o = {}) { const id = nid++; g.hid 
 const unreg = g => { g.hid = [0, 0]; };
 const grids = [{ x: -300, z: -300, w: 300, h: 560, a: grid }, { x: FORT.x - 190, z: FORT.z - 190, w: 190, h: 190, a: new Float32Array(190 * 190).fill(-999) }];
 export function stamp(x, z, ry, w, d, top, force) { const c = Math.cos(ry), s = Math.sin(ry), e = Math.hypot(w, d) / 2 + 2; for (const G of grids) for (let b = Math.floor((z - e - G.z) / 2); b <= (z + e - G.z) / 2; b++) for (let a = Math.floor((x - e - G.x) / 2); a <= (x + e - G.x) / 2; a++) { if (a < 0 || b < 0 || a >= G.w || b >= G.h) continue; const px = a * 2 + 1 + G.x - x, pz = b * 2 + 1 + G.z - z, u = px * c - pz * s, v = px * s + pz * c; if (Math.abs(u) <= w / 2 + 1 && Math.abs(v) <= d / 2 + 1) { const k = b * G.w + a; if (force || top > G.a[k]) G.a[k] = top; } } }
-export function roofAt(x, z) { if (Z.on) return Z.on.roof(x, z); if (Math.hypot(x, z - 172) < 33.5) return CITY.y + .4; for (const G of grids) { const a = Math.floor((x - G.x) / 2), b = Math.floor((z - G.z) / 2); if (a >= 0 && b >= 0 && a < G.w && b < G.h) return G.a[b * G.w + a]; } return -999; }
+export function roofAt(x, z) { if (Z.on) return Z.on.roof(x, z); if (Z.low) return -999; if (Math.hypot(x, z - 172) < 33.5) return CITY.y + .4; for (const G of grids) { const a = Math.floor((x - G.x) / 2), b = Math.floor((z - G.z) / 2); if (a >= 0 && b >= 0 && a < G.w && b < G.h) return G.a[b * G.w + a]; } return -999; }
 
 const WHITE = [1, 1, 1], WARM = [1.7, 1.55, 1.3];
 function win(g, x, y, z, w, h, side, arch, em = 5) { // side: 0 front(+z) 1 back 2 right(+x) 3 left
@@ -138,3 +138,5 @@ export function buildDungeon(theme) {
   const e = C[0]; g.mat(L.plaster, .2, [1.2, 1.6, 2], 6); g.push(e.x, Y, e.z + T * 1.42); for (let i = 0; i < 20; i++) { const p = i / 20 * 6.283, q = (i + 1) / 20 * 6.283; g.tri([0, 6, 0], [Math.cos(q) * 4.5, 6 + Math.sin(q) * 5.4, 0], [Math.cos(p) * 4.5, 6 + Math.sin(p) * 5.4, 0]); } g.pop();
   const isOpen = (x, z) => open.has(K(Math.round(x / T) + 7, Math.round(z / T) + 7)); return { mesh: new THREE.Mesh(g.build(), buildMat()), rooms: C, torches, vents, open, n, T, y: Y, ceil: H, c: S.c, isOpen, clear: (x, z, m) => isOpen(x + m, z) && isOpen(x - m, z) && isOpen(x, z + m) && isOpen(x, z - m), roof: (x, z) => isOpen(x, z) ? -999 : Y + 60 };
 }
+
+export { reg, unreg, house, tower, hall, gable, lamp, cren, win, grids };
