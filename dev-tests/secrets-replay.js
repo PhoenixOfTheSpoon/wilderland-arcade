@@ -7,7 +7,7 @@ const L = require('./lib.js');
  for (const id of ids) { await p.evaluate(i => window.Arcade._secrets.solve(i), id); await skip(); }
  await p.waitForTimeout(300); let r = await p.evaluate(app + '.P'); const S1 = await p.evaluate(() => window.Arcade._secrets.get()); const plays1 = r.played.secrets || 0, tix1 = r.tickets, best1 = r.best.secrets || 0;
  ok('first time through: all six solved, the story is done, and the paid puzzles counted as games', S1.done && Object.keys(S1.solved).length == 6 && plays1 >= 6, {plays1, best1});
- await p.evaluate(() => { const bt = [...document.querySelectorAll('button')].find(x => /Play the story again/.test(x.textContent)); bt && bt.click(); }); await p.waitForTimeout(300); await skip();
+ await p.evaluate(() => { const bt = [...document.querySelectorAll('button')].find(x => /Play the story again/.test(x.textContent)); if (bt) { bt.click(); bt.click(); } }); await p.waitForTimeout(300); await skip();
  let S2 = await p.evaluate(() => window.Arcade._secrets.get()); ok('"Play the story again" starts the story over and keeps what was paid', !S2.done && Object.keys(S2.solved).length == 0 && S2.paid.finale == 1, {solved:Object.keys(S2.solved).length});
  for (const id of ids) { await p.evaluate(i => window.Arcade._secrets.solve(i), id); await skip(); }
  await p.waitForTimeout(300); r = await p.evaluate(app + '.P'); S2 = await p.evaluate(() => window.Arcade._secrets.get());

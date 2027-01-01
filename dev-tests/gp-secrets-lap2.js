@@ -79,7 +79,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  const before = await G(p, 'return S;');
  await p.reload(); await p.waitForTimeout(5000); await open(p, app); r = await G(p, 'return {S, st};');
  ok('after a reload the rounds, the story and the tickets are as they were', JSON.stringify(r.S.r2) == JSON.stringify(before.r2) && r.st.r2 == 6 && JSON.stringify(r.S.paid) == JSON.stringify(before.paid) && JSON.stringify(r.S.secrets) == JSON.stringify(before.secrets) && r.S.done && (await money(p)) == m1, {m1, m2:await money(p), a:r.S.r2, b:before.r2, st:r.st});
- await p.evaluate(() => [...document.querySelectorAll('[data-gp=se-wrap] button')].find(x => /Play the story again/.test(x.textContent)).click()); await p.waitForTimeout(200);
+ await p.evaluate(() => (b => { b.click(); b.click(); })(document.querySelector('[data-gp=se-again]'))   /* 50h: it asks first */); await p.waitForTimeout(200);
  r = await G(p, 'return {S, st, b:!!$("se-r2")};'); ok('"Play the story again" keeps the rounds and the way into them', !r.S.done && r.st.r2 == 6 && r.st.r2Open && r.b && JSON.stringify(r.S.paid) == JSON.stringify(before.paid), r.st);
  await p.reload(); await p.waitForTimeout(5000); await open(p, app); r = await G(p, 'return st;'); ok('and they are still there after another reload', r.r2 == 6 && r.r2Open, r);
  const e1 = errs.filter(e => !/ERR_FAILED|Failed to load/.test(e)); ok('no page errors (desktop)', e1.length == 0, e1.slice(0, 3)); await b.close();

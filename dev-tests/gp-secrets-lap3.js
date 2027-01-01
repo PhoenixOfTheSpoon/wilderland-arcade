@@ -71,7 +71,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.evaluate(() => { window.Arcade.lowFx = true; window.Arcade._secrets.view(3); }); r = await G(p, 'const svg = $("se-wrap").querySelector("svg[viewBox=\\"0 0 480 300\\"]"); return {a:svg.querySelectorAll("animate, animateTransform").length, octo:svg.innerHTML.includes("#c77ab0"), marks:$$("se-ckmark").length};'); ok('Animations off: nothing moves, the new things are still drawn', r.a == 0 && r.octo && r.marks == 4, r); await p.evaluate(() => { window.Arcade.lowFx = false; });
  // ---- play the story again keeps the list; reload keeps it ----
  const before = await G(p, 'return S;');
- await p.evaluate(() => [...document.querySelectorAll('[data-gp=se-wrap] button')].find(x => /Play the story again/.test(x.textContent)).click()); await p.waitForTimeout(150); await read(p);
+ await p.evaluate(() => (b => { b.click(); b.click(); })(document.querySelector('[data-gp=se-again]'))   /* 50h: it asks first */); await p.waitForTimeout(150); await read(p);
  r = await G(p, 'return {S, st, b:$("se-ck") && $("se-ck").textContent};'); ok('Play the story again keeps the checklist (and the attic list stays open)', Object.keys(r.S.ck).length == 24 && r.st.ck == 24 && r.b == 'Checklist 4/4' && !r.S.solved.attic && JSON.stringify(r.S.paid) == JSON.stringify(before.paid) && JSON.stringify(r.S.secrets) == JSON.stringify(before.secrets), r.st);
  await p.evaluate(app + '.unmountGame && 0'); await p.keyboard.press('Escape'); await p.waitForTimeout(600);
  await p.reload(); await p.waitForTimeout(5000); await open(p, app); r = await G(p, 'return {S, st, marks:$$("se-ckmark").length};');

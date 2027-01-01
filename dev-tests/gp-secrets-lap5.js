@@ -62,21 +62,21 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  let last = '';
  for (let i = 2; i < 12; i++) { const cur = (await G(q, 'return st.cur2;')).split(':'); await go(q, cur[0]); await click(q, 'button[data-sec=' + cur[1] + ']'); await q.waitForTimeout(450); last = await said(q); }
  r = await G(q, 'return {S, st, bar:$("se-rdbar").dataset.on, btn:$("se-rd").textContent};');
- ok('all twelve solved: the hunt ends by itself and the talk points to the painting', r.st.rd2 == 12 && !r.st.hunt && r.bar == '0' && /Second book 12\/12/.test(r.btn) && /last riddle of the second book/.test(last) && /painted something/.test(last) && r.st.cur2 == '', {last, st:r.st});
+ ok('all twelve solved: the hunt ends by itself and the talk points to the painting', r.st.rd2 == 12 && !r.st.hunt && r.bar == '0' && /Last page 0\/3/.test(r.btn) && /last riddle of the second book/.test(last) && /painted something/.test(last) && r.st.cur2 == '', {last, st:r.st});
  const S1 = r.S, strip = o => JSON.stringify({...o, rd:0, rd2:0, ck:0, secrets:0, paid:0});
  ok('the save only gained: story, bag, rounds, clock and loops are as they were; every old key is still there', strip(S1) == strip(S0) && Object.keys(S1.rd2).length == 12 && Object.keys(S1).filter(k => !(k in S0)).join() == 'rd2' && ['secrets','paid','rd','ck'].every(k => Object.keys(S0[k]).every(x => S1[k][x] == S0[k][x])), {extra:Object.keys(S1).filter(k => !(k in S0))});
  { const pl1 = JSON.parse(await played(q, F.app))[0] | 0, newSec = Object.keys(S1.paid).filter(k => /^s_/.test(k) && !S0.paid[k]).length; ok('games counted since the book began = the secrets that were newly found and paid (as before this build); a solved riddle counts none', pl1 - (JSON.parse(pl0)[0] | 0) == newSec && newSec == 11, {pl0, pl1, newSec}); }
  r = await G(q, 'return {paidNew:Object.keys(S.paid).filter(k => !/^(p_|s_|finale$|allsecrets$)/.test(k))};'); ok('nothing new is ever paid: the only payments are the old ones (places, secrets, endings)', r.paidNew.length == 0, r);
- await click(q, '[data-gp=se-rd]'); r = await G(q, 'return st;'); ok('with both books done the button only says so', !r.hunt && /both of Juniper.s books, all 24/.test(r.talk), r); await read(q);
+ await click(q, '[data-gp=se-rd]'); r = await G(q, 'return st;'); ok('with both books done the button starts the last page (50h)', r.hunt && /Last page, riddle 1 of 3 is above/.test(r.talk), r); await read(q); await click(q, '[data-gp=se-rdstop]'); await read(q);
  await q.keyboard.press('h'); await q.waitForTimeout(450); await click(q, '[data-gp=se-tab3]'); await q.waitForTimeout(200);
  r = await G(q, 'const c = $("se-card"), pa = $("se-paint"), k = pa.getBoundingClientRect(), w = c.getBoundingClientRect(); return {paint:pa.dataset.on, blur:pa.querySelector("svg").style.filter, w:Math.round(k.width), inW:k.left >= w.left && k.right <= w.right + 1, text:pa.querySelector("text").textContent, go:!!$("se-rdgo"), on:$$("se-rd2row").filter(e => e.dataset.on == "1").length, fit:c.scrollWidth <= c.clientWidth + 1, sum:$("se-rd2sum").textContent};');
- ok('the Riddles page shows Juniper\'s painting, twelve answers and no start button', r.paint == '1' && !r.blur && r.w > 200 && r.inW && /THANK YOU, KEEPER/.test(r.text) && !r.go && r.on == 12 && r.fit && /painted you a picture/.test(r.sum), r);
+ ok('the Riddles page shows Juniper\'s painting, twelve answers and (50h) the start button of the last page', r.paint == '1' && !r.blur && r.w > 200 && r.inW && /THANK YOU, KEEPER/.test(r.text) && r.go && r.on == 12 && r.fit && /painted you a picture/.test(r.sum), r);
  await q.evaluate(() => document.querySelector('[data-gp=se-paint]').scrollIntoView()); if (shot) await q.locator('[data-gp=se-wrap]').screenshot({path:shot + '/l5-paint.png'}); if (shot) await q.locator('[data-gp=se-paint]').screenshot({path:shot + '/l5-paint-only.png'});
  await q.keyboard.press('Escape');
- await q.evaluate(() => [...document.querySelectorAll('[data-gp=se-wrap] button')].find(x => x.textContent == 'Play the story again').click()); await q.waitForTimeout(200); await read(q);
+ await q.evaluate(() => (b => { b.click(); b.click(); })(document.querySelector('[data-gp=se-again]'))   /* 50h: it asks first */); await q.waitForTimeout(200); await read(q);
  r = await G(q, 'return {S, st};'); ok('"Play the story again" keeps the second book', Object.keys(r.S.rd2).length == 12 && r.st.rd2Open && r.st.rd2 == 12 && !r.S.done && Object.keys(r.S.rd).length == 12, r.st);
  await q.reload(); await q.waitForTimeout(5000); await open(q, F.app); r = await G(q, 'return {S, st, bar:$("se-rdbar").dataset.on, btn:$("se-rd").textContent};');
- ok('after a reload both books are kept and no hunt is running', Object.keys(r.S.rd2).length == 12 && r.st.rd2 == 12 && r.st.rd == 12 && !r.st.hunt && r.bar == '0' && /Second book 12\/12/.test(r.btn) && JSON.stringify(r.S.paid) == JSON.stringify(S1.paid) && JSON.stringify(r.S.secrets) == JSON.stringify(S1.secrets), r.st);
+ ok('after a reload both books are kept and no hunt is running', Object.keys(r.S.rd2).length == 12 && r.st.rd2 == 12 && r.st.rd == 12 && !r.st.hunt && r.bar == '0' && /Last page 0\/3/.test(r.btn) && JSON.stringify(r.S.paid) == JSON.stringify(S1.paid) && JSON.stringify(r.S.secrets) == JSON.stringify(S1.secrets), r.st);
  ok('no page errors', F.errs.filter(e => !/Failed to load resource/.test(e)).length == 0, F.errs.slice(0, 3)); await F.b.close();
 
  // ================= the phone: finger-sized buttons, the book by taps, a locked place =================
@@ -90,7 +90,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  r = await G(z, 'const bar = $("se-rdbar").getBoundingClientRect(); return {st, right:bar.right, w:innerWidth, head:$("se-rdbar").textContent};'); ok('phone: the bar of the second book fits', r.st.hunt && r.right <= r.w + 1 && /SECOND BOOK: RIDDLE 2 OF 12/.test(r.head), r);
  await go(z, 'woods'); await z.tap('button[data-sec=eyes]'); await z.waitForTimeout(500); t = await said(z); r = await G(z, 'return st;'); ok('phone: a tap on the right secret solves the riddle', r.rd2 == 2 && /Riddle solved/.test(t), {t, st:r});
  if (shot) await z.screenshot({path:shot + '/l5-phone-hunt.png'});
- await z.evaluate(() => [...document.querySelectorAll('[data-gp=se-wrap] button')].find(x => x.textContent == 'Play the story again').click()); await z.waitForTimeout(200); await read(z);
+ await z.evaluate(() => (b => { b.click(); b.click(); })(document.querySelector('[data-gp=se-again]'))   /* 50h: it asks first */); await z.waitForTimeout(200); await read(z);
  await z.tap('[data-gp=se-rd]'); await z.waitForTimeout(200); await read(z); await z.tap('[data-gp=se-rdhint]'); await z.waitForTimeout(100);
  r = await G(z, 'return st;'); ok('phone: in a new story "Which place?" says the place is still locked', r.hunt && /Crystal Cave/.test(r.talk) && /still locked in this story/.test(r.talk), r); await read(z);
  await z.tap('[data-gp=se-help]'); await z.waitForTimeout(500); await z.tap('[data-gp=se-tab3]'); await z.waitForTimeout(250);

@@ -80,7 +80,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  if (shot) await q.locator('[data-gp=se-wrap]').screenshot({path:shot + '/l4-pins.png'});
  await q.keyboard.press('Escape');
  // play the story again keeps the riddles; so does a reload
- await q.evaluate(() => [...document.querySelectorAll('[data-gp=se-wrap] button')].find(x => x.textContent == 'Play the story again').click()); await q.waitForTimeout(200); await read(q);
+ await q.evaluate(() => (b => { b.click(); b.click(); })(document.querySelector('[data-gp=se-again]'))   /* 50h: it asks first */); await q.waitForTimeout(200); await read(q);
  r = await G(q, 'return {S, st};'); ok('"Play the story again" keeps the riddles and the Riddles button', Object.keys(r.S.rd).length == 12 && r.st.rdOpen && r.st.rd == 12 && !r.S.done, r.st);
  await q.reload(); await q.waitForTimeout(5000); await open(q, F.app); r = await G(q, 'return {S, st, bar:$("se-rdbar").dataset.on};');
  ok('after a reload the riddles are kept and no hunt is running', Object.keys(r.S.rd).length == 12 && r.st.rd == 12 && !r.st.hunt && r.bar == '0' && JSON.stringify(r.S.paid) == JSON.stringify(S0.paid), r.st);
