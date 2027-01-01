@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-49n', items:[
+const WN = {v:'2026-12-49o', items:[
+  ['◆', 'The Last Ember: life after the story', 'When the Family Saga is done, a new story starts: Small Wings. Your grandchild wants an adventure. Genius Jr. has opened a School for Idiots. And then somebody finds a letter.'],
   ['◆', 'Connect 4: Practice', 'A new Mode under the board: the same rival, but no score. Take back (or Z) lifts your last disc and the answer to it, even after you lose. A yellow sign marks a hole where the rival would win next. A half-played Practice or 2 players round now waits if you change the board.'],
   ['◆', 'The Last Ember: take your family into the dungeons', 'They walk in with you, fight next to you, stand on plates, light lamps and never stop talking. If one of them falls, you can help them up.'],
   ['◆', 'The Last Ember: four big dungeons', 'The Clockwork Deep, The Whispering Library and The Glowing Hollows are different every time, each with its own boss and a colour to win. The Endless Stair goes as deep as you dare.'],
