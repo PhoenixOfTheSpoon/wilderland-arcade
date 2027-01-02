@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50v', items:[
+const WN = {v:'2026-12-50w', items:[
+  ['◆', 'Word Woods: days in a row and the Sunrise marker', 'The Daily Page now counts your days in a row and keeps your longest row. Three three-star days earn the Sunrise marker, which you pick on the Daily page of How to play. A note tells you when you are half way, and the medal line on the start and end screens is a button that opens the Medals page.'],
   ['◆', 'Whack-a-Gopher: days in a row', 'The Daily Dig now counts your days in a row and keeps your longest row. Three stars on 3 days earn the Lantern mallet (earlier three-star days count); pick it on the Daily page. A dig says HALF WAY in the middle, and the line under the buttons of the start and end screens is a button that opens the Medals page.'],
   ['◆', 'Typing Race: Camp Talk and the Blue Heron canoe', 'Two finished sets of Trail Notes open Camp Talk beside them on the Lessons page: whole sentences with names, places and question marks. Three finished talks earn the Blue Heron canoe (Medals page). The medal line on the start and end screens is now a button that opens the Medals page, and a slip gives a soft note.'],
   ['◆', 'Trail Runner: days in a row, the Dawn coat, hedgehogs and mud on the Daily Trail', 'The Daily Trail now counts your days in a row, and 3 three-star days earn the Dawn coat (a pale coat with a gold star). From 3 January its trails also have hedgehogs and mud puddles, and a banner at half way tells you if your run is still perfect. The line under the buttons on every start and end screen is now a button: it opens the Medals page, or the Daily Trail page.'],

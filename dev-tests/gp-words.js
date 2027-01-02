@@ -142,7 +142,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await q.touchscreen.tap(...mid(MB, r.HB)); await q.waitForTimeout(300); r = await card(q);
  ok('phone: the card says tap and finger, names no keys, fits', r && /tap its first letter/.test(r.txt) && /Drag a finger/.test(r.txt) && !/Space or Enter/.test(r.txt) && r.l >= -1 && r.r <= r.iw + 1 && r.sh <= r.ch + 1, r);
  if (shot) await q.screenshot({path:shot.replace('.png','-7.png')});
- await q.tap('[data-gp=ww-ok]'); await q.waitForTimeout(200); await q.touchscreen.tap(...at(MB, 230, 150)); r = await HM('return g'); ok('phone: a tap goes on with the saved page', r.st == 'play' && r.score == 150, r);
+ await q.tap('[data-gp=ww-ok]'); await q.waitForTimeout(200); await q.touchscreen.tap(...at(MB, 230, 300));   /* 50w: (230, 150) is the medal line now, which is a button */ r = await HM('return g'); ok('phone: a tap goes on with the saved page', r.st == 'play' && r.score == 150, r);
  await q.touchscreen.tap(...cell(MB, r, 0, 4)); r = await HM('return g'); ok('phone: a tap marks the first letter', r.anchor && r.anchor.x == 0 && r.anchor.y == 4 && !r.kb, r.anchor);
  await q.touchscreen.tap(...cell(MB, r, 2, 4)); r = await HM('return g'); ok('phone: a tap on the last letter marks the word and clears the page (300 x 3)', r.found.includes('OWL') && r.score == 150 + 60 + Math.floor(r.timeLeft) + 900 && r.round == 4 && r.nextT > 0, r);
  await HM('h.sim(1); return 1'); r = await HM('return g'); MB = await box(q);
