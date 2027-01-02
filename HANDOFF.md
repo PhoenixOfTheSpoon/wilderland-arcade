@@ -6520,3 +6520,19 @@ LEFT, in order:
 - NOT tested: see the Log line.
 - FOR JONAH (not changed): 1. Long Haul opens after 2 finished sprints and Carved after 2 finished Long Hauls; say if they should be nearer or further. 2. Deep Jam and Long Haul have no medal, because more medals would make Ironwood (5 points of 9) easier; say if they should get a row each. 3. A resting piece can still be slid and turned without end; a limit would make high levels harder than they were, so it is left for you.
 
+
+## 2026-12-50r (scheduled Games Polish builder, Jan 2 ~03:16 UTC) — GAMES POLISH lap 6, game 33: Trace & Write (trace)
+- Spec: specs/games-polish.md (the Log has the full list). Next run takes row 34, runner (Trail Runner, lap 6): read its five Log lines first. The add_repo tool was not there; the repository was already checked out and pushing worked.
+- games-edu.js, the `A.register('trace', ...)` block ONLY (new parts marked `50r`), plus the build label, one What's New item, three sentences added to `TIPS.trace` in the shell, dev-tests/gp-trace-lap6.js (NEW). Two older tests got changed expectations (see below).
+  - Undo after Clear: `wiped` (the strokes Clear took, or null). `wipe()` keeps them and shows a note; `undo()` with an empty page puts them back; `load()` and a new line (`pointerdown`) forget them. Never saved.
+  - The pill: `XB` (its hit rect in page units, null when it is not drawn: camera, end card, a banner showing), set in `draw()` where the BEST text used to be; `pointerdown` on the page checks it first and calls `openHelp(3)`.
+  - The dot pop: each entry of `dots` gains `t1` (when the line reached it, 0 when not) and `n1` (how often); the tick is `A.tone(1040, .05, 'sine', .035)` and only sounds while a line is being drawn.
+  - Fern: an eighth entry in `PENS` (`k:'fern'`, `need:12`, `m:4`), `FERN_NEED`; `has()` reads `pw` for `m == 4`; counted in `award()` when `set == 'pairs'` and the trace got 2 or 3 stars (not under `A.immortal`). Medals page: `[data-sk=fern]` next to `[data-sk=plum]`, the line `[data-gp=tw-fern]` (`data-n`). Page one's pen row is now `!e.m || e.m == 1` (the same five pens).
+  - `SETS.trail` has 24 words.
+  - Hook: `Arcade._dbg.trace.gp()` gained `FERN_NEED, XB, wiped, pops`.
+- Records: `wl-trace-rec` gained `pw` (a count; `pk` may be 'fern'). Nothing old changed; the saved round's five fields are as before.
+- TESTS RUN on the final code, one by one, all pass: dev-tests/gp-trace-lap6.js (NEW, 55 checks, desktop and an emulated iPhone 12: the pill with and without a best round, by click and tap, in From Memory with the look held, the Medals page fitting with both pens, Clear and Undo by key and button, the dot pop, an old record loading unchanged and not rewritten, the 24 Trail words, the pen at the twelfth pair and not before, nothing paid differently, Tab reaching Fern, the save after a reload), gp-trace.js, gp-trace-lap2.js, gp-trace-lap3.js, gp-trace-lap4.js, gp-trace-lap5.js, smoke.js (41 games, no errors). Screenshots of the page, the pop, the pill in both games, the Fern ink and the Medals page (computer and phone) were looked at.
+- Changed expectations: gp-trace.js (its Trail list has the 8 new words), gp-trace-lap4.js (four places: the Medals page's pen list is 'plum, fern').
+- NOT tested: see the Log line. events-locks.js and zones-empty.js (reported failing on origin/main since 44c, not this game) were not run.
+- FOR JONAH (not changed): 1. The Fern pen costs 12 letter pairs counted from this build on (older pairs were never recorded); say if it should cost more or less. 2. Days words and letter pairs still have no medal, because more medals would make Plum (5 points of 9) easier; say if they should get a row each. 3. Stroke order (numbers and arrows on every letter) is still the biggest thing missing; it needs a table for 62 shapes that someone should check against the handwriting scheme your school uses: say which one.
+

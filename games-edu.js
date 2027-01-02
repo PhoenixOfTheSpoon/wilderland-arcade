@@ -117,11 +117,12 @@ A.register('trace', { mount(host, api){
   };
   const mkb = (t,fn,main,ic) => { const x = el('button',{fontFamily:A.font,fontWeight:700,fontSize:'14px',border:'none',borderRadius:'999px',padding:'11px 3px',cursor:'pointer',background:main?C.lime:'rgba(255,255,255,.18)',color:main?C.forest:'#fff',whiteSpace:'nowrap'}); if (ic) x.innerHTML = ic; x.appendChild(document.createTextNode(t)); x.onclick = () => { fn(); x.blur(); }; return x; };
   const SETS = {upper:['ABC','ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')], lower:['abc','abcdefghijklmnopqrstuvwxyz'.split('')], digits:['123','0123456789'.split('')], words:['Words',['cat','dog','sun','map','owl','fox','bee','elk','pine','moss','lake','fern','bug','hat','tree','fish']],
-    trail:['Trail',['camp','tent','trail','creek','ridge','cabin','river','acorn','maple','otter','stone','cedar','brook','hawk','deer','frog']],
+    trail:['Trail',['camp','tent','trail','creek','ridge','cabin','river','acorn','maple','otter','stone','cedar','brook','hawk','deer','frog','trout','birch','heron','moose','canoe','lodge','robin','berry']],   // 50r: eight more trail words
     days:['Days',['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December']],
     pairs:['Aa','ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch => ch + ch.toLowerCase())]};   // 48i: letter pairs, the capital and its small letter side by side   // 44o: the days of the week and the months, each with its capital letter
   const TRAIL_NEED = 24, DAYS_NEED = 60, MAPLE_NEED = 12, PAIRS_NEED = 40, LOCKS = {trail:TRAIL_NEED, days:DAYS_NEED, pairs:PAIRS_NEED}, LNAME = {trail:'Trail words open', days:'Days and months open', pairs:'Letter pairs open'};
-  const PENS = [{k:'pine',n:'Pine green',c:C.forest,need:0},{k:'berry',n:'Berry',c:'#8E2F5A',need:30},{k:'lake',n:'Lake blue',c:'#1F5F9E',need:90},{k:'gold',n:'Gold star',c:'#A8770B',need:200},{k:'ink',n:'Night ink',c:'#2E2A4F',need:20,m:1},{k:'maple',n:'Maple red',c:'#A83E2B',need:MAPLE_NEED,m:2},{k:'plum',n:'Plum',c:'#5E3A8C',need:5,m:3}];   // 46e: Plum is for 5 medal points (m:3)
+  const PENS = [{k:'pine',n:'Pine green',c:C.forest,need:0},{k:'berry',n:'Berry',c:'#8E2F5A',need:30},{k:'lake',n:'Lake blue',c:'#1F5F9E',need:90},{k:'gold',n:'Gold star',c:'#A8770B',need:200},{k:'ink',n:'Night ink',c:'#2E2A4F',need:20,m:1},{k:'maple',n:'Maple red',c:'#A83E2B',need:MAPLE_NEED,m:2},{k:'plum',n:'Plum',c:'#5E3A8C',need:5,m:3},{k:'fern',n:'Fern',c:'#4F7F2A',need:12,m:4}];   // 50r: Fern is for 12 letter pairs traced for 2 or 3 stars (m:4, record pw)
+  const FERN_NEED = 12; let wiped = null, XB = null;   // 50r: wiped = the lines Clear took away (Undo brings them back); XB = the BEST / MEDALS pill on the page   // 46e: Plum is for 5 medal points (m:3)
   // 46e: medals, worked out each time from records that already exist (nothing new is stored). lim = bronze, silver, gold.
   const MED = [{k:'c', n:'Tracing', rec:'bs', lim:[1000,1700,2400], u:' points', say:'Points in your best tracing round.'}, {k:'m', n:'From Memory', rec:'mb', lim:[6,11,15], u:' stars', say:'Stars in your best From Memory round (of 18).'}, {k:'h', n:'Careful hand', rec:'p3', lim:[10,40,100], u:' three-star traces', say:'Traces checked with three stars.'}];
   const MNM = ['', 'Bronze', 'Silver', 'Gold'], MCOL = ['', '#C08552', '#C9CCD1', '#F2C14E'], PLUM_NEED = 5, fmtN = v => Math.round(v).toLocaleString('en-US'); let newMd = null;
@@ -141,7 +142,7 @@ A.register('trace', { mount(host, api){
   // the tier and the points are read BEFORE the record moves; returns the new tier (0 = no new medal)
   const gotMedal = (e, m0, p0) => { const m1 = medalOf(e); if (m1 <= m0) return 0; newMd = {k:e.k, m:m1}; say(MNM[m1].toUpperCase() + ' MEDAL: ' + e.n.toUpperCase()); try { A.tone(660, .1, 'triangle', .05, .25); A.tone(990, .16, 'triangle', .05, .37); } catch(x) {}
     const pl = PENS.find(q => q.m == 3); if (p0 < PLUM_NEED && mPts() >= PLUM_NEED) { REC.pk = pl.k; say('NEW PEN: ' + pl.n.toUpperCase()); } return m1; };
-  const has = e => e.m == 3 ? mPts() >= e.need : rn(e.m == 2 ? 'dw' : e.m ? 'ms' : 'st') >= e.need, mOpen = () => rn('rd') >= NEED_M;
+  const has = e => e.m == 3 ? mPts() >= e.need : rn(e.m == 4 ? 'pw' : e.m == 2 ? 'dw' : e.m ? 'ms' : 'st') >= e.need, mOpen = () => rn('rd') >= NEED_M;
   const penNow = () => PENS.find(e => e.k == REC.pk && has(e)) || PENS[0];
   const note = m => { noteM = {m, t:now()+2200}; };
   const say = t => { if ((ban && ban.txt == t) || banQ.includes(t)) return; said.push(t); banQ.push(t); };   // 48i: the same words are never shown twice in a row
@@ -192,7 +193,7 @@ A.register('trace', { mount(host, api){
   // 44o: the look does not run down behind the card or while the window is away
   const hold = () => { if (!held && mode == 'm' && !feedback && !done && now() < lookT) held = lookT - now(); };
   const letGo = () => { if (held && !helpOpen) { lookT = now() + held; held = 0; } };
-  const load = () => { held = 0; strokes = []; cur = null; pid = null; feedback = null; inkC = null; badC = null; camMsg = ''; guide = makeGuide(round[idx]); dots = mode == 'c' ? mkDots() : [];
+  const load = () => { held = 0; wiped = null; strokes = []; cur = null; pid = null; feedback = null; inkC = null; badC = null; camMsg = ''; guide = makeGuide(round[idx]); dots = mode == 'c' ? mkDots() : [];
     if (mode == 'm') { lookLen = round[idx].length > 1 ? 3600 : 2600; lookT = now() + lookLen; if (helpOpen) hold(); } };   /* 46e: a shape dealt under the open card waits for it too */
   const newRound = () => { clearTimeout(adv); if (endEl) { endEl.remove(); endEl = null; } const pool = SETS[set][1].slice().sort(()=>Math.random()-.5); round = pool.slice(0, mode=='m' ? MN : set=='digits'?10:8); idx = 0; score = 0; stars = []; done = false; newMd = null; if (mode == 'c') api.score(0); load(); };
   const step = () => { adv = null; if (!live) return; if (idx+1 < round.length) { idx++; load(); } else (mode == 'm' ? finishM : finishRound)(); };
@@ -207,6 +208,7 @@ A.register('trace', { mount(host, api){
       if (was < PAIRS_NEED && REC.st >= PAIRS_NEED) { say('LETTER PAIRS ARE OPEN'); paintSeg(); }
       if (was < DAYS_NEED && REC.st >= DAYS_NEED) { say('DAYS AND MONTHS ARE OPEN'); paintSeg(); }
       if (set == 'days' && r.st >= 2) { const d0 = rn('dw'); REC.dw = d0 + 1; if (d0 < MAPLE_NEED && REC.dw >= MAPLE_NEED) { REC.pk = 'maple'; say('NEW PEN: MAPLE RED'); } }
+      if (set == 'pairs' && r.st >= 2) { const q0 = rn('pw'); REC.pw = q0 + 1; if (q0 < FERN_NEED && REC.pw >= FERN_NEED) { REC.pk = 'fern'; say('NEW PEN: FERN'); } }   /* 50r */
       PENS.forEach(e=>{ if (e.need && !e.m && was < e.need && REC.st >= e.need) { REC.pk = e.k; say('NEW PEN: '+e.n.toUpperCase()); } });
       gotMedal(MED[2], m0, p0); saveRec(); }
     adv = setTimeout(step, advMs); };
@@ -283,8 +285,9 @@ A.register('trace', { mount(host, api){
   const btns = {};
   const paintBtns = () => { bot.innerHTML = ''; bot.style.gridTemplateColumns = cam ? '1fr 1fr 1fr 1.3fr' : '1fr 1fr 1fr 1.25fr 1.25fr';
     if (cam) bot.append(btns.exit, btns.skip, btns.flip, btns.snap); else bot.append(btns.undo, btns.clear, btns.skip, mode == 'm' ? btns.back : btns.cam, btns.check); };
-  const undo = () => { if (feedback || cam || helpOpen || !strokes.length) return; strokes.pop(); cur = null; pid = null; A.sfx('flip'); };
-  const wipe = () => { if (feedback || cam || helpOpen) return; strokes = []; cur = null; pid = null; A.sfx('flip'); };
+  const undo = () => { if (feedback || cam || helpOpen) return; if (!strokes.length) { if (wiped && !done && !looking()) { strokes = wiped; wiped = null; cur = null; pid = null; noteM = null; A.sfx('blip'); } return; }   /* 50r: Undo right after Clear brings the lines back */
+    strokes.pop(); cur = null; pid = null; A.sfx('flip'); };
+  const wipe = () => { if (feedback || cam || helpOpen) return; if (strokes.length) { wiped = strokes; if (!done) note('Cleared. Undo brings your lines back'); } strokes = []; cur = null; pid = null; A.sfx('flip'); };
   btns.undo = mkb('Undo',undo); btns.undo.dataset.gp = 'tw-undo';
   btns.clear = mkb('Clear',wipe); btns.clear.dataset.gp = 'tw-clear';
   const skip = ()=>{ if (done || feedback || countdown || helpOpen) return; stars.push(0); A.sfx('flip'); if (mode == 'm') { if (idx+1<round.length) { idx++; load(); } else finishM(); return; } badSnap = null; edu(api,false); if (idx+1<round.length) { idx++; load(); } else finishRound(); }; btns.skip = mkb('Skip', skip); btns.skip.dataset.gp = 'tw-skip';
@@ -299,7 +302,8 @@ A.register('trace', { mount(host, api){
 
   // one finger or the mouse owns the line: a second finger (or the side of the hand) cannot break it
   const pt = e => { const r = c.getBoundingClientRect(); return {x:(e.clientX-r.left)*w/r.width, y:(e.clientY-r.top)*h/r.height}; };
-  c.addEventListener('pointerdown', e=>{ letGo(); if (feedback && !helpOpen) { e.preventDefault(); goOn(); return; } if (done || feedback || cam || helpOpen || pid != null || looking()) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch(_){} pid = e.pointerId; pMouse = e.pointerType == 'mouse'; cur = [pt(e)]; strokes.push(cur); noteM = null; });
+  c.addEventListener('pointerdown', e=>{ letGo(); if (feedback && !helpOpen) { e.preventDefault(); goOn(); return; } if (XB && !cam && !done && !helpOpen && pid == null) { const q = pt(e); if (q.x >= XB.x && q.x <= XB.x+XB.w && q.y >= XB.y && q.y <= XB.y+XB.h) { e.preventDefault(); kbFoc = false; A.sfx('blip'); openHelp(3); return; } }   /* 50r: the BEST / MEDALS pill opens the Medals page */
+    if (done || feedback || cam || helpOpen || pid != null || looking()) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch(_){} pid = e.pointerId; pMouse = e.pointerType == 'mouse'; cur = [pt(e)]; strokes.push(cur); noteM = null; wiped = null; });
   c.addEventListener('pointermove', e=>{ if (!cur || e.pointerId != pid) return; e.preventDefault(); const p = pt(e), l = cur[cur.length-1]; if (Math.hypot(p.x-l.x,p.y-l.y)>2) cur.push(p); });
   const up = e => { if (e && e.pointerId != pid) return; cur = null; pid = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   const onBlur = () => { cur = null; pid = null; hold(); }; window.addEventListener('blur', onBlur); const onFocus = () => letGo(); window.addEventListener('focus', onFocus);
@@ -374,13 +378,19 @@ A.register('trace', { mount(host, api){
     if (!camLive) {
       if (inkC) { g.drawImage(inkC,0,0,w,h); if (badC) g.drawImage(badC,0,0,w,h); }
       else if (!cam) { inkTo(g, penNow().c); if (cur && pMouse) { const p = cur[cur.length-1]; pencilAt(g, p.x, p.y, penNow().c); } }
-      if (mode == 'c' && !cam && !feedback && !done && !inkC) dots.forEach(d => { if (!strokes.some(s => s.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256))) dotAt(d, T); });
+      if (mode == 'c' && !cam && !feedback && !done && !inkC) dots.forEach(d => { if (!strokes.some(s => s.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256))) { d.t1 = 0; dotAt(d, T); }
+        else { if (!d.t1) { d.t1 = T; d.n1 = (d.n1 || 0) + 1; if (cur) { try { A.tone(1040, .05, 'sine', .035); } catch(x) {} } }   /* 50r: the dot pops with a soft tick when the line reaches it */
+          const a = (T - d.t1) / 320; if (a < 1 && !A.lowFx) { g.globalAlpha = 1 - a; g.beginPath(); g.arc(d.x, d.y, d.r + 3 + a*13, 0, 7); g.lineWidth = 3 - a*2; g.strokeStyle = '#3FA65A'; g.stroke(); g.globalAlpha = 1; } } });
       strip();
       if (mode == 'm' && !done && !feedback) { if (T < lT) { if (!(ban || banQ.length)) pill('LOOK CLOSELY', 60, '#E4DDF5', DK, 1); const f = Math.max(0, (lT-T)/lookLen); rrect(g, w/2-70, 93, 140, 7, 3.5); g.fillStyle = '#FBF7EE'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = DK; g.stroke(); if (f > .03) { rrect(g, w/2-69, 94, 138*f, 5, 2.5); g.fillStyle = '#5B4B8A'; g.fill(); } }
         else if (!strokes.length && !(ban || banQ.length)) pill('FROM MEMORY: WRITE  ' + (idx+1) + ' OF ' + round.length, 60, '#E4DDF5', DK); }
       if (!cam && !strokes.length && !feedback && !(noteM && T < noteM.t)) { g.fillStyle = '#4a4a4a'; g.font = '500 14px '+A.font; g.textAlign = 'center'; A.FT(g, mode == 'm' ? (T < lT ? 'Look at the shape. It will hide in a moment.' : 'Now write it on the lines. Then press Check.') : dots.length && set == 'days' ? 'Days and months start with a capital letter. Start at the green dots.' : dots.length && set == 'pairs' ? 'The capital letter first, then the small one. Start at the green dots.' : dots.length ? 'Start at the green dot. Ink outside the grey shape costs points.' : 'Trace inside the grey shape. Ink outside the lines costs points.', w/2, h-14); } }
     // 44o: the best round on the page, and what kind of word a Days word is
-    if (!camLive && !cam && !done && !(ban || banQ.length)) { const bv = mode == 'm' ? rn('mb') : rn('bs'); if (bv > 0) { const tx = 'BEST ' + A.fmt(bv); g.font = '700 11px '+A.font; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, tx, w-14, 68); const sx = w-14-g.measureText(tx).width-9, mm = medalOf(MED[mode == 'm' ? 1 : 0]); starAt(g, sx, 67.5, 5.4, true); if (mm) medalAt(g, sx-17, 66, 8, mm); g.textBaseline = 'alphabetic'; }
+    XB = null;   /* 50r: the best round is a pill now, and with no best round yet it says MEDALS: a press on it opens the Medals page */
+    if (!camLive && !cam && !done && !(ban || banQ.length)) { const bv = mode == 'm' ? rn('mb') : rn('bs'), mm = medalOf(MED[mode == 'm' ? 1 : 0]), tx = bv > 0 ? 'BEST ' + A.fmt(bv) : 'MEDALS'; g.font = '700 11px '+A.font; const sx = w-16-g.measureText(tx).width-9, L = (bv > 0 && !mm ? sx-8 : sx-17-11) - 4;
+      rrect(g, L, 56, w-8-L, 23, 11.5); g.fillStyle = mode == 'm' ? '#E9E5F4' : '#F1EDDD'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = DK; g.stroke(); XB = {x:L-8, y:51, w:w-L+8, h:34};
+      g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#55544A'; A.FT(g, tx, w-16, 68);
+      if (bv > 0) { starAt(g, sx, 67.5, 5.4, true); if (mm) medalAt(g, sx-17, 66, 7, mm); } else { starAt(g, sx, 67.5, 5.4, false, '#DDD7C2'); medalAt(g, sx-17, 65.5, 7, 0); } g.textBaseline = 'alphabetic';
       if (set == 'days' && guide && !feedback && !(mode == 'm' && T >= lT)) { calAt(g, 14, 58); g.font = '700 11px '+A.font; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, DAYS7.includes(guide.t) ? 'A DAY OF THE WEEK' : 'A MONTH', 38, 68); g.textBaseline = 'alphabetic'; }
       if (set == 'pairs' && guide && !feedback && !(mode == 'm' && T >= lT)) { pairAt(g, 14, 58); g.font = '700 11px '+A.font; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#6B6A5F'; A.FT(g, 'CAPITAL AND SMALL', 40, 68); g.textBaseline = 'alphabetic'; } }
     // a banner under the strip, one at a time
@@ -418,7 +428,7 @@ A.register('trace', { mount(host, api){
       if (i == 1 && !mOpen() || i == 2 && !setOpen('days')) bt.innerHTML = IC.lock.replace(/#EDE9D8/g, DK) + t; liveB(bt, () => { if (helpPage == i) return; closeHelp(); openHelp(i, 1); }, 'tab'+i); tabs.appendChild(bt); });
     card.appendChild(tabs);
     const penBtn = e => { const cu = penNow().k, open = has(e), bt = m('button', 'border:'+(cu==e.k ? '3px' : '1.5px')+' solid '+DK+';border-radius:10px;background:'+(cu==e.k ? '#F6E3A1' : '#EDE9D8')+';padding:4px 1px;font-family:'+A.font+';font-weight:700;font-size:11px;color:#015640;cursor:'+(open ? 'pointer' : 'default')+';opacity:'+(open ? 1 : .55)); bt.dataset.sk = e.k; bt.dataset.open = open ? '1' : '0';
-      bt.append(pic(72, 30, q => { q.strokeStyle = e.c; q.lineWidth = 6; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(8,20); q.bezierCurveTo(18,-4,26,34,36,14); q.bezierCurveTo(42,2,50,30,64,10); q.stroke(); }), m('div', '', open ? e.n : e.m == 3 ? e.need+' medal points' : e.m == 2 ? e.need+' day words' : e.m ? e.need+' by memory' : e.need+' stars'));
+      bt.append(pic(72, 30, q => { q.strokeStyle = e.c; q.lineWidth = 6; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(8,20); q.bezierCurveTo(18,-4,26,34,36,14); q.bezierCurveTo(42,2,50,30,64,10); q.stroke(); }), m('div', '', open ? e.n : e.m == 4 ? e.need+' letter pairs' : e.m == 3 ? e.need+' medal points' : e.m == 2 ? e.need+' day words' : e.m ? e.need+' by memory' : e.need+' stars'));
       if (open) liveB(bt, () => { REC.pk = e.k; saveRec(); const pg = helpPage; closeHelp(); openHelp(pg, 1); }, 'pen'+e.k); return bt; };
     const recGrid = (list, key, cols) => { const gr = m('div', 'display:grid;grid-template-columns:repeat('+cols+',1fr);gap:4px;text-align:center'); gr.dataset.gp = key;
       list.forEach(([n, k]) => { const d = m('div', 'background:#EDE9D8;border:1.5px solid '+DK+';border-radius:8px;padding:2px 1px'); d.append(m('div', 'font-size:14px;font-weight:700;line-height:1.15', String(A.fmt(rn(k)))), m('div', 'font-size:9.5px;font-weight:600;line-height:1.1', n)); d.firstChild.dataset.rec = k; gr.appendChild(d); }); card.appendChild(gr); };
@@ -433,7 +443,7 @@ A.register('trace', { mount(host, api){
       head('Your records on this device');
       recGrid([['Best round', 'bs'], ['Stars', 'st'], ['Three-star traces', 'p3'], ['Traces checked', 'n'], ['Rounds', 'rd'], ['Perfect rounds', 'pr']], 'tw-rec', 6);
       head('Pens (earn stars to get more)');
-      const row = m('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); PENS.filter(e => e.m != 2 && e.m != 3).forEach(e => row.appendChild(penBtn(e))); card.appendChild(row);
+      const row = m('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px'); PENS.filter(e => !e.m || e.m == 1).forEach(e => row.appendChild(penBtn(e))); card.appendChild(row);
     } else if (helpPage == 3) {
       line('Medals.', 'Bronze, silver and gold in three places. They are worked out from your records on this device, so what you did before counts. Medals give no points and no tickets.', pic(20, 22, q => medalAt(q, 10, 11, 8, 3), ic));
       MED.forEach(e => { const mm = medalOf(e), row = m('div', 'display:flex;align-items:center;gap:8px;background:#EDE9D8;border:1.5px solid '+DK+';border-radius:10px;padding:5px 8px;margin:0 0 5px'); row.dataset.md = e.k; row.dataset.m = mm; row.dataset.v = rn(e.rec);
@@ -441,7 +451,8 @@ A.register('trace', { mount(host, api){
         const mid = m('div', 'flex:1;min-width:0'); mid.append(m('div', 'font-size:13px;font-weight:700;line-height:1.15', e.n + ': ' + (mm ? MNM[mm] + ' medal' : 'no medal yet')), m('div', 'font-size:11.5px;line-height:1.2', e.say + ' Yours: ' + fmtN(rn(e.rec)) + '.')); row.appendChild(mid);
         const lims = m('div', 'display:flex;gap:4px;flex:none'); e.lim.forEach((v, i) => { const got = mm > i, d = m('div', 'width:50px;text-align:center;border:1.5px solid '+DK+';border-radius:8px;padding:2px 0;background:'+(got ? '#F6E3A1' : '#FBF7EE')+';opacity:'+(got ? 1 : .7)); d.dataset.tier = i+1; d.dataset.got = got ? '1' : '0'; d.append(pic(18, 21, q => medalAt(q, 9, 10, 7, i+1)), m('div', 'font-size:10.5px;font-weight:700;line-height:1.1', fmtN(v))); lims.appendChild(d); }); row.appendChild(lims); card.appendChild(row); });
       const pts = m('div', 'font-size:12.5px;font-weight:700;margin:6px 0 3px', 'Medal points: ' + mPts() + ' of 9 (bronze 1, silver 2, gold 3). The Plum pen is for ' + PLUM_NEED + '.'); pts.dataset.gp = 'tw-mpts'; pts.dataset.pts = mPts(); card.appendChild(pts);
-      const prow = m('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px'); prow.append(m('div', ''), penBtn(PENS.find(q => q.m == 3)), m('div', '')); card.appendChild(prow);
+      const prow = m('div', 'display:grid;grid-template-columns:repeat(2,140px);justify-content:center;gap:6px'); prow.append(penBtn(PENS.find(q => q.m == 3)), penBtn(PENS.find(q => q.m == 4))); card.appendChild(prow);
+      const fl = m('div', 'font-size:12px;line-height:1.2;margin:4px 0 0;text-align:center', 'The Fern pen is for ' + FERN_NEED + ' letter pairs (Aa) traced for 2 or 3 stars. Yours: ' + Math.min(rn('pw'), 9999) + '.'); fl.dataset.gp = 'tw-fern'; fl.dataset.n = rn('pw'); card.appendChild(fl);   /* 50r */
     } else if (helpPage == 2) {
       line('Days.', 'A sixth set: the seven days of the week and the twelve months of the year. A round is 8 of them. They count for points, stars and your best round like every other set.', pic(20, 18, q => calAt(q, 1, 1), ic));
       line('Capital letter.', 'In English the name of a day or a month always starts with a capital letter: Monday, June. The rest is small letters.');
@@ -487,7 +498,7 @@ A.register('trace', { mount(host, api){
   const fillGuide = () => { strokes = []; cur = null; pid = null; const G = guide.G; for (let y=1;y<GH;y+=2) { let x = 0; while (x < GW) { if (G[y*GW+x]) { let x1 = x; while (x1+1 < GW && G[y*GW+x1+1]) x1++; strokes.push([{x:x*CELL+2,y:y*CELL+2},{x:x1*CELL+2,y:y*CELL+2}]); x = x1+1; } else x++; } } };
   (A._dbg = A._dbg || {}).trace = { gp:()=>({set, round:round.slice(), idx, score, stars:stars.slice(), done, cam, helpOpen, fb:feedback ? {s:feedback.s, pts:feedback.pts, cov:feedback.cov, out:feedback.out, msg:feedback.msg, why:feedback.why || ''} : null, note:noteM && now() < noteM.t ? noteM.m : '', strokes:strokes.length, pts:strokes.reduce((a,s)=>a+s.length,0),
       rec:Object.assign({}, REC), recBad, camMsg, camLive:!!(cam && video && video.videoWidth), countdown, pen:penNow().k, trail:trailOpen(), said:said.slice(), sparks:parts.length, badSnap:!!badSnap, box:guide && guide.box, end:!!endEl,
-      mode, looking:looking(), kept:!!kept, helpPage, mOpen:mOpen(), dots:dots.map(d => ({x:d.x, y:d.y, r:d.r, hit:strokes.some(q => q.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256)), on:!!guide.G[Math.floor(d.y/CELL)*GW+Math.floor(d.x/CELL)]})), fbm:!!(feedback && feedback.m), t:guide && guide.t, NEED_M, MN, DAYS_NEED, MAPLE_NEED, PAIRS_NEED, pairsOpen:setOpen('pairs'), ban:ban ? ban.txt : '', banQ:banQ.slice(), daysOpen:setOpen('days'), held, kbFoc, foc:focId, lookLeft:held ? held : Math.max(0, lookT-now()), fs:guide && guide.fs, medals:MED.map(medalOf), mpts:mPts(), newMd, mline:MED.map(e => medLine(e)), MED:MED.map(e => ({k:e.k, rec:e.rec, lim:e.lim.slice()})), PLUM_NEED}),
+      mode, looking:looking(), kept:!!kept, helpPage, mOpen:mOpen(), dots:dots.map(d => ({x:d.x, y:d.y, r:d.r, hit:strokes.some(q => q.some(p => (p.x-d.x)*(p.x-d.x)+(p.y-d.y)*(p.y-d.y) < 256)), on:!!guide.G[Math.floor(d.y/CELL)*GW+Math.floor(d.x/CELL)]})), fbm:!!(feedback && feedback.m), t:guide && guide.t, NEED_M, MN, DAYS_NEED, MAPLE_NEED, PAIRS_NEED, pairsOpen:setOpen('pairs'), ban:ban ? ban.txt : '', banQ:banQ.slice(), daysOpen:setOpen('days'), held, kbFoc, foc:focId, lookLeft:held ? held : Math.max(0, lookT-now()), fs:guide && guide.fs, medals:MED.map(medalOf), mpts:mPts(), newMd, mline:MED.map(e => medLine(e)), MED:MED.map(e => ({k:e.k, rec:e.rec, lim:e.lim.slice()})), PLUM_NEED, FERN_NEED, XB:XB && {x:XB.x, y:XB.y, w:XB.w, h:XB.h}, wiped:wiped ? wiped.length : 0, pops:dots.map(d => d.n1 || 0)}),
     help:openHelp, fill:fillGuide, check, swap, say, skip, art:{pairAt}, snapNow:snapFn, goOn, set:o=>{ if (o.adv != null) advMs = o.adv; if (o.st != null) { REC.st = o.st; paintSeg(); } if (o.round) { round = o.round.slice(); idx = 0; stars = []; score = 0; done = false; load(); } if (o.look != null) lookT = now() + o.look; if (o.rec) { Object.assign(REC, o.rec); saveRec(); paintSeg(); } if (o.score != null) score = o.score; } };
   return () => { live = false; clearTimeout(adv); closeHelp(); stopCam(); offK(); offL(); window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); try { delete A._dbg.trace; } catch(e){} };
 }});

@@ -34,7 +34,7 @@ const L = require('./lib.js'); const { chromium, devices } = require('playwright
  ok('page one: four tabs on one line that fit, the five old pens, no scrolling', r && r.tabs == 'How to play1,From Memory0,Days0,Medals0' && r.tabRow == 0 && r.tabFit && r.sks == 'pine1,berry0,lake0,gold0,ink0' && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && r.okVis, r && {tabs:r.tabs, row:r.tabRow, fit:r.tabFit, sks:r.sks, sh:r.sh, ch:r.ch});
  await p.click('[data-tab="3"]'); await p.waitForTimeout(150); r = await card(p);
  ok('the Medals page: three rows with the record, the medal held and which limits are reached', r && r.tabs == 'How to play0,From Memory0,Days0,Medals1' && r.rows == 'c:1:1234:100 m:1:7:100 h:0:4:000', r && r.rows);
- ok('the Medals page: 2 medal points, the shut Plum pen, plain text, it fits', r.pts == '2' && r.sks == 'plum0' && r.plumLive == '0' && /5 medal points/.test(r.txt) && /no points and no tickets/.test(r.txt) && /Medal points: 2 of 9/.test(r.txt) && !r.sym && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && r.okVis && r.tabRow == 0 && r.tabFit, {pts:r.pts, sks:r.sks, sh:r.sh, ch:r.ch, txt:r.txt});
+ ok('the Medals page: 2 medal points, the shut Plum pen, plain text, it fits', r.pts == '2' && r.sks == 'plum0,fern0' && r.plumLive == '0' && /5 medal points/.test(r.txt) && /no points and no tickets/.test(r.txt) && /Medal points: 2 of 9/.test(r.txt) && !r.sym && r.sh <= r.ch + 1 && r.sw <= r.cw + 1 && r.okVis && r.tabRow == 0 && r.tabFit, {pts:r.pts, sks:r.sks, sh:r.sh, ch:r.ch, txt:r.txt});
  if (shot) await p.screenshot({path:shot.replace('.png','-2.png'), clip:clip(B)});
  await p.click('[data-sk=plum]'); await p.waitForTimeout(450); r = await H('return g'); ok('a click on the shut Plum pen does nothing', r.pen == 'pine' && r.helpOpen && r.helpPage == 3, r.pen);
  const walk = []; for (let i=0;i<6;i++) { await p.keyboard.press('Tab'); walk.push((await card(p)).foc); }
@@ -72,7 +72,7 @@ const L = require('./lib.js'); const { chromium, devices } = require('playwright
  r = await H('return g'); ok('with gold the line says so', r.mline[0] == 'Gold medal.', r.mline);
  // ---- the Plum pen on the Medals page ----
  await H('h.help(0)'); await p.waitForTimeout(450); await p.click('[data-sk=pine]'); await p.waitForTimeout(150); r = await H('return g'); ok('Pine green can be put back on (page one)', r.pen == 'pine', r.pen);
- await p.waitForTimeout(400); await p.click('[data-tab="3"]'); await p.waitForTimeout(450); t = await card(p); ok('the Medals page now shows gold, two bronzes, 5 points and an open Plum pen', t.rows == 'c:3:2800:111 m:1:7:100 h:1:' + r.rec.p3 + ':100' && t.pts == '5' && t.sks == 'plum1' && t.plumLive == '1' && t.sh <= t.ch + 1, t.rows);
+ await p.waitForTimeout(400); await p.click('[data-tab="3"]'); await p.waitForTimeout(450); t = await card(p); ok('the Medals page now shows gold, two bronzes, 5 points and an open Plum pen', t.rows == 'c:3:2800:111 m:1:7:100 h:1:' + r.rec.p3 + ':100' && t.pts == '5' && t.sks == 'plum1,fern0' && t.plumLive == '1' && t.sh <= t.ch + 1, t.rows);
  await p.click('[data-sk=plum]'); await p.waitForTimeout(200); r = await H('return g'); ok('a click puts Plum on and the card stays on the Medals page', r.pen == 'plum' && r.helpOpen && r.helpPage == 3, r.pen);
  if (shot) await p.screenshot({path:shot.replace('.png','-8.png'), clip:clip(B)});
  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
@@ -105,7 +105,7 @@ const L = require('./lib.js'); const { chromium, devices } = require('playwright
  await p.reload(); await p.waitForTimeout(5500); await open(p, app); await resume(p); await p.waitForTimeout(800); await noWN(p);
  await H(`h.set({adv:200, round:['L','T']}); h.fill(); h.check(); return 1`); await p.waitForTimeout(400); r = await H('return g');
  ok('an unreadable record file: no medals, the plain pen, and the file is left exactly as it is', r.recBad && r.pen == 'pine' && r.said.every(s => !/MEDAL/.test(s)) && (await p.evaluate(() => localStorage.getItem('wl-trace-rec'))) == '{bad', {said:r.said, pen:r.pen});
- await H('h.help(3)'); await p.waitForTimeout(200); t = await card(p); ok('the Medals page still opens then', t && /Medal points/.test(t.txt) && t.sks == 'plum' + (r.mpts >= 5 ? 1 : 0), t && t.sks); await p.keyboard.press('Escape');
+ await H('h.help(3)'); await p.waitForTimeout(200); t = await card(p); ok('the Medals page still opens then', t && /Medal points/.test(t.txt) && t.sks == 'plum' + (r.mpts >= 5 ? 1 : 0) + ',fern0', t && t.sks); await p.keyboard.press('Escape');
  // ---- a phone ----
  const ctx2 = await b.newContext({...devices['iPhone 12']}); await ctx2.route(/gstatic\.com|googleapis\.com/, q=>q.abort()); const p2 = await ctx2.newPage(); const errs2 = []; p2.on('pageerror', e => errs2.push(e.message));
  await p2.addInitScript(() => { if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.clear(); localStorage.setItem('wl-arcade-v1', JSON.stringify({econV:5, achV:2, tickets:5e6, earned:1e9, founderChk:1})); localStorage.setItem('wl-trace-rec', JSON.stringify({st:70, rd:3, bs:1800, mb:16, p3:45, dw:12, pk:'maple'})); } localStorage.setItem('wl-wn','2026-12-14c'); localStorage.setItem('wl-road-welcomed','1'); });
@@ -113,7 +113,7 @@ const L = require('./lib.js'); const { chromium, devices } = require('playwright
  r = await H2('return g'); ok('phone: silver, gold and silver from an old file, 7 points, the pen that was on stays on', r.medals.join() == '2,3,2' && r.mpts == 7 && r.pen == 'maple', {m:r.medals, pen:r.pen});
  if (shot) await p2.screenshot({path:shot.replace('.png','-10.png')});
  await p2.tap('[data-gp=tw-help]'); await p2.waitForTimeout(500); await p2.tap('[data-tab="3"]'); await p2.waitForTimeout(450); t = await card(p2);
- ok('phone: the Medals page fits, four tabs on one line, the Plum pen is open', t && t.tabs == 'How to play0,From Memory0,Days0,Medals1' && t.tabRow == 0 && t.tabFit && t.sh <= t.ch + 1 && t.sw <= t.cw + 1 && t.okVis && t.sks == 'plum1' && t.rows == 'c:2:1800:110 m:3:16:111 h:2:45:110', t && {sh:t.sh, ch:t.ch, rows:t.rows, fit:t.tabFit});
+ ok('phone: the Medals page fits, four tabs on one line, the Plum pen is open', t && t.tabs == 'How to play0,From Memory0,Days0,Medals1' && t.tabRow == 0 && t.tabFit && t.sh <= t.ch + 1 && t.sw <= t.cw + 1 && t.okVis && t.sks == 'plum1,fern0' && t.rows == 'c:2:1800:110 m:3:16:111 h:2:45:110', t && {sh:t.sh, ch:t.ch, rows:t.rows, fit:t.tabFit});
  if (shot) await p2.screenshot({path:shot.replace('.png','-11.png')});
  await p2.tap('[data-sk=plum]'); await p2.waitForTimeout(250); r = await H2('return g'); ok('phone: a tap puts the Plum pen on', r.pen == 'plum', r.pen);
  await ctx2.close();

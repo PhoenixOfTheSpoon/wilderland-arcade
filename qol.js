@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50q', items:[
+const WN = {v:'2026-12-50r', items:[
+  ['◆', 'Trace & Write: the Fern pen', 'Trace 12 letter pairs (Aa) for 2 or 3 stars to earn the Fern pen. Undo right after Clear brings your lines back, the green dot pops when your line reaches it, BEST at the top right of the page opens your medals, and there are eight more Trail words.'],
   ['◆', 'Timber Stack: the Long Haul', 'Finish 2 Sawmill Sprints and a second pill opens on the Sprint screen: the Long Haul, forty lines against the clock with its own best time (press L on a computer). Two finished Long Hauls earn the Carved timber, with a small pine cut into every block. In a Log Jam or a sprint a gold mark now runs along the bar at the pace of your best time, so you can see if you are ahead. The line under the buttons on a start or end screen is a button: it opens the Medals page.'],
   ['◆', 'The Last Ember: ten new songs', 'Your village, the campfire at home, dungeons, bosses, the Sunken City, Frosthorn, the pirates, Small Wings, Tekox and Bartholomew all have their own music now.'],
   ['◆', 'The Last Ember: the list and Gerald', 'Tekox reads out everybody who has plot armor, whether they like it or not. And somebody very golden joins the big Tekox story.'],

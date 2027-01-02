@@ -76,7 +76,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('Enter'); await p.waitForTimeout(200); r = await H('return g'); ok('Enter on the end card deals a new round', !r.done && !r.end && r.idx == 0 && !r.stars.length, r);
  await H('h.set({st:30}); return 1');
  await p.click('[data-set=trail]'); await p.waitForTimeout(150); r = await H('return g');
- const TR = ['camp','tent','trail','creek','ridge','cabin','river','acorn','maple','otter','stone','cedar','brook','hawk','deer','frog'];
+ const TR = ['camp','tent','trail','creek','ridge','cabin','river','acorn','maple','otter','stone','cedar','brook','hawk','deer','frog','trout','birch','heron','moose','canoe','lodge','robin','berry'];   /* 50r: eight more */
  ok('Trail words: a round of 8 of the 16 new words', r.set == 'trail' && r.round.length == 8 && r.round.every(t => TR.includes(t)) && new Set(r.round).size == 8, r);
  await H('h.fill(); h.check(); return 1'); await p.waitForTimeout(80); r = await H('return g'); ok('a Trail word can be traced for stars', r.fb && r.fb.s >= 2, r);
  if (shot) await p.screenshot({path:shot.replace('.png','-7.png'), clip:clip(B)});
