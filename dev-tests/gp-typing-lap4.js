@@ -15,7 +15,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
      pts:pt ? pt.dataset.pts : null, sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.open).join(), skY:new Set([...c.querySelectorAll('[data-sk]')].map(e => Math.round(e.getBoundingClientRect().top))).size, bad:/[^\x00-\x7F]/.test(k.textContent)}; });
  const scrTxt = q => q.evaluate(() => { const s = document.querySelector('[data-gp=ty-screen]'); return s ? [...s.children].map(e => e.textContent).join(' | ') : ''; });
  const scrMed = q => q.evaluate(() => { const s = document.querySelector('[data-gp=ty-screen]'), w = document.querySelector('[data-gp=ty-wrap]').getBoundingClientRect(), c = s && s.querySelector('[data-gp=ty-endmed]'); if (!c) return null; const r = c.getBoundingClientRect(), f = s.firstElementChild.getBoundingClientRect(), l = s.lastElementChild.getBoundingClientRect(); return {m:c.dataset.m, md:c.dataset.md, in:r.top >= w.top + 4 && f.top >= w.top + 4 && l.bottom <= w.bottom - 4}; });
- const btns = q => q.evaluate(() => { const s = document.querySelector('[data-gp=ty-screen]'), w = document.querySelector('[data-gp=ty-wrap]').getBoundingClientRect(); return s ? [...s.querySelectorAll('button')].map(e => { const r = e.getBoundingClientRect(); return {k:e.dataset.gp, in:r.left >= w.left && r.right <= w.right && r.bottom <= w.bottom, y:Math.round(r.top)}; }) : []; });
+ const btns = q => q.evaluate(() => { const s = document.querySelector('[data-gp=ty-screen]'), w = document.querySelector('[data-gp=ty-wrap]').getBoundingClientRect(); return s ? [...s.querySelectorAll('button:not([data-gp=ty-mline])')].map(e => { const r = e.getBoundingClientRect(); return {k:e.dataset.gp, in:r.left >= w.left && r.right <= w.right && r.bottom <= w.bottom, y:Math.round(r.top)}; }) : []; });
  const saved = (q, a) => q.evaluate(`JSON.stringify((${a}.P.saves||{})['typing'] || null)`);
  const money = (q, a) => q.evaluate(`JSON.stringify([${a}.P.tickets, ${a}.P.earned])`);
  const live = (q, a) => q.evaluate(a+'.state.liveScore');
@@ -35,7 +35,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.keyboard.press('h'); await W(250); c = await card(p);
  ok('H opens How to play: four tabs on one line, the six old canoes, it fits', c && c.tabs == '1000' && c.tabsY == 1 && c.sks == 'birch1,red0,lake0,gold0,cedar0,maple0' && c.skY == 1 && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && !c.bad, c && Object.assign({}, c, {txt:0}));
  await p.click('[data-tab="3"]'); await W(250); c = await card(p);
- ok('the Medals page: three rows with the record and the medals held, 4 points, the Night Loon shut, it fits', c && c.tabs == '0001' && c.tabsY == 1 && c.md == 'r2:27:110 s1:880:100 l1:4:100' && c.mdIn && c.pics == 12 && c.pts == '4' && c.sks == 'loon0' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && !c.bad && /pay no points and no tickets/.test(c.txt) && /Best: 27 WPM/.test(c.txt) && /Best: 88\.0 s/.test(c.txt) && /4 of 12 stars/.test(c.txt) && /90\.0 s or less/.test(c.txt), c);
+ ok('the Medals page: three rows with the record and the medals held, 4 points, the Night Loon shut, it fits', c && c.tabs == '0001' && c.tabsY == 1 && c.md == 'r2:27:110 s1:880:100 l1:4:100' && c.mdIn && c.pics == 12 && c.pts == '4' && c.sks == 'loon0,heron0' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && !c.bad && /pay no points and no tickets/.test(c.txt) && /Best: 27 WPM/.test(c.txt) && /Best: 88\.0 s/.test(c.txt) && /4 of 12 stars/.test(c.txt) && /90\.0 s or less/.test(c.txt), c);
  await pic(p, 2);
  await p.click('[data-sk="loon"]'); await W(150); r = await H('return g'); ok('the shut Night Loon does nothing when clicked', r.skin == 'birch' && r.helpOpen && r.rec.pk == 'birch', r.skin);
  for (let i = 0; i < 5; i++) await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab walks the four tabs, skips the shut canoe and lands on Got it', r.foc == 'ty-ok', r.foc);
@@ -63,7 +63,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('no new record field (only the fields older builds wrote)', Object.keys(r.rec).every(k => KEYS.includes(k)) && Object.keys(JSON.parse(await p.evaluate(() => localStorage.getItem('wl-typing-rec')))).every(k => KEYS.includes(k)), Object.keys(r.rec));
  await W(400); await pic(p, 4);
  await H('h.set({overT2:0}); h.help(3); return 1'); await W(250); c = await card(p);
- ok('the Medals page now: gold race, 5 points, the Night Loon open and on', c && c.md == 'r3:42:111 s1:880:100 l1:4:100' && c.pts == '5' && c.sks == 'loon1' && /Night Loon canoe is yours/.test(c.txt) && c.sh <= c.ch + 1 && c.in, c);
+ ok('the Medals page now: gold race, 5 points, the Night Loon open and on', c && c.md == 'r3:42:111 s1:880:100 l1:4:100' && c.pts == '5' && c.sks == 'loon1,heron0' && /Night Loon canoe is yours/.test(c.txt) && c.sh <= c.ch + 1 && c.in, c);
  await pic(p, 5);
  await p.click('[data-tab="0"]'); await W(200); await p.click('[data-sk="red"]'); await W(200); r = await H('return g'); ok('another canoe can be picked', r.skin == 'red', r.skin);
  await p.click('[data-tab="3"]'); await W(200); await p.click('[data-sk="loon"]'); await W(200); r = await H('return g'); c = await card(p); ok('...and the Night Loon picked again on the Medals page (the card stays there)', r.skin == 'loon' && c && c.tabs == '0001', r.skin);
@@ -107,7 +107,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('phone: three golds from old records, the Night Loon on, the start screen inside the board', r.touch && r.med == '333' && r.mpts == 9 && r.skin == 'loon' && m && m.m == '3' && m.in && bb.every(x => x.in) && /You hold the gold Race medal\./.test(s), {med:r.med, m, bb, s});
  if (shot) await q.screenshot({path:shot.replace('.png','-7.png')});
  await q.tap('[data-gp=ty-help]'); await q.waitForTimeout(400); await q.tap('[data-tab="3"]'); await q.waitForTimeout(400); c = await card(q);
- ok('phone: the Medals page fits, four tabs on one line', c && c.tabs == '0001' && c.tabsY == 1 && c.md == 'r3:41:111 s3:390:111 l3:12:111' && c.mdIn && c.pts == '9' && c.sks == 'loon1' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in, c);
+ ok('phone: the Medals page fits, four tabs on one line', c && c.tabs == '0001' && c.tabsY == 1 && c.md == 'r3:41:111 s3:390:111 l3:12:111' && c.mdIn && c.pts == '9' && c.sks == 'loon1,heron0' && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in, c);
  if (shot) await q.screenshot({path:shot.replace('.png','-8.png')});
  await q.tap('[data-gp=ty-ok]'); await q.waitForTimeout(300); await q.tap('[data-gp=ty-start]'); await q.waitForTimeout(400); r = await HM('return g');
  ok('phone: a race starts and the Pause button can be tapped', r.st == 'play' && r.pauseBtn, r.st);

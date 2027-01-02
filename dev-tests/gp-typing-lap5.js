@@ -36,7 +36,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  ok('the keyboard picture has SHIFT and ENTER: 34 keys, none on top of another, all inside', kbd.n == 34 && kbd.over == 0 && kbd.in && kbd.sh && kbd.en, kbd);
  await H('h.startN(); return 1'); r = await H('return g'); ok('shut: the notes cannot be started', r.st == 'idle' && r.mode == 'c', r.st);
  await p.keyboard.press('n'); await W(250); c = await card(p); r = await H('return g');
- ok('N while shut opens the Lessons page: the Trail Notes row is shut with a drawn lock and says why, the card fits', r.helpOpen && r.helpPage == 2 && c && c.tabs == '0010' && c.notes && c.notes.open == '0' && c.notes.shut == '1' && c.notes.svg == 2 && /Finish 2 lessons to open them \(1 of 2\)/.test(c.notes.txt) && c.notes.in && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && !c.bad, c && Object.assign({}, c, {txt:0}));
+ ok('N while shut opens the Lessons page: the Trail Notes row is shut with a drawn lock and says why, the card fits', r.helpOpen && r.helpPage == 2 && c && c.tabs == '0010' && c.notes && c.notes.open == '0' && c.notes.shut == '1' && c.notes.svg == 2 && /Open at 2 lessons \(1 of 2\)/.test(c.notes.txt) && c.notes.in && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && !c.bad, c && Object.assign({}, c, {txt:0}));
  await pic(p, 1);
  await p.click('[data-gp=ty-notes]', {force:true}); await W(150); r = await H('return g'); ok('the shut row does nothing when clicked', r.helpOpen && r.st == 'idle', r.st);
  for (let i = 0; i < 7; i++) await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab skips the shut row: four tabs, two open lessons, Got it', r.foc == 'ty-ok', r.foc);
@@ -58,7 +58,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await H('h.set({overT2:0}); h.startL(1); return 1'); await W(300); await typeN(12); await W(300); r = await H('return g');
  ok('lesson 2 finished: two lessons done, the notes are open', r.st == 'done' && r.rec.l1 == 3 && r.lDone == 2 && r.nOpen === true, {l:r.lDone, o:r.nOpen});
  await H('h.set({overT2:0}); h.help(2); return 1'); await W(250); c = await card(p);
- ok('the Lessons page: the Trail Notes row is open, the card fits', c && c.notes && c.notes.open == '1' && c.notes.shut == '0' && c.notes.svg == 1 && /5 whole sentences, no time limit\. Capitals and full stops count\./.test(c.notes.txt) && c.notes.in && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && !c.bad, c && Object.assign({}, c, {txt:0}));
+ ok('the Lessons page: the Trail Notes row is open, the card fits', c && c.notes && c.notes.open == '1' && c.notes.shut == '0' && c.notes.svg == 1 && /5 sentences, no clock/.test(c.notes.txt) && c.notes.in && c.sh <= c.ch + 1 && c.sw <= c.cw + 1 && c.in && !c.bad, c && Object.assign({}, c, {txt:0}));
  await pic(p, 3);
  for (let i = 0; i < 8; i++) await p.keyboard.press('Tab'); r = await H('return g'); ok('Tab reaches the open row (four tabs, three lessons, the row)', r.foc == 'ty-notes', r.foc);
  await W(450);
@@ -115,7 +115,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
  await p.reload(); await W(5500); await open(p, app); r = await H('return g');
  ok('after a reload: the saved race waits, the notes records are there', r.st == 'saved' && snap2 != 'null' && (await saved(p, app)) == snap2 && r.rec.nb == best && r.rec.nst == 3 && r.rec.ng == 3 && r.nOpen === true, {st:r.st, rec:r.rec});
  await p.keyboard.press('n'); await W(300); c = await card(p); r = await H('return g');
- ok('N over a waiting saved race starts nothing: the Lessons page says a race is waiting', r.st == 'saved' && r.helpOpen && c && c.notes.open == '0' && c.notes.shut == '0' && c.busy && /best \d+ WPM, 3 stars/.test(c.notes.txt) && c.sh <= c.ch + 1 && c.in, c && Object.assign({}, c, {txt:0}));
+ ok('N over a waiting saved race starts nothing: the Lessons page says a race is waiting', r.st == 'saved' && r.helpOpen && c && c.notes.open == '0' && c.notes.shut == '0' && c.busy && /^Trail Notes$/.test(c.notes.txt) && c.sh <= c.ch + 1 && c.in, c && Object.assign({}, c, {txt:0}));
  await p.keyboard.press('Escape'); await W(200); await p.keyboard.press('Enter'); await W(300); await typeN(1); r = await H('return g'); ok('the saved race goes on', r.st == 'play' && r.typed == 4, {st:r.st, t:r.typed});
  ok('no page errors on desktop', !errs.filter(e => !/Failed to load resource/.test(e)).length, errs.slice(0, 4));
  await b.close();

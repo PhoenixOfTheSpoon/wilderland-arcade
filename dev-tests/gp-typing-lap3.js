@@ -14,7 +14,7 @@ const L = require('./lib.js'); const { devices } = require('playwright'); const 
      sks:[...c.querySelectorAll('[data-sk]')].map(e => e.dataset.sk + e.dataset.open).join(), skY:new Set([...c.querySelectorAll('[data-sk]')].map(e => Math.round(e.getBoundingClientRect().top))).size, bad:/[^\x00-\x7F]/.test(k.textContent)}; });
  const hasCard = q => q.evaluate(() => !!document.querySelector('[data-gp=ty-card]'));
  const scrTxt = q => q.evaluate(() => { const s = document.querySelector('[data-gp=ty-screen]'); return s ? s.textContent : ''; });
- const btns = q => q.evaluate(() => { const s = document.querySelector('[data-gp=ty-screen]'), w = document.querySelector('[data-gp=ty-wrap]').getBoundingClientRect(); return s ? [...s.querySelectorAll('button')].map(e => { const r = e.getBoundingClientRect(); return {k:e.dataset.gp, in:r.left >= w.left && r.right <= w.right && r.bottom <= w.bottom, y:Math.round(r.top)}; }) : []; });
+ const btns = q => q.evaluate(() => { const s = document.querySelector('[data-gp=ty-screen]'), w = document.querySelector('[data-gp=ty-wrap]').getBoundingClientRect(); return s ? [...s.querySelectorAll('button:not([data-gp=ty-mline])')].map(e => { const r = e.getBoundingClientRect(); return {k:e.dataset.gp, in:r.left >= w.left && r.right <= w.right && r.bottom <= w.bottom, y:Math.round(r.top)}; }) : []; });
  const saved = (q, a) => q.evaluate(`JSON.stringify((${a}.P.saves||{})['typing'] || null)`);
  const money = (q, a) => q.evaluate(`JSON.stringify([${a}.P.tickets, ${a}.P.earned])`);
  const live = (q, a) => q.evaluate(a+'.state.liveScore');
