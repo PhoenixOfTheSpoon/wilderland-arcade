@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50o', items:[
+const WN = {v:'2026-12-50p', items:[
+  ['◆', 'The Last Ember: ten new songs', 'Your village, the campfire at home, dungeons, bosses, the Sunken City, Frosthorn, the pirates, Small Wings, Tekox and Bartholomew all have their own music now.'],
+  ['◆', 'The Last Ember: the list and Gerald', 'Tekox reads out everybody who has plot armor, whether they like it or not. And somebody very golden joins the big Tekox story.'],
   ['◆', 'Tic-Tac-Toe: a cup shelf and the Feathers', 'The cups you win in a Trophy Match now go on a shelf: a bronze cup for 1, a silver one for 5 and a gold one for 12 (look on the Trophy page of How to play). Five cups bring new marks, the Feathers. A round that can decide the match says CUP POINT. The questions that ask twice say Press on a computer, and picking Three Stones or Two Players in the card asks first while a match is running.'],
   ['◆', 'Stream Fixer: the Dragonfly', 'Earn 6 medal points in Stream Fixer and a dragonfly comes to the stream. It hovers by the pipe you turned last and visits each pond and tree as the water arrives. Its switch is on the Medals page. Every start and end screen has a Medals button now. In Mill Stream, open its page in How to play and pick any board you have already fixed to play it again.'],
   ['◆', 'Star Ranger: the Scout Pod', 'Catch 5 Wing Mate capsules in Star Ranger and your wing mate becomes the Scout Pod, a small round helper with a visor and an aerial. Its switch is on the Medals page of How to play. The ship now leans into its turns. Every start and end screen has a Medals button, and a paused game has End this game (or L): it asks twice, then ends the game and pays it like any other.'],

@@ -1,6 +1,6 @@
 // The story: cutscenes at every turning point, and The Stolen Ember, where one of your children is taken.
 import * as THREE from 'three';
-import { U, Z, CITY, LAKE, VOLCANO, clamp } from './core.js';
+import { U, Z, CITY, LAKE, VOLCANO, clamp, isleAt } from './core.js';
 import { height } from './terrain.js';
 import { COURT } from './city.js';
 import { L } from './textures.js';
@@ -30,7 +30,10 @@ export class Story {
   faceOf() { return { friend: 'happy', wary: 'calm', fear: 'scared' }[this.mood()]; }
   // ---- which song plays: the wyrm has its own, and while a child is gone the sky sounds sad
   missing() { return this.kids.some(k => k.gone || k.away || k.hurt); }
-  song(fight) { const b = this.g.boss; return b?.wyrm && b.p.distanceTo(this.g.p) < 750 ? 'wrath' : this.saga.song() ? this.saga.song() : this.tale.song() ? this.tale.song() : fight ? 'clash' : this.missing() ? 'lost' : 'skies'; }
+  song(fight) { const b = this.g.boss; return b?.wyrm && b.p.distanceTo(this.g.p) < 750 ? 'wrath' : this.saga.song() ? this.saga.song() : this.tale.song() ? this.tale.song() : b && !b.dead && !b.done && b.ground && b.p.distanceTo(this.g.p) < 420 ? 'foe' : fight ? 'clash' : this.missing() && !Z.on && !Z.sea ? 'lost' : this.place(); }
+  // every place has its own song. A new place has to last a few seconds, so that the music does not jump when you fly past
+  here2() { const g = this.g, P = g.p; if (Z.on) return Z.on.realm ? { fig: 'tekox', lab: 'dungeon', btw: 'dungeon', stair: 'skies', room: 'dungeon', white: 'bart' }[Z.on.k] || 'skies' : 'dungeon'; if (Z.sea) return 'sea'; const o = isleAt(P.x, P.z); if (o) return { ice: 'ice', pirate: 'pirate', tekox: 'tekox' }[o.k] || 'skies'; const d = (x, z) => Math.hypot(P.x - x, P.z - z), l = g.wild.lair, low = P.y - height(P.x, P.z); if (this.s.lair && d(l.x, l.z) < 75 && low < 50) return 'family'; if (this.s.vil && g.vil?.v && g.vil.near0() < 130 && low < 110) return 'village'; if (d(0, 120) < 190 && low < 110) return 'village'; return 'skies'; }
+  place() { const k = this.here2(), t = performance.now(); this.pl ??= k; if (k == this.pl) this.pt = t; else if (t - this.pt > (this.pl == 'skies' ? 2500 : 5000) || Z.on || Z.sea) { this.pl = k; this.pt = t; } return this.pl; }
   // ---- who is here
   me() { const s = this.s; return { n: s.name || 'dragon', ...PRO(s.sex) }; }
   mate() { const m = this.s.mx; return this.s.mate != null && m ? { ...m, ...PRO(m.sex), r: m, wild: this.s.mate } : null; }
@@ -43,7 +46,7 @@ export class Story {
   async kidLine(c, o, L, mood, x = {}) { const t = o.a == 'baby' && L.baby ? L.baby : L[o.k.trait] || L.brave, [m, w] = Array.isArray(t) ? t : [mood, t]; await c.say(o.key, m, w.replaceAll('$P', this.callMe(o.k)).replaceAll('$G', this.s.gran?.sex == 'girl' ? 'Grandma' : 'Grandpa'), x); }
   seen(id) { return this.s.seen.includes(id); }
   // plays one scene. false: it did not run to its end
-  async scene(id, ...a) { const g = this.g; if (!g.active || this.c.on || (Z.on && !Z.on.realm && !id.startsWith('v_')) || !this['sc_' + id]) return false; ui.hush(); ui.prompt(null); if (!this.seen(id)) this.s.seen.push(id); score(/^x_(hollow|cage|end)/.test(id) ? 'wrath' : /ash$/.test(id) ? 'clash' : id == 'x_nest' ? 'skies' : this.missing() ? 'lost' : 'skies'); const ok = await this.c.play(c => this['sc_' + id](c, ...a)); if (ok) { g.save(); ui.gold(this.s.gold); } return ok; }
+  async scene(id, ...a) { const g = this.g; if (!g.active || this.c.on || (Z.on && !Z.on.realm && !id.startsWith('v_')) || !this['sc_' + id]) return false; ui.hush(); ui.prompt(null); if (!this.seen(id)) this.s.seen.push(id); score(/^x_(hollow|cage|end)/.test(id) ? 'wrath' : /ash$/.test(id) ? 'clash' : id == 'x_nest' ? 'family' : /^[tz]_/.test(id) ? 'tekox' : /^l_/.test(id) ? 'small' : /^d_/.test(id) ? 'sea' : this.missing() ? 'lost' : this.here2()); const ok = await this.c.play(c => this['sc_' + id](c, ...a)); if (ok) { g.save(); ui.gold(this.s.gold); } return ok; }
   // names that are still missing are asked once
   async askNames(c, force) { const s = this.s, F = []; if (!s.name || !s.sex || force) F.push({ k: 'me', label: 'You', n: s.name, sex: s.sex }); if (s.mate != null && s.mx && (!s.mx.sex || force)) F.push({ k: 'mate', label: 'Your partner', n: s.mx.n, sex: s.mx.sex }); this.kids.forEach((k, i) => (!k.sex || force) && F.push({ k: 'kid' + i, label: this.kids.length > 1 ? 'Child ' + (i + 1) : 'Your child', n: k.n, sex: k.sex })); if (!F.length) return; this.setNames(await c.names(F.length > 1 ? 'Your family' : 'What is your name?', F)); }
   setNames(o) { const s = this.s; for (const k in o) { if (k == 'me') { s.name = o[k].n; s.sex = o[k].sex; } else if (k == 'mate') Object.assign(s.mx, o[k]); else if (k.startsWith('kid')) Object.assign(this.kids[+k.slice(3)], o[k]); else continue; const a = this.c.acts[k]; if (a) { a.n = o[k].n; a.sex = o[k].sex; } } for (const f of this.g.play.fam) f.n = this.g.play.kin.rec(f).n; this.g.save(); }
