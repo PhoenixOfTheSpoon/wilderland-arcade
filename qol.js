@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50s', items:[
+const WN = {v:'2026-12-50t', items:[
+  ['◆', 'Trail Runner: days in a row, the Dawn coat, hedgehogs and mud on the Daily Trail', 'The Daily Trail now counts your days in a row, and 3 three-star days earn the Dawn coat (a pale coat with a gold star). From 3 January its trails also have hedgehogs and mud puddles, and a banner at half way tells you if your run is still perfect. The line under the buttons on every start and end screen is now a button: it opens the Medals page, or the Daily Trail page.'],
   ['◆', 'The Last Ember: six big worlds', 'You can go back to all the worlds from the Tekox story, as often as you like, and each one is as big as home. Use the big map, the Adventures page, the door of Tekox in your village, or ask Bartholomew nicely. In each world: a strange town, quests, treasure, a secret place, new enemies and a boss. Ride a bee through Figinel, protect the sheep, and watch out for the SUN!flowers.'],
   ['◆', 'The Last Ember: Somebody and Tuesdays', 'A very annoying person turns you into a human for 24 hours and leaves mean notes. And after his big story Tekox visits your cave on Tuesdays, has silly quests, sometimes fights next to you, and may take off his hood. Fixes: fewer random attacks, and the talking box no longer covers your dragon on a phone.'],
   ['◆', 'Trace & Write: the Fern pen', 'Trace 12 letter pairs (Aa) for 2 or 3 stars to earn the Fern pen. Undo right after Clear brings your lines back, the green dot pops when your line reaches it, BEST at the top right of the page opens your medals, and there are eight more Trail words.'],
