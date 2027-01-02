@@ -114,13 +114,13 @@ const L = require('./lib.js');
  // out by a board pill with a streak: asks twice; out by the button: streak kept
  await p.click('[data-var=misere]'); await p.waitForTimeout(200);
  r = await G('return g'); d = await p.evaluate(() => document.querySelector('[data-gp=ttt-info]').textContent);
- ok('another board from Three Stones would end the Tic-Tac-Toe streak, so it asks twice', r.mode == 's' && /Tap Mis.re again: your streak of 1 starts over/.test(d), d);
+ ok('another board from Three Stones would end the Tic-Tac-Toe streak, so it asks twice', r.mode == 's' && /Press Mis.re again: your streak of 1 starts over/.test(d), d);
  await p.click('[data-gp=ttt-mode]'); await p.waitForTimeout(300);
  r = await G('return g'); ok('the button goes back to Tic-Tac-Toe on the same board with the streak', r.mode == 'c' && r.vid == 'classic' && r.wins == 1 && r.s.every(v => !v) && r.n == 3, r);
  // in from the middle of a round: asks twice, the streak starts over
  await click(4); await p.waitForTimeout(900); await p.click('[data-gp=ttt-mode]'); await p.waitForTimeout(200);
  r = await G('return g'); d = await p.evaluate(() => document.querySelector('[data-gp=ttt-info]').textContent);
- ok('in the middle of a Tic-Tac-Toe round the button asks first', r.mode == 'c' && r.wins == 1 && /Tap again: your streak of 1 starts over/.test(d), d);
+ ok('in the middle of a Tic-Tac-Toe round the button asks first', r.mode == 'c' && r.wins == 1 && /Press again: your streak of 1 starts over/.test(d), d);
  await p.click('[data-gp=ttt-mode]'); await p.waitForTimeout(300);
  r = await G('return g'); ok('the second press goes in and the streak starts over', r.mode == 's' && r.wins == 0, r);
  await p.click('[data-var=classic]'); await p.waitForTimeout(300);

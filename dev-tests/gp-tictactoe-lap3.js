@@ -144,7 +144,7 @@ const L = require('./lib.js');
  // from the middle of a Tic-Tac-Toe round with a streak: asks twice, drops the streak
  await G("g.set(['X','X',null,'O','O',null,null,null,null], 0)"); await click(2); await p.waitForTimeout(1500); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
  await click(4); await p.waitForTimeout(900); await p.click('[data-gp=ttt-duo]'); await p.waitForTimeout(200);
- r = await G('return g'); f = await p.evaluate(fitQ); const once = r.mode == 'c' && r.wins == 1 && /Tap again: your streak of 1 starts over/.test(f.txt);
+ r = await G('return g'); f = await p.evaluate(fitQ); const once = r.mode == 'c' && r.wins == 1 && /Press again: your streak of 1 starts over/.test(f.txt);
  await p.click('[data-gp=ttt-duo]'); await p.waitForTimeout(300); r = await G('return g');
  ok('from the middle of a round the button asks twice, then the round and the streak are dropped', once && r.mode == 'd' && r.wins == 0, {once, r});
  // a live Two Players round is never saved; the record file survives a reload

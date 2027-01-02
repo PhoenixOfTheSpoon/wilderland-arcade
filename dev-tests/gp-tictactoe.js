@@ -91,7 +91,7 @@ const L = require('./lib.js');
  d = await p.evaluate(() => document.querySelector('[data-gp=ttt-info]').textContent); ok('a locked board names the Upgrade Workshop', /Unlock 5 by 5 in the Upgrade Workshop/.test(d) && (await G('return g.vid')) == 'classic', d);
  await p.click('[data-var=big4]'); await p.waitForTimeout(100);
  d = await p.evaluate(() => document.querySelector('[data-gp=ttt-info]').textContent); r = await G('return g');
- ok('changing the board with a streak asks first', r.vid == 'classic' && r.wins == 1 && /Tap 4 by 4 again: your streak of 1 starts over/.test(d), d);
+ ok('changing the board with a streak asks first', r.vid == 'classic' && r.wins == 1 && /Press 4 by 4 again: your streak of 1 starts over/.test(d), d);
  await p.click('[data-var=big4]'); await p.waitForTimeout(300); await steady();
  r = await G('return g'); const f4 = await p.evaluate(fitQ);
  ok('the second tap opens the 4 by 4 board (16 squares, 4 in a row), everything still fits', r.vid == 'big4' && r.n == 4 && r.k == 4 && r.s.length == 16 && r.wins == 0 && f4.bad.length == 0 && /Get 4 in a row/.test(f4.txt), {r, bad:f4.bad});

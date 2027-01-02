@@ -64,7 +64,7 @@ const L = require('./lib.js');
  // round 1: a win
  await G("g.set(" + WINB + ", null)"); await click(2); await p.waitForTimeout(1500);
  r = await G('return g'); d = await endQ(); f = await box('[data-gp=ttt-side]');
- ok('a round won: one gold place, YOU WIN, the match line, nothing paid and no Tic-Tac-Toe record touched', r.over && r.tY == 1 && r.tC == 0 && r.tR == 1 && !r.tDone && r.wins == 2 && d.title == 'YOU WIN' && /Match: you 1 · CPU 0\. First to 3\. The CPU goes first next\./.test(d.txt) && /pays no points/.test(d.txt) && d.next == 'Next round' && d.line == 'Cups won on this device: 0.' && !d.ban && !d.medban && d.fit && f[0].wins == '1' && (await money()) == m0 && (await REC()) == rec0, {r, d});
+ ok('a round won: one gold place, YOU WIN, the match line, nothing paid and no Tic-Tac-Toe record touched', r.over && r.tY == 1 && r.tC == 0 && r.tR == 1 && !r.tDone && r.wins == 2 && d.title == 'YOU WIN' && /Match: you 1 · CPU 0\. First to 3\. The CPU goes first next\./.test(d.txt) && /pays no points/.test(d.txt) && d.next == 'Next round' && d.line == 'Cups won on this device: 0. Bronze cup at 1.' && !d.ban && !d.medban && d.fit && f[0].wins == '1' && (await money()) == m0 && (await REC()) == rec0, {r, d});
  await p.keyboard.press('Enter'); await p.waitForTimeout(900);
  r = await G('return g'); s = await scr();
  ok('round 2: the CPU goes first and has put down one mark', r.tFirst == 'O' && r.s.filter(x => x == 'O').length == 1 && r.s.filter(x => x == 'X').length == 0 && !r.busy && !r.over && s.info == 'Your move' && /ROUND 2/.test(s.rec), {r, s});
@@ -84,7 +84,7 @@ const L = require('./lib.js');
  // the third win takes the cup
  await G("g.set(" + WINB + ", null)"); await click(2); await p.waitForTimeout(1600);
  r = await G('return g'); d = await endQ(); f = await box('[data-gp=ttt-side]'); const pq2 = (await box('[data-gp=ttt-plq]'))[0];
- ok('the third win takes the cup: banner with a drawn cup, YOU TAKE THE CUP, the result, New match', r.over && r.tDone && r.tY == 3 && r.tR == 5 && /YOU TAKE THE CUP/.test(d.ban) && d.banSvg == 1 && d.title == 'YOU TAKE THE CUP' && /The match ends 3 to 1 after 5 rounds\./.test(d.txt) && d.next == 'New match' && d.line == 'Cups won on this device: 1.' && d.fit && f[0].wins == '3' && pq2.cups == '1' && /1 WON/.test(pq2.txt), {r, d});
+ ok('the third win takes the cup: banner with a drawn cup, YOU TAKE THE CUP, the result, New match', r.over && r.tDone && r.tY == 3 && r.tR == 5 && /YOU TAKE THE CUP/.test(d.ban) && d.banSvg == 1 && d.title == 'YOU TAKE THE CUP' && /The match ends 3 to 1 after 5 rounds\./.test(d.txt) && d.next == 'New match' && d.line == 'Cups won on this device: 1. Silver cup at 5.' && d.fit && f[0].wins == '3' && pq2.cups == '1' && /1 WON/.test(pq2.txt), {r, d});
  const rec1 = JSON.parse(await REC()), newKeys = Object.keys(rec1).filter(k => !(k in OLD)).sort().join();
  ok('the record file gained only tg and tw; rounds, wins and streak of Tic-Tac-Toe are as they were; nothing was paid', newKeys == 'tg,tw' && rec1.tg == 1 && rec1.tw == 1 && rec1.g == 8 && rec1.w == 6 && rec1.bs == 2 && r.wins == 2 && (await money()) == m0, {newKeys, rec1});
  if (shot) await p.screenshot({path:shot.replace('.png','-5.png'), clip});
@@ -94,7 +94,7 @@ const L = require('./lib.js');
  // Leave match asks twice once the match has begun, and the question leaves the status line again
  await click(4); await p.waitForTimeout(900);
  await p.click('[data-gp=ttt-mode]'); await p.waitForTimeout(150); r = await G('return g'); s = await scr();
- ok('Leave match in a running match asks first', r.mode == 't' && r.armed == 'L' && s.info == 'Tap again: this match is dropped', s);
+ ok('Leave match in a running match asks first', r.mode == 't' && r.armed == 'L' && s.info == 'Press again: this match is dropped', s);
  await p.waitForTimeout(4300); r = await G('return g'); s = await scr();
  ok('after 4 seconds the question is gone and the status line is back', r.mode == 't' && r.armed == null && s.info == 'Your move', s);
  await p.click('[data-gp=ttt-mode]'); await p.waitForTimeout(150); await p.click('[data-gp=ttt-mode]'); await p.waitForTimeout(350);
@@ -126,7 +126,7 @@ const L = require('./lib.js');
  // another board pill leaves the match (asked twice: the streak starts over on a new board, as always)
  await p.click('[data-var=classic]'); await p.waitForTimeout(150); r = await G('return g'); const same = r.mode;
  await p.click('[data-var=misere]'); await p.waitForTimeout(150); s = await scr(); r = await G('return g');
- ok('the pill of the board you are on does nothing; another board asks first', same == 't' && r.mode == 't' && /Tap Mis.re again: your streak of 2 starts over/.test(s.info), s);
+ ok('the pill of the board you are on does nothing; another board asks first', same == 't' && r.mode == 't' && /Press Mis.re again: your streak of 2 starts over/.test(s.info), s);
  await p.click('[data-var=misere]'); await p.waitForTimeout(350); r = await G('return g');
  ok('the second press goes to Tic-Tac-Toe on that board with the streak started over (the old rule)', r.mode == 'c' && r.vid == 'misere' && r.wins == 0, r);
  // a Misere match
@@ -139,10 +139,10 @@ const L = require('./lib.js');
  // the ask-twice line in Tic-Tac-Toe also leaves again
  await click(0); await p.waitForTimeout(800); await p.click('[data-var=big4]'); await p.waitForTimeout(120); s = await scr(); const asked = s.info;
  await p.waitForTimeout(4300); s = await scr(); r = await G('return g');
- ok('Tic-Tac-Toe: the board question is gone after 4 seconds and the round goes on', /Tap 4 by 4 again: this round is dropped/.test(asked) && /Your move · streak 0/.test(s.info) && r.vid == 'classic' && r.s.filter(Boolean).length == 2, {asked, s});
+ ok('Tic-Tac-Toe: the board question is gone after 4 seconds and the round goes on', /Press 4 by 4 again: this round is dropped/.test(asked) && /Your move · streak 0/.test(s.info) && r.vid == 'classic' && r.s.filter(Boolean).length == 2, {asked, s});
  // into a match from the middle of a round: asked twice, the round is dropped
  await p.click('[data-gp=ttt-tro]'); await p.waitForTimeout(150); r = await G('return g'); s = await scr();
- const a1 = r.mode == 'c' && /Tap again: this round is dropped/.test(s.info);
+ const a1 = r.mode == 'c' && /Press again: this round is dropped/.test(s.info);
  await p.click('[data-gp=ttt-tro]'); await p.waitForTimeout(350); r = await G('return g');
  ok('from the middle of a round the Trophy card asks twice, then the match starts on an empty board', a1 && r.mode == 't' && r.s.every(x => !x) && r.tR == 0, {a1, r});
  // a reload in the middle of a match: back in Tic-Tac-Toe, nothing of the match saved, the records kept
