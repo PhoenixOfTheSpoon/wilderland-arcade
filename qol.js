@@ -9,7 +9,9 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50r', items:[
+const WN = {v:'2026-12-50s', items:[
+  ['◆', 'The Last Ember: six big worlds', 'You can go back to all the worlds from the Tekox story, as often as you like, and each one is as big as home. Use the big map, the Adventures page, the door of Tekox in your village, or ask Bartholomew nicely. In each world: a strange town, quests, treasure, a secret place, new enemies and a boss. Ride a bee through Figinel, protect the sheep, and watch out for the SUN!flowers.'],
+  ['◆', 'The Last Ember: Somebody and Tuesdays', 'A very annoying person turns you into a human for 24 hours and leaves mean notes. And after his big story Tekox visits your cave on Tuesdays, has silly quests, sometimes fights next to you, and may take off his hood. Fixes: fewer random attacks, and the talking box no longer covers your dragon on a phone.'],
   ['◆', 'Trace & Write: the Fern pen', 'Trace 12 letter pairs (Aa) for 2 or 3 stars to earn the Fern pen. Undo right after Clear brings your lines back, the green dot pops when your line reaches it, BEST at the top right of the page opens your medals, and there are eight more Trail words.'],
   ['◆', 'Timber Stack: the Long Haul', 'Finish 2 Sawmill Sprints and a second pill opens on the Sprint screen: the Long Haul, forty lines against the clock with its own best time (press L on a computer). Two finished Long Hauls earn the Carved timber, with a small pine cut into every block. In a Log Jam or a sprint a gold mark now runs along the bar at the pace of your best time, so you can see if you are ahead. The line under the buttons on a start or end screen is a button: it opens the Medals page.'],
   ['◆', 'The Last Ember: ten new songs', 'Your village, the campfire at home, dungeons, bosses, the Sunken City, Frosthorn, the pirates, Small Wings, Tekox and Bartholomew all have their own music now.'],
