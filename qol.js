@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50y', items:[
+const WN = {v:'2026-12-50z', items:[
+  ['◆', 'Beat Hopper: the Toadstool pad and a Medals button', 'A Medals pill on the start and end screens opens the Medals card with one press. At 12 medal points the Hopper gets the Toadstool, a second look for the pad in the middle. A combo of 10 or more that ends is said, and the stamina bar warns you when 2 are left. Fixed on phones: a tap on How to play no longer picks the note shape under your finger.'],
   ['◆', 'Air Hockey: the Pond table, a Medals button and the hat trick', 'Twelve medal points open a second look for your normal matches, the Pond table with lily pads: turn it on on the Medals page of How to play, next to the Dusk table. The new Medals line at the top of the start and end screens shows your medal points and opens that page. Three goals in a row now pop HAT TRICK.'],
   ['◆', '2048: take a move back in a puzzle, and the Autumn bed', 'In a Pine Puzzle, Z or the new Take back button gives you your last move again, as often as you like, also after a try that did not work. Ten medal points open a second look for your own board, the Autumn bed: turn it on on the Medals page of How to play. With it on, a small leaf drifts down when tiles merge.'],
   ['◆', 'Word Woods: days in a row and the Sunrise marker', 'The Daily Page now counts your days in a row and keeps your longest row. Three three-star days earn the Sunrise marker, which you pick on the Daily page of How to play. A note tells you when you are half way, and the medal line on the start and end screens is a button that opens the Medals page.'],
