@@ -9,7 +9,8 @@ const el = (tag, at, ...kids) => { const n = document.createElement(tag); at = a
   kids.flat().forEach(c => { if (c == null || c === false) return; n.appendChild(typeof c == 'object' ? c : document.createTextNode(String(c))); }); return n; };
 
 // ---------------- What's new ----------------
-const WN = {v:'2026-12-50p', items:[
+const WN = {v:'2026-12-50q', items:[
+  ['◆', 'Timber Stack: the Long Haul', 'Finish 2 Sawmill Sprints and a second pill opens on the Sprint screen: the Long Haul, forty lines against the clock with its own best time (press L on a computer). Two finished Long Hauls earn the Carved timber, with a small pine cut into every block. In a Log Jam or a sprint a gold mark now runs along the bar at the pace of your best time, so you can see if you are ahead. The line under the buttons on a start or end screen is a button: it opens the Medals page.'],
   ['◆', 'The Last Ember: ten new songs', 'Your village, the campfire at home, dungeons, bosses, the Sunken City, Frosthorn, the pirates, Small Wings, Tekox and Bartholomew all have their own music now.'],
   ['◆', 'The Last Ember: the list and Gerald', 'Tekox reads out everybody who has plot armor, whether they like it or not. And somebody very golden joins the big Tekox story.'],
   ['◆', 'Tic-Tac-Toe: a cup shelf and the Feathers', 'The cups you win in a Trophy Match now go on a shelf: a bronze cup for 1, a silver one for 5 and a gold one for 12 (look on the Trophy page of How to play). Five cups bring new marks, the Feathers. A round that can decide the match says CUP POINT. The questions that ask twice say Press on a computer, and picking Three Stones or Two Players in the card asks first while a match is running.'],
